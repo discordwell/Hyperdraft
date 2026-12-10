@@ -62,8 +62,8 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: ROSA_HEARS, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/sergeants_game" },
-    cracked: ["The city pays those special police double what strikebreakers get."],
-    passed: ["The city pays those special police double what strikebreakers get."],
+    cracked: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
+    passed: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
     hands: {},
   },
   {

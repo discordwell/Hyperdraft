@@ -23,7 +23,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | room name | 66 / 159 |  |  |
 | enemy name | 120 / 289 |  |  |
 | step name | 209 / 696 | 10 / 30 |  |
-| case close | 78 / 1119 | 17 / 424 |  |
+| case close | 78 / 1133 | 17 / 424 |  |
 | lead card | 115 / 1214 |  |  |
 | label | 152 / 309 | 8 / 37 |  |
 | office passage | 5 / 54 | 2 / 53 |  |
@@ -47,9 +47,9 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | map | 11 / 24 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 172 / 1604 |
-| **All** | **2118 / 10575** | **80 / 1066** | **749 / 10903** |
+| **All** | **2118 / 10589** | **80 / 1066** | **749 / 10903** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **178 strings, 1988 words.** Planned and not built: **80 strings, 1066 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **178 strings, 2002 words.** Planned and not built: **80 strings, 1066 words.**
 
 ### What one run reads
 
@@ -61,14 +61,14 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 186 | 558 | 1127 |
+| story (narration and speech) | 186 | 558 | 1134 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 97 | 177 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 862 |
 | card and relic text | 113 | 436 | 869 |
 | pencil notes (once a profile) | 74 | 97 | 97 |
-| **Words, each string once** | **549** | **1535** | **3132** |
+| **Words, each string once** | **549** | **1535** | **3139** |
 | Distinct strings | 107 | 261 | 536 |
-| Words as shown, repeats included | 648 | 1931 | 4483 |
+| Words as shown, repeats included | 648 | 1931 | 4490 |
 | Screens | 39 | 115 | 318 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.

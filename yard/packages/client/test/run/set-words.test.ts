@@ -167,6 +167,22 @@ describe("Act 2's words set on pictures", () => {
     expect(SET_WORDS["close/down_number_nine.walt_home"]).toBeUndefined();
   });
 
+  // Regression (the Her Mark 4b look, finding 4): the rally's three portraits of one face carried no years, so the family
+  // resemblance showed only on a run that took Glass Plates. The close paints three brass plaques under them.
+  it("sets a year on each of the three plaques under the portraits in the rally's close, left to right, inside each", () => {
+    const close = SET_WORDS["close/last_rally"]!;
+    expect(wordsOf(close)).toBe("Pay to the order of the Ashworth Trust 1889 1909 1929");
+    const plaques = close.blocks.slice(-3);
+    expect(plaques.map((b) => b.lines.map((l) => l[0]!.text))).toEqual([["1889"], ["1909"], ["1929"]]);
+    expect(new Set(plaques.flatMap((b) => b.lines.flat().map((r) => r.ink)))).toEqual(new Set(["print"]));
+    // Each inside its plaque as painted (close.last_rally, 1672 x 941): the brass between its edges, clear of the frames
+    // above (their foot at about 340, 325, 315) and of the wall below.
+    const brass = [[[904, 348], [1015, 341], [1015, 372], [904, 379]], [[1179, 335], [1295, 326], [1295, 357], [1179, 366]], [[1475, 326], [1596, 317], [1596, 349], [1475, 358]]] as const;
+    plaques.forEach((b, i) => {
+      for (const c of corners(b)) expect(inside(brass[i]!, c), `plaque ${i + 1}: ${c[0].toFixed(0)},${c[1].toFixed(0)}`).toBe(true);
+    });
+  });
+
   it("sets Doc's toe tag only on Act 2 day 5's: the tag channel lays the same picture blank for every other lead", () => {
     expect(SET_WORDS["office/prop/tag"]).toBeUndefined();
     expect(dayWords("office/prop/tag", 2, 5)).toBe("office/prop/tag@act2-day5");

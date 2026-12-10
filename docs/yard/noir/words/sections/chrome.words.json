@@ -384,19 +384,19 @@
   "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:402",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:438",
   "old": "THE MAP",
   "new": "THE MAP",
   "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:413",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:449",
   "old": "GO OUT",
   "new": "GO OUT",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:451",
   "old": "CALENDAR",
   "new": "CALENDAR",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
@@ -408,31 +408,31 @@
   "why": "first-run.new.md screen 18: a padlock on the desk lamp, its reason under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:420",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:456",
   "old": "DECK",
   "new": "DECK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:422",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:458",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:423",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:459",
   "old": "CASE FILE",
   "new": "TODAY'S LEADS",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:479",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:515",
   "old": "A. SLOANE",
   "new": "A. SLOANE",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:480",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:516",
   "old": "INQUIRIES",
   "new": "INQUIRIES",
   "why": "passes: the door's glass, first-run.new.md screen 18"
@@ -540,13 +540,13 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 24"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:418",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:454",
   "old": "REST",
   "new": "REST",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:419",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:455",
   "old": "STUDY",
   "new": "STUDY",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
@@ -1416,91 +1416,91 @@
   "why": "cold read r2: «Click» is a mouse's word; the game says press everywhere else (a click or a tap)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:37",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:39",
   "old": "You cannot play this now.",
   "new": "You cannot play this now.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:38",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:40",
   "old": "Cannot play: {face.why}.",
-  "new": "You cannot play this now: {face.why}.",
-  "why": "one wording with the drag's notice (drag.ts:160)"
+  "new": "You cannot play this now: {why}.",
+  "why": "one wording with the drag's notice (drag.ts:160); the core's reason without the rule it cites (encounter/why.ts; the Her Mark 4b look, finding 2: '(rule 71)' on Section Four's cards, WORDS rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:52",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
   "old": "It is in a spend slot. Press here or on it to return it to your hand.",
   "new": "It is in a spend slot. Press it to take it back into your hand.",
   "why": "\"Press here or on it\" was two places for one act"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:56",
   "old": "{props.name} is in a spend slot. Return it to the hand.",
   "new": "{props.name} is in a spend slot. Return it to the hand.",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:69",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:71",
   "old": "Put {props.name} on top",
   "new": "Put {props.name} on top",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:69:2",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:71:2",
   "old": "On top of your draw pile, so you draw it again.",
   "new": "On top of your draw pile, so you draw it again.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:69:3",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:71:3",
   "old": "Exhaust {props.name}",
   "new": "Exhaust {props.name}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:69:4",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:71:4",
   "old": "Gone until the case ends.",
   "new": "Gone until the case ends.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:73",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:75",
   "old": "ON TOP",
   "new": "ON TOP",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:73:2",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:75:2",
   "old": "EXHAUST",
   "new": "EXHAUST",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:149",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:151",
   "old": "PLAY ▲",
   "new": "PLAY ▲",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:154",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:156",
   "old": "PLAY ON {m.enemyName(control.target).toUpperCase()}",
   "new": "PLAY ON {m.enemyName(control.target).toUpperCase()}",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:161",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:163",
   "old": "PICK A TARGET",
   "new": "PICK A TARGET",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:161:2",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:163:2",
   "old": "AIM ▲",
   "new": "AIM ▲",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/HandCard.tsx:171",
+  "key": "yard/packages/client/src/encounter/HandCard.tsx:173",
   "old": "SPEND ▸",
   "new": "SPEND ▸",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
@@ -2508,19 +2508,19 @@
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/drag.ts:160",
+  "key": "yard/packages/client/src/encounter/drag.ts:161",
   "old": "You cannot play this now.",
   "new": "You cannot play this now.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/drag.ts:160:2",
+  "key": "yard/packages/client/src/encounter/drag.ts:161:2",
   "old": "You cannot play this now: {why}.",
   "new": "You cannot play this now: {why}.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/drag.ts:169",
+  "key": "yard/packages/client/src/encounter/drag.ts:170",
   "old": "Pick a target.",
   "new": "Pick a target.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
@@ -2532,16 +2532,16 @@
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/keys.ts:136",
+  "key": "yard/packages/client/src/encounter/keys.ts:138",
   "old": "You cannot play this now.",
   "new": "You cannot play this now.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/encounter/keys.ts:136:2",
+  "key": "yard/packages/client/src/encounter/keys.ts:138:2",
   "old": "Cannot play: {face.why}.",
-  "new": "You cannot play this now: {face.why}.",
-  "why": "one wording with the drag's notice (drag.ts:160)"
+  "new": "You cannot play this now: {why}.",
+  "why": "one wording with the drag's notice (drag.ts:160); the core's reason without the rule it cites (encounter/why.ts; the Her Mark 4b look, finding 2: '(rule 71)' on Section Four's cards, WORDS rule 7)"
  },
  {
   "key": "yard/packages/client/src/encounter/plan.ts:50",
@@ -3498,13 +3498,13 @@
   "why": "cold read r1 asked; it stands: it is the note that teaches sour, on the soured pin itself"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:139",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:175",
   "old": "{d.title}: closed today",
   "new": "{d.title}: closed today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:150",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:186",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
   "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
   "why": "cold read r1: «Look in.» meant nothing; it says what the press does (a screen reader's name)"
@@ -3528,85 +3528,85 @@
   "why": "Words build W4 (2026-12-09): the office's page of words is gone (arrivals are pictures, nothing waits for a click), and with it the page's name for a screen reader."
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:233",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:269",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:235",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:271",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:235:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:271:2",
   "old": "Today's leads. Follow one, or go out to the map.",
   "new": "Follow one, or go out to the map.",
   "why": "the title now says what they are"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:254",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:290",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
   "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:402:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:438:2",
   "old": "The map",
   "new": "The map",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:408",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:444",
   "old": "WALK THE BEAT",
   "new": "GO OUT",
   "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:413:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:449:2",
   "old": "Go out",
   "new": "Go out",
   "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:420:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:456:2",
   "old": "Deck",
   "new": "Deck",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:422:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:458:2",
   "old": "Notebook",
   "new": "Notebook",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:423:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:459:2",
   "old": "Case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:447",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:483",
   "old": "Put the calendar back",
   "new": "Put the calendar back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:448",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:484",
   "old": "The calendar",
   "new": "The calendar",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:559",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:595",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:560",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:596",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
@@ -5262,49 +5262,49 @@
   "why": "the mark is the picture, and «Rare» says seldom; the one thing the picture cannot say"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:575",
+  "key": "yard/packages/core/src/observe.ts:599",
   "old": "Plays this turn: {played} of {limit}",
   "new": "Plays this turn: {played} of {limit}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:774",
+  "key": "yard/packages/core/src/observe.ts:798",
   "old": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
   "new": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:779",
+  "key": "yard/packages/core/src/observe.ts:803",
   "old": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
   "new": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:794",
+  "key": "yard/packages/core/src/observe.ts:818",
   "old": "the {w.fight} is {w.passed}",
   "new": "the {w.fight} is {w.passed}",
   "why": "as Reward.tsx:32. The trunk's X4c reads the game's word for passed here (noirWords.passed, which the table words «closed»), so the line shows «the case is closed» as decided, and core keeps its own words for the other games"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:794:2",
+  "key": "yard/packages/core/src/observe.ts:818:2",
   "old": "the {w.fight} is cracked",
   "new": "the {w.fight} is closed",
   "why": "one name for one outcome: the game says a case is closed everywhere else (rule 5); the trunk's X4c wrote {w.fight} for {fight}"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:805",
+  "key": "yard/packages/core/src/observe.ts:829",
   "old": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
   "new": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:849",
+  "key": "yard/packages/core/src/observe.ts:873",
   "old": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
   "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
   "why": "cold read r2: a long rule; the same shape as Drunk's tooltip (symbols.ts:193)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:947",
+  "key": "yard/packages/core/src/observe.ts:985",
   "old": "When it fills, {clauses(tc, all)}.",
   "new": "When it fills, {clauses(tc, all)}.",
   "why": "passes: a plain label for what it marks (rule 7)"
@@ -5802,19 +5802,19 @@
   "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1162",
+  "key": "yard/packages/client/src/shared/app/store.ts:1166",
   "old": "That card cannot be spent.",
   "new": "That card cannot be spent.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1164",
+  "key": "yard/packages/client/src/shared/app/store.ts:1168",
   "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
   "new": "Your spend slots are full.",
   "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1250",
+  "key": "yard/packages/client/src/shared/app/store.ts:1254",
   "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
   "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
   "why": "cold read r1: «returned: spend limit «n»» was a receipt"
@@ -7290,12 +7290,6 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the office shut on a later act's day 1 but for the cold open (rule 186). BUILD-WORDS W3: each act's day 1 has no office and no map (WORDS rule 8), so it goes with that screen"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:246",
-  "old": "Hint: {hint}",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
- },
- {
   "key": "yard/packages/client/src/run/hub/Office.tsx:249",
   "old": "Today",
   "new": null,
@@ -7308,37 +7302,37 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:210",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:246",
   "old": "Scenes",
   "new": "Scenes",
   "why": "Words build (2026-12-09), a string stage 4a added: the case file's list of seen cutscenes; plain, under the pointer only (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:210:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
   "old": "The scenes between the acts, to watch again.",
   "new": "Watch the scenes between the acts again.",
   "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:566",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:602",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:568",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:604",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:426",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:462",
   "old": "A card in the door",
   "new": "A card in the door",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:427",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:463",
   "old": "A handbill",
   "new": "A handbill",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)"

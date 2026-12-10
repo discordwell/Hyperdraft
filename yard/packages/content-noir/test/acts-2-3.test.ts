@@ -155,6 +155,25 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(read.has("special_police") && read.has("strike_broken")).toBe(true);
   });
 
+  // Regression (the Her Mark 4b look, finding 1): day 5's mark said "One of them joins every case." beside the special
+  // police, while the man it adds is a Bootlegger, a Goon, a Union Man, a Precinct Dick, a Flatfoot or a Miner by the case.
+  // The mark may say one of them joins only when every man it adds is a special policeman (a Torpedo, the split's ruling
+  // 15, the tuning wave's); until then it says one more man, as day 9's does.
+  it("day 5's mark says one more man joins while the men it adds are of several kinds, not the special police", () => {
+    const joiners = new Set(
+      Object.values(content.cases)
+        .filter((c) => c.act === 2)
+        .flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)])
+        .filter((s) => s.ifFlag === "special_police")
+        .map((s) => String(s.enemy)),
+    );
+    const meaning = content.flags["special_police" as FlagId]!.meaning;
+    expect(joiners.size).toBeGreaterThan(1);
+    const everyOneAGunman = [...joiners].every((k) => k === "torpedo");
+    expect(everyOneAGunman || !/One of them/.test(meaning), `${meaning} beside ${[...joiners].join(", ")}`).toBe(true);
+    expect(meaning).toMatch(/joins every case\.$/);
+  });
+
   it("Act 2's late case is the Last Rally, on day 11; Acts 1 and 3 have none", () => {
     expect(content.acts.map((a) => a.lateCase ?? null)).toEqual([null, "union_hall_the_last_rally", null]);
     const day11 = (act: 1 | 2 | 3) => {

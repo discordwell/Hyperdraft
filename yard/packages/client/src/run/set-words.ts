@@ -284,7 +284,18 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   },
   "close/last_rally": {
     size: PAINTING,
-    blocks: laid({ text: "Pay to the order of the Ashworth Trust", ink: "stamp" }, [{ at: [[766, 492], [1095, 515], [1090, 587], [760, 564]], inset: 3, lines: [4, 4], size: 29 }]),
+    blocks: [
+      ...laid({ text: "Pay to the order of the Ashworth Trust", ink: "stamp" }, [{ at: [[766, 492], [1095, 515], [1090, 587], [760, 564]], inset: 3, lines: [4, 4], size: 29 }]),
+      // The years on the three brass plaques the painting hangs under the portraits, one face in each, so every run's rally
+      // shows the family resemblance (the Her Mark 4b look, finding 4: the fight's plate paints no plaques, so it showed
+      // only after Glass Plates). Each plaque measured on close.last_rally between its edges, tilted with it; a year sits
+      // between its two screws. The fight's plate takes the same string once the art run paints its blanks.
+      ...laid({ text: "1889 · 1909 · 1929", ink: "print" }, [
+        { at: [[906, 349], [1013, 342], [1013, 371], [906, 378]], inset: 3, lines: [1], size: 21 },
+        { at: [[1181, 336], [1293, 327], [1293, 356], [1181, 365]], inset: 3, lines: [2], size: 21 },
+        { at: [[1477, 327], [1594, 318], [1594, 348], [1477, 357]], inset: 3, lines: [2], size: 21 },
+      ]),
+    ],
   },
   "close/sluice_gate": {
     size: PAINTING,

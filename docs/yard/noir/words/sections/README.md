@@ -13,11 +13,11 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
 | [act1](act1.keys.json) | 365 / 2232 | 13 / 214 | 378 / 2446 | 90 | 90 |
-| [act2](act2.keys.json) | 298 / 1404 | 21 / 342 | 319 / 1746 | 93 | 0 |
+| [act2](act2.keys.json) | 298 / 1418 | 21 / 342 | 319 / 1760 | 93 | 0 |
 | [act3](act3.keys.json) | 258 / 1380 | 41 / 438 | 299 / 1818 | 80 | 0 |
 | [seams](seams.keys.json) | 38 / 220 | 5 / 72 | 43 / 292 | 12 | 10 |
 | [chrome](chrome.keys.json) | 1159 / 5339 | 0 / 0 | 1159 / 5339 | 141 | 92 |
-| **All five** | **2118 / 10575** | **80 / 1066** | **2198 / 11641** | **416** | **192** |
+| **All five** | **2118 / 10589** | **80 / 1066** | **2198 / 11655** | **416** | **192** |
 | Rules and glossary, in none | | | 749 / 10903 | | |
 
 ## How a row is placed
@@ -164,13 +164,13 @@ Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 2, day 2 | 122–132 | a passage; Last Call at the Gilded Bell | 7 | 0 | 45 |
 | Act 2, day 4 | 138–147 | a passage; The Hill Account | 8 | 0 | 52 |
 | Act 2, day 5 | 148–158 | a passage; Benny's Envelope | 12 | 0 | 57 |
-| Act 2, day 7 | 163–172 | a passage; The Sergeant's Game | 9 | 0 | 46 |
+| Act 2, day 7 | 163–172 | a passage; The Sergeant's Game | 9 | 0 | 53 |
 | Act 2, day 8 | 173–183 | a passage; Pour Night | 12 | 0 | 51 |
 | Act 2, day 9 | 184–193 | Coyle's Furnace | 11 | 0 | 52 |
 | Act 2, day 10 | 194–202 | Down Number Nine | 10 | 0 | 60 |
 | Act 2, day 11 | 203–208 | The Last Rally | 7 | 0 | 42 |
 | Act 2, day 12 | 209–214 | Sluice Gate Nine | 10 | 0 | 34 |
-| Act 2, not on the walk |  | not on the walk | 0 | 225 | 1237 |
+| Act 2, not on the walk |  | not on the walk | 0 | 225 | 1244 |
 
 Not met on the walk, by what each row is part of (226 rows):
 
@@ -187,7 +187,7 @@ Not met on the walk, by what each row is part of (226 rows):
 | Lead: Glass Plates | Act 2, not on the walk | 1 | 2 |
 | Case: Glass Plates | Act 2, not on the walk | 10 | 63 |
 | Lead: Rosa Hears Things | Act 2, not on the walk | 2 | 21 |
-| Case: Rosa Hears Things | Act 2, not on the walk | 4 | 18 |
+| Case: Rosa Hears Things | Act 2, not on the walk | 4 | 25 |
 | Case: The Hill Account | Act 2, not on the walk | 4 | 20 |
 | Case: Last Call at the Gilded Bell | Act 2, not on the walk | 3 | 17 |
 | Case: Down Number Nine | Act 2, not on the walk | 2 | 5 |

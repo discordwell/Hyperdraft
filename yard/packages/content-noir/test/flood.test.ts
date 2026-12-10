@@ -69,7 +69,9 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
       [DIVER, ["Diving Dress: The water can't reach him."]],
       [DIVER, ["Diving Dress: The water can't reach him."]],
     ]);
-    expect(gate.people).toEqual([{ who: STRIKERS, at: { x: 0.2, lift: 0.2 }, until: GET_THE_MEN_OUT }]);
+    // In the water by the far wall, on its floor a step back (the Her Mark 4b look, finding 5: at lift 0.2 they stood on
+    // the gate's wheel); the client draws them to their waist (client test/stage/wading.test.ts).
+    expect(gate.people).toEqual([{ who: STRIKERS, at: { x: 0.2, lift: 0.12 }, until: GET_THE_MEN_OUT }]);
   });
 
   it("Hale alone raises the water, a box each third action: full on turn 7, and the book asks 6, once", () => {

@@ -215,7 +215,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.rosa": {
     opening: { by: "rosa", text: "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?" },
     lines: [],
-    close: { by: "rosa", text: "The city pays those special police double what strikebreakers get." },
+    close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get." },
   },
   "a2.hill-account": {
     opening: { by: "dot", text: "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who." },

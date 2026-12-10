@@ -890,7 +890,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:37",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:39",
    "text": "You cannot play this now.",
    "words": 5,
    "kind": "notice",
@@ -902,8 +902,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:38",
-   "text": "You cannot play this now: {face.why}.",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:40",
+   "text": "You cannot play this now: {why}.",
    "words": 6,
    "kind": "notice",
    "screen": "the fight",
@@ -914,7 +914,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:52",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
    "text": "It is in a spend slot. Press it to take it back into your hand.",
    "words": 15,
    "kind": "tooltip",
@@ -926,7 +926,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:56",
    "text": "{props.name} is in a spend slot. Return it to the hand.",
    "words": 11,
    "kind": "button",
@@ -938,7 +938,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71",
    "text": "Put {props.name} on top",
    "words": 4,
    "kind": "tooltip",
@@ -950,7 +950,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:2",
    "text": "On top of your draw pile, so you draw it again.",
    "words": 11,
    "kind": "tooltip",
@@ -962,7 +962,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:3",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:3",
    "text": "Exhaust {props.name}",
    "words": 2,
    "kind": "tooltip",
@@ -974,7 +974,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:4",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:4",
    "text": "Gone until the case ends.",
    "words": 5,
    "kind": "tooltip",
@@ -986,7 +986,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:73",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:75",
    "text": "ON TOP",
    "words": 2,
    "kind": "button",
@@ -998,7 +998,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:73:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:75:2",
    "text": "EXHAUST",
    "words": 1,
    "kind": "button",
@@ -1010,7 +1010,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:149",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:151",
    "text": "PLAY ▲",
    "words": 1,
    "kind": "button",
@@ -1022,7 +1022,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:154",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:156",
    "text": "PLAY ON {m.enemyName(control.target).toUpperCase()}",
    "words": 3,
    "kind": "button",
@@ -1034,7 +1034,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:161",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:163",
    "text": "PICK A TARGET",
    "words": 3,
    "kind": "label",
@@ -1046,7 +1046,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:161:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:163:2",
    "text": "AIM ▲",
    "words": 1,
    "kind": "notice",
@@ -1058,7 +1058,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:171",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:173",
    "text": "SPEND ▸",
    "words": 1,
    "kind": "notice",
@@ -3134,7 +3134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:160",
+   "key": "yard/packages/client/src/encounter/drag.ts:161",
    "text": "You cannot play this now.",
    "words": 5,
    "kind": "notice",
@@ -3146,7 +3146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:160:2",
+   "key": "yard/packages/client/src/encounter/drag.ts:161:2",
    "text": "You cannot play this now: {why}.",
    "words": 6,
    "kind": "notice",
@@ -3158,7 +3158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:169",
+   "key": "yard/packages/client/src/encounter/drag.ts:170",
    "text": "Pick a target.",
    "words": 3,
    "kind": "notice",
@@ -3182,7 +3182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/keys.ts:136",
+   "key": "yard/packages/client/src/encounter/keys.ts:138",
    "text": "You cannot play this now.",
    "words": 5,
    "kind": "notice",
@@ -3194,8 +3194,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/keys.ts:136:2",
-   "text": "You cannot play this now: {face.why}.",
+   "key": "yard/packages/client/src/encounter/keys.ts:138:2",
+   "text": "You cannot play this now: {why}.",
    "words": 6,
    "kind": "notice",
    "screen": "the fight",
@@ -5222,7 +5222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:139",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:175",
    "text": "{d.title}: closed today",
    "words": 3,
    "kind": "tooltip",
@@ -5234,7 +5234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:150",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:186",
    "text": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
    "words": 8,
    "kind": "button",
@@ -5246,7 +5246,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:210",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
    "text": "Scenes",
    "words": 1,
    "kind": "tooltip",
@@ -5258,7 +5258,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:210:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
    "text": "Watch the scenes between the acts again.",
    "words": 7,
    "kind": "tooltip",
@@ -5270,7 +5270,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:233",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:269",
    "text": "Today's leads",
    "words": 2,
    "kind": "screen reader",
@@ -5282,7 +5282,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:235",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:271",
    "text": "Today's leads",
    "words": 2,
    "kind": "tooltip",
@@ -5294,7 +5294,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:235:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:271:2",
    "text": "Follow one, or go out to the map.",
    "words": 8,
    "kind": "tooltip",
@@ -5306,7 +5306,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:254",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:290",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -5318,7 +5318,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:402",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:438",
    "text": "THE MAP",
    "words": 2,
    "kind": "label",
@@ -5330,7 +5330,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:402:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:438:2",
    "text": "The map",
    "words": 2,
    "kind": "screen reader",
@@ -5342,7 +5342,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:408",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:444",
    "text": "GO OUT",
    "words": 2,
    "kind": "button",
@@ -5354,7 +5354,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:413",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:449",
    "text": "GO OUT",
    "words": 2,
    "kind": "label",
@@ -5366,7 +5366,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:413:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:449:2",
    "text": "Go out",
    "words": 2,
    "kind": "screen reader",
@@ -5378,7 +5378,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:451",
    "text": "CALENDAR",
    "words": 1,
    "kind": "label",
@@ -5390,7 +5390,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:418",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:454",
    "text": "REST",
    "words": 1,
    "kind": "label",
@@ -5402,7 +5402,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:419",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:455",
    "text": "STUDY",
    "words": 1,
    "kind": "label",
@@ -5414,7 +5414,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:420",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:456",
    "text": "DECK",
    "words": 1,
    "kind": "label",
@@ -5426,7 +5426,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:420:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:456:2",
    "text": "Deck",
    "words": 1,
    "kind": "screen reader",
@@ -5438,7 +5438,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:422",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:458",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "label",
@@ -5450,7 +5450,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:422:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:458:2",
    "text": "Notebook",
    "words": 1,
    "kind": "screen reader",
@@ -5462,7 +5462,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:423",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:459",
    "text": "TODAY'S LEADS",
    "words": 2,
    "kind": "label",
@@ -5474,7 +5474,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:423:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:459:2",
    "text": "Today's leads",
    "words": 2,
    "kind": "screen reader",
@@ -5486,7 +5486,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:426",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:462",
    "text": "A card in the door",
    "words": 5,
    "kind": "screen reader",
@@ -5498,7 +5498,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:427",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:463",
    "text": "A handbill",
    "words": 2,
    "kind": "screen reader",
@@ -5510,7 +5510,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:447",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:483",
    "text": "Put the calendar back",
    "words": 4,
    "kind": "screen reader",
@@ -5522,7 +5522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:448",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:484",
    "text": "The calendar",
    "words": 2,
    "kind": "screen reader",
@@ -5534,7 +5534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:479",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:515",
    "text": "A. SLOANE",
    "words": 2,
    "kind": "label",
@@ -5546,7 +5546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:480",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:516",
    "text": "INQUIRIES",
    "words": 1,
    "kind": "label",
@@ -5558,7 +5558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:559",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:595",
    "text": "Ida's paper",
    "words": 2,
    "kind": "tooltip",
@@ -5570,7 +5570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:560",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:596",
    "text": "Ida's paper",
    "words": 2,
    "kind": "screen reader",
@@ -5582,7 +5582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:566",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:602",
    "text": "A gray glove",
    "words": 3,
    "kind": "tooltip",
@@ -5594,7 +5594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:568",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:604",
    "text": "A gray glove",
    "words": 3,
    "kind": "screen reader",
@@ -8810,7 +8810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:575",
+   "key": "yard/packages/core/src/observe.ts:599",
    "text": "Plays this turn: {played} of {limit}",
    "words": 6,
    "kind": "label",
@@ -8822,7 +8822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:774",
+   "key": "yard/packages/core/src/observe.ts:798",
    "text": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "words": 4,
    "kind": "label",
@@ -8834,7 +8834,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:779",
+   "key": "yard/packages/core/src/observe.ts:803",
    "text": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "words": 2,
    "kind": "label",
@@ -8846,7 +8846,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:794",
+   "key": "yard/packages/core/src/observe.ts:818",
    "text": "the {w.fight} is {w.passed}",
    "words": 4,
    "kind": "label",
@@ -8858,7 +8858,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:794:2",
+   "key": "yard/packages/core/src/observe.ts:818:2",
    "text": "the {w.fight} is cracked",
    "words": 4,
    "kind": "label",
@@ -8870,7 +8870,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:805",
+   "key": "yard/packages/core/src/observe.ts:829",
    "text": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "words": 2,
    "kind": "label",
@@ -8882,7 +8882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:849",
+   "key": "yard/packages/core/src/observe.ts:873",
    "text": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
    "words": 25,
    "kind": "label",
@@ -8894,7 +8894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/core/src/observe.ts:947",
+   "key": "yard/packages/core/src/observe.ts:985",
    "text": "When it fills, {clauses(tc, all)}.",
    "words": 4,
    "kind": "label",
@@ -12866,7 +12866,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:287",
+   "key": "yard/packages/client/src/run/set-words.ts:288",
    "text": "Pay to the order of the Ashworth Trust",
    "words": 8,
    "kind": "case close",
@@ -12878,7 +12878,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:298",
+   "key": "yard/packages/client/src/run/set-words.ts:309",
    "text": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "words": 10,
    "kind": "case close",
@@ -12890,7 +12890,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:303",
+   "key": "yard/packages/client/src/run/set-words.ts:314",
    "text": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "words": 21,
    "kind": "case close",
@@ -12902,7 +12902,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:304",
+   "key": "yard/packages/client/src/run/set-words.ts:315",
    "text": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "words": 13,
    "kind": "case close",
@@ -12914,7 +12914,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:309",
+   "key": "yard/packages/client/src/run/set-words.ts:320",
    "text": "Number Nine · 1889",
    "words": 3,
    "kind": "case close",
@@ -12926,7 +12926,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:317",
+   "key": "yard/packages/client/src/run/set-words.ts:328",
    "text": "Deposit · Hale-for-Mayor Committee",
    "words": 3,
    "kind": "case close",
@@ -12938,7 +12938,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:324",
+   "key": "yard/packages/client/src/run/set-words.ts:335",
    "text": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
    "words": 9,
    "kind": "case close",
@@ -12950,7 +12950,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:335",
+   "key": "yard/packages/client/src/run/set-words.ts:346",
    "text": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
    "words": 18,
    "kind": "office passage",
@@ -12962,7 +12962,7 @@
    "act": 2
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:345",
+   "key": "yard/packages/client/src/run/set-words.ts:356",
    "text": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "words": 19,
    "kind": "lead card",
@@ -13635,8 +13635,8 @@
   },
   {
    "key": "noirStory.cases[rosa_hears_things].cracked[0]",
-   "text": "The city pays those special police double what strikebreakers get.",
-   "words": 10,
+   "text": "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get.",
+   "words": 17,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -13647,8 +13647,8 @@
   },
   {
    "key": "noirStory.cases[rosa_hears_things].passed[0]",
-   "text": "The city pays those special police double what strikebreakers get.",
-   "words": 10,
+   "text": "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get.",
+   "words": 17,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -15950,7 +15950,7 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:351",
+   "key": "yard/packages/client/src/run/set-words.ts:362",
    "text": "LOTTIE BRANDT",
    "words": 2,
    "kind": "case close",
@@ -15962,7 +15962,7 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:355",
+   "key": "yard/packages/client/src/run/set-words.ts:366",
    "text": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
    "words": 8,
    "kind": "case close",
@@ -20042,7 +20042,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1162",
+   "key": "yard/packages/client/src/shared/app/store.ts:1166",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -20054,7 +20054,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1164",
+   "key": "yard/packages/client/src/shared/app/store.ts:1168",
    "text": "Your spend slots are full.",
    "words": 5,
    "kind": "notice",
@@ -20066,7 +20066,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1250",
+   "key": "yard/packages/client/src/shared/app/store.ts:1254",
    "text": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "words": 10,
    "kind": "notice",
@@ -29991,7 +29991,7 @@
   },
   {
    "key": "content.flags[special_police].meaning",
-   "text": "The company has hired gunmen as special police. One of them joins every case.",
+   "text": "The company has hired gunmen as special police. One more man joins every case.",
    "words": 14,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",

@@ -6,10 +6,10 @@
 // (look-layer.ts) draws it.
 
 import type { EncounterView } from "@yard/core";
-import { catalogRow, wayOpening } from "../shared/assets/resolve.ts";
+import { catalogRow, personEntry, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
-import { openingOnScreen } from "../shared/layout/stand.ts";
+import { figureBox, openingOnScreen } from "../shared/layout/stand.ts";
 import type { StagePerson } from "./scene.ts";
 
 /** A grade as a split tone: shadows toward `low`, highlights toward `high`, `k` of the way (RGB shares). */
@@ -41,10 +41,17 @@ export type StageLook = {
    * meter's boxes it is drawn at (`boxes`: the water's level rises a box at a time and falls a box a turn after Close the
    * gate, Her Mark 4b K5, as the meter does).
    */
-  readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number; readonly boxes: number } | null;
+  readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number; readonly boxes: number; readonly wading?: readonly Wading[] } | null;
   /** Lamps lit by a rival meter, on screen, each with its glow's radius; dark ones are not listed. */
   readonly lamps: readonly { readonly x: number; readonly y: number; readonly r: number }[];
 };
+
+/**
+ * A person standing in the water upstage of the fight, where the level drawn from the fight line does not reach: the
+ * box of their figure and their own waterline, below which the stage draws nothing of them (scene.ts `wadeIn`), so the
+ * painted water behind shows there (the strikers waist-deep by the far wall, act2.pictures.md).
+ */
+export type Wading = { readonly who: string; readonly x0: number; readonly x1: number; readonly top: number };
 
 export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [] };
 
@@ -77,6 +84,13 @@ const METER_LOOK: Readonly<Record<string, "water" | "concrete" | "lamps" | "nigh
 
 /** The water's top at meter 0 to 3, as a share of the detective's height above the floor: ankles, knees, waist, chest (act2-staged 10.6). */
 export const WATER = [0.07, 0.27, 0.5, 0.7];
+
+/**
+ * How deep a person stands who is in the water upstage, at the least, as a share of their height: the waist
+ * (act2.pictures.md, Sluice Gate Nine: "the striking miners waist-deep by the far wall"). Regression (the Her Mark 4b
+ * look, finding 5): the strikers stood raised onto the gate's wheel, small and dry above the drawn water.
+ */
+export const WADE = 0.5;
 
 /** The Landlord's pattern leans closer on enemy turns 1, 4, 7 (content act3/spine.ts `landlord`): how many by turn `t`, at most 4. */
 const leansBy = (turn: number): number => Math.min(4, turn <= 1 ? 0 : Math.floor((turn - 2) / 3) + 1);
@@ -113,8 +127,16 @@ export function lookOf(i: LookInput): StageLook {
   if (as === "water") {
     const boxes = Math.min(WATER.length - 1, meter!.filled);
     const top = i.layout.floor - WATER[boxes]! * i.augieHeight;
-    // Down to the picture's foot: the whole floor in front of the fight is under it.
-    level = { kind: "water", x0: pic.x, x1: pic.x + pic.w, floor: pic.y + pic.h, top, boxes };
+    // Down to the picture's foot: the whole floor in front of the fight is under it. A person standing upstage, whose
+    // feet are above that, stands in it to their own waterline, at least waist-deep, across their figure.
+    const wading = i.people.flatMap((p): Wading[] => {
+      const own = p.feet.y - Math.max(WADE, WATER[boxes]!) * p.height;
+      if (p.clip !== null || p.feet.y <= own || own >= top) return [];
+      const art = personEntry(p.drawn ?? p.who);
+      const box = figureBox(p.feet, p.height, art?.canvas ?? null, art?.anchor ?? null);
+      return [{ who: p.who, x0: box.x, x1: box.x + box.w, top: own }];
+    });
+    level = { kind: "water", x0: pic.x, x1: pic.x + pic.w, floor: pic.y + pic.h, top, boxes, ...(wading.length > 0 ? { wading } : {}) };
   } else if (as === "concrete") {
     const men = i.people.find((p) => p.who === "men_in_the_forms");
     if (men !== undefined)

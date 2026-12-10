@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 558 | 558 | 1127 | 1127 |
+| story (narration and speech) | 186 | 186 | 558 | 558 | 1134 | 1134 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 862 | 850 |
 | card and relic text | 113 | 113 | 436 | 436 | 869 | 869 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3132** | **3016** |
+| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3139** | **3023** |
 | Distinct strings | 107 | 103 | 261 | 249 | 536 | 505 |
-| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4483 | 4348 |
+| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4490 | 4355 |
 | Screens | 39 | 36 | 115 | 103 | 318 | 282 |
 | Screens with no words | 9 | 9 | 24 | 22 | 76 | 69 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,127, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,134, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -32,10 +32,10 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 25 | 10 | 2 | 322 | 226 |
 | act1 | 220 | 149 | 9 | 1 | 2439 | 2298 |
-| act2 | 159 | 139 | 20 | 3 | 1735 | 1416 |
+| act2 | 159 | 139 | 20 | 3 | 1749 | 1424 |
 | act3 | 123 | 119 | 56 | 17 | 1816 | 1350 |
 | chrome | 875 | 281 | 0 | 0 | 5329 | 5340 |
-| **All** | **1390** | **713** | **95** | **23** | **11641** | **10630** |
+| **All** | **1390** | **713** | **95** | **23** | **11655** | **10638** |
 
 ## The story, in play order
 
@@ -1087,7 +1087,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | step name | Read his tell | *kept* |
 | step name | The payroll figure | *kept* |
-| case close | On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.' | The city pays those special police double what strikebreakers get. |
+| case close | On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.' | That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get. |
 
 ## Act 2, day 8
 
@@ -1201,7 +1201,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Union Hall, Thursday Night | The Last Rally |
 | case line | Chair don't recognize you, mister. Sit down. | That's a company man, boys. Throw him out. |
-| new |  | Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929 |
 | step name | Get the floor | *kept* |
 | step name | The lamp on the floor | The pin under the seats |
 | step name | The buried safety reports | The men's debts |
@@ -1355,7 +1354,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | Rosa Pours | Rosa's Back Room |
 | intent name | A Round | *kept* |
 | intent name | Wipes the Bar | *kept* |
-| case close | Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle. | The city pays those special police double what strikebreakers get. |
+| case close | Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle. | That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get. |
 
 ### The Hill Account
 
@@ -1692,7 +1691,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One of them joins every case. |
+| tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One more man joins every case. |
 | tooltip | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. | One more man joins every case. |
 | tooltip | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station. | Walt Pacek's reports |
 | tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | The special police's pay |
@@ -2378,3 +2377,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room 9 | You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed. | You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top. |
 | room 9 | You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time. | Your statement stops here. Take it from the top, slower this time. |
 | room 9 | ROOM 9, FOURTH PRECINCT | *kept* |
+
+## New strings with no row beside them
+
+| | Before | After |
+|---|---|---|
+| act2 | | 1889 · 1909 · 1929 |

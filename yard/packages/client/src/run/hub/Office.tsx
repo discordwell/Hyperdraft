@@ -76,6 +76,42 @@ export function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | nu
   return { x: at.at[0] * pic.w - w / 2, y: at.at[1] * pic.h - h / 2, w, h };
 }
 
+/** The papers that come under the door and lie on the floor by it. */
+const FLOOR: ReadonlySet<string> = new Set(["note", "tag", "paper", "pawn_ticket", "handbill"]);
+/** The office picture's width over its height: it is the 1440 x 900 design box, contained (officeRect). */
+const OFFICE_ASPECT = 1440 / 900;
+/** The floor between two papers, as a share of the picture's width. */
+const FLOOR_GAP = 0.006;
+
+/**
+ * The layout with today's papers on the floor laid side by side: in the order their own spots go from left to right,
+ * each just clear of the one before it, the row centred where their spots were. One paper lies at its spot. Regression
+ * (the Her Mark 4b look, finding 8): on a day Pour Night's note came under the door with Doc's toe tag, the two lay
+ * half on each other, and the note's press was half under the tag's.
+ */
+export function floorLaid(layout: OfficeLayout, today: readonly string[]): OfficeLayout {
+  const on = today.filter((id) => FLOOR.has(id) && layout.props[id] !== undefined).sort((a, b) => layout.props[a]!.at[0] - layout.props[b]!.at[0]);
+  if (on.length < 2) return layout;
+  const half = (id: string): number => (layout.props[id]!.height * (PROP_ASPECT[id as OfficeProp] ?? 1)) / OFFICE_ASPECT / 2;
+  const xs: number[] = [];
+  for (const id of on) {
+    const prev = xs.length === 0 ? null : { x: xs.at(-1)!, half: half(on[xs.length - 1]!) };
+    xs.push(prev === null ? layout.props[id]!.at[0] : Math.max(layout.props[id]!.at[0], prev.x + prev.half + FLOOR_GAP + half(id)));
+  }
+  // Where the spots' papers reached, and where the row reaches: the row's middle goes to theirs, inside the picture.
+  const spots = on.map((id) => [layout.props[id]!.at[0] - half(id), layout.props[id]!.at[0] + half(id)] as const);
+  const middle = (Math.min(...spots.map((x) => x[0])) + Math.max(...spots.map((x) => x[1]))) / 2;
+  const left = xs[0]! - half(on[0]!);
+  const right = xs.at(-1)! + half(on.at(-1)!);
+  const shift = Math.max(FLOOR_GAP - left, middle - (left + right) / 2);
+  const props = { ...layout.props };
+  on.forEach((id, i) => {
+    const p = layout.props[id]!;
+    props[id] = { ...p, at: [xs[i]! + shift, p.at[1]] };
+  });
+  return { ...layout, props };
+}
+
 /**
  * A thing's hot area in the picture's pixels: its measured box, grown to hold the prop drawn on it. Regression (Her
  * Mark stage 1's look, defect 10): the blotter kept the bills' box when its painting grew a third taller (art top-up 6,
@@ -91,8 +127,8 @@ export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect
 }
 
 /** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
-function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; readonly act: number }) {
-  const r = propRect(officeNow(), props.pic, props.id);
+function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; readonly act: number; readonly layout: OfficeLayout }) {
+  const r = propRect(props.layout, props.pic, props.id);
   if (r === null) return null;
   return (
     <span className="hub-pic office-prop" data-prop={props.id} style={{ ...pos(r), pointerEvents: "none" }}>
@@ -363,7 +399,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const town = harrow();
   const pins = pinsOf(board, store.game.content, town);
   const today = officeToday(act, obs.run.day, snap.told?.office ?? [], snap.told?.scene ?? null);
-  const layout = officeNow();
+  const layout = floorLaid(officeNow(), today.props);
   const city = noirCity.acts[act];
   const walk = keyOf(obs, "walkBeat");
   const onlyWalk = walk !== null && obs.legal.length === 1;
@@ -389,11 +425,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
-          {act !== 3 && <Prop id="blotter" pic={pic} act={act} />}
+          {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
             .map((p) => (
-              <Prop key={p} id={p} pic={pic} act={act} />
+              <Prop key={p} id={p} pic={pic} act={act} layout={layout} />
             ))}
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
@@ -423,10 +459,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
         {act !== 3 && <IdasPaper pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
-        {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" />}
-        {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" />}
+        {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" layout={layout} />}
+        {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" layout={layout} />}
         {papers.map((p) => (
-          <PropOpens key={p.words} id={p.id} art={p.art} words={p.words} pic={pic} act={act} />
+          <PropOpens key={p.words} id={p.id} art={p.art} words={p.words} pic={pic} act={act} layout={layout} />
         ))}
         {today.rings.has("telephone") && (
           <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
@@ -575,8 +611,8 @@ function Glove(props: { readonly pic: Rect }) {
  * unfolded), and `words` the key of its words, where they are its alone; a paper with no label of its own is read out by
  * its words.
  */
-function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; readonly words?: string; readonly pic: Rect; readonly act: number; readonly aria?: string }) {
-  const r = propRect(officeNow(), props.pic, props.id);
+function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; readonly words?: string; readonly pic: Rect; readonly act: number; readonly aria?: string; readonly layout: OfficeLayout }) {
+  const r = propRect(props.layout, props.pic, props.id);
   const key = props.art ?? `office/prop/${props.id}`;
   const words = props.words ?? key;
   const set = SET_WORDS[words];

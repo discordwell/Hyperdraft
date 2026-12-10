@@ -202,15 +202,16 @@ const draining = action("draining", "Draining", [
  * Act2-staged.md section 6, rebuilt by story v2 C5: one form, whose steps start by three flags the act's leads set
  * (survey_read, payroll_figure, plates_read). Beat 1 together (the wheel or the book first; Hale speaks as the book
  * fills), beat 2 the gate, beat 3 together (the owner's "defeat the elite and also resolve the symbols"). The strikers
- * stand in the water by the gate, upstage at the left, until Get the men out fills (at the right, the art run's spot, they
- * stood behind the Divers). Coyle's guns come down the catwalk when the room is cleared
+ * stand in the water by the gate, upstage at the left on the floor a step back, until Get the men out fills; the client
+ * draws them waist-deep (at the right, the art run's spot, they stood behind the Divers; at lift 0.2, on the wheel).
+ * Coyle's guns come down the catwalk when the room is cleared
  * and again each time after (rules 180, 182), so there is no way through by fighting.
  */
 export const sluiceGateNine: CaseDef = {
   id: SLUICE_GATE_NINE, name: "Sluice Gate Nine", act: 2, tier: "boss", street: false,
   place: vault,
   opening: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Come on in, Mr. Sloane. The water's fine." },
-  people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.2 }, until: GET_THE_MEN_OUT }],
+  people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.12 }, until: GET_THE_MEN_OUT }],
   // The Divers stand right of Hale, each keeping Block on the man at his left.
   enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],
   waves: [

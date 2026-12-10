@@ -19,7 +19,7 @@ export const HILL_SIGNED = flagId("hill_signed");
 export const COYLE_PAGES = flagId("coyle_pages");
 
 export const act2Flags: readonly FlagDef[] = [
-  { id: SPECIAL_POLICE, meaning: "The company has hired gunmen as special police. One of them joins every case." },
+  { id: SPECIAL_POLICE, meaning: "The company has hired gunmen as special police. One more man joins every case." },
   { id: STRIKE_BROKEN, meaning: "One more man joins every case." },
   { id: SURVEY_READ, meaning: "Walt Pacek's reports" },
   { id: PAYROLL_FIGURE, meaning: "The special police's pay" },
