@@ -1,0 +1,112 @@
+# The hill that stood up: a mound of stone blocks with moss on its shoulders,
+# a stunted tree on its crown, ore in its seams and a cave for a mouth.
+# Three times the miner's height. Built from 6-voxel blocks. Faces +x.
+model boss
+include palette
+key S moss stone stonedk stone stonelt
+key D moss stonedk slate
+key G moss soil soildk
+key O moss ore
+vary 0.05
+stand legR legL
+
+part body pivot 0 18 0
+grid 6 at -27 18 -15 depth 5
+|.GSSSSSS.
+|GSSSSDSSS
+|SSSOSSSSS
+|SSSSSSSOS
+|SDSSSSSSS
+|.SSSSDSS.
+|..SSSSS..
+end
+cut  23 42 -6  4 7 12              # the cave mouth
+box  22 42 -6  1 7 12 ink
+box  23 42 -6  4 1 12 stonedk      # lower lip
+box  26 47 -5  1 2 2  frost        # teeth of icicle stone
+box  26 47 3   1 2 2  frost
+box  26 46 -1  1 3 2  frost
+box  20 55 3   1 3 6  ore          # eyes, deep under the brow
+box  20 55 -9  1 3 6  ore
+
+part head parent body pivot 0 60 0
+grid 6 at -24 60 -12 depth 4
+|...GG...
+|..GSSG..
+|.GSSSSG.
+|SSSSSSSS
+end
+grid 6 at 24 60 -12 depth 4         # brow jutting forward
+|S
+end
+box  -3 84 -2  3 7 3  wooddk       # the stunted tree
+box  -1 88 -2  4 1 2  wooddk
+box  -8 90 -7  12 5 12 mossdk
+box  -6 95 -5  8 3 8  moss
+box   1 91 4   3 3 2  mosslt
+
+part armR parent body pivot 0 56 21
+grid 6 at -6 38 15 depth 2          # upper arm
+|DS
+|SS
+|SD
+end
+
+part foreR parent armR pivot 0 38 21
+grid 6 at -6 26 15 depth 2          # forearm
+|SS
+|DS
+end
+grid 6 at -9 8 12 depth 3           # fist, wider than the arm
+|SSS
+|SOS
+|DSS
+end
+
+mirror armR as armL
+mirror foreR as foreL parent armL
+
+part legR parent body pivot 0 18 9
+grid 6 at -9 0 3 depth 2
+|SSS
+|SDS
+|SSS
+end
+mirror legR as legL
+
+part debris                         # thrown rock, hidden inside the body until the slam
+box   0 40 -2  3 3 3  stone
+box   6 46 4   2 2 2  stonedk
+box  -4 44 6   2 2 2  stone
+box   4 36 -8  3 3 3  stonelt
+box  -6 38 -6  2 2 2  stonedk
+box   2 50 0   2 2 2  ore
+
+pose idle
+  body  rot 0 0 -6
+  head  rot 0 0 4
+  armR  rot -6 0 14
+  foreR rot 0 0 12
+  armL  rot 6 0 8
+  foreL rot 0 0 14
+
+pose raise
+  body  rot 0 0 8
+  head  rot 0 0 10
+  armR  rot -14 0 150
+  foreR rot 0 0 -70
+  armL  rot 14 0 150
+  foreL rot 0 0 -70
+  legR  rot 0 0 8
+  legL  rot 0 0 -6
+
+pose slam
+  body  rot 0 0 -26
+  head  rot 0 0 12
+  armR  rot -28 0 58
+  foreR rot 0 0 6
+  armL  rot 28 0 52
+  foreL rot 0 0 8
+  legR  rot 0 0 -12
+  legL  rot 0 0 16
+  debris move 44 -34 14

@@ -1,0 +1,70 @@
+# A card's picture, 3:1: a pickaxe biting into a seam of ore, chips flying,
+# one warm spark. 10-voxel blocks; the pick is drawn at rest and laid in place by a pose.
+model card
+include palette
+colour steellt  #dbe6ef
+colour grip     #3b4a5c
+key S stone stone stonedk stonelt stone
+key D slate slate stonedk
+key O ore ore oredk ore
+colour ore      #2fb5a3 glow 0.35
+vary 0.06
+camera az 18 el 16 frame 900 300 ppv 7 look -8 17 10
+
+part rock
+grid 10 at -90 -30 -40 depth 1      # the back wall
+|DDSDDDSDDDDSDDDDSD
+|DSDDDDDDSDDDDDSDDD
+|SDDDSDDDDDDSDDDDDS
+|DDDDDDDDDDDDDDDDDD
+|DDDDDDDDDDDDDDDDDD
+|DDDDDDDDDDDDDDDDDD
+|DDDDDDDDDDDDDDDDDD
+end
+grid 10 at -90 -30 -30 depth 3
+|SSSS.........SSSS
+|SSS..........SSSS
+|SOOSSOOOOOSOSSOOS
+|SSDSSSSSSDSSSSSSS
+|SSSSSSDSSSSSSSDSS
+end
+grid 10 at -90 -30 0 depth 2        # the near edge, cut open along the seam
+|SSS...........SSS
+|SSOOSSOOOOOSOOSSO
+|SSDSSSSSDSSSSSSDS
+|SSSSDSSSSSSSDSSSS
+end
+
+part pick pivot 0 0 0
+box  -1 3 -1    3 46 3  wood        # handle, grip end up
+box  -1 36 -1   3 12 3  grip
+box  -1 48 -1   3 2 3   wooddk
+box  -3 -3 -3   7 7 7   steeldk     # collar
+box -11 -3 -2   23 5 5  steel       # head
+box -11 1 -2    23 1 5  steellt
+box -17 -2 -1   6 3 3   steel       # tapering arms
+box  12 -2 -1   6 3 3   steel
+box -21 0 -1    4 2 3   steel       # points curl toward the grip
+box  18 0 -1    4 2 3   steel
+box -23 2 0     2 2 1   steellt
+box  22 2 0     2 2 1   steellt
+
+part chips                          # rock and ore thrown up by the bite
+box   6 6 14   3 3 3  stone
+box  14 14 12  2 2 2  stonelt
+box  22 8 16   3 3 3  ore
+box  28 20 10  2 2 2  stonedk
+box  -6 12 16  2 2 2  ore
+box  36 12 14  2 2 2  stone
+box  18 24 14  2 2 2  oredk
+
+part spark                          # the one warm light
+box  -2 2 14   2 2 2  lamp
+box   3 6 13   1 3 1  lamp
+box  -6 4 13   1 1 1  lamp
+box   6 1 13   3 1 1  lamp
+box  -1 8 13   1 2 1  lamp
+light 0 4 16 lamp 4000
+
+pose bite
+  pick rot 0 0 72 move 10 14 10

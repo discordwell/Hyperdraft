@@ -1,0 +1,27 @@
+# The shared palette. Cold blue and green lead; the lamp is the one warm light.
+colour ink      #0f1826
+colour night    #142238
+colour sky      #1f3554
+colour skyline  #4a7396
+colour star     #e4edff glow 2
+colour stone    #5d6d80
+colour stonedk  #435166
+colour stonelt  #8193a6
+colour slate    #343f4e
+colour moss     #3e8263
+colour mossdk   #2a5f4a
+colour mosslt   #64a983
+colour frost    #bfdce3
+colour soil     #4e4a60
+colour soildk   #3a374a
+colour ore      #4fd9c2 glow 0.55
+colour oredk    #2c9e98
+colour lamp     #ffd47e glow 1.3
+colour wood     #7a6656
+colour wooddk   #574a43
+colour steel    #aebfcd
+colour steeldk  #6c7f91
+colour skin     #e8c09c
+colour skindk   #c99c7b
+colour white    #eef3f8
+colour eye      #0f1826
