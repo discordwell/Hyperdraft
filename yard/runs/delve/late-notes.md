@@ -488,3 +488,19 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Act 3 is read on people's runs as well as the sim's: the owner's five Hard runs are in the session's worktree under yard/playtests/runlogs (untracked), read with YARD_HUMAN_RUNS; no shipped sim player reaches Act 3 on this game.
 - mark: instruction, kept
 - placed: A2
+
+## LN60
+
+- at: 2026-12-10T07:59:43.628Z
+- by: maintainer
+- rule: For this round's draft by the other model family only: its codex run shared its scratch files (codex-events.jsonl, codex-last.md, codex-exit.txt, codex-stderr.log, codex-start.txt in the session scratchpad) with another game's codex draft that started two minutes earlier and ended at 01:58 local. An exit file or a last message seen around then was the other run's. Take the run as ended only by its own process id and its own thread's turn.completed; read only its own thread's lines, or its own session rollout; a draft that speaks of another game is not filed. Scratch files carry the prefix delve-T6-r4- from here on.
+- mark: instruction, kept
+- placed: T6
+
+## LN61
+
+- at: 2026-12-10T09:58:26.713Z
+- by: maintainer
+- rule: T6 round 4's gate failed on one fault only, and it was the maintainer's: the stage's measuring job was recorded as launched while its launcher shell was still open, so the stage end counted that shell as a process the stage left running. Nothing in the packet answers it. Round 5's work is the seven findings of round 4's referee (run/results/T6/r4/p0/referee.md, 'Findings for a fixer'), and nothing else changes. Start no process that outlives your seat, and run the gate's check with --runs set to your scratch folder so no verdict file is left in the lane.
+- mark: instruction, kept
+- placed: T6

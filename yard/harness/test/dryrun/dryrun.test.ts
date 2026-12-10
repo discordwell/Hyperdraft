@@ -10,7 +10,7 @@ import { STAGES } from "../../graph.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { LANES, readRecord } from "../../run/lanes.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
-import { HALTS } from "../../run/state.ts";
+import { HALTS, readState, writeState } from "../../run/state.ts";
 import { assignAsk, closeAsk } from "../../cmd/ask.ts";
 import { YARD } from "../toy.ts";
 import { BOUND, CLEAN, NO_STOPS, SHORT_OF_GO, SLOW_GATE, STOPS } from "./scripts.ts";
@@ -211,6 +211,35 @@ describe("advance run twice changes nothing", () => {
       const before = digest(run.dir);
       await run.advance({ launched: [[started.stage!, String(started["run"])]] });
       expect(digest(run.dir)).toBe(before);
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  });
+});
+
+describe("a workflow round is never recorded as a job", () => {
+  // The second game's style, round 5 (2026-12-10): `--launched T6=job` was given for a round of agents, the record
+  // took it, and the round then waited for ever on a run named "job"; the real run id was refused as "running".
+  it("`=job` is refused for a round of agents, and a round so recorded takes its workflow's run id", async () => {
+    const run = new DryRun(CLEAN);
+    try {
+      let out = await run.advance();
+      const fails: string[] = [];
+      for (let i = 0; i < 40 && !out.launches.some((l) => l.work !== "job" && l.work !== "session"); i++) {
+        await step(run, (ok, what) => void (ok || fails.push(what)));
+        out = await run.advance();
+      }
+      const l = out.launches.find((x) => x.work !== "job" && x.work !== "session")!;
+      expect(l, "a round of agents ready to launch").toBeDefined();
+      await expect(run.advance({ launched: [[l.stage, "job"]] })).rejects.toThrow(/launched as a workflow: give its run id/);
+      // The record as the mistake left it, before the refusal existed.
+      const s = readState(run.dir);
+      Object.assign(s.stages[l.stage]!, { status: "running", run: "job" });
+      writeState(run.dir, s);
+      await run.advance({ launched: [[l.stage, "wf_real"]] });
+      expect(readState(run.dir).stages[l.stage]!.run).toBe("wf_real");
+      expect(ofKind(run.journal(), "by hand").some((r) => String(r["what"]).includes("wf_real"))).toBe(true);
       expect(fails).toEqual([]);
     } finally {
       run.remove();

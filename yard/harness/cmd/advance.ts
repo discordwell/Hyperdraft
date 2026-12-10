@@ -690,8 +690,15 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     // Recorded already: the session ran this line twice.
     if ((st.run === runId && st.status === "running") || journal.some((r) => r.event === "started" && r.stage === id && r["run"] === runId && runId !== "job")) continue;
     const okRevive = st.status === "running" && st.revive !== null;
-    if (st.status !== "ready" && !okRevive) throw new Error(`--launched ${id}=${runId}: ${id} is ${st.status}, not ready${st.revive ? "" : " and not waiting on a revive"}`);
+    // `=job` records a job's launch and no other: a workflow round recorded as a job has no run to read its return
+    // from, and waits for ever (the second game's style, round 5, 2026-12-10).
+    const work = st.work[st.part];
+    if (runId === "job" && work !== "job") throw new Error(`--launched ${id}=job: ${id}'s part is ${work === undefined ? "not a job" : `a ${work}`}, launched as a workflow: give its run id`);
+    // A round so recorded before that refusal existed takes its workflow's run id in the wrong record's place.
+    const mistaken = st.status === "running" && st.run === "job" && work !== "job";
+    if (st.status !== "ready" && !okRevive && !mistaken) throw new Error(`--launched ${id}=${runId}: ${id} is ${st.status}, not ready${st.revive ? "" : " and not waiting on a revive"}`);
     const t = tx();
+    if (mistaken) t.log("by hand", `by-hand|launched|${id}|r${st.round}|p${st.part}|${runId}`, { stage: id, round: st.round, what: `${id}'s ${work} round was recorded as a job; its workflow's run ${runId} replaces that record` });
     st.status = "running";
     st.run = runId;
     st.started ??= o.now;

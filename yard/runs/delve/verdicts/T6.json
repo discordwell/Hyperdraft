@@ -3,69 +3,154 @@
   "ran": {
     "stage": "T6"
   },
-  "at": "2026-12-08T18:51:28.235Z",
+  "at": "2026-12-10T09:57:30.493Z",
   "machine": {
-    "mechanicsHash": "74ffd3e36d64c524",
-    "contentHash": "1d26f8d31dd0692f",
-    "commit": "c4aa686c52e3",
-    "load": 27.96
+    "mechanicsHash": "de63f24785df5e84",
+    "contentHash": "bcb6d3d98d2a7de2",
+    "commit": "9d4f57c6ac89",
+    "load": 5.98
   },
   "plan": {
-    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "source": "yard/games/delve/bible/plan.ts",
     "counts": {
-      "cards": 6,
-      "relics": 0,
-      "enemies": 1,
-      "cases": 3,
-      "people": 0,
-      "leads": 3,
-      "flags": 0,
-      "acts": 1,
-      "starterDeck": 10
-    }
+      "acts": 3,
+      "places": 3,
+      "people": 7,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 26
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+    ]
   },
   "classes": {
     "art.hue-spread": "band",
-    "art.vibrancy-and-busyness": "band"
+    "art.vibrancy-and-busyness": "band",
+    "run.stage-end": "gate"
   },
   "verdicts": [
     {
       "check": "art.hue-spread",
       "state": "pass",
-      "examined": 20,
-      "value": 0.01298,
+      "examined": 30,
+      "value": 0.03667333333333333,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "74ffd3e36d64c524",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "c4aa686c52e3",
-        "load": 27.96
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9d4f57c6ac89",
+        "load": 5.98
       },
       "faults": [],
-      "evidence": "delve's kept finals (final/print)\npictures: 31 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 1.3% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass\n  dominant hue: violet (23.5%); bands over 1%: orange 1.3%, emerald 3.4%, cyan 1.7%, azure 22.7%, blue 16.8%, violet 23.5%\n  near-black 11.1% of the cast's pixels (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): azure 22.7% > 11.9%, blue 16.8% > 8.0%, violet 23.5% > 5.1%\n  red plus orange 1.3%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
+      "evidence": "delve's kept finals (final/voxel)\npictures: 44 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 3.7% of the cast's pixels, against the references' 14.8% (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)): pass\n  dominant hue: blue (25.8%); bands over 1%: orange 3.6%, yellow 1.9%, cyan 15.7%, blue 25.8%, violet 21.9%, magenta 8.0%, rose 2.5%\n  near-black 8.3% of the cast's pixels (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): cyan 15.7% > 7.5%, blue 25.8% > 9.6%, violet 21.9% > 6.3%, magenta 8.0% > 5.9%\n  red plus orange 3.7%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
     },
     {
       "check": "art.vibrancy-and-busyness",
       "state": "pass",
-      "examined": 23,
-      "value": 29.187,
+      "examined": 35,
+      "value": 30.407999999999998,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "74ffd3e36d64c524",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "c4aa686c52e3",
-        "load": 27.96
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9d4f57c6ac89",
+        "load": 5.98
       },
       "faults": [],
-      "evidence": "delve's kept finals (final/print)\npictures: 31 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 29.2 (references 11.7 to 33.7), strong colour 70.9% (floor 65.7%, style print): pass\nbusyness: the busiest plate's band 2.9% (bg.fell.ground), against the accepted screens' 6.6%; 0 of 3 over: pass"
+      "evidence": "delve's kept finals (final/voxel)\npictures: 44 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 30.4 (references 17.7 to 44.7), strong colour 80.0% (floor 76.3%, style voxel): pass\nbusyness: the busiest plate's band 2.4% (bg.oldcountry.hall), against the accepted screens' 6.6%; 0 of 5 over: pass"
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9d4f57c6ac89",
+        "load": 5.98
+      },
+      "faults": [
+        {
+          "code": "process.left",
+          "path": "pid 16142",
+          "message": "/bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83)",
+          "row": "L83",
+          "fix": null
+        },
+        {
+          "code": "process.left",
+          "path": "pid 16144",
+          "message": "/bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83)",
+          "row": "L83",
+          "fix": null
+        }
+      ],
+      "evidence": "stage end refused: process.left, process.left"
     }
   ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "run.stage-end"
+  ]
 }

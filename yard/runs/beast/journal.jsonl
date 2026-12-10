@@ -117,3 +117,29 @@
 {"at":"2026-12-10T09:36:24.697Z","key":"gate|T2|r2","event":"gate","stage":"T2","round":2,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
 {"at":"2026-12-10T09:36:24.697Z","key":"round|T2|r3","event":"round","stage":"T2","round":3,"role":"revise","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (18.2 s): Test Files 1 failed | 5 passed (6); Tests 1 failed | 73 passed (74) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T2.pnpm-game.log))"}
 {"at":"2026-12-10T09:36:24.697Z","key":"ready|T2|r3|p0","event":"ready","stage":"T2","round":3,"part":0,"work":"several","role":"revise"}
+{"at":"2026-12-10T09:39:13.960Z","key":"note|LN15","event":"note","row":"LN15","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-10T09:39:22.474Z","key":"started|T2|r3|p0|wf_a26f57f4-51a","event":"started","stage":"T2","round":3,"part":0,"work":"several","run":"wf_a26f57f4-51a"}
+{"at":"2026-12-10T09:54:25.307Z","key":"result|T2|r3|p0","event":"result","stage":"T2","round":3,"part":0,"work":"several","result":"results/T2/r3/p0.json"}
+{"at":"2026-12-10T09:54:25.307Z","key":"hours|T2|r3|p0","event":"agent-hours","stage":"T2","round":3,"hours":0.25111222222222224,"from":"the workflow's wall time"}
+{"at":"2026-12-10T09:54:25.307Z","key":"trunk|T2|r3|gate","event":"trunk","stage":"T2","round":3,"when":"gate","from":"ff82d21c191f3216789a65e576b090b9172a4a6f","to":"5bc7e168dbd5aa2836c403dc5e4ad0903eeaf21e"}
+{"at":"2026-12-10T09:54:25.307Z","key":"load|T2|r3","event":"load","stage":"T2","round":3,"load":3.71}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|parity.screen-list","event":"cell","stage":"T2","round":3,"check":"parity.screen-list","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|research.entries-list","event":"cell","stage":"T2","round":3,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|research.names-list","event":"cell","stage":"T2","round":3,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.boss-reason-felt","event":"cell","stage":"T2","round":3,"check":"story.boss-reason-felt","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.cast-wants","event":"cell","stage":"T2","round":3,"check":"story.cast-wants","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.collectible","event":"cell","stage":"T2","round":3,"check":"story.collectible","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.dates-agree","event":"cell","stage":"T2","round":3,"check":"story.dates-agree","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.hook-object","event":"cell","stage":"T2","round":3,"check":"story.hook-object","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.optional-step-pays","event":"cell","stage":"T2","round":3,"check":"story.optional-step-pays","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.pieces-read-as-intended","event":"cell","stage":"T2","round":3,"check":"story.pieces-read-as-intended","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.refrains","event":"cell","stage":"T2","round":3,"check":"story.refrains","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.seams","event":"cell","stage":"T2","round":3,"check":"story.seams","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.spine-must","event":"cell","stage":"T2","round":3,"check":"story.spine-must","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.turn-on-spine","event":"cell","stage":"T2","round":3,"check":"story.turn-on-spine","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.turn-teased","event":"cell","stage":"T2","round":3,"check":"story.turn-teased","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"cell|T2|r3|story.villain-graph","event":"cell","stage":"T2","round":3,"check":"story.villain-graph","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:54:25.307Z","key":"gate|T2|r3","event":"gate","stage":"T2","round":3,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
+{"at":"2026-12-10T09:54:25.307Z","key":"merge|T2|r3","event":"merge","stage":"T2","round":3,"commit":"5bc7e168dbd5aa2836c403dc5e4ad0903eeaf21e","outcome":"passed"}
+{"at":"2026-12-10T09:54:25.307Z","key":"note-taken|LN15","event":"note","row":"LN15","state":"taken","by":["T2 r3 p0"]}
+{"at":"2026-12-10T09:54:25.307Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
