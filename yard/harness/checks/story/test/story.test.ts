@@ -157,12 +157,13 @@ describe("a default the bible drops", () => {
 });
 
 describe("on the first game's content, as the words build tells it", () => {
-  // The words build staged Dot in the Ragman's vault, loft and cage on figures of their own (W13), so she keeps five
-  // bystander's figures where the owner saw two as other women (BUILD-WORDS W12, 2026-12-10: listed for the owner).
-  it("rule 9 names the woman the owner saw as three people: Dot, on five figures", async () => {
+  // The words build staged Dot in the Ragman's vault, loft and cage on figures of their own (W13), and Act 2's wave put
+  // her at the clerk's table of the Last Rally (C4, 2026-12-10), so she keeps six bystander's figures where the owner
+  // saw two as other women (BUILD-WORDS W12, 2026-12-10: listed for the owner).
+  it("rule 9 names the woman the owner saw as three people: Dot, on six figures", async () => {
     const v = await onContent("story.one-face-one-person");
     expect(v.state).toBe("fail");
-    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 5 looks as a bystander: person.dot, person.dot_vault, person.dot_loft, person.dot_cage, person.dot_league");
+    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 6 looks as a bystander: person.dot, person.dot_vault, person.dot_loft, person.dot_cage, person.dot_clerk, person.dot_league");
   });
 
   // The table names the steward's Sandhog "the gang boss" (it was "the shift boss", a person's name), so that painting no
@@ -186,24 +187,25 @@ describe("on the first game's content, as the words build tells it", () => {
   // saw none of them and listed 8 seam findings and 2 steps that pay nothing that were not so (HI-A). The plants
   // story.act-ends-bare and story.tip-pays-nothing hold the rules on this content. Since the words build no office opens
   // an act's day 1 (WORDS rule 8, BUILD-WORDS W3), so default 8 lists the seams with no safe place, and the cold opens
-  // after them as fights (BUILD-WORDS W12, 2026-12-10: listed for the owner).
+  // after them as fights (BUILD-WORDS W12, 2026-12-10: listed for the owner). Act 2 now opens on Section Four, which has
+  // no enemies (Her Mark 4b, C3, 2026-12-10), so Last Call is no longer listed; Act 3's cold open waits on its wave.
   it("default 8 reads the cutscenes and lists the seams no office opens; default 10 lists the steps that pay nothing", async () => {
     const seams = await onContent("story.seams");
     expect([seams.state, codes(seams)]).toEqual([
       "fail",
       [
         "content:seam 1-2: act 2 starts with no safe place before its first case",
-        "content:last_call_at_the_gilded_bell: Last Call at the Gilded Bell is a forced fight between act 1's boss and the next safe place",
         "content:seam 2-3: act 3 starts with no safe place before its first case",
         "content:the_civic_improvement_ball: The Civic Improvement Ball is a forced fight between act 2's boss and the next safe place",
       ],
     ]);
     expect(seams.evidence).toMatch(/seam 1-2: boss-close > rewards > closing > heal \d+%\/\d+% of missing HP > act-card > opening > case/);
     // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the chalk marks gives a card and
-    // sets tuesday_taught, gameplay-client-asks.md), so what is left is Acts 2 and 3's.
+    // sets tuesday_taught, gameplay-client-asks.md). Act 2's wave made the pin under the seats pay 10 gold (Her Mark 4b,
+    // C4, 2026-12-10), so what is left is Act 3's.
     const pays = codes(await onContent("story.optional-step-pays")).join("\n");
-    expect(pays).toMatch(/The pin under the seats .* pays nothing when it fills; it only sets lapel_lamp/);
-    expect(pays).not.toMatch(/Learn the chalk marks|Rosa's tip|Read the telegrams/);
+    expect(pays).toMatch(/Talk Dot down \(The Ashworth House\) pays nothing when it fills; it only sets dot_willing/);
+    expect(pays).not.toMatch(/Learn the chalk marks|Rosa's tip|Read the telegrams|The pin under the seats/);
   });
 
   // Regression (BUILD-WORDS W12, 2026-12-10): the words build took the case card away, and the reader still read each
