@@ -42,6 +42,27 @@ describe("the close scene", () => {
     expect(tagsWith(render(store), { "data-day-off": "true" })).toHaveLength(0);
   });
 
+  // BUILD-WORDS W4 (seams.pictures.md): walking the beat closes on a dotted loop out from the office's sign and home; a
+  // followed lead's walk is a line from its case home.
+  it("walks home from a followed lead on a line, and from walking the beat on a loop", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(exampleSession(noir, "wine-cellar", "end"));
+    store.timeline.finish();
+    clock.advance(400);
+    store.press(legalOf(store.getSnapshot().obs!, "takeCard")[0]!.key);
+    store.timeline.finish();
+    clock.advance(400);
+    store.goHub({ at: "walk" });
+    expect(tagsWith(render(store), { "data-region": "walk", "data-walk": "home" })).toHaveLength(1);
+    const journal = store.currentSession()!.journal;
+    const last = journal.at(-1)!;
+    journal.push({ ...last, key: "walkBeat", t: "walkBeat", name: "Walk the beat" });
+    store.goHub({ at: "office" });
+    store.goHub({ at: "walk" });
+    expect(tagsWith(render(store), { "data-region": "walk", "data-walk": "beat" })).toHaveLength(1);
+  });
+
   // BUILD-WORDS W4 (first-run.new.md 96 to 98): Rest, then Augie asleep on the cot with his shoes on, with no words, and
   // the next morning in the office with no walk home between.
   it("closes a day off on its picture with no words, and goes home with no walk", async () => {

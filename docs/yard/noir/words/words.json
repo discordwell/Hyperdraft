@@ -3076,14 +3076,14 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:208",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:226",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:231",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",

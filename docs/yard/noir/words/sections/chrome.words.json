@@ -3444,13 +3444,13 @@
   "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:208",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:213",
   "old": "Home",
   "new": "To the office",
   "why": "cold read r1: as Close.tsx:132 (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:226",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:231",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"

@@ -203,9 +203,14 @@ export function Walk(props: { readonly frame: Frame }) {
   const town = harrow();
   const from = onPicture(pic, (caseId !== null ? town.where[caseId]?.spot : undefined) ?? centroid(town.districts.flats.poly));
   const to = onPicture(pic, centroid(town.buildings.office.poly));
-  const d = `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
+  // Walking the beat is a dotted loop from the office's sign out through the case and home again (seams.pictures.md:
+  // "the map with a dotted loop through the Flats and back to the office's sign"); a followed lead, a line home.
+  const beat = snap.journal.findLast((e) => e.followed !== undefined || e.t === "walkBeat")?.t === "walkBeat";
+  const d = beat
+    ? `M${to.x} ${to.y} Q ${(from.x + to.x) / 2 - 70} ${Math.min(from.y, to.y) - 70} ${from.x} ${from.y} Q ${(from.x + to.x) / 2 + 70} ${Math.max(from.y, to.y) + 70} ${to.x} ${to.y}`
+    : `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
   return (
-    <div data-region="walk" data-hub="walk" className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
+    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />

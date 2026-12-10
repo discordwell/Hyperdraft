@@ -5222,7 +5222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:208",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5234,7 +5234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:226",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:231",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
