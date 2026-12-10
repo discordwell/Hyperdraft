@@ -1,0 +1,89 @@
+// HO-B (HN's check, named 4: "a wiki for a new game is the first game's manual"): the manual opened on "You play Augie
+// Sloane, an ex-cop working as a detective in Harrow, 1931" and laid out the first game's chapters for every game, and
+// the pages told every game of the Fence, the lead board and Drunk's table. A game's wiki is now built from what it
+// declares (pack.ts): its pack, its modules' own rules, its statuses and its words; the first game's lines are its own
+// data (noir/), and its wiki is built byte for byte as before (the build's diff, yard/notes/harness-HO-b.md).
+
+import { describe, expect, it } from "vitest";
+import type { Game } from "@yard/core";
+import { CHASSIS_WORDS, modulesOf } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { cairn, echo, fixture } from "../../sim/test/contract/fixture.ts";
+import { wikiFrom } from "../bin/which-game.ts";
+import { readManifest } from "../../core/node/manifest.ts";
+import { buildWiki } from "../src/build.ts";
+import { asCited } from "../src/cases.ts";
+import { noirOwn } from "../src/noir/own.ts";
+import { packBook, packWiki } from "../src/pack.ts";
+import type { PackWikiData } from "../src/pack.ts";
+import { visibleText } from "../src/site/html.ts";
+
+const SEEDS = 20;
+/** The contract's fixture game, under its own words: a hero, a fight, a card that stays in play, none of them the first game's. */
+const keep: Game = { ...fixture, words: { ...CHASSIS_WORDS, hero: "Tamsin", fight: "bout", power: "Fixture" } };
+const DIFFER: PackWikiData["differ"] = { lede: "Bouts are won by stacking stones.", standard: ["You draw a hand each turn."], different: [{ title: "The cairn", text: "Cards are stacked, not played.", rules: [1] }] };
+
+/** Every sentence the first game's wiki says in its own words: its manual's paragraphs and every line of its pages. */
+function firstGameLines(): string[] {
+  const cite = { rule: (n: number) => `rule ${n}`, refs: (ns: readonly number[]) => ns.join(", ") };
+  const l = noirOwn.lines;
+  const said = [l.relics, l.cards, l.rarity(cite), l.intents(cite), l.drawnAs(cite), l.cases(cite), l.caseFold(1), l.people, l.examples];
+  return said.flatMap((s) => s.split(/(?<=[.;:])\s+/)).map((s) => s.replace(/\*\*/g, "").trim()).filter((s) => s.length > 12);
+}
+
+/** The first game's own names: its hero, its place and year, its shop, its risk, its title. */
+const FIRST_GAME_NAMES = ["Augie", "Sloane", "Harrow", "1931", "Fence", "lead board", "Drunk", "Hangover", "Her Mark", "Habit"];
+
+describe("a new game's wiki, from what it declares", () => {
+  const built = buildWiki(packWiki({ title: "The Cairn", hook: "Stack the stones before the tide.", game: keep }, { differ: DIFFER }), { seeds: SEEDS });
+  const text = [...built.files].map(([p, t]) => (p.endsWith(".html") ? visibleText(t) : t)).join("\n");
+
+  it("passes its own checks", () => {
+    expect(built.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.details.join("; ")}`)).toEqual([]);
+  });
+
+  it("says nothing of the first game's: none of its names and none of its own sentences", () => {
+    for (const name of FIRST_GAME_NAMES) expect(text, name).not.toContain(name);
+    for (const line of firstGameLines()) expect(text, line).not.toContain(line);
+  });
+
+  it("opens its manual on its own hero and title, and quotes its modules' rules, each module a chapter", () => {
+    const md = built.files.get("manual.md")!;
+    expect(md.split("\n")[0]).toBe("# The Cairn: the manual");
+    expect(md).toContain("You play Tamsin.");
+    for (const m of [cairn, echo]) for (const r of m.rules) expect(md).toContain(r.text);
+    expect(md).toContain(`## ${"Cairn"}`);
+  });
+
+  it("names a fight, a card that stays in play and its sections by its own words", () => {
+    expect(built.files.get("cases/index.html")).toContain("<h1>Bouts</h1>");
+    expect(text).toContain("Fixture");
+    expect(packBook(keep, { cairn: "The stack" }).sections.map((s) => s.title)).toEqual(["The stack", "Echo"]);
+  });
+
+  it("lists each of its statuses in its glossary, with its genre word where its behaviour is that word's", () => {
+    const glossary = visibleText(built.files.get("glossary.html")!);
+    expect(glossary).toContain("Familiar as Strength");
+    expect(glossary).toContain("Familiar as Vulnerable");
+  });
+});
+
+describe("a module's rules for a game whose words name no rules", () => {
+  it("are told without the first game's rule numbers", () => {
+    expect(asCited(keep, "Spend up to your limit; their symbols go onto the steps (rules 21-29).")).toBe("Spend up to your limit; their symbols go onto the steps.");
+    expect(asCited(keep, "Turn 4 (rule 178): one comes in (Goon, rule 176).")).toBe("Turn 4: one comes in (Goon).");
+    expect(asCited(noir, "Turn 4 (rule 178).")).toBe("Turn 4 (rule 178).");
+    const stub = packBook({ ...keep, rules: { ...keep.rules, mechanics: noir.rules.mechanics } });
+    expect(stub.rules.map((r) => r.cites)).toEqual(modulesOf(noir).flatMap((m) => m.rules.map(() => [])));
+  });
+});
+
+describe("a game's wiki module", () => {
+  it("builds a game whose manifest names none from its own pack, under its own title", async () => {
+    const got = await wikiFrom(readManifest("stub"), "a test");
+    expect(got.from).toBe("pack");
+    const md = buildWiki(got.game, { seeds: SEEDS }).files.get("manual.md")!;
+    expect(md.split("\n")[0]).toBe(`# ${readManifest("stub").title}: the manual`);
+    for (const name of FIRST_GAME_NAMES.filter((n) => n !== "Drunk")) expect(md, name).not.toContain(name);
+  });
+});

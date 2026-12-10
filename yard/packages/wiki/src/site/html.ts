@@ -166,23 +166,12 @@ export type PageSpec = {
   readonly wide?: boolean;
 };
 
-export type Site = { readonly title: string; readonly tagline: string };
-
-const NAV: readonly (readonly [string, string])[] = [
-  ["differ.html", "How it differs"],
-  ["cards/index.html", "Cards"],
-  ["enemies/index.html", "Enemies"],
-  ["relics/index.html", "Relics"],
-  ["glossary.html", "Keywords"],
-  ["rules/index.html", "Rules"],
-  ["cases/index.html", "Cases"],
-  ["people.html", "People"],
-  ["manual.html", "Manual"],
-];
+/** The wiki as every page's frame shows it: its title, its tagline and the sections its bar links, [path, label]. */
+export type Site = { readonly title: string; readonly tagline: string; readonly nav: readonly (readonly [string, string])[] };
 
 export function page(site: Site, p: PageSpec): string {
   const root = rel(p.path, "");
-  const nav = NAV.map(([to, label]) => {
+  const nav = site.nav.map(([to, label]) => {
     const here = p.path === to || (to.endsWith("/index.html") && p.path.startsWith(to.slice(0, to.indexOf("/") + 1)));
     return `<a href="${esc(rel(p.path, to))}"${here ? ' aria-current="page"' : ""}>${label}</a>`;
   }).join("");

@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice } from "@yard/core";
+import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
@@ -17,6 +17,7 @@ import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
 import { actionChips } from "./intents.ts";
+import type { WikiOwn } from "./own.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
 import { entityMatchers, shadeFilter } from "./site/html.ts";
@@ -86,6 +87,8 @@ export type Model = {
   readonly game: Game;
   readonly wiki: WikiData;
   readonly art: GameArt;
+  /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
+  readonly own: WikiOwn;
   /** The rules as the player reads them: the bible's numbers and sections, the player's text. */
   readonly book: RuleBook;
   readonly terms: readonly Term[];
@@ -109,7 +112,10 @@ export type Model = {
   readonly entities: readonly Entity[];
 };
 
-const TYPE_NAMES: Readonly<Record<CardDef["type"], string>> = { attack: "Attack", skill: "Skill", habit: "Habit", junk: "Junk" };
+/** A card type's name: the chassis's, and a card that stays in play by the game's word for it (core Words.power). */
+export function typeNames(game: Game): Readonly<Record<CardDef["type"], string>> {
+  return { attack: "Attack", skill: "Skill", habit: wordsOf(game).power, junk: "Junk" };
+}
 
 export const RARITY_ORDER = ["starter", "common", "uncommon", "rare", "special", "boss", "fence"] as const;
 
@@ -133,7 +139,7 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
   return {
     def,
     slug: slugOf(def.id),
-    typeName: TYPE_NAMES[def.type],
+    typeName: typeNames(game)[def.type],
     cost: pool ? def.base.cost : null,
     upgradedCost: pool ? def.upgraded.cost : null,
     symbols: def.type === "junk" ? [] : inSymbolOrder(def.symbols),
@@ -159,6 +165,12 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
   return out;
 }
 
+/** The act a wiki hides until asked: the last, in a game of more than one act; none (0) in a game of one. */
+function hiddenAct(game: Game): number {
+  const acts = game.content.acts.map((a) => a.act);
+  return acts.length > 1 ? Math.max(...acts) : 0;
+}
+
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
   const behaviour = describeEnemy(game, def);
   const itc = withVoice({ game, combat: null }, "it");
@@ -178,7 +190,7 @@ function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: Rea
     intents,
     hpRegular: def.hp,
     hpHard: [...byHp].map(([hp, ts]) => ({ hp, tiers: ts })),
-    spoiler: def.acts.length > 0 && Math.min(...def.acts) === 3,
+    spoiler: def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game),
     terms: termsIn(terms, ...intents.map((i) => i.text), ...sentences),
     art: art.enemy(def.id).art,
     look: art.enemy(def.id),
@@ -274,8 +286,8 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
-  const { game, wiki, art } = source;
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+  const { game, wiki, art, own } = source;
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
   const views = examples.map((e) => viewExample(game, e));
@@ -309,6 +321,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     game,
     wiki,
     art,
+    own,
     book: playerBook(bible, wiki),
     terms,
     cards,
