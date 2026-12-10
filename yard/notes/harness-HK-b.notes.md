@@ -67,3 +67,10 @@ harness. Worktree yard-hk-b.
 - The trunk has not moved since the branch (fetch: 0 commits). Trial merges
   with yard-hj and yard-hj-b (git merge-tree) are clean; yard-hi-a and
   yard-hi-b have nothing past the trunk.
+- Finish (2026-12-09 23:25 local): tsc clean (tools/art, tools/art/check,
+  harness); art tools' tests 69 pass; art check's 58 pass, 12 skip (on the
+  first game's pictures 67 pass, the same 3 fail as at the trunk on that art
+  run); briefs 74 pass; `pnpm game --game four-dollars --workers 2` 38 of 38
+  (after `git lfs pull` of the three review pictures the screens test reads);
+  the first game's `yard art check` prints the same 36 lines at the trunk and
+  here. Report: yard/notes/harness-HK-b.md (7d1a4530a). Trunk unmoved.
