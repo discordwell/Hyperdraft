@@ -64,7 +64,7 @@ const check: Check = {
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.dress-pressable", "screen.dress-uncounted", "screen.caption-over", "screen.unsaid-end-turn"],
   needs:
-    "dress a page with the shell's parts (`yard/packages/shell/src/game.ts` `BarDress`, `Caption`, `Frame`; ui/RunBar.tsx, ui/Caption.tsx, ui/Frame.tsx): dress is never a control nor drawn as one, its words count at rest, a caption stands clear of the fight's parts in at most twelve words, and the control that ends the turn shows its plain words.",
+    "a dressed screen dresses its pages with the shell's parts (`yard/packages/shell/src/game.ts` `BarDress`, `Caption`, `Frame`), declared in the client's copy of `yard/harness/scaffold/client/dress.tsx` (the worked example: `yard/games/stub-frame/client/index.tsx`): dress is never a control nor drawn as one, its words count at rest, a caption stands clear of the fight's parts in at most twelve words, and the control that ends the turn shows its plain words.",
   reads: ["facts"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
