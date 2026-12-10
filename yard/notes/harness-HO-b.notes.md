@@ -42,3 +42,12 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
 - harness/checks/art/public-paths.check.ts (gate, T6 G1 G3 F1) + plant art.provenance-home-path. Read only in this
   checkout: delve 64 of 162 JSON files hold an absolute path, the first game 1319 of 1770, beast none on disk here.
   `paths.py fix` on a scratch copy of delve's (b/delve-art-copy): 64 changed, again 0 changed.
+
+## Item 4: the art checks on a game with no art block (done)
+- Reproduced on the stub (no art block): hue and vibrancy said "stub has no art run on disk (set YARD_ART_RUNS to its
+  folder)", fix "pull the art run (git lfs pull) or set YARD_ART_RUNS", code art.no-batch.
+- harness/checks/art/run.ts `noArtBlock`: the manifest names no art run -> before the style stage (or no stage) a note,
+  undecided, code art.not-yet; at T6 a fail (art.no-art-block) whose fix says the synthesis names the block and a draft
+  reads its own folder with `pnpm yard art check <its folder> --game <id>`; after T6 a fail, fix: name the block.
+  plantSource says the same when it has no art to change.
+- harness/test/art-hint.test.ts: red with the early return disabled (3 of 3), green with it.

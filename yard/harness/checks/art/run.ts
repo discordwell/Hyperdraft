@@ -89,9 +89,39 @@ export async function plantSource(ctx: Ctx, make: (runs: string, own: ArtSource)
   // Without the art on disk the plant cannot be made; the check then reads nothing and the plant is not caught. A batch
   // the context holds is planted whether or not the game has an art run (a plant that reads only `own`).
   const given = (ctx as ArtCtx).art !== undefined;
-  const art: ArtSource = own === null || (runs === null && !given) ? { what: `no art run on disk for ${ctx.gameId}`, dir: "" } : await make(runs ?? dirname(own.dir), own);
+  const { GAME_ART } = await import("../../../tools/art/check/game.ts");
+  const none = GAME_ART[ctx.gameId] === undefined ? `${ctx.gameId} names no art run yet, so the plant has no art to change` : `no art run on disk for ${ctx.gameId}`;
+  const art: ArtSource = own === null || (runs === null && !given) ? { what: none, dir: "" } : await make(runs ?? dirname(own.dir), own);
   const planted: ArtCtx = { ...ctx, art };
   return { ctx: planted };
+}
+
+/**
+ * The fault of a game whose manifest names no art run yet (ask T6-art-hint): its `art` block is written by the style
+ * stage's synthesis, so before then the art checks read nothing, and no override of the folder helps (`artRuns` reads
+ * the manifest first). Read before the style stage, or with no stage, the verdict is a note (undecided); at the style
+ * stage it fails, since its gate reads the kept finals the synthesis names, and its fix says what a draft reads
+ * meanwhile; after it, a game with no art run has skipped what the style stage writes.
+ */
+export const NOT_YET = "art.not-yet";
+
+/** The stage that writes a game's art block: the style stage, at its synthesis. */
+export const WRITES_ART = "T6";
+
+/** The verdict of a game whose manifest names no art run, at the stage the context names. */
+export async function noArtBlock(checkId: string, ctx: Ctx, row: RowId | null): Promise<Verdict> {
+  const { STAGES } = await import("../../graph.ts");
+  const at = ctx.stage === undefined || ctx.stage === null ? -1 : STAGES.findIndex((s) => s.id === ctx.stage);
+  const writes = STAGES.findIndex((s) => s.id === WRITES_ART);
+  const manifest = `yard/games/${ctx.gameId}/game.json`;
+  const why = `${ctx.gameId} names no art run yet: ${manifest} has no art block, which the style stage (${WRITES_ART}) writes at its synthesis, so this check has no kept finals to read`;
+  const name = `name the art run, the kept style, the references and the table in ${manifest}'s art`;
+  const fix =
+    at > writes
+      ? `${name}, as the style stage's synthesis does`
+      : `nothing to set: the style stage's synthesis will ${name}; until then a draft reads its own pictures with \`pnpm yard art check <its folder> --game ${ctx.gameId}\``;
+  const note = at < writes;
+  return { check: checkId, state: note ? "undecided" : "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: note ? NOT_YET : "art.no-art-block", path: manifest, message: why, row: note ? null : row, fix }], evidence: why };
 }
 
 /** The faults of a reading, as the check record's faults. */
@@ -117,6 +147,8 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     const why = `${source.what}: none composed (${source.dir} is not on disk, while the art run is)`;
     return { check: checkId, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-screens", path: source.dir, message: why, row: Object.values(rows)[0] ?? null, fix: source.missing }], evidence: why };
   }
+  const { GAME_ART } = await import("../../../tools/art/check/game.ts");
+  if ((ctx as ArtCtx).art === undefined && GAME_ART[ctx.gameId] === undefined) return noArtBlock(checkId, ctx, Object.values(rows)[0] ?? null);
   if (source === null || !existsSync(source.dir)) {
     const why = source === null || source.dir === "" ? `${ctx.gameId} has no art run on disk (set YARD_ART_RUNS to its folder)` : `${source.what}: ${source.dir} is not on disk`;
     return { check: checkId, state: "undecided", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-batch", path: source?.dir ?? "", message: why, row: null, fix: "pull the art run (git lfs pull) or set YARD_ART_RUNS" }], evidence: why };
