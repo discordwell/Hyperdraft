@@ -32,3 +32,7 @@ Started 2026-12-09 (local). Branch yard-hk-a; base 43a6fca0a (holds trunk 9bd537
   - same bytes twice (bat: raw png and final webp identical)
   - built against delve's own catalog and finals table (scratch dirs): 10 rendered, 94 listed not modelled, no error
 - [x] 3. cast of 30 x 4 = 120 pictures from nothing, M4 Max 16 cores, load 10-15: 192 s total; render 62 s (one Node thread, ~0.5 s a picture); finals ~130 s (2 jobs); peak RSS 1.3 GB; a rebuild with nothing changed still 140 s (finals laid out again whole; load 28)
+- [x] 4. first game: art check same 36 lines at trunk (sparse worktree of 9bd537b63 in scratch, removed) and head; art.built passes, 0 examined (it wrote runs/four-dollars/verdicts, untracked, deleted); pnpm game --workers 2: ok 38/38, 246 s, fast 4071
+- [x] Blender: scratch clone without quarantine: --version exit 0 in 3.4 s under alarm 60; /Applications app: no output until alarm 25
+- [x] the report's exact commands run on a fresh copy (hkc/r-final): note, dry, apply; Sent back sections hold no number; decision line clean
+- [x] reports: harness-HK-check.md, harness-HK.md; kept files in hk-check/ (pictures by LFS)
