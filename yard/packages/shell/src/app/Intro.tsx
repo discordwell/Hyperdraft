@@ -1,0 +1,122 @@
+// The run's introduction (game.ts `Intro`), drawn over the run's first page as a new run opens it (L109). One page of
+// words, pressed anywhere to go on, or screens one at a time (asks T2-intro-pictures; BRIEF 5.24, the owner 2026-12-10:
+// "Give me an actual intro... a couple of screens for cutscenes"): the picture carries the screen, its lines stand under
+// it, CONTINUE goes on and SKIP leaves the rest. A press anywhere on a screen goes on, Escape skips (keys.ts), and the
+// go-on control takes focus as each screen is drawn, so Enter and Space go on as on the shell's other pages. The page
+// under it is inert (App.tsx): nothing of the game is reached through it.
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { DesignBox, Intro, MotionLevel } from "../game.ts";
+import { introLine, introScreens } from "../game.ts";
+import { Art } from "../ui/Art.tsx";
+
+/** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
+const PICTURE_ASPECT = 1672 / 941;
+/** Design px around a screen's parts: its margins, the gap under the picture, and the row of controls. */
+const MARGIN = 28;
+const GAP = 14;
+const CONTROLS = 64;
+/** The widest the lines stand, in design px: a line is read across, never across the whole wide screen. */
+const LINES_W = 820;
+/** A row of a line (--fs-lg at 1.4), a speaker's name over its line, the gap between lines, and the letters a row holds at least. */
+const ROW = 28;
+const BY = 22;
+const LINE_GAP = 8;
+const ROW_CHARS = 64;
+
+/**
+ * The height the tallest screen's lines take, estimated from their length: every screen keeps that room, so its picture
+ * and its controls stand still from one screen to the next. A screen whose lines take more is measured, and gets it.
+ */
+export function linesRoom(intro: Intro): number {
+  return Math.max(0, ...introScreens(intro).map((s) => s.lines.map(introLine).reduce((h, l, i) => h + (i > 0 ? LINE_GAP : 0) + (l.by === null ? 0 : BY) + ROW * Math.max(1, Math.ceil(l.text.length / ROW_CHARS)), 0)));
+}
+
+/** How long a screen takes to come in, by motion level; none at off. */
+const IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
+
+const KEYFRAMES = "@keyframes yard-intro-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
+
+export function IntroPanel(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip: () => void }) {
+  const go = useRef<HTMLButtonElement>(null);
+  const lines = useRef<HTMLDivElement>(null);
+  // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
+  // its controls in the window at 1024 by 768).
+  const room = linesRoom(props.intro);
+  const [linesH, setLinesH] = useState(room);
+  useLayoutEffect(() => {
+    const now = lines.current?.offsetHeight;
+    if (now !== undefined && Math.abs(now - linesH) > 0.5) setLinesH(now);
+  });
+  // Each screen drawn hands the go-on control the focus: Enter and Space press it, as any focused button.
+  useEffect(() => go.current?.focus({ preventScroll: true }), [props.at]);
+  const screens = props.intro.screens;
+  if (screens === undefined)
+    return (
+      <div
+        data-region="intro"
+        className="col"
+        onClick={props.onGo}
+        style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
+      >
+        {props.intro.lines.map((l, i) => (
+          <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
+            {l}
+          </p>
+        ))}
+        <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          CONTINUE
+        </button>
+      </div>
+    );
+  const at = Math.max(0, Math.min(screens.length - 1, props.at));
+  const screen = screens[at]!;
+  const { w, h } = props.box.size;
+  const pw = Math.round(Math.min(w - 2 * MARGIN, (h - 2 * MARGIN - GAP - CONTROLS - linesH) * PICTURE_ASPECT));
+  const ph = Math.round(pw / PICTURE_ASPECT);
+  const lw = Math.min(w - 2 * MARGIN, LINES_W);
+  const ms = IN_MS[props.level];
+  return (
+    <div
+      data-region="intro"
+      data-intro-screen={at + 1}
+      data-intro-screens={screens.length}
+      onClick={props.onGo}
+      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", background: "var(--ground)", color: "var(--paper)", padding: MARGIN }}
+    >
+      {ms > 0 && <style>{KEYFRAMES}</style>}
+      <div key={at} className="col" style={{ alignItems: "center", gap: GAP, flex: "none", ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
+        <div data-region="intro-picture" style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
+        </div>
+        <div ref={lines} className="col" style={{ alignItems: "center", gap: LINE_GAP, width: lw, minHeight: room }}>
+          {screen.lines.map(introLine).map((l, i) => (
+            <div key={i} className="col" style={{ alignItems: "center", gap: 2 }}>
+              {l.by !== null && (
+                <span className="display" data-words="screen" data-intro-by="" style={{ fontSize: "var(--fs-sm)", opacity: 0.85 }}>
+                  {l.by}
+                </span>
+              )}
+              <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.4, textAlign: "center" }}>
+                {l.text}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="row" style={{ width: Math.max(pw, lw), marginTop: "auto", flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+        <button type="button" data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
+          SKIP
+        </button>
+        <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+          {screens.map((_, i) => (
+            <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+          ))}
+        </div>
+        <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          CONTINUE
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -7,7 +7,12 @@ import type { Game } from "../../checks/types.ts";
 import introRead from "../../checks/screen/intro-read.check.ts";
 import introMissing from "../../plants/screen/intro-missing.plant.ts";
 import introUnread from "../../plants/screen/intro-unread.plant.ts";
-import { INTRO, introFrame } from "../../plants/screen/intro-base.ts";
+import { INTRO, SCREENS, SCREENS_INTRO, introFrame, introScreenFrames } from "../../plants/screen/intro-base.ts";
+import introScreenMissing from "../../plants/screen/intro-screen-missing.plant.ts";
+import introStandIn from "../../plants/screen/intro-stand-in.plant.ts";
+import type { FrameFactsV2 } from "../../checks/screen/facts.ts";
+import { openFacts } from "../../checks/screen/facts.ts";
+import { pagesRoute } from "../words.ts";
 import { plantRoot } from "../../plants/screen/base.ts";
 import { game as scaffold } from "../../scaffold/content/index.ts";
 import type { TestRoot } from "../../checks/screen/test/ctx.ts";
@@ -89,16 +94,86 @@ describe("screen.intro-read", () => {
   });
 });
 
+// Asks T2-intro-pictures (the second and third games' story stages, 2026-12-10; BRIEF 5.24, the owner: "Give me an actual
+// intro... a couple of screens for cutscenes"): an introduction of pictured screens, drawn one at a time.
+describe("an introduction of screens", () => {
+  it("is asked of its last screen, the lines of the screens before it told in order", () => {
+    const frames = introScreenFrames();
+    const declared = declaredIntro(frames[2]!.pages["1440x900"]!)!;
+    expect(declared).toEqual({ ...SCREENS_INTRO, screens: SCREENS });
+    // Every screen's page declares the same intro, so the reader stage builds one question from any of them.
+    expect(declaredIntro(frames[0]!.pages["1440x900"]!)).toEqual(declared);
+    const q = introQuestion(game, declared);
+    expect(frames.map((f) => q.applies(f.pages["1440x900"]!))).toEqual([false, false, true]);
+    expect(q.ask).toContain('The screens before this one said, in order: screen 1: You are the courier, and the road is long.; screen 2: At its end stands the last town.. This picture is the last screen');
+    expect(q.ask).not.toContain("Gatekeeper");
+    // The plant takes the line that says who out of the told screens as well as off the picture.
+    const planted = q.calibrate!.plants["no-who"]!.question!;
+    expect(planted.ask).toContain("screen 1: (no words); screen 2: At its end stands the last town.");
+    expect(planted.ask).not.toMatch(/courier/);
+    // One page of words is asked as it always was.
+    expect(introQuestion(game, INTRO).ask).toMatch(/^This is the page a new run of a game opens with/);
+    expect(introQuestion(game, INTRO).calibrate!.plants["no-who"]!.question).toBeUndefined();
+  });
+
+  it("passes the gate's screens part when every screen is recorded and draws its lines, and the readers' verdict decides", async () => {
+    const frames = introScreenFrames();
+    const ctx = plantRoot(t.ctx, "intro-screens", frames);
+    const before = await introRead.run(game, ctx);
+    expect(before.state).toBe("untrusted");
+    expect(before.faults ?? []).toEqual([]);
+    const cache = openCache(ctx.root, ctx.gameId, { sign: true });
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const run = (JSON.parse(readFileSync(join(ctx.root, "loops/.cache/stub/facts/index.json"), "utf8")) as { build: string }).build;
+    const last = frames[2]!;
+    for (const r of ["a", "b"]) {
+      cache.putCalibration({ question: "intro", reader: r, version: `v-${r}`, kind: "model", run, trusted: true, frames: [], at: "" });
+      cache.put({ key: frameKey(last.hash, "1440x900", last.pages["1440x900"]!), question: "intro", reader: r, version: `v-${r}`, answer: { who: "hero", doing: "aim" }, at: "", look: lookIn(last.pages["1440x900"]!) });
+    }
+    const v = await introRead.run(game, ctx);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/^3 intro screens, 3 recorded at 1440x900; .*1 intro pages; 1 read by 2 or more of 2 trusted readers/);
+  });
+
+  it("fails a screen with no recorded frame, a picture drawn as its stand-in, and a line or a speaker not drawn", async () => {
+    const missing = await onPlant(introRead, introScreenMissing, t.ctx);
+    expect(missing.state).toBe("fail");
+    expect(missing.faults!.map((f) => [f.code, f.message])).toEqual([["screen.intro-screen-missing", "screen 2 of the introduction's 3 (its picture panel/town) has no recorded frame, so nothing reads it"]]);
+    const standIn = await onPlant(introRead, introStandIn, t.ctx);
+    expect(standIn.state).toBe("fail");
+    expect(faultsOf(standIn)).toEqual(["screen.intro-stand-in intro-2 @1440x900"]);
+    expect(standIn.faults![0]!.message).toMatch(/screen 2's picture panel\/town is drawn as its stand-in/);
+    const cut = introScreenFrames();
+    for (const p of Object.values(cut[2]!.pages) as FrameFactsV2[]) (p as { text: FrameFactsV2["text"] }).text = p.text.filter((r) => r.text !== "Nobody passes at night." && r.text !== "The Gatekeeper");
+    const v = await introRead.run(game, plantRoot(t.ctx, "intro-cut", cut));
+    expect(v.faults!.map((f) => f.message)).toEqual(['screen 3: its line "Nobody passes at night." is not drawn whole', 'screen 3: "The Gatekeeper", who says "Nobody passes at night.", is not drawn over it']);
+  });
+
+  it("is met by the cold read's route in its screens' order, whatever order the frames were recorded in", async () => {
+    const [a, b, c] = introScreenFrames();
+    const ctx = plantRoot(t.ctx, "intro-route", [c!, a!, b!]);
+    const got = await openFacts(ctx);
+    if (!("set" in got)) throw new Error(got.why);
+    const lines = pagesRoute("stub", got.set).lines.map((l) => l.text);
+    const at = (s: string) => lines.indexOf(s);
+    const order = ["You are the courier, and the road is long.", "At its end stands the last town.", "Carry the letter through its gate.", "The Gatekeeper", "Nobody passes at night."].map(at);
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
+});
+
 describe("the client template", () => {
-  it("scripts a frame of the run's introduction, and declares what it says", async () => {
+  it("scripts a frame of each screen of the run's introduction, in order, and declares what it says", async () => {
     const facts = new URL("../../scaffold/client/facts.tsx", import.meta.url).href;
     const frames = ((await import(facts)) as { readonly frames: { scripted(): readonly { readonly id: string; readonly tags: readonly string[]; readonly save: unknown }[] } }).frames.scripted();
     const intro = frames.filter((f) => f.tags.includes("intro"));
-    expect(intro.map((f) => f.id)).toEqual(["intro"]);
+    expect(intro.map((f) => [f.id, f.tags.filter((t) => t.startsWith("intro-screen:"))])).toEqual([["intro", ["intro-screen:1"]], ["intro-2", ["intro-screen:2"]], ["intro-3", ["intro-screen:3"]]]);
     expect(intro[0]!.save).not.toBeNull();
     const index = new URL("../../scaffold/client/index.tsx", import.meta.url);
     expect((await import("node:fs")).readFileSync(index, "utf8")).toMatch(/intro: INTRO,/);
     const { INTRO: TEMPLATE } = await import("../../scaffold/client/intro.ts");
-    expect(TEMPLATE).toEqual({ lines: expect.any(Array), ...INTRO });
+    expect(TEMPLATE).toEqual({ screens: expect.any(Array), ...INTRO });
+    expect(TEMPLATE.screens!.map((s) => s.picture)).toEqual(["panel/intro_dark", "panel/intro_grid", "panel/intro_bottom"]);
   });
 });

@@ -2,7 +2,9 @@
 // the run's introduction worked the first turn the player had not seen, 70 to 54 health, and Ctrl+Z took a play back
 // behind it). On the game served, a fight with one action taken: with the introduction drawn over it (a game that has
 // one), then with the settings drawer open, every letter, every digit, Enter and Ctrl+Z are pressed in turn, and
-// nothing the player would see changes: no action, no undo. The shell's unit test is test/keys.test.ts.
+// nothing the player would see changes: no action, no undo. Under the introduction Enter goes on (its go-on control has
+// the focus, asks T2-intro-pictures), so it is pressed apart: the introduction goes on and the game does not; Escape
+// then skips the rest. The shell's unit test is test/keys.test.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -20,9 +22,9 @@ const KEYS = [..."abcdefghijklmnopqrstuvwxyz0123456789"].concat(["Enter"]);
 const where = (page: Page) => page.evaluate(() => ({ here: (window as unknown as Win).__yard.here(), revision: (window as unknown as Win).__yard.revision() }));
 
 /** Presses every key, then Ctrl+Z, each after the page is still: nothing may change. */
-async function pressAll(page: Page, under: string): Promise<void> {
+async function pressAll(page: Page, under: string, keys: readonly string[] = KEYS): Promise<void> {
   const was = await where(page);
-  for (const k of [...KEYS, "Control+z"]) {
+  for (const k of [...keys, "Control+z"]) {
     await page.keyboard.press(k);
     await page.evaluate(() => (window as unknown as Win).__yard.settle());
     expect(await where(page), `${k} under the ${under}`).toEqual(was);
@@ -48,8 +50,18 @@ test("no key reaches the game, and none undoes, under the run's introduction or 
 
   await page.evaluate(() => (window as unknown as Win).__yard.place(["intro"]));
   if ((await page.evaluate((a) => document.body.getAttribute(a), ATTR.pageOver)) === "intro") {
-    await pressAll(page, "intro");
-    await page.click('[data-control="intro-continue"]');
+    await pressAll(page, "intro", KEYS.filter((k) => k !== "Enter"));
+    // Enter presses the go-on control, which has the focus: the introduction goes on, or closes after its last screen,
+    // and the game under it does not move.
+    const was = await where(page);
+    const shown = () => page.evaluate(() => (document.querySelector("[data-region=intro]") === null ? "closed" : `screen ${document.querySelector("[data-region=intro]")!.getAttribute("data-intro-screen") ?? "1"}`));
+    const before = await shown();
+    await page.keyboard.press("Enter");
+    await page.evaluate(() => (window as unknown as Win).__yard.settle());
+    expect(await where(page), "Enter under the intro").toEqual(was);
+    expect(await shown(), "Enter went on").not.toBe(before);
+    if ((await shown()) !== "closed") await page.keyboard.press("Escape");
+    expect(await page.evaluate((a) => document.body.getAttribute(a), ATTR.pageOver), "Escape skipped the introduction").toBeNull();
   }
   await page.evaluate(() => (window as unknown as Win).__yard.place(["drawer:settings"]));
   await pressAll(page, "drawer:settings");

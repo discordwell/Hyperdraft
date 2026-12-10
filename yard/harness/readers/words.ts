@@ -27,7 +27,7 @@ import type { FactsSet, FrameFactsV2, Page } from "../checks/screen/facts.ts";
 import { isV2 } from "../checks/screen/screen.ts";
 import type { Story } from "../../packages/lint/src/story/types.ts";
 import { dealRun, linesOf } from "../../packages/lint/src/story/runs.ts";
-import { INTRO_TAG } from "../../packages/shell/src/page.ts";
+import { INTRO_TAG, introScreenOf } from "../../packages/shell/src/page.ts";
 import type { Answer, Grade, Words } from "./types.ts";
 import type { Voice } from "./voice.ts";
 import { isPeriodWord, periodWordsIn, readVoice } from "./voice.ts";
@@ -80,13 +80,16 @@ const hash = (...parts: readonly string[]): string => createHash("sha256").updat
 /** The size pages are read at: words, not layout, are what is asked. */
 export const WORDS_SIZE = "1440x900";
 
-/** A page's place in a run, read off its tags: the title, the new run, the introduction, the run by act, the ending. */
+/**
+ * A page's place in a run, read off its tags: the title, the new run, the introduction by its screens in order
+ * (page.ts INTRO_SCREEN_TAG; asks T2-intro-pictures), the run by act, the ending.
+ */
 function placeOf(p: Page, index: number): readonly [number, number, number] {
   const tags = p.frame.tags;
   const kind = isV2(p.facts) ? (p.facts as FrameFactsV2).page.kind : null;
   const act = Number(tags.find((t) => t.startsWith("act:"))?.slice(4) ?? "0") || 0;
   const group = kind === "title" ? 0 : kind === "newRun" ? 1 : tags.includes(INTRO_TAG) ? 2 : kind === "ending" ? 4 : 3;
-  return [group, group === 3 ? act : 0, index];
+  return [group, group === 3 ? act : group === 2 ? introScreenOf(tags) : 0, index];
 }
 
 const STORY_KINDS = new Set(["story", "line"]);
