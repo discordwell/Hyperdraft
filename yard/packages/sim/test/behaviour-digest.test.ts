@@ -83,8 +83,10 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     playThrough(noir, it0, CORE, (m) => void seen.push(decisionLine(m)));
     playThrough(noir, it0, MOVED, (m) => void seenMoved.push(decisionLine(m)));
     expect(seenMoved).toEqual(seen);
-    // 32 on the joined game (the retune's cards and teeth; 30 on the trunk before the join, 2026-12-07).
-    expect(seen.length).toBe(32);
+    // 32 on the joined game (the retune's cards and teeth; 30 on the trunk before the join, 2026-12-07); 6 since Her Mark
+    // 4b (2026-12-10): Act 2's renamed and new flags and cases move the sampled draw, and 7300001 is now the Shell Game,
+    // which the expert closes in 6 decisions where the School on Cable Street took 32.
+    expect(seen.length).toBe(6);
   });
 });
 
