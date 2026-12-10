@@ -44,3 +44,14 @@ Branch yard-hm-b, cut from the trunk at 8fa4e2294. Scratch: /Users/discordwell/.
   A rule cannot tell a fist dropped under the feet from a lunge or a fall; HK's answer stands (the lookers look, a
   modeller marks a tool loose). Reverted; not committed.
 - The same merge: origin/yard-trunk (beast T2 r2, r3; the briefs test fix) merged at cae1cb609, no conflict.
+- The finals step measured (scratch repro/finals-time.ts, a cast of 30, 130 pictures): 211.6 s from nothing, 136.5 s
+  with nothing changed. Left: the time is tools/art/finals.ts makeFinals, the painted route's too.
+- Browser intro check found the stub's play.spec pastPanels waiting for the page-over to change on a player's page;
+  with screens it stays "intro" a screen at a time. Fixed in the spec (58bab1b5f).
+- The cold read's route read the fight's labels under the intro before its first line; fixed (778cec1af).
+- The words build landed on the trunk (c9db978c6); merged at 356896c7c with no conflict; then the owner's beast rows
+  (b5e8062b4). Final runs at the head: typecheck 31 clean; shell 298 + soak 3; screen/readers 192; harness 312; art 74,
+  art check 59 (+12 skipped); research 44; delve client 268; gfx and gfx:input on the stub green (37); text digest 101 vs
+  101 at c9db978c6, 0 differ; trace 101 played, 0 differ; pnpm game four-dollars 37/38 and stub 33/34, the one step the
+  two briefs tests that fail with the temp folder under home (74/74 with the system temp folder; HM-A's).
+- Report written: notes/harness-HM-b.md.
