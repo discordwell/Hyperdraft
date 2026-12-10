@@ -3856,5 +3856,19 @@
       "proxy": "a judge, no check: the stage's referee and the session at its gate"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.27-map-made",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "A map of branching paths is made from the game's own rules on every seed and act: no fault of its own, every stop on a way to the last fight, a real choice on every route, and every kind the game names on the maps of most runs.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.map-made"
+    },
+    "proposed": []
   }
 ]

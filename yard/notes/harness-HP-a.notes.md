@@ -33,3 +33,25 @@ Progress log. Newest at the bottom.
   upgrades, the Fence's stock): the game's own numbers.
 - State: `RewardChoice` / `RewardRoll` gain `prizeRelic`; Action gains `{ t: "leaveRelic" }` (the trophy left).
 - View: `RewardView.choice` relic kinds gain `prizeRelic`.
+
+## Item 1, done so far (7551f8f71)
+
+- (a) scene by row, (b) prize kind, the spine kind of weight 0 (a defect: the generator threw; regression test in
+  core map.test.ts, red before). Worked example and tests: games/stub-map/content/plan.ts, test/plan.test.ts.
+- Changed course on the event: a new GameEvent kind breaks the first game's client (its cue tables are keyed by every
+  event kind: packages/client cues.ts, durations.ts, cue-rows.ts, audio cues). So the scenes ride on the row's `day`
+  event (`scenes?`), which the client's tables already take. And "until the player acts on the map" became "until the
+  player's next action" (cleared at the top of `step`): a row of one stop goes straight on into a fight, and the new
+  run's first row plays inside `newRun`, which logs nothing; both now show the scene on the screen the step left.
+- Gaps of the beast's whole plan still open (synthesis 6.2, 7): cases dealt on entry (Fight and Unknown rooms), a
+  case's lowest row, a follow-up dealt only after its first piece, how many hard rooms a floor marks. To close after
+  items 2 to 4 if time allows; else named in the report.
+
+## Item 2 (content.map-made)
+
+- harness/checks/content/map-made.check.ts, gate, data level, stages T4 A1 A3 A4 F1 F6; plants
+  content.map-cannot-be-met (width [1,1]) and content.map-kind-never-met (a kind of weight 0 with no row).
+- LIMITS map.seeds 500, map.kind-met 0.5 (most runs). Measured: stub-map every kind on 96-100% of runs; the plan
+  82-100%. 500 runs of a 1-act game in about 0.5 s.
+- Ledger row B5.27-map-made appended by a script through parseRows and holderRefusal (scratch add-row.ts); `yard
+  ledger check` ok. `yard note` needs a run of a game, and `yard check` writes runs/<game>/verdicts: use --runs scratch.
