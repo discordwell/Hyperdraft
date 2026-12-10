@@ -1426,6 +1426,76 @@ The maintainer's reading:
   see that he has it. The balance read measures how much of each fight is
   hidden, what lifting it costs, and whether he used it.
 
+### 5.24 The owner on the second game's scaling, its last boss and its run page (2026-12-10)
+
+After another run of the slice, with a strategy he had worked out:
+
+> The drive home, the card that scales off of how many actions happen before
+> it, is really good. There are two ways of mega scaling: Temper and that guy,
+> and that guy just kind of scales by itself. This feels a little bit like
+> it's solved.
+>
+> Oh by the way, if you don't get defense, that's in your first turn and
+> they're attacking the first turn. That's really rough mostly because it can
+> take a couple of turns to get your scaling all set up. Not necessarily but
+> it certainly can. The final boss just kind of sits around and does nothing.
+>
+> I feel like if he summoned a fuck ton of dudes, that would be kind of cool:
+> summon a bunch of dudes in front of him and force you to chomp through
+> them, or something with the sun. Again I don't know if this needs to be a
+> separate harness or a design harness or what but you need to look at how
+> you are getting scaling. Keep in mind that you want some scaling. You want
+> the player to feel like they're breaking the game a little bit but you want
+> them to have more than one way of doing that.
+>
+> And you don't want something where it's just "use it by itself" or like the
+> card that gets more powerful when you just place it at the end. That's all
+> you need to do. I know I said that I wanted things that are powerful in
+> conjunction with other stuff and the problem is, this is powerful in
+> conjunction with other stuff. It's just that it can be like any: you don't
+> have to do much to set it up. It just kind of happens. You just put it at
+> the end. That's all the strategic decision-making and then press this
+> button to kick ass.
+>
+> And also this can use a visual pass, like the fact that you can only select
+> from the three options. I don't know what the hard fight is. It's cool that
+> you have some fights that are harder than others but does that give you any
+> reward? Because generally if you're fighting tougher enemies, you get
+> something for it. Give me an actual intro, a little bit of story (or maybe
+> not story), or a couple of screens for cutscenes. You can just pick from
+> one of the three. Show that the side walls are all blocked off and make it
+> visually obvious, kind of, what you're doing.
+
+The maintainer's reading:
+
+- **Scaling is a rule for every game, and the harness measures it.** A player
+  should break the game a little, in more than one way, and each way has to
+  be arranged: a scaler that reaches its height with any cards beside it
+  ("just put it at the end") is a fault, however well it combines. This
+  sharpens 5.16 (build bold): the harness proved a spike by "the starter deck
+  plus that one card clears the growth line", which rewards exactly the card
+  that needs nothing. The lab now also measures what a scaler needs (its
+  growth with its partners against its growth with filler), how many
+  separate routes reach the line, and how much of the strongest player's
+  wins one route takes; the design stages name each route and its setup.
+- **Drive Home stays strong and stops being free.** Its count comes from
+  something the player has to build or choose, and at least two rivals are
+  raised to its level beside Temper. The pool stage decides how, with the
+  new measure.
+- **The first turn.** A fight that hits on turn 1 against a hand with no
+  defence is measured (how often, how much it costs) and answered in the
+  opening hand or the fights' first moves, whichever the measure favours.
+- **The last boss acts.** His examples (ranks of people called down in front
+  of him to be cut through; something with the sun) are directions, not the
+  design (5.3). A harness check fails a boss whose turns change nothing.
+- **A harder fight pays, and the page says so before the choice.**
+- **The run page is drawn as what it is:** three ways down, the walls to
+  either side shut, the harder way and its pay marked, so a glance says what
+  is being chosen. It gets a visual pass.
+- **The intro becomes a couple of pictured screens** with few words (he had
+  called the text intro fine two messages earlier; this is the wish behind
+  that). They are painted while the image plan lasts.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
