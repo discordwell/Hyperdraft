@@ -6,6 +6,17 @@ Part: engine (R2's rule, R6, the rules' text, the wiki, the text game, the defer
 ## Progress
 
 - 2026-12-10: started. No notes before.
+- 672eb51b9: section 2's engine types, no behaviour change. Pushed.
+- b70c323b6: R2's rule (`startDay` plays `lateCase` on day 11; `lastFreeDay` read by the midpoint, Hard's first elite,
+  `lastOpenDay`, souring, `flagReaders`, the tip, `offDutyUsable`); `core/test/run/late-case.test.ts` (11 tests).
+- de0bee9c4: R6 (the meter op lowers a full meter, `done` stays; `harm` and `drain` parts; traits on `EnemyView` and in
+  the text game; `Person.until` and `stepFilled.leaves`; a step's line, `stepFilled.line`, `StageState.line` widened to
+  `{ step }`, no schema change); `core/test/engine/water.test.ts` (6 tests, fails on the old meter op).
+- a12ce8978: the rules' text (bible and `wiki/rules.ts` word for word), the glossary, run-whole.md 3.5, rule 188's
+  no-example entry, the manual at 11,939 words.
+- Waiting on act2's commits: `wiki/src/examples/run.ts` (Section Four, after C3), `wiki/src/cases.ts` and its test (the
+  late case's way in, after C4), `sim/src/deferrer.ts` and `sim/test/late-case.*` (R2's property, after C4). All pass on
+  the working tree with act2's uncommitted content.
 
 ## Asks
 
@@ -19,6 +30,18 @@ Part: engine (R2's rule, R6, the rules' text, the wiki, the text game, the defer
   that finds no effect and fails its `located.length > 0`. In `patternEffects`' call for a case's Scene
   (`content.test.ts:61`), give the Scene's actions the slot `"scene"` (the split's ask "engine → act2", due with C5, is
   needed now for the test to pass).
+- **act2** (from a12ce8978): the rules' text and the glossary moved (rules 60, 61, 107, 108, 120, 132, 158, 175, 184,
+  186, the new 188; glossary `rival`, `midpoint`, new `late-case`, `trait`, `amphibious`, `diving-dress`). They are
+  census rows (`wiki.rules[*]`, `wiki.terms[*]`, kinds `rules` and `glossary`): run `census.ts` again before its checks.
+- **screen** (from de0bee9c4): for K5, `stepFilled.line` (a step's line, said as the step fills; the observation's
+  `stage.line` holds it until the next action) and `stepFilled.leaves` (the person ids leaving now; the observation's
+  `stage.people` leaves them out from then on). `EnemyView.traits` from turn 1. The Scene's intent parts: `harm`
+  `{ enemy, name, amount }` (one a kind the Scene damages, 0 with none of them on the board) and `drain` `{ n }` (what
+  comes off the meter now). Tell me the glyph names `partSymbol` gives `harm` and `drain`: the wiki's own
+  `partGlyph` (`packages/wiki/src/game.ts:107`) must draw the same, and today it falls back to the part's name.
+- **screen**: the wiki's people page (`packages/wiki/test/pages.test.ts` "gives everyone a picture") fails until the new
+  people (`nell`, `dunne`, `strikers`, `company_guard`, `coffee_wagon`) have rows in `client/src/assets/cast.ts`
+  (`PEOPLE`, `FIGURES`, `ALT_FIGURES` or `PAINTED_IN`), which the wiki reads.
 
 ## Done for other parts
 
