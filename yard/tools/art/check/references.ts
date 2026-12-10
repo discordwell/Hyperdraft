@@ -38,17 +38,31 @@ function optional<T>(v: unknown, what: string): T | null {
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isNumTable = (v: unknown): v is Record<string, number> => isObj(v) && Object.values(v).every(isNum);
 
-/** The accepted block, with its composed screens' anchors and its outline line checked where they are given. */
+/** Composed screens' anchors (`accepted.screens`, `accepted.scenes`), checked: every width they name has its reading. */
+function anchorsOf(s: unknown, what: string, writes: string): void {
+  if (s === undefined) return;
+  if (!isObj(s) || typeof s["method"] !== "string" || !isNum(s["hues"]) || !isNumTable(s["edgeBandAt"]) || !Array.isArray(s["widths"]) || !Array.isArray(s["files"]))
+    throw new ReferencesError(`${what} must hold method, widths, files, hues and edgeBandAt (record.ts ${writes} writes it)`);
+  const missing = (s["widths"] as unknown[]).filter((w) => !isNum((s["edgeBandAt"] as Record<string, number>)[String(w)]));
+  if (missing.length > 0) throw new ReferencesError(`${what} names widths ${missing.join(", ")} with no reading in edgeBandAt`);
+}
+
+/** The picked block, with the style's own scenes checked where they are given. */
+function pickedOf(v: unknown): References["picked"] {
+  const p = optional<NonNullable<References["picked"]>>(v, "picked");
+  if (p === null) return null;
+  const s = p.scenes as unknown;
+  if (s !== undefined && (!isObj(s) || typeof s["method"] !== "string" || !isNum(s["hues"]) || !Array.isArray(s["files"])))
+    throw new ReferencesError("picked.scenes must hold method, files and hues (record.ts --style-scenes writes it)");
+  return p;
+}
+
+/** The accepted block, with its composed screens' anchors, its scenes' and its outline line checked where they are given. */
 function acceptedOf(v: unknown): References["accepted"] {
   const a = optional<NonNullable<References["accepted"]>>(v, "accepted");
   if (a === null) return null;
-  const s = a.screens as unknown;
-  if (s !== undefined) {
-    if (!isObj(s) || typeof s["method"] !== "string" || !isNum(s["hues"]) || !isNumTable(s["edgeBandAt"]) || !Array.isArray(s["widths"]) || !Array.isArray(s["files"]))
-      throw new ReferencesError("accepted.screens must hold method, widths, files, hues and edgeBandAt (record.ts --screens writes it)");
-    const missing = (s["widths"] as unknown[]).filter((w) => !isNum((s["edgeBandAt"] as Record<string, number>)[String(w)]));
-    if (missing.length > 0) throw new ReferencesError(`accepted.screens names widths ${missing.join(", ")} with no reading in edgeBandAt`);
-  }
+  anchorsOf(a.screens as unknown, "accepted.screens", "--screens");
+  anchorsOf(a.scenes as unknown, "accepted.scenes", "--scenes");
   const o = a.outline as unknown;
   if (o !== undefined && (!isObj(o) || typeof o["method"] !== "string" || !isNum(o["dE"]) || !isNum(o["median"]) || !isNum(o["under"]) || !Array.isArray(o["figures"])))
     throw new ReferencesError("accepted.outline must hold method, dE, median, under and figures (record.ts --outline writes it)");
@@ -92,7 +106,7 @@ export function parseReferences(raw: unknown, shown: string): References {
         measures: covers["measures"] as References["covers"]["measures"],
       },
       summary,
-      picked: optional<References["picked"]>(raw["picked"], "picked"),
+      picked: pickedOf(raw["picked"]),
       accepted: acceptedOf(raw["accepted"]),
       discarded: Array.isArray(raw["discarded"]) ? (raw["discarded"] as References["discarded"]) : [],
     };

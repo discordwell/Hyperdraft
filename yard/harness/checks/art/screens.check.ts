@@ -6,6 +6,12 @@
 // `picked.screens`). It reads
 // `<art run>/final/<style>/screens/` (run.ts `screensSource`), where a batch stage composes its fights with the batch's
 // pictures and the slice puts its screens; not the style stage's `style/<style>/screens/`, which the stop page shows.
+//
+// The scenes composed beside them (`final/<style>/scenes/`: a painted picture shown whole, an intro's or an act's
+// close) are read with them, each held to a scene's own lines (ask T6-scene-line): at least the hues of the least of
+// the picked style's own kept scenes (`picked.scenes`), its figure band at most the busiest scene the owner accepted at
+// its width (`accepted.scenes`). A scene under references with no reading for scenes fails; a game that composed no
+// scene is not read on them.
 
 import type { Check } from "../types.ts";
 import { runParts, screensSource } from "./run.ts";
@@ -17,13 +23,13 @@ const check: Check = {
   cls: "band",
   stages: ["T7", "G1", "G3", "F1"],
   target: "art.busyness",
-  plants: ["art.busy-screen", "art.dull-screen"],
+  plants: ["art.busy-screen", "art.dull-screen", "art.busy-scene", "art.scene-no-line"],
   // The style stage's three: a fight, the run and the home (LN15).
   least: () => 3,
   // The composed screens are photographs of the client's build: a gate makes them again with the game's own screens
   // tool when they are not of the build it gates (run/records.ts).
   reads: ["screens"],
-  run: (game, ctx) => runParts("art.screens", ["screens"], { screens: "L57" }, game, ctx, screensSource),
+  run: (game, ctx) => runParts("art.screens", ["screens", "scenes"], { screens: "L57", scenes: "L57" }, game, ctx, screensSource, ["scenes"]),
 };
 
 export default check;

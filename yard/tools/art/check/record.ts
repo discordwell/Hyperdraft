@@ -26,6 +26,10 @@
 // carries the first game's anchors names the first game's three. `--outline <folder> --into <file> --what <words>`
 // records the outline line from the composed screens in a folder, each with its figure mask in `masks/`
 // (`accepted.outline`). Both measure with screen.py and change nothing else in the file.
+// `node tools/art/check/record.ts --scenes <file or folder> [...] [--widths W,W] --into <file> --what <words>` records the
+// scenes the owner accepted into the accepted block (`accepted.scenes`: a scene's own busy line, ask T6-scene-line), as
+// `--screens` does for screens; `--style-scenes <file or folder> [...] --into <file> --what <words>` the picked style's
+// own kept scenes and the least hues they hold (`picked.scenes`).
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -38,7 +42,7 @@ import { REPO, referencesPath } from "./game.ts";
 import { asReferences, mergeReferences, parseReferences, referencesText } from "./references.ts";
 import type { Band, Colour, Measure } from "./pixels.ts";
 import { BANDS, measure, measureScreens, method, screenMethod } from "./pixels.ts";
-import type { OutlineLine, References, ScreenAnchors, StyleScreens } from "./rules.ts";
+import type { OutlineLine, References, ScreenAnchors, StyleScenes, StyleScreens } from "./rules.ts";
 import { OUTLINE_DE, dominant, mean, meanBands, redOrange, spread } from "./rules.ts";
 
 const CROP = [0.25, 0.95, 0.03, 0.97] as const;
@@ -200,6 +204,37 @@ export function recordStyleScreens(files: readonly string[], what: string, worke
   return { what, method: screenMethod(), files: read, strong: Math.min(...read.map((r) => r.strong)) };
 }
 
+/** Pictures given as files or folders of them, every picture of a folder by name. */
+const picturesOf = (files: readonly string[]): string[] => files.flatMap((f) => (statSync(f).isDirectory() ? readBatch(f, { scenes: true }).pictures.map((p) => p.path) : [f]));
+
+/**
+ * The first game's accepted scenes, in its art run: its intro's pictures and its acts' pictures (`panel.intro.*`,
+ * `panel.a<n>.*` of the kept style B), which the owner played through and accepted with the first game.
+ */
+export const ACCEPTED_SCENES_WHAT =
+  "the first game's accepted scenes: its intro's and its acts' pictures as the kept style B finished them (art-runs/yard-noir/final/B/panel.intro.* and panel.a1-3.*), each measured whole by screen.py, its figure band read at each width a game ships";
+
+/**
+ * The picked style's own kept scenes (ask T6-scene-line): each measured whole by screen.py, the hues it holds, and their
+ * least. `files` are scenes, or folders of them.
+ */
+export function recordStyleScenes(files: readonly string[], what: string, workers: number, shown: (f: string) => string = shownPath): StyleScenes {
+  const shots = picturesOf(files);
+  if (shots.length === 0) throw new Error("--style-scenes names no scene");
+  const ms = measureScreens(shots.map((path) => ({ path })), workers);
+  const read = ms.map((m, i) => {
+    if ("error" in m) throw new Error(`${shots[i]}: ${m.error}`);
+    return { file: shown(shots[i]!), sha256: createHash("sha256").update(readFileSync(shots[i]!)).digest("hex"), hues: m.hues.held };
+  });
+  return { what, method: screenMethod(), files: read, hues: Math.min(...read.map((r) => r.hues)) };
+}
+
+/** The references with the picked style's own scenes set. A file with no picked style is refused. */
+export function withStyleScenes(refs: References, scenes: StyleScenes, shown: string): References {
+  if (refs.picked === null) throw new Error(`${shown} records no picked style: the style stage records its pick (its cast's floor) first`);
+  return { ...refs, picked: { ...refs.picked, scenes } };
+}
+
 /** The references with the picked style's floor of strong colour on its screens set. A file with no picked style is refused. */
 export function withStyleScreens(refs: References, screens: StyleScreens, shown: string): References {
   if (refs.picked === null) throw new Error(`${shown} records no picked style: the style stage records its pick (its cast's floor) first`);
@@ -207,7 +242,7 @@ export function withStyleScreens(refs: References, screens: StyleScreens, shown:
 }
 
 /** The references with their accepted block's screens or outline set. A file with no accepted block is refused. */
-export function withAccepted(refs: References, part: { readonly screens?: ScreenAnchors; readonly outline?: OutlineLine }, shown: string): References {
+export function withAccepted(refs: References, part: { readonly screens?: ScreenAnchors; readonly outline?: OutlineLine; readonly scenes?: ScreenAnchors }, shown: string): References {
   if (refs.accepted === null) throw new Error(`${shown} records no accepted block: record the screens the owner accepted (their plates) first`);
   return { ...refs, accepted: { ...refs.accepted, ...part } };
 }
@@ -233,6 +268,8 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
       workers: { type: "string", default: "2" },
       screens: { type: "string", multiple: true },
       "style-screens": { type: "string", multiple: true },
+      scenes: { type: "string", multiple: true },
+      "style-scenes": { type: "string", multiple: true },
       outline: { type: "string" },
       into: { type: "string" },
       widths: { type: "string" },
@@ -249,6 +286,31 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
     const screens = recordStyleScreens(values["style-screens"].map(given), values.what, Number(values.workers));
     writeFileSync(into, referencesText(withStyleScreens(refs, screens, values.into)));
     console.log(`wrote ${values.into} picked.screens: ${screens.files.length} screens, strong colour at least ${(screens.strong * 100).toFixed(1)}%`);
+    process.exit(0);
+  }
+  if (values["style-scenes"] !== undefined) {
+    if (values.into === undefined || values.what === undefined) {
+      console.error('usage: node tools/art/check/record.ts --style-scenes <scene or folder> [--style-scenes ...] --into <references file> --what "<which scenes: the picked style\'s own kept scenes>"');
+      process.exit(2);
+    }
+    const into = given(values.into);
+    const refs = parseReferences(JSON.parse(readFileSync(into, "utf8")), values.into);
+    const scenes = recordStyleScenes(values["style-scenes"].map(given), values.what, Number(values.workers));
+    writeFileSync(into, referencesText(withStyleScenes(refs, scenes, values.into)));
+    console.log(`wrote ${values.into} picked.scenes: ${scenes.files.length} scenes, hues at least ${scenes.hues.toFixed(2)}`);
+    process.exit(0);
+  }
+  if (values.scenes !== undefined) {
+    if (values.into === undefined || values.what === undefined) {
+      console.error("usage: node tools/art/check/record.ts --scenes <scene or folder> [--scenes ...] [--widths 1024,1280,...] --into <references file> --what \"<which scenes, and the owner's word>\"");
+      process.exit(2);
+    }
+    const into = given(values.into);
+    const refs = parseReferences(JSON.parse(readFileSync(into, "utf8")), values.into);
+    const widths = values.widths === undefined ? SHIP_WIDTHS : values.widths.split(",").map(Number);
+    const scenes = recordScreens(picturesOf(values.scenes.map(given)), widths, values.what, Number(values.workers));
+    writeFileSync(into, referencesText(withAccepted(refs, { scenes }, values.into)));
+    console.log(`wrote ${values.into} accepted.scenes: ${scenes.files.length} scenes, figure band at most ${Object.entries(scenes.edgeBandAt).map(([w, x]) => `${(x * 100).toFixed(2)}% at ${w}`).join(", ")}`);
     process.exit(0);
   }
   if (values.screens !== undefined || values.outline !== undefined) {

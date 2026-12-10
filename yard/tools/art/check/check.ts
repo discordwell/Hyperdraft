@@ -12,11 +12,11 @@ import { filesOf, referencesAt } from "./game.ts";
 import type { Band, Colour, Measure, ScreenMeasure } from "./pixels.ts";
 import { likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
 import type { AcceptedPair, BatchVerdict, FigureFacts, OutlineFacts, Part, Reading, References } from "./rules.ts";
-import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, built as builtRule, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, screens as screensRule, vibrancy, weather } from "./rules.ts";
+import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, built as builtRule, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, scenes as scenesRule, screens as screensRule, vibrancy, weather } from "./rules.ts";
 import { builtFacts } from "./built.ts";
 import { parseReferences } from "./references.ts";
 
-export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness", "screens", "outline", "built"];
+export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness", "screens", "scenes", "outline", "built"];
 
 /** The parts that read composed screens; the rest read pictures. */
 export const SCREEN_PARTS: readonly Part[] = ["screens", "outline"];
@@ -24,12 +24,13 @@ export const SCREEN_PARTS: readonly Part[] = ["screens", "outline"];
 /**
  * The parts read when none are named: those of what the batch holds. A batch of pictures (and an empty one) is read on
  * every picture part, coverage only when a game is named and the built part only when the batch is built; a batch of
- * composed screens on the screen parts; a batch holding both, on both.
+ * composed screens on the screen parts; a batch of scenes on the scenes part; a batch holding several, on each.
  */
 export function defaultParts(batch: Batch, gameNamed: boolean): readonly Part[] {
   const screens = batch.pictures.some((p) => p.kind === "screen");
-  const pictures = batch.pictures.some((p) => p.kind !== "screen") || !screens;
-  return PARTS.filter((p) => (SCREEN_PARTS.includes(p) ? screens : pictures && (p !== "coverage" || gameNamed) && (p !== "built" || batch.built !== null)));
+  const scenes = batch.pictures.some((p) => p.kind === "scene");
+  const pictures = batch.pictures.some((p) => p.kind !== "screen" && p.kind !== "scene") || (!screens && !scenes);
+  return PARTS.filter((p) => (SCREEN_PARTS.includes(p) ? screens : p === "scenes" ? scenes : pictures && (p !== "coverage" || gameNamed) && (p !== "built" || batch.built !== null)));
 }
 
 export type ArtCheckInput = {
@@ -134,6 +135,14 @@ export function artCheck(input: ArtCheckInput): ArtReport {
       parts.outline = refs === null ? noRefs("outline") : outlineRule(facts, refs);
     }
   }
+  if (want.has("scenes")) {
+    // A scene is measured whole, as a composed screen is, and held to a scene's own lines (rules.ts `scenes`).
+    const shots = batch.pictures.filter((p) => p.kind === "scene");
+    const ms = measureScreens(shots.map((p) => ({ path: p.path })), workers);
+    const read: { pic: Picture; m: ScreenMeasure }[] = [];
+    ms.forEach((m, i) => ("error" in m ? unreadable.push(`${shots[i]!.file}: ${m.error}`) : read.push({ pic: shots[i]!, m })));
+    parts.scenes = refs === null ? noRefs("scenes") : scenesRule(read.map(({ pic, m }) => ({ file: `${pic.file}${extname(pic.path)}`, width: m.width, hues: m.hues.held, edgeBand: m.edges.edge_share_band, strong: m.colour.saturated })), refs);
+  }
   if (want.has("weather")) parts.weather = weather(batch.manifest);
   if (want.has("built")) {
     // What a model route can get wrong (rules.ts `built`): read only on a batch the built route made.
@@ -174,6 +183,7 @@ function staleOf(refs: References | null, want: ReadonlySet<Part>): string | nul
   const marks: [string, string | undefined][] = [
     ...(want.has("screens") ? [["the accepted screens (record.ts --screens)", refs.accepted?.screens?.method] as [string, string | undefined]] : []),
     ...(want.has("outline") ? [["the outline line (record.ts --outline)", refs.accepted?.outline?.method] as [string, string | undefined]] : []),
+    ...(want.has("scenes") ? [["the accepted scenes (record.ts --scenes)", refs.accepted?.scenes?.method] as [string, string | undefined], ["the picked style's own scenes (record.ts --style-scenes)", refs.picked?.scenes?.method] as [string, string | undefined]] : []),
   ];
   for (const [what, m] of marks) if (m !== undefined && m !== screenMethod()) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: record them again`);
   return out.length === 0 ? null : out.join("; ");
