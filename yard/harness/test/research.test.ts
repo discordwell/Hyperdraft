@@ -82,6 +82,8 @@ describe("research.tags, T1's gate", () => {
       "research.address address: en.wikipedia.org",
       "research.missing missing: a reader file research.md names",
     ]);
+    writeFileSync(join(dir, "research.md"), readFileSync(join(dir, "research.md"), "utf8").replace("| Short name | File | Subject |", "| Name | Where | Subject |"));
+    expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.unresolved", "research.unresolved", "research.no-readers"]);
     rmSync(join(dir, "research.md"));
     expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.no-research"]);
   });

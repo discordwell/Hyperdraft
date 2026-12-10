@@ -93,6 +93,9 @@ export async function tagsVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): 
   const out = JSON.parse(t.out) as TagsOut;
   const row = check.rows[0] ?? null;
   const faults: Fault[] = out.listed.map((x) => ({ code: `research.${x.kind.replace(/ /g, "-")}`, path: x.line > 0 ? `${shown(ctx, x.file)}:${x.line}` : shown(ctx, x.file), message: `${x.kind}: ${x.what}`, row, fix: TAG_FIX[x.kind] ?? null }));
+  // A research.md with no table of readers would leave every reader's claims unread, and pass.
+  if (out.files.length + out.listed.filter((x) => x.kind === "missing").length <= 1)
+    faults.push({ code: "research.no-readers", path: shown(ctx, join(dir, "research.md")), message: "research.md names no reader file: it has no table whose header starts \"| Short name | File |\", so no reader's claims are read", row, fix: "open research.md with the table of the readers' short names and their files" });
 
   const want = LIMITS["research.references"].value;
   const refsFile = join(dir, "references", "references.json");
