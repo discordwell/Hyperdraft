@@ -434,7 +434,7 @@ can launch a workflow, so this stays by hand, and it stays one command.
 | `late-notes.md` | Section 1.4. |
 | `verdicts/<stage>.json` | The check records of the stage's last gate. |
 | `briefs/`, `results/`, `notes/` | Generated briefs. Each agent's result object. One notes file per long agent, appended as it works and read first when it exists (P15). |
-| `asks.jsonl` | Requests across lanes. An open ask blocks a stage's end only when it is addressed to one of the stage's lanes and names that stage as the one to close it (`yard ask --assign`); that stage's briefs and launch line list it. `yard ask --answer` or `--decline` closes it, a journal row each. An ask to the harness never blocks a game's stage: STATUS.md lists the open ones, with those no stage owns yet. |
+| `asks.jsonl` | Requests across lanes. An open ask blocks a stage's end only when it is addressed to one of the stage's lanes and names that stage as the one to close it (`yard ask --assign`); that stage's briefs and launch line list it. `yard ask --answer` or `--decline` closes it, a journal row each. An ask to the harness never blocks a game's stage: STATUS.md lists the open ones, with those no stage owns yet. A choice only the owner makes is an ask to the owner (`yard ask --owner`, with the default the run takes if he says nothing): it blocks no stage, and the next stop page asks it first among its questions. |
 | `stops/<n>/` | The stop pages. |
 | `STATUS.md` | Each stage, its age, its last notes line, what it waits on, the harness's own load, the expected time of the next stop. |
 
@@ -547,6 +547,13 @@ The trunk is `main`. There is no long-lived branch.
   needs the lane: its work is committed on its branch, which is kept, and its
   next start resumes that branch. Nothing resets a lane or throws a branch
   away.
+- **A lane's packages are its lockfile's.** A lane is made with every
+  workspace package's dependencies installed, and each time a stage moves it
+  to the trunk (its start, a merge) it is installed again when the lockfile
+  pnpm installed from is not its own. The third game's words lane was made
+  before the shell package existed and was never installed again, so 11 of
+  its loop's 35 steps failed on an unchanged tree. `yard stage lanes --install`
+  repairs lanes that exist; it touches no file git tracks.
 - **A held lane takes the trunk before each launch and at each gate**, under
   the end's own merge subject, so a round runs, and is gated on, the harness
   the trunk holds now. A lane holding the uncommitted work of a round in flight
