@@ -521,7 +521,7 @@ export const POSE_LINE = 0.05;
 /**
  * Two figures are one model with its colours swapped when their silhouettes overlap at least this much, their boxes'
  * shapes agree within TWIN_ASPECT, and their colours share one layout at least TWIN_NMI. Measured on the example: a
- * recoloured beast against the beast overlaps 1.0 with a layout of 0.85 to 0.96; figures built apart overlap at most
+ * recoloured prowler against the prowler overlaps 1.0 with a layout of 0.85 to 0.96; figures built apart overlap at most
  * 0.68 with a layout of at most 0.07.
  */
 export const TWIN_IOU = 0.9;

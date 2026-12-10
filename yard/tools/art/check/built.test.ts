@@ -1,5 +1,5 @@
 // The art check's built part (DESIGN 7.3, the built route): what a model route can get wrong. Its rule on made-up
-// facts; the example style's miner and beast built clean and passing; each built plant caught by the registered check;
+// facts; the example style's miner and prowler built clean and passing; each built plant caught by the registered check;
 // a painted style's finals passed with nothing read.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -54,14 +54,14 @@ describe("the built part's rule", () => {
 });
 
 describe("a built batch", () => {
-  it("the example's miner and beast, built, pass the built part, which a painted batch is not asked for", async () => {
+  it("the example's miner and prowler, built, pass the built part, which a painted batch is not asked for", async () => {
     const dir = await plantedBatch("clean", () => undefined);
     const batch = readBatch(dir);
     expect(batch.built?.hero).toBe("miner");
     expect(defaultParts(batch, false)).toContain("built");
     const r = artCheck({ batch, refs: null, margin: 0.05, wanted: null, parts: ["built"] });
     expect(r.parts.built?.state, r.parts.built?.faults.map((f) => `${f.path}: ${f.message}`).join("\n")).toBe("pass");
-    // The miner in three poses and four walk frames, the beast in three, every pose against its idle, one pair.
+    // The miner in three poses and four walk frames, the prowler in three, every pose against its idle, one pair.
     expect(r.parts.built?.examined).toBe(10 + 8 + 1);
     const painted = join(scratch, "painted");
     mkdirSync(painted, { recursive: true });
@@ -107,14 +107,14 @@ describe("each built plant is caught by art.built", () => {
     expect(v.state).toBe("fail");
     expect(paths(v)).toContain("char.miner.idle");
   }, 300_000);
-  it("the beast's attack written as its idle", async () => {
+  it("the prowler's attack written as its idle", async () => {
     const v = await run("art.built-idle-again");
     expect(v.state).toBe("fail");
-    expect(paths(v)).toContain("char.beast.attack");
+    expect(paths(v)).toContain("char.prowler.attack");
   }, 300_000);
-  it("a hound recoloured from the beast's model", async () => {
+  it("a hound recoloured from the prowler's model", async () => {
     const v = await run("art.built-recolour");
     expect(v.state).toBe("fail");
-    expect(paths(v)).toContain("beast+hound");
+    expect(paths(v)).toContain("hound+prowler");
   }, 300_000);
 });

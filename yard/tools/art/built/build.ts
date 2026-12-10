@@ -25,7 +25,7 @@
 // `<finals>/built.json` says the batch is built and from which folder, for the art check's built part.
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
@@ -77,6 +77,8 @@ export type Stamp = {
 export type BuildReport = {
   readonly rendered: readonly string[];
   readonly unchanged: readonly string[];
+  /** Pictures rendered before that the models no longer make: removed from the raw folder and the finals. */
+  readonly dropped: readonly string[];
   /** Pictures the catalog plans that the folder does not model, with why. */
   readonly unmodelled: readonly string[];
   readonly px: number;
@@ -335,6 +337,14 @@ export async function buildStyle(o: {
     stamps[r.file] = { sha: hash, from: `${SCENES}/${r.file}.scene`, pose: null, facing: r.facing, height: boxHeight(img) };
     rendered.push(r.file);
   }
+  // The raw folder converges on the models: a picture no longer modelled (a figure renamed or removed, a pose dropped)
+  // leaves the raw folder, its matte and its final, so no batch holds a picture its models cannot make.
+  const current = new Set([...rendered, ...unchanged]);
+  const dropped = Object.keys(stamps).filter((f) => !current.has(f));
+  for (const f of dropped) {
+    delete stamps[f];
+    for (const file of [join(rawDir, `${f}.png`), ...(matteDir === null ? [] : [join(matteDir, `${f}.png`)]), join(outDir, `${f}.webp`), join(outDir, `${f}.png`)]) rmSync(file, { force: true });
+  }
   writeFileSync(stampFile, `${JSON.stringify({ renderer: RENDERER, px: Math.round(px * 1e4) / 1e4, pictures: Object.fromEntries(Object.entries(stamps).sort(([a], [b]) => (a < b ? -1 : 1))) }, null, 1)}\n`);
 
   // Heights from the renders (the hero's idle is one), feet from the models.
@@ -367,7 +377,7 @@ export async function buildStyle(o: {
     ),
   };
   writeFileSync(join(outDir, RECORD), `${JSON.stringify(record, null, 1)}\n`);
-  return { rendered, unchanged, unmodelled, px, scale: scaleNotes, finals, record, seconds: (Date.now() - started) / 1000 };
+  return { rendered, unchanged, dropped, unmodelled, px, scale: scaleNotes, finals, record, seconds: (Date.now() - started) / 1000 };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -392,7 +402,7 @@ async function main(argv: readonly string[]): Promise<number> {
   }
   const only = flag("--only")?.split(",");
   const r = await buildStyle({ m, style, ...(raw === undefined ? {} : { raw }), ...(out === undefined ? {} : { out }), ...(only === undefined ? {} : { only }), force: args.includes("--force"), j: Number(flag("-j") ?? 2) });
-  console.log(`${m.id}, style ${style} (built, from ${r.record.models}): ${r.rendered.length} rendered, ${r.unchanged.length} unchanged, in ${r.seconds.toFixed(1)} s; ${r.px.toFixed(2)} px a voxel`);
+  console.log(`${m.id}, style ${style} (built, from ${r.record.models}): ${r.rendered.length} rendered, ${r.unchanged.length} unchanged${r.dropped.length > 0 ? `, ${r.dropped.length} no longer modelled and removed` : ""}, in ${r.seconds.toFixed(1)} s; ${r.px.toFixed(2)} px a voxel`);
   for (const [id, c] of Object.entries(r.finals.manifest.characters)) console.log(`  ${id.padEnd(15)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}  faces ${c.facing}  poses ${c.poses.join(" ")}`);
   for (const [id, c] of Object.entries(r.finals.manifest.people)) console.log(`  person ${id.padEnd(8)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}`);
   console.log(`  finals: ${r.finals.written.length} written to ${out ?? relative(m.root, artPaths(m, style).finalDir)}${r.finals.removed.length > 0 ? `; removed ${r.finals.removed.join(", ")}` : ""}`);

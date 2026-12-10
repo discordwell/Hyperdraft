@@ -48,3 +48,22 @@ harness. Worktree yard-hk-b.
   in any beast or boss: it means nothing for built figures, and the built part's
   silhouette-and-colour-layout pairs replace it (recolour 1.0/0.85-0.96 against
   built-apart at most 0.68/0.07).
+- Proof (scratch repository from `git archive` of this branch, its own git and
+  a stand-in lanes config, so nothing of the shared repository was touched):
+  `yard new` made `cubeproof`; the example's models went into its
+  `art/built/cubes/` (the prowler as the scaffold's enemy, the boss stated at
+  1.75 of the hero); `pnpm art:build` rendered 15 from nothing in 26 s, then 4
+  changed scenes with 15 unchanged; the art check passed its built part and,
+  against the first game's references, every colour part; `yard check --check
+  art.built` passed (26 examined); the template client, wired to the finals,
+  built and photographed a fight at 1440x900 and 1024x768
+  (yard/notes/hk-b-proof). Committed b9ec2c3a3 with the pictures in LFS.
+- Two defects found by the first `pnpm game` at 2 workers: the example's
+  figure was named `beast`, a live game's id, which the live-games lint fails
+  (renamed prowler); and a figure renamed or removed left its old pictures in
+  the raw folder, the finals and the record, so the check looked for a model
+  that no longer exists (the raw folder now converges on the models; a
+  regression test fails with the fix taken out).
+- The trunk has not moved since the branch (fetch: 0 commits). Trial merges
+  with yard-hj and yard-hj-b (git merge-tree) are clean; yard-hi-a and
+  yard-hi-b have nothing past the trunk.

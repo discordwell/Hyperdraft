@@ -35,7 +35,7 @@ describe("the model format", () => {
     expect(b.cells.has(key(0, 0, -2)) && b.cells.has(key(0, 0, -3))).toBe(true);
   });
   it("reads every model and scene of the example style", () => {
-    for (const f of ["miner", "beast", "boss"]) expect(loadModel(join(EXAMPLE, "figures", `${f}.vox`), () => readFileSync(join(EXAMPLE, "palette.vox"), "utf8")).poses.has("hit")).toBe(true);
+    for (const f of ["miner", "prowler", "boss"]) expect(loadModel(join(EXAMPLE, "figures", `${f}.vox`), () => readFileSync(join(EXAMPLE, "palette.vox"), "utf8")).poses.has("hit")).toBe(true);
     expect(readScene(join(EXAMPLE, "scenes", "bg.hillside.night.scene")).size).toEqual(SIZE.plate);
     expect(() => parseScene("size card\ncamera px 4\nobject a.vox\nweather rain\n", "x.scene")).toThrow(/x\.scene:4: unknown line "weather"/);
     expect(() => parseLook(JSON.stringify({ camera: {} }), "look.json")).toThrow(/"hero"/);
@@ -65,9 +65,9 @@ describe("standing and facing", () => {
   });
   it("shows a figure facing left as the mirror of itself facing right, so its face keeps its light", () => {
     const pal = readFileSync(join(EXAMPLE, "palette.vox"), "utf8");
-    const beast = loadModel(join(EXAMPLE, "figures", "beast.vox"), () => pal);
-    const right = figureScene(beast, "idle", look, 3, "right");
-    const left = figureScene(beast, "idle", look, 3, "left");
+    const prowler = loadModel(join(EXAMPLE, "figures", "prowler.vox"), () => pal);
+    const right = figureScene(prowler, "idle", look, 3, "right");
+    const left = figureScene(prowler, "idle", look, 3, "left");
     const a = render(right, figureFrame([right]));
     const fl = figureFrame([left]);
     const b = render(left, fl);
@@ -98,7 +98,7 @@ describe("standing and facing", () => {
 describe("one command, every final", () => {
   const style = join(scratch, "style");
   mkdirSync(join(style, "figures"), { recursive: true });
-  for (const f of ["look.json", "palette.vox", "figures/miner.vox", "figures/beast.vox"]) cpSync(join(EXAMPLE, f), join(style, f));
+  for (const f of ["look.json", "palette.vox", "figures/miner.vox", "figures/prowler.vox"]) cpSync(join(EXAMPLE, f), join(style, f));
   const m = { id: "test", root: REPO } as unknown as Manifest;
   const raw = join(scratch, "art", "raw", "t");
   const out = join(scratch, "art", "final", "t");
@@ -109,12 +109,12 @@ describe("one command, every final", () => {
     expect(first.rendered.length).toBe(10);
     const man = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as { characters: Record<string, { height: number; canvas: number[]; baseline: number; facing: string; poses: string[] }>; stage: { spritePxPerUnit: number } };
     expect(man.characters["miner"]!.facing).toBe("right");
-    expect(man.characters["beast"]!.facing).toBe("left");
+    expect(man.characters["prowler"]!.facing).toBe("left");
     expect(man.characters["miner"]!.height).toBeCloseTo(0.42, 3);
-    expect(man.characters["beast"]!.poses).toEqual(["idle", "attack", "hit"]);
+    expect(man.characters["prowler"]!.poses).toEqual(["idle", "attack", "hit"]);
     // The hero's idle comes out at its stage height: the finals did not resample it.
     expect(first.finals.warnings).toEqual([]);
-    for (const f of ["char.miner.idle", "char.beast.attack"]) expect(existsSync(join(out, `${f}.webp`)) || existsSync(join(out, `${f}.png`))).toBe(true);
+    for (const f of ["char.miner.idle", "char.prowler.attack"]) expect(existsSync(join(out, `${f}.webp`)) || existsSync(join(out, `${f}.png`))).toBe(true);
     // A cut-out's matte is its render, beside the raw folder, as the finals tool reads mattes.
     expect(existsSync(join(scratch, "art", "matte", "t", "char.miner.idle.png"))).toBe(true);
     expect(JSON.parse(readFileSync(join(out, "built.json"), "utf8")).hero).toBe("miner");
@@ -123,16 +123,27 @@ describe("one command, every final", () => {
     expect(again.rendered).toEqual([]);
     expect(again.unchanged.length).toBe(10);
 
-    writeFileSync(join(style, "figures", "beast.vox"), `${readFileSync(join(style, "figures", "beast.vox"), "utf8")}\n# a comment changes the model's text\n`);
+    writeFileSync(join(style, "figures", "prowler.vox"), `${readFileSync(join(style, "figures", "prowler.vox"), "utf8")}\n# a comment changes the model's text\n`);
     const changed = await build();
-    expect([...changed.rendered].sort()).toEqual(["char.beast.attack", "char.beast.hit", "char.beast.idle"]);
+    expect([...changed.rendered].sort()).toEqual(["char.prowler.attack", "char.prowler.hit", "char.prowler.idle"]);
   }, 300_000);
 
   it("renders a figure whose height the game states at that height, its voxels another size", async () => {
-    const r = await build({ stated: { beast: 0.5 } });
+    const r = await build({ stated: { prowler: 0.5 } });
     const man = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as { characters: Record<string, { height: number }> };
-    expect(man.characters["beast"]!.height).toBeCloseTo(0.5 * 0.42, 2);
-    expect(r.scale.join("\n")).toMatch(/^beast: the game states 0.5/);
+    expect(man.characters["prowler"]!.height).toBeCloseTo(0.5 * 0.42, 2);
+    expect(r.scale.join("\n")).toMatch(/^prowler: the game states 0.5/);
+  }, 300_000);
+
+  // Regression (HK-B): a figure renamed in its folder left its old pictures in the raw folder and the finals, and the
+  // record still named them, so the art check went looking for a model that no longer exists.
+  it("drops the pictures of a figure no longer modelled from the raw folder, the finals and the record", async () => {
+    rmSync(join(style, "figures", "prowler.vox"));
+    const r = await build();
+    expect([...r.dropped].sort()).toEqual(["char.prowler.attack", "char.prowler.hit", "char.prowler.idle"]);
+    expect(existsSync(join(raw, "char.prowler.idle.png")) || existsSync(join(out, "char.prowler.idle.webp")) || existsSync(join(out, "char.prowler.idle.png"))).toBe(false);
+    expect(Object.keys(JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")).characters)).toEqual(["miner"]);
+    expect(Object.keys(JSON.parse(readFileSync(join(out, "built.json"), "utf8")).pictures).some((f) => f.includes("prowler"))).toBe(false);
   }, 300_000);
 });
 

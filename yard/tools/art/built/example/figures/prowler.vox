@@ -1,6 +1,6 @@
-# A hunting beast of this world: high hunched shoulders, a long flat skull,
+# The prowler, a hunting beast of this world: high hunched shoulders, a long flat skull,
 # a heavy jaw, crystal growing along its spine. Faces +x.
-model beast
+model prowler
 use palette
 
 part body pivot 0 10 0

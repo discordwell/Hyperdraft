@@ -1,5 +1,5 @@
 // A built batch with one defect in it, for the art check's built plants (harness/plants/art/built-*.plant.ts) and its
-// tests: the example style's miner and beast (built/example), copied, changed by `edit`, and built with the finals of a
+// tests: the example style's miner and prowler (built/example), copied, changed by `edit`, and built with the finals of a
 // folder of models alone. Kept under the OS's temporary folder by name, so a plant run again renders only what changed.
 
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ export async function plantedBatch(name: string, edit: (models: string) => void)
   const models = join(at, "models");
   rmSync(models, { recursive: true, force: true });
   mkdirSync(join(models, "figures"), { recursive: true });
-  for (const f of ["look.json", "palette.vox", "figures/miner.vox", "figures/beast.vox"]) cpSync(join(EXAMPLE, f), join(models, f));
+  for (const f of ["look.json", "palette.vox", "figures/miner.vox", "figures/prowler.vox"]) cpSync(join(EXAMPLE, f), join(models, f));
   edit(models);
   const m = { id: "plant", root: REPO } as unknown as Manifest;
   const out = join(at, "final", "plant");
