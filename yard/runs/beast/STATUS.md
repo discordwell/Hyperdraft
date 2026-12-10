@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -13,7 +13,7 @@ Lanes: gameplay held by T2, graphics held by delve T6, words free, harness free.
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
-| T2 | ready | 1 | first |  |  |  |
+| T2 | running | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
