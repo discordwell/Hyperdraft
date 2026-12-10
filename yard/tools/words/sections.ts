@@ -65,7 +65,7 @@ export const BREAKS: readonly { readonly text: string; readonly why: string }[] 
   { text: "the dry agent", why: "a period word, kept (a federal liquor agent)" },
   { text: "The envelope's sergeant", why: "two names for one man: his plate in the fight says Benny Lusk" },
   { text: "Hod", why: "a bricklayer's word a newcomer cannot read" },
-  { text: "Sinker", why: "a newcomer cannot tell what the move is" },
+  // "Sinker" (Dunne's move, "Both Fists") went with Dunne's boss definition (story v2 C5, Her Mark 4b).
 ];
 const BREAK_WHY: ReadonlyMap<string, string> = new Map(BREAKS.map((b) => [b.text, b.why]));
 /** By the name as the table was made from it, so a name apply.ts rewrote stays where it was split (table.ts). */

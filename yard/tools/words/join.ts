@@ -188,7 +188,9 @@ async function walk(): Promise<{ readonly screens: readonly Screen[]; readonly t
   const ctx = { rows: new Rows(), game: noir, story: noirStory, pics };
   await walkClient(ctx.rows, yard);
   walkContent(ctx);
-  walkPlan(ctx.rows, storyMd, pics);
+  const names = { ...ctx, rows: new Rows() };
+  walkNames(names);
+  walkPlan(ctx.rows, storyMd, pics, names.rows.all);
   walkNames(ctx);
   walkWiki(ctx);
   const run = firstRun(noir, noirStory, ctx.rows.all, pics);

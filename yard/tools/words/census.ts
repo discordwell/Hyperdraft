@@ -37,7 +37,10 @@ const ctx = { rows: new Rows(), game: noir, story: noirStory, pics };
 // intro inside Act 1), the plan's lines beside the built ones, then what any screen may show at any time.
 await walkClient(ctx.rows, yard);
 walkContent(ctx);
-walkPlan(ctx.rows, storyMd, pics);
+// The names, read once apart, so the plan leaves out a line the game shows as a name (plan.ts walkPlan).
+const names = { ...ctx, rows: new Rows() };
+walkNames(names);
+walkPlan(ctx.rows, storyMd, pics, names.rows.all);
 walkNames(ctx);
 walkWiki(ctx);
 

@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 2910 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 2947 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -11,28 +11,27 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | Kind of screen | Built: strings / words | Planned | Rules |
 |---|---|---|---|
 | page | 1 / 2 |  |  |
-| tooltip | 459 / 2383 | 8 / 86 |  |
-| notice | 114 / 904 |  |  |
+| tooltip | 465 / 2399 | 7 / 79 |  |
+| notice | 115 / 910 |  |  |
 | screen reader | 36 / 93 |  |  |
 | button | 56 / 132 |  |  |
 | title screen | 3 / 6 |  |  |
 | act card | 4 / 9 | 2 / 9 |  |
 | intro panel | 13 / 84 |  |  |
-| case card | 65 / 238 |  |  |
-| case line | 54 / 510 | 17 / 173 |  |
-| room name | 65 / 157 |  |  |
-| enemy name | 117 / 284 |  |  |
-| step name | 204 / 676 | 15 / 51 |  |
-| case close | 77 / 1110 | 17 / 424 |  |
-| lead card | 113 / 1171 |  |  |
+| case card | 66 / 241 |  |  |
+| case line | 58 / 554 | 15 / 149 |  |
+| room name | 66 / 159 |  |  |
+| enemy name | 120 / 289 |  |  |
+| step name | 209 / 696 | 10 / 30 |  |
+| case close | 78 / 1119 | 17 / 424 |  |
+| lead card | 115 / 1214 |  |  |
 | label | 152 / 309 | 8 / 37 |  |
-| office passage | 4 / 36 | 3 / 70 |  |
-| intent name | 165 / 377 | 13 / 33 |  |
+| office passage | 5 / 54 | 2 / 53 |  |
+| intent name | 171 / 385 | 5 / 17 |  |
 | channel passage | 1 / 4 |  |  |
 | case opening |  | 10 / 217 |  |
 | seam panel | 7 / 60 |  |  |
 | act call |  | 1 / 20 |  |
-| rules |  | 2 / 7 | 566 / 9137 |
 | office caption |  | 1 / 10 |  |
 | ending | 6 / 33 | 2 / 21 |  |
 | won screen | 2 / 10 |  |  |
@@ -40,20 +39,21 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | room 9 | 6 / 71 |  |  |
 | settings | 25 / 104 |  |  |
 | heading | 5 / 9 |  |  |
-| log line | 75 / 341 |  |  |
+| log line | 76 / 346 |  |  |
+| rules |  |  | 577 / 9299 |
 | card name | 112 / 232 |  |  |
 | relic name | 56 / 108 |  |  |
-| person name | 28 / 64 |  |  |
+| person name | 33 / 76 |  |  |
 | map | 11 / 24 |  |  |
 | wiki | 38 / 821 |  |  |
-| glossary |  |  | 164 / 1525 |
-| **All** | **2081 / 10384** | **99 / 1158** | **730 / 10662** |
+| glossary |  |  | 172 / 1604 |
+| **All** | **2118 / 10575** | **80 / 1066** | **749 / 10903** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **172 strings, 1917 words.** Planned and not built: **99 strings, 1158 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **178 strings, 1988 words.** Planned and not built: **80 strings, 1066 words.**
 
 ### What one run reads
 
-The run counted is the owner's first run on this build: run `r-a7cea61f` in `yard/playtests/runlogs` (2026-12-09, a new profile, Hard, seed 2841260480), whose content is this content. Its first ten minutes (9.8 by its clock) were: the cold open, Somebody's Been in Her Room; day 2, Sorkin Writes Everything Down; day 3, the fire on Tar Street by The Fire Bell; day 4, a Study. From day 5 the route is this tool's: the midpoint, the elites before their last days, the cook's lead to the wine cellar, a Rest, the water tower, then the boss. Acts 2 and 3 go on by one rule (what must be followed, else a day off every third day, else the lead that closes soonest). The choices, day by day: `follow:a1_8_sorkin_writes_everything_down`, `follow:a1_7b_the_fire_bell`, `offDuty:study`, `follow:a1_midpoint_the_jungle_under_the_viaduct`, `follow:a1_9_big_sal`, `follow:a1_1b_the_cook_wont_go_down`, `follow:a1_10_twelve_dollars_and_a_watch`, `follow:a1_11_the_school_on_cable_street`, `offDuty:rest`, `follow:a1_3_chalk_on_the_water_tower`, `follow:a2_9_section_four`, `offDuty:study`, `follow:a2_4_the_hill_account`, `follow:a2_7_bennys_envelope`, `offDuty:study`, `follow:a2_3b_the_sergeants_game`, `follow:a2_6_pour_night`, `offDuty:study`, `follow:a2_5_the_deacons_furnace`, `follow:a2_midpoint_union_hall_thursday_night`, `follow:a3_3_stop_press`, `offDuty:study`, `follow:a3_1_the_man_in_the_rain`, `follow:a3_6_every_death_in_harrow`, `offDuty:study`, `follow:street_last_car_act3`, `follow:a3_2b_the_kessler_lamp`, `offDuty:study`, `follow:a3_4_ashworths_mirrors`, `follow:a3_midpoint_the_reading_room`.
+The run counted is the owner's first run on this build: run `r-a7cea61f` in `yard/playtests/runlogs` (2026-12-09, a new profile, Hard, seed 2841260480), whose content is this content. Its first ten minutes (9.8 by its clock) were: the cold open, Somebody's Been in Her Room; day 2, Sorkin Writes Everything Down; day 3, the fire on Tar Street by The Fire Bell; day 4, a Study. From day 5 the route is this tool's: the midpoint, the elites before their last days, the cook's lead to the wine cellar, a Rest, the water tower, then the boss. Acts 2 and 3 go on by one rule (what must be followed, else a day off every third day, else the lead that closes soonest). The choices, day by day: `follow:a1_8_sorkin_writes_everything_down`, `follow:a1_7b_the_fire_bell`, `offDuty:study`, `follow:a1_midpoint_the_jungle_under_the_viaduct`, `follow:a1_9_big_sal`, `follow:a1_1b_the_cook_wont_go_down`, `follow:a1_10_twelve_dollars_and_a_watch`, `follow:a1_11_the_school_on_cable_street`, `offDuty:rest`, `follow:a1_3_chalk_on_the_water_tower`, `follow:a2_10_last_call_at_the_gilded_bell`, `offDuty:study`, `follow:a2_4_the_hill_account`, `follow:a2_7_bennys_envelope`, `offDuty:study`, `follow:a2_3b_the_sergeants_game`, `follow:a2_6_pour_night`, `follow:a2_5_the_deacons_furnace`, `follow:a2_midpoint_down_number_nine`, `follow:a3_3_stop_press`, `offDuty:study`, `follow:a3_1_the_man_in_the_rain`, `follow:a3_6_every_death_in_harrow`, `offDuty:study`, `follow:street_last_car_act3`, `follow:a3_2b_the_kessler_lamp`, `offDuty:study`, `follow:a3_4_ashworths_mirrors`, `follow:a3_midpoint_the_reading_room`.
 
 No fight was played to get these screens: the rules closed each case by its steps as it began and turned the day as they do after any win, so the leads that arrived are the ones this seed gives this route, and every passage is the story's own telling, as the client calls it. A fight's words are read from its first turn (the run bar, its line, the open steps, the enemies, the hand, END TURN), with what its later beats and waves bring.
 
@@ -61,15 +61,15 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 186 | 558 | 1085 |
+| story (narration and speech) | 186 | 558 | 1127 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 97 | 177 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 829 |
-| card and relic text | 113 | 436 | 852 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 862 |
+| card and relic text | 113 | 436 | 869 |
 | pencil notes (once a profile) | 74 | 97 | 97 |
-| **Words, each string once** | **549** | **1535** | **3040** |
-| Distinct strings | 107 | 261 | 523 |
-| Words as shown, repeats included | 648 | 1931 | 4391 |
-| Screens | 39 | 115 | 317 |
+| **Words, each string once** | **549** | **1535** | **3132** |
+| Distinct strings | 107 | 261 | 536 |
+| Words as shown, repeats included | 648 | 1931 | 4483 |
+| Screens | 39 | 115 | 318 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
 

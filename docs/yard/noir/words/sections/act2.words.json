@@ -46,7 +46,7 @@
    "why": "The plan moves Strand's warning to Section Four (content.cases[section_four].opening.says); the bouncer in front of the coat room says what he wants now (rule 2), and the raid's hour is said once, on the lead card."
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[get_dot_talking].name",
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[the_coat_check].name",
    "old": "Get Dot talking",
    "new": "The coat check",
    "why": "Dot leaves Last Call in the plan (story-v2 BUILD C3); the step is the briefcase in the coat room."
@@ -520,13 +520,13 @@
    "why": "Cut: the close has no portrait; the scorched payroll pages in front carry what it found, their words painted (plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals])."
   },
   {
-   "key": "content.leads[a2_midpoint_union_hall_thursday_night].title",
+   "key": "content.leads[a2_midpoint_down_number_nine].title",
    "old": "Union Hall, Thursday Night",
    "new": "Down Number Nine",
    "why": "The plan's midpoint lead (A2_MIDPOINT) now leads to Down Number Nine (story-v2 BUILD C4); the Union Hall becomes the fixed day-11 case with no lead."
   },
   {
-   "key": "leadHooks[a2_midpoint_union_hall_thursday_night]",
+   "key": "leadHooks[a2_midpoint_down_number_nine]",
    "old": "Local 12 votes tonight on walking out. Dunne's men line the walls.",
    "new": "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Nell at the glass, telling it once; 'Mr. Sloane' goes, since the reader heard it on every card."
@@ -538,19 +538,19 @@
    "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].opening.says",
+   "key": "content.cases[union_hall_the_last_rally].opening.says",
    "old": "Chair don't recognize you, mister. Sit down.",
    "new": "That's a company man, boys. Throw him out.",
    "why": "The plan's Dunne tells the floor Augie is company (STORY.md 5.2): he says it to the room, and it is why the miners fight (rule 2)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[0].steps[get_the_floor].name",
+   "key": "content.cases[union_hall_the_last_rally].beats[0].steps[get_the_floor].name",
    "old": "Get the floor",
    "new": "Get the floor",
    "why": "Passes: a plain step name (rule 7)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].optional.name",
+   "key": "content.cases[union_hall_the_last_rally].optional.name",
    "old": "The lamp on the floor",
    "new": "The pin under the seats",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The lamp on the floor' lost the reader: the thing is a brass lapel pin shaped like a lamp, under the seats (the Casebook's own words)."
@@ -562,19 +562,19 @@
    "why": "Cut: the three portraits behind the dais, one face and three plaques (new:fight:the_last_rally:painted), show it (rule 6)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[1].steps[the_buried_safety_reports].name",
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[the_mens_debts].name",
    "old": "The buried safety reports",
    "new": "The men's debts",
    "why": "The plan's step (The men's notes); 'debts' reads cold where 'notes' reads as memos (rule 5)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[1].steps[hold_the_floor].name",
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[hold_the_floor].name",
    "old": "Hold the floor",
    "new": "Hold the floor",
    "why": "Passes: a plain step name (rule 7)."
   },
   {
-   "key": "noirStory.cases[union_hall_thursday_night].cracked[0]",
+   "key": "noirStory.cases[union_hall_the_last_rally].cracked[0]",
    "old": "I read the buried safety reports into the microphone, one a minute. The sandhogs put on their caps and went home. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
    "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work."
@@ -586,7 +586,7 @@
    "why": "Passes: the boss has no lead card, so its name lies over the first frame; a sluice gate reads cold."
   },
   {
-   "key": "content.enemies[dunne].name",
+   "key": "content.people[dunne].name",
    "old": "Harlan Dunne",
    "new": "Harlan Dunne",
    "why": "Kept as his name at the Last Rally, where he stands as a person; the plan retires him as the boss (STORY.md 9)."
@@ -634,16 +634,16 @@
    "why": "Cut: Dunne is not in the fight; the water took him at the wheel (drawn in the first frame)."
   },
   {
-   "key": "content.cases[sluice_gate_nine].beats[2].steps[who_paid].name",
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[get_the_men_out].name",
    "old": "Who paid",
    "new": "Get the men out",
    "why": "The plan's step: the striking miners climb out of the water."
   },
   {
-   "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name",
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_mayor_hale].name",
    "old": "Defeat Mayor Hale",
-   "new": "Defeat Harlan Dunne",
-   "why": "Words build (2026-12-09): kept as built while the step defeats Dunne. The plan makes Hale the boss here (STORY.md 5.2), and its step is «Defeat Mayor Hale»: the story build that puts Hale in the water renames the step with him. Written ahead, the step named a man who was not in the fight (lint 20)"
+   "new": "Defeat Mayor Hale",
+   "why": "Her Mark 4b (story v2 C5, the task's item 2): Hale is the boss in the water now (STORY.md 5.2), so the step is the plan's «Defeat Mayor Hale», as this entry's earlier reason said the story build would make it; it read «Defeat Harlan Dunne» while the step defeated Dunne (lint 20)."
   },
   {
    "key": "content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name",
@@ -658,13 +658,13 @@
    "why": "Cut: no one is left for the portrait; the paymaster's book floating open in front, every page stamped (new:close:sluice_gate_nine:painted), and the closing cutscene (seams) carry it."
   },
   {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:232",
    "old": "Raid at midnight, Sloane. Be somewhere else.",
    "new": "This is company business, Mr. Sloane. Go home.",
    "why": "Editor (notes/editor.md): F11: Strand's profile line must equal Section Four's opening (act2.pictures.md), and he says Mr. Sloane everywhere"
   },
   {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:232:2",
    "old": "Raid at midnight. And stay out of the Cut.",
    "new": "This is company business, Mr. Sloane. Go home, and stay out of Number Nine.",
    "why": "Editor (notes/editor.md): F11: Mr. Sloane, as in Room 9"
@@ -1114,19 +1114,19 @@
    "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].name",
+   "key": "content.cases[union_hall_the_last_rally].name",
    "old": "Union Hall, Thursday Night",
    "new": "The Last Rally",
    "why": "The plan's late case (STORY.md 5.2): fixed on day 11 with no lead card, so this name lies over its first frame; shorter than 'Union Hall, the Last Rally', and it matches the handbill (seams)."
   },
   {
-   "key": "content.cases[union_hall_thursday_night].scene.name",
+   "key": "content.cases[union_hall_the_last_rally].scene.name",
    "old": "Local 12",
    "new": "The Union Hall",
    "why": "'Local 12' is not shown cold (rule 5)."
   },
   {
-   "key": "noirStory.cases[union_hall_thursday_night].passed[0]",
+   "key": "noirStory.cases[union_hall_the_last_rally].passed[0]",
    "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
    "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech."
@@ -1942,31 +1942,31 @@
    "why": "Cut: the case card is no longer a screen (VOICE.md, What each screen carries); the lead card, or the case's name over its first frame, names the case."
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)]",
+   "key": "content.cases[down_number_nine].beats[0].steps[down_the_cage].name",
    "old": "Down the cage",
    "new": "Down the cage",
    "why": "Passes: plain, with the cage drawn at the top of the shaft."
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #2",
+   "key": "content.cases[down_number_nine].beats[1].steps[what_the_deep_shift_digs].name",
    "old": "What they're digging",
    "new": "What the deep shift digs",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tell who 'they' were. The step says it."
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #3",
+   "key": "content.cases[down_number_nine].beats[1].steps[talk_the_miner_out].name",
    "old": "The men who still know their names",
    "new": "Talk the miner out",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader could not read 'the men who still know their names' until Nell's name came; the step is talking the honest miner up the ladder, as Act 1's 'Talk Stanley out'."
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #4",
+   "key": "content.cases[down_number_nine].beats[2].steps[up_before_the_shift_change].name",
    "old": "Up before the shift change",
    "new": "Up before the shift change",
    "why": "Passes: a plain step name (rule 7)."
   },
   {
-   "key": "plan:STORY.md §5.2 [Optional]",
+   "key": "content.cases[down_number_nine].optional.name",
    "old": "Say Nell's name",
    "new": "Say Nell's name",
    "why": "Passes: Nell's name is under her face on the lead card and at the cage."
@@ -1996,7 +1996,7 @@
    "why": "Cut: the handbill under the door the day before (the seams' plan:STORY.md §5.2 [Day 10's office passage]: GORSKI FOR MAYOR) says he runs; the fight has its line as it opens and one as the men walk out."
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps, the build's numbers re-keyed] #2",
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[the_mens_debts].line.says",
    "old": "Sit down in Number Nine, then. Gate Nine's mine to open.",
    "new": "Go on, sit down in Number Nine! I hope you drown down there.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader knew neither the speaker nor the gate. Dunne, named under his figure as the Rally opened, shouts after the men he has lost, with the valve key in his hand (drawn); nothing he says needs a gate the player has not seen. The boss's first frame, his hat by the open valve wheel, answers it."
@@ -2026,7 +2026,7 @@
    "why": "Replaced: Hale's opening line sits on content.cases[sluice_gate_nine].opening.says."
   },
   {
-   "key": "plan:STORY.md §5.2 [Together]",
+   "key": "content.cases[sluice_gate_nine].beats[0].steps[the_payroll_book].line.says",
    "old": "Mr. Ashworth is a generous man. I take his money. Nobody takes me.",
    "new": "Mr. Ashworth has been very generous to this city.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: too on the nose; a man does not confess that to a detective. With the paymaster's book open in Augie's hands, Hale explains it away the way a mayor would (rule 2), proud and certain (VOICE people: 'talks like his radio'). The book's «Ashworth Trust» on every page, in the close, says the rest. The bible's spine fact hale-takes-money still lands on every run: the boss and its close are on every run."
@@ -2050,49 +2050,49 @@
    "why": "Replaced: Rosa's tell sits on noirStory.cases[last_call_at_the_gilded_bell].cracked[0], without the simile."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:256",
+   "key": "yard/packages/client/src/run/set-words.ts:283",
    "old": "men down the shaft, money up the Hill",
    "new": "Special police, Number Nine, 40 men · Balance to Crown Hill",
    "why": "the scorched pages set on close/coyles_furnace (BUILD-WORDS 4, Act 2), the plan line's words as the table holds them"
   },
   {
-   "key": "plan:STORY.md §9 [Hale]",
+   "key": "content.enemies[mayor_hale].pattern.actions[open_the_gate].name",
    "old": "Open the Sluice",
    "new": "Open the Gate",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for the gate the case and its steps call 'the gate' ('Close the gate')."
   },
   {
-   "key": "plan:STORY.md §9 [Hale] #2",
+   "key": "content.enemies[mayor_hale].pattern.actions[gavel].name",
    "old": "Gavel",
    "new": "Gavel",
    "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
   },
   {
-   "key": "plan:STORY.md §9 [Hale] #3",
+   "key": "content.enemies[mayor_hale].pattern.actions[speech].name",
    "old": "Harrow Endures",
    "new": "Speech",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the move repeated the cut slogan and made a 'Harrow X' pair with Harrow Remembers. It gives every enemy Grit: the mayor making a speech, named plainly."
   },
   {
-   "key": "plan:STORY.md §9 [Hale] #4",
+   "key": "plan:STORY.md §9 [Hale]",
    "old": "Close the gate",
    "new": null,
    "why": "Replaced: the step's name sits on content.cases[sluice_gate_nine].beats[1].steps[close_it].name."
   },
   {
-   "key": "plan:STORY.md §9 [Hale] #5",
+   "key": "content.enemies[mayor_hale].pattern.actions[hold_him_under].name",
    "old": "Harrow Remembers",
    "new": "Hold Him Under",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the slogan pair goes. After the gate is shut Hale goes for Augie, two hits in the water: named for what he does."
   },
   {
-   "key": "plan:STORY.md §9 [Two Divers]",
+   "key": "content.enemies[diver].pattern.actions[stand_between].name",
    "old": "Stand Between",
    "new": "Stand Between",
    "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
   },
   {
-   "key": "plan:STORY.md §9 [Two Divers] #2",
+   "key": "content.enemies[diver].pattern.actions[shove].name",
    "old": "Shove",
    "new": "Shove",
    "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
@@ -2332,13 +2332,13 @@
    "why": "Passes: a plain name a newcomer reads cold (rule 5)."
   },
   {
-   "key": "content.flags[coyle_asking].meaning",
+   "key": "content.flags[special_police].meaning",
    "old": "Coyle's people are asking who Sloane works for.",
    "new": "The company has hired gunmen as special police. One of them joins every case.",
    "why": "Editor (notes/editor.md): F6: the three acts' calendar marks end the same way (Act 1's \"One of them joins every case.\")"
   },
   {
-   "key": "content.flags[dunne_paying].meaning",
+   "key": "content.flags[strike_broken].meaning",
    "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
    "new": "One more man joins every case.",
    "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
@@ -2374,103 +2374,103 @@
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was."
   },
   {
-   "key": "new:lead:a2_10_last_call:title",
+   "key": "content.leads[a2_10_last_call_at_the_gilded_bell].title",
    "old": null,
    "new": "Last Call at the Gilded Bell",
    "why": "The plan's new pool lead A2-10's title on its card (story-v2 BUILD C3), the same as the case's name."
   },
   {
-   "key": "new:lead:a2_10_last_call:says",
+   "key": "leadHooks[a2_10_last_call_at_the_gilded_bell]",
    "old": null,
    "new": "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:248",
+   "key": "yard/packages/client/src/run/set-words.ts:275",
    "old": null,
    "new": "Office of the Mayor, City of Harrow · Special police: one week paid in advance",
    "why": "Painted in the open briefcase in front of Last Call's close: the seal and the head of the pay list (the plan's 'Coyle's guns, paid a week ahead as special police')."
   },
   {
-   "key": "new:fight:section_four:beat-line",
+   "key": "content.cases[section_four].beats[1].line.says",
    "old": null,
    "new": "That's five of them tapping. There's only four men down there.",
    "why": "The shift boss, listening, as Dig them out opens: the plan's fifth tapping under the fall (STORY.md 5.2, the occult's share), which the cut opening narrated."
   },
   {
-   "key": "new:case:down_number_nine:name",
+   "key": "content.cases[down_number_nine].name",
    "old": null,
    "new": "Down Number Nine",
    "why": "The new midpoint case's name, for the log and the Casebook (STORY.md 11)."
   },
   {
-   "key": "new:person:nell:name",
+   "key": "content.people[nell].name",
    "old": null,
    "new": "Nell Pacek",
    "why": "Under her face the first time she brings a lead, and at the cage (STORY.md 4)."
   },
   {
-   "key": "new:fight:down_number_nine:opening-line",
+   "key": "content.cases[down_number_nine].opening.says",
    "old": null,
    "new": "Turn that lamp out. They don't like the light down here.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him."
   },
   {
-   "key": "new:close:down_number_nine:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:324",
    "old": null,
    "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
    "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it."
   },
   {
-   "key": "new:enemy:deep_shift:name",
+   "key": "content.enemies[deep_shift].name",
    "old": null,
    "new": "Deep Shift",
    "why": "The plan's new kind (STORY.md 11), on its name plate."
   },
   {
-   "key": "new:enemy:deep_shift:dig",
+   "key": "content.enemies[deep_shift].pattern.actions[dig].name",
    "old": null,
    "new": "Dig",
    "why": "The Deep Shift's attack (story-v2 BUILD C4)."
   },
   {
-   "key": "new:enemy:deep_shift:hum",
+   "key": "content.enemies[deep_shift].pattern.actions[hum].name",
    "old": null,
    "new": "The Hum",
    "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:252",
+   "key": "yard/packages/client/src/run/set-words.ts:279",
    "old": null,
    "new": "A. Sloane · Hale-for-Mayor Committee",
    "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2)."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:271",
+   "key": "yard/packages/client/src/run/set-words.ts:298",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed."
   },
   {
-   "key": "new:flag:hill_signed",
+   "key": "content.flags[hill_signed].meaning",
    "old": null,
    "new": "C. Ashworth's signature",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed."
   },
   {
-   "key": "new:flag:coyle_pages",
+   "key": "content.flags[coyle_pages].meaning",
    "old": null,
    "new": "Coyle's payroll pages",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader)."
   },
   {
-   "key": "new:flag:walt_home",
+   "key": "content.flags[walt_home].meaning",
    "old": null,
    "new": "Walt Pacek is home.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do."
   },
   {
-   "key": "new:lead:a2_6_pour_night:note",
+   "key": "yard/packages/client/src/run/set-words.ts:345",
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'."
@@ -2482,19 +2482,19 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:276",
+   "key": "yard/packages/client/src/run/set-words.ts:303",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:277",
+   "key": "yard/packages/client/src/run/set-words.ts:304",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:282",
+   "key": "yard/packages/client/src/run/set-words.ts:309",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line."
@@ -2506,13 +2506,13 @@
    "why": "Painted in the hall: the plaques under the three portraits with one face behind the dais (the plan's 'family resemblance'). Gorski's candidacy is the seams' handbill, so the hall carries no banner's words."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:260",
+   "key": "yard/packages/client/src/run/set-words.ts:287",
    "old": null,
    "new": "Pay to the order of the Ashworth Trust",
    "why": "Stamped on the back of the miner's note in Augie's hand in the close: the plan's notes endorsed to the Trust."
   },
   {
-   "key": "new:enemy:diver:name",
+   "key": "content.enemies[diver].name",
    "old": null,
    "new": "Diver",
    "why": "The plan's new kind (STORY.md 9), on its name plate."
@@ -2530,7 +2530,7 @@
    "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:290",
+   "key": "yard/packages/client/src/run/set-words.ts:317",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6)."
@@ -2540,6 +2540,54 @@
    "old": null,
    "new": "SPECIAL POLICE",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): painted. The reader did not know what 'special police' were until a tooltip said it. Every Hired Gun in Act 2 wears an armband lettered SPECIAL POLICE (the kind's name, Hired Gun, is chrome's), from the raid at the Gilded Bell on; the day 5 mark on the lead cards is the same armband. The company hiring gunmen as special police is shown, not said."
+  },
+  {
+   "key": "content.cases[down_number_nine].scene.name",
+   "old": "The Shaft",
+   "new": "The Shaft",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the room's chip names the place, the shaft below the third level (story v2 C4: 'the shaft, with no actions'); plain, the thing itself (BUILD-WORDS W7)."
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].name",
+   "old": "Pale Crawler",
+   "new": "Pale Crawler",
+   "why": "Her Mark 4b (the split's ruling 4): Act 2's Pale Crawler is a second id for the same kind at Act 2's numbers, drawn on Act 3's art; one name for one thing (VOICE rule 5), Act 3's (content.enemies[pale_crawler].name)."
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].pattern.actions[bite_and_bleed].name",
+   "old": "Bite",
+   "new": "Bite",
+   "why": "Her Mark 4b (the split's ruling 4): Act 3's name for the same kind's same move (content.enemies[pale_crawler].pattern.actions[bite_and_bleed].name)."
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].pattern.actions[into_the_dark].name",
+   "old": "Sinks into the Coal",
+   "new": "Sinks into the Coal",
+   "why": "Her Mark 4b (the split's ruling 4): Act 3's name for the same kind's same move, which fits Down Number Nine's coal heading as it fits the coal cellar."
+  },
+  {
+   "key": "content.enemies[mayor_hale].name",
+   "old": "Mayor Hale",
+   "new": "Mayor Hale",
+   "why": "Story v2 C5 (the split's ruling 1): Act 2's boss, a second id beside Act 3's `hale` until C10; the name the seams' poster and the Rally's plaques give him (VOICE.md's terms: Hale), and the step «Defeat Mayor Hale» names him."
+  },
+  {
+   "key": "content.people[strikers].name",
+   "old": "The strikers",
+   "new": "The strikers",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the striking miners waist-deep by the far wall at Sluice Gate Nine; a role, shown under the pointer, never under the figure, since only proper names are."
+  },
+  {
+   "key": "content.people[company_guard].name",
+   "old": "The company guard",
+   "new": "The company guard",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the colliery's guard beside Strand at Section Four's gate (act2.pictures.md); a role, shown under the pointer."
+  },
+  {
+   "key": "content.people[coffee_wagon].name",
+   "old": "The strikers' coffee",
+   "new": "The strikers' coffee",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander, so Off the scabs' wagon has something to point at (act2.pictures.md); whose it is is the case's point, said plainly under the pointer."
   }
  ]
 }
