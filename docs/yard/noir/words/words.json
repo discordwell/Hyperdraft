@@ -3034,21 +3034,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:52",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
    "old": "More are coming. Here, next turn.",
    "new": "Another one comes in next turn.",
    "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
    "old": "If this fills first, it costs you.",
    "new": "Close the case before this fills.",
    "why": "first-run.new.md screen 22; VOICE rule 7's own example",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:55",
    "old": "Optional. Fill it for a bonus.",
    "new": "This one is optional. It pays if you fill it.",
    "why": "first-run.new.md screen 47: the dotted frame with its pay drawn on it carries \"a bonus\"",

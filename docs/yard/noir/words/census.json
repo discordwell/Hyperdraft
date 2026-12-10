@@ -5186,7 +5186,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:52",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
    "text": "Another one comes in next turn.",
    "words": 6,
    "kind": "notice",
@@ -5198,7 +5198,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
    "text": "Close the case before this fills.",
    "words": 6,
    "kind": "notice",
@@ -5210,7 +5210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:55",
    "text": "This one is optional. It pays if you fill it.",
    "words": 10,
    "kind": "notice",

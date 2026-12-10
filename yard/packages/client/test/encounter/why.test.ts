@@ -13,7 +13,8 @@ import { plainWhy } from "../../src/encounter/why.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { enc, frameAt } from "./helpers.ts";
+import { NOTES } from "../../src/run/hub/Margin.tsx";
+import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
 
 function sectionFour(): Store {
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
@@ -45,5 +46,27 @@ describe("why a card cannot be played, on the screen", () => {
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     expect(drop(store, m, { uid: attack!.uid, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("refused");
     expect(store.getSnapshot().status).toBe("You cannot play this now: it targets an enemy and none is on the board.");
+  });
+});
+
+// The margin's wave note ("Another one comes in next turn.") points at a wave's tail or its waiting figure. Regression
+// (the Her Mark 4b look, for the maintainer): it pointed at any way's tail, the room's too, so on a profile that had not
+// met it Section Four's first turn pointed it at the Roof, where nobody comes in.
+describe("the wave note's mark", () => {
+  it("is on no room's tail: the wine cellar's first turn draws the room's tail and no wave's, and Section Four's none", async () => {
+    await assets();
+    const at = (id: string) => {
+      const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
+      store.setSettings({ speed: "instant" });
+      store.load(firstTurnSession(noir, id));
+      return render(store);
+    };
+    const cellar = at("wine_cellar");
+    expect(tagsWith(cellar, { "data-way-tail": "room" })).toHaveLength(1);
+    for (const markup of [cellar, render(sectionFour())]) {
+      expect(markup).not.toContain("data-wave-tail");
+      expect(markup).not.toContain('data-stander="waiting"');
+    }
+    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail], [data-stander="waiting"]');
   });
 });
