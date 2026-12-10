@@ -3069,21 +3069,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:137",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:140",
    "old": "Go home",
    "new": "To the office",
    "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:192",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:208",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:210",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:226",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -3335,154 +3335,154 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:345",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347",
    "old": "THE MAP",
    "new": "THE MAP",
    "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:345:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347:2",
    "old": "The map",
    "new": "The map",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:351",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:353",
    "old": "WALK THE BEAT",
    "new": "GO OUT",
    "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:356",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
    "old": "GO OUT",
    "new": "GO OUT",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:356:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358:2",
    "old": "Go out",
    "new": "Go out",
    "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:360",
    "old": "CALENDAR",
    "new": "CALENDAR",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:361",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:363",
    "old": "REST",
    "new": "REST",
    "why": "passes, under the pointer only: first-run.new.md screen 28",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:362",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:364",
    "old": "STUDY",
    "new": "STUDY",
    "why": "passes, under the pointer only: first-run.new.md screen 28",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:363",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365",
    "old": "DECK",
    "new": "DECK",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:363:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
    "old": "Deck",
    "new": "Deck",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:365",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367",
    "old": "NOTEBOOK",
    "new": "NOTEBOOK",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367:2",
    "old": "Notebook",
    "new": "Notebook",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:366",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368",
    "old": "CASE FILE",
    "new": "TODAY'S LEADS",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:366:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368:2",
    "old": "Case file",
    "new": "Today's leads",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:376",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:382",
    "old": "Put the calendar back",
    "new": "Put the calendar back",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:377",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:383",
    "old": "The calendar",
    "new": "The calendar",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:408",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:414",
    "old": "A. SLOANE",
    "new": "A. SLOANE",
    "why": "passes: the door's glass, first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:409",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
    "old": "INQUIRIES",
    "new": "INQUIRIES",
    "why": "passes: the door's glass, first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:474",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:494",
    "old": "Ida's carbon",
    "new": "Ida's paper",
    "why": "VOICE: Ida's paper, never \"carbon\"",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:475",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:495",
    "old": "Ida's carbon",
    "new": "Ida's paper",
    "why": "VOICE: Ida's paper, never \"carbon\"",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:481",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:501",
    "old": "A gray glove",
    "new": "A gray glove",
    "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:483",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:503",
    "old": "A gray glove",
    "new": "A gray glove",
    "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it",

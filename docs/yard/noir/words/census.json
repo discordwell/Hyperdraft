@@ -5210,7 +5210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:137",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:140",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5222,7 +5222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:192",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:208",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5234,7 +5234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:210",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:226",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -5666,7 +5666,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:345",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347",
    "text": "THE MAP",
    "words": 2,
    "kind": "label",
@@ -5678,7 +5678,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:345:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347:2",
    "text": "The map",
    "words": 2,
    "kind": "screen reader",
@@ -5690,7 +5690,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:351",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:353",
    "text": "GO OUT",
    "words": 2,
    "kind": "button",
@@ -5702,7 +5702,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:356",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
    "text": "GO OUT",
    "words": 2,
    "kind": "label",
@@ -5714,7 +5714,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:356:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358:2",
    "text": "Go out",
    "words": 2,
    "kind": "screen reader",
@@ -5726,7 +5726,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:360",
    "text": "CALENDAR",
    "words": 1,
    "kind": "label",
@@ -5738,7 +5738,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:361",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:363",
    "text": "REST",
    "words": 1,
    "kind": "label",
@@ -5750,7 +5750,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:362",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:364",
    "text": "STUDY",
    "words": 1,
    "kind": "label",
@@ -5762,7 +5762,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:363",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365",
    "text": "DECK",
    "words": 1,
    "kind": "label",
@@ -5774,7 +5774,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:363:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
    "text": "Deck",
    "words": 1,
    "kind": "screen reader",
@@ -5786,7 +5786,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:365",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "label",
@@ -5798,7 +5798,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367:2",
    "text": "Notebook",
    "words": 1,
    "kind": "screen reader",
@@ -5810,7 +5810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:366",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368",
    "text": "TODAY'S LEADS",
    "words": 2,
    "kind": "label",
@@ -5822,7 +5822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:366:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368:2",
    "text": "Today's leads",
    "words": 2,
    "kind": "screen reader",
@@ -5834,7 +5834,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:376",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:382",
    "text": "Put the calendar back",
    "words": 4,
    "kind": "screen reader",
@@ -5846,7 +5846,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:377",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:383",
    "text": "The calendar",
    "words": 2,
    "kind": "screen reader",
@@ -5858,7 +5858,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:408",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:414",
    "text": "A. SLOANE",
    "words": 2,
    "kind": "label",
@@ -5870,7 +5870,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:409",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
    "text": "INQUIRIES",
    "words": 1,
    "kind": "label",
@@ -5882,7 +5882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:474",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:494",
    "text": "Ida's paper",
    "words": 2,
    "kind": "tooltip",
@@ -5894,7 +5894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:475",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:495",
    "text": "Ida's paper",
    "words": 2,
    "kind": "screen reader",
@@ -5906,7 +5906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:481",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:501",
    "text": "A gray glove",
    "words": 3,
    "kind": "tooltip",
@@ -5918,7 +5918,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:483",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:503",
    "text": "A gray glove",
    "words": 3,
    "kind": "screen reader",
