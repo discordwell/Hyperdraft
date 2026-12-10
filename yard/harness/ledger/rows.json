@@ -3999,5 +3999,20 @@
       "id": "screen.dress"
     },
     "proposed": []
+  },
+  {
+    "id": "LN71",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it brings this game's rows LN44 and LN63 forward from the pool stage to before the slice is played again, on this game's sixth play round",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 5's referee and the session at the gate"
+    },
+    "proposed": []
   }
 ]

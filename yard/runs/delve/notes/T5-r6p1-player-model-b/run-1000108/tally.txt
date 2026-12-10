@@ -1,0 +1,14 @@
+Works 51, empty 2; rows by cards laid {0: 2, 1: 15, 2: 11, 3: 13, 4: 9, 5: 1}
+Laid: {'Mattock': 21, 'Swing Through': 19, 'Pick': 17, 'Drystone Wall': 13, 'Temper': 9, 'Cairn': 7, 'Drive Home': 7, 'Chisel': 7, 'Sledge': 6, 'Lampstone': 5, 'Struck Lode': 3, 'Read the Grain': 2, 'Light the Room': 1}
+Damage off foes' HP 5394; by card:
+  Mattock: 1260 (23.4%)  [with Guard 1310]
+  Sledge: 1190 (22.1%)  [with Guard 1202]
+  Light the Room: 785 (14.6%)  [with Guard 785]
+  Drive Home: 720 (13.3%)  [with Guard 720]
+  Pick: 683 (12.7%)  [with Guard 683]
+  Struck Lode: 480 (8.9%)  [with Guard 480]
+  Chisel: 276 (5.1%)  [with Guard 276]
+Drive Home hits 10: max 240, mean 72
+Digs 10 on 9 turns (0 on a winning turn), ore 33
+Rings 62; told 24; noise arrivals in 19; told cancelled by a win 13
+Snaps 0 (0 health); health lost 279; lays over a standing thing 0; fights won on turn 1 2
