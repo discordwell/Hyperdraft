@@ -60,3 +60,32 @@ builders branch from it). Scratch: $S = the session scratchpad, folder hi/.
   - fall (stub, scratch defeat pose; one Dummy at 6, the Strike that wins; fight and fight-3): head off 262 ms (hit pose,
     alpha 1: nothing waits at off), light 1342 (alpha 0.03 the frame before), lively 1330 (0.15), twice the same; F4 (a
     going's end read from 0) light 1197 / lively 1176 ms with the foe at alpha 0.88 / 0.91; fall-cut.test red.
+- part 6 so far: text digest shard 0 base vs head e0460c36c: 51 of 51 the same. "run expert regular 1063010" now runs:
+  47.4 s at head, 51.9 s at base, the same line ("won act 3 day 12 actions 919"). Head shard 1 running.
+- part 3, the scratch lane ($S/hi/lane: worktree on local branch hicheck/lane-scratch at the live graphics lane's head
+  3842eef27, clean at 01:57 UTC, its records copied; yard-hi-a e0460c36c merged, own install), port 4972, workers 1:
+  G1 as merged: built 8e805ae7a966, facts (walker 1b22157e7936, build f5951c0a8635) and sweep "not this tree's",
+  made again 60.3 s and 80.4 s, 2 min 26 s; every gate passes on 260 pages; art.screens band 15 of 20; cold-read
+  advisory examined 0. G2 after a docs-only commit (5665b5355; build.json "5665b535", the bundle names no commit):
+  build 8e805ae7a966, both "this tree's, read as they stand", 2.7 s. G3 one character in games/delve/client/intro.ts:
+  build a397700d930a, both made again (58.9 s, 80.9 s). G4 delve's manifest names its screens tool (scratch commit):
+  "the composed screens: not this tree's (no gate has filed ...)", made again in 8.7 s; stamp loops/.cache/delve/
+  screens.json build a397700d930a. G5 nothing changed: all four read as they stand, 4.1 s. G6a a screen copied over
+  another by hand: "the folder changed since the gate filed them", made again 10.0 s. G6b the character put back:
+  build 8e805ae7a966 again (one source, one id), facts made again 1.4 s (frames cached), screens "composed from client
+  build a397700d930a", made again.
+- DEFECT (A's screens record): after G4 the lane had art-runs/yard-delve/final/print/screens/screens.json changed (the
+  tool's timestamp), after G6a ten tracked screens (the tool's pictures are not byte for byte the same run to run). The
+  gate writes them after the round's checkpoint, so the stage's end refuses lane.dirty (a fix round on nothing) and a
+  regate refuses the lane as changed. Fixed 3e2b293e3: the gate checkpoints the stage's paths after its checks ("<id>
+  r<n> records") and the regate's checkpoint file names that head. Test lanes-run/gate-records.test.ts (the dry run's
+  scripted check can write files): red on the old code (T1 round 3, a fix round), green after. Suites: lanes-run 16,
+  dry run 28, stage 49, typecheck 27.
+- DEFECT (B's build.json): G6b's resize sweep failed a gate: "reward could not be swept: page.evaluate: TypeError:
+  Cannot read properties of undefined (reading 'ready')". main.tsx awaited build.json before the store and the hooks,
+  and every loop opens a page then asks __yard.ready() at once. Shown on the stub (pw/race.ts, build.json delayed 800
+  ms by a route): head 3 of 3 "no __yard"; base (8ebb1e85b, no build.json) 3 of 3 ok. A player's page drew nothing
+  until the file answered too. Fixed b275b5cad: store and run log start with no commit and are given it when the file
+  answers (Store.nameCommit draws the title again); the hooks' ready() waits for it; the render waits for the fonts
+  alone. Spec gfx/input/build-file.spec.ts (build.json 1.5 s late): red on the old code, green after; race probe 3 of
+  3 ok, title "Stub · 3e2b293e-dirty". Shell suite 47 files 281.
