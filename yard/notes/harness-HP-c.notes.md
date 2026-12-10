@@ -9,3 +9,36 @@ Unit: the stop page's balance read and the checks the next stages wait on. Branc
 - Base: `pnpm yard ledger check` ok, 254 rows, 72 pending, 13 told meanwhile.
 - Open asks to the harness on the trunk: beast T2-plan-settled, T6-scene-line, T6-video-bar (none of delve's are to
   the harness). Not this builder's items (HP-C owns the balance read, the stop page's speakers, the waiting checks).
+
+## Item 1, the balance read: what was found, and the data shape
+
+Found:
+- The owner's five delve runs (big-fluffy checkout, `yard/playtests/runlogs`, untracked there) replay on this build:
+  content bcb6d3d98d2a7de2, schema 1302, builds 2e351b61 and 3842eef2 (both in the repository).
+- `yard owner-runs` reads a shell game's runs as one line each (result, actions); nothing reads where they ended, what
+  he took, his damage, hidden intent or the reference on his seeds.
+- The play server writes to `~/.yard/runlogs` by default (tools/play-server/serve.ts DEFAULT_LOGS); `humanRunFolders`
+  does not list it, nor `playtests/runlogs` where the owner's delve runs are. The balance read reads both.
+- Delve's damage: a Work's hits follow the course module's `fired` mech events, which carry no `about` (port.ts passes
+  none) but say the card in their words ("Block 4: Pick fires 2 tiers up"). Probe on the five runs: Drive Home dealt
+  63%, 23%, 45%, 45% and 60% of his damage (the last, the run with the strategy he worked out, BRIEF 5.24).
+- Hidden intent: core `EnemyView.intentHidden`; run 5 ended 26 of 66 turns with a foe's move hidden.
+- The reference (the ladder's reference rung; delve has no fitted policy, so `search` on the prior policy) played from
+  each of his five starts: lost all five, three in Act 1, in under 200 ms each.
+
+Data shape (harness/stop/balance.ts):
+
+    RunRead     one run replayed: run id, file, when, build, difficulty, seed, result, where it ended (act, the
+                fight, fights won), its fights (FightRead), its card offers (Pick), its choices between fights
+                (Choice), its damage by source, and the reference's line on the same start
+    FightRead   name, act, tier, won or lost, turns, health in and out, the first foe turn's loss, his turn ends
+                with a foe's move hidden, the times he lifted one (and what was in play)
+    Refused     a record this build cannot replay: its file, build and why, and what the record itself says (its
+                result and length), never a guess
+    BalanceRead the game, the runs, the refused, who the reference is, the departures from the targets
+    Departure   a target (id, what, line) and his reading against it, with how many fights or runs it rests on
+
+Set aside:
+- The first game's runs (the chassis's reader, `yard owner-runs`): the balance read reads games the shell draws.
+- What lifting a hidden intent costs: needs the game's own knowledge of its light; the read names what was in play.
+- A per-card share that credits a scaler's feeders: the share is what each card's own hits dealt.
