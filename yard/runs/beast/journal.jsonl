@@ -117,3 +117,5 @@
 {"at":"2026-12-10T09:36:24.697Z","key":"gate|T2|r2","event":"gate","stage":"T2","round":2,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
 {"at":"2026-12-10T09:36:24.697Z","key":"round|T2|r3","event":"round","stage":"T2","round":3,"role":"revise","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (18.2 s): Test Files 1 failed | 5 passed (6); Tests 1 failed | 73 passed (74) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T2.pnpm-game.log))"}
 {"at":"2026-12-10T09:36:24.697Z","key":"ready|T2|r3|p0","event":"ready","stage":"T2","round":3,"part":0,"work":"several","role":"revise"}
+{"at":"2026-12-10T09:39:13.960Z","key":"note|LN15","event":"note","row":"LN15","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-10T09:39:22.474Z","key":"started|T2|r3|p0|wf_a26f57f4-51a","event":"started","stage":"T2","round":3,"part":0,"work":"several","run":"wf_a26f57f4-51a"}
