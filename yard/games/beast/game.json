@@ -1,6 +1,7 @@
 {
   "id": "beast",
-  "title": "Beast",
+  "title": "Everybody Back In",
+  "hook": "Every monster in the Site breaks out, you included, and you'd rather lock every one of them back up, guards and all, than walk out the open door.",
   "pack": {
     "module": "yard/games/beast/content/index.ts",
     "export": "game"
