@@ -117,6 +117,47 @@ class Batch(unittest.TestCase):
 
 
 
+class LockPath(unittest.TestCase):
+    """Regression (ask T6-image-lock): the lock lay in the temporary folder, which follows TMPDIR, so a seat that points
+    TMPDIR at its own scratch held a lock of its own and its batch ran beside another seat's."""
+
+    def setUp(self):
+        self.saved = {k: os.environ.get(k) for k in ("YARD_IMAGE_LOCK", "TMPDIR", "HOME")}
+        self.dir = Path(tempfile.mkdtemp(prefix="yard-codex-lock-")).resolve()
+        os.environ.pop("YARD_IMAGE_LOCK", None)
+        os.environ["HOME"] = str(self.dir / "home")
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        tempfile.tempdir = None
+
+    def test_two_seats_with_their_own_tmpdir_share_one_lock(self):
+        seen = []
+        for seat in ("a", "b"):
+            (self.dir / seat).mkdir()
+            os.environ["TMPDIR"] = str(self.dir / seat)
+            tempfile.tempdir = None
+            seen.append(codex_image.lock_path())
+        self.assertEqual(seen[0], seen[1])
+        self.assertFalse(str(seen[0]).startswith(str(self.dir / "a")))
+        held = codex_image.image_lock(wait=False)
+        self.assertIsNotNone(held)
+        try:
+            os.environ["TMPDIR"] = str(self.dir / "a")
+            tempfile.tempdir = None
+            self.assertIsNone(codex_image.image_lock(wait=False))
+        finally:
+            held.close()
+
+    def test_the_lock_named_by_the_environment_is_kept(self):
+        os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "mine.lock")
+        self.assertEqual(codex_image.lock_path(), self.dir / "mine.lock")
+
+
 class StandIn(unittest.TestCase):
     """The tool run against the stand-in, in a folder of the test's own: a home, a Codex home in it, and a repository."""
 

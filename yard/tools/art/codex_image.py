@@ -19,7 +19,7 @@ fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
 gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
-<tmp>/yard-codex-image.lock) while they run, so one batch runs at a time on the
+~/.cache/yard/codex-image.lock, whatever TMPDIR is) while they run, so one batch runs at a time on the
 owner's plan, three images at once at most, whichever run or lane starts it. A
 second one waits, and says so; with --no-wait it exits 4 instead.
 
@@ -327,7 +327,14 @@ def release_run():
 
 
 def lock_path():
-    return Path(os.environ.get("YARD_IMAGE_LOCK") or Path(tempfile.gettempdir()) / "yard-codex-image.lock")
+    """YARD_IMAGE_LOCK, or ~/.cache/yard/codex-image.lock beside the machine's worker lock (packages/lock): never the
+    temporary folder, which follows TMPDIR, so a seat with a scratch TMPDIR held a lock of its own (ask T6-image-lock)."""
+    named = os.environ.get("YARD_IMAGE_LOCK")
+    if named:
+        return Path(named)
+    folder = Path.home() / ".cache" / "yard"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "codex-image.lock"
 
 
 def image_lock(wait=True):
