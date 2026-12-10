@@ -313,7 +313,6 @@ describe('"carbon", in no string a player reads', () => {
   const WAITING: ReadonlyMap<string, string> = new Map([
     ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'", "W3"],
     ["Cable Street. Ida's carbon on the blotter, my name on it.", "W4"],
-    ["The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.", "W10"],
   ]);
   const content = (): { readonly path: string; readonly text: string }[] => {
     const out: { path: string; text: string }[] = [];

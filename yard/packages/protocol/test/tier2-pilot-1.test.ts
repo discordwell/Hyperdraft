@@ -251,7 +251,8 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
 describe("a target typed as its row shows it", () => {
   it("is taken with the kind after a cast name, and names the same play", () => {
     for (let n = 1; n <= 20; n++) {
-      const s = encounterOf(noir, starter(noir, caseId("the_ledger_cage")), n);
+      // The Anchor's Mugger shows as Fritz Haller (the Debtors carry no names since the words build, BUILD-WORDS W7).
+      const s = encounterOf(noir, starter(noir, caseId("closing_time_at_the_anchor")), n);
       const obs = observe(noir, s);
       const named = actionNames(obs);
       const v = obs.screen;
