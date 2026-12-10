@@ -65,3 +65,27 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The lines this game is built within (BRIEF 5.26). (1) A send-up, not a likeness: the Beast is a parody of a kind of video and its best-known maker. The game does not use the real man's name, face, voice, logo, channel art or brands (no real product or company names), and puts no words in his mouth as his; the jokes are about the formats (last to leave wins; a hundred days in a box; a prize nobody asked for; counting very high; giving a stranger something absurd), which are anyone's. The research names what belongs to the real man and his companies, as a list every later stage checks names, pictures and sounds against. (2) SCP material is used under the SCP Wiki's licence (Creative Commons Attribution-ShareAlike 3.0): what the game takes is credited to its authors by entry, what the game derives from it is shared alike (say what that means for this repository's text and pictures and where the credits page lives), and an entry whose picture or likeness is not under that licence is not used (the research finds which: the best-known such case is the first statue entry's photograph). Prefer entries the game invents in the manner of the Wiki, and a small number of well-known ones with their credits. (3) The goal is to cage, not to kill: the mechanic stage starts from that. (4) Horror is the place and the things in it; comedy is how the Beast sees them; nothing real is mocked for what it is (no real people, groups or tragedies as targets).
 - mark: instruction, kept
 - placed: T3
+
+## LN13
+
+- at: 2026-12-10T07:34:33.472Z
+- by: maintainer
+- rule: Each mechanic draft names its routes to breaking the game and what each asks the player to arrange (the owner, 2026-12-10, on the second game: more than one way, each arranged; a card that pays for being played last behind anything is a fault). The measure is pnpm discover:routes and the bands bold.spike-proved, bold.routes and bold.one-route (yard/notes/harness-HJ.md).
+- mark: instruction, kept
+- placed: T3
+
+## LN14
+
+- at: 2026-12-10T07:34:34.146Z
+- by: maintainer
+- rule: The mechanic module states what each card it fires grows with (the contract's scales member, docs/yard/harness/X4-contract.md 'What HJ added'), written with the module; mechanic.scales gates it.
+- mark: instruction, kept
+- placed: T4
+
+## LN15
+
+- at: 2026-12-10T09:39:13.960Z
+- by: maintainer
+- rule: T2 round 2's gate failed on a harness test alone (the briefs test asked the first game's briefs for this game's LN12 rows); it is fixed on the trunk at b10507d21 and is not the story's to answer. Round 3's work is the five findings of round 2's referee (run/results/T2/r2/p0/referee.md, 'Findings for the fixer'), and nothing else changes.
+- mark: instruction, kept
+- placed: T2

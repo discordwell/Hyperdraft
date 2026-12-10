@@ -1,0 +1,56 @@
+# T2 r1 p0 judge-buildable: notes
+
+- Started. Lane folder: the gameplay lane (from `pnpm yard stage where T2 --game beast`). Late notes read: LN6 to LN14.
+- Plan: read WORDS.md, the brief, T1 results, the five drafts; read the story checks' code to know what the engine can prove; rank.
+- Late notes re-read at this append: LN6 to LN14, nine rows, unchanged.
+- Read: WORDS.md, the game's brief and manifest, the five reports, engine-costs.md, the story lint (types, pieces, spine, runs, collectible, seams). What the lens measures against:
+  - The run layer is the chassis's lead board; no day hook; a new map or "a passed door's thing comes back" is run-layer work (S to L by engine-costs 3 row 6, 5).
+  - A fight ends by its room: a caged thing leaves the board (S). Caged things standing on the board until all held is M.
+  - A caged thing can become a named relic, not a named card; run state is `run.mech[id]`, shown by `carried`, sold by `hub`.
+  - The story checks read `bible/story.ts`: spine slots are fixed names, the dealer deals pool pieces on days 2 to 11, the kit is one act's with a fixed piece, cap, floor and promise.
+  - The shell's intro draws lines only (delve's open ask `T2-intro-pictures`).
+- Next: read the five drafts whole, lines first.
+- Late notes re-read: nine rows, unchanged.
+- draft-1 read whole (Everybody In; the Doorman; Low Cells, Labs, Topside).
+  - Lines: mostly said. Weak: Act 1 call is one long briefing by Lund (five fact lines in a row, the villain tie carried by "I saw the Doorman on the cameras. He opened Nine before anything else."). Strong: "I had one day to go!", "One hundred! Found you!", "Oh, I'm not going anywhere."
+  - Fits the bible's slots as written: intro, call, two office scenes, cold-open group of three, midpoint, late, boss, cutscene, ending. Role keys. No kit (default 6 dropped, so story.collectible is not asked).
+  - Build: fights end with a cage off the board (S). Run layer: every door open from day one, one a day, no decay, leftover goes up to the next act and to the last fight. That is run-layer work: the board deals one lead a day and has no act-to-act carry; the lint's dealer cannot play "left open goes up", so no story check proves the last fight differs by route. The Doorman "never raises a hand": the boss must still act (HJ's check; look it up).
+  - Name: "the Doorman" is the title of a wiki entry (drafts 2 and 4 dropped it for that after reading the title index). belongs.py and entries.py both pass it, so no check holds it. Take the villain, change the name.
+  - Intro is three pictures; the shell's intro draws lines (delve's open ask).
+- Late notes re-read: nine rows, unchanged.
+- draft-2 read (Everybody Back In; the Porter; Deep Cells, Offices, Yard). Sections 1 to 15 and Appendix A read; Appendix B (the bible as code) to be run, not read by eye.
+  - Lines: said, in second-person narration. Weak: the Director's "It promised me every door in the world, if I kept you down there." (the only carrier of the boss-2 tie; a person cannot tell what was promised or why keeping the Beast down serves it). Strong: "Keter means it gets out. You keep putting things in.", "Bad dog. In the box.", "That's just rude."
+  - Proof: the only draft that wrote its story as data and says it ran all fifteen rules, a planted fault and the kit's dealer (38/263/474/225 over 1,000 routes, eight finales, after cutting a rule that dealt a full kit on 850). To confirm by running Appendix B from the scratchpad.
+  - Build: floor plan by adjacency with open, shut, walk past: its own size is L (engine-costs 5). It gives a fallback (the board with the plan's words). Spine "set by distance", mapped to day bands so the dealer still reads it. Kit pieces switch off three boss tricks: calling things (waves, built), opening cages mid-fight (addEnemy, built), stepping out of reach (an enemy off the row and back with its health kept: module state, S to M).
+  - Cellblock as home with every catch in a cell and breakouts as fights: run state + arrivals at the next fight's first turn (S, engine-costs row 6).
+- Late notes re-read: nine rows, unchanged.
+- draft-3 read whole (A Cell for Everything; the Director; Cell Block, Admin, Vault).
+  - Lines: the best said of the three so far. "Morning. Same rules as always. No boxes, no locks, and no counting.", "That's a big dog. I've got a big cage.", "Putting people in cells is my job.", "Don't tell anyone."
+  - Build: the cheapest run layer with a rule of its own: the lead board drawn as a plan of doors (doors in reach are the day's leads), plus one ask, a passed door's thing joins a later fight of the act (S by its own size). The last boss's four tools are all built vocabulary: called guards (waves), gas (harm over time), a medic's patching (the `mend` op), the lid letting something out (addEnemy). A head caged takes one off.
+  - Proof gaps: pool and cold-open tables give one "what is behind the door" cell and no closing line, so `pieces-read-as-intended` would find `story.no-way-out` on every case (53 cases) until the synthesis writes them. The kit (1 to 5, no floor, two elites always give) is not run on the dealer; to measure. Ruth's rules line and "Anyone who's been near an anomaly is held for observation." are said in two scenes each (check what `story.refrains` does with a listed refrain).
+- Late notes re-read: nine rows, unchanged.
+- draft-4 read whole (Everybody Back In; the Bellhop; Outer Ring, Inner Ring, Tower).
+  - Lines: said. The best set-up and pay-off of the five: "No, no. After you." in the call, "After you." at the box. "Okay. Last one to wake it up wins." Weak: Hollis's "A little bellhop woke up the Lump, the big one in the last cell, and laid it down across the gate." and Okafor's three-fact call carry the ties.
+  - Build: the ring plan is called L by the draft, but its rule is light: twelve stops, a door at each, never back, a passed door costs only the tally. Nothing carries between acts and nothing returns. Only "either way round" and the windows are new. So it can sit on the board at S to M if A1 keeps the day and draws the ring; L only as a free walk.
+  - Kit: five keys, each locks one of four doors on the last landing, so a key removes one source of arrivals (built: waves, addEnemy). Not run on the dealer; to measure. The villain's own move is "the last door opening a little more each turn": a count to a rule, which L75's default bars; the draft leaves it to T3.
+  - Proof gaps: pool has ways in and out; the nine cold opens and the midpoint, late and boss scenes have no closing line, so about 18 `story.no-way-out` until written.
+  - A promise in a line a player reads: the file says "Whatever it shuts in stays shut", and "nothing he has locked comes open again" (6.3), yet Hollis is let out on the spine and T3's fork on a hold that breaks is still open. The line binds T3 or becomes false.
+- Late notes re-read: nine rows, unchanged.
+- draft-codex read whole (One Cage Per Customer; Director Enid Kett; Loading Floor, Test Street, Dispatch).
+  - Lines: few and plain, mostly Mina's working talk ("I'm Mina. Keep your fingers out of that gap.", "I can see the bricks again."). Said. But the world is not understood cold: rooms shipped on a rail line, "receiving doors", "the Crimper", "the Fitting", a sill, the transfer. A reader of only the game has to learn a freight system before the first joke.
+  - Build: the dearest run layer of the five. A turntable with rooms on rails, a long room sweeping several rails, parking that changes what can dock. That is a spatial layer the run code, the run policy and the client all lack; the draft says so itself. Passing a room costs nothing.
+  - Proof: pools of 8, 5 and 4; one cold open an act, no midpoint or late case; no kit; ties and harms sit in fixed approaches, so the spine checks could read it once written as data. It is a design memo more than scenes: several spine scenes are described, not written.
+- Late notes re-read: nine rows, unchanged.
+- Run from the scratchpad (nothing written in the lane):
+  - draft-2's Appendix B through all fifteen rules of `yard/packages/lint/src/story`: nothing found by any. Kit 38 / 263 / 474 / 225 over 1,000 routes, eight finales. The draft's claim holds as stated.
+  - drafts 3 and 4, a skeleton of each (scene keys, acts, slots, days, follows, the kit as 7.4 states it), the `collectible` rule only. Both: nothing found. But the full kit (5) on 454 and 455 of 1,000 routes, four or more on 871 and 847, the fixed piece alone on 1. The "thin run" each draft tells is one route in a thousand; most runs take most of the last boss's tools off. Same fault draft-2 found in its first rule and cut.
+  - Variants: only the two elites and the Act 2 piece give: draft-3 47 / 303 / 474 / 176, draft-4 47 / 260 / 553 / 140, eight finales each. A cap of 3 alone does not help (871 and 847 routes at the cap).
+- Read in core (lane head): the lead board already holds draft-3's own rule. `ColdOutcome` has `consequence` (a lead gone cold sets a run flag and the board says so before it happens, leads.ts), and an `EnemySlot` has `ifFlag` (the enemy is in a later case's wave only when the flag is set, content.ts). Flags are run-wide (`run.flags`). So "a passed door's thing turns up in a later fight" is content, with no ask; it also carries draft-1's and draft-2's "left behind, it is at the gate" across acts. Not built: every door on the board at once (leadCap, one arrival a day), draft-2's adjacency and the shut door, draft-4's two directions, codex's turntable.
+- `fights.boss-acts` (gate at A4): a foe turn that brings someone in or changes the module's board asks something, so a villain who only opens doors passes; turns that only count or sleep are quiet (draft-1's Counting Man, draft-4's Lump).
+- what-binds 4: a third game on the board is a reskin unless T2 says why it fits (draft-3 says why); "to rescue is spent" and "a cage as the villain's prison for the hero's charge" (draft-3's Act 2 has Ruth held by the Captain and let out). Not my lens; flag in one line, do not rank on it.
+- Ranking through the lens: draft-3, draft-2, draft-4, draft-1, draft-codex. Close call at the top: draft-2 is the only one proved, draft-3 the only one that needs nothing built. Build gaps are engine work; proof gaps are the synthesis's writing. So draft-3 first.
+- Late notes re-read before finishing: LN6 to LN14, nine rows, unchanged.
+- Report written: `run/results/T2/r1/p0/judge-buildable.md`. Checked: run flags are never cleared in core, so a flag set in Act 1 is read in Act 3. The lane's tree shows only the drafts; nothing of mine is in it. The scratch files (draft-2's data, the two kit skeletons, the runner) are in the session's scratchpad and are not kept.
+- Decisions: draft-3 over draft-2 at the top (build before proof); no draft ranked last for a name ("the Doorman" is a wiki title, one string, flagged as a drop); draft-3's Act 2 rescue flagged in one line and not ranked on; kits measured on skeletons, not on full bibles.
+- Done.
+- Late notes re-read: nine rows, unchanged. Filed ask `T2-entry-titles` to the harness (one line in `run/asks.jsonl`): no check holds a name against the wiki's entry titles; entries.json has 107 entries and not the one draft-1's villain is named for.

@@ -9,8 +9,8 @@
 // way to play opens straight into it, and no link carries a mark. A game not in tuning (its manifest's `inTuning`; BRIEF
 // 5.19: one tuning on screen) opens its default variant straight in too, whatever it holds: its other variants are the
 // harness's, reachable by address (`?variant=`), and a page of workshop names before the game is one choice too many
-// (the second game's slice, 2026-12-09). The game is --game, else the one whose shell build --dir is
-// (packages/shell/dist/<id>), else the first game; a game the shell draws lists its engine's variants (the X5 check,
+// (the second game's slice, 2026-12-09). The game is --game, else the one --dir's build names (`gameOfDir`), else the
+// first game; a game the shell draws lists its engine's variants (the X5 check,
 // 2026-12-08: the page listed the first game's variants for any build it served). GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
 // header naming its variant. Logs go to a folder outside git unless --logs names one. Read them with
@@ -18,6 +18,7 @@
 
 import type { Server } from "node:http";
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
@@ -52,10 +53,30 @@ export async function playGameOf(id: string): Promise<PlayGame> {
   return { name: m.title, inTuning: m.inTuning === true, variants: variantsOf(pack[m.pack.export]!).map((v) => ({ name: v.name, title: v.title, about: v.about, isDefault: v.isDefault })) };
 }
 
-/** The game a folder serves when no --game names one: the shell's build of a game is `.../shell/dist/<id>`. */
+/**
+ * The game a folder serves when no --game names one: the game its build names beside its page (a shell build's
+ * `save-format.json` names its manifest's id, bin/build.ts `writeSaveFormat`), else a folder `.../shell/dist/<id>`, else
+ * the first game, whose own build names none. Regression (HL, 2026-12-10): a copy of a shell build in a folder of any
+ * other name was served as the first game, and the banner said "opens Her Mark".
+ */
 export function gameOfDir(dir: string): string {
+  const named = namedGame(resolve(dir));
+  if (named !== null) {
+    if (!gameIds().includes(named)) throw new Error(`${join(resolve(dir), "save-format.json")} names game '${named}', which is not in this checkout; the games are ${gameIds().join(", ")}`);
+    return named;
+  }
   const id = basename(resolve(dir));
   return basename(dirname(resolve(dir))) === "dist" && basename(dirname(dirname(resolve(dir)))) === "shell" && gameIds().includes(id) ? id : DEFAULT_GAME;
+}
+
+/** The game id a build's `save-format.json` names, or null: no file, or one that names none. */
+function namedGame(root: string): string | null {
+  try {
+    const game = (JSON.parse(readFileSync(join(root, "save-format.json"), "utf8")) as { readonly game?: unknown } | null)?.game;
+    return typeof game === "string" && game !== "" ? game : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -194,6 +215,11 @@ export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly 
   });
 }
 
+/** What the server prints as it starts: where, the game it opens or lists by name, the folder, and where logs go. */
+export function banner(game: PlayGame, url: string, dir: string, logs: string): string {
+  return `play server: ${url} ${straightIn(game) === null ? `lists ${game.name}: ${game.variants.map((v) => v.title).join(" and ")}` : `opens ${game.name}`}, serves ${resolve(dir)}; run logs to ${resolve(logs)}`;
+}
+
 function parseArgs(argv: readonly string[]): PlayServerOptions & { readonly gameId: string | null } {
   let dir: string | null = null;
   let gameId: string | null = null;
@@ -220,5 +246,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
   const game = await playGameOf(o.gameId ?? gameOfDir(o.dir));
   const s = await startPlayServer({ ...o, game });
-  console.log(`play server: ${s.url} ${straightIn(game) === null ? `lists ${game.name}: ${game.variants.map((v) => v.title).join(" and ")}` : `opens ${game.name}`}, serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
+  console.log(banner(game, s.url, o.dir, o.logs));
 }

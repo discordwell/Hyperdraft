@@ -1,0 +1,22 @@
+# T2 r1 p0 referee: notes
+
+- Start. Lane: yard-trunk-lanes/gameplay (branch yard/beast/T2, uncommitted). Late notes read: LN6 to LN14, nine rows.
+- Read: brief, synthesis report. Next: game.json, bible, story synthesis, screens, VOICE, WORDS, research's belongs list, the ledger rows.
+- Read in full: the bible (story.ts, 460 lines), story/synthesis.md (762), screens.json, VOICE.md, story.test.ts, WORDS.md, belongs table (263 rows), ledger rows for the brief's ids.
+- Ran in the lane: `pnpm yard check --stage T2 --game beast` 14 of 14 pass (it rewrote the lane's untracked verdicts/T2.json, as the synthesis's run did). vitest games/beast/test 8 of 8. belongs.py check and entries.py check exit 0 on the six files.
+- Parity: research.md says no second table is owed (architect D1). 15 of 15 reference lines marked.
+- Candidate findings so far:
+  - a1-close "He has been through it already." has no antecedent but the Counting Man.
+  - belongs house-8 (eye): piece title "The Fence" is the first game's shop name. genre-3 (eye): "The Board" title, plain board of lights.
+  - belongs comedy-28 copy check: "any breach that frees every cage at once"; the story opens every door at once. Read narrowly by the synthesis (lift full of cages).
+  - Counting Man: tall, grey, hands over its face; reads as the wiki's best-known shy figure. Names were checked by title only.
+  - closes repeating "N things, N cells, and a turn".
+  - Ruth "Keter means it gets out" explains a word, which VOICE.md bars; kept on purpose.
+  - Free home (rest costs nothing) against "a thorough run reaches the gate tired".
+  - tie "answers to" for the Director: the story shows a deal.
+- Late notes re-read at this append: LN6 to LN14, unchanged.
+- Confirmed: core off-duty.ts ends the day on a rest, so "home costs nothing" and "the board as built" disagree (finding 1). Act 1 spine 44 lines, 487 words; delve 29 and 358; four-dollars 25 and 364 (finding 5). All 318 bible strings are in the synthesis. Names checks find planted names.
+- No bible line says "SCP" or "the Foundation": listed as a reading, with no ask that a line say it (WORDS).
+- Verdict: no row contradicted; L14, L80, LN12 (2) partly; nine readings; ten findings, worst 2.
+- Report written: run/results/T2/r1/p0/referee.md. No ask filed: this seat writes its report and notes only.
+- Late notes re-read before finishing: LN6 to LN14, nine rows, unchanged.

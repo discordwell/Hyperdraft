@@ -3050,9 +3050,8 @@
     "binding": "kept",
     "scope": "game:delve",
     "holder": {
-      "kind": "pending",
-      "unit": "T0",
-      "then": "check:gate:content.three-acts-by-harness"
+      "kind": "none",
+      "proxy": "a judge, no check: the mechanic's referee (T3) held the plan against it in its owner table, answered at delve T3 r1; the run's stages are the harness's own (yard advance)"
     },
     "proposed": []
   },
@@ -3065,9 +3064,8 @@
     "binding": "kept",
     "scope": "game:delve",
     "holder": {
-      "kind": "pending",
-      "unit": "T3",
-      "then": "check:advisory:content.plays-unlike-the-reference-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the mechanic's judges and referee (T3) read a turn of each draft against the reference game's, answered at delve T3 r1 in the referee's owner table"
     },
     "proposed": []
   },
@@ -3080,9 +3078,8 @@
     "binding": "kept",
     "scope": "game:delve",
     "holder": {
-      "kind": "pending",
-      "unit": "T3",
-      "then": "check:gate:content.no-symbol-mechanic"
+      "kind": "none",
+      "proxy": "a judge, no check: the mechanic's referee (T3) held the plan against it in its owner table, answered at delve T3 r1"
     },
     "proposed": []
   },
@@ -3125,9 +3122,8 @@
     "binding": "kept",
     "scope": "game:beast",
     "holder": {
-      "kind": "pending",
-      "unit": "T1",
-      "then": "check:advisory:words.the-beast-cages-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the story's and the mechanic's referees (T2, T3) hold the bible and the plan against it, row by row; research.names passes the hero's own word and fails the real man's names (LN12-send-up)"
     },
     "proposed": []
   },
@@ -3155,9 +3151,8 @@
     "binding": "kept",
     "scope": "game:beast",
     "holder": {
-      "kind": "pending",
-      "unit": "T2",
-      "then": "check:advisory:content.contain-everything-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the story's referee (T2) and the mechanic's (T3) hold the outline's goal against it, row by row"
     },
     "proposed": []
   },
@@ -3170,9 +3165,8 @@
     "binding": "kept",
     "scope": "game:beast",
     "holder": {
-      "kind": "pending",
-      "unit": "T1",
-      "then": "check:advisory:words.mrbeast-meets-scp-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the story's judges rank the drafts on it and its referee (T2) holds the bible against it, row by row"
     },
     "proposed": []
   },
@@ -3185,9 +3179,9 @@
     "binding": "loose",
     "scope": "game:beast",
     "holder": {
-      "kind": "pending",
-      "unit": "T1",
-      "then": "check:advisory:words.abilities-are-video-references-census"
+      "kind": "brief",
+      "line": "Most of the hero's abilities send up a challenge-video format, each named for the format and never for a real video, product or brand.",
+      "observation": "the mechanic synthesis and the pool's set designs list each ability with the format it sends up"
     },
     "proposed": []
   },
@@ -3200,9 +3194,8 @@
     "binding": "kept",
     "scope": "game:beast",
     "holder": {
-      "kind": "pending",
-      "unit": "T2",
-      "then": "check:advisory:content.comedy-against-horror-census"
+      "kind": "none",
+      "proxy": "a judge, no check: the story's judges read every line aloud and its referee (T2) holds the bible against it; the slice's lookers (T7) read the screens against it"
     },
     "proposed": []
   },
@@ -3273,6 +3266,63 @@
     "holder": {
       "kind": "check",
       "id": "bold.routes"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN12-send-up",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The game is a send-up of a kind of video and its best-known maker, not a likeness, so its words name nothing the research's list says belongs to the real man, his companies or another work.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "check",
+      "id": "research.names"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN12-licence",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "SCP material is used under the SCP Wiki's licence, so the game names only the entries its research's entries file marks usable.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "check",
+      "id": "research.entries"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN12-cage",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The goal is to cage, not to kill, and the mechanic stage starts from that.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "brief",
+      "line": "The mechanic starts from caging: a fight is won by putting a foe in a cage, never by killing it.",
+      "observation": "the mechanic synthesis's defining mechanic and worked encounter end each fight in a cage, and T3's referee marks the row held in its owner table"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN12-tone",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Horror is the place and the things in it, comedy is how the hero sees them, and nothing real is mocked for what it is.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the story's judges and referee (T2) and the slice's lookers (T7) read the bible and every line against it; the cold read asks whether a line is said and understood, not what it mocks"
     },
     "proposed": []
   }

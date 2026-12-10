@@ -43,6 +43,12 @@ const HOLDER_FIELDS: Readonly<Record<Holder["kind"], readonly string[]>> = {
   pending: ["unit", "then"],
 };
 
+/**
+ * The unit a pending check waits on when no build unit (BUILD.md) is named: the harness, the one writer of checks,
+ * asked in the run's asks.jsonl. A game's stage is never it: a stage writes no check (T1-census-holders, 2026-12-10).
+ */
+export const HARNESS_UNIT = "harness";
+
 /** The parts of a stop page (DESIGN 1.3), which a `stop` holder names. */
 export const STOP_PARTS = ["Play", "The grade", "Changes", "Read as", "Decided in your seat", "Look", "Not measured", "Questions", "Spoilers"] as const;
 

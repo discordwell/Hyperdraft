@@ -90,6 +90,7 @@ export function printReport(report: LedgerReport, registry: Registry, counts: { 
   console.log(`pending: ${pending.length}${pending.length ? ` (${tally(pending, (r) => (r.holder.kind === "pending" ? r.holder.unit : ""))})` : ""}`);
   console.log(`held by prose alone: ${proseAlone.length}${proseAlone.length ? ` (${proseAlone.map((r) => r.id).join(", ")})` : ""}`);
   if (report.ready.length > 0) console.log(`ready to bind, their check is registered: ${report.ready.map((x) => `${x.row} to ${x.check}`).join(", ")}`);
+  if (report.stuck.length > 0) console.log(`waiting on a game's stage for a check, which no stage writes: ${report.stuck.map((r) => r.id).join(", ")}; bind each to a holder that exists: pnpm yard note --game <game> --bind <row> --held "<holder>"`);
   console.log(`† numbers in rows: ${rows.reduce((n, r) => n + r.proposed.length, 0)}`);
   if (report.quotesChecked > 0) console.log(`quotes checked against the ledger and the brief: ${report.quotesChecked}`);
   for (const n of report.notChecked) console.log(`not checked: ${n}`);

@@ -1,0 +1,21 @@
+# T2 r2 p0 referee: notes
+
+- Start. No prior notes of this seat. Lane: yard-trunk-lanes/gameplay, branch yard/beast/T2 at 519e34bef (r1's checkpoint), five modified files (the revise's), nothing untracked. Late notes read: LN6 to LN14, nine rows.
+- Read: worker.md, brief, r2 revise report and notes, r1 referee report and notes, r1 gate.log and stage-end.log, asks.jsonl (T2-entry-titles, T2-intro-pictures, T2-lane-verdict open; T2-census-holders closed by harness HL).
+- Next: the bible, the synthesis, the voice page, screens.json, the test, WORDS.md, in full; then the ten findings one by one, the rows, the checks besides.
+- Read in full: the bible (462 lines), the synthesis (823), VOICE.md, screens.json, story.test.ts, WORDS.md, game.json, the revise's diff of all five files.
+- Ran in the lane, verdicts to my scratch folder with --runs (the lane stays at five modified files, nothing untracked): `pnpm yard check --stage T2 --game beast` 14 of 14 pass at 519e34befa3a+dirty (dates-agree examined 6, pieces 118, spine-must 20). vitest games/beast/test 12 of 12. belongs.py check and entries.py check exit 0 on the six files; the trunk's shared belongs.py (HL) on the same files with the lane's research folder exits 0 too. A planted line: belongs finds the man's name, the bar, the first statue, the series and the reference; entries finds 173 (not used) and 096 (unsettled).
+- Late notes re-read at this append: LN6 to LN14, nine rows, unchanged.
+- Script over the bible: all 317 strings are in the synthesis word for word; the hook and the title in the synthesis are game.json's; 15 of 15 parity lines marked (9 changed, 6 ours). Spine on one run: Act 1 43 lines and 480 words, Act 2 31 and 347, Act 3 30 and 356 (whole run 104 lines; delve 88, four-dollars 103; first acts 43 against 29 and 25). Between the first fight and the first door: one home scene, 5 lines, 61 words.
+- The ten findings of r1, held one by one: all ten answered in the files. P7: three of the four new tests' predicates fail on r1's bible (checked by script on HEAD's story.ts), the fourth holds a planted fault.
+- New, by my own reading:
+  - Four closes say the optional step was done whether or not the run did it: a1-drains ("and you counted every one" / "Count every one of them"), a2-overtime ("every cell gets a prize" / "Give every one of them a prize"), a2-white-room ("chalk the hundredth mark yourself" / "Give it its hundredth day"), a2-lab mildly ("with a little bed" / "a nicer cell than the lab did"). B5.14 by hand; delve's closes set the step up and never claim it.
+  - The Beast's camera. Four of five drafts gave him one (draft-1 "always has a camera up", draft-2 "plays to the nearest camera", draft-4 "a camera in one hand", draft-codex's hook object). The synthesis has none in any picture or line, lists no such choice in section 13, and section 1's table still says he "plays to the nearest security camera". Research forks 8.11 (whose voice: "the Beast's own show" an option), 8.12 (how often he talks: "the owner at stop 1") and 8.19 (the camera as lens: "T2's screen list, then T6") are settled by silence. A reading for the owner (LN6, LN9) and a finding.
+  - 5.1's new sentence (every cell is on his block; upstairs a cage waits) against two Act 3 closes: a3-mid "a cell with a view of the gate", a3-gatehouse "The guards are in cells. From there they can see who is holding the gate."
+  - Section 13's overrule path "give Ruth a line that says who Nan is" asks a line to carry a fact (WORDS rule 2).
+  - On one page says "a trade"; 6.1, 6.2 and screens.json say "a visit to Nan" (on the board as built opening the shop spends the outing: fence.ts openFence).
+- Late notes re-read at this append: LN6 to LN14, nine rows, unchanged.
+- Verdict: no row contradicted. L14, L80 and LN12 (2) met now; B5.14-pieces partly, by hand (four closes). Eleven readings: r1's nine, all in section 13 but the shelters' half of reading 2; reading 10 (no camera, no show) and reading 11 (Nan and Gus dry) are new. Five findings, worst 2.
+- Report written: run/results/T2/r2/p0/referee.md. No ask filed and no file changed but the report and these notes. The lane: five modified files, nothing untracked, no process left.
+- Late notes re-read before finishing: LN6 to LN14, nine rows, unchanged.
+- DONE.

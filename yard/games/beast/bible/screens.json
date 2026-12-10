@@ -1,0 +1,94 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One hero, the Beast, so no character select. New run, continue, Regular or Hard (L50, B5.19-one-tuning) and the run's seed. The title picture is his cell wall with ninety-nine chalk marks. No ascension ladder: Hard is the only step up."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "changed",
+      "why": "At home after the first fight, Nan holds three things out through the bars of Cell One, and the player takes one. After the first fight, not before it; no blessing-giver. What the three are is the mechanic's."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The floor's fire plan (synthesis 6.1): the doors in reach, each showing what is behind it before it is chosen; a red lamp over a worse door, which says what it pays; a chalk mark on every door he has shut; an empty doorway where he walked past. Never shown whole, because the choice is how many doors to leave open and not a route. No legend of room icons and no drawing on it: his chalk marks are the record. It opens from any screen."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "ours",
+      "why": "Health, prize money, keepsakes, the act and how far up the floor he is, the deck and the plan. Numbers and icons only, with text on hover. Whether it counts what is loose ahead is A1's. No potion belt unless the mechanic makes one; no keys and no ascension number. No screen is drawn through a camera: no viewfinder frame, recording mark or camera feed on any of them (research fork 8.19; synthesis 13). The Site's security camera is a thing in a picture."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "ours",
+      "why": "The turn is the mechanic's (T3). Intents as a symbol and a number, statuses as chips under each body, text on hover (L74). The piles open; end turn. No timer (L75): the hundred days are T3's, built both ways. A cage is drawn as a frame and a few thick bars, never mesh across a figure. Comic shots far, dread close."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "ours",
+      "why": "Pick one of three or skip; the raised face shows wherever a card is inspected (L118); rarity by the frame; a boss offers only rares, and the chance of a rare rises until one is seen. A red-lamp door's fight offers better, as its lamp said. The reference's named bonus has no counterpart."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "ours",
+      "why": "Prize money, a keepsake and a card reward, each taken or left. What he beat goes down to his block on its own: it is never a choice on this screen. No keys."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "His own block, down the stair, in every act: never a place on the plan. Rest is his bunk with the door shut. Raising a card is Ruth reading him a page, shown beside the card before it is taken and cancellable (L118); while she is held in Act 2 he reads it himself, with the book upside down. The reference makes rest scarce by place and by choice: a rest site is a room on the route, and at one the player rests or raises a card, never both. Here the block is one stair away, so doors make it scarce: one service a visit, taken in place of a door in reach, and what was behind a door left too long is at the gate (synthesis 6.1, 6.4). How many visits an act allows is A1's. No dig, lift or recall."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "changed",
+      "why": "Nan, through the bars of Cell One. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. A visit to her is an outing, taken in place of a door, as a rest is, whether or not he buys."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "A door on the plan with nobody to fight behind it: a person, a find, or a thing that wants to be shut in. A picture, a line or two, and an optional step that says what it pays and pays at once."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "changed",
+      "why": "A cupboard, a locker or a drain behind a door, taken or left. No chest and no page of its own."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours",
+      "why": "After each boss, one of three keepsakes from the boss's own room, or none."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "ours",
+      "why": "Every card, its raised face on a toggle, sorted."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "changed",
+      "why": "The loss is one picture, his cell with a lock on it, with the Site's report and one line from him. The win is Day One. Under either, the run's own block: only what this run caged, each behind its door with its chalk mark, and what it walked past shown as caught at the gate. No score and no unlocks."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "changed",
+      "why": "Past runs replay act by act, as each floor's plan with the doors that run shut. The compendium is the Site's book: a page a thing, in the file's flat voice, for every kind this player has caged."
+    }
+  ]
+}

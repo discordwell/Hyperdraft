@@ -1,0 +1,650 @@
+{
+ "game": "fixture",
+ "method": "fixture",
+ "refs": [
+  {
+   "id": "fixture-1",
+   "name": "Fixture reference 1",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 1.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-2",
+   "name": "Fixture reference 2",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 2.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-3",
+   "name": "Fixture reference 3",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 3.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-4",
+   "name": "Fixture reference 4",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 4.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-5",
+   "name": "Fixture reference 5",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 5.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-6",
+   "name": "Fixture reference 6",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 6.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-7",
+   "name": "Fixture reference 7",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 7.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-8",
+   "name": "Fixture reference 8",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 8.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-9",
+   "name": "Fixture reference 9",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 9.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-10",
+   "name": "Fixture reference 10",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 10.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-11",
+   "name": "Fixture reference 11",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 11.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-12",
+   "name": "Fixture reference 12",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 12.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-13",
+   "name": "Fixture reference 13",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 13.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-14",
+   "name": "Fixture reference 14",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 14.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-15",
+   "name": "Fixture reference 15",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 15.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-16",
+   "name": "Fixture reference 16",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 16.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-17",
+   "name": "Fixture reference 17",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 17.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-18",
+   "name": "Fixture reference 18",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 18.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-19",
+   "name": "Fixture reference 19",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 19.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-20",
+   "name": "Fixture reference 20",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 20.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-21",
+   "name": "Fixture reference 21",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 21.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-22",
+   "name": "Fixture reference 22",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 22.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-23",
+   "name": "Fixture reference 23",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 23.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-24",
+   "name": "Fixture reference 24",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 24.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-25",
+   "name": "Fixture reference 25",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 25.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-26",
+   "name": "Fixture reference 26",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 26.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-27",
+   "name": "Fixture reference 27",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 27.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-28",
+   "name": "Fixture reference 28",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 28.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-29",
+   "name": "Fixture reference 29",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 29.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-30",
+   "name": "Fixture reference 30",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 30.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-31",
+   "name": "Fixture reference 31",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 31.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-32",
+   "name": "Fixture reference 32",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 32.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-33",
+   "name": "Fixture reference 33",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 33.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-34",
+   "name": "Fixture reference 34",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 34.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-35",
+   "name": "Fixture reference 35",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 35.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-36",
+   "name": "Fixture reference 36",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 36.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-37",
+   "name": "Fixture reference 37",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 37.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-38",
+   "name": "Fixture reference 38",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 38.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-39",
+   "name": "Fixture reference 39",
+   "family": "the vault",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 39.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "fixture-40",
+   "name": "Fixture reference 40",
+   "family": "the stage",
+   "pictures": [
+    {
+     "source": {
+      "kind": "commons",
+      "title": "File:Fixture 40.jpg"
+     },
+     "colour": {
+      "pixels": 100
+     }
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "n": 40
+ },
+ "failed": []
+}

@@ -7,6 +7,10 @@
 //                                                                   blocks that stage's end, and its briefs list it
 //   pnpm yard ask --game <id> --answer <ask id> --by <who> --how "<what was done, and where>"
 //   pnpm yard ask --game <id> --decline <ask id> --by <who> --how "<why, and who takes it instead>"
+//   pnpm yard ask --game <id> --owner <ask id> [--default "<what the run does if the owner says nothing>"]
+//                                                                   the choice is the owner's: the ask is readdressed to
+//                                                                   the owner, blocks no stage, and the next stop page
+//                                                                   asks it among its questions (T1-notice, 2026-12-10)
 //
 // --runs <dir>  the runs folder (default yard/runs)    --now <iso>  the clock
 
@@ -17,14 +21,29 @@ import { parseArgs } from "node:util";
 import { STAGES } from "../graph.ts";
 import { appendJournal } from "../run/journal.ts";
 import { lanesOf } from "../run/lanes.ts";
-import { type Ask, AskError, readAsks, updateAsk } from "../run/asks.ts";
+import { type Ask, AskError, OWNER, readAsks, updateAsk } from "../run/asks.ts";
 import { readState } from "../run/state.ts";
 
 export const about = "--game <id> [--list] | --assign <ask> --stage <s> | --answer <ask> --by <who> --how <what> | --decline ...: asks across lanes";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
-const USAGE = 'usage: pnpm yard ask --game <id> [--list] | --assign <ask id> --stage <stage> | --answer <ask id> --by <who> --how "<what was done>" | --decline <ask id> --by <who> --how "<why>" [--runs <dir>] [--now <iso>]';
+const USAGE = 'usage: pnpm yard ask --game <id> [--list] | --assign <ask id> --stage <stage> | --answer <ask id> --by <who> --how "<what was done>" | --decline <ask id> --by <who> --how "<why>" | --owner <ask id> [--default "<what the run does if the owner says nothing>"] [--runs <dir>] [--now <iso>]';
+
+/** Readdresses an open ask to the owner, with what the run does if the owner says nothing. Run twice, it changes nothing. */
+export function toOwner(dir: string, id: string, at: string, def?: string): Ask {
+  const ask = readAsks(dir).find((a) => a.id === id);
+  if (ask === undefined) throw new AskError(`no ask '${id}'`);
+  if (ask.status !== "open") throw new AskError(`${id} is ${ask.status} already`);
+  const want = def?.trim() || ask.default;
+  if (ask.to === OWNER && ask.default === want) return ask;
+  const out = updateAsk(dir, id, (a) => {
+    const { stage: _stage, ...rest } = a;
+    return { ...rest, to: OWNER, ...(want ? { default: want } : {}) };
+  });
+  appendJournal(dir, [{ at, key: `ask|${id}|owner`, event: "ask", ask: id, to: OWNER, was: ask.to, what: `${id} is the owner's choice: the next stop page asks it${want ? `, with the default "${want}"` : ""}` }]);
+  return out;
+}
 
 /** Names the stage that must close an ask. Refused for an ask to the harness, a stage that does not hold the ask's lane, or a stage already done. */
 export function assignAsk(dir: string, id: string, stage: string, at: string): Ask {
@@ -58,18 +77,18 @@ export function closeAsk(dir: string, id: string, status: "closed" | "declined",
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  let values: { game?: string; list?: boolean; assign?: string; stage?: string; answer?: string; decline?: string; by?: string; how?: string; runs?: string; now?: string };
+  let values: { game?: string; list?: boolean; assign?: string; stage?: string; answer?: string; decline?: string; owner?: string; default?: string; by?: string; how?: string; runs?: string; now?: string };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { game: { type: "string" }, list: { type: "boolean" }, assign: { type: "string" }, stage: { type: "string" }, answer: { type: "string" }, decline: { type: "string" }, by: { type: "string" }, how: { type: "string" }, runs: { type: "string" }, now: { type: "string" } },
+      options: { game: { type: "string" }, list: { type: "boolean" }, assign: { type: "string" }, stage: { type: "string" }, answer: { type: "string" }, decline: { type: "string" }, owner: { type: "string" }, default: { type: "string" }, by: { type: "string" }, how: { type: "string" }, runs: { type: "string" }, now: { type: "string" } },
     }));
   } catch (e) {
     console.error(`yard ask: ${e instanceof Error ? e.message : String(e)}\n${USAGE}`);
     return 2;
   }
   const game = values.game;
-  const acts = [values.assign, values.answer, values.decline].filter((x) => x !== undefined).length;
+  const acts = [values.assign, values.answer, values.decline, values.owner].filter((x) => x !== undefined).length;
   const closing = values.answer ?? values.decline;
   const bad =
     game === undefined ||
@@ -77,7 +96,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     acts > 1 ||
     (values.assign !== undefined && values.stage === undefined) ||
     (values.assign === undefined && values.stage !== undefined) ||
-    (closing !== undefined && ((values.by ?? "").trim() === "" || (values.how ?? "").trim() === ""));
+    (closing !== undefined && ((values.by ?? "").trim() === "" || (values.how ?? "").trim() === "")) ||
+    (values.default !== undefined && values.owner === undefined);
   if (bad) {
     console.error(USAGE);
     return 2;
@@ -94,6 +114,11 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.log(`${a.id}: ${a.stage} must close it; it blocks ${a.stage}'s end until it is answered or declined, and ${a.stage}'s briefs list it`);
       return 0;
     }
+    if (values.owner !== undefined) {
+      const a = toOwner(dir, values.owner, at, values.default);
+      console.log(`${a.id}: the owner's choice; it blocks no stage, and the next stop page asks it${a.default ? `, its default "${a.default}"` : ", with no default: nothing is taken until the owner answers"}`);
+      return 0;
+    }
     if (closing !== undefined) {
       const a = closeAsk(dir, closing, values.answer !== undefined ? "closed" : "declined", values.by!.trim(), values.how!.trim(), at);
       console.log(`${a.id}: ${a.status} by ${a.by}: ${a.how}`);
@@ -101,7 +126,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     const asks = readAsks(dir);
     if (asks.length === 0) console.log("no asks");
-    for (const a of asks) console.log(`${a.id}\t${a.status}\tto ${a.to}\t${a.stage ? `for ${a.stage}` : a.to === "harness" ? "the harness's" : "no stage named"}${a.status === "open" ? "" : `\t${a.by ?? "?"}: ${a.how ?? ""}`}`);
+    for (const a of asks) console.log(`${a.id}\t${a.status}\tto ${a.to}\t${a.stage ? `for ${a.stage}` : a.to === "harness" ? "the harness's" : a.to === OWNER ? "the next stop page asks it" : "no stage named"}${a.status === "open" ? "" : `\t${a.by ?? "?"}: ${a.how ?? ""}`}`);
     return 0;
   } catch (e) {
     if (!(e instanceof AskError)) throw e;

@@ -1,10 +1,11 @@
 // The slight tooltip (ui-v2 D20, sections 8 and 9; the owner, 2026-12-04,
 // BRIEF 5.4: "Then you can hover over and it gives a slight tooltip"): a title
 // and one line, and a small line of how a number is made. One
-// is open at a time. It opens on pointing after 250 ms, at once on keyboard
-// focus, and on a 400 ms long-press with a finger or a pen, which pins it until
-// the next tap anywhere; so a player who cannot hover can still read every
-// word a glyph stands for. `TipLayer` draws the open one beside its anchor.
+// is open at a time. It opens 250 ms after the mouse moves onto its anchor, at
+// once on keyboard focus, and on a 400 ms long-press with a finger or a pen,
+// which pins it until the next tap anywhere; so a player who cannot hover can
+// still read every word a glyph stands for. A page that changes under a mouse
+// that has not moved opens none. `TipLayer` draws the open one beside its anchor.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -35,6 +36,9 @@ type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLEl
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
 
+/** A pointer event as the tooltips read it. */
+type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
+
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 export const TIP_PRESS_MS = 400;
@@ -53,6 +57,16 @@ class Tips {
    */
   private hovered: Hover[] = [];
   private hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The hovered anchor whose wait starts on the mouse's next move (`moved`), or null. */
+  private waiting: number | null = null;
+  /** Where the mouse last was, in client px: a move to the same spot is the page's, not the player's. */
+  private last: { readonly x: number; readonly y: number } | null = null;
+  constructor() {
+    if (typeof window === "undefined") return;
+    // Capture, on the window: the mouse's boundary events for a move (the anchors' enters) come before its move.
+    window.addEventListener("pointermove", (e) => this.moved(e), { capture: true, passive: true });
+    window.addEventListener("pointerdown", (e) => this.pressedAt(e), { capture: true, passive: true });
+  }
   readonly subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
@@ -80,23 +94,45 @@ class Tips {
     this.open = null;
     this.emit();
   }
-  /** The mouse came over an anchor: its tooltip opens after the hover's wait (at once when `reduced`). */
+  /**
+   * The mouse came over an anchor: once the mouse moves, its tooltip opens after the hover's wait (at once when
+   * `reduced`).
+   * The browser sends an enter when the page changes under a mouse that has not moved, and that opens nothing.
+   * Regression (ask T7-tip-on-open, the second game's slice, 2026-12-10): choosing a fight on the run page opened "BLOCK
+   * 5" and its five sentences over Act Two's opening, the plate under the click's spot, at 7 of 14 fight starts at 1024.
+   */
   hover(h: Hover): void {
     this.hovered = [...this.hovered.filter((x) => x.id !== h.id && x.el.isConnected), h];
-    this.arm(h);
+    this.disarm();
+    this.waiting = h.id;
+  }
+  /**
+   * The mouse moved (a `pointermove` of a mouse, at client `x`, `y`): the anchor waiting on it, the innermost the mouse
+   * came over, starts its wait. A move that does not change where the mouse is starts nothing.
+   */
+  moved(e: PointerAt): void {
+    if (e.pointerType !== "mouse") return;
+    if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
+    this.last = { x: e.clientX, y: e.clientY };
+    const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
+    this.waiting = null;
+    if (h !== undefined) this.arm(h);
+  }
+  private pressedAt(e: PointerAt): void {
+    if (e.pointerType === "mouse") this.last = { x: e.clientX, y: e.clientY };
   }
   /**
    * The mouse left an anchor: its tooltip closes, and where the mouse is still over an outer anchor and nothing is
-   * open, the outer's opens again as a hover does. Regression (ask T7-tip-nested, the second game's slice, 2026-12-09):
-   * a card's tooltip was lost once its rarity corner had been hovered, since the card gets no new pointerenter while
-   * the pointer stays inside it. A pointer leaving both leaves the outer next, which stops it.
+   * open, the outer's opens again as a hover does, on the mouse's move. Regression (ask T7-tip-nested, the second game's
+   * slice, 2026-12-09): a card's tooltip was lost once its rarity corner had been hovered, since the card gets no new
+   * pointerenter while the pointer stays inside it. A pointer leaving both leaves the outer next, which stops it.
    */
   unhover(id: number): void {
     this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
     this.disarm();
     if (this.open?.pinned !== true) this.hide(id);
     const outer = this.hovered.at(-1);
-    if (this.open === null && outer !== undefined) this.arm(outer);
+    this.waiting = this.open === null && outer !== undefined ? outer.id : null;
   }
   private arm(h: Hover): void {
     this.disarm();

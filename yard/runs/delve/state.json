@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "running",
+      "status": "done",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -89,9 +89,9 @@
       ],
       "run": "wf_dccb5ccc-c98",
       "started": "2026-12-10T06:15:29.734Z",
-      "progress": "2026-12-10T06:15:29.734Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-10T07:43:01.131Z",
+      "merged": "9f8f3fd5ec62b21176e86a3aa3a6ba3b3e256d62",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -106,20 +106,22 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T06:15:29.734Z",
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (8)"
+        ]
       }
     },
     "T6": {
-      "status": "pending",
+      "status": "ready",
       "round": 4,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
       "work": [
@@ -127,14 +129,14 @@
         "job"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "started": "2026-12-10T07:44:46.753Z",
+      "progress": "2026-12-10T09:57:17.609Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -172,7 +174,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": "needs T6",
       "loop": {
         "fix": 0,
         "premise": false,

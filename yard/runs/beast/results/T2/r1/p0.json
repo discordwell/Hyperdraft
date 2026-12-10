@@ -1,0 +1,1958 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T2",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Passed to Codex as a row that frames the game: the player is the Beast, an SCP who lives to cage. Its draft says the Beast is an original SCP who lives to cage things."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Passed to Codex as an example (loose) for the mechanic stage, with DESIGN 6.3's no-clock default. Its draft opens on the hundred-day challenge as a filmed pitch and uses no clock."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Passed to Codex as this stage's own row. Its draft has the Beast break loose and cage the other SCPs and the whole Foundation."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Passed to Codex as a row that frames the game. Its draft is a roguelike: a fixed containment spine through a changing freight yard."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Passed to Codex with format.md as the source. The draft names the card pool's abilities from challenge-video formats."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Passed to Codex as this stage's own row, with research 4.2's tone rules. In the draft the site plays straight and the Beast treats each capture as a giveaway."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "All four lines went into the brief as binding. The draft uses invented entries, parodies formats and not the man, cages instead of killing, and plans share-alike credits. belongs.py check and entries.py check exit 0 on it, run by Codex and again by this seat."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T3: it governs the mechanic drafts' routes. The brief told Codex not to set a rule or contradict it."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4: the mechanic module's scales member. The brief told Codex not to set a rule or contradict it."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "The draft at docs/yard/beast/story/draft-codex.md in the gameplay lane is uncommitted. The integrator or the stage's end commits it.",
+        "The workflow's agents share one scratchpad folder, and the delve T6 draft-codex operator's codex used the same output file names. Its codex-events.jsonl may end with this run's last events (thread 01a25eec). This seat removed its own exit and last-message files there and messaged the coordinating session. It does not touch beast."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+          "alternative": "gpt-6.2-astra, the codex block's 'strongest'.",
+          "evidence": "The codex block names gpt-6.2-sol as default and worker. A draft is prose, not a judgment stage (L139). The operator's pstack swap under an Opus parent maps astra to sol @xhigh. Delve's T2 codex drafts used the same model.",
+          "overrule": "Run the round again with -m gpt-6.2-astra."
+        },
+        {
+          "kind": "frame",
+          "what": "Gave the codex seat its own choice of frame: one of research 4.1's four, or a frame of its own. It chose its own, a giveaway in a freight yard.",
+          "alternative": "Assign it one of the four frames in 4.1.",
+          "evidence": "No late note assigns frames to seats. 4.1 holds four frames for five drafts. Delve's LN13 gave its codex seat a free choice.",
+          "overrule": "A late note that names this seat's frame, then a new draft round."
+        },
+        {
+          "kind": "sandbox",
+          "what": "workspace-write rooted at the lane, with network on, so Codex could curl public catalogue searches for the title checks. Connectors and every write outside its one file were forbidden in the brief.",
+          "alternative": "A read-only sandbox with no network, and titles checked from memory.",
+          "evidence": "The stage asks for each title to be checked against existing games, films and books. The audit shows it wrote only its own file.",
+          "overrule": "Run again with network_access off."
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-3",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/draft-3.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is an SCP who cages everything. His cell has no lock because he never leaves a cell he shut himself, and his look comes from the SCP side, not a likeness."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The story's count is a tally on every cage: \"That's day one\" after the first boss, and \"Day one\" on his own wall at the end. T3 builds the mechanic as the owner gave it."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The spine is a breach in which he passes up the way out. Act 2 cages the staff, Act 3 cages the Director by her own rule, and the ending puts him back in his own cell. Ruth alone stays outside, logged as a decision."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The world is a containment Site in breach, seen through a challenge-video host's eyes: the Cell Block, Admin and the Vault."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The pool pieces play on the video formats: hide and seek, a prize cupboard, counting, one more day in the white room, prizes for everybody. Card names are left to A3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The place plays it straight (the Director, the book, the burn team) and only the Beast is bright (draft section 5.4)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real name, brand, platform or event, and belongs.py check passes. (2) No real wiki entry and no entry number; the setting's words are credited as a general idea. (3) Every boss is caged, not killed. (4) The horror is the place and the comedy is the Beast's eye."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It asks each mechanic draft for its routes to breaking the game, which is T3's work."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It asks the mechanic module to say what each card grows with, which is T4's work."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "The rule that a passed door's thing joins a later fight (draft 6.1) has no engine support yet (about size S). The synthesis files it as an ask to A1 if it keeps this run layer.",
+        "The lint's dealer (story.collectible) has not been run on the kit (1 to 5 pieces, two finales). It needs bible/story.ts, which the synthesis writes.",
+        "pnpm yard check --stage T2 was not run: its checks read bible/story.ts and screens.json, and a draft writes neither.",
+        "The lines have not been read aloud by the judges or put through the cold read."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "Took research.md 4.1's third frame, By the Book, for seat draft-3",
+          "alternative": "The Hundred-Day Special, He Is the Box, or Last One Out",
+          "evidence": "No late note gives a seat a frame. Delve's T2 drafts took research 4.1's frames in seat order, and this is seat 3.",
+          "overrule": "Pick another draft's frame at the synthesis"
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is the Site's Director. The Retriever serves her and the burn team's Captain answers to her.",
+          "alternative": "Another loose thing that wants out, or a rival who cages for the camera (fork 8.10)",
+          "evidence": "The frame's book is hers, so the last act belongs to the Foundation (LN8), and she plays straight against the bright Beast (research findings 5 and 6).",
+          "overrule": "Rewrite draft section 3 around a loose thing, with the Director as its keeper"
+        },
+        {
+          "kind": "premise",
+          "what": "His cell has no lock, and he walks back into it at the end: \"Day one\"",
+          "alternative": "He is locked in and breaks out",
+          "evidence": "LN8 says escaping is not the point. A monster who stays in by choice says that in one picture, and the format's thumbnail shows the host in the cell (format 2.4).",
+          "overrule": "Cut ending panel 5 and the narrator's line under intro picture 1"
+        },
+        {
+          "kind": "LN8 scope",
+          "what": "Ruth is the one person not caged",
+          "alternative": "Ruth is caged too, by her own choice",
+          "evidence": "Everything else is caged, the Foundation included. Someone has to bring the trays, and the book needs a reader.",
+          "overrule": "In ending panel 4, Ruth steps into the cell next to Nan, and panel 5's tray line goes"
+        },
+        {
+          "kind": "method",
+          "what": "Defaults 2 and 7 dropped (no genre turn). Defaults 3, 4, 5, 6, 8, 10, 11 and 12 taken.",
+          "alternative": "A twist teased in every act, such as the Director causing the breach",
+          "evidence": "The clash between comedy and horror is on screen from the first picture, and a teased turn means story text in every act (WORDS rule 5).",
+          "overrule": "Add a turn fact and one hint per act in story.ts"
+        },
+        {
+          "kind": "run layer",
+          "what": "The chassis lead board drawn as a floor plan of doors. A passed door's thing comes back in a later fight, a shut door becomes his cell, and home is his own cell.",
+          "alternative": "A new run layer (size L), or the board as it is",
+          "evidence": "A breach is reported room by room (binds: say why the board fits), and the board is buildable today (engine-costs section 5).",
+          "overrule": "A1 draws the layer another way; draft section 6 keeps the costs"
+        },
+        {
+          "kind": "names",
+          "what": "No real wiki entries and no entry numbers. Title: A Cell for Everything.",
+          "alternative": "A few usable entries with credit; Back in Your Box as the title",
+          "evidence": "LN12 (2) prefers invented entries, and none of the well-known ones is usable (research 3.3). The web search found no existing work with any of the three titles.",
+          "overrule": "Name usable entries after entries.py check; use Back in Your Box on the stop page"
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-4",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/draft-4.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The player is the Beast, an SCP who lives to cage things. The Foundation filed him Safe because he has never tried to leave."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days is the Beast's own count: the game opens on day ninety-nine in his cell and ends with him scratching day one. The mechanic's use of it is left to T3."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "He is loose in the breach but never tries to leave, and the Foundation goes in on the spine: Hollis (Act 1 midpoint), Dr. Okafor (Act 2 close), Director Greer (Act 3 midpoint), and the tower's staff in the pool."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "A roguelike where the challenge video meets a round SCP Site: three rings, a spine and pools."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "His lines use the formats ('last one to wake it up wins', counting them back in, signing for all of it), and section 12 hands over card names drawn from format section 3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Comedy against horror, held to research 4.2's ten rules and comedy F48 (section 5.3)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real name, face, brand or platform: belongs.py check exit 0. (2) No real entry: entries.py check exit 0, and the wiki is credited for the setting's words. (3) Every fight ends in a cage. (4) The horror is the place; the joke is the Beast's eye."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T3: each mechanic draft names its routes to breaking the game."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4: the mechanic module states what each card grows with."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "The ring plan run layer is not the chassis's lead board, so A1 has to build it (size L in engine-costs section 5).",
+        "The intro is three pictured screens, but the shell's intro draws lines only. Delve's open ask T2-intro-pictures to the harness covers this; no beast ask was filed.",
+        "bible/story.ts, bible/screens.json, words/VOICE.md and game.json's hook and title are the synthesis's to write; this draft hands over their content in sections 7 to 9 and 12.",
+        "pnpm yard check --stage T2 --game beast was not run: it reads bible/story.ts, which does not exist yet, and it writes run/verdicts, which this brief does not allow this agent to write.",
+        "The opening door at the last fight and the hundred-day count on a cage, both under L75, are T3's to decide."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "This seat takes research 4.1's fourth frame, Last One Out, played straight: the Site is a round prison whose rings close inward act by act, and Gail is the last one out.",
+          "alternative": "The Hundred-Day Special, He Is the Box, or By the Book.",
+          "evidence": "No late note gives the drafts their frames. Research 4.1 lists four frames, and delve's drafts 1 to 4 took theirs in order (delve draft-1 to draft-4 headers).",
+          "overrule": "Pick another draft's frame at the synthesis."
+        },
+        {
+          "kind": "title",
+          "what": "Title: Everybody Back In.",
+          "alternative": "Last One Out; Day Ninety-Nine.",
+          "evidence": "Web searches on 2026-12-10. Everybody Back In: nothing found. Last One Out: two small itch.io games (2024). Day Ninety-Nine: next to 99 Nights in the Forest and Ninety-Nine Nights.",
+          "overrule": "Choose another of the three in game.json at the synthesis."
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is the Bellhop, an anomaly who opens every door near him: the Beast's opposite.",
+          "alternative": "The Director as villain, or a rival who cages for the camera (research fork 8.10).",
+          "evidence": "A Foundation head behind three bosses is close to the first game's alderman (what-binds section 4). The first name, 'The Doorman', is the title of an existing entry (SCP-303) and was dropped.",
+          "overrule": "Make the Director the villain at the synthesis; section 3 holds the ties to rewire."
+        },
+        {
+          "kind": "ending",
+          "what": "The Beast holds the last door for Gail, she locks it from outside, and he goes back to his cell and starts at day one.",
+          "alternative": "He walks out free, the last one out himself.",
+          "evidence": "LN8: escaping is not what he wants. Format 2.4: the format's thumbnails put the host in the cell.",
+          "overrule": "Rewrite ending panels 3 to 6 in section 8."
+        },
+        {
+          "kind": "method",
+          "what": "Default 6 taken as the tower's keys (four kinds; the top door key is the fixed piece). Defaults 2 and 7 (genre turn) dropped.",
+          "alternative": "No collectible; a genre turn teased in each act.",
+          "evidence": "The keys make the path through Act 3 matter and give two runs two endings. The theme sets comedy and horror side by side from the start, so there is nothing to turn into, and a turn would add story text to every act (WORDS rule 5).",
+          "overrule": "Drop section 7.4, or write a turn and its hints."
+        },
+        {
+          "kind": "copy",
+          "what": "The Site is round (rings and a tower), and the ally is a maintenance worker, not a janitor.",
+          "alternative": "A facility in three zones; a janitor ally.",
+          "evidence": "belongs genre-17 (the three-zone facility) and genre-5 (a janitor in a breached agency). Two wiki entries are janitors.",
+          "overrule": "Rename the places or Gail's job at the synthesis."
+        },
+        {
+          "kind": "names",
+          "what": "No entry numbers anywhere. Three room titles that matched wiki entries exactly were renamed (The Twins, The Greenhouse, Reception), as was the first boss (Sleeper).",
+          "alternative": "Invented numbers, or keeping the common-noun titles.",
+          "evidence": "The wiki's series index lists 9,913 titles, so nearly every number up to 9999 is taken. Exact title matches: SCP-284, SCP-197, SCP-8800; Sleeper: SCP-515 and SCP-6778.",
+          "overrule": "Give T4 a numbering scheme that cannot collide, or restore the names."
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The player is the Beast, a thing the Foundation keeps, who lives to put things in cages; his want is everything in a cage for a hundred days."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Each caged thing gets a chalk mark and counts its days. The Beast was one mark short of his own hundred when the breach started, and the run ends on 'Day one.' Building it first as given, with a dated comment, is handed to T3."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every door is open and the Beast is out too. He cages the SCPs (Acts 1 and 3) and the Foundation (Site Security, the Response Team, Director Owen Marsh as Act 2's boss, the cast in cells at the end), and finally himself, with the villain."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The world is a Foundation Site in breach, seen through a challenge host's eyes: the hundred days, prizes, 'You've won a hundred days in a cage', the host shown in the cell."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The Beast's stunts are handed to A3 as the formats' generic names (A Hundred Days, Last One Out, Hide and Seek and others), each to be checked by belongs.py."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The place plays straight and only the Beast is delighted. The things stay dangerous, and no death is played for a laugh. There is no genre turn, because the clash is there from the first picture."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No name, face, voice, brand or platform frame of the real man; belongs.py check exits 0. (2) No SCP entry or entry number is used; the Foundation, Sites and classes are credited to the wiki as general ideas. (3) Cage, never kill. (4) Horror is the place, comedy is the Beast's eye, and nothing real is a target."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T3: each mechanic draft names its routes to breaking the game. A story draft writes no mechanic."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4: the mechanic module states what each card grows with. A story draft writes no module."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The run-layer rule 'what is left open goes up ahead' (draft section 6.1) changes the chassis's lead board. Its size and its cap in the last fight are A1's and A4's, and whether the run's own days count to a hundred is T3's (research fork 8.1).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Default 6 (a collectible) is not taken. If the synthesis wants story.collectible to run, it has to model 'what was left open comes up' instead of a kit.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No bible/story.ts, bible/screens.json, voice page or game.json title and hook: those are the synthesis's.",
+        "pnpm yard check --stage T2 was not run, because a draft writes no bible for the story checks to read.",
+        "The draft is not committed: the stage's end commits the lane."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "Took research.md 4.1's first frame, The Hundred-Day Special.",
+          "alternative": "He Is the Box, By the Book, Last One Out",
+          "evidence": "No late note or research row gives this seat a frame. This one carries the owner's own example (LN7).",
+          "overrule": "Pick another frame at stop 1. The cast and places carry over."
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is the Doorman: he opens any door, holds it for others and never goes through first. The Counting Man serves him, and the Director answers to him through a deal.",
+          "alternative": "The Director as the villain, or a rival who cages for the camera (research fork 8.10).",
+          "evidence": "He is the Beast's exact opposite, he fills the fork's 'a loose thing that wants out', and the ending turns on his rule.",
+          "overrule": "Make the Director the villain: his deal becomes his plan, and Act 3 needs a new boss."
+        },
+        {
+          "kind": "ending",
+          "what": "The Beast ends the run caged in his own cell with the Doorman, door open, neither going first: 'Day one.'",
+          "alternative": "The Beast shuts the gate and the run ends there.",
+          "evidence": "The format's thumbnails put the host in the cell (format 2.4), the wiki's box test calls the box Thaumiel (genre R1), and LN8 says lock everything.",
+          "overrule": "Cut panels 3 to 8 of the ending."
+        },
+        {
+          "kind": "title",
+          "what": "Everybody In",
+          "alternative": "Back in the Box; In for a Hundred",
+          "evidence": "Web searches on 2026-12-10 found no work of that title. In for a Hundred echoes ITV's In for a Penny.",
+          "overrule": "Change one string in game.json."
+        },
+        {
+          "kind": "run layer",
+          "what": "Each level is a plan with every door open from the first day: one door a day, any order, shut doors stay shut, and what is left open goes up to the gate. Home is the Beast's cell on wheels.",
+          "alternative": "The chassis's lead board under new words, or Spire's graph",
+          "evidence": "what-binds section 4: a third game on the board is a reskin unless T2 says why. The draft's 6.4 table gives the differences.",
+          "overrule": "A1 drops the goes-up rule; the Doorman's fight then draws from Act 3's own kinds."
+        },
+        {
+          "kind": "default of method",
+          "what": "Defaults 2, 6 and 7 are not taken: no genre turn and no collectible kit.",
+          "alternative": "A teased turn, or a kit spent at the last boss",
+          "evidence": "Comedy and horror share the first picture (LN11), and a hidden switch is the whiplash that comedy F46 warns of. What is left loose already makes the path matter.",
+          "overrule": "Take the defaults back and write the hints or the kit."
+        },
+        {
+          "kind": "names",
+          "what": "Dropped the Seeker, the Nobodies, the Mother Moth and a doubles enemy.",
+          "alternative": "Keep them",
+          "evidence": "The Seeker is an indie hide-and-seek monster game and DOORS has Seek; Kingdom Hearts has Nobodies; Hollow Knight has the Moss Mother; a doorman beside doubles is That's Not My Neighbor.",
+          "overrule": "Restore a name after a fresh check."
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The player is the Beast, an anomaly of the Site who loves a cage more than anything; the intro's first picture and line say so (draft sections 1, 4, 8)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The Beast is on day ninety-nine of a hundred he locked himself in for when the doors open; every caught thing's cell carries its tally; the run ends on 'Day one.' The mechanic's hundred days are handed to T3 to build first as given (section 12)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every door in the Site opens in the second picture, the Beast's too; he goes up to the front gate and shuts it from the inside, and the guards, the task force, the Director and his own friends end in his cells."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "A roguelike through a Foundation site in breach, with the challenge-video host's habits as the Beast's (section 1's table, 5.3)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 12 lists the formats the story already places (the hundred days, last to leave, counting very high, hide and seek, a stranger tipped, buying everything, a prize nobody asked for) for A3's ability names, held to belongs/format.json."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The Site, its speakers and the Director play it straight and the things in it kill; only the Beast is bright (5.3); no genre turn, because the clash is the tone from the first picture (7.5)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) no real name, face, brand or 'Beast' compound; names checked with belongs.py; (2) every anomaly invented, the wiki's class words credited, no entry number on the Beast; (3) nothing is killed, everything beaten goes to a cell; (4) horror is the place, comedy the Beast's eye, nothing real mocked (5.3, 5.4, 10)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It binds each mechanic draft (T3): routes to breaking the game, measured by discover:routes. A story draft writes no mechanic."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It binds the mechanic module's scales member at T4. A story draft writes no module."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The run layer the draft designs (a floor plan per act: open a door, shut and lock it, or walk past it to meet it at the gate) is not in the engine; it is a run-layer change, L in engine-costs.md section 5, for A1 to build or to carry on the existing board with the draft's words.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The introduction is three pictures with a sentence or two under each; the shell's introduction holds lines only. Delve's run already asks this of the harness (T2-intro-pictures, open, delve's asks.jsonl); this draft files no duplicate and leaves the beast ask to the synthesis.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "What each kit piece (weld, cement, glue) takes off the Porter at the gate in numbers, and whether a run holding only the fixed blocks can be won on Hard, are unmeasured; A4's.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "yard/games/beast/bible/story.ts is not written: the draft's Appendix B is the bible as code, all fifteen story rules passing on it, for the synthesis to place.",
+        "yard/games/beast/bible/screens.json is not written: the fifteen parity marks are in the draft's section 9.",
+        "The voice page (docs/yard/beast/words/VOICE.md) is not written: its Period and trade section is proposed in the draft's section 12.",
+        "The manifest's title and hook are not set: the draft picks Everybody Back In and gives the hook in section 1.",
+        "pnpm yard check --stage T2 --game beast was not run: it reads the bible, which a draft does not write.",
+        "No ask filed: the pictured introduction is already asked by delve's run (T2-intro-pictures); the synthesis files beast's own if it wants one.",
+        "The draft is uncommitted in the gameplay lane, as the brief asks."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "Seat 2 takes research.md 4.1's second frame, He Is the Box, with the first frame's hundred days as the Beast's own count.",
+          "alternative": "The Hundred-Day Special, By the Book or Last One Out.",
+          "evidence": "No late note gives a seat a frame; the research lists four frames and this is the second of four Claude seats; the frame keeps the stakes straight and gives the villain a clean opposite (the box against the thing that opens).",
+          "overrule": "Pick another draft's frame at the theme stop."
+        },
+        {
+          "kind": "villain",
+          "what": "The villain is the Porter, a thing that wants out (anything that locks opens for him, so he was walled into a room with no door). The Foundation's head, the Director, is Act 2's boss and works for him.",
+          "alternative": "The Foundation's head as villain, or a rival who cages for the camera (research fork 8.10).",
+          "evidence": "The Beast's want is 'in', so the sharpest villain is 'out'; the Director as boss keeps LN8's 'the Foundation too' on the spine; a rival who cages repeats the yard's spent cage-as-villain's-prison (what-binds section 4). Named the Porter because SCP-303 is titled The Doorman.",
+          "overrule": "Make the Director the villain in the bible's spine.villain and the Porter Act 3's last thing loose."
+        },
+        {
+          "kind": "run layer",
+          "what": "The run between fights is a floor plan per act with three choices at each door: open, shut and lock, or walk past (what is walked past waits at the front gate). The home is the Beast's cellblock, not a lift.",
+          "alternative": "The chassis's lead board under new words; the freight lift as a moving home.",
+          "evidence": "The brief asks for the game's own run layer; locking a door is the Beast's verb on the map. A lift full of caged monsters is The Cabin in the Woods (belongs comedy-28).",
+          "overrule": "A1 keeps the board and puts the floor plan's words on its leads; drop the walk-past rule and fix the gate's queue."
+        },
+        {
+          "kind": "ending",
+          "what": "Everyone ends in a cell, the Beast's friends Okoro, Moss and Dunn included, each getting their want inside it.",
+          "alternative": "The friends stay free.",
+          "evidence": "LN8 says the Foundation too; the butt is the Beast's zeal (comedy F48); nobody dies.",
+          "overrule": "One panel of the ending."
+        },
+        {
+          "kind": "method",
+          "what": "No genre turn: defaults 2 and 7 dropped. The kit has no floor, and its sources were cut to the two Act 3 elites, the Act 2 torch and the glue.",
+          "alternative": "A turn into worse horror in Act 3; a kit with more sources or a floor of one.",
+          "evidence": "The clash of comedy and horror is the tone from the first picture. The lint's dealer gave a full kit on 850 of 1,000 routes with five sources (every last-boss trick off on most runs, delve's kit fault); the cut rule gives 225 of 1,000, eight finales.",
+          "overrule": "Set spine.turn and write its hints; set collectible.floor or add finds in the bible."
+        },
+        {
+          "kind": "title",
+          "what": "Everybody Back In.",
+          "alternative": "Back in Your Box; Lock It All Up (near the itch.io visual novel All Locked Up).",
+          "evidence": "No game, film or book of that title found on 2026-12-10; it is the Beast's call line and the goal, and carries no 'Beast'.",
+          "overrule": "The stop page's title choice."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Each draft was read for the Beast as an SCP who lives to cage. All five hold it. The report takes draft-codex's cage-as-a-prize lines as the sharpest form of it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days was judged as each draft uses it: the count lost one day short and begun again at 'Day one' in drafts 1, 2 and 4, a tally on each door in draft-3, a painted sign in draft-codex. The example's numbers were left alone; the mechanic's use of it is T3's."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The lens was held to the owner's sentence: lock everything, the Foundation too, rather than escape. An ally left out of the cells (draft-3's Ruth, draft-4's Gail) and staff caged at no cost to anyone (draft-1, draft-2) are named as drops. draft-codex is marked down because its Beast is never offered a way out to turn down."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Each draft was judged as a roguelike story in three acts whose world is the challenge video inside the SCP Site. The run layers were judged for what a choice costs."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "A guideline, loose: the report notes where a line is a video format said by the Beast ('Last one to wake it up wins', 'You've won a hundred days in a cage') and ranks no draft on how many it has. Card names are A3's."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Every line was read aloud for the clash: the place flat, the Beast bright. The report drops the places where the joke is softened (a loss he enjoys, cages that are all kindnesses) and keeps the horror that stays heavy (the night shift unexplained, Gail's arm, the feeding logs)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No draft uses the real man's name, face or brands; none was marked down for it. (2) No draft names a real entry by number; draft-1's 'the Doorman' is an existing entry's title and is named as a drop. (3) Every draft ends fights in a cage; draft-3 makes cage-not-kill what hero and villain fight over, and the report takes that. (4) Lines that are funny without the Beast's eye were not found."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It binds T3's mechanic drafts and their routes to breaking the game. This stage judges story drafts and adds no mechanic."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It binds T4's mechanic module and its scales member."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-3's Act 2 has the Captain hold Ruth in a holding cell and the Beast get her out (draft-3 l.387-389). research/what-binds.md section 4 lists a cage as the villain's prison for the hero's charge as spent by both earlier games. The synthesis changes whose cell it is, or leaves the act out, if it takes it.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "draft-1's boldest rule, that what is left open goes up ahead and is the last fight (draft-1 l.260-265), is a change to the run layer. Only A1 and T3 can show it plays as a trade. It is judged as written.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "draft-1's villain is named 'the Doorman' (draft-1 l.577), which drafts 2 and 4 each found is an existing SCP Wiki entry's title. The synthesis takes another name if it takes that villain; the Porter and the Bellhop were checked clear by their drafts.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No check was run: pnpm yard check --stage T2 --game beast reads bible/story.ts, which the synthesis writes.",
+        "draft-2's kit figures (38, 263, 474 and 225 routes of 1,000) are the draft's own and were not rerun.",
+        "The read-aloud is one reader's, and one who had read each draft's plan first. The cold read at T7 is the first test of the lines by readers who have not."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "draft-3 is ranked second, not last, though its Act 2 boss beat (a villain's cell holding the hero's friend, and a rescue) has a shape both earlier yard games spent.",
+          "alternative": "Rank draft-3 last under the task's rule that a draft reusing a story the yard spent ranks last whatever else it does.",
+          "evidence": "research/what-binds.md section 4 lists the spent shape. draft-3's hero's want (to cage), its villain (a Director following procedure), its hook and its ending are not the earlier games'; the overlap is one act's beat (l.387-389), and its payoff is the hero opening a cell (l.520), which neither earlier game has.",
+          "overrule": "Move draft-3 to fifth. The order of the other four stands: draft-1, draft-2, draft-4, draft-codex."
+        },
+        {
+          "kind": "design",
+          "what": "draft-1 is ranked first with its villain's name, 'the Doorman', treated as a rename and not as a world or name belonging to an existing game.",
+          "alternative": "Rank draft-1 last for a name that belongs to an existing work.",
+          "evidence": "Drafts 2 and 4 each report that 'The Doorman' is an existing SCP Wiki entry's title. It is a wiki entry, not a game; draft-1 takes nothing else from that entry, and two checked names for the same villain exist (the Porter, the Bellhop).",
+          "overrule": "Move draft-1 to fifth; draft-3 then leads."
+        },
+        {
+          "kind": "taste-proxy",
+          "what": "An ally left out of the cells at the end (draft-3's Ruth, draft-4's Gail) is read as the owner's 'lock everything' softened, and named as a drop.",
+          "alternative": "Read it as the one warm note a comedy wants, and keep it.",
+          "evidence": "LN8: lock every other SCP and the Foundation into containment. draft-3 l.596 gives its reason as 'keeps the ending warm'; draft-4 l.179-180 makes it a deal. The lens is nothing averaged down.",
+          "overrule": "Strike the Ruth drop under draft-3 and the 'an ally left out of the cells' item in the report's last list."
+        },
+        {
+          "kind": "design",
+          "what": "The bold ranking puts draft-1's structure (every payoff billed: what is left open is the last fight, no kit, the key that always turns, the hero locked in with the villain) above draft-3's better lines and bolder character beats.",
+          "alternative": "Rank draft-3 first for its ear and for the rule that cages the staff, takes his friend and makes him open a cell.",
+          "evidence": "All five drafts pass the read-aloud, so the lens decides. draft-1's costs are in the run every time (l.28-31, l.260-265, l.629); draft-3's run layer is the chassis board redrawn (l.601, 'Buildable now') and defers whether a cell can break to T3 (l.270-271).",
+          "overrule": "Swap ranks 1 and 2. The report's last list already carries draft-3's beats onto draft-1's shape, and reads the same with the base swapped."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked each draft's hero against it: in all five the player is the Beast, an SCP who lives to cage, and none uses a real likeness."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Judged each draft's use of the hundred days (the row 'What the rows say', LN7): only draft-codex writes the dated comment, draft-1 makes the count the hook's object, and all five leave the built example to T3."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Placed on T2, so I put it in my lens: ranked on whether the declined way out is shown and whether the Foundation ends locked up (draft-2 shows it at the gate; draft-3 claims it with no scene; draft-codex never offers a way out)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed on T1 and held by the research; all five drafts are roguelike stories in that world, so there was nothing to rank on."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "A loose guideline for the Beast's abilities, which are T3's and A3's; I only noted where a draft's spoken line carries a format (draft-4's 'Last one to wake it up wins')."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Placed on T2, so I put it in my lens: checked in each draft that the place plays straight and only the Beast is bright; draft-codex is the least funny as written."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Parts (1), (2) and (4) taken: ran belongs.py check and entries.py check on all five drafts and flagged draft-1's 'the Doorman' as an existing wiki entry's title that the research's entries.json has no row for. Part (3), cage not kill, is T3's."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed on T3: it binds the mechanic drafts, not a story judge."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed on T4: it binds the mechanic module."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "No web search of titles or names: I relied on each draft's own searches and on belongs.py and entries.py.",
+        "No cold read by seated readers: the lines were read aloud by me, who has read the plans.",
+        "The stage's gate (pnpm yard check --stage T2 --game beast) was not run: no draft writes bible/story.ts, which is what it reads.",
+        "The kits of draft-3 and draft-4 were not dealt: neither draft carries its story as data, so the dealer had nothing to read."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked the drafts draft-2, draft-4, draft-1, draft-3, draft-codex, with draft-2 first over draft-4.",
+          "alternative": "draft-4 first, for its lines and its ending ('After you.' / 'No, no. After you.' opens the run and ends it).",
+          "evidence": "My lens is the rows and the checks. I ran the fifteen story rules on draft-2's Appendix B from my scratchpad: every rule read it and found nothing, and the kit dealt over 1,000 routes as the draft says (38, 263, 474, 225; eight finales). No other draft carries data, and draft-4 has a hole in its spine (Hollis's cell found open against its own rule that nothing he locks comes open) and an undealt kit. draft-2's hook is LN8 almost word for word. Its six failing lines can each be cut or said again.",
+          "overrule": "A judge with another lens may weigh the ending more; the referee sets draft-2 and draft-4 side by side."
+        },
+        {
+          "kind": "rule reading",
+          "what": "Ranked draft-3 fourth, not last, although its Act 2 reuses a beat the first game spent (Ruth locked in the Captain's holding cell, with the boss in front of it).",
+          "alternative": "Rank draft-3 last under the judge text's rule on a story another game of this yard spent.",
+          "evidence": "docs/yard/beast/research/what-binds.md section 4 says 'A cage as the villain's prison for the hero's charge' must not repeat and 'to rescue is spent'. draft-3 does that in one act of three; its hero's want, its villain and its hook are new, and it passes the research's first copy question. I named the beat as the thing to drop.",
+          "overrule": "Read the rule strictly: draft-3 and draft-codex swap places, and nothing above them moves."
+        },
+        {
+          "kind": "rule reading",
+          "what": "Treated draft-1's villain name 'the Doorman' as a name to change, not a reason to rank the draft last.",
+          "alternative": "Rank draft-1 last for a name that is another work's.",
+          "evidence": "draft-2 and draft-4 each read 'The Doorman' on the wiki's series pages as an existing entry's title and dropped it; draft-1 says no entry is named; entries.json has no row for it. The wiki is the owner's chosen world under a licence that allows the name with credit, and it is no existing game's.",
+          "overrule": "Hold the name to LN12 (2) as a failed names check and rank draft-1 down."
+        },
+        {
+          "kind": "lens",
+          "what": "Put LN8 and LN11 in my lens beside the five rows the brief names.",
+          "alternative": "Judge on the listed rows and the checks alone.",
+          "evidence": "Both late notes are placed on T2, and the brief says late notes outrank it where the two differ.",
+          "overrule": "Strike the two rows from 'What the rows say'; the ranking does not change."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Every draft's player is the Beast, an SCP who cages; read as given and not ranked on, since all five hold it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days is a loose example: I ranked no draft on how it counts days. I flagged only where a count runs down to a rule in a fight (draft-4's opening door), which the no-timer default bars."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Checked that each draft's goal is to lock up the other SCPs and the Foundation, not to escape, and that fights ending in a cage build small in the engine (a caged thing leaves the board)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Judged each draft as a roguelike on this engine: its run layer against the built lead board, its pool against the lint's dealer."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Ability names are a guideline for the card stages (A3); this lens reads whether the story builds and proves, not what the cards are called."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Read every player line aloud first, as the stage text orders, with the comic voice against the straight place in mind; no draft fell below the others on its lines, so the lens decided the order."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Part 2: found that draft-1's villain name is a wiki entry's title that neither names check catches, said to drop it, and filed ask T2-entry-titles. Part 3: confirmed every draft cages and none kills, and that this is the cheapest way a fight ends. Parts 1 and 4 are other judges' lenses."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T3: routes to breaking the game belong to the mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4: the scales member is written with the mechanic module."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Four of the five drafts (1, 3, 4, codex) are not written as data, so every story rule but the kit's is unrun on them. What the report says the gates would find (draft-3: no closing line on 35 pool pieces and nine cold opens; draft-4: no line in or out on nine cold opens, no boss close) is from reading the rules, not from a run. Only draft-2 is proved, and its proof was run again and holds.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The kits of draft-3 and draft-4 pass the collectible rule but deal top-heavy: the full kit on 454 and 455 of 1,000 sampled routes, four or more pieces on 871 and 847, the fixed piece alone on 1. A story that keeps either kit must change which pieces give and deal it again. Letting only the two elites and the Act 2 piece give deals 47/303/474/176 and 47/260/553/140, which leaves one kind with no source in each.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No check holds a name against the SCP Wiki's entry titles. Draft-1's villain, the Doorman, is an entry's title and passes belongs.py and entries.py. The synthesis reads the title lists by hand for every name it keeps until the ask is answered.",
+          "worst": 2,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The sizes given for what is not built (every door on the board at once, a shut door on a lead, two directions round a ring, a boss that steps out of reach) are my reading of core's run layer and the research's cost table, not a build. The claim that a passed door's thing in a later fight is already content (a cold lead's consequence flag and an enemy slot's ifFlag, with flags kept for the whole run) is read from the code and not played.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The dealer samples routes at random; it does not choose as a player does. The kit spreads above are the lint's measure, not what play will show.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "pnpm yard check --stage T2 --game beast was not run: beast has no bible/story.ts until the synthesis writes one, and the command writes the run's verdicts.",
+        "Drafts 1, 3, 4 and codex were not encoded whole. Drafts 3 and 4 were encoded as skeletons (scene keys, acts, slots, days, follow-ups, the kit) to deal their kits; drafts 1 and codex drop the kit, so nothing of theirs was run.",
+        "The scratch files (draft-2's Appendix B with its import made absolute, the kit skeletons, the runner) are in the session scratchpad and were not kept; the numbers are in the report and draft-2's data is in its own Appendix B.",
+        "No ask was filed for pictured introduction screens: all five drafts need them, delve's ask for the same is open, and the synthesis files beast's if it keeps a pictured intro.",
+        "No synthesis was done, and no other judge's report was read."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "draft-3 is ranked first and draft-2 second.",
+          "alternative": "draft-2 first, because it is the only draft already proved by the checks (all fifteen rules, a planted fault, a kit tuned on the dealer), and the proof held when I ran it again.",
+          "evidence": "draft-3 needs nothing built: its map is the lead board with a stated reason (draft-3.md line 281), its own rule is core's cold consequence plus EnemySlot.ifFlag, and its last boss's four tools are operations core has. draft-2's floor plan is a new run layer its own text sizes as the largest class (draft-2.md line 299), and one boss trick is unbuilt. A build gap is engine work for a later stage; draft-3's proof gap is closing lines and a kit rule, which the synthesis writes anyway.",
+          "overrule": "Swap ranks 1 and 2 if proof in hand outweighs build cost. The take and drop lists hold either way, and draft-2's own fallback (its plan's words on the board, line 655) makes the two nearly the same build."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-4 is ranked third, above draft-1.",
+          "alternative": "draft-1 third: every case of it has its line in and out, it names fighters by kind, and its leftovers-at-the-gate rule is built.",
+          "evidence": "draft-4's ring is the chassis's twelve days as stops (line 283) and builds on the board today; its kit is four flag-switched doors the dealer can read. draft-1's every-door-at-once map needs the board's arrivals changed, and no story check can prove its one promise (two routes, two last fights) since it drops the kit. draft-4 carries two faults of its own: a count-shaped villain move (line 441) and a player-read promise that binds T3 (line 385).",
+          "overrule": "Swap ranks 3 and 4 if the synthesis keeps the board's arrivals as they are, in which case draft-1's map costs nothing."
+        },
+        {
+          "kind": "rule not applied",
+          "what": "No draft was ranked last for a name or a spent story. draft-1's villain name (the Doorman) is a wiki entry's title, and draft-3's Act 2 has a friend held in the other side's cell and let out.",
+          "alternative": "Rank draft-1 last for the name, or draft-3 last for the rescue, under the stage text's rule.",
+          "evidence": "The rule names an existing game; the Doorman is a wiki entry's title, the bible's keys are roles, and two other drafts supply clear names, so it is one string. draft-3's rescue is one act's reason, not the story, and judging it is another lens; the report flags it in one line with the research's section.",
+          "overrule": "If the owner or another judge holds either to the rule, move that draft to fifth; the rest keep their order."
+        },
+        {
+          "kind": "method",
+          "what": "Measured the kits of draft-3 and draft-4 on skeleton bibles built from their tables, and re-ran draft-2's Appendix B, from the scratchpad.",
+          "alternative": "Judge the kits by reading, as the drafts left them.",
+          "evidence": "Both drafts say the synthesis should run the dealer (draft-3.md line 449). Run, both pass the rule and both deal the full kit on about 45 in 100 routes, which reading did not show and which contradicts the thin run each tells in its 7.6.",
+          "overrule": "Encode either draft whole and deal again; the skeleton keeps every scene's act, slot, day and follow-up, so the spread should not move."
+        },
+        {
+          "kind": "ask",
+          "what": "Filed ask T2-entry-titles to the harness: a names check against the wiki's entry titles.",
+          "alternative": "Only tell the synthesis to drop the name.",
+          "evidence": "entries.json holds 107 entries and not the one the Doorman is the title of; belongs.py and entries.py both exit 0 on draft-1; drafts 2 and 4 found the clash only by fetching the title lists by hand.",
+          "overrule": "Decline the ask in run/asks.jsonl; the report's drop of the name stands without it."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The player is the Beast, an anomaly the Site keeps in a cell with no lock, who puts everything he beats in a cell (bible cast `player`; synthesis sections 1 and 4)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days are his own count in chalk: day ninety-nine in the first picture, a mark on every door he shuts, \"Day one\" as the last words. The dated comment with the owner's words is at the head of bible/story.ts; T3 builds the example first as given."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "A breach in which he is loose too. He turns the way out down three times (his own door, the Porter's offer at the gate, the road outside), cages guards, staff and the Director, and shuts the front gate from the inside; the last picture is his cell door standing open and him not going through it."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The world is a challenge-video host inside a Foundation site in breach; the run is three acts of a roguelike on the chassis's board, drawn as a floor of doors."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Synthesis section 12 places seven video formats in the story (a hundred days, last to leave, hide and seek, counting very high, a prize nobody asked for, an absurd gift, the host in the cell) for A3 to name cards from; names held to belongs/format.json."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The Site plays straight and only the Beast's lines joke (synthesis 5.3; VOICE.md). The Beast caging his own friend by the rule is the clash played on the spine."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Placed at T3, and held here where the story touches it: no real name, face, brand or entry (belongs.py and entries.py exit 0; wiki titles read by hand); the setting's words credited to the wiki; every fight ends in a cage and the villain in a cell; horror is the place, comedy the Beast's eye. Nothing here closes it for T3."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game are T3's; the story leaves the fork on whether a hold can break open for it."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The introduction is three pictures with a line or two each, and the shell's introduction holds lines only, so the intro cannot be shown as written until the shell holds pictured screens.",
+          "worst": 2,
+          "ask": [
+            "T2-intro-pictures"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No story check proves that two routes meet two different last fights now that there is no kit: the dealer does not play what a run walked past. The fights lab at A4 is the first proof.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Names are held to the SCP Wiki's entry titles only by hand (10,420 titles fetched and matched for this synthesis); no check does it, so a later stage's new name can be an entry's title unseen.",
+          "worst": 2,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Ledger rows LN8 and LN11 are pending on T2 for advisory censuses that no T2 seat writes, so they stay pending after this stage.",
+          "worst": 1,
+          "ask": [
+            "T2-census-holders"
+          ],
+          "band": ""
+        },
+        {
+          "what": "About thirty lines are new in the synthesis and no judge has read them aloud; only the writer has, who has read the plans. The cold read at T7 is the first test by readers who have not.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read by seated readers; the first is T7's.",
+        "No new web search of the title: draft-2's and draft-4's searches of 2026-12-10 agree, and only the wiki's entry titles were added.",
+        "The bible's table of pictures is empty until G1 paints the cast.",
+        "The whole-game loop (`pnpm game --game beast`) was not run: it is the integrator's. The game's own tests (8 of 8), tsc on the game's project and the stage's gate (14 of 14) were run.",
+        "Nothing is committed; the stage's end does that. `pnpm yard check` left yard/runs/beast/verdicts/T2.json in the gameplay lane, untracked.",
+        "The class words on the Beast's page (Keter, Euclid, Thaumiel) are words in a picture: the synthesis asks that the client draw the page as type, which is T6's and T7's to do."
+      ],
+      "decisions": [
+        {
+          "kind": "base",
+          "what": "No single draft is the base. The story is built on the villain three drafts reached blind (a polite thing that opens every door), with draft-4's first exchange and rule, draft-1's ending and costs, draft-3's companion, book and cell with no lock, and draft-2's title, hook and data form.",
+          "alternative": "Take one judge's first draft whole: draft-2 (judge-rows), draft-3 (judge-buildable) or draft-1 (judge-bold).",
+          "evidence": "Each judge ranked a different draft first; all three named the same takes from the others. The merged bible passes the stage's gate, 14 of 14.",
+          "overrule": "Pick one draft at the theme stop; the bible's keys are roles, so a cast or a villain swaps in place."
+        },
+        {
+          "kind": "name",
+          "what": "The villain is named the Porter and the title is Everybody Back In.",
+          "alternative": "The Bellhop (draft-4) or the Doorman (draft-1); Everybody In or A Cell for Everything.",
+          "evidence": "The Doorman is the title of wiki entry 303 (confirmed on the fetched title list); a bellhop says hotel, which draft-1 found belongs to another game; the Porter and the title are clear of 10,420 entry titles, and two drafts' web searches found no work called Everybody Back In.",
+          "overrule": "One string each: the cast's `name` in bible/story.ts and `title` in game.json."
+        },
+        {
+          "kind": "design",
+          "what": "No kit: default 6 is dropped. What the run walked past goes up ahead and is the queue and the last fight.",
+          "alternative": "draft-2's kit (one fixed piece, two elites that always give, one piece carried from Act 2), which judge-rows and judge-buildable would keep.",
+          "evidence": "judge-bold: a kit that strips the last boss averages the cost down. judge-buildable: a cold lead's flag and an enemy slot behind a flag are in core today (ColdOutcome, EnemySlot.ifFlag, verified). No kept row of beast holds default 6 (B5.14-ritual is the first game's, loose).",
+          "overrule": "Set `collectible` in the bible to draft-2's rule, take default 6 in `method`, and run story.collectible before keeping it."
+        },
+        {
+          "kind": "design",
+          "what": "The run layer is the chassis's board as built, drawn as a floor's fire plan: doors in reach, a chalk mark on each door shut, and a door walked past waiting at the gate. No door that is safe to shut.",
+          "alternative": "draft-2's adjacency floor plan with a shut-and-lock door, or draft-1's every door open at once.",
+          "evidence": "judge-buildable: both alternatives need the run layer changed, and no check proves a map. judge-bold: a safe shut door is a free way out of the trade.",
+          "overrule": "A1 shows every door at once or adds the shut door; synthesis 6.1 holds the costs either way."
+        },
+        {
+          "kind": "story",
+          "what": "At Act 2's midpoint the rule that caged Gus takes Ruth, and the Beast shuts her in himself; at the act's close he lets her out, the only door he ever opens, so she can read the rule to the Director.",
+          "alternative": "draft-3's Act 2 (Ruth held in the Captain's cell and got out), or Ruth beside him all run.",
+          "evidence": "All three judges called draft-3's Act 2 the yard's spent beat (a cage as the villain's prison for the hero's charge); judge-bold proposed making the cell the Beast's own.",
+          "overrule": "Cut the midpoint's last three lines and the close's second; she reads the rule from beside him."
+        },
+        {
+          "kind": "story",
+          "what": "The Director turns her key in Act 2's late scene, before her fight, so the gate opens on every run and the reason read before the fight is true.",
+          "alternative": "draft-1: she has turned it when the player beats her (judge-bold keeps it; judge-rows drops it as a reason that is false on every run).",
+          "evidence": "judge-rows on boss-reason-felt; judge-bold on the gate opening whatever the player does. story.boss-reason-felt and story.spine-must pass.",
+          "overrule": "Let a fast Act 2 keep the gate shut and write Act 3's opening twice."
+        },
+        {
+          "kind": "story",
+          "what": "The hero ends in his own cell with the villain, as the lock: the Porter holds the door, the Beast never goes through it. Ruth is not in a cell at the end; she is inside the shut gate with the trays and the book.",
+          "alternative": "The gate shuts and the run ends there (draft-2); an ally walks out (draft-4); Ruth takes the cell next to Nan's (judge-bold).",
+          "evidence": "judge-bold ranked draft-1's ending first and asked for draft-4's first exchange in front of it; judge-rows: the rule the ending turns on is shown in the first minute. LN8: locking up over escaping.",
+          "overrule": "Cut the ending's panels 2 to 5 to end at the gate; or in its sixth panel put Ruth in the cell next to Nan's."
+        },
+        {
+          "kind": "story",
+          "what": "Nobody let the Porter out on purpose: his room with no door was fitted with a fire door, found in a pool piece. The Director is Act 2's boss, has no name, and is a woman.",
+          "alternative": "draft-2's plot (the Director cut him out and blamed the Beast); the Director as the villain (draft-3, draft-codex).",
+          "evidence": "judge-rows: draft-2 asks the player to follow a lie and a signed order, and its Director's want is unexplained; judge-bold: a breach with no cause is weak, and a Director who saves her own at strangers' cost is bolder.",
+          "overrule": "Add draft-2's signed order at Act 2's midpoint; or make the Director Act 3's boss with the Porter her last thing loose."
+        },
+        {
+          "kind": "method",
+          "what": "Default 12 is dropped: four refrains are kept on purpose (Ruth's rules, the book's rule, the title's words, \"one more day\"). Defaults 2 and 7 are dropped: no genre turn. One line that explains a class word is kept (\"Keter means it gets out. You keep putting things in.\").",
+          "alternative": "Reword the repeated sentences so default 12 lists nothing; cut the Keter line too.",
+          "evidence": "judge-buildable: keep the refrains and drop default 12 with the reason; all five drafts dropped the turn; all three judges allowed one class line. The refrains check holds no row.",
+          "overrule": "Take default 12 in `method`; the rule then lists five sentences to reword."
+        },
+        {
+          "kind": "content",
+          "what": "draft-3's nesting dolls and draft-1's cutting paper are dropped, and a piece called Rats is titled The Drains.",
+          "alternative": "Keep them under other names.",
+          "evidence": "Wiki entries 707, 7344 and 862 have those titles, and 707 has the dolls' subject; LN12 (2) prefers invented entries and credits any taken.",
+          "overrule": "Add the entry to entries.json with entries.py, use it only if it comes back usable, and credit it."
+        }
+      ],
+      "tests": [
+        "yard/games/beast/test/story.test.ts: gives no key of the bible or the pack a word of the title",
+        "yard/games/beast/test/story.test.ts: keys the cast by role, never by a person's name",
+        "yard/games/beast/test/story.test.ts: the hook is the manifest's, beside the title, as one sentence",
+        "yard/games/beast/test/story.test.ts: the loss is in the bible's strings as story text"
+      ],
+      "asks": [
+        "T2-intro-pictures",
+        "T2-census-holders",
+        "T2-entry-titles"
+      ],
+      "claims": [
+        "`pnpm yard check --stage T2 --game beast` passes 14 of 14 in the gameplay lane, the four gates among them.",
+        "The bible holds 7 people, 17 facts, 28 spine scenes and 37 pool pieces (16, 11, 10), and every one of its 225 strings is in the synthesis word for word.",
+        "Three planted faults are each found by the rule that should find them.",
+        "belongs.py check and entries.py check exit 0 on the six written files; no kept name is the whole title of a wiki entry among 10,420 read.",
+        "The game's tests pass 8 of 8 and tsc on the game's project is clean."
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r1/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the owner table: answered. The player is the Beast, an anomaly the Site keeps, who cages everything. One reading listed: no line a player reads says SCP or the Foundation."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table: the dated comment heads bible/story.ts and T3 builds the example first as given. One reading listed: the hundred days are his own count and the run is one night."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table: answered. The way out is turned down three times, guards and the Director are caged, the gate is shut from the inside. Three readings listed for the owner (his cell has no lock; staff in shelters and Ruth free; he never leaves at all)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held in the table: answered, with the same reading as LN6 on the letters SCP."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "T2's part held: section 12 of the synthesis places seven video formats for A3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held in the table: answered by section 5.3 and the voice page. Finding 7: the voice page's rule that nobody but the Beast jokes is broader than the bible keeps."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Its four parts held though it is placed at T3: (1), (3) and (4) answered; (2) partly met, because the Counting Man's look matches a well-known entry the research holds as unsettled (finding 2)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        }
+      ],
+      "found": [
+        {
+          "what": "The run layer says two things about home. Synthesis 6.1 and 6.4 say going home costs nothing, and 6.1 says the layer is the board as built. On that board a rest, a raised card or a trade each end the day (packages/core/src/run/off-duty.ts), and days send leads cold. If home is free, healing is free and 'a thorough run reaches the gate tired' is false. Fix: say what a visit home costs, or hand the cost to A1 by name and drop 'costs nothing'; the rest-site mark in bible/screens.json takes the same sentence (L80, partly).",
+          "worst": 2
+        },
+        {
+          "what": "LN12 (2), partly: the Counting Man is given as tall, grey, long, with its hands over its face, hunting one person. That is the silhouette of the wiki's shy entry (096), which the research holds as unsettled and not for the game. Section 10 checked names against titles and no look against an entry. Fix: say in section 10 how it differs and hand T6 a shape of its own, or take the entry with its credit once the research settles it. The entry's look is from the referee's own knowledge; T1 read only its rating and licence record.",
+          "worst": 2
+        },
+        {
+          "what": "Line fails read aloud: a1-close, narrator, 'He has been through it already.' The last 'he' is the Counting Man one line before, and the picture shows no Porter. Fix: 'The Porter has been through it already.', or show his cap on the stair and cut the sentence. Same line in synthesis section 8.",
+          "worst": 2
+        },
+        {
+          "what": "Line fails read aloud: a2-call, the Porter, 'But I can't lift a shutter. That takes your key.' He tells the Director what her own key does; the second sentence is there for the player (WORDS rule 2). Fix: say it as he would, for example 'The shutters I leave to you.'; her key is in her hand in the late scene. Same line in synthesis sections 3 and 7.2.",
+          "worst": 2
+        },
+        {
+          "what": "L14, partly: Act 1 opens heavy. After the first fight two home scenes play back to back (a1-shut-out, a1-home): 11 lines and 132 words before the opening choice, about 266 words before the second fight. Act 1's spine is 44 lines and 487 words on a run, against 29 and 358 in delve and 25 and 364 in four-dollars. These are observations, not a bar. Fix: make the stretch between the first two fights lighter.",
+          "worst": 2
+        },
+        {
+          "what": "The piece title 'The Fence' (a3-fence) is the first game's name for its shop, row house-8 of the research's list, marked eye. Section 10 says the names check finds no house row, but that check cannot read eye rows. Fix: rename the piece and say in section 10 that the eye rows were read.",
+          "worst": 1
+        },
+        {
+          "what": "The voice page says 'Nobody but the Beast makes a joke.' Nan's 'Prices have gone up, dear. There's a breach on.', Gus's 'Don't look at me. I got out.' and most narrated closes are jokes. Fix: narrow the sentence to the Site's staff and its book, so T7's writers do not cut good lines.",
+          "worst": 1
+        },
+        {
+          "what": "Synthesis 5.4 reads the research's copy check comedy-28 (any breach that frees every cage at once) as 'no lift full of cages' and does not say why the site-wide breach stands. Fix: put back draft-1's sentence: the breach is the premise and the genre's own, and no rule of the game frees every cage at once.",
+          "worst": 1
+        },
+        {
+          "what": "Small line faults: a1-boss's close says 'his cell' where every other line calls the Counting Man 'it'; four closes share one pattern, a count, a count and a turn (a1-first-guards, a1-guard-post, a1-drains, a3-first-dogs), and one Act 1 run can draw three. Fix: 'its cell', and vary two of the closes.",
+          "worst": 1
+        },
+        {
+          "what": "Two small disagreements: synthesis 5.1 says the rule is how he cages the Foundation, but a run can cage six guards (Two Guards, The Guard Post) before the rule is read at day 6; and a2-burned is on the office floor while every cell he fills is on his own block. Fix: reword 5.1, and place or reword the burned cell.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The run layer's cost of going home: 'costs nothing' against the board as built, where a rest ends the day.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Counting Man's look matches a well-known wiki entry the research holds as unsettled; names are held to the wiki's entry titles by hand only.",
+          "worst": 2,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Two lines fail read aloud: a1-close's 'He has been through it already.' and the Porter's 'That takes your key.' in a2-call.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Act 1 opens heavy against L14: two home scenes back to back, 132 words, between the first two fights.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Nine readings that depart from the plain words of an owner row wait for the owner at the theme stop; each has its path to overrule in the report.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The piece title 'The Fence' is the first game's shop name; the research's eye rows were not read by the synthesis.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The voice page's rule that nobody but the Beast jokes disagrees with the bible's lines.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Section 5.4 does not say how the copy check comedy-28 was read.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Small faults: 'his cell' for the Counting Man, four closes on one pattern, the rule said to cage the Foundation after guards are already caged, the burned cell's floor.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The introduction's three pictures wait on the shell.",
+          "worst": 1,
+          "ask": [
+            "T2-intro-pictures"
+          ],
+          "band": ""
+        },
+        {
+          "what": "LN8 and LN11 have no check of their own.",
+          "worst": 1,
+          "ask": [
+            "T2-census-holders"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read by seated readers; my read-aloud is by one who has read the plans. T7's is the first.",
+        "No new web search of the title: two drafts searched it and I added nothing.",
+        "I did not read the three judges' reports whole: I read their tables, their asks of the synthesis and every hit of a search for an ask that a line carry a fact or name a thing.",
+        "The Counting Man's likeness to the wiki's entry rests on my own knowledge of that entry; T1 read only its rating and licence record.",
+        "I filed no ask: this seat writes its report and its notes only. The fixer files what its fixes need.",
+        "The names test was read as code, not rerun against a planted key that carries a title word.",
+        "Running the gate rewrote the lane's untracked yard/runs/beast/verdicts/T2.json, as the synthesis's run had."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "I marked LN8 answered with three readings (his cell has no lock so he does not break out; the staff stay in shelters they shut and Ruth ends free; he never leaves at all), not contradicted.",
+          "alternative": "Contradicted, because the owner said lock up the Foundation and one staff member ends uncaged, and said the Beast is breaching too.",
+          "evidence": "Guards, office staff and the Director are caged; the gate is shut from the inside; the hook says 'you included'; the Beast's reason for Ruth is said on the spine in a1-mid ('She's got the book.').",
+          "overrule": "The owner says everyone goes in a cell and the Beast breaks out: Ruth takes the cell next to Nan's in the ending (the synthesis's own path), and the Beast's cell gets a lock the Porter opens."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked LN12 (2) partly met over the Counting Man's look, not contradicted.",
+          "alternative": "Contradicted, because a likeness to an entry the research holds as unsettled is used.",
+          "evidence": "No entry's name, number or text is taken; the behaviour (counts to a hundred, finds whoever hides) is the game's own; the match is in the silhouette only, and nothing is drawn yet.",
+          "overrule": "The owner or the maintainer says any resemblance to an unsettled entry blocks T2: the fixer reshapes the Counting Man before T6 reads the story."
+        },
+        {
+          "kind": "verdict",
+          "what": "I read the site-wide breach as defensible against the research's copy check comedy-28.",
+          "alternative": "Hold the row as written: a breach frees one cell at a time.",
+          "evidence": "The owner's theme says SCPs are breaching; draft-1 names the breach as the wiki's own oldest beat; section 12 keeps the Porter to one door at a time in a fight.",
+          "overrule": "Rewrite the intro's second picture so doors open down the block one after another, as draft-3 had it."
+        },
+        {
+          "kind": "verdict",
+          "what": "I listed 'no line says SCP or the Foundation' as a reading for the owner and did not ask a line to say it.",
+          "alternative": "A finding that asks the Director or the report of a loss to name the Foundation.",
+          "evidence": "docs/yard/harness/WORDS.md and the referee's own task: no verdict asks a line to name a thing. A sign, the book's cover or the title screen can show it.",
+          "overrule": "The owner says the letters must be on screen: the style stage puts them in a picture, or the owner words the line himself."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked L14 partly met on the weight of Act 1's opening, from counts set beside the two earlier games' bibles.",
+          "alternative": "Answered, since the premise, the spine and the links are all present and no target sets a word count.",
+          "evidence": "The owner's quote is 'go very light on essential story beats'; Act 1's spine is 44 lines and 487 words against 29 and 358 (delve) and 25 and 364 (four-dollars); 132 words sit between the first two fights.",
+          "overrule": "Strike finding 5; the story stands as written."
+        },
+        {
+          "kind": "scope",
+          "what": "I filed no ask and wrote only my report and notes.",
+          "alternative": "File asks for the findings that touch other lanes.",
+          "evidence": "The brief's Paths rule gives this seat its report and notes only; delve's T2 referee did the same.",
+          "overrule": "The fixer or the runner files them."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "pnpm yard check --stage T2 --game beast passes 14 of 14 in the lane, the four gates among them",
+        "vitest on yard/games/beast/test passes 8 of 8",
+        "belongs.py check and entries.py check find nothing in the six T2 files and find every planted name and entry",
+        "all 318 strings of bible/story.ts are in docs/yard/beast/story/synthesis.md word for word",
+        "bible/screens.json marks 15 of 15 lines of the reference's parity table; the research owes no second table",
+        "no owner row is contradicted; L14, L80 and LN12 (2) are partly met"
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex as a row that frames the game: the player is the Beast, an SCP who lives to cage. Its draft says the Beast is an original SCP who lives to cage things.)",
+        "draft-3: taken (The Beast is an SCP who cages everything. His cell has no lock because he never leaves a cell he shut himself, and his look comes from the SCP side, not a likeness.)",
+        "draft-4: taken (The player is the Beast, an SCP who lives to cage things. The Foundation filed him Safe because he has never tried to leave.)",
+        "draft-1: taken (The player is the Beast, a thing the Foundation keeps, who lives to put things in cages; his want is everything in a cage for a hundred days.)",
+        "draft-2: taken (The player is the Beast, an anomaly of the Site who loves a cage more than anything; the intro's first picture and line say so (draft sections 1, 4, 8).)",
+        "judge-bold: taken (Each draft was read for the Beast as an SCP who lives to cage. All five hold it. The report takes draft-codex's cage-as-a-prize lines as the sharpest form of it.)",
+        "judge-rows: taken (Checked each draft's hero against it: in all five the player is the Beast, an SCP who lives to cage, and none uses a real likeness.)",
+        "judge-buildable: taken (Every draft's player is the Beast, an SCP who cages; read as given and not ranked on, since all five hold it.)",
+        "synthesis: taken (The player is the Beast, an anomaly the Site keeps in a cell with no lock, who puts everything he beats in a cell (bible cast `player`; synthesis sections 1 and 4).)",
+        "referee: taken (Held in the owner table: answered. The player is the Beast, an anomaly the Site keeps, who cages everything. One reading listed: no line a player reads says SCP or the Foundation.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex as an example (loose) for the mechanic stage, with DESIGN 6.3's no-clock default. Its draft opens on the hundred-day challenge as a filmed pitch and uses no clock.)",
+        "draft-3: taken (The story's count is a tally on every cage: \"That's day one\" after the first boss, and \"Day one\" on his own wall at the end. T3 builds the mechanic as the owner gave it.)",
+        "draft-4: taken (The hundred days is the Beast's own count: the game opens on day ninety-nine in his cell and ends with him scratching day one. The mechanic's use of it is left to T3.)",
+        "draft-1: taken (Each caged thing gets a chalk mark and counts its days. The Beast was one mark short of his own hundred when the breach started, and the run ends on 'Day one.' Building it first as given, with a dated comment, is handed to T3.)",
+        "draft-2: taken (The Beast is on day ninety-nine of a hundred he locked himself in for when the doors open; every caught thing's cell carries its tally; the run ends on 'Day one.' The mechanic's hundred days are handed to T3 to build first as given (section 12).)",
+        "judge-bold: taken (The hundred days was judged as each draft uses it: the count lost one day short and begun again at 'Day one' in drafts 1, 2 and 4, a tally on each door in draft-3, a painted sign in draft-codex. The example's numbers were left alone; the mechanic's use of it is T3's.)",
+        "judge-rows: taken (Judged each draft's use of the hundred days (the row 'What the rows say', LN7): only draft-codex writes the dated comment, draft-1 makes the count the hook's object, and all five leave the built example to T3.)",
+        "judge-buildable: taken (The hundred days is a loose example: I ranked no draft on how it counts days. I flagged only where a count runs down to a rule in a fight (draft-4's opening door), which the no-timer default bars.)",
+        "synthesis: taken (The hundred days are his own count in chalk: day ninety-nine in the first picture, a mark on every door he shuts, \"Day one\" as the last words. The dated comment with the owner's words is at the head of bible/story.ts; T3 builds the example first as given.)",
+        "referee: taken (Held in the table: the dated comment heads bible/story.ts and T3 builds the example first as given. One reading listed: the hundred days are his own count and the run is one night.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex as this stage's own row. Its draft has the Beast break loose and cage the other SCPs and the whole Foundation.)",
+        "draft-3: taken (The spine is a breach in which he passes up the way out. Act 2 cages the staff, Act 3 cages the Director by her own rule, and the ending puts him back in his own cell. Ruth alone stays outside, logged as a decision.)",
+        "draft-4: taken (He is loose in the breach but never tries to leave, and the Foundation goes in on the spine: Hollis (Act 1 midpoint), Dr. Okafor (Act 2 close), Director Greer (Act 3 midpoint), and the tower's staff in the pool.)",
+        "draft-1: taken (Every door is open and the Beast is out too. He cages the SCPs (Acts 1 and 3) and the Foundation (Site Security, the Response Team, Director Owen Marsh as Act 2's boss, the cast in cells at the end), and finally himself, with the villain.)",
+        "draft-2: taken (Every door in the Site opens in the second picture, the Beast's too; he goes up to the front gate and shuts it from the inside, and the guards, the task force, the Director and his own friends end in his cells.)",
+        "judge-bold: taken (The lens was held to the owner's sentence: lock everything, the Foundation too, rather than escape. An ally left out of the cells (draft-3's Ruth, draft-4's Gail) and staff caged at no cost to anyone (draft-1, draft-2) are named as drops. draft-codex is marked down because its Beast is never offered a way out to turn down.)",
+        "judge-rows: taken (Placed on T2, so I put it in my lens: ranked on whether the declined way out is shown and whether the Foundation ends locked up (draft-2 shows it at the gate; draft-3 claims it with no scene; draft-codex never offers a way out).)",
+        "judge-buildable: taken (Checked that each draft's goal is to lock up the other SCPs and the Foundation, not to escape, and that fights ending in a cage build small in the engine (a caged thing leaves the board).)",
+        "synthesis: taken (A breach in which he is loose too. He turns the way out down three times (his own door, the Porter's offer at the gate, the road outside), cages guards, staff and the Director, and shuts the front gate from the inside; the last picture is his cell door standing open and him not going through it.)",
+        "referee: taken (Held in the table: answered. The way out is turned down three times, guards and the Director are caged, the gate is shut from the inside. Three readings listed for the owner (his cell has no lock; staff in shelters and Ruth free; he never leaves at all).)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex as a row that frames the game. Its draft is a roguelike: a fixed containment spine through a changing freight yard.)",
+        "draft-3: taken (The world is a containment Site in breach, seen through a challenge-video host's eyes: the Cell Block, Admin and the Vault.)",
+        "draft-4: taken (A roguelike where the challenge video meets a round SCP Site: three rings, a spine and pools.)",
+        "draft-1: taken (The world is a Foundation Site in breach, seen through a challenge host's eyes: the hundred days, prizes, 'You've won a hundred days in a cage', the host shown in the cell.)",
+        "draft-2: taken (A roguelike through a Foundation site in breach, with the challenge-video host's habits as the Beast's (section 1's table, 5.3).)",
+        "judge-bold: taken (Each draft was judged as a roguelike story in three acts whose world is the challenge video inside the SCP Site. The run layers were judged for what a choice costs.)",
+        "judge-rows: not mine (Placed on T1 and held by the research; all five drafts are roguelike stories in that world, so there was nothing to rank on.)",
+        "judge-buildable: taken (Judged each draft as a roguelike on this engine: its run layer against the built lead board, its pool against the lint's dealer.)",
+        "synthesis: taken (The world is a challenge-video host inside a Foundation site in breach; the run is three acts of a roguelike on the chassis's board, drawn as a floor of doors.)",
+        "referee: taken (Held in the table: answered, with the same reading as LN6 on the letters SCP.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex with format.md as the source. The draft names the card pool's abilities from challenge-video formats.)",
+        "draft-3: taken (The pool pieces play on the video formats: hide and seek, a prize cupboard, counting, one more day in the white room, prizes for everybody. Card names are left to A3.)",
+        "draft-4: taken (His lines use the formats ('last one to wake it up wins', counting them back in, signing for all of it), and section 12 hands over card names drawn from format section 3.)",
+        "draft-1: taken (The Beast's stunts are handed to A3 as the formats' generic names (A Hundred Days, Last One Out, Hide and Seek and others), each to be checked by belongs.py.)",
+        "draft-2: taken (Section 12 lists the formats the story already places (the hundred days, last to leave, counting very high, hide and seek, a stranger tipped, buying everything, a prize nobody asked for) for A3's ability names, held to belongs/format.json.)",
+        "judge-bold: taken (A guideline, loose: the report notes where a line is a video format said by the Beast ('Last one to wake it up wins', 'You've won a hundred days in a cage') and ranks no draft on how many it has. Card names are A3's.)",
+        "judge-rows: not mine (A loose guideline for the Beast's abilities, which are T3's and A3's; I only noted where a draft's spoken line carries a format (draft-4's 'Last one to wake it up wins').)",
+        "judge-buildable: not mine (Ability names are a guideline for the card stages (A3); this lens reads whether the story builds and proves, not what the cards are called.)",
+        "synthesis: taken (Synthesis section 12 places seven video formats in the story (a hundred days, last to leave, hide and seek, counting very high, a prize nobody asked for, an absurd gift, the host in the cell) for A3 to name cards from; names held to belongs/format.json.)",
+        "referee: taken (T2's part held: section 12 of the synthesis places seven video formats for A3.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Passed to Codex as this stage's own row, with research 4.2's tone rules. In the draft the site plays straight and the Beast treats each capture as a giveaway.)",
+        "draft-3: taken (The place plays it straight (the Director, the book, the burn team) and only the Beast is bright (draft section 5.4).)",
+        "draft-4: taken (Comedy against horror, held to research 4.2's ten rules and comedy F48 (section 5.3).)",
+        "draft-1: taken (The place plays straight and only the Beast is delighted. The things stay dangerous, and no death is played for a laugh. There is no genre turn, because the clash is there from the first picture.)",
+        "draft-2: taken (The Site, its speakers and the Director play it straight and the things in it kill; only the Beast is bright (5.3); no genre turn, because the clash is the tone from the first picture (7.5).)",
+        "judge-bold: taken (Every line was read aloud for the clash: the place flat, the Beast bright. The report drops the places where the joke is softened (a loss he enjoys, cages that are all kindnesses) and keeps the horror that stays heavy (the night shift unexplained, Gail's arm, the feeding logs).)",
+        "judge-rows: taken (Placed on T2, so I put it in my lens: checked in each draft that the place plays straight and only the Beast is bright; draft-codex is the least funny as written.)",
+        "judge-buildable: taken (Read every player line aloud first, as the stage text orders, with the comic voice against the straight place in mind; no draft fell below the others on its lines, so the lens decided the order.)",
+        "synthesis: taken (The Site plays straight and only the Beast's lines joke (synthesis 5.3; VOICE.md). The Beast caging his own friend by the rule is the clash played on the spine.)",
+        "referee: taken (Held in the table: answered by section 5.3 and the voice page. Finding 7: the voice page's rule that nobody but the Beast jokes is broader than the bible keeps.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (All four lines went into the brief as binding. The draft uses invented entries, parodies formats and not the man, cages instead of killing, and plans share-alike credits. belongs.py check and entries.py check exit 0 on it, run by Codex and again by this seat.)",
+        "draft-3: taken ((1) No real name, brand, platform or event, and belongs.py check passes. (2) No real wiki entry and no entry number; the setting's words are credited as a general idea. (3) Every boss is caged, not killed. (4) The horror is the place and the comedy is the Beast's eye.)",
+        "draft-4: taken ((1) No real name, face, brand or platform: belongs.py check exit 0. (2) No real entry: entries.py check exit 0, and the wiki is credited for the setting's words. (3) Every fight ends in a cage. (4) The horror is the place; the joke is the Beast's eye.)",
+        "draft-1: taken ((1) No name, face, voice, brand or platform frame of the real man; belongs.py check exits 0. (2) No SCP entry or entry number is used; the Foundation, Sites and classes are credited to the wiki as general ideas. (3) Cage, never kill. (4) Horror is the place, comedy is the Beast's eye, and nothing real is a target.)",
+        "draft-2: taken ((1) no real name, face, brand or 'Beast' compound; names checked with belongs.py; (2) every anomaly invented, the wiki's class words credited, no entry number on the Beast; (3) nothing is killed, everything beaten goes to a cell; (4) horror is the place, comedy the Beast's eye, nothing real mocked (5.3, 5.4, 10).)",
+        "judge-bold: taken ((1) No draft uses the real man's name, face or brands; none was marked down for it. (2) No draft names a real entry by number; draft-1's 'the Doorman' is an existing entry's title and is named as a drop. (3) Every draft ends fights in a cage; draft-3 makes cage-not-kill what hero and villain fight over, and the report takes that. (4) Lines that are funny without the Beast's eye were not found.)",
+        "judge-rows: taken (Parts (1), (2) and (4) taken: ran belongs.py check and entries.py check on all five drafts and flagged draft-1's 'the Doorman' as an existing wiki entry's title that the research's entries.json has no row for. Part (3), cage not kill, is T3's.)",
+        "judge-buildable: taken (Part 2: found that draft-1's villain name is a wiki entry's title that neither names check catches, said to drop it, and filed ask T2-entry-titles. Part 3: confirmed every draft cages and none kills, and that this is the cheapest way a fight ends. Parts 1 and 4 are other judges' lenses.)",
+        "synthesis: taken (Placed at T3, and held here where the story touches it: no real name, face, brand or entry (belongs.py and entries.py exit 0; wiki titles read by hand); the setting's words credited to the wiki; every fight ends in a cage and the villain in a cell; horror is the place, comedy the Beast's eye. Nothing here closes it for T3.)",
+        "referee: taken (Its four parts held though it is placed at T3: (1), (3) and (4) answered; (2) partly met, because the Counting Man's look matches a well-known entry the research holds as unsettled (finding 2).)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed at T3: it governs the mechanic drafts' routes. The brief told Codex not to set a rule or contradict it.)",
+        "draft-3: not mine (It asks each mechanic draft for its routes to breaking the game, which is T3's work.)",
+        "draft-4: not mine (Placed at T3: each mechanic draft names its routes to breaking the game.)",
+        "draft-1: not mine (Placed at T3: each mechanic draft names its routes to breaking the game. A story draft writes no mechanic.)",
+        "draft-2: not mine (It binds each mechanic draft (T3): routes to breaking the game, measured by discover:routes. A story draft writes no mechanic.)",
+        "judge-bold: not mine (It binds T3's mechanic drafts and their routes to breaking the game. This stage judges story drafts and adds no mechanic.)",
+        "judge-rows: not mine (Placed on T3: it binds the mechanic drafts, not a story judge.)",
+        "judge-buildable: not mine (Placed at T3: routes to breaking the game belong to the mechanic drafts.)",
+        "synthesis: not mine (The mechanic drafts' routes to breaking the game are T3's; the story leaves the fork on whether a hold can break open for it.)",
+        "referee: not mine (The mechanic drafts' routes to breaking the game are T3's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed at T4: the mechanic module's scales member. The brief told Codex not to set a rule or contradict it.)",
+        "draft-3: not mine (It asks the mechanic module to say what each card grows with, which is T4's work.)",
+        "draft-4: not mine (Placed at T4: the mechanic module states what each card grows with.)",
+        "draft-1: not mine (Placed at T4: the mechanic module states what each card grows with. A story draft writes no module.)",
+        "draft-2: not mine (It binds the mechanic module's scales member at T4. A story draft writes no module.)",
+        "judge-bold: not mine (It binds T4's mechanic module and its scales member.)",
+        "judge-rows: not mine (Placed on T4: it binds the mechanic module.)",
+        "judge-buildable: not mine (Placed at T4: the scales member is written with the mechanic module.)",
+        "synthesis: not mine (The mechanic module's scales member is T4's.)",
+        "referee: not mine (The mechanic module's scales member is T4's.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/beast/test/story.test.ts: gives no key of the bible or the pack a word of the title",
+    "yard/games/beast/test/story.test.ts: keys the cast by role, never by a person's name",
+    "yard/games/beast/test/story.test.ts: the hook is the manifest's, beside the title, as one sentence",
+    "yard/games/beast/test/story.test.ts: the loss is in the bible's strings as story text"
+  ],
+  "left": [
+    "The draft at docs/yard/beast/story/draft-codex.md in the gameplay lane is uncommitted. The integrator or the stage's end commits it.",
+    "The workflow's agents share one scratchpad folder, and the delve T6 draft-codex operator's codex used the same output file names. Its codex-events.jsonl may end with this run's last events (thread 01a25eec). This seat removed its own exit and last-message files there and messaged the coordinating session. It does not touch beast.",
+    "The rule that a passed door's thing joins a later fight (draft 6.1) has no engine support yet (about size S). The synthesis files it as an ask to A1 if it keeps this run layer.",
+    "The lint's dealer (story.collectible) has not been run on the kit (1 to 5 pieces, two finales). It needs bible/story.ts, which the synthesis writes.",
+    "pnpm yard check --stage T2 was not run: its checks read bible/story.ts and screens.json, and a draft writes neither.",
+    "The lines have not been read aloud by the judges or put through the cold read.",
+    "The ring plan run layer is not the chassis's lead board, so A1 has to build it (size L in engine-costs section 5).",
+    "The intro is three pictured screens, but the shell's intro draws lines only. Delve's open ask T2-intro-pictures to the harness covers this; no beast ask was filed.",
+    "bible/story.ts, bible/screens.json, words/VOICE.md and game.json's hook and title are the synthesis's to write; this draft hands over their content in sections 7 to 9 and 12.",
+    "pnpm yard check --stage T2 --game beast was not run: it reads bible/story.ts, which does not exist yet, and it writes run/verdicts, which this brief does not allow this agent to write.",
+    "The opening door at the last fight and the hundred-day count on a cage, both under L75, are T3's to decide.",
+    "No bible/story.ts, bible/screens.json, voice page or game.json title and hook: those are the synthesis's.",
+    "pnpm yard check --stage T2 was not run, because a draft writes no bible for the story checks to read.",
+    "The draft is not committed: the stage's end commits the lane.",
+    "yard/games/beast/bible/story.ts is not written: the draft's Appendix B is the bible as code, all fifteen story rules passing on it, for the synthesis to place.",
+    "yard/games/beast/bible/screens.json is not written: the fifteen parity marks are in the draft's section 9.",
+    "The voice page (docs/yard/beast/words/VOICE.md) is not written: its Period and trade section is proposed in the draft's section 12.",
+    "The manifest's title and hook are not set: the draft picks Everybody Back In and gives the hook in section 1.",
+    "pnpm yard check --stage T2 --game beast was not run: it reads the bible, which a draft does not write.",
+    "No ask filed: the pictured introduction is already asked by delve's run (T2-intro-pictures); the synthesis files beast's own if it wants one.",
+    "The draft is uncommitted in the gameplay lane, as the brief asks.",
+    "No check was run: pnpm yard check --stage T2 --game beast reads bible/story.ts, which the synthesis writes.",
+    "draft-2's kit figures (38, 263, 474 and 225 routes of 1,000) are the draft's own and were not rerun.",
+    "The read-aloud is one reader's, and one who had read each draft's plan first. The cold read at T7 is the first test of the lines by readers who have not.",
+    "No web search of titles or names: I relied on each draft's own searches and on belongs.py and entries.py.",
+    "No cold read by seated readers: the lines were read aloud by me, who has read the plans.",
+    "The stage's gate (pnpm yard check --stage T2 --game beast) was not run: no draft writes bible/story.ts, which is what it reads.",
+    "The kits of draft-3 and draft-4 were not dealt: neither draft carries its story as data, so the dealer had nothing to read.",
+    "pnpm yard check --stage T2 --game beast was not run: beast has no bible/story.ts until the synthesis writes one, and the command writes the run's verdicts.",
+    "Drafts 1, 3, 4 and codex were not encoded whole. Drafts 3 and 4 were encoded as skeletons (scene keys, acts, slots, days, follow-ups, the kit) to deal their kits; drafts 1 and codex drop the kit, so nothing of theirs was run.",
+    "The scratch files (draft-2's Appendix B with its import made absolute, the kit skeletons, the runner) are in the session scratchpad and were not kept; the numbers are in the report and draft-2's data is in its own Appendix B.",
+    "No ask was filed for pictured introduction screens: all five drafts need them, delve's ask for the same is open, and the synthesis files beast's if it keeps a pictured intro.",
+    "No synthesis was done, and no other judge's report was read.",
+    "No cold read by seated readers; the first is T7's.",
+    "No new web search of the title: draft-2's and draft-4's searches of 2026-12-10 agree, and only the wiki's entry titles were added.",
+    "The bible's table of pictures is empty until G1 paints the cast.",
+    "The whole-game loop (`pnpm game --game beast`) was not run: it is the integrator's. The game's own tests (8 of 8), tsc on the game's project and the stage's gate (14 of 14) were run.",
+    "Nothing is committed; the stage's end does that. `pnpm yard check` left yard/runs/beast/verdicts/T2.json in the gameplay lane, untracked.",
+    "The class words on the Beast's page (Keter, Euclid, Thaumiel) are words in a picture: the synthesis asks that the client draw the page as type, which is T6's and T7's to do.",
+    "No cold read by seated readers; my read-aloud is by one who has read the plans. T7's is the first.",
+    "No new web search of the title: two drafts searched it and I added nothing.",
+    "I did not read the three judges' reports whole: I read their tables, their asks of the synthesis and every hit of a search for an ask that a line carry a fact or name a thing.",
+    "The Counting Man's likeness to the wiki's entry rests on my own knowledge of that entry; T1 read only its rating and licence record.",
+    "I filed no ask: this seat writes its report and its notes only. The fixer files what its fixes need.",
+    "The names test was read as code, not rerun against a planted key that carries a title word.",
+    "Running the gate rewrote the lane's untracked yard/runs/beast/verdicts/T2.json, as the synthesis's run had."
+  ],
+  "claims": [
+    "`pnpm yard check --stage T2 --game beast` passes 14 of 14 in the gameplay lane, the four gates among them.",
+    "The bible holds 7 people, 17 facts, 28 spine scenes and 37 pool pieces (16, 11, 10), and every one of its 225 strings is in the synthesis word for word.",
+    "Three planted faults are each found by the rule that should find them.",
+    "belongs.py check and entries.py check exit 0 on the six written files; no kept name is the whole title of a wiki entry among 10,420 read.",
+    "The game's tests pass 8 of 8 and tsc on the game's project is clean.",
+    "pnpm yard check --stage T2 --game beast passes 14 of 14 in the lane, the four gates among them",
+    "vitest on yard/games/beast/test passes 8 of 8",
+    "belongs.py check and entries.py check find nothing in the six T2 files and find every planted name and entry",
+    "all 318 strings of bible/story.ts are in docs/yard/beast/story/synthesis.md word for word",
+    "bible/screens.json marks 15 of 15 lines of the reference's parity table; the research owes no second table",
+    "no owner row is contradicted; L14, L80 and LN12 (2) are partly met"
+  ],
+  "asks": [
+    "T2-intro-pictures",
+    "T2-census-holders",
+    "T2-entry-titles"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+      "alternative": "gpt-6.2-astra, the codex block's 'strongest'.",
+      "evidence": "The codex block names gpt-6.2-sol as default and worker. A draft is prose, not a judgment stage (L139). The operator's pstack swap under an Opus parent maps astra to sol @xhigh. Delve's T2 codex drafts used the same model.",
+      "overrule": "Run the round again with -m gpt-6.2-astra."
+    },
+    {
+      "kind": "frame",
+      "what": "Gave the codex seat its own choice of frame: one of research 4.1's four, or a frame of its own. It chose its own, a giveaway in a freight yard.",
+      "alternative": "Assign it one of the four frames in 4.1.",
+      "evidence": "No late note assigns frames to seats. 4.1 holds four frames for five drafts. Delve's LN13 gave its codex seat a free choice.",
+      "overrule": "A late note that names this seat's frame, then a new draft round."
+    },
+    {
+      "kind": "sandbox",
+      "what": "workspace-write rooted at the lane, with network on, so Codex could curl public catalogue searches for the title checks. Connectors and every write outside its one file were forbidden in the brief.",
+      "alternative": "A read-only sandbox with no network, and titles checked from memory.",
+      "evidence": "The stage asks for each title to be checked against existing games, films and books. The audit shows it wrote only its own file.",
+      "overrule": "Run again with network_access off."
+    },
+    {
+      "kind": "frame",
+      "what": "Took research.md 4.1's third frame, By the Book, for seat draft-3",
+      "alternative": "The Hundred-Day Special, He Is the Box, or Last One Out",
+      "evidence": "No late note gives a seat a frame. Delve's T2 drafts took research 4.1's frames in seat order, and this is seat 3.",
+      "overrule": "Pick another draft's frame at the synthesis"
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is the Site's Director. The Retriever serves her and the burn team's Captain answers to her.",
+      "alternative": "Another loose thing that wants out, or a rival who cages for the camera (fork 8.10)",
+      "evidence": "The frame's book is hers, so the last act belongs to the Foundation (LN8), and she plays straight against the bright Beast (research findings 5 and 6).",
+      "overrule": "Rewrite draft section 3 around a loose thing, with the Director as its keeper"
+    },
+    {
+      "kind": "premise",
+      "what": "His cell has no lock, and he walks back into it at the end: \"Day one\"",
+      "alternative": "He is locked in and breaks out",
+      "evidence": "LN8 says escaping is not the point. A monster who stays in by choice says that in one picture, and the format's thumbnail shows the host in the cell (format 2.4).",
+      "overrule": "Cut ending panel 5 and the narrator's line under intro picture 1"
+    },
+    {
+      "kind": "LN8 scope",
+      "what": "Ruth is the one person not caged",
+      "alternative": "Ruth is caged too, by her own choice",
+      "evidence": "Everything else is caged, the Foundation included. Someone has to bring the trays, and the book needs a reader.",
+      "overrule": "In ending panel 4, Ruth steps into the cell next to Nan, and panel 5's tray line goes"
+    },
+    {
+      "kind": "method",
+      "what": "Defaults 2 and 7 dropped (no genre turn). Defaults 3, 4, 5, 6, 8, 10, 11 and 12 taken.",
+      "alternative": "A twist teased in every act, such as the Director causing the breach",
+      "evidence": "The clash between comedy and horror is on screen from the first picture, and a teased turn means story text in every act (WORDS rule 5).",
+      "overrule": "Add a turn fact and one hint per act in story.ts"
+    },
+    {
+      "kind": "run layer",
+      "what": "The chassis lead board drawn as a floor plan of doors. A passed door's thing comes back in a later fight, a shut door becomes his cell, and home is his own cell.",
+      "alternative": "A new run layer (size L), or the board as it is",
+      "evidence": "A breach is reported room by room (binds: say why the board fits), and the board is buildable today (engine-costs section 5).",
+      "overrule": "A1 draws the layer another way; draft section 6 keeps the costs"
+    },
+    {
+      "kind": "names",
+      "what": "No real wiki entries and no entry numbers. Title: A Cell for Everything.",
+      "alternative": "A few usable entries with credit; Back in Your Box as the title",
+      "evidence": "LN12 (2) prefers invented entries, and none of the well-known ones is usable (research 3.3). The web search found no existing work with any of the three titles.",
+      "overrule": "Name usable entries after entries.py check; use Back in Your Box on the stop page"
+    },
+    {
+      "kind": "frame",
+      "what": "This seat takes research 4.1's fourth frame, Last One Out, played straight: the Site is a round prison whose rings close inward act by act, and Gail is the last one out.",
+      "alternative": "The Hundred-Day Special, He Is the Box, or By the Book.",
+      "evidence": "No late note gives the drafts their frames. Research 4.1 lists four frames, and delve's drafts 1 to 4 took theirs in order (delve draft-1 to draft-4 headers).",
+      "overrule": "Pick another draft's frame at the synthesis."
+    },
+    {
+      "kind": "title",
+      "what": "Title: Everybody Back In.",
+      "alternative": "Last One Out; Day Ninety-Nine.",
+      "evidence": "Web searches on 2026-12-10. Everybody Back In: nothing found. Last One Out: two small itch.io games (2024). Day Ninety-Nine: next to 99 Nights in the Forest and Ninety-Nine Nights.",
+      "overrule": "Choose another of the three in game.json at the synthesis."
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is the Bellhop, an anomaly who opens every door near him: the Beast's opposite.",
+      "alternative": "The Director as villain, or a rival who cages for the camera (research fork 8.10).",
+      "evidence": "A Foundation head behind three bosses is close to the first game's alderman (what-binds section 4). The first name, 'The Doorman', is the title of an existing entry (SCP-303) and was dropped.",
+      "overrule": "Make the Director the villain at the synthesis; section 3 holds the ties to rewire."
+    },
+    {
+      "kind": "ending",
+      "what": "The Beast holds the last door for Gail, she locks it from outside, and he goes back to his cell and starts at day one.",
+      "alternative": "He walks out free, the last one out himself.",
+      "evidence": "LN8: escaping is not what he wants. Format 2.4: the format's thumbnails put the host in the cell.",
+      "overrule": "Rewrite ending panels 3 to 6 in section 8."
+    },
+    {
+      "kind": "method",
+      "what": "Default 6 taken as the tower's keys (four kinds; the top door key is the fixed piece). Defaults 2 and 7 (genre turn) dropped.",
+      "alternative": "No collectible; a genre turn teased in each act.",
+      "evidence": "The keys make the path through Act 3 matter and give two runs two endings. The theme sets comedy and horror side by side from the start, so there is nothing to turn into, and a turn would add story text to every act (WORDS rule 5).",
+      "overrule": "Drop section 7.4, or write a turn and its hints."
+    },
+    {
+      "kind": "copy",
+      "what": "The Site is round (rings and a tower), and the ally is a maintenance worker, not a janitor.",
+      "alternative": "A facility in three zones; a janitor ally.",
+      "evidence": "belongs genre-17 (the three-zone facility) and genre-5 (a janitor in a breached agency). Two wiki entries are janitors.",
+      "overrule": "Rename the places or Gail's job at the synthesis."
+    },
+    {
+      "kind": "names",
+      "what": "No entry numbers anywhere. Three room titles that matched wiki entries exactly were renamed (The Twins, The Greenhouse, Reception), as was the first boss (Sleeper).",
+      "alternative": "Invented numbers, or keeping the common-noun titles.",
+      "evidence": "The wiki's series index lists 9,913 titles, so nearly every number up to 9999 is taken. Exact title matches: SCP-284, SCP-197, SCP-8800; Sleeper: SCP-515 and SCP-6778.",
+      "overrule": "Give T4 a numbering scheme that cannot collide, or restore the names."
+    },
+    {
+      "kind": "frame",
+      "what": "Took research.md 4.1's first frame, The Hundred-Day Special.",
+      "alternative": "He Is the Box, By the Book, Last One Out",
+      "evidence": "No late note or research row gives this seat a frame. This one carries the owner's own example (LN7).",
+      "overrule": "Pick another frame at stop 1. The cast and places carry over."
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is the Doorman: he opens any door, holds it for others and never goes through first. The Counting Man serves him, and the Director answers to him through a deal.",
+      "alternative": "The Director as the villain, or a rival who cages for the camera (research fork 8.10).",
+      "evidence": "He is the Beast's exact opposite, he fills the fork's 'a loose thing that wants out', and the ending turns on his rule.",
+      "overrule": "Make the Director the villain: his deal becomes his plan, and Act 3 needs a new boss."
+    },
+    {
+      "kind": "ending",
+      "what": "The Beast ends the run caged in his own cell with the Doorman, door open, neither going first: 'Day one.'",
+      "alternative": "The Beast shuts the gate and the run ends there.",
+      "evidence": "The format's thumbnails put the host in the cell (format 2.4), the wiki's box test calls the box Thaumiel (genre R1), and LN8 says lock everything.",
+      "overrule": "Cut panels 3 to 8 of the ending."
+    },
+    {
+      "kind": "title",
+      "what": "Everybody In",
+      "alternative": "Back in the Box; In for a Hundred",
+      "evidence": "Web searches on 2026-12-10 found no work of that title. In for a Hundred echoes ITV's In for a Penny.",
+      "overrule": "Change one string in game.json."
+    },
+    {
+      "kind": "run layer",
+      "what": "Each level is a plan with every door open from the first day: one door a day, any order, shut doors stay shut, and what is left open goes up to the gate. Home is the Beast's cell on wheels.",
+      "alternative": "The chassis's lead board under new words, or Spire's graph",
+      "evidence": "what-binds section 4: a third game on the board is a reskin unless T2 says why. The draft's 6.4 table gives the differences.",
+      "overrule": "A1 drops the goes-up rule; the Doorman's fight then draws from Act 3's own kinds."
+    },
+    {
+      "kind": "default of method",
+      "what": "Defaults 2, 6 and 7 are not taken: no genre turn and no collectible kit.",
+      "alternative": "A teased turn, or a kit spent at the last boss",
+      "evidence": "Comedy and horror share the first picture (LN11), and a hidden switch is the whiplash that comedy F46 warns of. What is left loose already makes the path matter.",
+      "overrule": "Take the defaults back and write the hints or the kit."
+    },
+    {
+      "kind": "names",
+      "what": "Dropped the Seeker, the Nobodies, the Mother Moth and a doubles enemy.",
+      "alternative": "Keep them",
+      "evidence": "The Seeker is an indie hide-and-seek monster game and DOORS has Seek; Kingdom Hearts has Nobodies; Hollow Knight has the Moss Mother; a doorman beside doubles is That's Not My Neighbor.",
+      "overrule": "Restore a name after a fresh check."
+    },
+    {
+      "kind": "frame",
+      "what": "Seat 2 takes research.md 4.1's second frame, He Is the Box, with the first frame's hundred days as the Beast's own count.",
+      "alternative": "The Hundred-Day Special, By the Book or Last One Out.",
+      "evidence": "No late note gives a seat a frame; the research lists four frames and this is the second of four Claude seats; the frame keeps the stakes straight and gives the villain a clean opposite (the box against the thing that opens).",
+      "overrule": "Pick another draft's frame at the theme stop."
+    },
+    {
+      "kind": "villain",
+      "what": "The villain is the Porter, a thing that wants out (anything that locks opens for him, so he was walled into a room with no door). The Foundation's head, the Director, is Act 2's boss and works for him.",
+      "alternative": "The Foundation's head as villain, or a rival who cages for the camera (research fork 8.10).",
+      "evidence": "The Beast's want is 'in', so the sharpest villain is 'out'; the Director as boss keeps LN8's 'the Foundation too' on the spine; a rival who cages repeats the yard's spent cage-as-villain's-prison (what-binds section 4). Named the Porter because SCP-303 is titled The Doorman.",
+      "overrule": "Make the Director the villain in the bible's spine.villain and the Porter Act 3's last thing loose."
+    },
+    {
+      "kind": "run layer",
+      "what": "The run between fights is a floor plan per act with three choices at each door: open, shut and lock, or walk past (what is walked past waits at the front gate). The home is the Beast's cellblock, not a lift.",
+      "alternative": "The chassis's lead board under new words; the freight lift as a moving home.",
+      "evidence": "The brief asks for the game's own run layer; locking a door is the Beast's verb on the map. A lift full of caged monsters is The Cabin in the Woods (belongs comedy-28).",
+      "overrule": "A1 keeps the board and puts the floor plan's words on its leads; drop the walk-past rule and fix the gate's queue."
+    },
+    {
+      "kind": "ending",
+      "what": "Everyone ends in a cell, the Beast's friends Okoro, Moss and Dunn included, each getting their want inside it.",
+      "alternative": "The friends stay free.",
+      "evidence": "LN8 says the Foundation too; the butt is the Beast's zeal (comedy F48); nobody dies.",
+      "overrule": "One panel of the ending."
+    },
+    {
+      "kind": "method",
+      "what": "No genre turn: defaults 2 and 7 dropped. The kit has no floor, and its sources were cut to the two Act 3 elites, the Act 2 torch and the glue.",
+      "alternative": "A turn into worse horror in Act 3; a kit with more sources or a floor of one.",
+      "evidence": "The clash of comedy and horror is the tone from the first picture. The lint's dealer gave a full kit on 850 of 1,000 routes with five sources (every last-boss trick off on most runs, delve's kit fault); the cut rule gives 225 of 1,000, eight finales.",
+      "overrule": "Set spine.turn and write its hints; set collectible.floor or add finds in the bible."
+    },
+    {
+      "kind": "title",
+      "what": "Everybody Back In.",
+      "alternative": "Back in Your Box; Lock It All Up (near the itch.io visual novel All Locked Up).",
+      "evidence": "No game, film or book of that title found on 2026-12-10; it is the Beast's call line and the goal, and carries no 'Beast'.",
+      "overrule": "The stop page's title choice."
+    },
+    {
+      "kind": "design",
+      "what": "draft-3 is ranked second, not last, though its Act 2 boss beat (a villain's cell holding the hero's friend, and a rescue) has a shape both earlier yard games spent.",
+      "alternative": "Rank draft-3 last under the task's rule that a draft reusing a story the yard spent ranks last whatever else it does.",
+      "evidence": "research/what-binds.md section 4 lists the spent shape. draft-3's hero's want (to cage), its villain (a Director following procedure), its hook and its ending are not the earlier games'; the overlap is one act's beat (l.387-389), and its payoff is the hero opening a cell (l.520), which neither earlier game has.",
+      "overrule": "Move draft-3 to fifth. The order of the other four stands: draft-1, draft-2, draft-4, draft-codex."
+    },
+    {
+      "kind": "design",
+      "what": "draft-1 is ranked first with its villain's name, 'the Doorman', treated as a rename and not as a world or name belonging to an existing game.",
+      "alternative": "Rank draft-1 last for a name that belongs to an existing work.",
+      "evidence": "Drafts 2 and 4 each report that 'The Doorman' is an existing SCP Wiki entry's title. It is a wiki entry, not a game; draft-1 takes nothing else from that entry, and two checked names for the same villain exist (the Porter, the Bellhop).",
+      "overrule": "Move draft-1 to fifth; draft-3 then leads."
+    },
+    {
+      "kind": "taste-proxy",
+      "what": "An ally left out of the cells at the end (draft-3's Ruth, draft-4's Gail) is read as the owner's 'lock everything' softened, and named as a drop.",
+      "alternative": "Read it as the one warm note a comedy wants, and keep it.",
+      "evidence": "LN8: lock every other SCP and the Foundation into containment. draft-3 l.596 gives its reason as 'keeps the ending warm'; draft-4 l.179-180 makes it a deal. The lens is nothing averaged down.",
+      "overrule": "Strike the Ruth drop under draft-3 and the 'an ally left out of the cells' item in the report's last list."
+    },
+    {
+      "kind": "design",
+      "what": "The bold ranking puts draft-1's structure (every payoff billed: what is left open is the last fight, no kit, the key that always turns, the hero locked in with the villain) above draft-3's better lines and bolder character beats.",
+      "alternative": "Rank draft-3 first for its ear and for the rule that cages the staff, takes his friend and makes him open a cell.",
+      "evidence": "All five drafts pass the read-aloud, so the lens decides. draft-1's costs are in the run every time (l.28-31, l.260-265, l.629); draft-3's run layer is the chassis board redrawn (l.601, 'Buildable now') and defers whether a cell can break to T3 (l.270-271).",
+      "overrule": "Swap ranks 1 and 2. The report's last list already carries draft-3's beats onto draft-1's shape, and reads the same with the base swapped."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked the drafts draft-2, draft-4, draft-1, draft-3, draft-codex, with draft-2 first over draft-4.",
+      "alternative": "draft-4 first, for its lines and its ending ('After you.' / 'No, no. After you.' opens the run and ends it).",
+      "evidence": "My lens is the rows and the checks. I ran the fifteen story rules on draft-2's Appendix B from my scratchpad: every rule read it and found nothing, and the kit dealt over 1,000 routes as the draft says (38, 263, 474, 225; eight finales). No other draft carries data, and draft-4 has a hole in its spine (Hollis's cell found open against its own rule that nothing he locks comes open) and an undealt kit. draft-2's hook is LN8 almost word for word. Its six failing lines can each be cut or said again.",
+      "overrule": "A judge with another lens may weigh the ending more; the referee sets draft-2 and draft-4 side by side."
+    },
+    {
+      "kind": "rule reading",
+      "what": "Ranked draft-3 fourth, not last, although its Act 2 reuses a beat the first game spent (Ruth locked in the Captain's holding cell, with the boss in front of it).",
+      "alternative": "Rank draft-3 last under the judge text's rule on a story another game of this yard spent.",
+      "evidence": "docs/yard/beast/research/what-binds.md section 4 says 'A cage as the villain's prison for the hero's charge' must not repeat and 'to rescue is spent'. draft-3 does that in one act of three; its hero's want, its villain and its hook are new, and it passes the research's first copy question. I named the beat as the thing to drop.",
+      "overrule": "Read the rule strictly: draft-3 and draft-codex swap places, and nothing above them moves."
+    },
+    {
+      "kind": "rule reading",
+      "what": "Treated draft-1's villain name 'the Doorman' as a name to change, not a reason to rank the draft last.",
+      "alternative": "Rank draft-1 last for a name that is another work's.",
+      "evidence": "draft-2 and draft-4 each read 'The Doorman' on the wiki's series pages as an existing entry's title and dropped it; draft-1 says no entry is named; entries.json has no row for it. The wiki is the owner's chosen world under a licence that allows the name with credit, and it is no existing game's.",
+      "overrule": "Hold the name to LN12 (2) as a failed names check and rank draft-1 down."
+    },
+    {
+      "kind": "lens",
+      "what": "Put LN8 and LN11 in my lens beside the five rows the brief names.",
+      "alternative": "Judge on the listed rows and the checks alone.",
+      "evidence": "Both late notes are placed on T2, and the brief says late notes outrank it where the two differ.",
+      "overrule": "Strike the two rows from 'What the rows say'; the ranking does not change."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-3 is ranked first and draft-2 second.",
+      "alternative": "draft-2 first, because it is the only draft already proved by the checks (all fifteen rules, a planted fault, a kit tuned on the dealer), and the proof held when I ran it again.",
+      "evidence": "draft-3 needs nothing built: its map is the lead board with a stated reason (draft-3.md line 281), its own rule is core's cold consequence plus EnemySlot.ifFlag, and its last boss's four tools are operations core has. draft-2's floor plan is a new run layer its own text sizes as the largest class (draft-2.md line 299), and one boss trick is unbuilt. A build gap is engine work for a later stage; draft-3's proof gap is closing lines and a kit rule, which the synthesis writes anyway.",
+      "overrule": "Swap ranks 1 and 2 if proof in hand outweighs build cost. The take and drop lists hold either way, and draft-2's own fallback (its plan's words on the board, line 655) makes the two nearly the same build."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-4 is ranked third, above draft-1.",
+      "alternative": "draft-1 third: every case of it has its line in and out, it names fighters by kind, and its leftovers-at-the-gate rule is built.",
+      "evidence": "draft-4's ring is the chassis's twelve days as stops (line 283) and builds on the board today; its kit is four flag-switched doors the dealer can read. draft-1's every-door-at-once map needs the board's arrivals changed, and no story check can prove its one promise (two routes, two last fights) since it drops the kit. draft-4 carries two faults of its own: a count-shaped villain move (line 441) and a player-read promise that binds T3 (line 385).",
+      "overrule": "Swap ranks 3 and 4 if the synthesis keeps the board's arrivals as they are, in which case draft-1's map costs nothing."
+    },
+    {
+      "kind": "rule not applied",
+      "what": "No draft was ranked last for a name or a spent story. draft-1's villain name (the Doorman) is a wiki entry's title, and draft-3's Act 2 has a friend held in the other side's cell and let out.",
+      "alternative": "Rank draft-1 last for the name, or draft-3 last for the rescue, under the stage text's rule.",
+      "evidence": "The rule names an existing game; the Doorman is a wiki entry's title, the bible's keys are roles, and two other drafts supply clear names, so it is one string. draft-3's rescue is one act's reason, not the story, and judging it is another lens; the report flags it in one line with the research's section.",
+      "overrule": "If the owner or another judge holds either to the rule, move that draft to fifth; the rest keep their order."
+    },
+    {
+      "kind": "method",
+      "what": "Measured the kits of draft-3 and draft-4 on skeleton bibles built from their tables, and re-ran draft-2's Appendix B, from the scratchpad.",
+      "alternative": "Judge the kits by reading, as the drafts left them.",
+      "evidence": "Both drafts say the synthesis should run the dealer (draft-3.md line 449). Run, both pass the rule and both deal the full kit on about 45 in 100 routes, which reading did not show and which contradicts the thin run each tells in its 7.6.",
+      "overrule": "Encode either draft whole and deal again; the skeleton keeps every scene's act, slot, day and follow-up, so the spread should not move."
+    },
+    {
+      "kind": "ask",
+      "what": "Filed ask T2-entry-titles to the harness: a names check against the wiki's entry titles.",
+      "alternative": "Only tell the synthesis to drop the name.",
+      "evidence": "entries.json holds 107 entries and not the one the Doorman is the title of; belongs.py and entries.py both exit 0 on draft-1; drafts 2 and 4 found the clash only by fetching the title lists by hand.",
+      "overrule": "Decline the ask in run/asks.jsonl; the report's drop of the name stands without it."
+    },
+    {
+      "kind": "base",
+      "what": "No single draft is the base. The story is built on the villain three drafts reached blind (a polite thing that opens every door), with draft-4's first exchange and rule, draft-1's ending and costs, draft-3's companion, book and cell with no lock, and draft-2's title, hook and data form.",
+      "alternative": "Take one judge's first draft whole: draft-2 (judge-rows), draft-3 (judge-buildable) or draft-1 (judge-bold).",
+      "evidence": "Each judge ranked a different draft first; all three named the same takes from the others. The merged bible passes the stage's gate, 14 of 14.",
+      "overrule": "Pick one draft at the theme stop; the bible's keys are roles, so a cast or a villain swaps in place."
+    },
+    {
+      "kind": "name",
+      "what": "The villain is named the Porter and the title is Everybody Back In.",
+      "alternative": "The Bellhop (draft-4) or the Doorman (draft-1); Everybody In or A Cell for Everything.",
+      "evidence": "The Doorman is the title of wiki entry 303 (confirmed on the fetched title list); a bellhop says hotel, which draft-1 found belongs to another game; the Porter and the title are clear of 10,420 entry titles, and two drafts' web searches found no work called Everybody Back In.",
+      "overrule": "One string each: the cast's `name` in bible/story.ts and `title` in game.json."
+    },
+    {
+      "kind": "design",
+      "what": "No kit: default 6 is dropped. What the run walked past goes up ahead and is the queue and the last fight.",
+      "alternative": "draft-2's kit (one fixed piece, two elites that always give, one piece carried from Act 2), which judge-rows and judge-buildable would keep.",
+      "evidence": "judge-bold: a kit that strips the last boss averages the cost down. judge-buildable: a cold lead's flag and an enemy slot behind a flag are in core today (ColdOutcome, EnemySlot.ifFlag, verified). No kept row of beast holds default 6 (B5.14-ritual is the first game's, loose).",
+      "overrule": "Set `collectible` in the bible to draft-2's rule, take default 6 in `method`, and run story.collectible before keeping it."
+    },
+    {
+      "kind": "design",
+      "what": "The run layer is the chassis's board as built, drawn as a floor's fire plan: doors in reach, a chalk mark on each door shut, and a door walked past waiting at the gate. No door that is safe to shut.",
+      "alternative": "draft-2's adjacency floor plan with a shut-and-lock door, or draft-1's every door open at once.",
+      "evidence": "judge-buildable: both alternatives need the run layer changed, and no check proves a map. judge-bold: a safe shut door is a free way out of the trade.",
+      "overrule": "A1 shows every door at once or adds the shut door; synthesis 6.1 holds the costs either way."
+    },
+    {
+      "kind": "story",
+      "what": "At Act 2's midpoint the rule that caged Gus takes Ruth, and the Beast shuts her in himself; at the act's close he lets her out, the only door he ever opens, so she can read the rule to the Director.",
+      "alternative": "draft-3's Act 2 (Ruth held in the Captain's cell and got out), or Ruth beside him all run.",
+      "evidence": "All three judges called draft-3's Act 2 the yard's spent beat (a cage as the villain's prison for the hero's charge); judge-bold proposed making the cell the Beast's own.",
+      "overrule": "Cut the midpoint's last three lines and the close's second; she reads the rule from beside him."
+    },
+    {
+      "kind": "story",
+      "what": "The Director turns her key in Act 2's late scene, before her fight, so the gate opens on every run and the reason read before the fight is true.",
+      "alternative": "draft-1: she has turned it when the player beats her (judge-bold keeps it; judge-rows drops it as a reason that is false on every run).",
+      "evidence": "judge-rows on boss-reason-felt; judge-bold on the gate opening whatever the player does. story.boss-reason-felt and story.spine-must pass.",
+      "overrule": "Let a fast Act 2 keep the gate shut and write Act 3's opening twice."
+    },
+    {
+      "kind": "story",
+      "what": "The hero ends in his own cell with the villain, as the lock: the Porter holds the door, the Beast never goes through it. Ruth is not in a cell at the end; she is inside the shut gate with the trays and the book.",
+      "alternative": "The gate shuts and the run ends there (draft-2); an ally walks out (draft-4); Ruth takes the cell next to Nan's (judge-bold).",
+      "evidence": "judge-bold ranked draft-1's ending first and asked for draft-4's first exchange in front of it; judge-rows: the rule the ending turns on is shown in the first minute. LN8: locking up over escaping.",
+      "overrule": "Cut the ending's panels 2 to 5 to end at the gate; or in its sixth panel put Ruth in the cell next to Nan's."
+    },
+    {
+      "kind": "story",
+      "what": "Nobody let the Porter out on purpose: his room with no door was fitted with a fire door, found in a pool piece. The Director is Act 2's boss, has no name, and is a woman.",
+      "alternative": "draft-2's plot (the Director cut him out and blamed the Beast); the Director as the villain (draft-3, draft-codex).",
+      "evidence": "judge-rows: draft-2 asks the player to follow a lie and a signed order, and its Director's want is unexplained; judge-bold: a breach with no cause is weak, and a Director who saves her own at strangers' cost is bolder.",
+      "overrule": "Add draft-2's signed order at Act 2's midpoint; or make the Director Act 3's boss with the Porter her last thing loose."
+    },
+    {
+      "kind": "method",
+      "what": "Default 12 is dropped: four refrains are kept on purpose (Ruth's rules, the book's rule, the title's words, \"one more day\"). Defaults 2 and 7 are dropped: no genre turn. One line that explains a class word is kept (\"Keter means it gets out. You keep putting things in.\").",
+      "alternative": "Reword the repeated sentences so default 12 lists nothing; cut the Keter line too.",
+      "evidence": "judge-buildable: keep the refrains and drop default 12 with the reason; all five drafts dropped the turn; all three judges allowed one class line. The refrains check holds no row.",
+      "overrule": "Take default 12 in `method`; the rule then lists five sentences to reword."
+    },
+    {
+      "kind": "content",
+      "what": "draft-3's nesting dolls and draft-1's cutting paper are dropped, and a piece called Rats is titled The Drains.",
+      "alternative": "Keep them under other names.",
+      "evidence": "Wiki entries 707, 7344 and 862 have those titles, and 707 has the dolls' subject; LN12 (2) prefers invented entries and credits any taken.",
+      "overrule": "Add the entry to entries.json with entries.py, use it only if it comes back usable, and credit it."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked LN8 answered with three readings (his cell has no lock so he does not break out; the staff stay in shelters they shut and Ruth ends free; he never leaves at all), not contradicted.",
+      "alternative": "Contradicted, because the owner said lock up the Foundation and one staff member ends uncaged, and said the Beast is breaching too.",
+      "evidence": "Guards, office staff and the Director are caged; the gate is shut from the inside; the hook says 'you included'; the Beast's reason for Ruth is said on the spine in a1-mid ('She's got the book.').",
+      "overrule": "The owner says everyone goes in a cell and the Beast breaks out: Ruth takes the cell next to Nan's in the ending (the synthesis's own path), and the Beast's cell gets a lock the Porter opens."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked LN12 (2) partly met over the Counting Man's look, not contradicted.",
+      "alternative": "Contradicted, because a likeness to an entry the research holds as unsettled is used.",
+      "evidence": "No entry's name, number or text is taken; the behaviour (counts to a hundred, finds whoever hides) is the game's own; the match is in the silhouette only, and nothing is drawn yet.",
+      "overrule": "The owner or the maintainer says any resemblance to an unsettled entry blocks T2: the fixer reshapes the Counting Man before T6 reads the story."
+    },
+    {
+      "kind": "verdict",
+      "what": "I read the site-wide breach as defensible against the research's copy check comedy-28.",
+      "alternative": "Hold the row as written: a breach frees one cell at a time.",
+      "evidence": "The owner's theme says SCPs are breaching; draft-1 names the breach as the wiki's own oldest beat; section 12 keeps the Porter to one door at a time in a fight.",
+      "overrule": "Rewrite the intro's second picture so doors open down the block one after another, as draft-3 had it."
+    },
+    {
+      "kind": "verdict",
+      "what": "I listed 'no line says SCP or the Foundation' as a reading for the owner and did not ask a line to say it.",
+      "alternative": "A finding that asks the Director or the report of a loss to name the Foundation.",
+      "evidence": "docs/yard/harness/WORDS.md and the referee's own task: no verdict asks a line to name a thing. A sign, the book's cover or the title screen can show it.",
+      "overrule": "The owner says the letters must be on screen: the style stage puts them in a picture, or the owner words the line himself."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked L14 partly met on the weight of Act 1's opening, from counts set beside the two earlier games' bibles.",
+      "alternative": "Answered, since the premise, the spine and the links are all present and no target sets a word count.",
+      "evidence": "The owner's quote is 'go very light on essential story beats'; Act 1's spine is 44 lines and 487 words against 29 and 358 (delve) and 25 and 364 (four-dollars); 132 words sit between the first two fights.",
+      "overrule": "Strike finding 5; the story stands as written."
+    },
+    {
+      "kind": "scope",
+      "what": "I filed no ask and wrote only my report and notes.",
+      "alternative": "File asks for the findings that touch other lanes.",
+      "evidence": "The brief's Paths rule gives this seat its report and notes only; delve's T2 referee did the same.",
+      "overrule": "The fixer or the runner files them."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
