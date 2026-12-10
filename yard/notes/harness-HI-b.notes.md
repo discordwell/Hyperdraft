@@ -47,3 +47,11 @@ yard/packages/core, yard/packages/protocol.
   at every size and level. Plant test/stage/knock-edge.test.ts: a figure whose hit pose reaches 0.42 of its height
   behind its feet, 6 px to spare, struck by one blow, three, six, three attackers, and a blocked blow, at 1024, 1280,
   1440, 1920 and 2560 wide, light and lively, both edges: 10 of 10 red without the fit (43.9 px out at 1024 light).
+- item 8 fixed 6a8745358: the commit goes to build.json beside the page (vite.config.ts buildFile) and out of the
+  environment (Vite puts every VITE_ variable of the environment into import.meta.env, and the client template reads
+  that object whole: a first try that only dropped the define still carried VITE_YARD_COMMIT from the environment,
+  which the site's build sets); the page reads it as it starts (src/app/build.ts). Ids of the stub after: a05880643821
+  at 9aaf9a8a-dirty, at 6a874535 clean, with a tracked note changed (-dirty), and with VITE_YARD_COMMIT=deadbeef as the
+  site's build sets it; build.json names each. In Chromium: the title "Stub · 9aaf9a8a-dirty" (base "Stub · 8ebb1e85"),
+  and a recorded run's header "build":{"commit":"9aaf9a8a-dirty",...} (base "8ebb1e85"). Test build-id.test.ts (two
+  vite builds naming two commits: one page byte for byte; red on the old config).
