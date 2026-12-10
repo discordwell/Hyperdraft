@@ -12,23 +12,24 @@ import { filesOf, referencesAt } from "./game.ts";
 import type { Band, Colour, Measure, ScreenMeasure } from "./pixels.ts";
 import { likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
 import type { AcceptedPair, BatchVerdict, FigureFacts, OutlineFacts, Part, Reading, References } from "./rules.ts";
-import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, screens as screensRule, vibrancy, weather } from "./rules.ts";
+import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, built as builtRule, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, screens as screensRule, vibrancy, weather } from "./rules.ts";
+import { builtFacts } from "./built.ts";
 import { parseReferences } from "./references.ts";
 
-export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness", "screens", "outline"];
+export const PARTS: readonly Part[] = ["hue", "vibrancy", "busyness", "coverage", "consistency", "weather", "likeness", "screens", "outline", "built"];
 
 /** The parts that read composed screens; the rest read pictures. */
 export const SCREEN_PARTS: readonly Part[] = ["screens", "outline"];
 
 /**
  * The parts read when none are named: those of what the batch holds. A batch of pictures (and an empty one) is read on
- * every picture part, coverage only when a game is named; a batch of composed screens on the screen parts; a batch
- * holding both, on both.
+ * every picture part, coverage only when a game is named and the built part only when the batch is built; a batch of
+ * composed screens on the screen parts; a batch holding both, on both.
  */
 export function defaultParts(batch: Batch, gameNamed: boolean): readonly Part[] {
   const screens = batch.pictures.some((p) => p.kind === "screen");
   const pictures = batch.pictures.some((p) => p.kind !== "screen") || !screens;
-  return PARTS.filter((p) => (SCREEN_PARTS.includes(p) ? screens : pictures && (p !== "coverage" || gameNamed)));
+  return PARTS.filter((p) => (SCREEN_PARTS.includes(p) ? screens : pictures && (p !== "coverage" || gameNamed) && (p !== "built" || batch.built !== null)));
 }
 
 export type ArtCheckInput = {
@@ -134,6 +135,17 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     }
   }
   if (want.has("weather")) parts.weather = weather(batch.manifest);
+  if (want.has("built")) {
+    // What a model route can get wrong (rules.ts `built`): read only on a batch the built route made.
+    if (batch.built === null) parts.built = { state: "not read", examined: 0, line: "built: the batch is painted (no built.json beside it), so nothing built to read", printed: [], faults: [] };
+    else {
+      const facts = builtFacts(batch.dir, batch.built);
+      if ("error" in facts) {
+        unreadable.push(`built.json: ${facts.error}`);
+        parts.built = { state: "not read", examined: 0, line: `built: ${facts.error}`, printed: [], faults: [] };
+      } else parts.built = builtRule(facts);
+    }
+  }
   if (want.has("likeness")) {
     const lp = likenessPictures(batch.pictures);
     parts.likeness = likenessList(likeness(lp.map((p) => ({ id: p.kind === "char" ? `char/${p.id}` : p.key, path: p.path, head: p.kind !== "bust" }))), personOf, input.accepted ?? []);

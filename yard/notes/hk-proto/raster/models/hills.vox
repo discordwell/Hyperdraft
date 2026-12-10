@@ -1,0 +1,7 @@
+# Far hills on the horizon, behind the ground: half-size blocks, lost in fog.
+model hills
+use palette
+
+part far
+  hill 0 0 -8  8  stonedeep mossdeep  ggghhhiiiihhhggfffeeeddddccccdddeeeffgghhiijjjkkkjjjiihhggfffeeeddddeeeffgghhhhhhgggffeeeddddccccddddeeeeffff
+  hill 0 0 -16 8  stonedeep snow      kkkllmmmmllkkjjjiihhhggggffffgghhiijjkkllmmnnoooonnmmllkkjjiihhgggffffgghhiijjkkkkjjiihhggfffeeeefffgghhh

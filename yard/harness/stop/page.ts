@@ -183,6 +183,22 @@ function questions(d: StopData): string {
   return section("questions", "Questions", body);
 }
 
+/**
+ * How the owner's "this is wrong, go back" is taken (DESIGN 1.4), on every page, and each time since the last stop he
+ * sent the run back.
+ */
+function goBack(d: StopData): string {
+  const sent = d.backs.map(
+    (b) =>
+      `<div class="row">${esc(day(b.at))}: back to <b>${esc(b.to.join(", "))}</b> on your words (<code>${esc(b.notes.join(", "))}</code>)${b.keep.length ? `, keeping ${esc(b.keep.join(", "))}` : ""}. ${b.to.length === 1 ? "It was" : "They were"} done again${b.following.length ? `; ${esc(b.following.join(", "))} followed on what changed` : ""}.</div>`,
+  );
+  return section(
+    "go-back",
+    "If something built is wrong",
+    `<p>Say so, in your words, and say what stands. A stage already done reads no new note, so the session sends the run back to the stage your words bear on (<code>pnpm yard back</code>): that stage is done again with your words, and every stage after it goes round on what changed, keeping the rest. What you say stands only follows.</p>${sent.join("")}`,
+  );
+}
+
 function spoilers(d: StopData): string {
   const one = (s: StopData["spoilers"][number]) =>
     `<details><summary>${esc(s.title)}</summary>${s.table ? tableOf(s.table.columns, s.table.rows.map((r) => r.map(esc))) : `<pre>${esc(s.text ?? "")}</pre>`}</details>`;
@@ -277,6 +293,7 @@ export function renderStopPage(d: StopData): string {
     look(d),
     section("not-measured", "Not measured", list(d.notMeasured.map(esc), "")),
     questions(d),
+    goBack(d),
     spoilers(d),
   ];
   return [

@@ -5,6 +5,7 @@
 //   intake.jsonl                   "Read as": every row made from the owner's words since the last stop, and every
 //                                  reading the owner changed with one word
 //   decisions.tsv                  "Decided in your seat"
+//   journal.jsonl                  "If something built is wrong": each time the owner sent the run back (`yard back`)
 //   changes.tsv                    "Changes": header row, then one change a line. Columns read by name: at, stage,
 //                                  path, before, after, cause, probe, confirm, power (up, down, none), effect (eases,
 //                                  hardens), why. Cuts (power down) first.
@@ -37,6 +38,7 @@ import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
 import type { Target } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
+import { ownerBacks } from "../brief/back.ts";
 import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import type { Game } from "../../packages/core/src/index.ts";
 import { variantsOf } from "../../packages/core/src/variant.ts";
@@ -86,6 +88,8 @@ export type StopData = {
   /** The marks page (1.3), its rows drawn as "Read as" draws them. */
   readonly marks: { readonly head: readonly string[]; readonly sections: readonly { readonly title: string; readonly rows: readonly ReadAs[] }[] } | null;
   readonly lateNotes: { readonly total: number; readonly red: readonly string[] };
+  /** Each time since the last stop the owner sent the run back (`yard back`): the stages done again, those kept, his rows. */
+  readonly backs: readonly { readonly at: string; readonly to: readonly string[]; readonly keep: readonly string[]; readonly notes: readonly string[]; readonly following: readonly string[] }[];
   /** What could not be read, in words: the page says so instead of guessing. */
   readonly unread: readonly string[];
 };
@@ -449,6 +453,9 @@ export async function readStop(i: StopInput): Promise<StopData> {
     spoilers: spoilersOf(i.dir, n, unread),
     marks: i.marks && registry !== null ? marksOf(rows, registry) : null,
     lateNotes: { total: states.length, red: states.filter((x) => x.state === "red").map((x) => x.row.id) },
+    backs: ownerBacks(readJournal(i.dir))
+      .filter((b) => b.at >= since)
+      .map((b) => ({ at: b.at, to: b.to, keep: b.keep, notes: b.notes, following: b.stages.filter((x) => x.how === "following").map((x) => x.id) })),
     unread,
   };
 }

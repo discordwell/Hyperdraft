@@ -1,0 +1,82 @@
+{
+ "style": "cubes",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "boss": {
+   "height": 0.7349,
+   "canvas": [
+    1558,
+    1401
+   ],
+   "baseline": 1397,
+   "anchor": 916,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "miner": {
+   "height": 0.42,
+   "canvas": [
+    706,
+    801
+   ],
+   "baseline": 797,
+   "anchor": 457,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "walk1",
+    "walk2",
+    "walk3",
+    "walk4"
+   ]
+  },
+  "scaffold_dummy": {
+   "height": 0.4174,
+   "canvas": [
+    1627,
+    818
+   ],
+   "baseline": 814,
+   "anchor": 936,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/case/scaffold_first": {
+   "raining": false
+  },
+  "bg/case/scaffold_last": {
+   "raining": false
+  },
+  "bg/case/scaffold_pair": {
+   "raining": false
+  },
+  "bg/hillside/night": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}

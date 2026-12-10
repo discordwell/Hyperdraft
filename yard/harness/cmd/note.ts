@@ -31,6 +31,8 @@ import { openHarness } from "../checks/registry.ts";
 import { HELD_GRAMMAR, heldLine, parseHeld } from "../ledger/held.ts";
 import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
+import { readState } from "../run/state.ts";
+import { backHint } from "./back.ts";
 import { appendLateNote, lateNotesFile, noteStates, placeLateNote } from "../brief/late-notes.ts";
 import { CARRY } from "../intake/carry.ts";
 import { bindRow } from "../intake/apply.ts";
@@ -136,8 +138,13 @@ export async function main(argv: readonly string[]): Promise<number> {
       binding: (values.binding as "kept" | "loose" | undefined) ?? null,
       placed: values.placed ?? null,
     });
-    if (values.json && values.held === undefined) console.log(JSON.stringify(row));
-    else if (!values.json) console.log(`${row.id} appended to ${lateNotesFile(dir)}. Running stages read it before they finish and list it as taken or not mine; pending stages carry it in their briefs.`);
+    // The owner's kept row or complaint placed on a stage already done reaches nobody there: say so, and how the run goes back.
+    const back = row.by === "owner" ? backHint(readState(dir), game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
+    if (values.json && values.held === undefined) console.log(JSON.stringify({ ...row, back }));
+    else if (!values.json) {
+      console.log(`${row.id} appended to ${lateNotesFile(dir)}. Running stages read it before they finish and list it as taken or not mine; pending stages carry it in their briefs.`);
+      for (const l of back) console.log(l);
+    }
     if (values.held !== undefined) await bound(row.id, undefined);
     else if (!values.json) console.log(`${row.id} has no ledger row: nothing holds it once the stage it is placed at takes it. To hold it: pnpm yard note --game ${game} --bind ${row.id}${mark === undefined ? " --mark <mark>" : ""} --held "<holder>" (${HELD_GRAMMAR})`);
     return 0;

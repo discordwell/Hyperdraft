@@ -1,0 +1,16 @@
+# A lantern on a post, the one warm light in the ground. Finer voxels than the
+# ground's blocks: four to a block.
+model lantern
+use palette
+
+part post
+  box 0 0 0    2 18 2  bark
+  box -6 16 0  6 2 2   bark          # the arm
+  box -5 15 0  1 1 2   belt          # hook
+  box -6 10 -1  4 1 4  belt          # lamp: base
+  box -6 11 -1  4 3 4  lamp          # the light
+  box -6 11 -1  1 3 1  belt          # its four posts
+  box -3 11 -1  1 3 1  belt
+  box -6 11 2   1 3 1  belt
+  box -3 11 2   1 3 1  belt
+  box -6 14 -1  4 1 4  belt          # lid
