@@ -41,3 +41,24 @@ origin/yard-trunk, rerun the loops, commit and push, then build the play build a
 - Left, for the maintainer: F6 (walt_home's close has no crates: W13 does not say replace or add; one way is the art
   run keeping the crates in the Walt picture); Dunne's hat at the open wheel (W13 picture never built; a floating prop
   the stage has no kind for); the forced day's case file with one FOLLOW (base's, WORDS rule 8).
+- 16:30 trace --write: 788 s, 101 items, every play the same, 100 digests moved with the content hash (1eb9ec5f4)
+- game:frames: 1590 s, ok (0 needed items missing; 50 place frames)
+- pnpm game (pre-HP head): 2 of 38 red: the guarded story check tests (:165 Dot's looks, :192 default 8, as at the
+  integrator) and the harness marks.test.ts (the trunk's LN70; fixed on the trunk by 160771120, came with HP)
+- pnpm gfx (pre-HP head): red on frames only, 21 pictures, the same 21 frame ids as the integrator's; facts 367 x 5,
+  0 mismatches, 22 of 22 plants; drawn ok; unit tests ok (3 timed out under load, passed alone)
+- plaques at 26 (set-words.spec asks 13.5 px at 1024; 21 gave about 11) 7dcc4cefc
+- the trunk moved (HP, 87 commits): merged again b22711783, no conflict; content hash unchanged (20e4ff9a), frames
+  still current; typecheck red only on games/delve/client (the trunk's)
+- pnpm game (merged head): 2 of 38 red: the guarded story check tests (standing) and the screen check tests' registry
+  hook timeout at load 50-60 (passes alone: 21 files, 215 tests)
+- pushed b22711783. Running gfx:input and the trace check.
+- pnpm gfx:input (merged head, port 4871): green in 649 s (249 passed, 1 skipped: verify-b's Room 9 seat, the base's);
+  set-words.spec holds the plaques' years at 1024 and 1440
+- pnpm gfx (merged head): red on frames only, the same 21 frame ids as before the HP merge and as the integrator's;
+  facts 367 frames x 5 sizes, 0 mismatches, 22 of 22 plants; drawn ok; unit tests ok (stage.test.ts timed out under
+  load, passed alone)
+- trace check on the merged head: 101 items, 0 differ, identical (1472 s, most of it waiting on the worker lock)
+- build: wiki:build 364 pages; client:build with B-frozen-words3 (739 keys: 666 real, 0 stand-ins, 73 drawn); copied
+  to review/play-build-her-mark-acts.next, BUILT-FROM.txt written, swapped in with two renames (the folder did not
+  exist: made empty, moved to fix/replaced-play-build-her-mark-acts). Content 20e4ff9a4bcb43f6. No server started.
