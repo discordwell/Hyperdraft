@@ -520,6 +520,11 @@ function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows
       x["fence"] = 1;
       scaled(fenceFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "prize":
+      // No fight, so no HP spent: what its relics give, scored as an elite's relic is.
+      x["prize"] = 1;
+      if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
+      return { x, hp };
   }
 }
 

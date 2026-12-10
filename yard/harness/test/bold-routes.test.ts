@@ -12,6 +12,7 @@ import spikeProved from "../checks/bold/spike-proved.check.ts";
 import routes from "../checks/bold/routes.check.ts";
 import oneRoute from "../checks/bold/one-route.check.ts";
 import selfStarting from "../plants/bold/self-starting-scaler.plant.ts";
+import someHands from "../plants/bold/starts-on-some-hands.plant.ts";
 import twoRoutesOne from "../plants/bold/two-routes-one.plant.ts";
 import oneRouteWins from "../plants/bold/one-route-wins.plant.ts";
 import { plantRoutes, soundRoutes } from "../plants/bold/routes-base.ts";
@@ -49,6 +50,11 @@ describe("the bold checks on the scaling measure", () => {
     expect(codes(await onPlant(routes, twoRoutesOne))).toEqual(["bold.few-routes"]);
     expect((await onPlant(routes, twoRoutesOne)).value).toBe(1);
     expect(codes(await onPlant(oneRoute, oneRouteWins))).toEqual(["bold.one-route"]);
+    // HP-A: a scaler some hands of the pool start, though the hands pooled read under the line.
+    const some = await onPlant(spikeProved, someHands);
+    expect(codes(some)).toEqual(["bold.pool-fed"]);
+    expect(some.faults![0]!.message).toMatch(/its partners are the pool's own cards: 8 of 24 hands of three drawn at random from the pool take it over the line by themselves \(33%/);
+    expect((await onPlant(routes, someHands)).state).toBe("fail"); // a route the pool starts is no arranged one
     // Each plant breaks only its own check.
     expect((await onPlant(routes, selfStarting)).state).toBe("fail"); // a self-starting route is not an arranged one
     expect((await onPlant(spikeProved, twoRoutesOne)).state).toBe("pass");
@@ -59,6 +65,9 @@ describe("the bold checks on the scaling measure", () => {
     for (const c of CHECKS) expect(codes(await c.run(game, { ...ctx, runs: join(root, "none") })), c.id).toEqual(["bold.no-routes"]);
     expect(codes(await spikeProved.run(game, sound("stale", (r) => ({ ...r, contentHash: "0000" }))))).toEqual(["bold.stale-routes"]);
     expect(codes(await routes.run(game, sound("line", (r) => ({ ...r, line: r.line + 1 }))))).toEqual(["bold.routes-line"]);
+    // A result measured before HP-A read filler as one draw of a few hands: its verdict among filler turned on the seed.
+    const oneDraw = sound("one-draw", (r) => ({ ...r, reads: r.reads.map((x) => ({ ...x, filler: { draws: x.filler.draws, with: x.filler.with, without: x.filler.without } as typeof x.filler })) }));
+    expect(codes(await spikeProved.run(game, oneDraw))).toEqual(["bold.stale-routes"]);
     const unread = sound("unread", (r) => ({ ...r, census: { ...r.census, unread: ["a card"] } }));
     expect(codes(await spikeProved.run(game, unread))).toEqual(["bold.unread"]);
     expect(codes(await routes.run(game, unread))).toEqual(["bold.unread"]);
@@ -93,6 +102,7 @@ describe("the bold checks on the scaling measure", () => {
     expect(LIMITS["routes.windows"].value).toEqual([...ROUTE_SHAPE.early, ...ROUTE_SHAPE.late]);
     expect(LIMITS["routes.stress"].value).toBe(ROUTE_SHAPE.stress);
     expect(LIMITS["routes.fights"].value).toEqual([ROUTE_SHAPE.fights, ROUTE_SHAPE.quick]);
-    expect(LIMITS["routes.search"].value).toEqual([ROUTE_SHAPE.partners, ROUTE_SHAPE.shortlist, ROUTE_SHAPE.draws]);
+    expect(LIMITS["routes.search"].value).toEqual([ROUTE_SHAPE.partners, ROUTE_SHAPE.shortlist]);
+    expect(LIMITS["routes.hands"].value).toEqual([ROUTE_SHAPE.hands, ROUTE_SHAPE.handsMost, ROUTE_SHAPE.costHands]);
   });
 });

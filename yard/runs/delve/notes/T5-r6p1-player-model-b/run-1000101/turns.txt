@@ -1,0 +1,305 @@
+Run 1000101, hard: 92 actions, replayed with every hash checked.
+D1 Wolves at the Door (cold open) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall (stone)(- -) Cairn (stone)(- -) Drive Home (stone)(- -) Chisel (stone)(- -) Rubble(- -) Swing Through (stone)(- -)
+   did: endTurn:9@0,7@1,5@2,8@3 (48)
+T2 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8 | incoming 8/0
+   hand: Pick (stone)(- -) Lampstone (stone)(- -) Mattock (stone)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Rubble(- -)
+   did: endTurn:6@2,1@3 (8)
+   then: Starving Wolf 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+T3 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8 | incoming 8/0
+   hand: Chisel (stone)(- -) Drive Home (stone)(- -) Swing Through (stone)(- -) Mattock (stone)(- -) Pick (stone)(- -) Lampstone (stone)(- -)
+   did: Work: Drive Home (stone) on 3 (24)
+   END: 
+  Forge Drive Home #8 to bluesilver (3 bluesilver ore) -> Drive Home is raised to bluesilver.
+  take Drystone Wall (stone) -> Drystone Wall (stone) joins your deck. Act 1, day 2.
+D2 Three Wolves (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Tear 4x2; Starving Wolf 16/16 -> hidden; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall (stone)(- -) Lampstone (stone)(- -) Read the Grain (stone)(- -) Pick (stone)(- -) Rubble(- -) Chisel (stone)(- -)
+   did: endTurn:9@0,10@1,4@2,1@3 (13)
+   then: Starving Wolf 1: you take nothing of 4: 0 into Guard, 4 taken by your walls, 0 off your HP. Starving Wolf 1: you take nothing of 4: 0 into Guard, 4 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Howl: gains 2 Rise; Starving Wolf 16/16 -> Howl: gains 2 Rise; Starving Wolf 11/16 -> Howl: gains 2 Rise | incoming 0/0
+   hand: Mattock (stone)(- -) Drive Home (bluesilver)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -) Pick (stone)(- -)
+   did: endTurn:7@1,5@2,8@3 (72)
+T3 HP 70 B0 | case: -
+   foes: Starving Wolf 11/16 [Ris2] -> Bite 10; Starving Wolf 16/16 -> just in, then Hesitate | incoming 10/0
+   hand: Swing Through (stone)(- -) Pick (stone)(- -) Chisel (stone)(- -) Mattock (stone)(- -) Read the Grain (stone)(- -) Rubble(- -)
+   did: endTurn:1@2,4@3 (26)
+   then: Starving Wolf 3: you take nothing of 10: 0 into Guard, 10 taken by your walls, 0 off your HP.
+T4 HP 70 B0 | case: -
+   foes: Starving Wolf 3/16 [Ris2] -> Bite 10; Starving Wolf 8/16 -> Hesitate | incoming 10/3
+   hand: Pick (stone)(- -) Drive Home (bluesilver)(- -) Drystone Wall (stone)(- -) Mattock (stone)(- -) Chisel (stone)(- -) Swing Through (stone)(- -)
+   did: endTurn:2@2,8@3 (44)
+   END: 
+  Forge Drystone Wall #9 to bluesilver (3 bluesilver ore) -> Drystone Wall is raised to bluesilver.
+  take Light the Room (stone) -> Light the Room (stone) joins your deck. Act 1, day 3.
+D3 The Ice Cave (elite) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: The Thaw 86/86 -> Breath of Rime 7 (freezes the 2 rightmost blocks of the course with nothing built on them for your next turn) | incoming 7/7
+   hand: Light the Room (stone)(- -) Cairn (stone)(- -) Chisel (stone)(- -) Pick (stone)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -)
+   did: endTurn:7@0,13@1,5@2,8@3 (77)
+   then: The Thaw 1: you take 7.
+T2 HP 63 B0 | case: -
+   foes: The Thaw 9/86 -> Crush 23 | incoming 0/0
+   hand: Mattock (stone)(- -) Drystone Wall (stone)(- -) Read the Grain (stone)(- -) Rubble(- -) Pick (stone)(- -) Drystone Wall (bluesilver)(- -)
+   did: Work, laying no card (10)
+   END: You heal 7, to 70.
+  take Swing Through (stone) -> Swing Through (stone) joins your deck. Act 1, day 4.
+D4 Walking Rocks (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Risen Stone 36/36 -> Crush 16 | incoming 16/16
+   hand: Cairn (stone)(- -) Lampstone (stone)(- -) Rubble(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -) Light the Room (stone)(- -)
+   did: endTurn:12@0,7@1,13@2 (15)
+   then: Risen Stone 1: you take 16: 0 into Guard, 10 taken by your walls, 6 off your HP.
+T2 HP 64 B0 | case: -
+   foes: Risen Stone 31/36 -> Settle: gains 8 Guard and 2 Rise | incoming 0/0
+   hand: Pick (stone)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Mattock (stone)(- -) Pick (stone)(- -) Drive Home (bluesilver)(- -)
+   did: endTurn:1@0,8@3 (51)
+   END: You heal 6, to 70.
+  take Hone (stone) -> Hone (stone) joins your deck. Act 1, day 5.
+D5 Bear in the Hill (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Woken Bear 47/47 -> Maul 17 | incoming 17/17
+   hand: Cairn (stone)(- -) Drystone Wall (bluesilver)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Drive Home (bluesilver)(- -) Rubble(- -)
+   did: endTurn:7@0,9@1,8@2,2@3 (53)
+   then: Woken Bear 1: you take nothing of 17: 0 into Guard, 17 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Woken Bear 11/47 -> Swipe 9x2 | incoming 18/0
+   hand: Drystone Wall (stone)(- -) Swing Through (stone)(- -) Light the Room (stone)(- -) Hone (stone)(- -) Lampstone (stone)(- -) Mattock (stone)(- -)
+   did: endTurn:14@2,13@3 (15)
+   END: 
+  Forge Mattock #3 to bluesilver (3 bluesilver ore) -> Mattock is raised to bluesilver.
+D6 The Great Tor (boss) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: The Great Tor 136/136 -> Slam 22 | incoming 22/22
+   hand: Light the Room (stone)(- -) Lampstone (stone)(- -) Pick (stone)(- -) Rubble(- -) Drive Home (bluesilver)(- -) Hone (stone)(- -)
+   did: endTurn:10@0,13@1,15@2,8@3 (77)
+   then: The Great Tor 1: you take 22.
+T2 HP 36 B0 | case: -
+   foes: The Great Tor 59/136 -> Gather: gains 10 Guard and 2 Rise; Starving Wolf 16/16 -> just in, then Hesitate | incoming 0/0
+   hand: Cairn (stone)(- -) Drystone Wall (bluesilver)(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -) Read the Grain (stone)(- -) Chisel (stone)(- -)
+   did: endTurn:14@0,9@3 (50)
+T3 HP 36 B0 | case: -
+   foes: The Great Tor 34/136 +10b [Ris2] -> Batter 16 (batters your walls twice as hard) | incoming 16/0
+   hand: Pick (stone)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -) Chisel (stone)(- -)
+   did: Work: Swing Through (stone) on 1 (45)
+   END: You heal 12, to 48.
+D1 Out of the Lake (normal) HP 64, relics none
+T1 HP 64 B0 | case: -
+   foes: Lake Eel 50/50 [Rav3] -> Bite 15; Lake Eel 50/50 [Rav3] -> Coil: gains 10 Guard and 2 Rise | incoming 15/15
+   hand: Raise the Fold (stone)(- -) Hone (stone)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -) Chisel (stone)(- -) Pick (stone)(- -)
+   did: endTurn:16@0,14@1,15@2,8@3,4@4 (77)
+T2 HP 64 B0 | case: -
+   foes: Lake Eel 45/50 +10b [Ris2 Rav3] -> Bite 17 | incoming 17/0
+   hand: Pick (stone)(- -) Light the Room (stone)(- -) Rubble(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Drystone Wall (bluesilver)(- -)
+   did: endTurn:7@1,9@3,13@4 (32)
+   then: Lake Eel 2: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T3 HP 64 B0 | case: -
+   foes: Lake Eel 37/50 [Ris2] -> Bite 12 | incoming 0/0
+   hand: Lampstone (stone)(- -) Drystone Wall (stone)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -) Drive Home (bluesilver)(- -) Rubble(- -)
+   did: Work: Pick (stone) on 5 (53)
+T4 HP 64 B0 | case: -
+   foes: Lake Eel 50/50 [Rav3] -> Coil: gains 10 Guard and 2 Rise | incoming 0/0
+   hand: Read the Grain (stone)(- -) Pick (stone)(- -) Mattock (bluesilver)(- -) Chisel (stone)(- -) Lampstone (stone)(- -) Rubble(- -) Swing Through (stone)(- -)
+   did: Work, laying no card (61)
+   END: You heal 6, to 70.
+  skip the card -> Act 2, day 2.
+D2 Crawlers (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Crawler 38/38 [Rav3] -> Skitter 8x3; Crawler 38/38 [Rav3] -> Skitter 8x3; Crawler 38/38 [Rav3] -> Skitter 8x3 | incoming 72/72
+   hand: Hone (stone)(- -) Raise the Fold (stone)(- -) Pick (stone)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -) Light the Room (stone)(- -) Drystone Wall (stone)(- -)
+   did: endTurn:12@0,16@1,13@2,14@3,8@4 (126)
+   then: Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP. Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP. Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Crawler 33/38 -> Skitter 5x3 | incoming 15/0
+   hand: Pick (stone)(- -) Chisel (stone)(- -) Lampstone (stone)(- -) Mattock (bluesilver)(- -) Cairn (stone)(- -) Drystone Wall (bluesilver)(- -) Swing Through (stone)(- -)
+   did: Work: Mattock (bluesilver) on 4 (47)
+   then: Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP. Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP. Crawler 3: you take nothing of 5: 0 into Guard, 5 taken by your walls, 0 off your HP.
+T3 HP 70 B0 | case: -
+   foes: Crawler 1/38 -> Bite 10 | incoming 0/0
+   hand: Rubble(- -) Read the Grain (stone)(- -) Drystone Wall (bluesilver)(- -) Chisel (stone)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -)
+   did: Work, laying no card (13)
+   END: 
+  Forge Drive Home #8 to lake-iron (4 lake-iron ore) -> Drive Home is raised to lake-iron.
+  Forge Drystone Wall #9 to lake-iron (4 lake-iron ore) -> Drystone Wall is raised to lake-iron.
+  take Drive Home (stone) -> Drive Home (stone) joins your deck. Act 2, day 3.
+D3 Shell and Eel (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Coiled Shell-Beast 100/100 [Rav3] -> Close Up: gains 16 Guard; Lake Eel 50/50 [Rav3] -> Lash 9x2 | incoming 18/18
+   hand: Cairn (stone)(- -) Lampstone (stone)(- -) Swing Through (stone)(- -) Drive Home (stone)(- -) Mattock (bluesilver)(- -) Pick (stone)(- -) Raise the Fold (stone)(- -)
+   did: endTurn:7@0,16@1,10@2,5@3,17@4 (108)
+   then: Lake Eel 2: you take nothing of 6: 0 into Guard, 6 taken by your walls, 0 off your HP. Lake Eel 2: you take nothing of 6: 0 into Guard, 6 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Coiled Shell-Beast 4/100 +16b -> Snap 20; Lake Eel 50/50 -> Bite 12 | incoming 32/12
+   hand: Swing Through (stone)(- -) Pick (stone)(- -) Drystone Wall (stone)(- -) Chisel (stone)(- -) Drive Home (lake-iron)(- -) Hone (stone)(- -) Light the Room (stone)(- -)
+   did: endTurn:14@2,8@3 (144)
+   END: 
+  take Hone (stone) -> Hone (stone) joins your deck. Act 2, day 4.
+D4 The Thing in the Lake (elite) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Lake Serpent 248/248 [Rav3] -> Coil: gains 12 Guard and 3 Rise | incoming 0/0
+   hand: Drystone Wall (lake-iron)(- -) Drystone Wall (stone)(- -) Rubble(- -) Pick (stone)(- -) Swing Through (stone)(- -) Light the Room (stone)(- -) Chisel (stone)(- -)
+   did: endTurn:9@0,12@1,5@2,13@3,4@4 (20)
+T2 HP 70 B0 | case: -
+   foes: Lake Serpent 228/248 +12b [Ris3] -> Strike 32; Lake Eel 50/50 -> just in, then Coil: gains 10 Guard and 2 Rise | incoming 32/0
+   hand: Lampstone (stone)(- -) Drive Home (lake-iron)(- -) Pick (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Drive Home (stone)(- -) Read the Grain (stone)(- -)
+   did: endTurn:7@2,8@4 (270)
+T3 HP 70 B0 | case: -
+   foes: Lake Eel 35/50 -> Coil: gains 10 Guard and 2 Rise | incoming 0/0
+   hand: Mattock (bluesilver)(- -) Raise the Fold (stone)(- -) Hone (stone)(- -) Hone (stone)(- -) Swing Through (stone)(- -) Lampstone (stone)(- -) Read the Grain (stone)(- -)
+   did: Work: Raise the Fold (stone) on 5 (20)
+T4 HP 70 B0 | case: -
+   foes: Lake Eel 15/50 +10b [Ris2] -> Bite 12 | incoming 0/0
+   hand: Pick (stone)(- -) Chisel (stone)(- -) Drive Home (stone)(- -) Rubble(- -) Swing Through (stone)(- -) Pick (stone)(- -) Drive Home (lake-iron)(- -)
+   did: Work, laying no card (25)
+   END: 
+  take Drystone Wall (stone) -> Drystone Wall (stone) joins your deck. Act 2, day 5.
+D5 Watch on the Shelf (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Stair Watch 65/65 -> Strike 14; Stair Watch 65/65 -> Strike 14 | incoming 28/28
+   hand: Lampstone (stone)(- -) Cairn (stone)(- -) Pick (stone)(- -) Drive Home (stone)(- -) Mattock (bluesilver)(- -) Drystone Wall (stone)(- -) Light the Room (stone)(- -)
+   did: endTurn:19@0,7@1,10@2,13@3,17@4 (100)
+   then: Stair Watch 2: you take 14: 0 into Guard, 10 taken by your walls, 4 off your HP.
+T2 HP 66 B0 | case: -
+   foes: Stair Watch 60/65 -> Thrust 8x2 (reaches past your walls); Lake Eel 65/65 [Ris2] -> just in, then Lash 8x2 | incoming 16/16
+   hand: Raise the Fold (stone)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -) Rubble(- -) Pick (stone)(- -) Chisel (stone)(- -) Drive Home (lake-iron)(- -)
+   did: endTurn:16@0,14@2,8@4 (194)
+T3 HP 66 B0 | case: -
+   foes: Lake Eel 40/65 [Ris2] -> Lash 8x2 | incoming 16/0
+   hand: Drystone Wall (lake-iron)(- -) Drystone Wall (stone)(- -) Hone (stone)(- -) Swing Through (stone)(- -) Hone (stone)(- -) Rubble(- -) Read the Grain (stone)(- -)
+   did: Work: Swing Through (stone) on 3 (58)
+   END: You heal 4, to 70.
+D6 The Mason (boss) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: The Mason 413/413 -> Spear 14x2 (reaches past your walls) | incoming 28/28
+   hand: Hone (stone)(- -) Drystone Wall (stone)(- -) Drive Home (lake-iron)(- -) Hone (stone)(- -) Pick (stone)(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -)
+   did: endTurn:12@0,19@1,15@2,18@3,8@4 (240)
+   then: The Mason 1: you take 14. The Mason 1: you take 14.
+T2 HP 42 B0 | case: -
+   foes: The Mason 173/413 -> Call the Watch: 1 Stair Watch arrives | incoming 0/0
+   hand: Chisel (stone)(- -) Rubble(- -) Drive Home (stone)(- -) Drystone Wall (lake-iron)(- -) Cairn (stone)(- -) Mattock (bluesilver)(- -) Lampstone (stone)(- -)
+   did: Work: Drive Home (stone) on 5 (80)
+T3 HP 42 B0 | case: -
+   foes: The Mason 93/413 -> Stand: gains 24 Guard and 3 Rise; Stair Watch 65/65 -> Strike 14; Lake Eel 65/65 [Ris2 Rav3] -> just in, then Bite 17 | incoming 14/0
+   hand: Light the Room (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -) Raise the Fold (stone)(- -) Read the Grain (stone)(- -) Drystone Wall (lake-iron)(- -)
+   did: Work: Light the Room (stone) on 5 (29)
+   then: Stair Watch 2: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T4 HP 42 B0 | case: -
+   foes: The Mason 88/413 +24b [Ris3] -> Break 34 (batters your walls twice as hard); Stair Watch 60/65 -> Thrust 8x2 (reaches past your walls); Lake Eel 60/65 [Ris2] -> Bite 14 | incoming 64/45
+   hand: Mattock (bluesilver)(- -) Lampstone (stone)(- -) Drive Home (stone)(- -) Pick (stone)(- -) Rubble(- -) Chisel (stone)(- -) Cairn (stone)(- -)
+   did: endTurn:20@1,17@3 (154)
+   then: Stair Watch 2: you take 8. Stair Watch 2: you take 8. Lake Eel 3: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T5 HP 26 B0 | case: -
+   foes: Stair Watch 50/65 -> Hold the Stair: gains 12 Guard; Lake Eel 50/65 [Ris2] -> Coil: gains 10 Guard and 2 Rise | incoming 0/0
+   hand: Drive Home (lake-iron)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Chisel (stone)(- -) Drystone Wall (stone)(- -) Lampstone (stone)(- -) Swing Through (stone)(- -)
+   did: Work: Drive Home (lake-iron) on 4 (355)
+T6 HP 26 B0 | case: -
+   foes: Lake Eel 35/65 +10b [Ris4] -> Bite 16 | incoming 16/0
+   hand: Drystone Wall (lake-iron)(- -) Rubble(- -) Pick (stone)(- -) Hone (stone)(- -) Drive Home (stone)(- -) Raise the Fold (stone)(- -) Pick (stone)(- -)
+   did: Work: Drive Home (stone) on 4 (120)
+   END: You heal 12, to 38.
+D1 His Folk (normal) HP 62, relics none
+T1 HP 62 B0 | case: -
+   foes: King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden | incoming 0/0
+   hand: Cairn (stone)(- -) Drystone Wall (stone)(- -) Drive Home (stone)(- -) Hone (stone)(- -) Drystone Wall (lake-iron)(- -) Mattock (bluesilver)(- -) Drystone Wall (stone)(- -) Pick (stone)(- -)
+   did: endTurn:20@0,9@1,12@2,19@3,15@4,17@5 (208)
+   then: King's Folk 2: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T2 HP 62 B0 | case: -
+   foes: King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden | incoming 0/0
+   hand: Drive Home (lake-iron)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Light the Room (stone)(- -) Lampstone (stone)(- -) Cairn (stone)(- -) Raise the Fold (stone)(- -) Hone (stone)(- -)
+   did: endTurn:21@3,8@5 (536)
+   then: King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+T3 HP 62 B0 | case: -
+   foes: King's Folk 89/94 -> Close Ranks: gains 12 Guard | incoming 0/0
+   hand: Pick (stone)(- -) Chisel (stone)(- -) Rubble(- -) Light the Room (stone)(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -) Hone (stone)(- -) Read the Grain (stone)(- -)
+   did: endTurn:5@2,2@5 (25)
+T4 HP 62 B0 | case: -
+   foes: King's Folk 64/94 +12b -> Strike 14 | incoming 14/0
+   hand: Drystone Wall (stone)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -) Cairn (stone)(- -) Lampstone (stone)(- -) Pick (stone)(- -) Drive Home (stone)(- -) Raise the Fold (stone)(- -)
+   did: endTurn:7@2,17@5 (380)
+   END: You heal 8, to 70.
+  take Cairn (stone) -> Cairn (stone) joins your deck. Act 3, day 2.
+D2 The Menders' Yard (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Mender 250/250 -> hidden; King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden | incoming 0/0
+   hand: Drystone Wall (lake-iron)(- -) Cairn (stone)(- -) Pick (stone)(- -) Drystone Wall (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -) Hone (stone)(- -)
+   did: endTurn:7@0,20@1,9@2,19@3,18@4,1@5 (66)
+   then: Mender 1: you take nothing of 19: 0 into Guard, 19 taken by your walls, 0 off your HP. King's Folk 2: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Mender 250/250 -> hidden; King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden | incoming 0/0
+   hand: Swing Through (stone)(- -) Drive Home (lake-iron)(- -) Drive Home (stone)(- -) Hone (stone)(- -) Raise the Fold (stone)(- -) Lampstone (stone)(- -) Light the Room (stone)(- -) Cairn (stone)(- -)
+   did: endTurn:13@3,8@5 (707)
+   then: King's Folk 2: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. King's Folk 2: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+T3 HP 70 B0 | case: -
+   foes: King's Folk 89/94 -> Close Ranks: gains 12 Guard; King's Folk 89/94 -> Close Ranks: gains 12 Guard | incoming 0/0
+   hand: Drystone Wall (stone)(- -) Rubble(- -) Light the Room (stone)(- -) Read the Grain (stone)(- -) Mattock (bluesilver)(- -) Chisel (stone)(- -) Drive Home (lake-iron)(- -) Hone (stone)(- -)
+   did: Work: Drive Home (lake-iron) on 6 (680)
+T4 HP 70 B0 | case: -
+   foes: King's Folk 79/94 +12b -> Strike 14; King's Folk 122/122 [Ris2] -> just in, then Strike 16 | incoming 14/0
+   hand: Swing Through (stone)(- -) Swing Through (stone)(- -) Lampstone (stone)(- -) Drystone Wall (stone)(- -) Drive Home (stone)(- -) Pick (stone)(- -) Pick (stone)(- -) Raise the Fold (stone)(- -)
+   did: Work: Drive Home (stone) on 6 (390)
+T5 HP 70 B0 | case: -
+   foes: King's Folk 107/122 [Ris2] -> Strike 16; King's Folk 150/150 [Ris4] -> just in, then Strike 18 | incoming 16/0
+   hand: Cairn (stone)(- -) Pick (stone)(- -) Drystone Wall (stone)(- -) Hone (stone)(- -) Swing Through (stone)(- -) Drive Home (stone)(- -) Rubble(- -) Chisel (stone)(- -)
+   did: Work: Drive Home (stone) on 6 (400)
+T6 HP 70 B0 | case: -
+   foes: King's Folk 130/150 [Ris4] -> Strike 18 | incoming 18/0
+   hand: Drystone Wall (stone)(- -) Read the Grain (stone)(- -) Light the Room (stone)(- -) Swing Through (stone)(- -) Drive Home (lake-iron)(- -) Raise the Fold (stone)(- -) Mattock (bluesilver)(- -) Pick (stone)(- -)
+   did: Work: Drive Home (lake-iron) on 6 (685)
+   END: 
+  Forge Drive Home #8 to roots-metal (6 roots-metal ore) -> Drive Home is raised to roots-metal.
+  take Cairn (stone) -> Cairn (stone) joins your deck. “His Folk” is gone: its case is already closed. Act 3, day 3.
+D3 The Shield-bearer (elite) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Mender 317/317 -> hidden; Mender 317/317 -> hidden | incoming 0/0
+   hand: Drystone Wall (stone)(- -) Light the Room (stone)(- -) Mattock (bluesilver)(- -) Raise the Fold (stone)(- -) Cairn (stone)(- -) Light the Room (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -)
+   did: endTurn:7@0,23@1,16@2,12@3,13@4 (58)
+   then: Mender 1: you take nothing of 19: 0 into Guard, 19 taken by your walls, 0 off your HP. Mender 2: you take 19: 0 into Guard, 5 taken by your walls, 14 off your HP.
+T2 HP 56 B0 | case: -
+   foes: Mender 312/317 -> Tend: gains 20 Guard and 3 Rise; Mender 312/317 -> Tend: gains 20 Guard and 3 Rise; King's Folk 94/94 -> just in, then Strike 14 | incoming 0/0
+   hand: Hone (stone)(- -) Drive Home (stone)(- -) Drystone Wall (stone)(- -) Cairn (stone)(- -) Read the Grain (stone)(- -) Drystone Wall (lake-iron)(- -) Pick (stone)(- -) Lampstone (stone)(- -)
+   did: endTurn:20@3,17@5 (410)
+T3 HP 56 B0 | case: -
+   foes: Mender 302/317 +20b [Ris3] -> Tongs 14x3; King's Folk 84/94 -> Strike 14 | incoming 56/12
+   hand: Hone (stone)(- -) Rubble(- -) Drive Home (roots-metal)(- -) Pick (stone)(- -) Chisel (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -)
+   did: Work: Drive Home (roots-metal) on 6 (878)
+   then: King's Folk 3: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+T4 HP 56 B0 | case: -
+   foes: King's Folk 69/94 -> Two Blows 8x2; King's Folk 122/122 [Ris2] -> just in, then Strike 16 | incoming 16/0
+   hand: Light the Room (stone)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -) Drystone Wall (lake-iron)(- -) Hone (stone)(- -) Drystone Wall (stone)(- -) Drystone Wall (stone)(- -)
+   did: Work: Drystone Wall (lake-iron) on 6 (84)
+   then: King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. King's Folk 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+T5 HP 56 B0 | case: -
+   foes: King's Folk 21/94 -> Close Ranks: gains 12 Guard; King's Folk 102/122 [Ris2] -> Strike 16 | incoming 16/0
+   hand: Lampstone (stone)(- -) Drive Home (stone)(- -) Chisel (stone)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Light the Room (stone)(- -) Rubble(- -) Drive Home (roots-metal)(- -)
+   did: Work: Drive Home (roots-metal) on 4 (692)
+   END: You heal 12, to 68.
+  skip the card -> Act 3, day 4.
+D4 Lamp-eaters (normal) HP 68, relics none
+T1 HP 68 B0 | case: -
+   foes: Lamp-eater 138/138 -> hidden; Lamp-eater 138/138 -> hidden | incoming 0/0
+   hand: Cairn (stone)(- -) Drystone Wall (lake-iron)(- -) Swing Through (stone)(- -) Drive Home (roots-metal)(- -) Light the Room (stone)(- -) Read the Grain (stone)(- -) Hone (stone)(- -) Rubble(- -)
+   did: endTurn:20@0,9@1,13@2,15@3,5@4,8@5 (690)
+   END: You heal 2, to 70.
+  take Drive Home (stone) -> Drive Home (stone) joins your deck. Act 3, day 5.
+D5 A Mender at the Wall (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Mender 250/250 -> hidden | incoming 0/0
+   hand: Hone (stone)(- -) Drystone Wall (stone)(- -) Chisel (stone)(- -) Cairn (stone)(- -) Drystone Wall (stone)(- -) Drive Home (stone)(- -) Cairn (stone)(- -) Cairn (stone)(- -)
+   did: endTurn:20@0,7@1,23@2,19@3,15@4,24@5 (510)
+   END: 
+D6 The King (boss) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: The King 825/825 -> Blow: 19 damage twice, unless you have the shield that takes the King's first blow and mends 12, unless you have the bucket the King's menders patch him with | incoming 0/0
+   hand: Raise the Fold (stone)(- -) Cairn (stone)(- -) Cairn (stone)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -) Light the Room (stone)(- -) Drive Home (stone)(- -) Light the Room (stone)(- -)
+   did: endTurn:20@0,7@1,13@2,21@3,14@4,17@5 (250)
+T2 HP 70 B0 | case: -
+   foes: The King 575/825 -> Call Up His Folk: 1 King's Folk arrives, unless you have the horn the King calls his folk with and mends 12, unless you have the bucket the King's menders patch him with | incoming 0/0
+   hand: Drystone Wall (stone)(- -) Hone (stone)(- -) Rubble(- -) Drive Home (roots-metal)(- -) Pick (stone)(- -) Drystone Wall (stone)(- -) Hone (stone)(- -) Mattock (bluesilver)(- -)
+   did: endTurn:15@4,8@5 (830)
+   END: 

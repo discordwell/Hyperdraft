@@ -1,0 +1,63 @@
+# T5 r6 p1 player-model-b notes
+
+- Started. Read worker.md, the brief, late-notes LN1..LN69. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T5/r6/p1/player-model-b.
+- T5 rows that bear on this round: LN65 (first minute order line on confirm seeds 100-299; Ice Cave sized), LN48 (send-back: names/look, rules stand), LN44/LN50 (scaler arranged), LN67 (movesShown).
+- Job read (jobs/T5/r6/p0, 26 chunks, summary in scratch job-summary.txt). Arm names now: each fork's as-decided = its picked arm.
+- Run A: dev seed 1000101, Hard, as-decided. Log: scratch run-a/log.jsonl.
+  - L1 Wolves at the Door t1: Wall 1, Cairn 2, Swing 3, DH 4 -> DH at bluesilver 24 x2 kills both wolves (forecast first). Only order: wall before the hit (snap), cairn before DH, swing before DH.
+  - L2 t2: Read 3 + Pick 4 dig whole seam (4) at lake-iron; told wolf. L3 t3 DH kills last wolf: "What stirred in the dark never came." Free dig.
+  - L4-5: forge DH to bluesilver (owner's case), take 2nd Drystone Wall (DH count).
+  - L7-10 Three Wolves: Wall1, Lamp2 (wolves 2,3 shy), Chisel3, Pick4 dig 3. t2 Cairn2 Swing3 DH4: 36x2. Arrival shied coming into the light. Won t4, 0 lost.
+  - L11-12: forge wall #9 to bluesilver; take Light the Room (spike, counts for DH).
+  - Seen: wolves' plate "picks at random from Bite, Tear, Howl"; synthesis 2.11 says lamp-eater is the pack's one random picker, but foes.ts has 6 (wolf, stone, thaw, eel, crawler, lamp-eater).
+  - Seen: "Exhausted: 2/3" counts wall/cairn/lamp standing (LN40, A1's). Plate "intends Hesitate" for a shied wolf (LN38 'loses its next move', A1's).
+  - Forge offers one copy per kind (#9 wall, not #12); a card at the ore's metal is not offered (DH at bluesilver).
+  - L13-15 Ice Cave (Thaw 86hp, Hard): Cairn1 LtR2 Swing3 DH4 -> 77 dmg t1, LtR's 10 finishes t2. Lost 7, healed. LN65: on this draw the Ice Cave is a 2-turn fight.
+  - L16 took 2nd Swing. L17-19 Walking Rocks: Wall1 Cairn2 LtR3 (lost 6); t2 DH on 4 (lake-iron, 2 standing) 36 kills. Took Hone (L20).
+  - L20 "Today you can only follow Bear in the Hill" = a page with one choice (WORDS rule 8, LN46; A1's run layer).
+  - L22-23 Bear: Cairn1 Wall2(lake-iron) DH3 36 + Pick4 digs 3; t2 Swing3 + LtR4 = 5+10 kills, told wolf never came. Free dig.
+  - L24-25 forge Mattock to bluesilver (caves' seam needs bluesilver+), skip card.
+  - L26-28 Great Tor (136): no wall in first hand. Lamp1 LtR2 Hone3 DH4 = 6M lake-iron 72 (Lampstone counts the Work it is laid). Two snaps 12 + Slam 22 = 34 lost. t2 Swing1 -> LtR fires twice 10+15, Wall9 on 4. t3 Swing1 -> LtR 20+25 kills through Guard 10. Act 1 left at 48 -> healed to 64.
+  - Swing Through before Light the Room = LtR fires twice, number +2 a Work. Strong pairing.
+  - L29 took Raise the Fold (2nd spike). Act 2 opens straight into a fight (no forge at the seam; 1 ore).
+  - L30-33 Out of the Lake (eels 50): t1 Fold1 Swing2 Hone3 DH4 -> Hone fires twice, DH roots-metal 72 kills eel 1. t2 Cairn2 Wall9 4 (roots-metal 48hp) LtR5. Fold engine: Fold mends 17 + wall mends 36, each hits. t3 Pick over LtR on face digs 3 lake-iron. t4 engine kills; "The fight is over, so the card to the right does not fire" (no dig on the winning Work); 2 told eels cancelled.
+  - FINDING: seam line "no digging card in your hand is a high enough tier for lake-iron" (L32 screen) while a stone Pick on block 5 right of the Cairn digs (L32 did exactly that). The line reads printed tier, not tier at the face.
+  - L35-38 Crawlers (3x38, Skitter 8x3 each = 72 incoming t1 unlit): Wall1 Fold2 LtR3 Swing4 DH5 -> 48x2 kills two; t2 Mattock on 4 digs 6 lake-iron (engine left crawler at 1); t3 engine kills. Free dig.
+  - L39-41 forge DH#8 and Wall#9 to lake-iron; took a 2nd Drive Home (stone).
+  - L42-44 Shell and Eel: Cairn1 Fold2 Lamp3 Swing4 DH5 (count 3, bluesilver) 48x2 = Shell to 4; t2 Swing3 DH#8 4 at roots 72x2 kills both. 0 lost.
+  - L46-50 Lake Serpent elite (248): t1 walls + Swing on LtR; t2 Cairn3 + DH#8 on 5 = 240 (count 4 x roots 24) kills it in one hit. 0 lost.
+  - L52-55 Watch on the Shelf: DH17 80 kills watch 1; t2 Fold1 Swing3(on LtR) DH8 = 144; t3 Swing on LtR kills eel. Lost 4.
+  - L56-62 The Mason (413): t1 W W H H DH8 = 240, Spear 14x2 reaches (28 lost). t2 DH17 80. t3 LtR on last block. t4 incoming 64 (45 past walls) at 42 HP: Cairn laid over a wall + DH17 laid over a Hone = 120 kills Mason through 24 Guard; Watch Thrust reach 16. t5 DH8 340 kills the called watch; t6 DH17 120. Left Act 2 at 38 -> 62.
+  - Act 3 L64-67 His Folk (3x94, all hidden): t1 Cairn W9(roots 48hp) W W Hone DH17 = 180; t2 LtR4 DH8 6 = 510 (15M at roots+1); t3 Swing on LtR + Pick at 6 (stone+cairn+hone = lake-iron) digs 4 roots ore -- the seam line again says no digging card is high enough; t4 Cairn3 DH17 = 360. 0 lost.
+  - Plate in the Old Country: "Moves: Strike, Two Blows, Close Ranks over and over; which is next is not seen" on turn 1, while light.order says a repeating foe opens on its first move. All three Struck on turn 1 (L64).
+  - L68-75 Menders' Yard: t1 Cairn Cairn W9 W19 Hone Pick -> Pick at roots-metal digs 7 roots ore; t2-t6 one DH a turn (660, 660, 360, 360, 660); arrivals 122 (Rise 2), 150 (Rise 4) came heavier; kit: bucket. L76 forge DH#8 to roots-metal (the jump).
+  - L68 board: "His Folk" listed as a lead with no follow action (its case is the act's opening fight, closed); L77 "His Folk is gone: its case is already closed". Board is A1's.
+  - L78-83 Shield-bearer (2 menders 317): t2 Cairn4 + DH17 = 360 kills one; t3 DH8 = 810; t5 DH8 laid over a Cairn = 660. Lost 14. kit: shield.
+  - L85-86 Lamp-eaters (2x138, random, reach): Cairn W LtR Hone Swing DH8 -> 340 x2, won turn 1. kit: sack.
+  - L88-89 Mender at the Wall: 3 Cairns W Hone DH24(stone) = 510, won turn 1. kit: horn.
+  - L90-92 The King (825): t1 his Blow "does nothing now: it would change nothing" (shield+bucket); t1 2 Cairns 2 LtR Swing DH17 = 240; t2 "Call Up His Folk ... does nothing now" (horn); Hone5 + DH8 = 810. Run won. The King never acted (LN54 confirmed).
+  - RUN A RESULT: won on Hard, 18 fights, 57 Works, 109 health lost (Tor 34, Mason 44, Shield-bearer 14). Tally (scratch run-a-tally.txt): DH 90.9% of damage (9954 of 10946), 43 DH hits, max 810; LtR 6.2%, Fold 1.4%. 7 digs, 30 ore, 0 on a winning turn. 60 rings, 15 tells, 9 noise arrivals came in, 19 told arrivals cancelled by a win.
+- Next: run B, dev seed 1000108, Hard, variant ring-and-a-half, a spike route (not DH-centred) to test a second route and the steeper bill.
+- Run B: dev seed 1000108, Hard, ring-and-a-half (screen header shows "ring and a half": LN38's T7-variant-titles). Route: spikes + edges (Struck Lode, Temper, Mattocks, Sledge); no extra DH/Cairn drafted.
+  - L1-4 Wolves at the Door: Wall Cairn Mattock digs 4; t2 Swing DH 24x2; t3 Lamp + Mattock 18; t4 Mattock. Lost 1.
+  - L5-6 forge Mattock, took 2nd Mattock. L7-9 Under the Floor (diggers): Cairn Mattock(lake-iron 26) Chisel; hidden digger hit 10 (passes Guard, no wall). L10 took a wall.
+  - L11-14 Three Wolves: dig 4 t1 (wall broke, lost 6); t2 Lamp1 Swing3 DH4 24x2 (wolves 2,3 shy); t3 Mattock 26. Took Struck Lode (L16), forged Mattock#12.
+  - L17-23 Ice Cave (Thaw 86) with the Lode deck: 6 turns; rime froze blocks 3-4 three turns of six; Shards 7x3 and Crush 23; 2 noise arrivals. HP 70 -> 35 before the heal. LN65: the Ice Cave punishes a deck that cannot burst; run A's DH deck took it in 2 turns for 7.
+  - L24-28 forged Pick, Chisel, Wall9, Pick#2 with 12 Lode/dig ore; took Swing.
+  - L29-31 Bear: Swing on Lode (fires twice), Swing+Pick on the face digs 3+1 (Lode +3 per ore); lost 17; t2 Cairn1 DH3 (24) kills the bear, Pick4 (lake-iron 12) kills the arrived wolf. 
+  - L32-33 took Temper (2nd spike). L34-39 Great Tor (136): Wall Temper Mattock dig 4; t2 Swing+Pick roots 24x2; t3 Mattock roots+1 70; t4 Lamp + Mattock roots+2 90 kills Tor; arrivals 21(R2) 26(R4) 30(R6) 35(R8), next mark 40(R10): the ring-and-a-half spiral. t5 Wall Swing Chisel 54x2; t6 Swing Pick roots+4 64x2. Left Act 1 at 44 -> 63.
+  - L40 forged DH with stranded bluesilver ore (the only card the meadow's metal could still raise).
+  - L42-44 eels: Cairn Swing Mattock 26x2 kills eel1, Chisel 12; lost 18; t2 Temper2 Mattock3 (roots 50) kills, eel 3 arrives mid-Work, Pick5 digs 6 at roots; t3 Mattock 70 kills: free dig.
+  - L45-47 forge Mattock#3 lake-iron, took Sledge, forged Sledge bluesilver. L48-49 Crawlers: Temper1 Swing2 Sledge3 (lake-iron 26 x2 to every foe) = all three dead turn 1.
+  - L51-54 Shell and Eel: lost 29 (no light, no cairn in first hands); t3 Temper Cairn Mattock 70 + DH 36 two kills.
+  - L57-60 Serpent: Temper Swing Mattock 100; Sledge (roots+1) 70 all kills the arrived eel; Swing Mattock 180. Lost 11.
+  - L62-64 Watch: lost 28 t1 (no wall), HP 25; t2 Sledge 90 to all wins.
+  - L65-69 Mason: Spear 28 t1 -> HP 9; t2 Swing Mattock 140; t3 Sledge 90 all kills eel + watch; t4 Swing Mattock 110x2 through 24 Guard kills the Mason before Break.
+  - L71 His Folk: Temper Read Swing Sledge = 140 to all three, won turn 1.
+  - L73-84 Lamp-eaters: t1 lost 40 to two hidden random reaches (HP 69 -> 29); then the noise spiral: Temper + LtR + Lode standing, 4.5 noise a Work under ring-and-a-half, an arrival a Work: King's Folk 122 (Rise 2), 150, 207, 235, 291, 320, 376, 404, 461 (Rise 26); next mark 517. The course was never full, so no spike could be laid over to stop the rings. Died turn 11.
+  - RUN B RESULT: lost, Act 3 day 2, 14 fights, 51 Works, 279 health lost. Tally (run-b-tally.txt): Mattock 23.4%, Sledge 22.1%, LtR 14.6%, DH 13.3%, Pick 12.7%, Lode 8.9%, Chisel 5.1%. 19 noise arrivals came in, 13 told cancelled.
+- FINDING (verified in code): words.ts:115 and :230 hard-code "It makes 1 noise at every Work" / "rings: 1 noise." while ring-and-a-half's ring is 15 units = 1.5 noise (noise/tuning.ts unit 10, ring 10).
+- FINDING (verified in code): course/index.ts `reach` filters by the card's printed tier (reachesSeam(r.t, h.tier, ...)), not the tier it fires at on the face; run A screen before L66 said "no digging card in your hand is a high enough tier for roots-metal" and L66's stone Pick on block 6 (Cairn + Hone to its left) dug 4 roots-metal ore.
+- Late notes re-read: LN70 added (owner: a harness check for one ability far stronger than the rest; ask LN70-holder to harness exists). Run A is direct evidence: DH 90.9% of damage.
+- Filed ask T5-moves-first-turn (harness): "which is next is not seen" on turn 1 though light.order makes the first move next.
+- Report written: run/results/T5/r6/p1/player-model-b.md. Late notes at last read: LN1-LN70.

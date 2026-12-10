@@ -1,7 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -272,6 +272,7 @@ type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
+  if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
   return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
 }
 
@@ -284,6 +285,21 @@ function nextChoice(sim: Sim, screen: RewardScreen): void {
     if (choice.options.length > 0) screen.queue = [choice];
   }
   if (screen.queue.length === 0) finishRewards(sim);
+}
+
+/**
+ * A prize stop of a map (content `StopDoes` prize): no fight. Its gold at once, then the reward screen with its relics
+ * (one taken, or the choice left) and its card offer, each rolled as it comes up; with nothing to choose, the day ends.
+ */
+export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>, stop: string): void {
+  const run = sim.state.run;
+  if ((prize.gold ?? 0) > 0) gainGold(sim, prize.gold!);
+  const later: RewardRoll[] = [];
+  if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
+  if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
+  const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false };
+  sim.state.screen = screen;
+  nextChoice(sim, screen);
 }
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
@@ -344,7 +360,8 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (screen.screen !== "reward") return [];
   const head = screen.queue[0];
   if (head === undefined) return [];
-  const out: Action[] = head.choice !== "card" ? head.options.map((relic) => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
+  const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
+  if (head.choice === "prizeRelic") out.push({ t: "leaveRelic" });
   for (const h of hubOffers(game, state.run)) out.push(h.action);
   return out;
 }
@@ -365,7 +382,7 @@ export function rewardAction(sim: Sim, action: Action): void {
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (!(head.choice === "card" && action.t === "skipCard")) {
+  } else if (!(head.choice === "card" && action.t === "skipCard") && !(head.choice === "prizeRelic" && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();

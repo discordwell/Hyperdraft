@@ -14,12 +14,14 @@ import { RECORD } from "../built/record.ts";
  * one has not been read whole: the check names it and the batch fails (T6-partial). `screen`: a composed screen, a
  * whole game screen as the player sees it (ground, figures and furniture together), measured whole (screen.py): one
  * named `screen.<name>`, or any picture in a folder named `screens` (where a style or batch stage composes them, and
- * where the stop page shows them).
+ * where the stop page shows them). `scene`: a painted picture shown whole on a screen (an intro's picture, an act's
+ * close), composed as the player sees it, measured whole as a screen is and held to a scene's own lines (ask
+ * T6-scene-line): any picture in a folder named `scenes`, which a `screens` folder beside it brings with it.
  */
-export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "overlay" | "screen" | "other";
+export type Kind = "sheet" | "char" | "bust" | "person" | "plate" | "hub" | "card" | "relic" | "panel" | "overlay" | "screen" | "scene" | "other";
 
-/** What part of the game a picture is: the cast (people and enemies), a place, a thing (cards, relics, panels), or a composed screen. */
-export type Group = "cast" | "place" | "thing" | "screen";
+/** What part of the game a picture is: the cast (people and enemies), a place, a thing (cards, relics, panels), a composed screen or a scene. */
+export type Group = "cast" | "place" | "thing" | "screen" | "scene";
 
 export type Picture = {
   /** The catalog key: `char/augie/idle`, `bust/dot`, `bg/case/night_court`, `card/jab`. */
@@ -66,16 +68,23 @@ const KIND: Readonly<Record<string, Kind>> = {
 };
 
 export const GROUP: Readonly<Record<Kind, Group>> = {
-  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", overlay: "thing", screen: "screen", other: "thing",
+  sheet: "cast", char: "cast", bust: "cast", person: "cast", plate: "place", hub: "place", card: "thing", relic: "thing", panel: "thing", overlay: "thing", screen: "screen", scene: "scene", other: "thing",
 };
 
 /** How measure.py reads each kind of picture (a composed screen is read by screen.py, which reads it as a plate). */
 export const MEASURE_KIND: Readonly<Record<Kind, MeasureKind>> = {
-  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", overlay: "picture", screen: "plate", other: "picture",
+  sheet: "sheet", char: "figure", bust: "figure", person: "figure", plate: "plate", hub: "picture", card: "picture", relic: "picture", panel: "picture", overlay: "picture", screen: "plate", scene: "plate", other: "picture",
 };
 
 /** The folder a stage composes its screens in, and every picture in it is one: `<art run>/style/<style>/screens`. */
 export const SCREENS_FOLDER = "screens";
+
+/**
+ * The folder a stage composes its scenes in, beside its screens, and every picture in it is one: `<art run>/style/<style>/scenes`.
+ * Both painted drafts of the third game's T6 round 2 moved their Act 1 close here out of `screens/`, where the screens'
+ * figure band would have read it, and nothing read it (ask T6-scene-line): a `screens` folder now reads it with it.
+ */
+export const SCENES_FOLDER = "scenes";
 
 /** A composed screen's figure mask: `masks/<the screen's file name>` beside it (or the same name as a PNG), or null. */
 export function maskOf(screenPath: string): string | null {
@@ -146,6 +155,13 @@ export type BatchOptions = {
   readonly rename?: Readonly<Record<string, string>>;
   /** Every picture is a composed screen, whatever its name; by default so for a folder named `screens`. */
   readonly screens?: boolean;
+  /** Every picture is a scene, whatever its name; by default so for a folder named `scenes`. */
+  readonly scenes?: boolean;
+  /**
+   * The scenes beside a folder of screens (`../scenes`) are read with it as scenes, so a scene is never hidden from the
+   * screens' lines by its folder; by default so for a folder of screens read whole (no `only`).
+   */
+  readonly scenesBeside?: boolean;
   /** File names (without extension) to read, every other left out: a plant takes one picture of a folder this way. */
   readonly only?: readonly string[];
 };
@@ -153,17 +169,13 @@ export type BatchOptions = {
 /** A composed screen's key, from any file name. */
 const screenName = (file: string): Omit<Picture, "path"> => ({ key: `screen/${file}`, file, kind: "screen", id: file, pose: null });
 
-/**
- * Every picture in a folder. A WebP and a PNG of one name are one picture (the WebP, as the client takes it). For a
- * raw folder, a figure, bust, person or relic is measured from its matte when the matte exists.
- */
-export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
-  const at = resolve(dir);
-  if (!existsSync(at)) throw new Error(`no batch folder at ${at}`);
+/** A scene's key, from any file name. */
+const sceneName = (file: string): Omit<Picture, "path"> => ({ key: `scene/${file}`, file, kind: "scene", id: file, pose: null });
+
+/** The pictures of a folder by name (a WebP and a PNG of one name are one picture, the WebP), with what the options leave out. */
+function picturesIn(at: string, opts: BatchOptions): Map<string, string> {
   const drop = new Set(opts.drop ?? []);
   const only = opts.only === undefined ? null : new Set(opts.only);
-  const screens = opts.screens ?? basename(at) === SCREENS_FOLDER;
-  const matte = matteDirOf(at);
   const byFile = new Map<string, string>();
   for (const f of readdirSync(at).sort()) {
     if (!IMAGE.test(f)) continue;
@@ -173,14 +185,32 @@ export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
     const prior = byFile.get(name);
     if (prior === undefined || f.endsWith(".webp")) byFile.set(name, f);
   }
+  return byFile;
+}
+
+/**
+ * Every picture in a folder. A WebP and a PNG of one name are one picture (the WebP, as the client takes it). For a
+ * raw folder, a figure, bust, person or relic is measured from its matte when the matte exists.
+ */
+export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
+  const at = resolve(dir);
+  if (!existsSync(at)) throw new Error(`no batch folder at ${at}`);
+  const scenes = opts.scenes ?? basename(at) === SCENES_FOLDER;
+  const screens = !scenes && (opts.screens ?? basename(at) === SCREENS_FOLDER);
+  const matte = matteDirOf(at);
+  const byFile = picturesIn(at, opts);
   const pictures: Picture[] = [];
   for (const [name, f] of [...byFile].sort(([a], [b]) => a.localeCompare(b))) {
-    const p = screens ? screenName(name) : parseName(name);
+    const p = scenes ? sceneName(name) : screens ? screenName(name) : parseName(name);
     const saved = f.replace(IMAGE, "");
     const matted = matte !== null && (p.kind === "char" || p.kind === "bust" || p.kind === "person" || p.kind === "relic") ? join(matte, `${saved}.png`) : null;
     const instead = opts.replace?.[name];
     pictures.push({ ...p, path: instead !== undefined ? resolve(instead) : matted !== null && existsSync(matted) ? matted : join(at, f) });
   }
+  // The scenes composed beside the screens are read with them, each as a scene.
+  const beside = join(dirname(at), SCENES_FOLDER);
+  if (screens && (opts.scenesBeside ?? opts.only === undefined) && existsSync(beside))
+    for (const [name, f] of [...picturesIn(beside, { drop: opts.drop ?? [] })].sort(([a], [b]) => a.localeCompare(b))) pictures.push({ ...sceneName(`${SCENES_FOLDER}/${name}`), path: join(beside, f) });
   const record = join(at, RECORD);
   return { name: opts.name ?? basename(at), dir: at, pictures, manifest: opts.manifest === undefined ? readManifest(at) : opts.manifest, built: existsSync(record) ? (JSON.parse(readFileSync(record, "utf8")) as BuiltRecord) : null };
 }

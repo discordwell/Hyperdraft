@@ -73,7 +73,24 @@ export const ATTR = {
   stopKind: "data-stop-kind",
   /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
   path: "data-path",
+  /**
+   * A part of the frame's dress (game.ts `BarDress`), by its part (`DRESS_PARTS`): neither a resource nor a control, and
+   * never drawn as one. `screen.dress` fails one that is or holds a control, or looks pressable, and a word in it the
+   * counter does not count at rest.
+   */
+  dress: "data-dress",
+  /** A line said over the stage (game.ts `Caption`): `screen.dress` fails one over an intent, a status, a plate, a card or a control. */
+  caption: "data-caption",
+  /** The window a stage and a scene stand in (game.ts `Frame`), on the element that draws its line. */
+  frameWindow: "data-frame-window",
 } as const;
+
+/** The parts of the frame's dress, as `ATTR.dress` names them: the picture at the bar's left, a dress item, the progress line. */
+export const DRESS_PARTS = ["face", "item", "progress"] as const;
+export type DressPart = (typeof DRESS_PARTS)[number];
+
+/** The most words a line said over the stage holds (game.ts `Caption`): the first game's line bubble's (its rule 175, lint 20). */
+export const CAPTION_WORDS = 12;
 
 /** A CSS selector for an attribute with a value, the value quoted. */
 export function attrIs(name: string, value: string): string {

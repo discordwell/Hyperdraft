@@ -44,8 +44,8 @@ const ACT1 = pack.content.acts[0]!;
 
 describe("F1: a foe's hit words are shown with its intent", () => {
   it("F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read", () => {
-    // The Salt (no night thing here): a Cage-Tender's Bar batters, a Stair Watch's Spear reaches. The Fell: the
-    // Ice-Cave Thing's Frost Breath leaves rime on two blocks.
+    // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches. The meadow: the Thaw's
+    // Frost Breath leaves rime on two blocks.
     expect(intentText("three", 2)).toMatch(/reach|past (your )?walls/i);
     expect(intentText("three", 1)).toMatch(/batter|walls twice|twice as hard/i);
     expect(intentText("thaw", 0)).toMatch(/rime|freez/i);
@@ -150,7 +150,7 @@ describe("F8: the board speaks the game's own words", () => {
     expect(text).not.toMatch(/\ba relic\b/);
   });
 
-  it("F8: an `if` with nothing in its then-branch reads with no stray comma and semicolon (the kit's pieces on Stowe)", () => {
+  it("F8: an `if` with nothing in its then-branch reads with no stray comma and semicolon (the kit's pieces on the King)", () => {
     const empty = Object.values(pack.content.enemies).flatMap((e) =>
       e.pattern.actions.filter((a) => a.effect.some((op) => op.op === "if" && op.then.length === 0)).map((a) => ({ who: e.name, action: a })),
     );

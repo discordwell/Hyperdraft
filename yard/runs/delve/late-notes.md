@@ -544,3 +544,44 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).
 - mark: instruction, kept
 - placed: A2
+
+## LN67
+
+- at: 2026-12-10T17:52:07.851Z
+- by: maintainer
+- rule: The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).
+- mark: instruction, kept
+- placed: T4
+
+## LN68
+
+- at: 2026-12-10T17:52:08.346Z
+- by: maintainer
+- rule: Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.
+- mark: instruction, kept
+- placed: T7
+
+## LN69
+
+- at: 2026-12-10T17:52:08.840Z
+- by: maintainer
+- rule: Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.
+- mark: instruction, kept
+- placed: G1
+
+## LN70
+
+- at: 2026-12-10T19:05:52.485Z
+- by: owner
+- rule: A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.
+- quote: So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?
+- mark: instruction, kept
+- placed: T5
+
+## LN71
+
+- at: 2026-12-10T20:13:32.475Z
+- by: maintainer
+- rule: Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).
+- mark: instruction, kept
+- placed: T3

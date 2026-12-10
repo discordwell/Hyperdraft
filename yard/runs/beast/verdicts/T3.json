@@ -1,0 +1,61 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T3"
+  },
+  "at": "2026-12-10T22:15:30.413Z",
+  "machine": {
+    "mechanicsHash": "88a92a2ad975c32e",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "ae178c8f3638",
+    "load": 20.32
+  },
+  "plan": {
+    "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "88a92a2ad975c32e",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "ae178c8f3638",
+        "load": 20.32
+      },
+      "evidence": "judged by the session, by hand: The gate's three parts fit by their words, on six open asks of core. But rows this stage must meet are contradicted in the document's own simulation: a deck of plain cards of a route deck's size beats every route deck on fights, bosses, health and crowds at Act 2's and Act 3's sizes, and the player who plays every card wins 95 to 99% with it, so no route breaks the game and quiet is not scarce once a deck holds bars (finding 1; LN13, B5.16-own-turn); one card, Steel Bars, lifts the starter far more than any other; holding a whole room and pressing play thirty times earns a trophy (finding 2; L76); a card that draws is worth less than a card that does nothing (finding 3; L26). Round 3 is LN32's.",
+      "faults": [
+        {
+          "code": "session.judged",
+          "path": "judged/T3.r2.json",
+          "message": "the session judged the gate failed: The gate's three parts fit by their words, on six open asks of core. But rows this stage must meet are contradicted in the document's own simulation: a deck of plain cards of a route deck's size beats every route deck on fights, bosses, health and crowds at Act 2's and Act 3's sizes, and the player who plays every card wins 95 to 99% with it, so no route breaks the game and quiet is not scarce once a deck holds bars (finding 1; LN13, B5.16-own-turn); one card, Steel Bars, lifts the starter far more than any other; holding a whole room and pressing play thirty times earns a trophy (finding 2; L76); a card that draws is worth less than a card that does nothing (finding 3; L26). Round 3 is LN32's.",
+          "row": null,
+          "fix": null
+        }
+      ]
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "session.judged"
+  ]
+}

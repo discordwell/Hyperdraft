@@ -1,0 +1,37 @@
+# T3 r2 p0 referee: notes
+
+- Start. Lane: the folder `stage where` prints (branch `yard/beast/T3`, uncommitted, 19 changed files under `docs/yard/beast/mechanic/`). Scratch: the folder `stage scratch` prints.
+- Late notes read at start: LN6 to LN31, 26 rows.
+- Read: round 1's referee (nine findings), round 2's revise report.
+- To do: read synthesis.md whole; the gate's three parts; run sim.py again (dev, confirm); hold each finding's fix; the table; readings; the map (10.6) against core's maker; the strongest-ability reading (the request behind this run).
+- Late notes re-read: 26 rows, LN6 to LN31, none new.
+- Read synthesis.md whole (1520 lines), sim.py whole, the contract page and core's mechanic.ts for endTurn/draw, core's MapRules, the reviser's map probe and its print.
+- Gate part 1: `forecast` is optional in core and `cards` required; `draw(es, s, chassis)` exists. 11.1 as written fits, on six open asks of core.
+- Map: 10.6's fields are MapRules' own (kinds does/word/weight/hidden/named, rows, width, spacing first/beforeLast/notTwice/from/through, passed). The reviser's probe prints 0 faults of 300 on a copy of map.ts with one line changed (line 175, a row whose kinds all weigh 0).
+- My probe: scratch probe_r2.py, importing the lane's sim.py with -B (nothing written in the lane). Parts: stall, repro, base, draws.
+- stall (dev, 40 seeds a room): a crude scripted player that holds every thing and never shuts reaches the hundred in a plain room with the STARTER: guards 40 of 40 (8.7 health lost, 28 turns; the search loses 7.0 in 3.3 turns), rats 40 of 40 (7.0 against 4.9), chairs 35, moths 37, drain 17. With the days deck: 38 to 40 of 40 in about 5 turns, where the search locks none of those rooms. sim.py's TURN_CAP of 25 calls such a fight lost, so its players never see the line. 10.2 pays a trophy for an act's first hundred-day cell: lingering earns (L76).
+- repro (dev, act 2): pot 95.0%, 25 bosses, 7.0, queue 30, plays-everything 63.4%; days 98.8%, 36, 18.9, 81.2%; Hype 95.9%, 27, 13.6, 72.8%. The kept results' numbers.
+- base (dev, act 2), first row in: the sim's own plain deck of seventeen (PLAIN7, no route) wins 320 of 320, 40 bosses of 40, 1.3 health lost, queue 39 of 40, and plays-everything wins 99.1% with it. Every route deck reads below it on every count. 14.8 compares route decks of 17 with the starter of 10 only.
+- Kept results, single finds at Act 2's size: Steel Bars takes the starter from 1.8 fights of 7 to 5.95 (5.9 confirm); next Hold the Door 4.45, Room for One More 4.45, Take Cover 3.9; every scaler 1.2 to 2.0; a Blank 1.55.
+- The document names L26, L42 and L76 nowhere.
+- Late notes re-read: 26 rows, LN6 to LN31, none new.
+- base (dev; confirm in brackets), the searching player, 320 fights, bosses of 40, plays-everything's fights won:
+  - Act 2: plain 17 100% (100%), 40 (40), 1.3 (1.6) health lost, queue 39 (40), plays-everything 99.1% (99.4%). plain 15: 100%, 40, plays-everything 100%. 3 Steel Bars + 4 Take Cover: 100%, 40, queue 40, plays-everything 100%. 7 Take Cover: 91.6% (92.8%), 13 (17).
+  - Act 3: plain 17 100% (100%), 40 (40), 4.2 (5.1), plays-everything 95% (95%). plain 15: 100%, 40, 99.7% (99.1%). 3 Steel Bars + 4 Take Cover: 100%, 40, 100%.
+  - The kept route decks: Act 2 95 to 99%, 25 to 36 bosses, plays-everything 63 to 81%; Act 3 79 to 86%, 0 to 8 bosses, 39 to 57%.
+- why (dev): seven Fright cards (bars 16 a pass, aimed Fright 83): Act 2 58.1%, no boss, plays-everything 0.9% with 1,353 bursts. Seven bars cards (bars 86 a pass): Act 2 100%, 40 bosses, plays-everything 100% with no burst; Act 3 97.8%, 33, 87.5%. So noise is a price only for a deck short of bars.
+- why, round 1's hand of five at Act 2: plain 17 95.6%, 31 bosses, plays-everything 81.6%; the route decks 72.5 to 82.8%, 0 to 2 bosses. So the plain deck led under round 1's hand too; the hand of 2.2 widened it.
+- draws (dev, 20 seeds): Act 1, acts of 20: one, two, three Blank 18, 19, 19; one, two, three Read Me the Rules 11, 14, 13; Tally 14, 14 (third pending). Single fights from full health at Act 2, of 160: Blank 122, 125, 122; Read Me the Rules 125, 113, 112. Twice is no better than once (L26).
+- stall on confirm seeds: guards 40 of 40 (8.6 health against the search's 6.7), rats 40 of 40 (8.8 against 5.1), chairs 35, moths 33, drain 15; the days deck 39 to 40 of 40 in about 5 turns.
+- Kept results: the starter with two Take Cover wins 17 (16) bosses at half again and 32 (31) at twice, hits as written. A bigger boss is beaten more often: the pilot's, and a caution on every boss column.
+- Example fight reruns byte-equal. Both names tools exit 0 on the document, sim.py and the revise report. sim.py stops without YARD_TARGETS. No target's number in the document or the report. The lane's changes are under docs/yard/beast/mechanic/ only.
+- 10.6: `rest` and `page` both carry the word "Rest" (the reviser's probe.ts too), so the plan cannot tell a bunk room that heals from one that raises a card (LN22).
+- 7.3: Nan's three are "one for each route" and the routes are four. plan.counts.scalers is 9 and 11.1's `scales` gives words to 11 cards.
+- Running: the sim's grown part and its players, acts, finds, dare parts on dev, to hold against the kept results-dev.json.
+- Late notes re-read: 26 rows, LN6 to LN31, none new.
+- base at Act 1's size (dev): plain 17 wins 320 of 320 with 0.0 health lost in a won fight and plays-everything 100%.
+- draws, the rest: Tally at Act 1 clears 14, 14, 13 acts of 20.
+- Reruns in my scratch, each equal to the kept file part for part: dev and confirm, all seven parts (players, acts, routes, crowd, finds, dare, grown). Round 2's three comparisons (days on any pen, the pot stays, a hand of five) equal the reviser's scratch results. 14.2 and 14.5 held against results-dev.json by script.
+- Report written: run/results/T3/r2/p0/referee.md. Six findings (worst 4, 3, 2, 2, 2, 1), sixteen readings. The gate's three parts fit by their words; finding 1 is held against the rows.
+- Nothing committed, no ask filed, nothing written in the lane. No process of mine is left running.
+- Late notes re-read before finishing: 26 rows, LN6 to LN31, none added.

@@ -20,6 +20,10 @@ export type ArtSource = {
   readonly rename?: Readonly<Record<string, string>>;
   /** Every picture is a composed screen (by default so in a folder named `screens`). */
   readonly screens?: boolean;
+  /** Every picture is a scene (by default so in a folder named `scenes`). */
+  readonly scenes?: boolean;
+  /** The scenes beside a folder of screens are read with it (batch.ts `scenesBeside`; by default so with no `only`). */
+  readonly scenesBeside?: boolean;
   /** The only pictures read, by file name without extension. */
   readonly only?: readonly string[];
   /** For a folder the stage itself writes: how to make it. Missing while the art run is on disk, the check fails with it. */
@@ -135,7 +139,7 @@ const faultsOf = (part: Part, r: Reading, row: RowId | null): Fault[] =>
  * Undecided when a part's line is not recorded yet; pass otherwise. The references are the game's (game.ts
  * `referencesAt`), read in this checkout.
  */
-export async function runParts(checkId: string, parts: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx, from: (gameId: string) => Promise<ArtSource | null> = gameSource): Promise<Verdict> {
+export async function runParts(checkId: string, asked: readonly Part[], rows: Readonly<Partial<Record<Part, RowId>>>, game: Game, ctx: Ctx, from: (gameId: string) => Promise<ArtSource | null> = gameSource, optional: readonly Part[] = []): Promise<Verdict> {
   const { readBatch } = await import("../../../tools/art/check/batch.ts");
   const { acceptedFor, artCheck, referencesFor } = await import("../../../tools/art/check/check.ts");
   const { DECIDES } = await import("../../../tools/art/check/rules.ts");
@@ -154,7 +158,12 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
     return { check: checkId, state: "undecided", examined: 0, stamp: ctx.stamp, faults: [{ code: "art.no-batch", path: source?.dir ?? "", message: why, row: null, fix: "pull the art run (git lfs pull) or set YARD_ART_RUNS" }], evidence: why };
   }
   const opt = <K extends keyof ArtSource>(k: K) => (source[k] === undefined ? {} : { [k]: source[k] });
-  const batch = readBatch(source.dir, { name: source.what, ...opt("drop"), ...opt("manifest"), ...opt("replace"), ...opt("rename"), ...opt("screens"), ...opt("only") });
+  const batch = readBatch(source.dir, { name: source.what, ...opt("drop"), ...opt("manifest"), ...opt("replace"), ...opt("rename"), ...opt("screens"), ...opt("scenes"), ...opt("scenesBeside"), ...opt("only") });
+  // A part the check reads only where the batch holds what it reads (the scenes beside a game's screens): left out when
+  // the batch holds none, so a game that composed no scene is not failed for it.
+  // A source of scenes alone holds no screens by its own word: the screens' parts are not asked of it.
+  const holds: Readonly<Partial<Record<Part, boolean>>> = { scenes: batch.pictures.some((p) => p.kind === "scene") };
+  const parts = asked.filter((p) => (!optional.includes(p) || holds[p] === true) && !(source.scenes === true && (p === "screens" || p === "outline")));
   // An empty screens folder composed nothing: the check fails as for a missing one, with the same fix.
   if (source.missing !== undefined && batch.pictures.length === 0) {
     const why = `${source.what}: the folder holds no screen`;

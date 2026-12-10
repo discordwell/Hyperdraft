@@ -167,7 +167,10 @@ export type MapStop = {
   /** Its place in its row, from 0, left to right: paths never cross (run/map.ts `makeMap`). */
   readonly col: number;
   readonly kind: StopKind;
-  /** The case played there, bound as the map is made: a fight's, null for a rest, a study or a fence. The last fight's is its boss, chosen as it is reached (rule 107). */
+  /**
+   * The case played there, bound as the map is made: a fight's, null for a rest, a study, a fence or a prize, and for a
+   * fight dealt as it is entered (`MapState.dealt`). The last fight's is its boss, chosen as it is reached (rule 107).
+   */
   readonly case: CaseId | null;
   /** The stops of the next row a path leads to from it, left to right. */
   readonly to: readonly StopId[];
@@ -184,6 +187,13 @@ export type MapState = {
   taken: StopId[];
   /** The stops walked past: each row left behind, its stops but the one taken, in order. */
   passed: StopId[];
+  /** The cases of the stops dealt as they were entered (content `StopKindDef.dealt`), by stop; absent until one is. */
+  dealt?: Readonly<Record<StopId, CaseId>>;
+  /**
+   * The scenes played as the run came to its row (content `MapRules.scenes`), by id, showing until the player's next
+   * action (engine/step.ts): a save taken on them shows them again. Absent when none shows.
+   */
+  scenes?: readonly string[];
 };
 
 // ---------------------------------------------------------------------------
@@ -518,7 +528,9 @@ export type RewardChoice =
   | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
-  | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
+  | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
+  /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
+  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[] };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -529,7 +541,8 @@ export type RewardRoll =
   /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier }
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
-  | { readonly choice: "bossRelic"; readonly key: RngKey };
+  | { readonly choice: "bossRelic"; readonly key: RngKey }
+  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number };
 
 export type FenceStock = {
   cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];

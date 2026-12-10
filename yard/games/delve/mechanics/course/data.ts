@@ -12,7 +12,7 @@ import type { RowWords } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
 
-/** The status the Salt's dark gives an unlit night thing (2.11): the pack states it, with the behaviour `hitBonus`. */
+/** The status the caves' dark gives an unlit night thing (2.11): the pack states it, with the behaviour `hitBonus`. */
 export const RAVENOUS = "ravenous";
 
 // ---- parsing ------------------------------------------------------------------------------------------------------
@@ -32,7 +32,7 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
 /** The fields of each op besides `op`, each with its test. */
 const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
-  follow: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  hitStanding: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
   hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
   guard: { size: (v) => isSize(v) },
   tier: { at: (v) => one(WHERE, v), n: isInt },
@@ -346,6 +346,6 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
   if (t.ravenous > 0 && !statusTableOf(game).some((d) => d.id === RAVENOUS && d.behaviour === "hitBonus"))
-    at("ravenous", `the Salt's dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
+    at("ravenous", `the caves' dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
   return out;
 }

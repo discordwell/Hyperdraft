@@ -126,10 +126,16 @@ function arrivalView(game: Game, run: RunState, kind: string, level: number): Ar
 }
 
 /**
+ * One of a kind as a person names it: "a Starving Wolf", "an Eel", and "one of the King's Folk", a name that already
+ * names many (T4 round 3: the Old Country sends the King's folk, and "a King's Folk" is not said).
+ */
+export const oneOf = (name: string): string => (/\bFolk$/.test(name) ? `one of the ${name}` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`);
+
+/**
  * An arrival as a person says it: "a Starving Wolf (26 health, each hit 2 harder)". No "noise level", "mark" or "tell":
  * the screen never shows what they are (T5 r4 looker-rules R7, looker-screen S29, looker-first-timer F3).
  */
-const weightText = (a: ArrivalView): string => `${/^[aeiou]/i.test(a.name) ? "an" : "a"} ${a.name} (${a.hp} health${a.rise > 0 ? `, each hit ${a.rise} harder` : ""})`;
+const weightText = (a: ArrivalView): string => `${oneOf(a.name)} (${a.hp} health${a.rise > 0 ? `, each hit ${a.rise} harder` : ""})`;
 
 /** When a told arrival comes in, from the fewest and the most turns from now. */
 function whenText(soonest: number, latest: number): string {
@@ -172,7 +178,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
-    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs past the light.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the Fell it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
+    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs out in the dark, and it is coming.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the meadow it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
   },
   { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },

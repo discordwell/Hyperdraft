@@ -40,6 +40,8 @@ export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boole
   if (measured.tool !== "discover:routes" || !Array.isArray(measured.reads)) fault("bold.no-routes", "the file is not the scaling measure's result", `run it: ${routesCommand(ctx)}`);
   else if (measured.contentHash !== contentHash(game.content)) fault("bold.stale-routes", `the measure read content ${measured.contentHash}; the game's is ${contentHash(game.content)}`, `run it again: ${routesCommand(ctx)}`);
   else if (measured.line !== line) fault("bold.routes-line", `the measure searched partners at the line ${measured.line}; the line is ${line} (routes.line)`, `run it again: ${routesCommand(ctx)}`);
+  // Filler read as one draw (before HP-A): a scaler's verdict among filler turned on the tool's seed.
+  else if (measured.reads.some((r) => !Array.isArray((r.filler as { hands?: unknown }).hands))) fault("bold.stale-routes", "the measure read filler as one draw of a few hands, so a verdict among filler turned on its seed; it reads each scaler over many hands now", `run it again: ${routesCommand(ctx)}`);
   if (unread && measured.census?.unread?.length > 0)
     fault(
       "bold.unread",
@@ -48,7 +50,7 @@ export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boole
     );
   if (faults.some((f) => f.code !== "bold.unread")) return { measured, judged: null, faults, file };
   const { judge } = await import("../../../packages/discover/src/routes.ts");
-  return { measured, judged: judge(measured, line, LIMITS["routes.least-decks"].value), faults, file };
+  return { measured, judged: judge(measured, line, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value), faults, file };
 }
 
 /** The stamp of a check that read the measure. */

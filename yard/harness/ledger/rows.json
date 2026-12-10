@@ -412,10 +412,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.promise-examples",
-      "told": "Using deck manipulation twice is better than using it once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -664,10 +662,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints",
-      "told": "Death restarts the whole run."
+      "kind": "default",
+      "path": "packages/core/src/engine/encounter.ts",
+      "example": "a fight lost ends the run on the screen over (rule 99), and the next run starts from its seed at the first act; the core keeps no checkpoint and no game declares one"
     },
     "proposed": []
   },
@@ -816,9 +813,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.text-from-data"
+      "kind": "check",
+      "id": "engine.text-from-data"
     },
     "proposed": []
   },
@@ -3028,10 +3024,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
-      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+      "kind": "stop",
+      "part": "Your play"
     },
     "proposed": []
   },
@@ -3449,7 +3443,7 @@
     "alone": "the third game's place, the Site; the lesson for every game is LN22",
     "holder": {
       "kind": "brief",
-      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the hard rooms walked past as flags, the scenes by row, the Stores room as a prize with no fight, Fight and Unknown dealt as the player enters with each piece's row and its follow-ups); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`: `scenes`, `does: \"prize\"`, `dealt`, `caseRows`, `follows`; the worked example of the whole plan is yard/games/stub-map/content/plan.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`) and each row's scene in the frame's window.",
       "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
     },
     "proposed": []
@@ -3854,6 +3848,200 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN29",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens on the kept style's screens into docs/yard/beast/style/references.json, as yard/notes/harness-HO.md gives the command, since art.screens reads undecided without it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN30",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the pool's names are checked, the seat fills the game's titles list with python3 yard/tools/research/titles.py fill as yard/notes/harness-HO.md gives the command, reading the saved pages again through the research tools where the story seat's scratch is gone, and runs its lint.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN67",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN68",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN69",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN70",
+    "date": "2026-12-10",
+    "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.one-ability-far-stronger-census",
+      "told": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"something like\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN31",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 2's work is the nine findings of round 1's referee (run/results/T3/r1/p0/referee.md, 'Findings for the fixer'), worst first, with the lane merged up to the trunk first: above all findings 1, 3 and 5, where each route is read in real fights of grown things and the route list is settled on that reading, where the run on the Site's plan is written as the map's kinds, rows, widths and weights, and where a card found never leaves the deck worse by its size alone, settled in the rules and not left to a fork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's second mechanic round from its first round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 2's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.27-map-made",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "A map of branching paths is made from the game's own rules on every seed and act: no fault of its own, every stop on a way to the last fight, a real choice on every route, and every kind the game names on the maps of most runs.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.map-made"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.27-route-matters",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "On a map of branching paths the route a player plans beats a random one on Hard, in runs won or in the health the act's last fight starts with: a map whose choices do not matter makes the plan idle.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.route-gain"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L61-dress",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Dress round a screen (a picture, counts, a progress line, the lines said over the stage, the window it stands in) never passes for a control, never makes the fight harder to read, and leaves the control that ends the turn its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN71",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it brings this game's rows LN44 and LN63 forward from the pool stage to before the slice is played again, on this game's sixth play round",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 5's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN32",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 3 keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the dares and the map of section 10.6, tries more than one answer in the simulation before it picks, and settles in the rules what keeps quiet scarce for a deck that has grown and what a route gives that plain cards do not, proved in fights beside a plain deck of each route deck's own size at Act 2's and Act 3's sizes (run/results/T3/r2/p0/referee.md, findings 1 to 5): the player who plays every card loses with any deck, each route deck beats the plain deck of its size, no one card lifts the starter far more than the next, a held room earns nothing by waiting, and a card that draws is worth more than a card that does nothing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's third mechanic round from its second round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 3's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN24-controls",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The video dress never passes for a control, and the control that ends the turn keeps its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's dress, a made-up video site's",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
     },
     "proposed": []
   }

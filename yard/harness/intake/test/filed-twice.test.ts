@@ -80,4 +80,20 @@ describe("the same remark filed twice", () => {
     expect(code).toBe(0);
     expect(rowsOf(c.ledger).filter((r) => r.quote === QUOTE)).toHaveLength(2);
   });
+
+  // The HP check: a late note with no row (a maintainer's line to the stage that does a one-time step) written again was
+  // appended again, so every running stage read it twice and every pending brief carried it twice; a merge's commands
+  // must be safe to run twice. Written again to the same stage, in the same words, it is the note already there.
+  it("as a late note with no row is one note, and the second writes nothing; to another stage it is its own", async () => {
+    const c = copies("late");
+    const LINE = "Before T7, record the kept style's scenes into the references.";
+    const note = (placed: string, at: string) => noteMain(["--game", "alpha", "--placed", placed, "--runs", runs, "--ledger", c.ledger, "--carry-file", c.carry, "--now", at, LINE]);
+    const before = readLateNotes(join(runs, "alpha")).length;
+    expect(await note("T7", "2026-12-10T15:00:00.000Z")).toBe(0);
+    expect(await note("T7", "2026-12-10T15:01:00.000Z")).toBe(0);
+    expect(readLateNotes(join(runs, "alpha")).filter((r) => r.rule === LINE)).toHaveLength(1);
+    expect(await note("G1", "2026-12-10T15:02:00.000Z")).toBe(0);
+    expect(readLateNotes(join(runs, "alpha")).filter((r) => r.rule === LINE).map((r) => r.placed)).toEqual(["T7", "G1"]);
+    expect(readLateNotes(join(runs, "alpha"))).toHaveLength(before + 2);
+  });
 });

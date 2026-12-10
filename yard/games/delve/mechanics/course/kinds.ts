@@ -1,7 +1,8 @@
 // The card kinds of section 3 of docs/yard/delve/mechanic/synthesis.md (the twenty, and since T5 r2 the starter's Cairn
 // and Drive Home), at draft numbers, written in the course's vocabulary (types.ts `CourseOp`), and the card definition
 // each makes. The probe pack's cards are these; A3 writes the pool in the same words. Every number is the section's (M
-// and D come from the card's tier, 2.7).
+// and D come from the card's tier, 2.7). Names are this world's (the story's section 12; T3 round 3): one card changed
+// its name, Pail of Daylight to False Dawn; its key stays `pail`.
 //
 // A card's width is its face's cost, the same on both faces (section 11). Its face carries no operation: the course
 // fires it (`course/work.ts`), and its words are the course's (`cardText`, X4b).
@@ -30,7 +31,9 @@ export const KINDS = {
   mattock: { name: "Mattock", width: 2, type: "attack", rarity: "common", course: { kind: "edge", digs: 2, ops: [{ op: "hit", who: "front", size: s(2, 2) }] } },
   sledge: { name: "Sledge", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "every", size: s(2, 2) }] } },
   chisel: { name: "Chisel", width: 1, type: "attack", rarity: "common", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
-  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "uncommon", course: { kind: "edge", ops: [{ op: "follow", who: "front", size: s(1) }] } },
+  // T3 round 4 (LN44, LN62; synthesis 2.4, 6.1, promise 25): its count is the things standing on the course, n of them
+  // making n(n+1)/2 sizes, never under one; it is a move, not an edge, so Temper does not raise it.
+  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitStanding", who: "front", size: s(1) }] } },
   brace: { name: "Brace", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
   swing: { name: "Swing Through", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "twice", at: "next" }] } },
   grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
@@ -41,7 +44,7 @@ export const KINDS = {
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "edge", ops: [{ op: "tier", at: "next", n: 1 }] } },
   topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front" }] } },
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1) }] } },
-  pail: { name: "Pail of Daylight", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", usedUp: true, ops: [{ op: "stone", who: "night", size: s(0, 10) }] } },
+  pail: { name: "False Dawn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", usedUp: true, ops: [{ op: "stone", who: "night", size: s(0, 10) }] } },
   muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "muffle", at: "right" }] } },
   burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreDug", per: 1 }] } },
   temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", at: "right", per: 1 }], spike: { grows: 1, ring: "ring" } } },
@@ -63,9 +66,10 @@ export const kindId = (key: KindKey) => cardId(`delve_${key}`);
 
 /**
  * The starter (section 3): two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
- * Drystone Wall and a Lampstone; at slate. T5 r2 (LN27, the Fell's first minute) put the Cairn and Drive Home where the
- * two Braces were: a thing that stands and raises every card to its right, and a hit that reads what fired to its left,
- * so the order of a row decides the first turn. Its drafts and their measures are in the run's results/T5/r2/p0/fixer.md.
+ * Drystone Wall and a Lampstone; at stone. T5 r2 (LN27, the meadow's first minute) put the Cairn and Drive Home where
+ * the two Braces were: a thing that stands and raises every card to its right, and a hit that grows with what stands,
+ * so the order of a row decides the first turn. Its drafts and their measures are in the run's results/T5/r2/p0/fixer.md;
+ * Drive Home's count is T3 round 4's (synthesis 13.13).
  */
 export const STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"];
 
