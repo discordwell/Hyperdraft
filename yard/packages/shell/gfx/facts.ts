@@ -197,6 +197,24 @@ export type PageFacts = {
   readonly turnMarks: readonly string[];
 };
 
+/**
+ * A stop or a path of the run's map as drawn (page.ts `ATTR.stop`, `ATTR.path`): what it is, the words a player reads
+ * on it (its text, its label, its tooltip's key and its title), where it is drawn and whether it is seen: shown, and
+ * inside the window and every box that clips it, or inside a box that scrolls to it.
+ */
+export type MapPartFact = {
+  /** A stop's id, or a path's "<from>><to>". */
+  readonly id: string;
+  /** A stop's kind as it draws it (`ATTR.stopKind`); null for a path, or a stop that draws none. */
+  readonly kind: string | null;
+  readonly words: string;
+  readonly box: Box;
+  readonly clip: Clip;
+  readonly shown: boolean;
+  /** A box that clips it scrolls: the player can move the map to it. */
+  readonly scrolls: boolean;
+};
+
 /** What the walker reads off one page. */
 export type PageRead = {
   readonly page: PageFacts;
@@ -210,6 +228,8 @@ export type PageRead = {
   readonly statuses: readonly StatusFact[];
   readonly plates: readonly PlateFact[];
   readonly numbers: readonly NumberFact[];
+  /** The run's map as drawn: every element that draws a stop or a path. Absent in a file read before the walker read it. */
+  readonly map?: { readonly stops: readonly MapPartFact[]; readonly paths: readonly MapPartFact[] };
 };
 
 /** One fact file: one frame at one size of the grid. */
@@ -712,7 +732,22 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     numbers.push({ text: cut(shown, 30), shown: n, field, engine: typeof v === "number" ? v : null, box: boxOf(owner.getBoundingClientRect()) });
   });
 
-  return { page, game, controls, cards, text, overlays, intents, statuses, plates, numbers };
+  // ---- The run's map: every element that draws a stop or a path (page.ts ATTR.stop, ATTR.path).
+  const mapPart = (el: Element, id: string, kind: string | null) => {
+    const r = el.getBoundingClientRect();
+    const c = clipOf(r, el);
+    let scrolls = false;
+    for (let e = el.parentElement; e !== null; e = e.parentElement) if (/(auto|scroll)/.test(getComputedStyle(e).overflowX + getComputedStyle(e).overflowY)) scrolls = true;
+    const words = squash([el.textContent ?? "", el.getAttribute("aria-label") ?? "", el.getAttribute("data-tip") ?? "", el.getAttribute("title") ?? "", el.querySelector("title")?.textContent ?? ""].join(" "));
+    // A straight path drawn in SVG has no width or no height: its geometry, not its stroke, is its box.
+    return { id, kind, words: cut(words, 120), box: boxOf(r), clip: clipName(c.byWindow, c.byAncestor), shown: shownOf(el) && r.width + r.height > 0, scrolls };
+  };
+  const map = {
+    stops: [...document.querySelectorAll("[data-stop]")].map((el) => mapPart(el, el.getAttribute("data-stop")!, el.getAttribute("data-stop-kind"))),
+    paths: [...document.querySelectorAll("[data-path]")].map((el) => mapPart(el, el.getAttribute("data-path")!, null)),
+  };
+
+  return { page, game, controls, cards, text, overlays, intents, statuses, plates, numbers, map };
 }
 
 // ---------------------------------------------------------------------------

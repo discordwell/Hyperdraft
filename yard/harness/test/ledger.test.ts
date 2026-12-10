@@ -151,6 +151,11 @@ describe("ledger check on the real rows.json and targets.ts", () => {
     ["a kept guideline", edit("L19", (r) => ({ ...r, binding: "kept" })), /L19: a guideline is loose/],
     ["design philosophy scoped to one game", edit("L124", (r) => ({ ...r, scope: "game:four-dollars" })), /L124: design philosophy belongs to every game/],
     ["a row pending on no unit of BUILD.md", edit("L1", (r) => ({ ...r, holder: { kind: "pending", unit: "Q9", then: "edge:T0>T1" } })), /L1: is pending on 'Q9'/],
+    // BRIEF 5.27 (row LN20): a remark about one game is every game's lesson unless its row says why it is that game's
+    // alone. The first game's 82 rows had no reason, and no later game was told them.
+    ["a row of one game with no reason it is that game's alone", edit("L16", ({ alone: _, ...r }) => r), /^L16: a row of one game says why it is that game's alone/],
+    ["a lesson scoped back to the first game, with no reason", edit("L61", (r) => ({ ...r, scope: "game:four-dollars" })), /^L61: a row of one game says why it is that game's alone/],
+    ["a reason on an every-game row", edit("L61", (r) => ({ ...r, alone: "the first game's" })), /^L61: an every-game row is no game's alone/],
   ];
   for (const [name, plant, want] of PLANTS)
     it(`fails on ${name}`, () => {

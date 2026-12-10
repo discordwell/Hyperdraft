@@ -151,8 +151,8 @@ const OWNER = "Also I thought this would be more of a block world. I expected th
 const READING: Reading = {
   restate: ["The game should be the block-world sandbox itself, with figures built of cubes; the buried-sun tale goes.", "The mechanic stands: it plays as a decent roguelike."],
   remarks: [
-    { quote: "I thought this would be more of a block world. I expected the sandbox, less of you're underground chasing down the sun.", rule: "The theme and the look are redone as a block-world sandbox; the buried-sun tale goes.", mark: "instruction", why: "a flat sentence about what the game is", name: "block-world", gate: null, everyGame: false, instances: [], stages: ["T2", "T6"], conflicts: [] },
-    { quote: "It's like a decent roguelike.", rule: "The mechanic stands as it is.", mark: "verdict", why: "a verdict on the build he played", name: "mechanic-stands", gate: null, everyGame: false, instances: [], stages: ["T3"], conflicts: [] },
+    { quote: "I thought this would be more of a block world. I expected the sandbox, less of you're underground chasing down the sun.", rule: "The theme and the look are redone as a block-world sandbox; the buried-sun tale goes.", mark: "instruction", why: "a flat sentence about what the game is", name: "block-world", gate: null, alone: "the theme of this game", instances: [], stages: ["T2", "T6"], conflicts: [] },
+    { quote: "It's like a decent roguelike.", rule: "The mechanic stands as it is.", mark: "verdict", why: "a verdict on the build he played", name: "mechanic-stands", gate: null, alone: "a verdict on this game's build", instances: [], stages: ["T3"], conflicts: [] },
   ],
 };
 
@@ -174,7 +174,7 @@ beforeAll(async () => {
     title: "Probe",
     stops: [1, 2, 3],
     message: THEME,
-    judge: recordedJudge("test", [[THEME, { restate: ["A mine toward a buried sun."], remarks: [{ quote: THEME, rule: "The game's theme is a miner digging toward a buried sun.", mark: "example", why: "a theme sentence", name: "mine-theme", gate: null, everyGame: false, instances: [], stages: ["T2"], conflicts: [] }] }]]),
+    judge: recordedJudge("test", [[THEME, { restate: ["A mine toward a buried sun."], remarks: [{ quote: THEME, rule: "The game's theme is a miner digging toward a buried sun.", mark: "example", why: "a theme sentence", name: "mine-theme", gate: null, alone: "the theme of this game", instances: [], stages: ["T2"], conflicts: [] }] }]]),
     repo: lanes.repo,
     runs,
     harness: harness.dir,

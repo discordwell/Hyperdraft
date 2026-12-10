@@ -1,0 +1,17 @@
+# second-game audit notes (reader: second game's run)
+
+Started 2026-12-10. Writes only second-game.md and this file.
+
+## Progress
+- [x] read delve late-notes.md (61 rows). Owner rows: LN1-5, LN12, LN17, LN21, LN34, LN43-48. Maintainer rows carrying owner words by hand: LN7 (5.16), LN8/LN13 (5.14 story from pieces), LN9 (orange/black), LN10 (5.10 growth/spike), LN15/LN16 (vibrancy, busy, composed screens, pose plan), LN22 (paint ahead), LN42/LN56 (5.10/5.12 tune vs strong human), LN46 (WORDS rule 8).
+- [x] read delve asks.jsonl, beast asks.jsonl (open: T2-intro-pictures x2, T6-screens-strong, T3-moves-order, LN19..LN23-holder, T2-entry-titles, T6-cage-stays, T6-sidecar-paths)
+- [x] read beast late-notes LN12-16, LN24
+- [x] BRIEF 5.16-5.27 read
+- [x] read harness-H*.md "not built" lists (HL: T2-intro-pictures not built; HJ: scaler read at starter tier only; HK: Blender unused)
+- [x] ledger rows.json scopes/holders indexed (dump: yard-hn-scratch/a/rows-dump.txt). Delve rows: only LN1-LN4 (game:delve) + LN5 (four-dollars). 5.24 rows: B5.24-boss-acts/first-turn/harder-pays/harder-shown/routes, every-game, check-held. No row for 5.16 (not-clone/not-same-mechanic every-game), 5.17, 5.18, 5.20, 5.23, 5.25, LN46-run-page-at-a-glance, LN47-pictured-intro.
+- [x] checks registry indexed. Key: checks run at their stages for every game regardless of row scope; a check-held every-game row is printed in the brief of each stage that registers the check (generate.ts ownerRows). Game-scoped brief rows reach no other game (inScope).
+- [x] stages/brief grep per remark. Held by stage text for every game: not-a-clone + not another game's mechanic (T3.draft/judge), routes arranged (T3.draft/judge, A3, T5), story decided first + no id carries title/hook (T2.draft/synthesis), own run layer (T2.draft), belongs list (T1.architect, T2.draft, T6.draft), kind-of-look anyone's + built art (T6.draft), Alive (T7), first turn/boss/harder pays (A4), WORDS (T2, T7, A4, G4.wire), revise round takes only findings (T2.revise).
+- Not held: theme leads (LN4 game:delve only); run page drawn in-world (beast LN23 pending, game:beast); pictured intro (T2-intro-pictures open x2; HL not built); hidden info needs a visible answer (none); Act 1 curve (only a comment in fights/first-turn.check.ts); no Undo needed while lift-until-commit (none); balance read to the owner (stop:Spoilers exists, nothing writes stops/N/spoilers); strong-human line (L64/L129/L131 pending); seat scratch folders (delve LN60, beast LN16 by hand; nothing in brief/head.md); style-stage asked step + one beyond (LN48 by hand; direction.ts covers tuning axes only); send-up of a real person (T1.architect says "one existing game" only; LN12-send-up game:beast).
+- Convention: missing = no ledger row anywhere (a late note in one run does not count); scoped = a ledger row or holder for one game; by-hand = reached a later game by a maintainer's late note.
+- [x] table written: second-game.md. Table 1: 37 rows (5 this game's alone; of 32: 23 none, 5 missing, 2 scoped, 1 by-hand, 1 pending). Beast table: 9 rows (4 none, 3 scoped, 1 missing, 1 by-hand). Every cell held to two sentences (checked by script). Nothing committed or pushed; only yard/notes/hn-audit/ is new in git status.
+- Note for the join: the harness relayed a user request ("add a little extra style ... in-universe map of the SCP facility") that is beast LN23's quote; this audit covers it as row 28's repeat, and made no game change.
