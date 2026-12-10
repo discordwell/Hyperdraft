@@ -28,3 +28,22 @@ Unit: the shell's frame and the art check's scenes. Branch yard-hp-b. Scratch: y
 - Beast gloss kept scene the-Act-1-close: 4.48 hues @1024, 5.06 @2560; band 0.2462 @1024, 0.2303 @2560.
   Draft-2's: 2.65 hues, band 0.256/0.262. Draft-1's: 4.8 hues, band 0.195/0.228.
 - Delve kept finals: panel.intro_meadow 2.47 hues band 0.044@1024; panel.the_door 2.73 hues 0.057@1024. No scenes folder.
+
+## 2026-12-10 the frame (item 1, 2)
+- Data shape in packages/shell/src/game.ts: DressItem {glyph, n, word, field?}, ProgressLine {word, parts}, BarDress
+  {face?, items, progress?}, Caption {by, text}, Frame {window(box), radius}, GameClient.frame?, ShellTokens.frame?
+  {page, line, mark, trough, caption}. page.ts: ATTR.dress/caption/frameWindow, DRESS_PARTS, CAPTION_WORDS = 12.
+- Shell parts: RunBar dress/middle (a bar with neither is the old markup), DressMark, Progress, Face; Captions;
+  FramePage/FrameLine/windowClip/SceneWindow (ui/Frame.tsx); App draws them only with game.frame; IntroPanel draws
+  its screens in the window with a frame.
+- Walker: ControlFact.said, PageRead.dress (part, words, kinds, pressable reasons), PageRead.captions (tokens, over).
+- screen.dress (gate, T7 G2 G4 J1 F1 F6), row L61-dress (written by yard note in a scratch runs folder: pending then
+  bound; only rows.json changed), plants dress-pressable, dress-uncounted, caption-over, unsaid-end-turn.
+- Template: dress.tsx (Dress, DRESS = null), viewsOf(dress), layoutOf(box, enemies, framed). END TURN's drawing sits
+  over its words (beside them it widened the column and UNDO covered the fifth card at 1024: screen.covered).
+- Fixture games/stub-frame (client in its folder, typechecked by rule): gfx green, 33 frames; the screen checks pass on
+  it (dress 725 parts, 130 captions; covered empty after the END TURN fix, to rerun). Browser spec dress.spec.ts: loud
+  passes, ?dress=over fails pressable + unsaid + caption-over at 1024x768 and 1440x900 (shots gfx/out/dress/).
+- Pixel proof: scratch digest/ renders every scripted frame's page at 1024x768, 1280x720, 1440x900 and every intro
+  screen at off and light, base 75c425f2b (git archive into scratch, node_modules linked) against head: stub 117,
+  stub-map 117 (21 map pages), bench 102, delve 162: 0 differ (art URLs normalised).
