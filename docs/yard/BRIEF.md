@@ -1384,6 +1384,48 @@ The maintainer's reading:
 - **Period talk stays.** "ain't", "fellas", "flatfoot" and the like, in the
   mouths that would use them, are approved.
 
+### 5.23 The owner plays the second game's slice (2026-12-10)
+
+He played the block-world slice (*The Buried Sun*, the T7 build) on Hard, four
+recorded runs in about a hundred minutes: lost to Act 1's boss on the first,
+in Act 2 on the second, in Act 3 on the third. Shown that summary, and asked
+whether the intro was too long, whether anything confused him and whether the
+fights held up:
+
+> Intro is fine. Let's go ahead and make one more game that is yeah I think
+> Act One being a pushover when you know what you're doing. The first, I
+> literally jumped right in so I did not know what I was doing. I kind of got
+> my shit kicked in, which is as it should be. I think the balance there, at
+> least, is fine. As long as you can undo that turn, I think not needing an
+> undo button is fine because of clicking it: being able to click something
+> and pull it back up until you commit.
+>
+> I'm curious to see what you find from the balance. I'll play one more game
+> now that I have a strategy that I think I figured out.
+> Blocking out enemy intent is really annoying. Maybe that's kind of the
+> point.
+
+The maintainer's reading:
+
+- **The intro stays as it is.**
+- **"Make one more game" is read as "play one more game"** (he says so two
+  sentences on; the message was dictated). No third game is started on it. He
+  was told this reading.
+- **Act 1's curve on Hard is right as it stands:** a first run that jumps in
+  blind loses, and a player who knows the game walks through Act 1. No stage
+  hardens Act 1 for the expert on the lookers' "walkover" finding.
+- **No Undo button is needed in a fight** while a laid card can be lifted
+  until the row is committed. The button may stay; nothing is built to push
+  it, and its going unused is not a defect.
+- **He wants the balance read.** It is reported to him from his own runs and
+  the players' (what ends runs, where the game is solved, what is never
+  taken), with what would change and why.
+- **Hidden enemy intent annoyed him, and he allows it may be the point.** It
+  is kept, and judged: hiding is worth its annoyance only if the player has a
+  way to answer it that is a real choice (a light, an order of play) and can
+  see that he has it. The balance read measures how much of each fight is
+  hidden, what lifting it costs, and whether he used it.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
