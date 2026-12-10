@@ -10,6 +10,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import { gameForRun } from "../../../packages/core/src/index.ts";
+import { CLASS } from "../../../packages/shell/src/stage/director.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -18,7 +19,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { digAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Size as OpSize, Who } from "../mechanics/types.ts";
 import { figureAspect, look } from "./art.tsx";
-import type { BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Laid, Material, Model, NoiseView, Place, Spot } from "./shape.tsx";
+import type { BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Laid, Material, Model, NoiseView, Outcome, Place, Spot } from "./shape.tsx";
 import { HERO, foeFigure, toldFigure } from "./shape.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
@@ -214,7 +215,10 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is
   // sized for the most foes the fight stands at once (`pack`), so a foe keeps its size when the others fall (T7 r1 p1
   // fixer, 2026-12-09, looker-first-timer F7: the third wolf came in alone at twice the size of the two before it).
-  const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2);
+  const heroH = Math.min(300, room * 0.74);
+  // Wren stands far enough in that her hit pose, knocked back and leaning, stays in the window (T7 r5 fixer, 2026-12-09,
+  // looker-screen 2: at 1024 by 768 a foe's two blows knocked her 43 px back, and her pick and hand left the window).
+  const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2, Math.ceil(hitRoom(W, heroH)));
   // The foes stand centred as a group of `group`: those standing and those the page knows are coming, each in its own
   // place from the left, so one that comes in takes the place kept for it and moves no other (T7 r3 fixer, 2026-12-09,
   // looker-screen 1).
@@ -225,7 +229,6 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
   const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
-  const heroH = Math.min(300, room * 0.74);
   const foeH = Math.min(280, room * 0.68);
   const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
@@ -267,6 +270,27 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
     piles: { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
     undo: { x: right, y: bandTop + 92, w: 48, h: 40 },
   };
+}
+
+/**
+ * How far Wren's hit pose reaches behind her feet, as a share of her height: the alpha box of
+ * art-runs/yard-delve/final/print/char.player.hit.png, its pick flung back 0.44 of her height upright and 0.52 under the
+ * 12 degree lean the director gives a hard blow at Light (`CLASS.medium.lean`, twice).
+ */
+export const HIT_REACH = 0.52;
+/** The most blows one foe's move lands (content/foes.ts: three), each knocking her further than the last. */
+const MOST_BLOWS = 3;
+
+/**
+ * The room Wren needs behind her feet when hit at a window `w` wide and her height `h`: her hit pose's reach, the
+ * furthest knock the director gives a medium figure at Light (`CLASS.medium.knock`, built by blows in a row: the third
+ * of three knocks twice as far), and its shake. At Lively the knock is half as much again: the shell's to hold inside
+ * its stage (ask T7-knock-edge).
+ */
+export function hitRoom(w: number, h: number): number {
+  const s = w / 1440;
+  const c = CLASS.medium;
+  return HIT_REACH * h + c.knock * Math.min(2.5, 1 + 0.5 * (MOST_BLOWS - 1)) * s + c.shake * s;
 }
 
 /** The room between the hand and the pile at each side of it. */
@@ -340,8 +364,24 @@ export type Waiting = {
   /** The noise's own words for when it comes in, or a wave's: at the end of the foes' turn. */
   readonly soonest: number;
   readonly latest: number;
-  readonly from: "wave" | "noise";
+  /** A wave the fight's tell says comes in at this turn's end; a wave that comes in once the room is cleared; an arrival the noise told. */
+  readonly from: "wave" | "cleared" | "noise";
+  /** An arrival told by the act's noise carried into the fight, not by this fight's own (its level is the one the fight opened at). */
+  readonly carried: boolean;
 };
+
+/**
+ * The foes of a wave still to come that a page can name, and when they come: those the fight's tell says come in at this
+ * turn's end, else those that come in once the room is cleared (core `IfClearedView`: rule 180, the first wave still to
+ * come). A wave with no turn of its own waits for a cleared room, and no tell ever names it (T7 r5 fixer, 2026-12-09,
+ * looker-rules 3, looker-first-timer F2: Salt-Eels' third eel walked in when the last eel fell, and nothing had shown it).
+ */
+export function wavesComing(enc: EncounterView): { readonly arrivals: readonly { readonly enemy: string; readonly name: string; readonly count: number }[]; readonly when: "wave" | "cleared" } {
+  const tell = enc.scene.tell?.arrivals ?? [];
+  if (tell.length > 0) return { arrivals: tell, when: "wave" };
+  const c = enc.ifCleared;
+  return { arrivals: c !== null && (c.then === "next" || c.then === "again") ? c.comes : [], when: "cleared" };
+}
 
 /** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
 export const waveFigure = (k: number): FigureId => `wave${k}`;
@@ -356,8 +396,13 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
-  const waves: Waiting[] = (enc.scene.tell?.arrivals ?? []).flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: null, rise: 0, soonest: 0, latest: 0, from: "wave" }));
-  const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, soonest: t.soonest, latest: t.latest, from: "noise" }));
+  const coming = wavesComing(enc);
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: null, rise: 0, soonest: 0, latest: 0, from: coming.when, carried: false }));
+  // The act's noise carried in tells one arrival at the fight's first turn, at the level the fight opened at; one this
+  // fight's own noise woke comes a mark or more above it (noise/index.ts `levelOf`; T7 r5 fixer, 2026-12-09,
+  // looker-rules 5: the Great Tor's own dig told a second wolf, and both chips said the earlier fights' noise sent it).
+  const noise = noiseOf(o);
+  const told: Waiting[] = (noise?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, soonest: t.soonest, latest: t.latest, from: "noise", carried: noise !== null && noise.carried > 0 && t.level === noise.carried }));
   const all = [...waves, ...told];
   // Each foe the replay brought in that the page did not hold takes the first waiting figure of its kind with it.
   const v = m.view?.inner.encounter ?? null;
@@ -385,7 +430,8 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const waiting = waitingOf(m);
   // What still waits on the newest page of the fight (the page itself at rest).
   const newest = m.obs !== null && o !== null && sameFight(o.inner, m.obs.inner) ? m.obs : o;
-  const ahead = (noiseOf(newest)?.told.length ?? 0) + (encounterOf(newest?.inner ?? null)?.scene.tell?.arrivals.reduce((n, a) => n + a.count, 0) ?? 0);
+  const newestEnc = encounterOf(newest?.inner ?? null);
+  const ahead = (noiseOf(newest)?.told.length ?? 0) + (newestEnc === null ? 0 : wavesComing(newestEnc).arrivals.reduce((n, a) => n + a.count, 0));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
@@ -586,7 +632,8 @@ const NIGHT: Readonly<Record<Place, string>> = {
  * thing's by then (T7 r4 fixer, 2026-12-09, looker-first-timer F1: Wall, Cairn, Drive Home, Lampstone felled the front
  * wolf before the light, and the wolf behind it, marked to lose its move, bit the wall for 8).
  */
-export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light in your row does that.", kept: "The light in your row won't do that." };
+// The course by its name, as the cards and Work call it (T7 r5 fixer, 2026-12-09, looker-first-timer F8).
+export const NIGHT_ROW: Readonly<Record<"lost" | "kept", string>> = { lost: "The light on your course does that.", kept: "The light on your course won't do that." };
 
 /** The light laid in the row as the forecast reads it for one foe: none laid, or laid and whether it takes the foe's move. */
 export type RowLight = { readonly laid: boolean; readonly lost: boolean };
@@ -1033,6 +1080,21 @@ export function firingAt(m: Pick<Model, "obs" | "shown" | "view">): number | nul
   return discarded ? null : (o.turn?.fires[fired - 1]?.at ?? null);
 }
 
+/**
+ * What the Work as laid wakes past the light, or null: nothing when it wakes nothing, and nothing when it ends the fight,
+ * since what the noise wakes never comes into a cleared room (2.10; T7 r5 fixer, 2026-12-09, looker-rules 1: a winning
+ * row's rim and face said "Its noise wakes a Starving Wolf. It comes in a turn or two", and the Work said it never came).
+ */
+export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined): NonNullable<NoiseView["owed"]> | null {
+  return after === null || after === undefined || after.won ? null : (after.noise?.owed ?? null);
+}
+
+/** What the noise of the course as laid wakes, as its chip says it, at the rim and on the seam's face. */
+export const wakeWords = (w: { readonly name: string; readonly hp: number }): { readonly title: string; readonly line: string } => ({
+  title: "This Work wakes something",
+  line: `Its noise wakes ${/^[aeiou]/i.test(w.name) ? "an" : "a"} ${w.name} (${w.hp} health) past the light. It comes in a turn or two.`,
+});
+
 /** The name of the card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
 export function faceCover(o: DelveObs): string | null {
   const turn = o.turn;
@@ -1044,6 +1106,64 @@ export function faceCover(o: DelveObs): string | null {
   // On the Fell a light keeps its block only for the Work it is laid, then stands beside the course (promise 5).
   const beside = turn.course.place === "fell" && data?.ops.some((op) => op.op === "light") === true;
   return card !== undefined && (data?.kind === "stands" || data?.kind === "spike") && !beside ? card.name : null;
+}
+
+/**
+ * Each wall laid in the row as laid whose Work leaves it standing with other health than its face shows, by its block:
+ * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Swing Through, then a Drystone
+ * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed).
+ */
+export function laidWalls(o: DelveObs): ReadonlyMap<number, { readonly name: string; readonly health: number }> {
+  const turn = o.turn;
+  const out = new Map<number, { readonly name: string; readonly health: number }>();
+  if (turn === null) return out;
+  const played = playedGame(o.inner);
+  const t = courseTuning(played);
+  for (const l of o.row) {
+    const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid);
+    const wall = card === undefined ? undefined : cardData(played, card.card)?.wall;
+    const fires = turn.fires.filter((f) => f.uid === l.uid);
+    const health = turn.after.walls.find((w) => w.at === l.at)?.health;
+    if (card === undefined || wall === undefined || fires.length === 0 || health === undefined) continue;
+    if (health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, health });
+  }
+  return out;
+}
+
+/**
+ * The lowest tier a card digs this seam at (2.9: no more than the tuning's `digReach` below the seam's metal), or null
+ * when the starter's tier already digs it, so the face need not say.
+ */
+export function digFloor(o: DelveObs, course: Pick<CourseView, "seam">): number | null {
+  const played = playedGame(o.inner);
+  const least = course.seam.metal - courseTuning(played).digReach;
+  return least <= (played.content.tuning.starterTier ?? 1) ? null : least;
+}
+
+/** A digging card laid on the seam's face too soft to dig it: its uid and name, the tier it fires at, the seam's metal. */
+export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number };
+
+/**
+ * The card laid on the seam's face that digs but fires at no tier that reaches the seam's metal, and the tier it fires
+ * at: it hits instead (2.9). Null when none is laid there, it reaches, or it never fires (T7 r5 fixer, 2026-12-09,
+ * looker-rules 2, looker-first-timer F1: a slate Pick on the Salt's salt-iron face hit for 5, while the face said a Pick
+ * laid there digs).
+ */
+export function faceSoft(o: DelveObs): Soft | null {
+  const turn = o.turn;
+  const course = turn?.course;
+  if (turn === null || course === undefined) return null;
+  const face = course.blocks.find((b) => b.face);
+  if (face === undefined) return null;
+  const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
+  const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
+  if (laid === undefined || card === undefined) return null;
+  const played = playedGame(o.inner);
+  const fires = turn.fires.filter((f) => f.uid === laid.uid);
+  if (cardData(played, card.card)?.digs === undefined || fires.length === 0) return null;
+  const t = courseTuning(played);
+  if (fires.some((f) => reachesSeam(t, f.tier, course.seam.metal))) return null;
+  return { uid: laid.uid, name: card.name, tier: Math.max(...fires.map((f) => f.tier)), metal: course.seam.metal };
 }
 
 /** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */

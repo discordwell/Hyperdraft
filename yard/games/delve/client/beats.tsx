@@ -193,7 +193,9 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
  * Wren's attack for one fire of the course: every hit the fire lands on a foe, the foes in the order they are struck.
  * Her pick is raised in the wind-up and comes down on the first hit's cue. A fire that passes the front foe by (a far
  * hit) is thrown over it: she stepped in through the front wolf's body to strike the one behind it (T7 r1 p1 fixer,
- * 2026-12-09, looker-screen 8).
+ * 2026-12-09, looker-screen 8). A fire that strikes more than one foe (a light, a spike, the Pail) is a sweep from where
+ * she stands: walked to each foe in turn, she stepped onto the front wolf and stood among the pack (T7 r5 fixer,
+ * 2026-12-09, looker-first-timer F4).
  */
 function wrensBlow(cue: EventCue, at: At): Beat | null {
   const struck = restOfFire(cue).filter(isFoeHit);
@@ -201,7 +203,7 @@ function wrensBlow(cue: EventCue, at: At): Beat | null {
   const targets = [...new Set(struck.map((e) => foeFigure(e.target.uid)))];
   const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
   const passes = front !== undefined && !struck.some((e) => e.target.uid === front.uid);
-  return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: passes ? "throw" : "raise", weight: "medium" };
+  return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: targets.length > 1 ? "sweep" : passes ? "throw" : "raise", weight: "medium" };
 }
 
 /** The foe a cue's event is about, where the log says: the Hesitate just before it, else the next foe struck in its fire. */
@@ -241,7 +243,10 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
     case "fired": {
       const blow = wrensBlow(cue, at);
-      return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: HOLD.strike }, blow];
+      // With motion off nothing waits for a wind-up (the maintainer's ruling on ask T7-off-pace, LN39 (1)): read where
+      // the shell's cue table gives the level, and before it does the hold stands as it was.
+      const off = "level" in at && at.level === "off";
+      return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: off ? 0 : HOLD.strike }, blow];
     }
     case "dug":
     case "quiet": {

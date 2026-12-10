@@ -26,10 +26,10 @@ import { script } from "../facts.tsx";
 import { cellAt, courseOf, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { forgeOffers, forgeWords } from "../views.tsx";
-import { afterLine, foeWords, pressCard } from "../fight.tsx";
+import { afterLine, clearsRoom, foeWords, pressCard } from "../fight.tsx";
 import { NIGHT_ROW } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, UNFIRED_FACE, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth } from "../course.tsx";
+import { FROZEN_LINE, UNFIRED_FACE, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
@@ -599,14 +599,14 @@ describe("words a newcomer has been shown", () => {
     expect(forge).not.toContain("keeps its new words");
   });
 
-  it("says on Wren's tag that foes snap back at her as the row fires", () => {
+  it("says on Wren's tag that foes snap back at her as the course fires", () => {
     const s = firstFight();
     for (const l of engine.observe(s).legal.filter((x) => x.action.t === "lay")) {
       const r = engine.step(s, l.key);
       if (!r.ok) continue;
       const t = engine.observe(r.state).turn!;
       if (t.after.hero.snapped === 0) continue;
-      expect(render(r.state)).toContain(`aria-label="Once your row fires: ${t.after.hero.hp} health"`);
+      expect(render(r.state)).toContain(`aria-label="Once the course fires: ${t.after.hero.hp} health"`);
       const line = afterLine(HERO, { hp: t.after.hero.hp, block: t.after.hero.block, down: false, lost: false, hit: null }, t.after.hero.snapped);
       expect(line).toMatch(/snaps? back at you/);
       return;
@@ -1091,5 +1091,245 @@ describe("a crowded hand", () => {
     expect(cards.length).toBe(10);
     for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
     expect(page).toMatch(/transform:scale\(0\.[89]\d*\)/);
+  });
+});
+
+// ---- T7 r5 fixer, 2026-12-09: what the lookers of round 5 found on the fight page ----------------------------------------
+
+/** A state with a fight's foes and the fight's noise changed: each foe's health capped, the noise heard set. */
+function withFight(s: DelveState, f: { readonly hp?: number; readonly heard?: number; readonly noise?: Readonly<Record<string, unknown>> }): DelveState {
+  if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+  const enc = s.inner.screen.enc;
+  const mech = enc.mech as Readonly<Record<string, unknown>>;
+  const noise = { ...(mech["noise"] as Readonly<Record<string, unknown>>), ...(f.heard === undefined ? {} : { heard: f.heard }), ...(f.noise ?? {}) };
+  const enemies = f.hp === undefined ? enc.enemies : enc.enemies.map((e) => ({ ...e, hp: Math.min(e.hp, f.hp!) }));
+  return { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies, mech: { ...mech, noise } as NonNullable<typeof enc.mech> } } } };
+}
+
+/** Lays hand cards by name, each on its block, in order. */
+function layByName(s: DelveState, lays: readonly (readonly [string, number])[]): DelveState {
+  let x = s;
+  for (const [name, at] of lays) {
+    const h = (engine.observe(x).inner.screen as { readonly hand: readonly { readonly uid: unknown; readonly name: string }[] }).hand.find((c) => c.name === name);
+    if (h === undefined) throw new Error(`no ${name} in the hand`);
+    const r = engine.step(x, KEY.lay(h.uid as unknown as number, at));
+    if (!r.ok) throw new Error(`${name} on block ${at + 1}: ${r.reason}`);
+    x = r.state;
+  }
+  return x;
+}
+
+describe("a row that wins the fight while its noise wakes something", () => {
+  // Looker-rules 1: on the Woken Bear a winning row's rim said "THIS ROW WAKES SOMETHING: Its noise wakes a Starving Wolf
+  // (20 health) past the light. It comes in a turn or two.", and the Work said what stirred never came (2.10).
+  it("says at neither the rim nor the face that something comes in", () => {
+    // The Great Tor at 1 health, the noise one ore short of a mark: Swing Through fires the Mattock twice on the face, the
+    // first fire digs and the second fells the Tor.
+    const s = layByName(withFight(frame("tor"), { hp: 1, heard: 29 }), [
+      ["Swing Through", 1],
+      ["Mattock", 2],
+    ]);
+    const t = engine.observe(s).turn!;
+    expect(t.after.won).toBe(true);
+    expect(t.after.noise?.owed, "the Work passes a mark").not.toBeNull();
+    const page = render(s);
+    expect(page).not.toContain('data-region="rim"');
+    expect(page).not.toContain("Its noise wakes");
+    // The same row one health short of the win still says what it wakes, at the rim and on the face.
+    const s2 = layByName(withFight(frame("tor"), { hp: 1000, heard: 29 }), [
+      ["Swing Through", 1],
+      ["Mattock", 2],
+    ]);
+    expect(engine.observe(s2).turn!.after.won).toBe(false);
+    const page2 = render(s2);
+    expect(page2).toContain('data-region="rim"');
+    expect(page2.split("Its noise wakes").length - 1, "at the rim and on the face").toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("a digging card laid on a face its tier cannot dig", () => {
+  // Looker-rules 2, looker-first-timer F1: in the Salt a slate Pick laid on the salt-iron face hit for 5, and the face's
+  // chip said "A Pick or a Mattock laid here digs ore instead of hitting."; the Pick's own words said it digs 2 ore.
+  it("says on the face and on the card that it hits instead, and the free face says which tier digs", () => {
+    const s0 = frame("encounter-delve_fight_8");
+    const o0 = engine.observe(s0);
+    const face = o0.turn!.course.blocks.findIndex((b) => b.face);
+    expect(render(s0)).toContain(html(faceWords(2)));
+    expect(faceWords(2)).toContain("if it fires at bluesilver or higher");
+    const s = layByName(s0, [["Pick", face]]);
+    const t = engine.observe(s).turn!;
+    expect(t.fires.find((f) => f.at === face)?.tier, "the Pick fires at slate").toBe(1);
+    const page = render(s);
+    const line = softWords({ name: "Pick", tier: 1, metal: t.course.seam.metal });
+    expect(line).toBe("Pick fires at slate, too soft to dig salt-iron, so it hits instead.");
+    const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
+    expect(marks).toContain(html(line));
+    expect(marks).not.toContain("digs ore instead of hitting");
+    const pick = engine.observe(s).row.find((l) => l.at === face)!.uid;
+    expect(laidWords(engine.observe(s), pick, { title: "Pick", line: "Laid on the seam's face, it digs 2 ore instead." }).line).toContain(line);
+    // On the Fell the starter's slate digs the face, and the face says no tier.
+    expect(render(frame("encounter-delve_fight_2"))).toContain(html(`${faceWords(null)}`));
+    expect(faceWords(null)).not.toContain("if it fires");
+  });
+});
+
+describe("a wave that waits for the cleared room", () => {
+  // Looker-rules 3, looker-first-timer F2: Salt-Eels' third eel came in when the last eel fell ("The room is cleared: more
+  // come in. Salt-Eel 3 arrives"), and no figure, chip or line had shown it.
+  it("waits past the light from the fight's first page, and the last foe's tag says more come in", () => {
+    const s = frame("encounter-delve_fight_8");
+    const page = render(s);
+    expect(tagsWith(page, { "data-waiting": "wave0" })).toHaveLength(1);
+    expect(page).toContain(html("It comes in once every foe in the room has fallen."));
+    // A course that fells both eels: the third comes in, and the tags say so.
+    const weak = withFight(s, { hp: 1 });
+    const lays = (x: DelveState) => engine.observe(x).legal.filter((l) => l.action.t === "lay");
+    for (const l1 of lays(weak)) {
+      const r1 = engine.step(weak, l1.key);
+      if (!r1.ok) continue;
+      for (const l2 of lays(r1.state)) {
+        const r = engine.step(r1.state, l2.key);
+        if (!r.ok) continue;
+        const a = engine.observe(r.state).turn!.after;
+        if (a.won || !a.foes.every((f) => f.down)) continue;
+        expect(clearsRoom(a)).toBe(true);
+        const last = a.foes.at(-1)!;
+        expect(afterLine(foeFigure(last.uid), last, 0, a.won, clearsRoom(a))).toBe("It falls, and more come in.");
+        expect(render(r.state)).toContain(html("This Work fells every foe in the room, so it comes in then."));
+        return;
+      }
+    }
+    throw new Error("no course of two cards fells both eels and leaves the third standing");
+  });
+});
+
+describe("a night thing the light reaches, felled later in the same Work", () => {
+  // Looker-rules 4: on Three Wolves a Lampstone, then blows, shied the second wolf and then felled it; its mark said "The
+  // light in your row won't do that."
+  it("says the light takes its move", () => {
+    const s = layByName(withFight(frame("encounter-delve_fight_5"), { hp: 10 }), [
+      ["Lampstone", 0],
+      ["Swing Through", 1],
+      ["Chisel", 2],
+    ]);
+    const o = engine.observe(s);
+    const shied = o.turn!.after.foes.find((f) => f.down && f.lost);
+    expect(shied, "a wolf shies from the light, then falls").toBeDefined();
+    const page = render(s);
+    const marks = page.split(`data-marks-of="${foeFigure(shied!.uid)}"`)[1]!.split("</div>")[0]!;
+    expect(marks).toContain(html(NIGHT_ROW.lost));
+    expect(marks).not.toContain(html(NIGHT_ROW.kept));
+  });
+});
+
+describe("arrivals told in a fight the act's noise opened on", () => {
+  // Looker-rules 5: the Great Tor opened on the act's carried tell, Wren's dig told a second wolf, and both chips said "The
+  // noise of your earlier fights in this act still carries here."
+  it("give that reason for the carried one alone", () => {
+    const s = withFight(frame("tor"), {
+      noise: {
+        level0: 1,
+        marks: 1,
+        told: [
+          { kind: "delve_wolf", level: 1, due: 2 },
+          { kind: "delve_wolf", level: 2, due: 3 },
+        ],
+      },
+    });
+    const page = render(s);
+    const chips = [0, 1].map((k) => page.slice(page.indexOf(`data-waiting="${toldFigure(k)}"`)).split("</div>")[0]!);
+    expect(chips[0]).toContain("earlier fights in this act");
+    expect(chips[1]).toContain("is coming");
+    expect(chips[1]).not.toContain("earlier fights");
+  });
+});
+
+describe("a wall laid now and fired twice", () => {
+  // Looker-rules 6: Swing Through, then a Drystone Wall: the wall fired twice at slate, its face said "10 +5", and nothing
+  // showed the 15 it stands with.
+  it("shows over its block the health it stands with", () => {
+    const s = layByName(frame("encounter-delve_fight_2"), [
+      ["Swing Through", 0],
+      ["Drystone Wall", 1],
+    ]);
+    const t = engine.observe(s).turn!;
+    expect(t.fires.filter((f) => f.at === 1)).toHaveLength(2);
+    const health = t.after.walls.find((w) => w.at === 1)!.health;
+    expect(render(s)).toContain(`data-value-of="${VALUE.wallAfter(1)}">${health}<`);
+    // Fired once, it stands with what its face says, and no tag repeats it.
+    const once = layByName(frame("encounter-delve_fight_2"), [["Drystone Wall", 1]]);
+    expect(render(once)).not.toContain(`data-value-of="${VALUE.wallAfter(1)}"`);
+  });
+});
+
+describe("a foe's status line", () => {
+  // Looker-screen 1: over the lower half of every foe's plate a hover showed nothing wherever no chip stood: the line lay
+  // over the plate and took the pointer across its whole box.
+  it("takes no pointer itself, so the plate under it hears a hover; its chips each take one", () => {
+    const page = render(frame("fell-told"));
+    const lines = tagsWith(page, {}).filter((t) => t.includes("data-marks-of="));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) expect(l).toContain("pointer-events:none");
+    const items = tagsWith(page, {}).filter((t) => t.includes("data-line-items="));
+    expect(items).toHaveLength(lines.length);
+    for (const i of items) expect(i).toContain("pointer-events:auto");
+  });
+});
+
+describe("a chip's name on the stage, with Names on", () => {
+  // Looker-first-timer F6: at the rim's top the noise chip's name, white at 11 px, lay half on the Fell's pale sky band
+  // and half on the heather.
+  it("stands on a plate of its own at the rim", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant", labels: true });
+    store.loadFixture(layByName(withFight(frame("tor"), { hp: 1000, heard: 29 }), [
+      ["Swing Through", 1],
+      ["Mattock", 2],
+    ]));
+    const page = renderStore(store);
+    const rim = page.slice(page.indexOf('data-region="rim"'));
+    const chip = tagsWith(rim, { role: "img" })[0]!;
+    expect(chip).toContain("background:var(--tip)");
+    expect(chip).toContain("color:var(--on-tip)");
+    for (const k of [0, 1]) {
+      const told = page.indexOf(`data-waiting="${toldFigure(k)}"`);
+      if (told >= 0) expect(tagsWith(page.slice(told), { role: "img" })[0]).toContain("background:var(--tip)");
+    }
+  });
+});
+
+describe("the page after a fight won", () => {
+  // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
+  // gone when it did not, with nothing to say a raise takes 3 ore.
+  it("says the fight is won, and says why the forge offers nothing", () => {
+    const page = render(frame("reward"));
+    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
+    expect(page).toContain("You won the fight.");
+    expect(page).not.toContain("data-forge-short");
+    const s = frame("reward");
+    const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
+    expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
+    const p = render(poor);
+    expect(p).toContain('data-region="forge"');
+    expect(p).toContain(html("A raise here takes 3 bluesilver ore. You have none."));
+    const run = frame("run");
+    const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
+    expect(p2).toContain(html("A raise here takes 3 bluesilver ore. You have 1."));
+  });
+});
+
+describe("the rings on the face, when the Work as laid closes them", () => {
+  // Looker-first-timer F5: the rim said an eel of 65 was coming, its chip that the row wakes one of 80, and the rings that
+  // they wake one of 95, with no word that each is a different one, heavier than the last.
+  it("say the one they name comes after what this Work wakes", () => {
+    const s = layByName(withFight(frame("tor"), { hp: 1000, heard: 29 }), [
+      ["Swing Through", 1],
+      ["Mattock", 2],
+    ]);
+    const o = engine.observe(s);
+    expect(o.turn!.after.noise!.owed).not.toBeNull();
+    const words = noiseWords(o.turn!.after.noise!, true);
+    expect(words).toContain("This Work closes them. The next time they close");
+    expect(noiseWords(o.turn!.after.noise!)).not.toContain("This Work closes them");
   });
 });

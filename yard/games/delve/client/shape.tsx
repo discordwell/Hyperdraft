@@ -86,7 +86,7 @@ export type Outcome = {
   readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
-   * light's shy, the Pail's stone: its intent turns to a lost move in the Work), which the page shows before Work; and
+   * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and
    * what its shown move hits for once the Work is done, when the row changes it (a light that ends the Salt's Ravenous),
    * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
    * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder).

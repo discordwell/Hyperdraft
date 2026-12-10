@@ -11,6 +11,7 @@ import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../pack
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CLASS } from "../../../../packages/shell/src/stage/director.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
@@ -20,7 +21,7 @@ import { figureAspect, hallSun, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, waitingOf } from "../table.tsx";
+import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import { afterLine, dropper, foeLineItems, foeWords, handCardBox, openingBox, openingRoom, waitingWords } from "../fight.tsx";
@@ -488,19 +489,20 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise" };
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", carried: false };
   // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
-  // laid, and its chip said only when it comes; the act's count carried in is why.
+  // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
+  // (looker-rules 5): only the arrival the act's noise told says so.
   it("says the act's noise carried into the fight is why one waits", () => {
-    expect(waitingWords(wolf, false, true)).toContain("The noise of your earlier fights in this act still carries here.");
-    expect(waitingWords(wolf, false, false)).not.toContain("earlier fights");
+    expect(waitingWords({ ...wolf, carried: true }, false)).toContain("The noise of your earlier fights in this act still carries here.");
+    expect(waitingWords(wolf, false)).not.toContain("earlier fights");
   });
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
   it("says a row that ends the fight cancels what waits", () => {
-    for (const w of [wolf, { ...wolf, id: "wave0", from: "wave" as const, hp: null }]) {
-      expect(waitingWords(w, true, true)).toBe("Your row as laid ends the fight, so it never comes in.");
-      expect(waitingWords(w, false, false)).toMatch(/comes in/);
+    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const, hp: null }, { ...wolf, id: "wave0", from: "cleared" as const, hp: null }]) {
+      expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
+      expect(waitingWords(w, false)).toMatch(/comes in/);
     }
   });
 });
@@ -788,7 +790,7 @@ describe("an after tag's words", () => {
     expect(afterLine(foeFigure(2), a, 0)).toBe("50 health left. Its move then hits you 2 times for 6.");
     const hero = { hp: 47, block: 0, down: false, lost: false, hit: null };
     expect(afterLine("hero", hero, 1, true)).not.toContain("foes act");
-    expect(afterLine("hero", hero, 1, true)).toContain("Your row ends the fight.");
+    expect(afterLine("hero", hero, 1, true)).toContain("This Work ends the fight.");
     expect(afterLine(foeFigure(2), { ...hero, hp: 0, down: true }, 0, true)).not.toContain("foes act");
     expect(afterLine("hero", hero, 0, false)).toContain("The foes act after that.");
   });
@@ -835,4 +837,22 @@ describe("a drop and a key", () => {
     expect(views.keys!(key("w"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
     expect(sent).toHaveLength(2);
   });
+});
+
+describe("Wren hit hard", () => {
+  // T7 r5 fixer, 2026-12-09 (looker-screen 2): at 1024 by 768 a foe's two blows knocked Wren 43 px back, and her hit pose
+  // carried her pick and hand past the window's left edge. Her hit pose reaches HIT_REACH of her height behind her feet
+  // (art-runs/yard-delve/final/print/char.player.hit.png, leaning 12 degrees); the third of three blows in a row knocks a
+  // medium figure twice its class's knock at Light (the shell's director, `react`).
+  for (const { name, box } of boxes)
+    it(`keeps her hit pose inside the window at ${name}, with Names off and on, beside one to four foes`, () => {
+      const s = box.size.w / 1440;
+      for (const names of [false, true])
+        for (const n of [1, 2, 3, 4]) {
+          const foes = Array.from({ length: n }, (_, i) => i + 1);
+          const hero = fightLayout(box, foes, 0, 4, 8, {}, n, n, names).figures[0]!;
+          const left = hero.feet.x - HIT_REACH * hero.height - 2 * CLASS.medium.knock * s - CLASS.medium.shake * s;
+          expect(left, `${n} foes, Names ${names ? "on" : "off"}`).toBeGreaterThanOrEqual(0);
+        }
+    });
 });

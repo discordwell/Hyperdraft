@@ -90,10 +90,14 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   // and the Pail's stone, often the turn's biggest effect, showed only after the Work).
   // What a shown move hits for, once the Work is done (T7 r3 fixer, 2026-12-09, looker-rules 1: a Lampstone laid in the
   // Salt put the eels' Ravenous to sleep, so each bit for 12, and before Work the screen still said 15).
+  // A move lost in the Work is read from its log, not from the foe as the Work leaves it: a night thing that shies from
+  // the light and then falls to a blow to its right lost its move all the same (T7 r5 fixer, 2026-12-09, looker-rules 4:
+  // its mark said "The light in your row won't do that", and the Work's line said it shied).
+  const shied = new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "intent" && x.hesitate === true && x.actor !== null ? [x.actor as number] : [])));
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
-    const lost = !down && now?.intent?.hesitate === true && e.intent?.hesitate !== true;
+    const lost = shied.has(e.uid as number) && e.intent?.hesitate !== true;
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
     return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null };

@@ -90,7 +90,8 @@ describe("delve's cue table", () => {
     const blowAt = work.findIndex((c) => beatsOf(c, "hit").some((b) => b.who !== HERO));
     const blow = work[blowAt]!;
     expect(blowAt).toBeGreaterThan(wrenAt);
-    expect(blow.at).toBeGreaterThan(work[wrenAt]!.at);
+    // At OFF nothing winds up, so the blow may land on Wren's own moment (LN39 (1)).
+    expect(blow.at).toBeGreaterThanOrEqual(work[wrenAt]!.at);
     expect(work[wrenAt]!.dur).toBe(blow.at - work[wrenAt]!.at);
     expect(wren.at).toEqual([beatsOf(blow, "hit")[0]!.who]);
     expect(beatsOf(blow, "hit")[0]!.by).toBe("medium");
@@ -100,7 +101,7 @@ describe("delve's cue table", () => {
     expect(snapAt).toBeGreaterThan(blowAt);
     expect(beatsOf(work[snapAt]!, "attack")).toEqual([{ beat: "attack", who: wren.at[0], at: [HERO], hits: 1, swing: "bite", weight: "medium" }]);
     const bitAt = work.findIndex((c, i) => i > snapAt && beatsOf(c, "hit").some((b) => b.who === HERO));
-    expect(work[bitAt]!.at).toBeGreaterThan(work[snapAt]!.at);
+    expect(work[bitAt]!.at).toBeGreaterThanOrEqual(work[snapAt]!.at);
   });
 
   it("lights each block as it fires, and flies the laid cards that do not stand from their blocks", () => {
@@ -226,6 +227,22 @@ describe("delve's cue table", () => {
     };
     expect(swingOf(2)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(2)], swing: "throw" });
     expect(swingOf(1)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(1)], swing: "raise" });
+  });
+
+  // T7 r5 fixer, 2026-12-09 (looker-first-timer F4): Pail of Daylight struck each of three wolves, and Wren walked to
+  // each in turn: onto the front wolf's body, then between the first and second, then to the third.
+  it("sweeps a fire that strikes more than one foe from where Wren stands, and walks to a fire's one foe", () => {
+    const foe = (uid: number) => ({ uid, hp: 20, block: 0, statuses: {} });
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [foe(1), foe(2), foe(3)] } }, row: [], fired: 0 } as unknown as DelveView;
+    const hitOn = (uid: number): DelveEvent => ({ e: "hit", target: { unit: "enemy", uid: uid as never }, amount: 10, attack: true, absorbed: 0 });
+    const blow = (...uids: number[]) => {
+      const fired = mech("fired");
+      return beatsAt([endTurn(fired, ...uids.map(hitOn))], fired, view, null).find((b) => b.beat === "attack");
+    };
+    expect(blow(1, 2, 3, 1, 2, 3)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(1), foeFigure(2), foeFigure(3)], hits: 6, swing: "sweep" });
+    expect(blow(2, 3)).toMatchObject({ swing: "sweep" });
+    // Drive Home's two blows on the front foe are still a blow she walks in to land.
+    expect(blow(1, 1)).toMatchObject({ at: [foeFigure(1)], hits: 2, swing: "raise" });
   });
 
   it("stamps the foe a Work turns to stone and the foe that shies, and shows Wren's pick on a dig", () => {
