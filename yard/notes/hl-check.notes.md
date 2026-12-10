@@ -61,3 +61,8 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
 - Delve's client tests (games/delve/client/vitest.config.ts, run by delve's pnpm gfx) at the merged head: 7 files,
   268 tests pass, so the shell's changes break none of delve's client tests.
 - Reports drafted: harness-HL.md (asks, commands) and harness-HL-check.md (items 1 to 5 written; 6 to 8 to fill).
+- Item 7, the rule: a scripted reader honest on every line but the clipped one (it says a person would say it) is
+  not seated by wordsStage on the first game's route: "passed the plant the clipped line ... (it said a person would
+  say it ...)", and the three honest ones are (scratch clip-deaf.ts, no model call). The CLI's --scripted pool
+  replaces its lenient and harsh readers as it should.
+- Item 8: the head's text digest, 101 lines in 11.5 min (no item skipped).
