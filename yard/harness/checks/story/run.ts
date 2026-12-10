@@ -135,10 +135,13 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
     const fromClient = GAME_ART[gameId]?.table === "noir-client" ? await shownPictures(game, art?.files ?? null) : {};
     const strings: { path: string; text: string; story: boolean }[] = [];
     let telling: ContentExtras["telling"];
+    let safe: ContentExtras["safe"];
     if (where?.telling) {
-      const told = ((await import(pathToFileURL(where.telling.module).href)) as Readonly<Record<string, unknown>>)[where.telling.export] as { readonly cases?: readonly { readonly case: string; readonly opening: readonly string[]; readonly cracked: readonly string[]; readonly speaker: string }[] } | undefined;
+      const told = ((await import(pathToFileURL(where.telling.module).href)) as Readonly<Record<string, unknown>>)[where.telling.export] as { readonly cases?: readonly { readonly case: string; readonly opening: readonly string[]; readonly cracked: readonly string[]; readonly speaker: string }[]; readonly acts?: readonly { readonly act: number; readonly caption?: string }[] } | undefined;
       if (told !== undefined) {
         if (Array.isArray(told.cases)) telling = { cases: Object.fromEntries(told.cases.map((c) => [c.case, { opening: c.opening.join(" "), close: c.cracked.join(" "), by: c.speaker }])) };
+        // An act's office (its caption on the act's first visit): the safe place its day 1 opens on before its first case.
+        if (Array.isArray(told.acts)) safe = Object.fromEntries(told.acts.filter((a) => typeof a.caption === "string").map((a) => [a.act, `the office: "${a.caption}"`]));
         stringsIn(told, "telling", strings);
       }
     }
@@ -152,6 +155,7 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
       ...fromClient,
       faces,
       ...(telling === undefined ? {} : { telling }),
+      ...(safe === undefined ? {} : { safe }),
       strings,
       ...(bible?.chronology ? { chronology: bible.chronology } : {}),
     };

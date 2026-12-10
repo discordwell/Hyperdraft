@@ -3,4 +3,4 @@
 
 import { storyCheck } from "./run.ts";
 
-export default storyCheck("optional-step-pays", { rows: ["B5.14-optional-pays"], stages: ["T2", "A4", "F1"], plants: ["story.step-pays-nothing"] });
+export default storyCheck("optional-step-pays", { rows: ["B5.14-optional-pays"], stages: ["T2", "A4", "F1"], plants: ["story.step-pays-nothing", "story.tip-pays-nothing"] });
