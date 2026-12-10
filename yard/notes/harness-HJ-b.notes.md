@@ -1,0 +1,22 @@
+# Harness unit HJ-B: notes
+
+Three checks from the owner's play (BRIEF 5.24): a boss that does nothing, the first turn, a harder fight pays.
+
+## Progress
+
+- 2026-12-09: started. Read BRIEF 5.3, 5.10-5.12, 5.16, 5.23, 5.24.
+- Plan: sim `packages/sim/src/fight-asks.ts` (foe turns + first turn, booked from step events, on case-bench boards
+  replayed on shuffles; answer probe = a card alone in the deck vs the deck empty against the first enemy turn);
+  `fight-pay.ts` (pay as data by tier); checks in `harness/checks/fights/` (boss-acts gate, first-turn advisory,
+  harder-pays gate) and `harness/checks/screen/harder-way.check.ts` (facts v1/v2); lines in LIMITS (measured);
+  rows B5.24-*; stage texts A4 (acts) and G2 (run layer, screens) within 500 words.
+- Found: the sim's whole-run players take no card in delve (no fitted run policy: expert, prior, careless all 0%
+  picked; p4 takes cards but reaches Stowe 1 run in 100). So delve's decks at a point of a run are the starter as
+  forged, and Stowe (fight 20) is reached by no sim run on Hard or Regular. Recorded runs (the owner's five, two
+  reached Stowe) are the only source of a built deck at Stowe.
+- Found: in delve every search player plays the same fight (a turn is one end payload; T2 keeps one plan, so the
+  careless skill's fallible dial and greedy change nothing). The careless player is random play there.
+- Quiet-turn rule as built: a foe turn asks something when it takes health, meets Block, brings someone in, gives a
+  status or a card, puts a card out of play, or the module reports a change naming no card (rime). A module's share
+  of a hit (`taken`: a wall) is standing defence and asks nothing. Delve sim boards (40 runs, 2 shuffles): Tor 0.32
+  quiet (strong) / 0.27 (random); Thaw 0.01 / 0.00; Serpent 0.30 / 0.35.
