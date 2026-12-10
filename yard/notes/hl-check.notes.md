@@ -33,3 +33,22 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   lane, `--install` said "kept" while tsc -p packages/shell failed on vite/client. Fixed (packagesStale reads each
   importer with dependencies); test red then green; the scratch lane repaired, tsc passes, a second run keeps all.
   Live lanes read: none stale.
+- Suites at the merged head (before the checker's fixes): harness 310, briefs 74, intake 75, screen 185, story 47 (1
+  skipped), stage 51, lanes-run 24, dryrun 28, machine 42, play-server 30, shell 294; all pass.
+- Item 3 (ledger), scratch: the trunk's runs/beast and runs/delve copied, the ledger copied into a scratch harness view
+  (symlinks, its own rows.json; `ledger check --harness`), carry.json copied; note's --runs, --ledger, --carry-file.
+  Builder A's nine bind commands: all exit 0; LN6, LN9, LN10 (the three pending on T1) and LN8, LN11 rebound; a second
+  and third run change no file (journal, intake.jsonl, late notes, ledger, carry byte for byte). ledger check: stuck
+  list LN1, LN2, LN3 (delve) only.
+  New notes: LN15 (brief, --carry T3,A3) is in T3's briefs' "Lines this stage carries" (yard brief T3 --harness), and
+  carries() with the scratch carry gives T3, A3 only; LN16 (check:research.names) joins research.names's rows
+  (LN12-send-up, LN16), held as gate. DEFECT: a holder that parsed but the ledger refused (no such check, a gate on a
+  loose row, pending on T3 for a check) appended the note to late-notes.md, then exit 2: a note with no row, and the
+  corrected command writes it again. Fixed `5e8a0ba92` (holderRefusal before appendLateNote), test red then green; on
+  the scratch run each refusal says "nothing was written" and no LN is added.
+  Delve's LN1 to LN3: delve T3 r1's referee table marks each answered (referee.md lines 83-85). Bound on scratch as
+  judges: ledger check then lists nothing waiting on a game's stage. Proposed commands go in the report.
+  T1-notice: `yard ask --owner` on scratch: to owner, no default; run twice, one row.
+- B's line for the checker (screen.text-size with Names on): not built here; a facts-walker feature, not a small fix.
+  names.spec holds the floor wherever gfx:input runs (the head jobs at J1, F4, F6; G4's brief).
+- Item 8 started in the background (text digest head and trunk archive, trace gate, wiki both, pnpm game).
