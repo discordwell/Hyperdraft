@@ -1,0 +1,23 @@
+# T2 r4 p0 draft-2 notes
+
+- 2026-12-10 start. Lane printed by `stage where`: yard-trunk-lanes/harness (odd: brief says gameplay lane). Scratch: yard-trunk-lanes/beast/scratch/T2/r4/p0/draft-2.
+- Late notes read: LN6..LN24 (170 lines). No notes file existed; starting fresh.
+- Read: r3 synthesis (what is replaced), r3 revise + referee, WORDS.md, VOICE.md, research.md (forks 8.11/8.12/8.14/8.19, copy checks), belongs rows (comedy-33/34, format-19..22, genre-16/19/21, look-4/16), parity screens, story types, T6 r1 synthesis (pink chalk, violet Porter).
+- Late notes re-read at this append: LN6..LN24, unchanged.
+- Decisions so far:
+  - Frame: the screen is the Beast's video; he hosts it to camera. Whose camera: nobody's. Wherever he is he is filmed, no camera has been found (his page says it, as a picture). Ruth's rules gain "no filming"; he says "I'm not filming" (true). A video player of the game's own, not a viewfinder (look-4) or CCTV (comedy-7). Views never fed by danger (comedy-34).
+  - Telling: no "you" narrator. The Beast tells his video to camera; everyone else speaks in the room; the Site flat; horrors frightened and grand.
+  - Map: each floor's alarm board (a lamp a room, lamp colour = kind; dark cell = rest; stair down = Nan; flicker = event; store room = treasure; checkpoint = spine; stair up = boss). He plots in chalk on its glass. Whole floor seen. One-way because he shuts and chalks every door behind him.
+  - One step beyond: red lamps left lit climb to the gate (the queue + last fight).
+  - LN19: the Thing from the Bottom moves from Act 3 elite to a recurring spine horror (Act 1 close, Act 2 late, Act 3 midpoint); Counting Man boss exchange; caught horror at home; new pool exchanges.
+  - Act 2 late renamed The Control Room (the map is "the board" now).
+- Names: fetched the SCP Wiki's series 1-10 and joke index (10,388 titles) to scratch scp/titles.tsv. "Water Tower" is SCP-2646's title: the Act 3 eldritch elite is *Under the Hill* instead. "One More Day" is SCP-9861's title: used only inside lines, never as a name. New names clear: A Thousand Eyes, The Records Room, The Control Room, Under the Hill, The Tool Shed, The Stationery Cupboard, Day Two.
+- Titles searched 2026-12-10: "Everybody Back In" (no game), "Nobody Leaves Early" (no work; nearest: an itch.io horror game "No One Ever Leaves").
+- Late notes re-read at this append: unchanged (LN6..LN24).
+- Writing the draft now to the lane: docs/yard/beast/story/draft-2.md (replaces r1's draft-2 at that path).
+- Draft written: lane docs/yard/beast/story/draft-2.md (~980 lines). belongs.py check exit 0 after quoting LN18 by the ledger's words (the owner's own words name the platform; the tool caught it); entries.py check exit 0; a planted line is found by belongs.py.
+- Counted by script: pools 17/13/11; 31 optional steps; longest cutscene 38 words (42 with act card).
+- Read aloud: two clipped lines rewritten (Two Guards close, Loose Dogs close).
+- Late notes re-read before finishing: LN6..LN24, 19 rows, unchanged.
+- Next: report at run/results/T2/r4/p0/draft-2.md.
+- Report written: run/results/T2/r4/p0/draft-2.md. Late notes at last read: LN6..LN24 (19), unchanged. DONE.
