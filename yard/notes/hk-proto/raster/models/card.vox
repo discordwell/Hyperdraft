@@ -1,0 +1,69 @@
+# A card's picture: a pickaxe biting a seam of ore in a rock floor, chips and
+# sparks flying. Fine voxels; the rock's blocks are 8 voxels a side. The bite
+# is at 0 0 0, on the floor's top (y = 0); a rock wall stands behind.
+model card
+use palette
+
+part rock
+  box -112 -16 -48  224 16 80  stonedeep cell 8  # the floor
+  box -112 0 -64    224 56 16  stonedeep cell 8  # the wall behind
+  box -64 0 -48     16 8 8     stone             # blocks fallen against the wall
+  box 40 0 -48      8 8 8      stonepale
+  box 72 0 -48      16 16 8    stone cell 8
+  # The seam: a band of ore across the floor and up the wall.
+  paint -112 -8 -8   48 8 16  oredeep
+  paint -72 -8 -16   40 8 16  ore
+  paint -40 -8 -24   32 8 16  ore
+  paint -16 -8 -16   32 8 16  ore
+  paint 8 -8 -32     32 8 16  oredeep
+  paint 32 -8 -48    32 8 16  ore
+  paint 48 0 -64     16 24 16 ore
+  paint 56 24 -64    16 16 16 oredeep
+  paint 64 40 -64    16 16 16 ore
+  box -50 0 -12   3 4 3  ore                     # crystals standing proud
+  box -30 0 -20   2 3 2  ore
+  box 22 0 -36    3 5 3  ore
+  box 52 0 -44    2 3 2  ore
+  box 52 18 -48   3 3 2  ore
+  -box -4 -3 -4   7 3 7                          # the bite, broken open
+  paint -9 -1 -1  5 1 1   cave                   # cracks running out from it
+  paint -13 -1 0  4 1 1   cave
+  paint 3 -1 2    1 1 5   cave
+  paint 4 -1 6    5 1 1   cave
+  paint -2 -1 -9  1 1 5   cave
+  paint 5 -1 -6   4 1 1   cave
+
+part pick pivot 0 -3 0 rz 40
+  box 0 -3 -2    3 3 4   iron        # the point, in the rock
+  box 2 -2 -2    3 3 4   iron        # the head arcs up from the point,
+  box 4 -1 -2    4 4 4   iron        # thickening toward the socket
+  box 7 0 -2     5 5 4   iron
+  box 11 1 -2    5 6 4   iron
+  box 16 2 -2    14 6 4  iron
+  box 30 1 -2    5 6 4   iron
+  box 35 0 -2    5 5 4   iron
+  box 40 -1 -2   4 4 4   iron
+  box 44 -2 -2   3 3 4   irondeep    # the far point
+  box 16 7 -2    14 1 4  irondeep    # its back edge in shadow
+  box 18 1 -3    10 10 6 irondeep    # the socket
+  box 21 11 -1   4 70 3  wood        # the handle
+  box 20 56 -2   6 22 5  wooddeep    # a wrapped grip
+  box 20 60 -2   6 2 5   cream
+  box 20 67 -2   6 2 5   cream
+
+part chips
+  box 10 6 8    2 2 2  ore
+  box 18 14 4   3 3 3  oredeep
+  box 4 18 12   2 2 2  ore
+  box 26 4 10   2 2 2  stonepale
+  box -10 10 6  2 2 2  stone
+  box 32 22 2   2 2 2  ore
+  box 40 10 6   1 1 1  ore
+  box 6 12 16   1 1 1  spark            # sparks: the one warm light
+  box 14 4 14   1 1 1  spark
+  box 22 12 12  1 1 1  spark
+  box 10 0 10   1 1 1  spark
+  box 16 22 8   1 1 1  spark
+  box 28 16 16  1 1 1  spark
+  box -6 8 12   1 1 1  spark
+  box 36 6 12   1 1 1  spark
