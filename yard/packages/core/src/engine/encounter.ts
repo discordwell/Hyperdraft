@@ -341,7 +341,7 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
  * then goals.settle fills Defeat steps and checks victory (rule 40); then
  * whether the room is cleared (rules 180-182, engine/waves.ts). Then, on your
  * turn and unless the encounter was won, `enemyDefeated` fires once for each
- * enemy removed here and each in `gone` (V25: fled, or a module's batch); the
+ * enemy removed here and each in `removed` (V25: fled, or a module's batch); the
  * running loop picks the triggers up.
  */
 export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {

@@ -70,6 +70,7 @@ describe("T3-zero-say: a game whose foes stay on the board at 0 until its module
     expect(obs.screen.view === "encounter" && obs.screen.enemies.find((e) => e.uid === uid)?.intent).not.toBeNull();
     // Strike needs a target, and the only foe is at 0: no play of it is legal, and the screen says why.
     expect(legalActions(herdGame, state).filter((l) => l.action.t === "play")).toEqual([]);
+    expect(obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.why) : []).toContain("it needs a target, and none can be aimed at now");
     // It stays through a turn that does not close the fold, and acts.
     const after = act(state, "endTurn:wait");
     expect(read(after.state).enc.enemies.map((e) => e.uid)).toEqual([uid]);
