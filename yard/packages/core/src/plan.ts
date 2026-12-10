@@ -283,7 +283,8 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
-      if (e.e === "mech") mech.push({ by: e.by, ev: e.ev, n: e.n });
+      // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
+      if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);

@@ -37,9 +37,27 @@ export type Scaler = {
  */
 export type ModuleScales = NonNullable<Mechanic["scales"]>;
 
-/** A module's statement, where the game's defining module states one. */
+/**
+ * The modules' statement, where the game's defining or risk module states one: what each says of a card, the defining
+ * module's first (a card may carry both modules' operations, ask T3-card-mech).
+ */
 export function moduleScalesOf(game: Game): ModuleScales | null {
-  return game.rules.mechanics.defining.scales ?? null;
+  const { defining, risk } = game.rules.mechanics;
+  const said = [defining.scales, risk?.scales].filter((f): f is ModuleScales => f !== undefined);
+  if (said.length === 0) return null;
+  return said.length === 1 ? said[0]! : (g, c) => [...new Set(said.flatMap((f) => f(g, c)))];
+}
+
+/** Whether a card carries a module's data: its `mech` table, or a `mech` operation on a face (ask T3-card-mech). */
+export function moduleData(def: CardDef): boolean {
+  if (def.type === "junk") return false;
+  return def.mech !== undefined || [def.base, def.upgraded].some((face) => holdsMechOp(face as unknown as Json));
+}
+
+function holdsMechOp(x: Json | undefined): boolean {
+  if (Array.isArray(x)) return (x as readonly Json[]).some(holdsMechOp);
+  if (!isRec(x)) return false;
+  return x["op"] === "mech" || Object.values(x).some(holdsMechOp);
 }
 
 /** The name of a core count: its kind, and the status, the pile or the filter it narrows to. */
@@ -181,7 +199,7 @@ export function cardScaler(game: Game, def: CardDef, scales: ModuleScales | null
   const attack = def.type === "attack";
   for (const face of [def.base, def.upgraded] as unknown as Json[]) walk(face, { table, lasting: null, attack }, f);
   if (f.reads.size > 0) return scalerOf(def.id, "card", f, "ops");
-  if (def.mech === undefined || scales === null) return null;
+  if (!moduleData(def) || scales === null) return null;
   const said = scales(game, def);
   if (said.length === 0) return null;
   return { id: def.id, kind: "card", reads: [...new Set(said)].sort(), adds: [], by: "module", how: `its module states it reads ${said.join(", ")}` };
@@ -210,7 +228,7 @@ export function scalersOf(game: Game, cards: readonly string[], scales: ModuleSc
     if (def === undefined) continue;
     const s = cardScaler(game, def, scales);
     if (s !== null) out.push(s);
-    else if (def.type !== "junk" && def.mech !== undefined && scales === null) unread.push(id);
+    else if (moduleData(def) && scales === null) unread.push(id);
   }
   for (const def of Object.values(game.content.relics as Readonly<Record<string, RelicDef>>).sort((a, b) => a.id.localeCompare(b.id))) {
     const s = relicScaler(game, def);
@@ -239,7 +257,7 @@ export function touching(game: Game, cards: readonly string[], counts: readonly 
     }
     // A card that exhausts itself adds to the exhausted pile.
     if ([def.base, def.upgraded].some((face) => face.keywords.includes("exhaust" as never))) f.adds.add("exhausted");
-    const said = def.mech !== undefined && scales !== null ? scales(game, def) : [];
+    const said = moduleData(def) && scales !== null ? scales(game, def) : [];
     if ([...f.reads, ...f.adds, ...said].some((c) => want.has(c))) out.push(id);
   }
   return out;

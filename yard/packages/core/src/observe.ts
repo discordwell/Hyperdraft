@@ -18,7 +18,7 @@ import type { CardOffer, EffectCtx, EffectSource, GameState, Pending, RunState }
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay, settle } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
@@ -347,6 +347,9 @@ export type DrinkingView = {
   readonly relief: { readonly missPaid: number | null; readonly deadSpendsWild: boolean };
 };
 
+/** An enemy a module caged (ask T3-caged): its uid, its type, its name and its cast name, as an enemy's view gives them. */
+export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null };
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -379,6 +382,11 @@ export type EncounterView = {
   readonly standing?: readonly CardUid[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
+  /**
+   * The enemies a module caged this fight (ask T3-caged), in the order caged: no longer in the fight, and drawn in their
+   * cages for the rest of it, so a screen drawn from a save draws them too. Absent when none is.
+   */
+  readonly caged?: readonly CagedView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
@@ -773,8 +781,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
   sim.enc.pending = null;
-  for (const e of sim.enc.enemies) e.hp = 0;
-  settle(sim);
+  // Every enemy taken off as killed and the fight settled once: a game that keeps a foe at 0 (ask T3-zero-say) still
+  // reads what a clear brings.
+  defeatEnemies(sim, sim.enc.enemies.map((e) => e.uid), "killed");
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {
@@ -822,6 +831,11 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
 function passFlags(effect: Effect): FlagId[] {
   return effect.flatMap((op): FlagId[] => (op.op === "if" && op.cond.cond === "passed" ? op.then.flatMap((t) => (t.op === "setFlag" ? [t.flag] : [])) : []));
+}
+
+/** The enemies caged this fight (ask T3-caged), in the order caged. */
+function cagedView(es: EncSim): CagedView[] {
+  return es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged, enemy: d.enemy, name: enemyDef(es.game.content, d.enemy).name, cast: d.cast }]));
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -1057,6 +1071,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
+    ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
     stage: stageView(es),
     ifCleared: cleared,

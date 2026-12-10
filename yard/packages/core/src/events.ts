@@ -82,7 +82,15 @@ export type GameEvent =
    * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge.
    */
   | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /**
+   * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
+   * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
+   * drawn down where it stood, as a kill is, and told apart from one by this field, the narration (`Words.caged`) and the
+   * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
+   * client whose tables name the two ways is unchanged (the first game's).
+   */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
@@ -166,6 +174,12 @@ export type MapSceneShown = { readonly scene: string; readonly panels: readonly 
 export type EndingPanel = { readonly panel: string; readonly lines: readonly { readonly name: string; readonly says: string; readonly narrated?: true }[] };
 
 export type GameEventKind = GameEvent["e"];
+
+/** The three ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, or caged alive by a module. */
+export type DefeatHow = "killed" | "fled" | "caged";
+
+/** A `defeated` event's way: its `how`, or "caged" for one a module caged. */
+export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.how);
 
 export type BlockKind =
   | "play"

@@ -37,6 +37,8 @@ export type View = {
     readonly augie: StepKey;
     /** Rule 28: the symbols held for later steps. */
     readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
+    /** The enemies a module caged this fight (ask T3-caged), in the order caged; absent while none is. */
+    readonly caged?: readonly EnemyUid[];
   } | null;
 };
 
@@ -81,6 +83,7 @@ export function projectView(state: GameState): View {
       meter: meterView(enc.progress),
       augie: enc.stage.augie,
       held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
+      ...((caged) => (caged.length === 0 ? {} : { caged }))(enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [d.caged]))),
     },
   };
 }
@@ -107,6 +110,7 @@ type MEnc = {
   meter: number | null;
   augie: StepKey;
   held: { symbols: Sym[]; wilds: number };
+  caged?: EnemyUid[];
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
 
@@ -136,6 +140,7 @@ function thaw(v: View): MView {
             meter: e.meter,
             augie: e.augie,
             held: { symbols: [...e.held.symbols], wilds: e.held.wilds },
+            ...(e.caged === undefined ? {} : { caged: [...e.caged] }),
           },
   };
 }
@@ -252,7 +257,10 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) enc.enemies.push({ uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       return;
     case "defeated":
-      if (enc !== null) enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
+      if (enc !== null) {
+        enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
+        if (ev.caged === true) (enc.caged ??= []).push(ev.enemy);
+      }
       return;
     case "placed":
       if (enc !== null && !ev.optional) {

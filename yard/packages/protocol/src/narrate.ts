@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cardLabel, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -426,9 +426,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.line !== null) lines.push(said(e.line, before, after, w));
         break;
       }
-      case "defeated":
-        lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
+      case "defeated": {
+        const how = defeatHow(e);
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
         break;
+      }
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);

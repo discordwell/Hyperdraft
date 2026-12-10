@@ -21,7 +21,7 @@ import { cardUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
-import { canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
+import { aimable, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import { payloadsOf } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
@@ -132,7 +132,7 @@ export function playActionsOf(es: EncSim): Action[] {
     if (!canPlayCard(es, uid)) continue;
     const face = faceOf(es.game, es.run, uid);
     if (face !== null && needsTarget(face)) {
-      for (const e of es.enc.enemies) out.push({ t: "play", card: uid, target: e.uid });
+      for (const e of aimable(es)) out.push({ t: "play", card: uid, target: e.uid });
     } else {
       out.push({ t: "play", card: uid, target: null });
     }

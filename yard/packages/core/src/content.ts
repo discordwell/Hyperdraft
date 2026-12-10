@@ -659,6 +659,12 @@ export type Tuning = {
   readonly exposedExtra?: number;
   /** Stacks added to every Shaken applied to an enemy. Absent is 0. */
   readonly shakenExtra?: number;
+  /**
+   * Ask T3-played-out: a card played this turn is left in the discard pile by a shuffle until the turn ends, so no card
+   * is played twice in a turn (a game whose every card is free, where a card that draws could shuffle itself back).
+   * Absent or false: a shuffle takes the whole discard pile (rule 19).
+   */
+  readonly playedStaysOut?: boolean;
 };
 
 // ---------------------------------------------------------------------------

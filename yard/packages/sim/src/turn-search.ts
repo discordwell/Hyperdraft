@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn } from "@yard/core";
+import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -394,7 +394,8 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
  */
 function killCanWin(es: EncSim): boolean {
   const enc = es.enc;
-  if (enc.enemies.length === 0) return false;
+  // A game that keeps a foe at 0 (core atZero) removes it by its module, never by a blow.
+  if (enc.enemies.length === 0 || staysAtZero(es.game)) return false;
   const open = openBeatIndex(enc.progress.beats);
   const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
   if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
