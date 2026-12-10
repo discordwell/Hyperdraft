@@ -16,15 +16,10 @@ export function standingCount(c: CourseState): number {
   return c.built.filter((b) => b.at >= 0 && !b.flat).length;
 }
 
-/** Drive Home's hits, in sizes, for `n` things standing: n(n+1)/2, never under once (n = 0..4: 1, 1, 3, 6, 10). */
+/**
+ * Drive Home's hits, in sizes, for `n` things standing: n(n+1)/2, never under once (n = 0..4: 1, 1, 3, 6, 10). What `n`
+ * things add over Drive Home alone, `risingTimes(n) - risingTimes(0)`, is the leaf's term for the count (value.ts).
+ */
 export function risingTimes(n: number): number {
   return Math.max(1, (n * (n + 1)) / 2);
-}
-
-/**
- * What the `rank`th thing standing adds to Drive Home's hits, in sizes (from 1): the first adds nothing over Drive Home
- * alone, the second 2, the third 3 (1, 3, 6). The leaf's term for the count prices each thing by it (6.1).
- */
-export function risingAdds(rank: number): number {
-  return rank < 1 ? 0 : risingTimes(rank) - risingTimes(rank - 1);
 }

@@ -109,6 +109,9 @@ const content: Content = {
   acts: ACTS,
   starterDeck: STARTER.map(kindId),
   hardJunk: RUBBLE.id,
+  // The course's rule light.order (LN53; LN67, 2026-12-10; promise 27): the dark hides a foe's next move, never the
+  // order of its moves, so the text game lists each foe's moves in order.
+  movesShown: true,
 };
 
 /** The chassis's sentences in delve's words: every fight is won by clearing the room, so "fighting through" says nothing. */

@@ -2,10 +2,6 @@
 // 1, 3, 4, 5, 7, 12, 18 (the Work's part), 19, 22 and 25. Each example is a function of the module it tests, so each
 // deliberate break of 16.3 runs the same example on a planted copy of work.ts (a line or two changed) and is caught.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { digAt, magnitudeAt, reachesSeam } from "../mechanics/course/tiers.ts";
@@ -15,33 +11,15 @@ import type { Built, CourseState, LaidCard, Place } from "../mechanics/types.ts"
 import {
   BLUESILVER, LAKE_IRON, ROOTS, STONE, WOOD, callsOf, courseOf, eventsOf, fakeFight, hitsBy, lay, rulesOf,
 } from "./helpers/fake-port.ts";
+import { plantedCopy } from "./helpers/planted.ts";
 
 /** The parts of work.ts an example reads: the real module, or a planted copy. */
 type Course = Pick<typeof real, "work" | "faceOf" | "freeBlocks" | "lit">;
 
 const WORK_TS = new URL("../mechanics/course/work.ts", import.meta.url);
 
-/**
- * A planted copy of work.ts: the file with each `[find, replace]` applied in turn (each `find` must be in it exactly
- * once), loaded from a scratch folder with its imports pointed back at the real ones. The break is the real code with
- * one defect in it; a defect that is a counter needs its declaration, its count and its read, so it takes three edits.
- */
-async function planted(...edits: readonly (readonly [find: string, replace: string])[]): Promise<Course> {
-  let src = readFileSync(WORK_TS, "utf8");
-  for (const [find, replace] of edits) {
-    expect(src.split(find).length - 1, `the planted line is in work.ts once: ${find}`).toBe(1);
-    src = src.replace(find, () => replace);
-  }
-  const text = src.replace(/from "(\.{1,2}\/[^"]+)"/g, (_, rel: string) => `from ${JSON.stringify(fileURLToPath(new URL(rel, WORK_TS)))}`);
-  const dir = mkdtempSync(join(tmpdir(), "delve-plant-"));
-  try {
-    const file = join(dir, "work.ts");
-    writeFileSync(file, text);
-    return (await import(file)) as Course;
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
+/** A planted copy of work.ts: the real code with one defect in it (helpers/planted.ts). */
+const planted = (...edits: readonly (readonly [find: string, replace: string])[]): Promise<Course> => plantedCopy<Course>(WORK_TS, ...edits);
 
 /** A course with no seam, so no block is the face. */
 const plain = (place: Place, over: Partial<CourseState> = {}): CourseState => courseOf(place, { seam: { metal: 0, ore: 0, start: 0 }, ...over });

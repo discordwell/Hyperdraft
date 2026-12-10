@@ -38,9 +38,10 @@ export const STAND_CAP = 0.5;
 
 /**
  * Round 4's term for Drive Home's count, at a quarter weight (synthesis 6.1, 13.13; `synthesis/r4/probe.patch`
- * `driveLeaf`): each thing standing is worth what it adds to a Drive Home's hits (standing.ts `risingAdds`: the first
- * nothing, the second 2M, the third 3M), over the turns the fight has left, at the share of turns the deck draws one.
- * At a half and at the whole the meadow's first minute and the shipped players' Act 1 fell (13.13).
+ * `driveLeaf`): the things standing are worth what they add to a Drive Home's hits over Drive Home alone (standing.ts
+ * `risingTimes`: the first adds nothing, the second 2M, the third 3M), over the turns the fight has left, at the share
+ * of turns the deck draws one. At a half the shipped expert's Act 1 fell, and at the whole both shipped players' did;
+ * with the mend the meadow's first minute held at every weight (13.13).
  */
 export const DRIVE_TERM = 0.25;
 
@@ -210,8 +211,8 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     }
     if (data?.ops.some((o) => o.op === "light") === true) lightCounted = true;
   }
-  // The term: what the things standing add to a Drive Home's hits over Drive Home alone (the sum of `risingAdds` over
-  // them), each turn the fight has left that the deck draws one.
+  // The term: what the things standing add to a Drive Home's hits over Drive Home alone, each turn the fight has left
+  // that the deck draws one.
   const adds = risingTimes(standingCount(c)) - risingTimes(0);
   if (leaf.driveTerm > 0 && adds > 0) stands += horizon * leaf.driveTerm * driveShare(es, c, t) * FOE_HP * adds * m;
   // The mend: what stands is worth at most a share of the foes' health.

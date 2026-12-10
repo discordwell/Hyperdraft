@@ -263,8 +263,8 @@ const RULES: readonly MechRule[] = [
   { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
   { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands." },
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
-  // content, which `observe` never hides; the plate that lists it and the text game's line are asks T3-moves-order and
-  // T3-text-moves.
+  // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
+  // that lists it on the fight screen is ask T3-moves-order.
   { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after." },
 ];
 

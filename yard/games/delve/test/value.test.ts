@@ -19,6 +19,7 @@ import { LEAF, courseValue, orePrice } from "../mechanics/course/value.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, withCourse, withTuning } from "./helpers/course-fixture.ts";
+import { plantedCopy } from "./helpers/planted.ts";
 
 const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
 
@@ -122,6 +123,14 @@ describe("the course's value: its state in HP at a search's leaf", () => {
 /** The game with the course's value at a planted leaf: a break's copy. The noise, where the game has it, stays. */
 const leafed = (leaf: Leaf, game: Game): Game =>
   withCourse({ ...course, value: (es, s) => courseValue(es, s as unknown as CourseState, 1, leaf) }, game, game.rules.mechanics.risk);
+
+const VALUE_TS = new URL("../mechanics/course/value.ts", import.meta.url);
+
+/** The game with a planted copy of value.ts as the course's value (helpers/planted.ts): a break's copy. */
+async function plantedLeaf(game: Game, ...edits: readonly (readonly [find: string, replace: string])[]): Promise<Game> {
+  const m = await plantedCopy<{ readonly courseValue: typeof courseValue }>(VALUE_TS, ...edits);
+  return withCourse({ ...course, value: (es, s) => m.courseValue(es, s as unknown as CourseState) }, game, game.rules.mechanics.risk);
+}
 
 /** The leaf as round 2 built it, with round 4's term: no cap on what stands. */
 const NO_CAP: Leaf = { ...LEAF, standCap: Infinity };
@@ -288,15 +297,31 @@ function hitsTheValuePaysLessFor(value: (es: EncSim, c: CourseState) => number):
   return bad;
 }
 
+/** The term's position's deck: nine cards, one Drive Home. */
+const TERM_DECK: readonly KindKey[] = ["drive", "wall", "wall", "cairn", "chisel", "chisel", "brace", "brace", "brace"];
+
 /**
- * The term's position (16.1 item 5): the course's fixture, the Great Tor on the meadow, two drystone walls standing on
- * the first two blocks, a Cairn, two Chisels and three Braces in hand, and the deck's Drive Home in the draw pile. With
- * two free blocks the row is a Cairn built and a hit, or two hits. Two Chisels deal 13; a Chisel after a Cairn deals 8.
+ * The term's position (16.1 item 5): the course's fixture, the Great Tor on the meadow (at `tor` health, or whole), two
+ * drystone walls standing on the first two blocks, `third` (a Cairn), two Chisels and three Braces in hand, and the
+ * deck's Drive Home in the draw pile. With two free blocks the row is `third` built and a hit, or two hits. Two Chisels
+ * deal 13; a Chisel after a Cairn deals 8.
  */
-function theTermsPosition(game: Game, tor: number | null, deck: readonly KindKey[] = ["drive", "wall", "wall", "cairn", "chisel", "chisel", "brace", "brace", "brace"]): GameState {
-  const s = position(fightOf("tor", deck, { game }), game, [{ k: "wall", health: 10 }, { k: "wall", health: 10 }], ["cairn", "chisel", "chisel", "brace", "brace", "brace"], "unseen");
+function theTermsPosition(game: Game, tor: number | null, deck: readonly KindKey[] = TERM_DECK, third: KindKey = "cairn"): GameState {
+  const s = position(fightOf("tor", deck, { game }), game, [{ k: "wall", health: 10 }, { k: "wall", health: 10 }], [third, "chisel", "chisel", "brace", "brace", "brace"], "unseen");
   return tor === null ? s : edit(s, (es) => void (es.enc.enemies[0]!.hp = tor), game);
 }
+
+// The term's four parts, each an example on the term's position that a break of that part changes (T4 r3 verifier,
+// breaks V01, V02, V03, V06 and V07: each passed every test). Each returns the row the searching player lays.
+
+/** The count: a Lampstone in hand where the Cairn was. It stands beside the course after its Work, so it adds nothing. */
+const termsCount = (g: Game): string[] => laid(g, theTermsPosition(g, null, TERM_DECK.map((k) => (k === "cairn" ? "lamp" : k)), "lamp"));
+/** The share: the deck holds nine Braces more, so it draws its one Drive Home less than half as often. */
+const termsShare = (g: Game): string[] => laid(g, theTermsPosition(g, null, [...TERM_DECK, ...Array.from({ length: 9 }, () => "brace" as const)]));
+/** The horizon: the Great Tor at 40 health, so the leaf prices the term over fewer than three Works (the cap is six). */
+const termsHorizon = (g: Game): string[] => laid(g, theTermsPosition(g, 40));
+/** The weight: the Great Tor at 28 health, where a term at a half or at the whole pays for the Cairn and a quarter does not. */
+const termsWeight = (g: Game): string[] => laid(g, theTermsPosition(g, 28));
 
 describe("the leaf's mend: a row that hits harder is never worth less (round 3; the balance read's finding 9)", () => {
   it("on the read's trace, behind a wall that holds, the searching player lays a row that hits", () => {
@@ -340,5 +365,48 @@ describe("the leaf's term for Drive Home's count: a thing built is worth what a 
   it("break: the leaf with the term at 0, caught by the third thing not built in the fight with turns left", () => {
     const planted = leafed(NO_TERM, fixture);
     expect(laid(planted, theTermsPosition(planted, null))).toEqual(["chisel", "chisel"]);
+  }, 60_000);
+
+  it("the term counts only what stands on the course: with a Lampstone in hand where the Cairn was, the player lays two hits", () => {
+    expect(termsCount(fixture)).toEqual(["chisel", "chisel"]);
+  }, 60_000);
+
+  it("the term reads how often the deck draws a Drive Home: in a deck of eighteen, the player lays two hits", () => {
+    expect(termsShare(fixture)).toEqual(["chisel", "chisel"]);
+  }, 60_000);
+
+  it("the term reads the Works the fight has left: with the Great Tor at 40 health, the player lays two hits", () => {
+    expect(termsHorizon(fixture)).toEqual(["chisel", "chisel"]);
+  }, 60_000);
+
+  it("the term is paid at a quarter weight: with the Great Tor at 28 health, the player lays two hits", () => {
+    expect(termsWeight(fixture)).toEqual(["chisel", "chisel"]);
+  }, 60_000);
+
+  const ADDS = "const adds = risingTimes(standingCount(c)) - risingTimes(0);";
+
+  it("break: the term counting every thing built, a Lampstone beside the course included, caught by the count's example", async () => {
+    const planted = await plantedLeaf(fixture, [ADDS, "const adds = risingTimes(c.built.length) - risingTimes(0);"]);
+    expect(termsCount(planted)).toEqual(["lamp", "chisel"]);
+  }, 60_000);
+
+  it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
+    const planted = await plantedLeaf(fixture, ["  return Math.min(1, (drives * hand) / cycle);", "  return 1;"]);
+    expect(termsShare(planted)).toEqual(["cairn", "chisel"]);
+  }, 60_000);
+
+  it("break: the term paid over six Works whatever the fight has left, caught by the horizon's example", async () => {
+    const planted = await plantedLeaf(fixture, ["stands += horizon * leaf.driveTerm", "stands += HORIZON * leaf.driveTerm"]);
+    expect(termsHorizon(planted)).toEqual(["cairn", "chisel"]);
+  }, 60_000);
+
+  it("break: the term at a half, and at the whole, each caught by the weight's example", () => {
+    for (const driveTerm of [0.5, 1]) expect([driveTerm, termsWeight(leafed({ ...LEAF, driveTerm }, fixture))]).toEqual([driveTerm, ["cairn", "chisel"]]);
+  }, 60_000);
+
+  it("each planted copy of value.ts is the real leaf with its one line put back: every example of the term passes on an unchanged copy", async () => {
+    const copy = await plantedLeaf(fixture, [ADDS, ADDS]);
+    expect(laid(copy, theTermsPosition(copy, null))).toEqual(["cairn", "chisel"]);
+    for (const example of [termsCount, termsShare, termsHorizon, termsWeight]) expect(example(copy)).toEqual(["chisel", "chisel"]);
   }, 60_000);
 });

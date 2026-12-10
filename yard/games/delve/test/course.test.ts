@@ -312,10 +312,9 @@ describe("promise 14: each place's dark does one thing, and a lampstone lights e
 });
 
 describe("promise 27: the dark hides a foe's next move and never the order of its moves (rule light.order)", () => {
-  // The module's part (T3 round 3, LN53; 2.11). Until two asks land it is proved here only, and nothing a player reads
-  // shows the order: the plate that lists a foe's moves is the graphics lane's (ask T3-moves-order), and the text game's
-  // foe line is the harness's (ask T3-text-moves; packages/protocol/src/text.ts prints a foe's intent and nothing of its
-  // pattern).
+  // The module's part (T3 round 3, LN53; 2.11) and the text game's (LN67): the content sets `movesShown`, so each foe's
+  // line in the text game is followed by its moves in order (harness unit HO closed ask T3-text-moves). The plate that
+  // lists them on the fight screen is the graphics lane's (ask T3-moves-order).
   const PICKS = [...Array.from({ length: 9 }, () => ({ card: kindId("pick"), upgraded: true, tier: 1 })), { card: kindId("lamp"), upgraded: true, tier: 1 }];
   /** A fight of the pack at its start, with nine Picks and a Lampstone in hand: nothing is built, so no light stands. */
   const opening = (g: Game, caseId: string): GameState => encounterState(g, { caseId: caseId as never, difficulty: "regular", soured: false, deck: PICKS, relics: [], flags: [], hp: 70 }, 1000027);
@@ -338,8 +337,66 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     return off;
   }
 
+  /** Whether `names` appear in `line` in that order. */
+  const inOrder = (line: string, names: readonly string[]): boolean => {
+    let from = 0;
+    for (const n of names) {
+      const at = line.indexOf(n, from);
+      if (at < 0) return false;
+      from = at + n.length;
+    }
+    return true;
+  };
+
+  /**
+   * The text game's half: in each of the Old Country's fights at its start, unlit and with a Lampstone standing beside
+   * the course, each foe's line is followed by its moves in the content's order. A foe that repeats them has its first
+   * marked next once its intent is read, and none marked while it is not; a foe that picks says so. Returns what is
+   * wrong, by fight and foe; empty when every line is right.
+   */
+  function textMoves(g: Game): string[] {
+    const wrong: string[] = [];
+    for (const f of FIGHTS.filter((x) => x.place === "hall")) {
+      const s = opening(g, fightId(f.n));
+      const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), g);
+      for (const [when, x] of [["unlit", s], ["lit", lit]] as const) {
+        const lines = renderObservation(observe(g, x)).split("\n").filter((l) => l.startsWith("    Moves: "));
+        const foes = read(x, g).enc.enemies;
+        if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
+        foes.forEach((e, i) => {
+          const line = lines[i] ?? "";
+          const p = g.content.enemies[e.enemy]!.pattern;
+          const name = (id: string) => p.actions.find((a) => a.id === id)!.name;
+          const order = [...p.opener, ...(p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action))].map(name);
+          const right =
+            inOrder(line, order) &&
+            (p.then.kind === "pick"
+              ? line.includes("picks at random") && !line.includes("(next)")
+              : when === "lit"
+                ? line.includes(`${order[0]} (next)`)
+                : line.includes("which is next is not seen") && !line.includes("(next)"));
+          if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
+        });
+      }
+    }
+    return wrong;
+  }
+
+  // Regression (T4 r3 verifier, break W06): only the rule's first sentence was held, so it could lose the random pick and
+  // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
-    expect(course.rules.find((r) => r.id === "light.order")?.text).toMatch(/^The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them/);
+    expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+    );
+  });
+
+  it("promise 27: in the Old Country the text game lists each foe's moves in order, lit or not, and marks the next only while its intent is read", () => {
+    expect(textMoves(pack)).toEqual([]);
+  });
+
+  it("break: a pack that does not make the order public (no `movesShown`), caught by the text game's half of promise 27", () => {
+    const { movesShown: _shown, ...hidden } = pack.content;
+    expect(textMoves({ ...pack, content: hidden }).length).toBeGreaterThan(0);
   });
 
   it("promise 27: every foe of the pack whose moves repeat opens on the first move its plate lists, in each of the twenty fights", () => {
@@ -846,6 +903,14 @@ describe("the course's words: a card's text from its course data, and the course
   it("the caves' dark line and rule say a light settles a night thing, so it is no longer Ravenous", () => {
     expect(renderObservation(observe(fixture, fightOf("salt", BRACES)))).toContain("A light you set down settles them, so they are no longer Ravenous.");
     expect(course.rules.find((r) => r.id === "light.salt")?.text).toMatch(/A light settles it, and it is no longer Ravenous\.$/);
+  });
+
+  // Regression (T4 r3 verifier, break W07): the rule a rules page and the wiki read for promise 5 was held by no test, so
+  // it could say the Lampstone leaves its block on the meadow only. Round 3 made that every place's rule (LN53; 2.5).
+  it("the rule for things that stand says a Lampstone leaves its block after its Work, and names no place", () => {
+    expect(course.rules.find((r) => r.id === "course.stands")?.text).toBe(
+      "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+    );
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
