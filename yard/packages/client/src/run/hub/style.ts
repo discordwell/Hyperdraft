@@ -196,6 +196,9 @@ export const HUB_CSS = `
 .cutscene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
 .cutscene .cutscene-pic { border: var(--stroke) solid var(--paper); overflow: hidden; flex: none; }
 .cutscene .cutscene-lines { display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.cutscene .cutscene-said { display: flex; gap: 14px; align-items: center; }
+.cutscene .cutscene-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+.cutscene .cutscene-said .cutscene-line { text-align: left; }
 .cutscene .cutscene-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.4; text-align: center; color: var(--paper); }
 .cutscene blockquote.cutscene-line { font-style: italic; }
 .cutscene blockquote.cutscene-line footer { font-style: normal; margin-top: 4px; font-size: var(--fs-md); }

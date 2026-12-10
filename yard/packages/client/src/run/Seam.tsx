@@ -13,7 +13,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { ACT_CARD_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { useHold } from "./hub/parts.tsx";
+import { Face, useHold } from "./hub/parts.tsx";
 import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
 
@@ -37,9 +37,14 @@ function PanelLines(props: { readonly lines: EndingPanel["lines"]; readonly widt
     <div className="cutscene-lines" data-cutscene-lines={props.lines.length} style={{ maxWidth: props.width }}>
       {props.lines.map((l, k) =>
         l.narrated === true ? (
-          <p key={k} className="cutscene-line" data-words="story" data-narrated="true">
-            {l.says}
-          </p>
+          // Augie's narration beside his own portrait (VOICE.md rule 1, a face beside every line; owner-lines.md, the end
+          // of Act 1: "Augie, beside his portrait").
+          <div key={k} className="cutscene-said" data-speech="augie">
+            <Face art="bust/augie" act={1} className="cutscene-face" />
+            <p className="cutscene-line" data-words="story" data-narrated="true">
+              {l.says}
+            </p>
+          </div>
         ) : (
           <blockquote key={k} className="cutscene-line" data-words="story" data-speaker={l.name}>
             “{l.says}”<footer className="kicker">{l.name.toUpperCase()}</footer>
