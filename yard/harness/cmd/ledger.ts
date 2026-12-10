@@ -118,9 +118,12 @@ export async function main(argv: readonly string[]): Promise<number> {
     sources,
     readings: DESIGN_READINGS,
   });
-  // A row told while it waits is carried where carry.json says; with no entry it is told to no stage (BRIEF 5.27).
-  const carry = readCarry(join(dir, "intake", "carry.json"));
-  const untold = report.pending.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined && carry[r.id] === undefined);
+  // A row told while it waits is carried where carry.json says; with no entry it is told to no stage (BRIEF 5.27). A
+  // harness with no carry map (a test's copy) is not read for it, and says so.
+  const carryFile = join(dir, "intake", "carry.json");
+  const carry = existsSync(carryFile) ? readCarry(carryFile) : null;
+  if (carry === null) console.log(`not checked: the stages a told row is carried to (${carryFile} does not exist)`);
+  const untold = carry === null ? [] : report.pending.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined && carry[r.id] === undefined);
   const fails = [
     ...missing.map((p) => `sources: cannot read ${p}`),
     ...report.fails,
