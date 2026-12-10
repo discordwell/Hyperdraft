@@ -150,8 +150,9 @@ bullets under it.
   `entries/entries.json`, built at the join on 2026-12-10].
 - Of the 58 unsettled, 28 wait only on pictures removed long ago with no licence on record, eleven of the
   best-known among them [counted: licence section 6].
-- LN12 (2) prefers invented entries in the wiki's manner; the counts make that the easy road as well [inferred:
-  licence section 6].
+- LN12 (2) prefers invented entries in the wiki's manner, with a small number of well-known ones credited; today
+  the well-known set offers one, so the invented road is the easy one as well [inferred: licence section 6; read:
+  late notes LN12].
 
 **11. All of beast is an adaptation under CC BY-SA, and the repository has no licence.**
 - The wiki's staff say a work set in the Foundation is derived even with no existing anomaly [read: licence R5]. So
