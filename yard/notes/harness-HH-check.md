@@ -28,7 +28,9 @@ the lane as it stood, with this branch merged as the gate would take the trunk (
    `5ff0a7448fd2`, now `1b22157e7936`), makes them again (about 2.5 minutes), and says so in `gate.log`.
 2. Every gate passes on 250 pages: `screen.truth` now holds 565 figures and 485 controls to the state.
 3. The band `art.screens` is out on 13 of 20 composed screens, delve's own (its screens under
-   `art-runs/yard-delve/final/print/screens/`). The stage goes to a band round, r5.
+   `art-runs/yard-delve/final/print/screens/`). The stage goes to a band round, r5, unless round 4's fixer leaves
+   defects of the lane's own open: those go round first. An item that waits on one of the eleven asks goes round too
+   once the session closes them, since the stage can act on it.
 4. `words.cold-read-list` (advisory) reads nothing: delve has run no reader stage.
 5. When the stage ends, `pnpm gfx --game delve` runs delve's client tests, and two of them fail
    (`games/delve/client/test/beats.test.tsx`): they pin the old OFF pace, which the maintainer's ruling changed. HH-B's
