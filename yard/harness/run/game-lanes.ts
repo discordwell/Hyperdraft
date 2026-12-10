@@ -26,17 +26,25 @@ const isWorktree = (repo: string, path: string): boolean => existsSync(path) && 
 
 /**
  * The game's lane of this kind: the one it has, or a spare taken, or one made. A lane taken or made is installed. A
- * lane the game has whose folder is gone is a fault (`lane.missing`), never made again over its record. `volume`: a
- * test's made-up one.
+ * held lane whose folder is gone is a fault (`lane.missing`): its stage's work was there. A free lane whose folder is
+ * gone holds nothing of any stage, so its record goes and the lane is taken or made again (the HM check, 2026-12-10:
+ * with a free lane's folder removed by hand, every later stage of its game was refused and no command made it again).
+ * `volume`: a test's made-up one.
  */
 export function ensureLane(repo: string, game: string, lane: Lane, o: { readonly volume?: Volume } = {}): Ensured {
   const had = L.readRecord(repo, game, lane);
-  if (had !== null) return { record: had, lines: [], fault: existsSync(had.worktree) ? null : { code: "lane.missing", path: `${game}:${lane}`, message: `${game}'s ${lane} lane's worktree is gone (${had.worktree}); its record stays until the worktree is back` } };
+  if (had?.state === "held" && !existsSync(had.worktree)) return { record: had, lines: [], fault: { code: "lane.missing", path: `${game}:${lane}`, message: `${game}'s ${lane} lane's worktree is gone (${had.worktree}) while its stage ${had.stage} holds it; its record stays until the worktree is back` } };
+  if (had !== null && existsSync(had.worktree)) return { record: had, lines: [], fault: null };
   const c = L.readConfig(repo);
+  const gone: string[] = [];
   const got = L.underLanesLock(repo, (): { readonly how: "had" | "spare" | "found" | "made"; readonly record: L.LaneRecord; readonly was?: L.Spare } | { readonly fault: Fault } => {
     L.adoptHeld(repo);
     const again = L.readRecord(repo, game, lane);
-    if (again !== null) return { how: "had", record: again };
+    if (again !== null && again.state === "free" && !existsSync(again.worktree)) {
+      L.gitTry(repo, ["worktree", "remove", again.worktree]);
+      rmSync(L.recordPath(repo, game, lane), { force: true });
+      gone.push(`${game}'s ${lane} lane's worktree was gone (${again.worktree}), and the lane held no stage: its record is dropped, and the lane is taken again`);
+    } else if (again !== null) return { how: "had", record: again };
     const free = L.spares(repo).filter((s) => existsSync(s.worktree));
     const spare = free.find((s) => s.lane === lane) ?? free[0];
     if (spare !== undefined) {
@@ -63,8 +71,8 @@ export function ensureLane(repo: string, game: string, lane: Lane, o: { readonly
     L.writeJson(L.recordPath(repo, game, lane), record);
     return { how: make ? "made" : "found", record };
   });
-  if ("fault" in got) return { record: null, lines: [], fault: got.fault };
-  const lines: string[] = [];
+  if ("fault" in got) return { record: null, lines: gone, fault: got.fault };
+  const lines: string[] = [...gone];
   const wt = got.record.worktree;
   if (got.how === "spare") {
     lines.push(`${game}'s ${lane} lane is the spare that was the shared ${got.was!.lane} lane (${wt})`);

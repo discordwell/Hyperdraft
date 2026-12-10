@@ -109,6 +109,26 @@ describe("each game's own lanes", () => {
     expect(existsSync(join(r.worktree!, "yard/node_modules/.pnpm/lock.yaml"))).toBe(true);
   });
 
+  // Regression (the HM check, 2026-12-10, on a scratch clone): a free lane's folder removed by hand refused every later
+  // stage of its game (`lane.missing`, "its record stays until the worktree is back"), and no command made it again.
+  it("a free lane whose folder was removed by hand is made again at the game's next stage; a held one's is refused", async () => {
+    const s = fresh();
+    const lane = s.lanes["gameplay"]!;
+    rmSync(lane, { recursive: true, force: true });
+    expect(laneLines(s.repo).join("\n")).toMatch(/^demo +gameplay +free; its worktree is missing/m);
+    const a3 = startStage({ repo: s.repo, game: "demo", stage: "A3" });
+    expect(a3.ok, JSON.stringify(a3.faults)).toBe(true);
+    expect(a3.lines[0]).toBe(`demo's gameplay lane's worktree was gone (${realpathSync(s.root)}/lanes/demo/gameplay), and the lane held no stage: its record is dropped, and the lane is taken again`);
+    expect(a3.lines[1]).toMatch(/^demo's gameplay lane is made: /);
+    expect(a3.worktree).toBe(lane);
+    expect(existsSync(join(lane, "yard/packages/sim/src/sim.ts"))).toBe(true);
+    // Held, its folder gone: the stage's work was there, so the lane is not made again over it.
+    rmSync(lane, { recursive: true, force: true });
+    const again = startStage({ repo: s.repo, game: "demo", stage: "A4" });
+    expect([again.ok, codes(again.faults)]).toEqual([false, ["lane.missing"]]);
+    expect(existsSync(lane)).toBe(false);
+  });
+
   it("two games' stage ends reaching the trunk together lose no commit: the trunk lock takes them one at a time, by fast-forwards", async () => {
     const s = fresh();
     secondGame(s, "other");
