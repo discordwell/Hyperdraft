@@ -232,6 +232,9 @@ class Folder:
     def entries(self, *args: str) -> subprocess.CompletedProcess:
         return run("entries.py", "check", "--dir", str(self.root), *args)
 
+    def titles(self, *args: str) -> subprocess.CompletedProcess:
+        return run("titles.py", *args, "--dir", str(self.root))
+
 
 def run(tool: str, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-B", str(TOOLS / tool), *args], capture_output=True, text=True)
@@ -693,6 +696,78 @@ class Entries(unittest.TestCase):
         r = self.f.entries(str(self.f.write("bible.md", "x\n")))
         self.assertEqual(r.returncode, 2)
         self.assertIn("lacks its id or its use", r.stderr)
+
+
+TITLES = {
+    "list": "index",
+    "from": "the fixture wiki's series index, page \"Series I\"",
+    "read": "2026-12-10",
+    "titles": [
+        {"title": "The Doorman", "of": "XQ-303"},
+        {"title": "Ninety-Nine Bottles", "of": "XQ-099"},
+        {"title": "A Shy One", "of": "XQ-096", "from": "the fixture wiki's joke list", "read": "2026-12-09"},
+    ],
+}
+
+
+class Titles(unittest.TestCase):
+    """Ask T2-entry-titles (the third game's story stage, 2026-12-10): a villain named "the Doorman", the title of an
+    entry of the wiki the game draws on, passed the names and the entries checks."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.f = Folder(self.tmp.name)
+        (self.f.root / "titles").mkdir()
+        self.f.write("titles/index.json", json.dumps(TITLES))
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def items(self, *names: str) -> str:
+        return str(self.f.write("items.json", json.dumps([{"where": f"bible cast {k}", "text": n} for k, n in enumerate(names)])))
+
+    def test_a_name_that_is_a_title_is_listed_whatever_its_case_article_and_punctuation(self) -> None:
+        r = self.f.titles("check", "--items", self.items("the Doorman", "DOORMAN", "ninety nine bottles!", "the shy one"), "--json")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertEqual((out["titles"], out["items"]), (3, 4))
+        self.assertEqual([(h["where"], h["title"]) for h in out["hits"]], [("bible cast 0", "The Doorman"), ("bible cast 1", "The Doorman"), ("bible cast 2", "Ninety-Nine Bottles"), ("bible cast 3", "A Shy One")])
+        self.assertEqual(out["hits"][3], {"where": "bible cast 3", "name": "the shy one", "title": "A Shy One", "of": "XQ-096", "from": "the fixture wiki's joke list", "read": "2026-12-09"})
+        said = self.f.titles("check", "the Doorman")
+        self.assertEqual(said.stdout.strip(), 'the command line: the Doorman is the title "The Doorman" (XQ-303; the fixture wiki\'s series index, page "Series I", read 2026-12-10)')
+
+    def test_a_name_that_only_holds_a_title_s_word_passes(self) -> None:
+        r = self.f.titles("check", "--items", self.items("the Porter", "the Doorman's Key", "Doormen", "Bottles"), "--json")
+        self.assertEqual((r.returncode, json.loads(r.stdout)["hits"]), (0, []), r.stderr)
+
+    def test_the_game_s_own_word_is_never_listed(self) -> None:
+        self.f.write("titles/index.json", json.dumps({**TITLES, "titles": [*TITLES["titles"], {"title": "The Keeper", "of": "XQ-001"}]}))
+        self.f.write("belongs/own.txt", "# The owner's word for the hero (a dated note).\nthe keeper\n")
+        r = self.f.titles("check", "--items", self.items("The Keeper", "Keeper", "the Doorman"), "--json")
+        self.assertEqual([h["name"] for h in json.loads(r.stdout)["hits"]], ["the Doorman"])
+
+    def test_lint_wants_every_title_with_where_it_is_from_and_the_date_read(self) -> None:
+        self.assertEqual(self.f.titles("lint").returncode, 0)
+        bad = {"list": "other", "titles": [{"title": "X"}, {"title": "Y", "from": "https://example.org/y", "read": "10 Dec"}, {"title": " "}]}
+        self.f.write("titles/index.json", json.dumps(bad))
+        r = self.f.titles("lint")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout.splitlines(), [
+            "titles/index.json: list 'other' is not the file's name",
+            "titles/index.json: title 1 (X): says nowhere where it is from",
+            "titles/index.json: title 1 (X): has no date read, YYYY-MM-DD",
+            "titles/index.json: title 2 (Y): from names its source by an address",
+            "titles/index.json: title 2 (Y): has no date read, YYYY-MM-DD",
+            "titles/index.json: title 3: a title is an object with a title",
+        ])
+        refused = self.f.titles("check", "--items", self.items("X"), "--json")
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("do not lint", refused.stderr)
+
+    def test_a_game_with_no_titles_is_not_asked(self) -> None:
+        shutil.rmtree(self.f.root / "titles")
+        r = self.f.titles("check", "--items", self.items("the Doorman"), "--json")
+        self.assertEqual((r.returncode, json.loads(r.stdout)), (0, {"titles": None, "items": 0, "hits": []}))
 
 
 if __name__ == "__main__":

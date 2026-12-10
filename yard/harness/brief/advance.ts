@@ -18,6 +18,8 @@ export function writeStageBriefs(o: {
   readonly role: string;
   readonly shape: Shape;
   readonly index: BriefIndex;
+  /** The repository whose lanes' folder holds the seats' scratch folders, made with the briefs. */
+  readonly repo: string | null;
 }): { readonly folder: string; readonly agents: ReturnType<typeof writeBriefs>["agents"]; readonly worker: string } {
   const worker = workerFolder();
   const { folder, agents } = writeBriefs({ ...o, worker });

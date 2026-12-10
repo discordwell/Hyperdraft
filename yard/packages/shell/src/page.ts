@@ -109,6 +109,31 @@ export const encounterTag = (id: string): string => `case:${id}`;
 export const INTRO_TAG = "intro";
 
 /**
+ * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
+ * first). A game scripts one frame of each screen, in order (asks T2-intro-pictures).
+ */
+export const INTRO_SCREEN_TAG = "intro-screen";
+
+/** The screen a frame's tags draw, from 0. */
+export const introScreenOf = (tags: readonly string[]): number => {
+  const n = Number(tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`))?.slice(INTRO_SCREEN_TAG.length + 1) ?? "1");
+  return Number.isInteger(n) && n >= 1 ? n - 1 : 0;
+};
+
+/**
+ * While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`), and for an
+ * introduction of screens, every screen as the game declares it and the one drawn now: which, and whether its picture
+ * is the game's or its stand-in (the game has no picture under the key yet).
+ */
+export type IntroFacts = {
+  readonly who: string;
+  readonly doing: string;
+  readonly screens?: readonly { readonly picture: string; readonly lines: readonly { readonly by: string | null; readonly text: string }[] }[];
+  readonly at?: number;
+  readonly standIn?: boolean;
+};
+
+/**
  * A figure as the state holds it, by the id its plate, status chips and intent row carry: every status by its glyph id
  * (`data-status`) with its count (0 is not held), and its intent's chips (glyph, number, times), or `unread` when the
  * intent is hidden. The screen truth check holds what the page draws to it.
@@ -128,8 +153,8 @@ export type GamePageFacts = {
   readonly budget: number | null;
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
-  /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
-  readonly intro?: { readonly who: string; readonly doing: string };
+  /** While the run's introduction is drawn: what it says, and the screen drawn (`IntroFacts`). */
+  readonly intro?: IntroFacts;
   /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
   /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (`FigureFacts`). */
@@ -149,6 +174,14 @@ export const MOMENT_TAG = "moment";
 
 /** `motion:<off|light|lively>`: the motion level a frame is drawn at (stage/level.ts), for this frame alone. */
 export const MOTION_TAG = "motion";
+
+/**
+ * `names:on`: the frame is drawn with Names on (game.ts `Settings.labels`, each glyph's name printed with it), for this
+ * frame alone. The facts step records one such frame of each kind of page at each size, which `screen.text-size` reads
+ * beside the frames drawn as a player first sees them (the second game's slice, 2026-12-10: a name on a card face was
+ * drawn under the floor, and no recorded frame showed it).
+ */
+export const NAMES_TAG = "names";
 
 /** The poses a figure takes a blow in: what the moment of action waits for. */
 export const STRUCK_POSES: readonly string[] = ["hit", "stagger", "guard"];

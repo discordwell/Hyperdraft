@@ -1,7 +1,7 @@
 // `pnpm yard new "<the theme in a sentence>" --game <id>`: starts a game (DESIGN 1.1, 2.1 to 2.3, 7.1, 8.1). It is
 // stage T0, the session's own: what the owner said goes through intake, the game's folder is made from the scaffold,
-// its run folder, its art lines, its proofs and T0's result are committed on the trunk, and the lanes are made if this
-// machine has none. Its first line says where the player stands (4.4). Run again, it changes nothing and says so.
+// its run folder, its art lines, its proofs and T0's result are committed on the trunk, and the lanes' config is written
+// if this machine has none (each game's lanes are made when its first stage that needs one starts). Its first line says where the player stands (4.4). Run again, it changes nothing and says so.
 //
 //   pnpm yard new "<sentence>" --game <id> [--stops default|none|done] [--message <file>] (--reading <file> | --judge "<command>")
 //
@@ -10,7 +10,8 @@
 // --reading <file>     the session's own reading of the message (JSON, as the judge's instructions say). Without a
 //                      reading or a judge, nothing is written: the judge's instructions are put in the inbox, outside git
 // --judge "<command>"  a model run as a command reads it instead
-// --lanes <folder>     where to make the lanes when this machine has none (default: `<checkout>-lanes` beside the checkout)
+// --lanes <folder>     where each game's lanes are made, when this machine has no lanes yet (default: `<checkout>-lanes`
+//                      beside the checkout)
 // --trunk <branch>     the trunk (default: the lanes' trunk, else main). The game's start is committed on it
 // --workers N          for `pnpm game` (default 4)        --skip-loop   leave `pnpm game` to the session
 // --pictures N         the disk plan's picture count (default: the first game's)
@@ -39,7 +40,7 @@ import { appendJournal } from "../run/journal.ts";
 import { git, gitTry, readConfig, sha, topOf } from "../run/lanes.ts";
 import { type StopNo, Tx, initRun, parseStops, readRun, readState, runPaths, writeState } from "../run/state.ts";
 import { addArtLines, provePointer } from "../scaffold/art.ts";
-import { type Install, ensureLanes } from "../scaffold/lanes.ts";
+import { ensureLanes } from "../scaffold/lanes.ts";
 import { type Proof, proveCompiles, proveLoop, provePlays } from "../scaffold/prove.ts";
 import { gameFiles, gameFolder, titleOf, writeFiles } from "../scaffold/scaffold.ts";
 import { standing } from "../scaffold/standing.ts";
@@ -70,7 +71,6 @@ export type NewOptions = {
   readonly skipLoop: boolean;
   readonly pictures?: number;
   readonly volume?: Volume;
-  readonly install?: Install;
   /** The pack's proofs (prove.ts); a test gives its own. */
   readonly prove?: (yard: string, id: string) => Promise<readonly Proof[]>;
   readonly say: (line: string) => void;
@@ -253,7 +253,7 @@ export async function newGame(o: NewOptions): Promise<number> {
   } else say(`committed: already, at or before ${sha(repo, "HEAD")!.slice(0, 12)}`);
 
   // ---- the lanes --------------------------------------------------------------------------------------------------
-  const lanes = ensureLanes(repo, { folder: o.lanes, trunk: o.trunk, id, ...(o.volume ? { volume: o.volume } : {}), ...(o.install ? { install: o.install } : {}) });
+  const lanes = ensureLanes(repo, { folder: o.lanes, trunk: o.trunk, id });
   for (const l of lanes.lines) say(l);
   if (!lanes.ok) return 1;
   if (lanes.made) changed = true;

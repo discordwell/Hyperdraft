@@ -1,19 +1,32 @@
-// The lanes (DESIGN 2.3): one trunk, four standing worktrees (gameplay, graphics, words, harness), and a branch that
-// lives for one stage. This file holds what a lane may write, the loop it runs, where its worktree is, which stage
-// holds it, and the one way the runner calls git.
+// The lanes (DESIGN 2.3): one trunk, and for each game its own lanes (gameplay, graphics, words, harness), each a
+// worktree, and a branch that lives for one stage. This file holds what a lane may write, the loop it runs, where each
+// game's lanes are, which stage holds one, and the one way the runner calls git.
+//
+// A lane is keyed by its game and its kind. Two games never wait on each other for a lane; one game's lane runs one
+// stage at a time; every stage of every game merges into the one trunk, under the one trunk lock. Before HM
+// (2026-12-10) the machine had four lanes that every game shared, so a game's stage waited on another game's in every
+// lane (`lane.held`): `adoptLanes` turns those four into each game's own, in place.
 //
 // Where things live. The lane config and the lane records are this machine's, not the game's: they hold absolute
 // paths, which name the account, and the repository is public. So they live in the git common dir, which every
 // worktree of the repository shares and git never commits:
 //
-//   <common>/yard/lanes.json             the config: the trunk, the remote, the four worktrees, the loops, the push
-//   <common>/yard/lanes/<lane>.json      which stage holds the lane, or the last stage that ended there
-//   <common>/yard/ended/<game>/<s>.json  a stage's end: the merged commit and whether the trunk was pushed
-//   <common>/yard/trunk.lock             the local lock the trunk is fast-forwarded under
+//   <common>/yard/lanes.json                    the config: the trunk, the remote, the folder lanes are made in, the
+//                                               loops, the push
+//   <common>/yard/lanes/<game>/<lane>.json      the lane: its worktree, and which stage holds it or the last that
+//                                               ended there; it exists once the game's first stage that needs it starts
+//   <common>/yard/spare/<name>.json             a worktree no game holds, taken by the first game that needs a lane
+//   <common>/yard/ended/<game>/<s>.json         a stage's end: the merged commit and whether the trunk was pushed
+//   <common>/yard/trunk.lock                    the local lock the trunk moves under: stage ends and run records
+//   <common>/yard/lanes.lock                    the local lock a lane is made, taken or adopted under
+//
+// A game's lanes are worktrees at `<folder>/<game>/<lane>`, beside its seats' scratch at `<folder>/<game>/scratch`.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import type { BenchOptions } from "./bench.ts";
@@ -202,8 +215,8 @@ export type LaneConfig = {
   readonly trunk: string;
   /** Where the trunk is pushed, or null for none. */
   readonly remote: string | null;
-  /** The four standing worktrees, absolute. */
-  readonly worktrees: Readonly<Record<Lane, string>>;
+  /** The folder each game's lanes are made in, absolute: `<folder>/<game>/<lane>`, and its seats' scratch beside them. */
+  readonly folder: string;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
   /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
    * slots. A test gives a small workload, a file for its best speed, and the load split it means. */
@@ -244,12 +257,33 @@ export function readJson<T>(file: string): T | null {
   return JSON.parse(readFileSync(file, "utf8")) as T;
 }
 
+/** lanes.json as written before each game had lanes of its own (HM, 2026-12-10): four worktrees every game shared. */
+type SharedConfig = Omit<LaneConfig, "folder"> & { readonly folder?: string; readonly worktrees: Readonly<Record<Lane, string>> };
+
+const rawConfig = (repo: string): LaneConfig | SharedConfig | null => readJson<LaneConfig | SharedConfig>(configPath(repo));
+
+/** The shared four of a config written before HM, or null. */
+const sharedOf = (c: LaneConfig | SharedConfig | null): Readonly<Record<Lane, string>> | null => (c !== null && "worktrees" in c && c.worktrees !== undefined ? c.worktrees : null);
+
+/** The folder the shared four were made in: their parent (the first's, if they differ). */
+const sharedFolder = (w: Readonly<Record<Lane, string>>): string => dirname(w.gameplay);
+
+/** The config. One written before HM, with the shared four, reads with their folder as the folder new lanes are made in. */
 export function readConfig(repo: string): LaneConfig {
-  const c = readJson<LaneConfig>(configPath(repo));
-  if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` makes the four worktrees`);
-  for (const l of LANES) if (typeof c.worktrees?.[l] !== "string") throw new Error(`lanes.json names no worktree for the ${l} lane`);
-  return c;
+  const c = rawConfig(repo);
+  if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` names the folder each game's lanes are made in`);
+  const shared = sharedOf(c);
+  if (shared !== null) {
+    for (const l of LANES) if (typeof shared[l] !== "string") throw new Error(`lanes.json names no worktree for the shared ${l} lane`);
+    const { worktrees: _, ...rest } = c as SharedConfig;
+    return { ...rest, folder: c.folder ?? sharedFolder(shared) };
+  }
+  if (typeof c.folder !== "string") throw new Error(`lanes.json names no folder for the lanes; \`pnpm yard stage lanes --make <folder>\` names it`);
+  return c as LaneConfig;
 }
+
+/** Whether this machine's lane files are as written before HM: the shared four in lanes.json, or their records. */
+export const isShared = (repo: string): boolean => sharedOf(rawConfig(repo)) !== null || LANES.some((l) => existsSync(sharedRecordPath(repo, l)));
 
 export const loopOf = (c: LaneConfig, lane: Lane): LoopSpec => c.loops?.[lane] ?? defaultLoop(lane);
 
@@ -312,57 +346,42 @@ export function installIfStale(c: Pick<LaneConfig, "install"> | null, worktree: 
 }
 
 /**
- * Makes the four standing worktrees under `folder`, each detached at the trunk, and writes the config. Run again,
- * it keeps the worktrees that exist and changes nothing else. A lane it makes gets its packages (`installIfStale`).
+ * Writes the config: the trunk, the remote, and the folder each game's lanes are made in. It makes no worktree: a
+ * game's lane is made when its first stage that needs it starts (game-lanes.ts `ensureLane`). Run again, it keeps
+ * what it is not given; on a machine with the shared four it adopts them first (`adoptLanes`).
  */
 export function makeLanes(repo: string, folder: string, opts: { readonly trunk?: string; readonly remote?: string | null } = {}): LaneConfig {
-  const prior = readJson<LaneConfig>(configPath(repo));
+  if (isShared(repo)) adoptLanes(repo);
+  const prior = rawConfig(repo) as LaneConfig | null;
   const trunk = opts.trunk ?? prior?.trunk ?? "main";
   if (sha(repo, trunk) === null) throw new Error(`no trunk branch '${trunk}'`);
   const remotes = git(repo, ["remote"]).split("\n").filter(Boolean);
   const remote = opts.remote !== undefined ? opts.remote : prior?.remote !== undefined ? prior.remote : remotes.includes("origin") ? "origin" : null;
   if (remote !== null && !remotes.includes(remote)) throw new Error(`no remote '${remote}'`);
   mkdirSync(folder, { recursive: true });
-  const known = new Map(worktrees(repo).map((w) => [w.path, w]));
-  const paths = {} as Record<Lane, string>;
-  for (const lane of LANES) {
-    const had = prior?.worktrees?.[lane];
-    if (had !== undefined && existsSync(had) && known.has(realpathSync(had))) {
-      paths[lane] = realpathSync(had);
-      continue;
-    }
-    const path = join(realpathSync(folder), lane);
-    const made = !existsSync(path);
-    if (made) git(repo, ["worktree", "add", "--detach", path, trunk]);
-    if (!known.has(path) && !worktrees(repo).some((w) => w.path === path)) throw new Error(`${path} exists and is not a worktree of this repository`);
-    paths[lane] = path;
-    if (made) {
-      const r = installIfStale(prior, path, lane);
-      if (r.fault !== null) throw new Error(r.fault.message);
-    }
-  }
-  const config: LaneConfig = { ...(prior ?? {}), trunk, remote, worktrees: paths };
+  const config: LaneConfig = { ...(prior ?? {}), trunk, remote, folder: realpathSync(folder) };
   writeJson(configPath(repo), config);
   return config;
 }
 
 /** Names the command that renews the art store's write token before a push that carries pictures (`renew`). */
 export function setRenew(repo: string, cmd: readonly string[]): LaneConfig {
-  const c = readJson<LaneConfig>(configPath(repo));
+  const c = rawConfig(repo);
   if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` makes them first`);
   if (cmd.length === 0) throw new Error("--renew names a command: its words, as one argument");
-  const config: LaneConfig = { ...c, renew: [...cmd] };
-  writeJson(configPath(repo), config);
-  return config;
+  writeJson(configPath(repo), { ...c, renew: [...cmd] });
+  return readConfig(repo);
 }
 
-// ---- which stage holds a lane ----------------------------------------------------------------------------------
+// ---- a game's lanes, and which stage holds one -----------------------------------------------------------------
 
-export type Held = {
+/** Where a lane's worktree is, absolute. A lane is its game's; it was made at `<folder>/<game>/<lane>`, or was one of
+ * the shared four, adopted where it stands. */
+type Where = { readonly lane: Lane; readonly game: string; readonly worktree: string };
+
+export type Held = Where & {
   readonly state: "held";
-  readonly lane: Lane;
   readonly stage: string;
-  readonly game: string;
   /** The lane whose worktree the stage works in. A stage of several lanes holds the others clean. */
   readonly primary: Lane;
   readonly branch: string;
@@ -375,12 +394,294 @@ export type Held = {
   /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
   readonly looped?: string;
 };
-export type Free = { readonly state: "free"; readonly lane: Lane; readonly last: { readonly stage: string; readonly game: string; readonly merged: string; readonly ended: string } | null };
+export type Free = Where & { readonly state: "free"; readonly last: { readonly stage: string; readonly game: string; readonly merged: string; readonly ended: string } | null };
 export type LaneRecord = Held | Free;
 
-export const recordPath = (repo: string, lane: Lane): string => join(yardDir(repo), "lanes", `${lane}.json`);
-export const readRecord = (repo: string, lane: Lane): LaneRecord => readJson<LaneRecord>(recordPath(repo, lane)) ?? { state: "free", lane, last: null };
-export const writeRecord = (repo: string, r: LaneRecord): void => writeJson(recordPath(repo, r.lane), r);
+export const recordPath = (repo: string, game: string, lane: Lane): string => join(yardDir(repo), "lanes", game, `${lane}.json`);
+
+/** A shared lane's record, as written before HM: no game in its path, no worktree in it. */
+type SharedRecord = Omit<Held, "worktree"> | (Omit<Free, "worktree" | "game"> & { readonly game?: string });
+const sharedRecordPath = (repo: string, lane: Lane): string => join(yardDir(repo), "lanes", `${lane}.json`);
+const readShared = (repo: string, lane: Lane): SharedRecord | null => readJson<SharedRecord>(sharedRecordPath(repo, lane));
+
+/**
+ * The game's lane of this kind, or null when the game has none yet. On a machine not yet adopted (`adoptLanes`), a
+ * shared lane one of the game's stages holds reads as the game's: the stage that holds it carries on.
+ */
+export function readRecord(repo: string, game: string, lane: Lane): LaneRecord | null {
+  const own = readJson<LaneRecord>(recordPath(repo, game, lane));
+  if (own !== null) return endedSince(repo, own) ?? own;
+  const shared = sharedOf(rawConfig(repo));
+  const old = shared === null ? null : readShared(repo, lane);
+  return old !== null && old.state === "held" && old.game === game ? { ...old, worktree: shared![lane] } : null;
+}
+
+/**
+ * A held lane's record as the end of its stage left it, when that end ran the code before HM: a stage end in flight
+ * when the shared four were adopted writes its lane free at `lanes/<lane>.json`, where that code keeps it, and the
+ * game's own record still says held (the HM check, 2026-12-10: the second game's next stage was refused, its lane held by
+ * the stage that had ended). Null when no such record ends this hold. Adoption folds it in (`adoptPlan`).
+ */
+function endedSince(repo: string, own: LaneRecord): Free | null {
+  if (own.state !== "held" || sharedOf(rawConfig(repo)) !== null) return null;
+  const old = readShared(repo, own.lane);
+  if (old === null || old.state !== "free" || old.last === null) return null;
+  const { last } = old;
+  return last.game === own.game && last.stage === own.stage && last.ended >= own.started ? { state: "free", lane: own.lane, game: own.game, worktree: own.worktree, last } : null;
+}
+
+/** Writes a lane's record. On a machine not yet adopted, the shared four are adopted first, so no record is written
+ * into a layout that no longer holds. */
+export function writeRecord(repo: string, r: LaneRecord): void {
+  if (isShared(repo)) adoptLanes(repo);
+  writeJson(recordPath(repo, r.game, r.lane), r);
+}
+
+/** A lane's worktree, or null when the game has no lane of that kind yet. */
+export const laneWorktree = (repo: string, game: string, lane: Lane): string | null => readRecord(repo, game, lane)?.worktree ?? null;
+
+/** Every game's lanes on this machine, by game, then in the order of LANES. */
+export function everyLane(repo: string): readonly LaneRecord[] {
+  const dir = join(yardDir(repo), "lanes");
+  const games = new Set<string>();
+  if (existsSync(dir)) for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) games.add(e.name);
+  const shared = sharedOf(rawConfig(repo));
+  if (shared !== null)
+    for (const l of LANES) {
+      const old = readShared(repo, l);
+      if (old?.state === "held") games.add(old.game);
+    }
+  return [...games].sort().flatMap((g) => LANES.flatMap((l) => readRecord(repo, g, l) ?? []));
+}
+
+/** A worktree no game holds: one of the shared four that was free when they were adopted. The first game whose stage
+ * needs a lane it lacks takes one (game-lanes.ts `ensureLane`), rather than making a lane beside it. */
+export type Spare = { readonly name: string; readonly lane: Lane; readonly worktree: string };
+
+export const sparePath = (repo: string, name: string): string => join(yardDir(repo), "spare", `${name}.json`);
+
+/** The spares, the files' own and, on a machine not yet adopted, each shared lane no stage holds. */
+export function spares(repo: string): readonly Spare[] {
+  const dir = join(yardDir(repo), "spare");
+  const out: Spare[] = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+        .flatMap((f) => readJson<Spare>(join(dir, f)) ?? [])
+    : [];
+  const shared = sharedOf(rawConfig(repo));
+  if (shared === null) return out;
+  const taken = new Set([...everyLane(repo).map((r) => r.worktree), ...out.map((s) => s.worktree)]);
+  for (const l of LANES) if (readShared(repo, l)?.state !== "held" && !taken.has(shared[l])) out.push({ name: l, lane: l, worktree: shared[l] });
+  return out;
+}
+
+/** Every worktree a lane or a spare holds: the harness's own folders, which the bench and the run's record name. */
+export const everyWorktree = (repo: string): readonly string[] => [...everyLane(repo).map((r) => r.worktree), ...spares(repo).map((s) => s.worktree)];
+
+/** The lane a folder is in, or null: a folder inside a lane's worktree. */
+export function laneAt(repo: string, folder: string): LaneRecord | null {
+  const at = existsSync(folder) ? realpathSync(folder) : folder;
+  const inside = (w: string) => {
+    const root = existsSync(w) ? realpathSync(w) : w;
+    return at === root || at.startsWith(`${root}/`);
+  };
+  return everyLane(repo).find((r) => inside(r.worktree)) ?? null;
+}
+
+// ---- the lanes lock, and the shared four adopted -------------------------------------------------------------------
+
+/** Whether a process runs (a process of another user counts). */
+export const alive = (pid: number): boolean => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// ---- a local lock as a file ---------------------------------------------------------------------------------------
+//
+// The trunk lock and the lanes lock are files that hold their holder's process id and a token of its own. A holder
+// creates the file whole: it writes a file of its own, then links it into place, which fails when the lock exists. A
+// lock read empty or half written is never a dead holder (HM, 2026-12-10: two stage ends reached the trunk at once; the
+// second read the first's lock between its creation and its id, took the empty file for a dead holder, removed it and
+// went in too, and the first's fast-forward failed under it; and a holder's release removed whatever lock was there,
+// another's too). A lock whose process is gone is broken under a breaker lock, and only while it is still that lock.
+
+/** The lock's text for one hold: the process id, and a token no other hold has. */
+export const lockText = (): string => `${process.pid} ${randomUUID()}\n`;
+
+const readOrNull = (file: string): string | null => {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+
+/** Creates `file` holding `text`, whole, or returns false when it exists. */
+export function createWhole(file: string, text: string): boolean {
+  const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, text);
+  try {
+    linkSync(tmp, file);
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw e;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+/**
+ * One try at the lock: true when it is now this hold's; else the process that holds it. A lock whose holder is gone is
+ * removed under a breaker lock, and only when it still holds what was read, so two waiters never break a live one.
+ */
+export function tryLock(file: string, text: string): true | number {
+  if (createWhole(file, text)) return true;
+  const seen = readOrNull(file);
+  if (seen === null) return 0;
+  const pid = Number(seen.split(" ")[0]);
+  if (alive(pid)) return pid;
+  const breaker = `${file}.break`;
+  if (createWhole(breaker, text)) {
+    try {
+      if (readOrNull(file) === seen) rmSync(file, { force: true });
+    } finally {
+      rmSync(breaker, { force: true });
+    }
+  } else {
+    // A breaker a killed process left: a breaking takes milliseconds.
+    try {
+      if (Date.now() - statSync(breaker).mtimeMs > 60_000) rmSync(breaker, { force: true });
+    } catch {
+      // gone
+    }
+  }
+  return 0;
+}
+
+/** Ends a hold: the lock is removed only while it is still this hold's. */
+export function unlock(file: string, text: string): void {
+  if (readOrNull(file) === text) rmSync(file, { force: true });
+}
+
+/**
+ * Runs `fn` holding the local lock a lane is made, taken from the spares or adopted under, so two games' advances never
+ * take one spare or write one config at once. A lock whose process is gone is taken over. Not reentrant: `fn` never
+ * takes it again.
+ */
+export function underLanesLock<T>(repo: string, fn: () => T, waitMs = 10 * 60_000): T {
+  const file = join(yardDir(repo), "lanes.lock");
+  mkdirSync(dirname(file), { recursive: true });
+  const text = lockText();
+  const until = Date.now() + waitMs;
+  for (let held = tryLock(file, text); held !== true; held = tryLock(file, text)) {
+    if (Date.now() > until) throw new Error(`the lanes lock is held by process ${held}`);
+    if (held !== 0) pause(100);
+  }
+  try {
+    return fn();
+  } finally {
+    unlock(file, text);
+  }
+}
+
+const home = (p: string): string => p.split(homedir()).join("~");
+
+/** What adopting the shared four does, as lines, and the writes that do it. Reads nothing it then writes twice. */
+function adoptPlan(repo: string): { readonly lines: readonly string[]; readonly writes: readonly (() => void)[] } {
+  const raw = rawConfig(repo);
+  if (raw === null) throw new Error(`no lanes on this machine (${configPath(repo)})`);
+  const shared = sharedOf(raw);
+  const lines: string[] = [];
+  const writes: (() => void)[] = [];
+  if (shared !== null) {
+    const folder = raw.folder ?? sharedFolder(shared);
+    const own = (wt: string) => [...everyLaneOwn(repo)].find((r) => r.worktree === wt) ?? null;
+    for (const l of LANES) {
+      const wt = shared[l];
+      const old = readShared(repo, l);
+      const had = own(wt);
+      if (had !== null) {
+        lines.push(`the shared ${l} lane is ${had.game}'s ${had.lane} lane already (${home(wt)})`);
+        continue;
+      }
+      if (old !== null && old.state === "held") {
+        lines.push(`the shared ${l} lane, held by ${old.game} ${old.stage} on ${old.branch}, becomes ${old.game}'s ${l} lane where it stands, still held (${home(wt)})`);
+        writes.push(() => writeJson(recordPath(repo, old.game, l), { ...old, worktree: wt }));
+        continue;
+      }
+      if (existsSync(sparePath(repo, l))) {
+        lines.push(`the shared ${l} lane is a spare already (${home(wt)})`);
+        continue;
+      }
+      const last = old !== null && old.state === "free" && old.last !== null ? `, last ${old.last.game} ${old.last.stage}` : "";
+      lines.push(`the shared ${l} lane is free${last}: it stays where it stands as a spare, for the first game whose stage needs a lane it lacks (${home(wt)})`);
+      writes.push(() => writeJson(sparePath(repo, l), { name: l, lane: l, worktree: wt } satisfies Spare));
+    }
+    lines.push(`lanes.json names no shared lane from now on; a game's lanes are made in ${home(join(folder, "<game>"))}/ when its first stage that needs one starts`);
+    writes.push(() => {
+      const { worktrees: _, ...rest } = raw as SharedConfig;
+      writeJson(configPath(repo), { ...rest, folder });
+    });
+  }
+  const left = LANES.filter((l) => existsSync(sharedRecordPath(repo, l)));
+  if (shared === null)
+    for (const r of everyLaneOwn(repo)) {
+      const ended = endedSince(repo, r);
+      if (ended?.last == null) continue;
+      lines.push(`${r.game} ${ended.last.stage}'s end, run by the code before HM after the lanes were adopted, wrote the ${r.lane} lane free at lanes/${r.lane}.json: ${r.game}'s ${r.lane} lane is free, last ${ended.last.stage}, merged ${ended.last.merged.slice(0, 12)}`);
+      writes.push(() => writeJson(recordPath(repo, r.game, r.lane), ended));
+    }
+  if (left.length > 0) {
+    lines.push(`the shared records ${left.map((l) => `lanes/${l}.json`).join(", ")} are removed: each lane's record is its game's now`);
+    writes.push(() => {
+      for (const l of left) rmSync(sharedRecordPath(repo, l), { force: true });
+    });
+  }
+  return { lines, writes };
+}
+
+/** The records under `lanes/<game>/`, with no shared lane read in: what adoption has written so far. */
+function everyLaneOwn(repo: string): readonly LaneRecord[] {
+  const dir = join(yardDir(repo), "lanes");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .flatMap((e) => LANES.flatMap((l) => readJson<LaneRecord>(recordPath(repo, e.name, l)) ?? []));
+}
+
+/** Adopts the shared four with the lanes lock held already (game-lanes.ts makes a lane under it). */
+export function adoptHeld(repo: string): readonly string[] {
+  const p = adoptPlan(repo);
+  for (const w of p.writes) w();
+  return p.lines;
+}
+
+/**
+ * Turns the shared four lanes of a machine set up before HM into each game's own, in place (`pnpm yard stage lanes
+ * --adopt`): a lane a stage holds becomes that stage's game's lane, its record whole (the stage, its branch, its base,
+ * its start), its worktree where it stands; a free one becomes a spare; lanes.json keeps its settings and names the
+ * folder new lanes are made in. No worktree, branch or file a stage wrote is touched, so it is safe while a lane is
+ * held: the stage's agents find the same folder (`yard stage where`), and its gate and end run there. Run twice, the
+ * second run finds nothing to do. `dry`: the lines alone, and nothing written. Any write of a lane record adopts
+ * first, so a machine that never runs it is adopted at its first stage start or end under this code.
+ */
+export function adoptLanes(repo: string, o: { readonly dry?: boolean } = {}): { readonly changed: boolean; readonly lines: readonly string[] } {
+  const p = o.dry === true ? adoptPlan(repo) : underLanesLock(repo, () => {
+    const plan = adoptPlan(repo);
+    for (const w of plan.writes) w();
+    return plan;
+  });
+  return { changed: p.writes.length > 0, lines: p.writes.length > 0 ? p.lines : ["the lanes are each game's own already: nothing to adopt"] };
+}
 
 /** A stage's end, kept so `stage end` run again returns the same answer and only retries what is left (the push). */
 export type Ended = {

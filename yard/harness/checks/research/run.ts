@@ -5,7 +5,8 @@
 //   research.tags      T1's gate: every claim tagged read, counted, inferred or judged, every citation resolved, no
 //                      source named by an address (tags.py), and the visual references measured, as many as the
 //                      limit research.references, none failed (references/references.json)
-//   research.names     the game's words held to its list of what belongs to one work (belongs.py, belongs/*.json):
+//   research.names     the game's words held to its list of what belongs to one work (belongs.py, belongs/*.json),
+//                      and its names to the titles of the works it must not take (titles.py, titles/*.json):
 //                      research.names-list lists the hits at the stages that write the game's words, and
 //                      research.names gates at the integration
 //   research.entries   the game's words held to its entries file (entries.py, entries/entries.json), where the game
@@ -24,10 +25,10 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, sta
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { LIMITS } from "../../targets.ts";
-import type { Check, Ctx, Fault, Verdict } from "../types.ts";
+import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
 
-/** A planted research folder or planted words, given by a plant or a test in place of the game's own. */
-export type ResearchCtx = Ctx & { readonly research?: { readonly dir?: string; readonly repo?: string; readonly words?: readonly Item[] } };
+/** A planted research folder, planted words or planted names, given by a plant or a test in place of the game's own. */
+export type ResearchCtx = Ctx & { readonly research?: { readonly dir?: string; readonly repo?: string; readonly words?: readonly Item[]; readonly names?: readonly Item[] } };
 
 /** One run of a game's words: where it is (a file and line, from the repository's root) and its text. */
 export type Item = { readonly where: string; readonly text: string };
@@ -195,6 +196,77 @@ export async function gameWords(ctx: Ctx): Promise<{ readonly items: readonly It
   return { items, places };
 }
 
+/** A name string a source gives, by the key that holds it: `name` or `title`, as the cold read reads names (readers/words.ts `namesOf`). */
+const NAME_KEYS = new Set(["name", "title"]);
+const hasLetters = (t: string): boolean => /\p{L}{2}/u.test(t);
+
+/** Every `name` and `title` string of a value, with the path of keys that leads to it. */
+function namesIn(v: unknown, at: string, out: Item[], depth = 0): void {
+  if (depth > 10 || v === null || typeof v !== "object") return;
+  if (Array.isArray(v)) return v.forEach((x, i) => namesIn(x, `${at}[${i}]`, out, depth + 1));
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    const here = at === "" ? k : `${at}.${k}`;
+    if (NAME_KEYS.has(k) && typeof x === "string") {
+      if (hasLetters(x) && x.length <= 80) out.push({ where: here, text: x });
+    } else namesIn(x, here, out, depth + 1);
+  }
+}
+
+/** A `name:` or `title:` property given a string in a source file, by its line (a client's glyphs, words, drawers). */
+const NAMED_PROP = /\b(?:name|title)\s*:\s*(["'`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
+
+/**
+ * The names a player of the game is given (ask T2-entry-titles, 2026-12-10), from its manifest's title, its bible (the
+ * cast, the scene titles, anything else the story names), its pack's content (enemy kinds, cards, relics, places,
+ * people: every `name` and `title`) and its client (each `name:` or `title:` property given a string). Each is where it
+ * is given: a file and the path of keys, or a file and line.
+ */
+export async function gameNames(game: Game | null, ctx: Ctx): Promise<{ readonly items: readonly Item[]; readonly places: readonly string[]; readonly blind: readonly string[] }> {
+  const planted = (ctx as ResearchCtx).research?.names;
+  if (planted !== undefined) return { items: planted, places: ["the planted names"], blind: [] };
+  const { readManifest, clientOf } = await import("../../../packages/core/node/manifest.ts");
+  const m = readManifest(ctx.gameId);
+  const repo = repoOf(ctx);
+  const items: Item[] = [{ where: `yard/games/${m.id}/game.json title`, text: m.title }];
+  const places = [`yard/games/${m.id}/game.json`];
+  const blind: string[] = [];
+  const { bibleOf } = await import("../story/run.ts");
+  const bibleFile = `yard/games/${m.id}/bible/story.ts`;
+  try {
+    const bible = await bibleOf(ctx.root, ctx.gameId);
+    if (bible !== null) {
+      const found: Item[] = [];
+      namesIn(bible, "", found);
+      items.push(...found.map((i) => ({ where: `${bibleFile} ${i.where}`, text: i.text })));
+      places.push(bibleFile);
+    }
+  } catch (e) {
+    blind.push(`${bibleFile} did not load: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+  }
+  try {
+    const g = game !== null && typeof game === "object" && "content" in game ? game : await (await import("../../cmd/check.ts")).loadGame(ctx.gameId);
+    const found: Item[] = [];
+    namesIn(g.content, "content", found);
+    items.push(...found.map((i) => ({ where: `${m.pack.module} ${i.where}`, text: i.text })));
+    places.push(m.pack.module);
+  } catch (e) {
+    blind.push(`the pack ${m.pack.module} did not load: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+  }
+  const client = clientOf(m);
+  const clientDir = client === null ? null : client.kind === "app" ? `${client.dir}/src` : dirname(client.module);
+  if (clientDir !== null && existsSync(join(repo, clientDir))) {
+    for (const file of filesUnder(join(repo, clientDir)).filter((f) => /\.(ts|tsx)$/.test(f)).sort()) {
+      const rel = relative(repo, file);
+      readFileSync(file, "utf8").split("\n").forEach((line, n) => {
+        if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+        for (const x of line.matchAll(NAMED_PROP)) if (hasLetters(x[2]!) && !x[2]!.includes("${")) items.push({ where: `${rel}:${n + 1}`, text: x[2]! });
+      });
+    }
+    places.push(clientDir);
+  }
+  return { items, places, blind };
+}
+
 type Hit = { readonly where: string; readonly said: string };
 
 /** One list tool run on the game's words: the hits, how many things it read, or why it could not. */
@@ -205,17 +277,18 @@ function runList(toolName: string, dir: string, items: readonly Item[], said: (h
     writeFileSync(file, JSON.stringify(items));
     const r = tool(toolName, ["check", "--dir", dir, "--items", file, "--json"]);
     if (r.code === 2 || r.out.trim() === "") return { hits: [], read: null, error: (r.err || r.out).trim().split("\n").slice(0, 3).join(" ") };
-    const out = JSON.parse(r.out) as { readonly hits: readonly Record<string, unknown>[]; readonly rows?: number; readonly entries?: number | null };
-    return { hits: out.hits.map((h) => ({ where: String(h["where"]), said: said(h) })), read: out.rows ?? out.entries ?? null, error: null };
+    const out = JSON.parse(r.out) as { readonly hits: readonly Record<string, unknown>[]; readonly rows?: number; readonly entries?: number | null; readonly titles?: number | null };
+    return { hits: out.hits.map((h) => ({ where: String(h["where"]), said: said(h) })), read: out.rows ?? out.entries ?? out.titles ?? null, error: null };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-/** What each list is, for a verdict's words. */
+/** What each list is, for a verdict's words, and what of the game it reads: its words, or its names. */
 const LISTS = {
   names: {
     tool: "belongs.py",
+    reads: "words",
     has: (dir: string) => existsSync(join(dir, "belongs")) && readdirSync(join(dir, "belongs")).some((f) => f.endsWith(".json")),
     none: "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none",
     said: (h: Record<string, unknown>) => `${String(h["name"])} (${String(h["owner"])}, ${String(h["id"])}); use instead: ${String(h["instead"])}`,
@@ -223,8 +296,19 @@ const LISTS = {
     fix: "use the row's instead, or, in the theme phase, correct the row's match strings with a tagged reason in the research",
     what: "rows",
   },
+  titles: {
+    tool: "titles.py",
+    reads: "names",
+    has: (dir: string) => existsSync(join(dir, "titles")) && readdirSync(join(dir, "titles")).some((f) => f.endsWith(".json")),
+    none: "the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none",
+    said: (h: Record<string, unknown>) => `${String(h["name"])} is the title "${String(h["title"])}" (${h["of"] === "" ? "" : `${String(h["of"])}; `}${String(h["from"])}, read ${String(h["read"])})`,
+    code: "research.name-is-a-title",
+    fix: "rename it: a name that is another work's title reads as that work",
+    what: "titles",
+  },
   entries: {
     tool: "entries.py",
+    reads: "words",
     has: (dir: string) => existsSync(join(dir, "entries", "entries.json")),
     none: "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked",
     said: (h: Record<string, unknown>) => (h["id"] === null ? `${String(h["name"])}: not in the entries file` : `${String(h["name"])}: ${String(h["use"])}: ${String(h["why"])}`),
@@ -234,25 +318,42 @@ const LISTS = {
   },
 } as const;
 
-/** The game's words held to one of its lists. `gate`: hits are faults; otherwise they are the list's entries. */
-export async function listVerdict(which: keyof typeof LISTS, check: Pick<Check, "id" | "rows">, ctx: Ctx, gate: boolean): Promise<Verdict> {
-  const L = LISTS[which];
+/** The lists a check holds the game to: the names check, its words to what belongs to one work and its names to the titles. */
+const PARTS = { names: ["names", "titles"], entries: ["entries"] } as const;
+
+/** The game's words or names held to its lists. `gate`: hits are faults; otherwise they are the list's entries. */
+export async function listVerdict(which: keyof typeof PARTS, check: Pick<Check, "id" | "rows">, ctx: Ctx, gate: boolean, game: Game | null = null): Promise<Verdict> {
   const at = await researchDir(ctx);
-  if ("none" in at || !L.has(at.dir)) return { check: check.id, state: "pass", examined: 0, stamp: ctx.stamp, evidence: "none" in at ? `${at.none}: no list to hold its words to` : L.none };
-  const { items, places } = await gameWords(ctx);
-  const r = runList(L.tool, at.dir, items, L.said);
-  if (r.error !== null) return failed(check, ctx, `research.${which}-did-not-run`, `yard/tools/research/${L.tool}`, `${L.tool} did not run on ${shown(ctx, at.dir)}: ${r.error}`);
+  const lists = "none" in at ? [] : PARTS[which].map((k) => LISTS[k]).filter((L) => L.has(at.dir));
+  if ("none" in at || lists.length === 0) return { check: check.id, state: "pass", examined: 0, stamp: ctx.stamp, evidence: "none" in at ? `${at.none}: no list to hold its words to` : PARTS[which].map((k) => LISTS[k].none).join("; ") };
   const row = check.rows[0] ?? null;
-  const faults: Fault[] = gate ? r.hits.map((h) => ({ code: L.code, path: h.where, message: h.said, row, fix: L.fix })) : [];
-  const entries = gate ? [] : r.hits.map((h) => ({ path: `${h.where}: ${h.said}` }));
+  const faults: Fault[] = [];
+  const entries: { path: string }[] = [];
+  const evidence: string[] = [];
+  let examined = 0;
+  for (const L of lists) {
+    const got = L.reads === "words" ? { ...(await gameWords(ctx)), blind: [] as readonly string[] } : await gameNames(game, ctx);
+    const r = runList(L.tool, at.dir, got.items, L.said);
+    if (r.error !== null) return failed(check, ctx, `research.${L.tool.replace(/\.py$/, "")}-did-not-run`, `yard/tools/research/${L.tool}`, `${L.tool} did not run on ${shown(ctx, at.dir)}: ${r.error}`);
+    // A source of names that did not load is said, as a fault at the gate and in the list before it.
+    for (const b of got.blind) {
+      const message = `${b}, so its names were not held to the titles`;
+      if (gate) faults.push({ code: "research.names-unread", path: ctx.gameId, message, row, fix: "make it load: a check that read too little has not passed" });
+      else entries.push({ path: `${ctx.gameId}: ${message}` });
+    }
+    if (gate) faults.push(...r.hits.map((h) => ({ code: L.code, path: h.where, message: h.said, row, fix: L.fix })));
+    else entries.push(...r.hits.map((h) => ({ path: `${h.where}: ${h.said}` })));
+    examined += got.items.length;
+    evidence.push(`${got.items.length} ${L.reads === "words" ? "runs of words" : "names"} from ${got.places.join(", ") || "no place on disk"}, held to ${r.read ?? 0} ${L.what} of ${shown(ctx, at.dir)}: ${r.hits.length === 0 ? "no hit" : `${r.hits.length} hit${r.hits.length > 1 ? "s" : ""}`}`);
+  }
   return {
     check: check.id,
     state: faults.length === 0 ? "pass" : "fail",
-    examined: items.length,
+    examined,
     stamp: ctx.stamp,
     ...(faults.length > 0 ? { faults } : {}),
     ...(entries.length > 0 ? { entries } : {}),
-    evidence: `${items.length} runs of words from ${places.join(", ") || "no place on disk"}, held to ${r.read ?? 0} ${L.what} of ${shown(ctx, at.dir)}: ${r.hits.length === 0 ? "no hit" : `${r.hits.length} hit${r.hits.length > 1 ? "s" : ""}`}`,
+    evidence: evidence.join("; "),
   };
 }
 

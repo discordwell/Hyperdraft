@@ -2,6 +2,7 @@
 // the face of who brought the lead, a lead-in only on a card its sayer brought; every close speaks through the faces
 // beside its speeches, in front of the found thing W13 painted for it, and hands a lead on as a pin with no words.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -18,8 +19,23 @@ const story = noirStory;
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 /** The client's art catalog: a key the client can draw. */
 const catalog = new Set([...read("../../client/src/shared/assets/catalog.gen.ts").matchAll(/"key":"([^"]+)"/g)].map((m) => m[1]!));
-/** Whether W13's painting of a key is in the finals (a real file, or its LFS pointer in a checkout that has not pulled it). */
-const painted = (key: string): boolean => existsSync(fileURLToPath(new URL(`../../../../art-runs/yard-noir/final/B/${key.replaceAll("/", ".")}.webp`, import.meta.url)));
+const FINALS = "art-runs/yard-noir/final/B";
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+/** The finals the commit holds. A stage's lane checks out `yard/` and `docs/yard/` alone and runs this test at its end
+ * (the HM check, 2026-12-10: every gameplay lane's loop failed here on pictures that are in the trunk). Empty outside git. */
+const tracked: ReadonlySet<string> = (() => {
+  try {
+    return new Set(execFileSync("git", ["-C", ROOT, "ls-tree", "-r", "--name-only", "HEAD", "--", FINALS], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean));
+  } catch {
+    return new Set();
+  }
+})();
+/** Whether W13's painting of a key is in the finals: a file here (a real one, or its LFS pointer in a checkout that has
+ * not pulled it), or one the commit holds outside a sparse checkout's folders. */
+const painted = (key: string): boolean => {
+  const file = `${FINALS}/${key.replaceAll("/", ".")}.webp`;
+  return existsSync(`${ROOT}${file}`) || tracked.has(file);
+};
 const drawn = (lead: LeadId): Arrival => ({ lead, why: "drawn", soured: false });
 const DAY = 6;
 

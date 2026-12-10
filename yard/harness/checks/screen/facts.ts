@@ -31,6 +31,12 @@ export type FactsIndex = {
   readonly sizes: readonly string[];
   readonly filtered: boolean;
   readonly frames: readonly { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> }[];
+  /**
+   * A shell game's frames drawn with Names on, one of each kind of page (loops/facts.ts `namesFrames`): read by
+   * `screen.text-size` alone, through `FactsSet.namesPages`. Absent on the first game's own client and on an index
+   * written before they were recorded.
+   */
+  readonly names?: FactsIndex["frames"];
 };
 
 /** One page: a frame at a size, with the file it came from. */
@@ -48,6 +54,8 @@ export type FactsSet = {
   readonly index: FactsIndex;
   /** Every page the index lists, read from disk once each time it is walked. */
   pages(): Iterable<Page>;
+  /** The pages drawn with Names on (FactsIndex.names), which no check but the text floor reads; none when not recorded. */
+  namesPages(): Iterable<Page>;
   /** How many pages the index lists. */
   readonly count: number;
   /** What the set lacks: a size of the grid with no file, a file the index names that is not there. */
@@ -124,20 +132,28 @@ export async function openFacts(ctx: Pick<Ctx, "root" | "gameId">): Promise<{ re
       else if (!existsSync(join(dir, name))) missing.push(`${f.id} at ${size}: ${name} is not there`);
       else count++;
     }
+  for (const f of index.names ?? [])
+    for (const size of GRID_NAMES) {
+      const name = f.files[size];
+      if (name === undefined) missing.push(`${f.id} (Names on) has no fact file at ${size}`);
+      else if (!existsSync(join(dir, name))) missing.push(`${f.id} (Names on) at ${size}: ${name} is not there`);
+    }
+  const walk = function* (frames: FactsIndex["frames"]): Iterable<Page> {
+    for (const f of frames)
+      for (const size of GRID_NAMES) {
+        const name = f.files[size];
+        if (name === undefined || !existsSync(join(dir, name))) continue;
+        yield { file: join(dir, name), at: `${f.id} @${size}`, frame: f, size, facts: JSON.parse(readFileSync(join(dir, name), "utf8")) as FrameFacts };
+      }
+  };
   const set: FactsSet = {
     dir,
     index,
     count,
     missing,
     build: stale.build,
-    *pages() {
-      for (const f of index.frames)
-        for (const size of GRID_NAMES) {
-          const name = f.files[size];
-          if (name === undefined || !existsSync(join(dir, name))) continue;
-          yield { file: join(dir, name), at: `${f.id} @${size}`, frame: f, size, facts: JSON.parse(readFileSync(join(dir, name), "utf8")) as FrameFacts };
-        }
-    },
+    pages: () => walk(index.frames),
+    namesPages: () => walk(index.names ?? []),
   };
   return { set };
 }
