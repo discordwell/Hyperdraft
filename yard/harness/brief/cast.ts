@@ -87,6 +87,7 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
   ["packet", "the style packet: palette, light and line as the packet says"],
   ["staging", "staging: facing, scale and who stands where"],
   ["size", "legible at size: each picture read at the size the screen shows it"],
+  ["own", "its own game: a kind of look is anyone's, and nothing is taken that belongs to one game, its creatures, characters, textures, interface or names (the packet's list)"],
 ];
 
 /** What DESIGN 2.2 asks of a stage beyond its shape's default. */
