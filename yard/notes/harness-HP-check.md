@@ -100,7 +100,7 @@ relic), and the call, home and Shut Out scenes at the rows the bible plays them.
   (either of two commons starts it, about four hands in ten), `one` (one common starts it, a quarter of hands),
   `needs` (both of two named commons) and `self` (grows alone). Seeds 1 to 20: some pool-fed 20, one pool-fed 20,
   needs arranged 20, self self-starting 20. `bold.spike-proved` on each result: fail 20 of 20, on `self` and the two
-  pool-fed; with `needs` alone it passes.
+  pool-fed; with `needs` alone it passes 20 of 20, with `some` alone it fails 20 of 20.
 - Found, older than HP: the partner search names a third partner that adds nothing at 10 of 20 seeds (k4 twice, k2,
   k9, k3), each candidate tried at 95% with about twelve tried. It does not move a verdict; it pads a route's partners.
 - **The second game's lane**, its pack and module as the trunk holds them (the same as A read, 507ba8764), read at
