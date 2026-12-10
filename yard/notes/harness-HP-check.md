@@ -263,7 +263,8 @@ beast's T7 `art.screens` on its Act 1 close at 1024; both are right, by the owne
 At the head, with every fix of this check in:
 
 - `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt`: the same text.
-- `node packages/sim/bin/trace.ts --workers 2 --game four-dollars`: TRACE-RESULT.
+- `node packages/sim/bin/trace.ts --workers 2 --game four-dollars`: 101 items, 0 differ, identical (2,670 s, most of it
+  queued behind the machine's worker lock, which other sessions' labs held whole, and under a load of 60 to 160).
 - `pnpm game --workers 2 --game four-dollars`: ok in 457 s; fast tests 4,259 passed, 22 skipped; the wiki check 360
   pages; the harness, intake, screen and story suites inside it green.
 
@@ -338,6 +339,6 @@ stood between 20 and 41 throughout (other sessions); the times are under it. Log
 | `pnpm gfx`, `pnpm gfx:input` on the stub and on the map fixture | green; 37 passed, 6 skipped, each |
 | `pnpm game --workers 2 --game four-dollars` | ok in 457 s (fast tests 4,259 passed, 22 skipped; wiki check 360 pages) |
 | `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
-| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | TRACE-RESULT |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (2,670 s, queued behind the worker lock) |
 | `pnpm game --workers 2 --game stub-map`, `--game stub` | GAME-STUBS |
 | `vitest --config harness/test/dryrun/vitest.config.ts` | DRYRUN |
