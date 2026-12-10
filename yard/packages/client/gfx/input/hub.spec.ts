@@ -337,7 +337,7 @@ test("the walk home marks the case it left and the office it reaches (look defec
   expect(errors).toEqual([]);
 });
 
-test("the close card types its speech, then the lead handed on, and holds its size while it types (look defect 9)", async ({ page }) => {
+test("the close card types its speech, then the leads it told, and holds its size while it types (look defect 9)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
@@ -352,7 +352,7 @@ test("the close card types its speech, then the lead handed on, and holds its si
   await expect(close).toHaveAttribute("data-typed", "done");
   const b = (await words.boundingBox())!;
   expect(Math.abs(a.width - b.width) + Math.abs(a.height - b.height)).toBeLessThan(1);
-  if ((await page.locator("[data-handed]").count()) > 0) await expect(page.locator("[data-handed]")).toHaveAttribute("data-shown", "true");
+  if ((await page.locator("[data-lead-on]").count()) > 0) await expect(page.locator("[data-lead-on]").first()).toHaveAttribute("data-shown", "true");
   // A second click walks home.
   await close.click();
   await expect(page.locator("[data-region=walk], [data-region=office]").first()).toBeVisible();

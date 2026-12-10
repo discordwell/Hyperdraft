@@ -5330,7 +5330,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:200",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:205",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5342,7 +5342,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:270",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:275",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5354,7 +5354,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293",
    "text": "OFFICE",
    "words": 1,
    "kind": "label",
@@ -5366,7 +5366,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288:2",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293:2",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -5378,7 +5378,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288:3",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293:3",
    "text": "Home, over the shoe repair.",
    "words": 5,
    "kind": "tooltip",

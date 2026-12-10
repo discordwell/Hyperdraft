@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, LeadId } from "@yard/core";
 import { newRun, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
-import { A1_3, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, noir, noirStory, tell } from "@yard/content-noir";
+import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -108,7 +108,7 @@ describe("the close in the new words", () => {
     const { store } = boardAfter(told, "bg/case/somebodys_been_in_her_room", [A1_8]);
     store.goHub({ at: "close" });
     const close = render(store);
-    const handed = section(close, `data-handed="${A1_8}"`, "</div>");
+    const handed = section(close, `data-lead-on="${A1_8}"`, "</div>");
     expect(handed).toContain(noir.content.leads[A1_8]!.title);
     expect(close).not.toContain("Here's one for nothing.");
     store.goHub({ at: "map" });
@@ -117,6 +117,18 @@ describe("the close in the new words", () => {
     const card = section(render(store), `data-lead-id="${A1_8}"`, "</article>").replace(/&#x27;/g, "'");
     expect(card).toContain('data-said-by="bust/landlady"');
     expect(card).toContain("Here's one for nothing. The Ragman's people pawn at Abe Sorkin's");
+  });
+
+  it("shows a follow-up the close told as its pin and name too, and its card the face of who brought it", async () => {
+    await paintedCloses();
+    const told = tell(noirStory, { kind: "case", case: WATER_TOWER, way: "cracked" }, [{ lead: A1_4, why: "followUp", soured: false }], [], 1, 3);
+    const { store } = boardAfter(told, "bg/case/chalk_on_the_water_tower", [A1_4]);
+    store.goHub({ at: "close" });
+    expect(section(render(store), `data-lead-on="${A1_4}"`, "</div>")).toContain("The Packard on Pier Nine");
+    store.goHub({ at: "file" });
+    const card = section(render(store), `data-lead-id="${A1_4}"`, "</article>");
+    expect(card).toContain('data-corner="bust/brakeman"');
+    expect(card).not.toContain("data-hook");
   });
 
   it("speaks the school's close in two speeches, Augie's then Stanley's, each beside its face", async () => {

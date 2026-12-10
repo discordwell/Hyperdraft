@@ -1,6 +1,6 @@
 // The close scene and the walk home (office-and-city.md §1.4, §11; BUILD-WORDS W6): after the reward, the case's place
-// dimmed, the found thing in front, each speech beside its speaker's portrait, and under a thin rule the lead the close
-// hands on, its pin dropping beside its name. A click finishes the typing, the next goes home: a dotted line across the
+// dimmed, the found thing in front, each speech beside its speaker's portrait, and under a thin rule each lead the close
+// told (its follow-ups, the one it hands on), its pin dropping beside its name. A click finishes the typing, the next goes home: a dotted line across the
 // map from the case to the office, then the office. Esc goes straight to the office.
 
 import type { ActNo } from "@yard/core";
@@ -139,8 +139,8 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 
 /**
  * The close (BUILD-WORDS W6): the case's place dimmed; in front, the found thing (the schedule, the bedroll, the ledger
- * page), contained; under it each speech beside its speaker's portrait, typed out in a breath; and a lead handed on as
- * its pin and its name under a thin rule. A close may have no words, and the school has two speeches. Without a found
+ * page), contained; under it each speech beside its speaker's portrait, typed out in a breath; and each lead it told
+ * (a follow-up, the lead it hands on) as its pin and its name under a thin rule. A close may have no words, and the school has two speeches. Without a found
  * thing the card stands where it always has. A day off whose own screen said its line shows only what it handed on
  * (hub look, defect 10). Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in 5 s
  * later, the card half empty between.
@@ -177,24 +177,29 @@ export function Close(props: { readonly frame: Frame }) {
   const done = typing.chars >= total;
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  const handed = scene.handed?.lead;
-  const handedDef = handed === undefined ? undefined : store.game.content.leads[handed];
-  const dropCase = handedDef === undefined ? null : handedDef.target.kind === "case" ? handedDef.target.case : handedDef.target.routes[0]!.case;
-  const drop = handed === undefined || dropCase === null ? null : (contactOf(noirCity, handed, dropCase) ?? store.game.content.cases[dropCase]?.place.plate ?? null);
+  // The leads the close told, its follow-ups and the one it hands on, each as its map pin and its name (W6).
+  const leadsOn = scene.leads.flatMap((lead) => {
+    const def = store.game.content.leads[lead];
+    if (def === undefined) return [];
+    const at = def.target.kind === "case" ? def.target.case : def.target.routes[0]!.case;
+    return [{ lead, title: def.title, pin: contactOf(noirCity, lead, at) ?? store.game.content.cases[at]?.place.plate ?? null }];
+  });
   const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   const words = how.length > 0 || answer.length > 0;
-  const box = found === null ? null : foundBox(W, H, words || handedDef !== undefined ? cardH : 0);
+  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
   const short = total < 140;
   const handOn =
-    handedDef === undefined ? null : (
-      <div className="handed" data-handed={handed} data-shown={done ? "true" : "coming"}>
-        <span className="drop-slot">{done && drop !== null && <Face art={drop} act={act} className="drop" />}</span>
-        <span className="lead-name display" style={{ visibility: done ? "visible" : "hidden" }}>
-          {handedDef.title}
-        </span>
-      </div>
-    );
+    leadsOn.length === 0
+      ? null
+      : leadsOn.map((l) => (
+          <div key={l.lead} className="handed" data-lead-on={l.lead} data-shown={done ? "true" : "coming"}>
+            <span className="drop-slot">{done && l.pin !== null && <Face art={l.pin} act={act} className="drop" />}</span>
+            <span className="lead-name display" style={{ visibility: done ? "visible" : "hidden" }}>
+              {l.title}
+            </span>
+          </div>
+        ));
   return (
     <div
       data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"

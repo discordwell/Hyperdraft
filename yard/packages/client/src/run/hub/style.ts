@@ -129,6 +129,7 @@ export const HUB_CSS = `
 .close-card[data-under-found="true"] .words { flex: 1 1 auto; padding: 12px 18px; }
 .close-found { position: absolute; border: var(--stroke) solid var(--paper); box-shadow: var(--shadow-hard); background: var(--ink); }
 .close-card .handed { display: flex; gap: 12px; align-items: center; }
+.close-card .handed + .handed { margin-top: 8px; }
 .close-card .handed .lead-name { font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.05; }
 .close-card .handed-only { align-self: center; }
 .close-card .caret { display: inline-block; width: 0.5em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; opacity: 0.55; }

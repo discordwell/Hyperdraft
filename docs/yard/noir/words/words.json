@@ -3146,35 +3146,35 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:200",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:205",
    "old": "Go home",
    "new": "To the office",
    "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:270",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:275",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293",
    "old": "OFFICE",
    "new": null,
    "why": "first-run.new.md screen 15: the walk home shows the shoe repair's boot sign and no words; \"The office\" stays under the pointer",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288:2",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293:2",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:288:3",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:293:3",
    "old": "Home, over the shoe repair.",
    "new": null,
    "why": "as CityMap.tsx:273:3: the same line under the close's «To the office»",
