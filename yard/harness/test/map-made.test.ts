@@ -45,12 +45,17 @@ describe("content.map-made", () => {
     expect((await check.run((await cannot.make(scaffold as unknown as Game, ctx)).game, ctx)).state).toBe("fail");
   });
 
-  it("names a kind the rules never place", async () => {
-    const made = await never.make(plan as unknown as Game, ctx);
-    const v = await check.run(made.game, made.ctx);
-    expect(codes(v)).toEqual(["content.map-kind-rare"]);
-    expect(v.faults![0]!.path).toBe("content map.kinds.vault");
-    expect(v.faults![0]!.message).toMatch(/vault \(Vault\) stands on the maps of 0% of runs/);
+  it("names a kind the rules never place, whatever map the plant is given", async () => {
+    // HP check: on the map's fixture the planted rest of weight 0 stood before the last fight on 58% of runs (the
+    // default row before it takes every rest kind, and the generator falls back to it after a rest), so the plant
+    // planted nothing there.
+    for (const g of [plan, stubMap] as unknown as Game[]) {
+      const made = await never.make(g, ctx);
+      const v = await check.run(made.game, made.ctx);
+      expect(codes(v)).toEqual(["content.map-kind-rare"]);
+      expect(v.faults![0]!.path).toBe("content map.kinds.vault");
+      expect(v.faults![0]!.message).toMatch(/vault \(Vault\) stands on the maps of 0% of runs/);
+    }
   });
 
   it("walks the map itself: a stop off every way, and a route that meets no choice", () => {
