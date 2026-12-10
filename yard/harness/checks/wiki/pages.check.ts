@@ -1,0 +1,68 @@
+// Every game ships its wiki (the owner, 2026-12-03 and BRIEF 5.12: a manual and a hosted wiki of the cards, the enemies
+// and the exact mechanics, with no strategy; "pictures first"; one page that shows every card). Built in memory from the
+// game's wiki module, as `pnpm wiki:check --game <id>` builds it, and read:
+//
+// - **A wiki**: the game's manifest names its wiki module, and the module exports the game's wiki.
+// - **Its own checks pass**: every check the wiki's build runs (the rules against the bible, every rule's player text and
+//   example, the behaviour the pages state, card text against effects, the manual, every glossary term linked, player
+//   text that says what is true now, every link).
+// - **Pictures first**: every page of a card, a relic, an enemy and an encounter draws a picture.
+// - **Every card on one page**: some page links to every card's page.
+
+import type { Check, Ctx, Fault, Verdict } from "../types.ts";
+
+/** The built wiki as the check reads it: its files by path, and its own checks' results. */
+export type BuiltWiki = { readonly files: ReadonlyMap<string, string>; readonly checks: readonly { readonly id: string; readonly title: string; readonly ok: boolean; readonly summary: string; readonly details: readonly string[] }[] };
+
+/** What the check is given beside the context: a wiki already built, or none (a plant's). */
+export type WikiCtx = Ctx & { readonly wiki?: BuiltWiki | null };
+
+/** The folders whose pages each draw a picture. */
+export const PICTURED = ["cards", "relics", "enemies", "cases"] as const;
+
+const pagesIn = (files: ReadonlyMap<string, string>, folder: string): string[] => [...files.keys()].filter((p) => p.startsWith(`${folder}/`) && p.endsWith(".html") && p !== `${folder}/index.html`);
+
+export function wikiFaults(w: BuiltWiki): Fault[] {
+  const faults: Fault[] = [];
+  for (const c of w.checks.filter((x) => !x.ok)) faults.push({ code: `wiki.${c.id}`, path: "wiki", message: `${c.title}: ${c.summary}${c.details.length > 0 ? `; ${c.details.slice(0, 3).join("; ")}` : ""}`, row: "L51", fix: "mend the wiki's data or the game's until its own check passes (pnpm wiki:check --game <game>)" });
+  for (const folder of PICTURED)
+    for (const p of pagesIn(w.files, folder)) if (!/<img\b/.test(w.files.get(p)!)) faults.push({ code: "wiki.no-picture", path: p, message: `${p} draws no picture`, row: "L101", fix: "lead the page with the thing's picture" });
+  const cards = pagesIn(w.files, "cards");
+  const listsAll = (text: string) => cards.every((c) => text.includes(`"${c.slice("cards/".length)}"`) || text.includes(`"${c}"`) || text.includes(`"../${c}"`) || text.includes(`"./${c.slice("cards/".length)}"`));
+  if (cards.length > 0 && ![...w.files].some(([p, t]) => p.endsWith(".html") && listsAll(t))) faults.push({ code: "wiki.no-card-list", path: "wiki", message: `no page links to all ${cards.length} card pages`, row: "L104", fix: "give the wiki one page that shows every card with its picture and text" });
+  return faults;
+}
+
+const check: Check = {
+  id: "wiki.pages",
+  rows: ["L51", "L101", "L104"],
+  level: "data",
+  cls: "gate",
+  stages: ["W1", "F5"],
+  plants: ["wiki.no-wiki", "wiki.card-unpictured"],
+  async run(_game, ctx): Promise<Verdict> {
+    const given = (ctx as WikiCtx).wiki;
+    let w: BuiltWiki | null;
+    let why = "";
+    if (given !== undefined) w = given;
+    else {
+      const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+      const m = readManifest(ctx.gameId);
+      if (m.wiki === undefined || m.wiki === null) {
+        w = null;
+        why = `yard/games/${ctx.gameId}/game.json names no wiki`;
+      } else {
+        const { wikiFrom } = await import("../../../packages/wiki/bin/which-game.ts");
+        const { buildWiki } = await import("../../../packages/wiki/src/build.ts");
+        w = buildWiki((await wikiFrom(m, "the wiki gate")).game);
+      }
+    }
+    if (w === null)
+      return { check: check.id, state: "fail", examined: 0, stamp: ctx.stamp, faults: [{ code: "wiki.none", path: `games/${ctx.gameId}/game.json`, message: `the game ships no wiki${why === "" ? "" : `: ${why}`}`, row: "L51", fix: "write the game's wiki module (packages/wiki's WikiGame, from the game's data) and name it in game.json's wiki" }], evidence: why || "no wiki" };
+    const faults = wikiFaults(w);
+    const html = [...w.files.keys()].filter((p) => p.endsWith(".html")).length;
+    return { check: check.id, state: faults.length === 0 ? "pass" : "fail", examined: html, stamp: ctx.stamp, faults, evidence: `${html} pages; ${w.checks.filter((c) => c.ok).length} of ${w.checks.length} of the wiki's own checks pass; ${faults.length === 0 ? "every page of a thing pictured, every card on one page" : `${faults.length} faults`}` };
+  },
+};
+
+export default check;
