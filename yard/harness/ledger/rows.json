@@ -4029,5 +4029,20 @@
       "proxy": "a judge, no check: round 3's referee and the session at the gate"
     },
     "proposed": []
+  },
+  {
+    "id": "LN24-controls",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The video dress never passes for a control, and the control that ends the turn keeps its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's dress, a made-up video site's",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
+    },
+    "proposed": []
   }
 ]
