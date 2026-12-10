@@ -1,6 +1,6 @@
-# Harness HI: what an open item waits on, the cold read's seats, a gate's records, the shell's seven asks
+# Harness HI: what an open item waits on, the cold read's seats, a gate's records, the shell's six asks
 
-2026-12-09. Two builders side by side, cut from the trunk `8ebb1e85b` (harness unit HH): HI-A on `yard-hi-a`
+2026-12-09 and 10. Two builders side by side, cut from the trunk `8ebb1e85b` (harness unit HH): HI-A on `yard-hi-a`
 (`yard/harness`, `yard/loops`, `yard/packages/lint`, `docs/yard/harness`) and HI-B on `yard-hi-b` (`yard/packages/shell`,
 `yard/harness/scaffold`, `yard/packages/core`, `yard/packages/protocol`). The checker merged B into A (`961a1a446`, no
 conflict, no file touched by both), made the lines each left for the other, and fixed five small defects, each with its
@@ -10,7 +10,7 @@ The harness names no game. Nothing under the live run, the live lanes, `yard/gam
 
 ## The asks, answered
 
-Eight asks open to the harness in `yard/runs/delve/asks.jsonl`. The asks file is the live run's: the session that
+Nine asks open to the harness in `yard/runs/delve/asks.jsonl`. The asks file is the live run's: the session that
 merges this branch into the trunk closes each, with its line here.
 
 | Ask | Answer | Commits |
@@ -23,9 +23,11 @@ merges this branch into the trunk closes each, with its line here.
 | `T7-unread-name` | With Names on, the unread stamp writes its name under it as every chip does: the game's unread glyph's title, else "Unread". | `70d03c5a4` |
 | `T7-undo-start` | The Undo button says "Nothing to undo yet." before any step on the page, and "You can't take back your last move, because it showed you something you hadn't seen." after one that cannot be taken back. | `53b36e4f3` |
 | `T7-screens-build` | A gate makes the composed screens again with the game's own screens tool when they are not of the build it gates (or the folder changed since the gate filed them), files which build they are of, and commits them with the round's records; the game names its tool in its manifest (`art.screens`). | `78dc0b38c`, `90edb3a33`, `3e2b293e3` |
+| `T7-screens-stamp` | A build's id leaves out the commit: the shell writes it to `build.json` beside the page, never into the bundle, and the id does not read that file, so two builds of one tree have one id and the screens' stamp names it. | `6a8745358`, `78dc0b38c`, `87d6301b6` |
 
-`T7-screens-build` was filed at T7 r6's gate (01:38 UTC), after the builders started; HI-A's item 4 is its answer, and
-it holds once delve's manifest names its tool (below).
+`T7-screens-build` and `T7-screens-stamp` were filed at T7's r6 and r7 gates (01:38 and 03:07 UTC), after the builders
+started. HI-A's item 4 and HI-B's build file answer them. `T7-screens-build` holds once delve's manifest names its tool
+(below).
 
 ## Not answered
 
@@ -80,12 +82,18 @@ Also not built:
   button or a link, or the cold read refuses it.
 - **Gameplay.** Nothing.
 
-## T7's next gate on the live lane
+## Delve's next gates
 
-That is r7's gate; r7 is a band round. The lane takes the trunk, and the gate makes the facts and the resize sweep
-again once, because the build id changed. Every gate passes on 260 pages. `art.screens` is out on 15 of 20 composed
-screens, so the band loop opens r8. At the band's ceiling the band is listed and the stage ends. Shown on a copy of
-the lane: `harness-HI-check.md`, "For the maintainer".
+T7 ended at r7's gate (03:07 UTC), listed, on the trunk's harness before this branch reached it: every gate passed,
+`art.screens` passed, and the cold read examined nothing. The run holds A1 and G1 at stop 1. At delve's next gates
+with this branch on the trunk:
+
+- the first gate that reads the client's records makes them again once, because the build id's formula changed;
+- delve's composed screens are made again by its tool once its manifest names it;
+- open items carry `ask` and `band`;
+- the cold read reads delve's lines once its lane runs the reader stage.
+
+This was shown on a copy of the graphics lane: `harness-HI-check.md`, "For the maintainer".
 
 ## The first game
 

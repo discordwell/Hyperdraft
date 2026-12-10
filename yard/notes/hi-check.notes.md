@@ -123,3 +123,12 @@ builders branch from it). Scratch: $S = the session scratchpad, folder hi/.
   wrapper lifted as a layer, cover.ts): facts 24 of 26, "cards in reach in overlapping wrappers NOT SHOWN" at 1440 and
   1024, FAILED; put back. pnpm gfx:input --game stub (port 4975): ok 3 min 20 s, sweep 8 screens 3 plants, 22 specs
   (build-file.spec.ts among them). Machine suite 42.
+- the trunk moved while I checked: T7's r7 gate ran at 03:07 UTC on HH's harness: every gate passed, art.screens
+  passed (20 of 20), cold read examined 0; T7 ended listed (lane merged 9fb60486e), T8 passed, A1 and G1 held at stop 1.
+  New asks to the harness: T7-screens-stamp (answered here: the id leaves out the commit) and T7-wall-mend-words is
+  gameplay's. A third game, beast, started (T0). Merged origin/yard-trunk at the end (b22293783): data only, no harness
+  code. r7 was a band round that brought its band in: finding 4's case, live.
+- final suites at b22293783: typecheck 31 clean; ledger check ok; pnpm game four-dollars 2 workers ok 38 of 38 263 s
+  (fast 4071); stage 49; lanes-run 16; dry run 28; shell 281; delve client 268. Scratch lane worktree and its branch
+  removed; base/head archives removed.
+- reports: notes/harness-HI.md, notes/harness-HI-check.md.

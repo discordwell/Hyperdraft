@@ -15,34 +15,40 @@ end. The live run and lanes were only read.
 
 ## For the maintainer
 
-**Asks answered, on the real path.** Eight: `T7-cold-read-seat`, `T7-narrate-felled`, `T7-fall-cut`, `T7-knock-edge`,
-`T7-shield-digits`, `T7-unread-name`, `T7-undo-start`, and `T7-screens-build`. The last was filed at r6's gate, after
-the builders started; HI-A's record of the composed screens answers it once delve's manifest names its screens tool
-(shown on the scratch lane, part 3). I broke each of B's six in a real browser on a fixture, my own break each time,
-and each break showed on the page and turned its test red (part 5). The cold read seats two readers on delve and
-reads its lines (part 2), with a limit (finding 6).
+**Asks answered, on the real path.** Nine: `T7-cold-read-seat`, `T7-narrate-felled`, `T7-fall-cut`,
+`T7-knock-edge`, `T7-shield-digits`, `T7-unread-name`, `T7-undo-start`, `T7-screens-build` and `T7-screens-stamp`. The
+last two were filed at r6's and r7's gates, after the builders started. The build's id now leaves out the commit
+(`T7-screens-stamp`), and the gate makes the composed screens again when they are not of that id (`T7-screens-build`),
+once delve's manifest names its screens tool (shown on the scratch lane, part 3). I broke each of B's six in a real
+browser on a fixture, my own break each time, and each break showed on the page and turned its test red (part 5). The
+cold read seats two readers on delve and reads its lines (part 2), with a limit (finding 6).
 
 **Not answered.** Four asks filed at r6's gate, after the builders started: `T7-tip-on-open`, `T7-rest-walk`,
 `T7-wide-card-words`, `T7-names-card-size`. Also open: the owner's line as a plant on any game but the first (finding
 6), and the one-line end screen (`T5-chassis-text`).
 
-**What T7's next gate will do on the live lane.** That is r7's gate: r7 is a band round, running now; the look rounds
-are at 3 of 3 and the band rounds at 1 of 3. Once this branch is on the trunk, shown on the scratch lane (part 3, G7)
-and through `afterGate` on the live state with G7's verdicts (`tools/next.ts`):
+**T7 has no next gate.** While I checked, r7's gate ran at 03:07 UTC on the trunk's harness (HH, without this branch).
+Every gate passed, `art.screens` passed (20 of 20), and `words.cold-read-list` (advisory) examined nothing. T7 ended
+listed, its lane merged (`9fb60486e`), and T8 passed. The run now holds A1 and G1 at stop 1. I merged that trunk into
+this branch at the end (`b22293783`). It brought delve's T7 work, a third game's start (`beast`, T0) and run records,
+and no harness code. The suites ran again at that head (below).
 
-1. The lane takes the trunk. Its facts and resize sweep were filed under the old build id, so the gate makes them
-   again once (2 min 54 s in all). After that, a merge that changes nothing the page is built from keeps them (2.7 s).
-2. Every gate passes on 260 pages. `art.screens` is out on 15 of 20 composed screens, delve's own. They are read as
-   they stand until delve's manifest names its screens tool. After that the gate makes them again with that tool and
-   commits them with the round's records.
-3. The band loop opens r8 ("bands open: art.screens 15 out"), whatever r7 leaves open. r7's fixer was launched before
-   the `band` field, so an `art.screens` item it leaves reads as the lane's own. The look rounds are at their ceiling,
-   so the item is listed. From r8 on, the fixers' briefs carry the fields. If the band is still out after r9, it is
-   listed and the stage ends. The stage end's tests pass on the merged copy (delve's client, 250 tests).
-4. `words.cold-read-list` (advisory) reads lines once delve's lane runs the reader stage. On the scratch lane, after
-   one run of 12 lines, it examined 181: 12 lines had answers from both seated readers, and 169 had none yet.
-5. Without `b275b5cad` the gate could fail on the harness's own race (finding 2). On the scratch lane the resize sweep
-   failed a gate under load, and `afterGate` on the live state then opened a fix round, r8.
+**What this branch does at delve's next gates** (A1, G1 and on, once the run leaves stop 1 and this branch is on the
+trunk). This was shown on a copy of the graphics lane as it stood at r7's start (part 3), and through `afterGate`:
+
+1. The first gate that reads the client's records makes the facts and the resize sweep again once, about 2.5
+   minutes, because the build id's formula changed. After that, a merge that changes nothing the page is built from
+   keeps them (2.7 s).
+2. Delve's composed screens are read as they stand until its manifest names its screens tool. After that the gate
+   makes them again with that tool when they are not of the build, and commits them with the round's records.
+3. Open items carry `ask` and `band` from the next launch on. A band item goes to the band loop and opens no look
+   round. If its band passes at the gate, it opens nothing. That was r7's case: a band round that brought
+   `art.screens` in. Under HI-A's rule as built, an item the fixer left on that band would have failed the round
+   (finding 4).
+4. `words.cold-read-list` (advisory) reads lines once delve's lane runs the reader stage. On the copy, after one run
+   of 12 lines, it examined 181: 12 lines had answers from both seated readers, and 169 had none yet.
+5. Without `b275b5cad` a gate could fail on the harness's own race (finding 2). On the copy, the resize sweep failed a
+   gate under load, and `afterGate` on the live state (then at r7) opened a fix round on it.
 
 **The first game** reads and plays as before (part 6). "run expert regular 1063010" no longer stalls. It runs in
 about 50 s and gives the same line at the trunk and here, and the trace gate's record now holds it.
@@ -252,7 +258,12 @@ At `d22e5cea2` (the last code commit is `b275b5cad`), at most two workers:
 | `pnpm gfx --game stub` | ok in 50 s; facts 26 of 26 plants |
 | `pnpm gfx:input --game stub` | ok in 3 min 20 s; sweep 8 screens, 3 plants; 22 specs, `build-file.spec.ts` among them |
 | Delve's client tests, on the merged scratch lane | 7 files, 250 |
-| `pnpm game --game four-dollars --workers 2` | ok, 38 of 38 |
+| `pnpm game --game four-dollars --workers 2` | ok, 38 of 38, 341 s |
+
+Again at `b22293783`, with the trunk's T7 merge, `beast`'s start and the run records merged in: `pnpm typecheck` 31
+projects clean (beast's among them); `yard ledger check` ok; `pnpm game --game four-dollars --workers 2` ok, 38 of 38,
+263 s (fast tests 4071, 22 skipped; harness 263; screen 179; story 47; intake 69; briefs 74; wiki 360 pages); stage
+49; lanes-run 16; dry run 28 of 28; shell 281; delve's client tests 268.
 
 ## Open
 
