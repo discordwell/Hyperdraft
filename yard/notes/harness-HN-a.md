@@ -169,6 +169,20 @@ owner"); LN14 cites no owner and stays a late note of its run.
 - **Rule kept, once broken**: I ran `git reset -q docs/yard/BRIEF.md` once, to unstage a path after `git checkout
   origin/main -- docs/yard/BRIEF.md`. Nothing was lost.
 
-## Runs at the end
+## Runs at the end (from `yard/`, at the pushed head)
 
-See the finish section of `harness-HN-a.notes.md` for the commands and their results at the pushed head.
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 31 projects clean |
+| `vitest --config harness/test/vitest.config.ts` | 313 passed (310 at base) |
+| `vitest --config harness/brief/test/vitest.config.ts` | 80 passed (74 at base; +6 in carried.test.ts) |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` | 79 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 29 passed |
+| `pnpm yard ledger check` | ok: 244 rows, 98 pending, 8 held by prose alone, 227 quotes checked |
+| `pnpm game --workers 2 --game four-dollars` | ok in 392.6 s |
+| `pnpm game --workers 2 --game stub` | ok in 289.0 s |
+
+The first `pnpm game` on the first game failed its art check on LFS pointers in this worktree (`art-runs/yard-noir/review`
+was never pulled here); `git lfs pull --include "art-runs/yard-noir/review/**"` and it passed. The trunk was fetched
+again at the end and had nothing new since the merge.
