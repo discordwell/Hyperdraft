@@ -1,0 +1,359 @@
+{
+ "unit": "licence",
+ "written": "2026-12-10",
+ "rows": [
+  {
+   "id": "licence-1",
+   "name": "SCP-173, the first statue entry",
+   "kind": "creature",
+   "owner": "the SCP Wiki (its text, CC BY-SA 3.0); its look, the sculptor Izumi Kato",
+   "match": [
+    "scp 173"
+   ],
+   "instead": "a statue the game invents in the wiki's manner, drawn from nothing the sculpture looks like",
+   "why": "[read: licence R2, R7] its picture was the sculpture Untitled 2004, allowed to the wiki for non-commercial use only and removed in 2022; entries.json marks the entry not used"
+  },
+  {
+   "id": "licence-2",
+   "name": "Untitled 2004, the sculpture once pictured on SCP-173",
+   "kind": "look",
+   "owner": "the sculptor Izumi Kato",
+   "match": [
+    "untitled 2004",
+    "izumi kato"
+   ],
+   "look": "the sculpture as photographed for SCP-173's page; any statue the game draws is checked by eye against it",
+   "instead": "",
+   "why": "[read: licence R2, R4] the sculptor holds its copyright and allowed only the wiki's non-commercial use; the wiki asks that its likeness not be used commercially"
+  },
+  {
+   "id": "licence-3",
+   "name": "SCP-3008, the endless shop named for a real retailer",
+   "kind": "place",
+   "owner": "a furniture retailer (its trade mark), named in the entry's title",
+   "match": [
+    "scp 3008"
+   ],
+   "instead": "an endless shop the game invents, with no brand",
+   "why": "[read: licence R8] the entry's title names the retailer; LN12 (1) bars real company names. The retailer's own name is genre's row genre-30"
+  },
+  {
+   "id": "licence-4",
+   "name": "SCP-1981, the entry built on a real head of state's speech",
+   "kind": "person",
+   "owner": "a real person, a former head of state, the entry's subject",
+   "match": [
+    "scp 1981",
+    "ronald reagan"
+   ],
+   "instead": "",
+   "why": "[read: licence R9] the entry's title names him; LN12 (1) and (4) bar real people"
+  },
+  {
+   "id": "licence-5",
+   "name": "SCP-231, Special Personnel Requirements",
+   "kind": "character",
+   "owner": "the SCP Wiki (CC BY-SA 3.0)",
+   "match": [
+    "scp 231"
+   ],
+   "instead": "",
+   "why": "[judged] not used: its subject is the ritual abuse of a child, which no comic line can touch without laughing at a kind of victim (LN11, LN12 (4))"
+  },
+  {
+   "id": "licence-6",
+   "name": "SCP-963, SCP-1004, Dr. Jack Bright and the rest of their author's deleted works",
+   "kind": "character",
+   "owner": "the SCP Wiki, which deleted them in 2022 with every work of their author",
+   "match": [
+    "scp 963",
+    "scp 1004",
+    "scp 321",
+    "scp 590"
+   ],
+   "instead": "",
+   "why": "[read: licence R23] the staff deleted the author's works after banning the author for sexual misconduct, minors among those harmed; the pages now show the staff's notice. The character's names are genre's row genre-24"
+  },
+  {
+   "id": "licence-7",
+   "name": "The SCP Foundation's emblem",
+   "kind": "logo",
+   "owner": "the SCP Wiki: the logo by far2, its high-resolution version by Aelanna (CC BY-SA 3.0)",
+   "match": [],
+   "look": "the wiki's emblem as Wikimedia Commons holds it (File:SCP Foundation (emblem).svg); checked by eye",
+   "instead": "the game's own emblem; or this one, credited to far2 and Aelanna under CC BY-SA 3.0",
+   "why": "[read: licence R11, R2] usable under the licence with credit; [judged] an emblem of the game's own keeps players from reading it as the wiki's"
+  },
+  {
+   "id": "licence-8",
+   "name": "DR. SCP",
+   "kind": "brand",
+   "owner": "Internet Money, LLC (a United States trade mark for fiction podcasts and animated videos, registered 2021-12-07)",
+   "match": [
+    "dr scp"
+   ],
+   "instead": "",
+   "why": "[read: licence R15] a live registration in class 41"
+  },
+  {
+   "id": "licence-9",
+   "name": "THE SCP EXPERIENCE",
+   "kind": "brand",
+   "owner": "Internet Money, LLC (a United States trade mark for fiction podcasts and animated videos, registered 2023-07-25)",
+   "match": [
+    "the scp experience"
+   ],
+   "instead": "",
+   "why": "[read: licence R15] a live registration in class 41, and a second filing of 2026-05-26"
+  },
+  {
+   "id": "licence-10",
+   "name": "V/H/SCP and V/H/S: SCP",
+   "kind": "brand",
+   "owner": "Image Nation US Feeder, LLC (a United States application of 2026-07-22) and the film V/H/S: SCP",
+   "match": [
+    "v h scp",
+    "v h s scp"
+   ],
+   "instead": "",
+   "why": "[read: licence R15, R4, R5] the film's mark and title"
+  },
+  {
+   "id": "licence-11",
+   "name": "SCP FOUNDATION SECURE CONTAIN PROTECT and SCPFOUNDATION, on clothing",
+   "kind": "brand",
+   "owner": "a clothing company in Foshan, China (United States trade marks for clothing, class 25)",
+   "match": [
+    "scp foundation secure contain protect",
+    "scpfoundation"
+   ],
+   "instead": "the wiki's motto alone, in the game's text; never the whole phrase on goods",
+   "why": "[read: licence R15, R22] registered 2023-02-14 and filed 2021-07-09; [judged] the motto alone is the wiki's, under the licence"
+  },
+  {
+   "id": "licence-12",
+   "name": "SCP-3199 (Humans, Refuted)",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [
+    "scp 3199"
+   ],
+   "instead": "",
+   "why": "[read: licence R21] entries.json marks it not used: resized.jpg, Copyrighted (Used with permission)"
+  },
+  {
+   "id": "licence-13",
+   "name": "●●|●●●●●|●●|●",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [
+    "scp 2521"
+   ],
+   "instead": "",
+   "why": "[read: licence R21] entries.json marks it not used: scp_number.jpg, Copyrighted (Used with permission)"
+  },
+  {
+   "id": "licence-14",
+   "name": "Groups Of Interest",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: madao-1.png, CC BY-SA 4.0"
+  },
+  {
+   "id": "licence-15",
+   "name": "The Alcur Hospital Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: tieman_poster.png, CC BY SA 4.0"
+  },
+  {
+   "id": "licence-16",
+   "name": "Daevite Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: 72 Goeta sigils, CC BY-SA 4.0"
+  },
+  {
+   "id": "licence-17",
+   "name": "Febris Pharmaceuticals Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: Febris Pharmaceuticals, CC BY-SA 4.0"
+  },
+  {
+   "id": "licence-18",
+   "name": "Global Occult Coalition Casefiles",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: Zakon_Kawalerów_Mieczowych_COA, CC BY-SA 4.0"
+  },
+  {
+   "id": "licence-19",
+   "name": "Goldbaker-Reinz Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: handshake2.jpg, CC-BY-SA 4.0; ur.jpg, CC-BY-SA 4.0; america.jpg, CC-BY-SA 4.0"
+  },
+  {
+   "id": "licence-20",
+   "name": "Pseudogenesis Productions Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: Solomon_0.jpg, cc-by-sa 4.0"
+  },
+  {
+   "id": "licence-21",
+   "name": "Valravn Corporation Hub",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [],
+   "instead": "the group as a general idea, credited to the wiki; not this page's text or pictures",
+   "why": "[read: licence R21] entries.json marks it not used: Valravn Corporation Rune Black, Creative Commons Attribution-Share Alike 4.0 International"
+  },
+  {
+   "id": "licence-22",
+   "name": "resized.jpg, a picture on the SCP Wiki's page scp-3199",
+   "kind": "look",
+   "owner": "Ryan Van Dongen",
+   "match": [],
+   "look": "the picture resized.jpg as the page scp-3199 shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] Copyrighted (Used with permission): not free under the game's licence"
+  },
+  {
+   "id": "licence-23",
+   "name": "scp_number.jpg, a picture on the SCP Wiki's page scp-2521",
+   "kind": "look",
+   "owner": "Philip Ob Rey",
+   "match": [],
+   "look": "the picture scp_number.jpg as the page scp-2521 shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] Copyrighted (Used with permission): not free under the game's licence"
+  },
+  {
+   "id": "licence-24",
+   "name": "madao-1.png, a picture on the SCP Wiki's page groups-of-interest",
+   "kind": "look",
+   "owner": "C0S0",
+   "match": [],
+   "look": "the picture madao-1.png as the page groups-of-interest shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-25",
+   "name": "tieman_poster.png, a picture on the SCP Wiki's page the-alcur-hospital-hub",
+   "kind": "look",
+   "owner": "its holder, not named on the page",
+   "match": [],
+   "look": "the picture tieman_poster.png as the page the-alcur-hospital-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC BY SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-26",
+   "name": "72 Goeta sigils, a picture on the SCP Wiki's page daevite-hub",
+   "kind": "look",
+   "owner": "SL MacGregor and Alester Crowley",
+   "match": [],
+   "look": "the picture 72 Goeta sigils as the page daevite-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-27",
+   "name": "Febris Pharmaceuticals, a picture on the SCP Wiki's page febris-hub",
+   "kind": "look",
+   "owner": "Heck_Tech",
+   "match": [],
+   "look": "the picture Febris Pharmaceuticals as the page febris-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-28",
+   "name": "Zakon_Kawalerów_Mieczowych_COA, a picture on the SCP Wiki's page goc-hub-page",
+   "kind": "look",
+   "owner": "Poznaniak",
+   "match": [],
+   "look": "the picture Zakon_Kawalerów_Mieczowych_COA as the page goc-hub-page shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-29",
+   "name": "handshake2.jpg, a picture on the SCP Wiki's page goldbaker-reinz-hub",
+   "kind": "look",
+   "owner": "Duisenberg",
+   "match": [],
+   "look": "the picture handshake2.jpg as the page goldbaker-reinz-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC-BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-30",
+   "name": "ur.jpg, a picture on the SCP Wiki's page goldbaker-reinz-hub",
+   "kind": "look",
+   "owner": "Amjedha95",
+   "match": [],
+   "look": "the picture ur.jpg as the page goldbaker-reinz-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC-BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-31",
+   "name": "america.jpg, a picture on the SCP Wiki's page goldbaker-reinz-hub",
+   "kind": "look",
+   "owner": "Noah Wulf",
+   "match": [],
+   "look": "the picture america.jpg as the page goldbaker-reinz-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] CC-BY-SA 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-32",
+   "name": "Solomon_0.jpg, a picture on the SCP Wiki's page pseudogenesis-productions-hub",
+   "kind": "look",
+   "owner": "Vlad Kozlov",
+   "match": [],
+   "look": "the picture Solomon_0.jpg as the page pseudogenesis-productions-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] cc-by-sa 4.0: not free under the game's licence"
+  },
+  {
+   "id": "licence-33",
+   "name": "Valravn Corporation Rune Black, a picture on the SCP Wiki's page valravn-corporation-hub",
+   "kind": "look",
+   "owner": "Kilerpoyo",
+   "match": [],
+   "look": "the picture Valravn Corporation Rune Black as the page valravn-corporation-hub shows or showed it; checked by eye",
+   "instead": "a picture the game draws new",
+   "why": "[read: licence R21] Creative Commons Attribution-Share Alike 4.0 International: not free under the game's licence"
+  },
+  {
+   "id": "licence-34",
+   "name": "SCP-2006 (Too Spooky)",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [
+    "scp 2006"
+   ],
+   "instead": "an anomaly the game invents, with an idea of its own",
+   "why": "[read: licence R21] entries.json marks it not used: SCP Ro-Man.jpg, Copyrighted (Used with permission); added by the T1 integrator"
+  }
+ ]
+}
