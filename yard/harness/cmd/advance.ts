@@ -971,7 +971,14 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
       const trunk = await trunkAtGate(a, t, st.round);
       const g1 = await inLane(null);
-      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out].join("\n") };
+      // A record the gate made in a tracked path (a game's composed screens, run/records.ts) is the round's too, and is
+      // committed with the head a regate holds the lane to. Left as the gate wrote it, the stage's end refused the lane
+      // as dirty, a fix round with nothing to fix, and a regate refused it as changed (HI check, 2026-12-09).
+      const rec = checkpoint({ ...a, unit: `${id} r${st.round} records`, paths: stagePaths(a) });
+      const recHead = rec.commit === null ? null : sha(whereStage(a), "HEAD");
+      if (recHead !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: recHead }, null, 2)}\n`);
+      const recLines = [...(rec.commit === null ? [] : rec.lines), ...rec.faults.map((f) => `${f.code} ${f.path}: ${f.message}`)];
+      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out, ...recLines].join("\n") };
     } else if (where === "ended" || where === "parked")
       // Only an advance stopped before it wrote state.json leaves a gating stage ended, or parked by a later launch.
       r = { code: existsSync(vfile) ? 0 : 2, out: `${id} was ${where} by an advance stopped before it wrote state.json; its gate is read as that advance left it` };

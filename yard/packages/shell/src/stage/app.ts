@@ -296,6 +296,11 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
   }
 
+  /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
+  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+    return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
+  }
+
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered. */
   private tickLate(): void {
     if (this.late || this.destroyed) return;

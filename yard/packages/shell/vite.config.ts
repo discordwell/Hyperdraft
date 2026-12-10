@@ -9,6 +9,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readManifest } from "../core/node/manifest.ts";
 import { shellModule } from "./bin/build.ts";
+import type { BuildFile } from "./src/app/build.ts";
+import { BUILD_FILE } from "./src/app/build.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 const game = shellModule(process.env["YARD_GAME"]);
@@ -18,6 +20,22 @@ const manifest = readManifest(game.id);
 /** `virtual:yard-game` is the game's client module. */
 function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
+}
+
+/**
+ * The commit the build is made from, written beside the page as `build.json` (src/app/build.ts reads it as the page
+ * starts), never into the bundle: the bundle's hashes, so the page and the build's id (loops/facts.ts `buildId`), are
+ * then of the source alone, and two builds of one source have one id whatever the commit or the tree's state. With the
+ * commit in the bundle, every commit and every tracked change anywhere under yard/ made a new id (the HG check saw two
+ * ids for one source: one build of a dirty tree, one of a clean), and a gate after any merge made its records again.
+ */
+function buildFile(commit: string | null): Plugin {
+  return {
+    name: "yard-build-file",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit } satisfies BuildFile)}\n` });
+    },
+  };
 }
 
 /** The commit the build is made from, "-dirty" with changes under yard/ (a run's record names it); null outside git. */
@@ -33,11 +51,16 @@ function buildCommit(): string | null {
   }
 }
 
+// Read once, then out of the environment: Vite puts every VITE_ variable of the environment into `import.meta.env`, and a
+// client that reads that object whole (the client template does) would carry the commit the site's build sets
+// (scripts/roguelike/build-yard.sh) in its bundle again.
+const COMMIT = buildCommit();
+delete process.env["VITE_YARD_COMMIT"];
+
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), react()],
+  plugins: [yardGame(game.module), react(), buildFile(COMMIT)],
   define: {
-    "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()),
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
     "import.meta.env.VITE_YARD_HOOK": JSON.stringify(manifest.hook ?? null),

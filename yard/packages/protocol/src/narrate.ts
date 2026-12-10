@@ -190,26 +190,30 @@ function pileName(to: string): string | null {
 
 /**
  * Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it,
- * outermost first. An enemy's block is labelled with its type, so `acting` names it as the screen does: the cast name
- * of an enemy shown under one ("Fritz Haller: you take 5.", not "Goon: ...").
+ * outermost first. An enemy's block is named as the screen names its enemy (`acting`): the cast name of an enemy shown
+ * under one ("Fritz Haller: you take 5.", not "Goon: ...").
  */
-function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[], acting: (label: string) => string): Flat[] {
+function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[], acting: ReadonlyMap<EventBlock, string>): Flat[] {
   for (const e of entries) {
-    if ("block" in e) flatten(e.children, e.block === "enemyAct" ? acting(e.label) : e.block === "sceneAct" ? e.label : actor, [...within, e.block], out, acting);
+    if ("block" in e) flatten(e.children, e.block === "enemyAct" ? (acting.get(e) ?? e.label) : e.block === "sceneAct" ? e.label : actor, [...within, e.block], out, acting);
     else out.push({ e, actor, within });
   }
   return out;
 }
 
 /**
- * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row,
- * left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then whoever came in
- * before the enemy turn at its right end (rule 54). Each block takes the next enemy of the row with its type.
+ * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row
+ * still on the board, left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then
+ * whoever came in before the enemy turn at its right end (rule 54). A foe defeated before its block opens has no block,
+ * so each block takes the next foe of the row with its type that the log has not felled by then. Regression (ask
+ * T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in the Work stayed in the row, and the next of
+ * its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel 1: you take nothing of 12", where Salt-Eel
+ * 2 bit).
  */
-function actingNames(before: Observation, after: Observation, numbered: boolean): (label: string) => string {
+function actingNames(entries: readonly LogEntry[], before: Observation, after: Observation, numbered: boolean): Map<EventBlock, string> {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
-  const row: { readonly type: string; readonly shown: string }[] = [];
+  const row: { readonly uid: number; readonly type: string; readonly shown: string }[] = [];
   const seen = new Set<number>();
   for (const obs of [before, after]) {
     if (obs.screen.view !== "encounter") continue;
@@ -217,17 +221,31 @@ function actingNames(before: Observation, after: Observation, numbered: boolean)
       if (seen.has(e.uid)) continue;
       seen.add(e.uid);
       // HG (Words.actorLead "name"): led by the name the screen gives it, its number with it, as `namesOf` names it.
-      row.push({ type: e.name, shown: numbered ? foeName(e, both, w) : (e.cast ?? e.name) });
+      row.push({ uid: e.uid, type: e.name, shown: numbered ? foeName(e, both, w) : (e.cast ?? e.name) });
     }
   }
+  const named = new Map<EventBlock, string>();
+  const fallen = new Set<number>();
   let at = 0;
-  return (label) => {
-    while (at < row.length) {
-      const next = row[at++]!;
-      if (next.type === label) return next.shown;
+  const walk = (list: readonly LogEntry[]): void => {
+    for (const x of list) {
+      if (!("block" in x)) {
+        if (x.e === "defeated") fallen.add(x.enemy);
+        continue;
+      }
+      if (x.block === "enemyAct") {
+        while (at < row.length) {
+          const next = row[at++]!;
+          if (next.type !== x.label || fallen.has(next.uid)) continue;
+          named.set(x, next.shown);
+          break;
+        }
+      }
+      walk(x.children);
     }
-    return label;
   };
+  walk(entries);
+  return named;
 }
 
 /** "Jab", "Jab and Duck", "Jab, Duck and Snoop". */
@@ -295,7 +313,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   // Enemies that came in during this step: their first intent is not a change.
   const arrivedNow = new Set<number>();
-  const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after, w.actorLead === "name"));
+  const log = playerEvents(events, before, after);
+  const flat = flatten(log, "", [], [], actingNames(log, before, after, w.actorLead === "name"));
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */

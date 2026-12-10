@@ -30,8 +30,10 @@ import { scriptedHarness } from "./registry.ts";
 /**
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
  * the check runs: without it the verdict is a fail, as a check the trunk has fixed fails on a lane's old copy.
+ * `writes`: files it writes there, by path from that folder, each with the round after its text, standing for a record
+ * the gate makes in a tracked path (a game's composed screens, run/records.ts).
  */
-export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; readonly examined?: number; readonly code?: string };
+export type VerdictSpec = { readonly state: "pass" | "fail" | "blind" | "undecided" | "untrusted"; readonly value?: number; readonly interval?: readonly [number, number]; readonly evidence?: string; readonly sleepMs?: number; readonly needs?: string; readonly examined?: number; readonly code?: string; readonly writes?: Readonly<Record<string, string>> };
 
 /** What one part of one round returns, and how long it takes on the clock. */
 export type WorkSpec = {

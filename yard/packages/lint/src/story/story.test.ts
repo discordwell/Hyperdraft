@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { dealRun, everyRun, sampleRuns } from "./runs.ts";
-import { paysOf } from "./content.ts";
+import { paysOf, viewOfGame } from "./content.ts";
 import { ruleById } from "./index.ts";
 import type { Bible, Scene } from "./types.ts";
 import { fromBible } from "./types.ts";
@@ -75,6 +75,51 @@ describe("rule 1 on a toy story", () => {
 describe("what an optional step pays", () => {
   it("counts gold, a heal and a card, and a flag only as what it sets", () => {
     expect(paysOf([{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "heal", amount: 4 }, { op: "setFlag", flag: "x" }] as never)).toEqual({ pays: [{ kind: "gold", amount: 10 }, { kind: "heal", amount: 4 }], sets: ["x"] });
+  });
+
+  // Her Mark 4a (2026-12-09): a tip (rule 187) brings the act's next elite or pays gold, and was read as no pay, so the
+  // first game's Rosa's tip and The night wire were listed as paying nothing.
+  it("counts a tip as a pay", () => {
+    expect(paysOf([{ op: "tip" }] as never)).toEqual({ pays: [{ kind: "tip" }], sets: [] });
+    expect(paysOf([{ op: "if", when: [], then: [{ op: "tip" }], else: [] }] as never).pays).toEqual([{ kind: "tip" }]);
+  });
+});
+
+// Her Mark 4a (2026-12-09): the content's seam was the boss's close, the rewards, the heal and the cold opens, so every
+// seam of the first game was reported with no closing, no opening and no safe place, though the content holds its acts'
+// cutscenes (rule 186) and its telling the office each act's day 1 opens on.
+describe("a built game's seams", () => {
+  const line = (says: string) => ({ who: { by: "augie" }, says });
+  const act = (n: number, more: Record<string, unknown> = {}) => ({ act: n, name: `Act ${n}`, coldOpens: [`open${n}`], boss: { variants: [], fallback: `boss${n}` }, midpoint: "m", elites: ["e"], pool: [], street: ["s"], ...more });
+  const kase = (id: string, n: number, fight: boolean) => ({ id, name: id, act: n, people: [], beats: [], enemies: fight ? [{ enemy: "wolf", cast: null }] : [], waves: [], opening: null, optional: null, followUps: [] });
+  const game = (acts: readonly ReturnType<typeof act>[]) =>
+    ({
+      content: {
+        acts,
+        cases: Object.fromEntries(acts.flatMap((a) => [[`open${a.act}`, kase(`open${a.act}`, a.act, true)], [`boss${a.act}`, kase(`boss${a.act}`, a.act, true)]])),
+        people: {},
+        enemies: { wolf: { name: "Wolf" } },
+        leads: {},
+        economy: { bossHealMissing: { regular: 7500, hard: 5000 } },
+      },
+    }) as never;
+  const seamsOf = (g: never, safe?: Record<number, string>) => {
+    const story = viewOfGame(g, { game: "toy", ...(safe === undefined ? {} : { safe }) });
+    const r = ruleById("seams").read(story);
+    return { steps: story.seams[0]!.steps.map((x) => x.kind), found: r.read ? r.found.map((f) => `${f.code} ${f.path}`) : [] };
+  };
+
+  it("reads the act's closing, the card with no line, the next act's opening and the safe place its day 1 opens on", () => {
+    const g = game([act(1, { closing: [[{ when: [], panel: "p1", says: [line("It ended.")] }]] }), act(2, { opening: [[{ when: [], panel: "p2", says: line("It starts.") }]] })]);
+    const r = seamsOf(g, { 2: "the office" });
+    expect(r.steps).toEqual(["boss-close", "rewards", "closing", "heal", "act-card", "opening", "safe", "case"]);
+    expect(r.found).toEqual([]);
+  });
+
+  it("still finds a seam with none of them, and the fight before the safe place", () => {
+    const r = seamsOf(game([act(1), act(2)]));
+    expect(r.steps).toEqual(["boss-close", "rewards", "heal", "act-card", "case"]);
+    expect(r.found).toEqual(["story.no-closing seam 1-2", "story.no-opening seam 1-2", "story.no-safe-place seam 1-2", "story.fight-after-boss open2"]);
   });
 });
 

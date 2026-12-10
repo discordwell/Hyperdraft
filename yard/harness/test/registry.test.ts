@@ -41,7 +41,7 @@ describe("the registry", () => {
   it("refuses a screen check that names no record it reads, and a record it does not know", async () => {
     const r = await load([{ id: "screen.bare", stages: ["G4"] }, { id: "screen.odd", stages: ["G4"], reads: ["frames"] }, { id: "screen.ok", stages: ["G4"], reads: ["facts", "resize"] }]);
     expect(reasons(r, "screen.bare")).toEqual([expect.stringContaining("names no record it reads")]);
-    expect(reasons(r, "screen.odd")).toEqual([expect.stringContaining("reads is not a list of records (facts, resize, whole)")]);
+    expect(reasons(r, "screen.odd")).toEqual([expect.stringContaining("reads is not a list of records (facts, resize, whole, screens)")]);
     expect(r.checks.get("screen.ok")?.reads).toEqual(["facts", "resize"]);
   });
 

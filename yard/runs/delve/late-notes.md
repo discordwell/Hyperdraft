@@ -338,3 +338,65 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: From harness unit HH: the cold read of a game's words now reads the game's voice page, docs/yard/delve/words/VOICE.md, section '## Period and trade' (the words of the game's own world that a person in it would say: readers are told them, and a period or trade word in a person's mouth or in a name is no fault; on a button, label, note or tooltip it fails by rule). Delve has no voice page: write it (docs/yard/harness/WORDS.md, 'A game's voice'), keeping the game's own button words off the list, then run node harness/readers/stage.ts --game delve --question words. Until then delve's cold read tells its readers the game states no period.
 - mark: instruction, kept
 - placed: A4
+
+## LN42
+
+- at: 2026-12-10T01:42:56.599Z
+- by: maintainer
+- rule: The owner played the T7 slice himself on 2026-12-10 (the snapshot of lane head 2e351b61, Hard, mouse, 1728x923): four recorded runs in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/runlogs (r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354; read them with pnpm sim:runlog). Run 1 lost at the Great Tor (Act 1's boss) after 21 minutes and 16 Works; run 2 lost at Watch on the Shelf in Act 2 (26 minutes); run 3 reached Act 3 and lost at Two Cage-Tenders (33 minutes, 58 Works); run 4 was in Act 2's boss when read. He never pressed Undo in 1,240 actions, lifted a laid card about once for every three lays, and hovered a block's tooltip more than any card's (875 times), then Swing Through, Pick, Drive Home, Mattock and Read the Grain. These are a strong human's first runs on Hard: read them before the reference player is judged (BRIEF 5.10 and 5.12: tune on Hard against the best play; a self-evaluation must find what a strong human finds). The lookers' reading that the Fell on Hard is a walkover is a careful later-run reading; his first run died at its boss. A3 reads them too, for sizing: where each run ended, how long a Work takes a person, and that Undo went unused.
+- mark: instruction, kept
+- placed: A2
+
+## LN43
+
+- at: 2026-12-10T02:17:10.157Z
+- by: owner
+- rule: The owner, after four runs of the T7 slice on Hard (BRIEF 5.23, 2026-12-10). The intro stays. Act 1's curve on Hard is right as it stands: a blind first run loses and a player who knows the game walks through it, so no stage hardens Act 1 for the expert (A3: the lookers' 'the Fell is a walkover' is not a finding to fix). A fight needs no Undo button while a laid card can be lifted until the row is committed: its going unused is not a defect. Hidden enemy intent annoyed him and he allows it may be the point: it is kept and judged (A2, A3): how much of each fight is hidden, what lifting it costs the player, and whether the player can see that he has the means; hiding that has no answer the player chooses is cut back. He wants the balance read reported to him.
+- quote: Intro is fine. [...] I think Act One being a pushover when you know what you're doing. The first, I literally jumped right in so I did not know what I was doing. I kind of got my shit kicked in, which is as it should be. I think the balance there, at least, is fine. As long as you can undo that turn, I think not needing an undo button is fine because of clicking it: being able to click something and pull it back up until you commit. I'm curious to see what you find from the balance. [...] Blocking out enemy intent is really annoying. Maybe that's kind of the point.
+- mark: instruction, kept
+- placed: A2
+
+## LN44
+
+- at: 2026-12-10T02:56:44.197Z
+- by: owner
+- rule: The owner after five runs of the slice (BRIEF 5.24, 2026-12-10). The pool gives the player more than one way to break the game, and each way has to be arranged. Drive Home (it grows with what fired before it) reaches its height with any cards before it: it stays strong and stops being free: its count comes from something the player must build or choose (a kind of card, things standing on the course, a tier, turns invested), never from any card laid before it. At least two more routes are raised to stand beside it and Temper, each needing different partners, so two strong decks do not look alike. A scaler is proved with its partners and fails if it clears the growth line with filler alone. The harness is being given the measure for this (routes, what each needs, one route's share of the strongest player's wins): use it, and until it lands measure by hand with the lab.
+- quote: The drive home, the card that scales off of how many actions happen before it, is really good. There are two ways of mega scaling: Temper and that guy, and that guy just kind of scales by itself. This feels a little bit like it's solved. [...] You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. And you don't want something where it's just "use it by itself" or like the card that gets more powerful when you just place it at the end. [...] It just kind of happens. You just put it at the end. That's all the strategic decision-making and then press this button to kick ass.
+- mark: instruction, kept
+- placed: A3
+
+## LN45
+
+- at: 2026-12-10T02:56:44.536Z
+- by: owner
+- rule: The owner (BRIEF 5.24). (1) The last boss acts: every turn of his changes something the player must answer. His examples are directions, not the design: ranks of the Household called down in front of him that the row has to cut through before it reaches him; the buried sun as the fight's clock or weapon. (2) The first turn: measure how often a fight hits on turn 1 against an opening hand with no defence and what it costs; answer it in the opening hand (the module's init after the first shuffle) or in the fights' first moves, whichever the measure favours, without making Act 1 harder for one who knows the game. (3) A harder fight pays more than a plain one, and the pay is the reason to choose it.
+- quote: if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough mostly because it can take a couple of turns to get your scaling all set up. [...] The final boss just kind of sits around and does nothing. I feel like if he summoned a fuck ton of dudes, that would be kind of cool: summon a bunch of dudes in front of him and force you to chomp through them, or something with the sun. [...] It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.
+- mark: instruction, kept
+- placed: A4
+
+## LN46
+
+- at: 2026-12-10T02:56:44.854Z
+- by: owner
+- rule: The owner (BRIEF 5.24). The run layer is the game's own (LN28) and reads at a glance as what it is: Wren digging down, three ways on, the rock to either side shut. The harder way is marked as harder and shows what it pays before it is chosen. No page with one choice (WORDS.md rule 8): the boss's day goes straight to its fight with its own opening.
+- quote: this can use a visual pass, like the fact that you can only select from the three options. I don't know what the hard fight is. [...] You can just pick from one of the three. Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing.
+- mark: instruction, kept
+- placed: A1
+
+## LN47
+
+- at: 2026-12-10T02:56:45.154Z
+- by: owner
+- rule: The owner (BRIEF 5.24). The intro becomes two or three pictured screens with few words (the text intro's four paragraphs told by pictures: the well filled with light, Stowe climbing out and the village going down, Wren digging with the splinter), and each act's end gets a picture. Paint them with the cast in this stage, before 2026-12-12 while the image plan lasts (LN22), with the run page's pictures: the three ways down, the shut walls, the mark of the harder way. No painted words.
+- quote: Give me an actual intro, a little bit of story (or maybe not story), or a couple of screens for cutscenes. [...] this can use a visual pass [...] Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing.
+- mark: instruction, kept
+- placed: G1
+
+## LN48
+
+- at: 2026-12-10T03:00:05.774Z
+- by: owner
+- rule: The owner after playing the slice (BRIEF 5.25, 2026-12-10): the mechanic stands; the theme and the look are redone. The game is the block-world sandbox itself: gather, mine, craft, build, last the night, go deeper for better ore; the tale of a buried sun goes or shrinks to a line (with 5.24: an intro of two or three pictured screens, little story). The figures and the world are voxel-built (models of cubes rendered to pictures, not painted). LN9's rule against any creature built from boxes and against the words blocky and voxel is withdrawn: a voxel look is a kind of game. LN7's line stays: nothing that is Minecraft's own (its name, creatures, characters, textures, interface look, music, its own place and item names): the game's creatures, names and blocks are its own. The style stage shows the asked step (voxel figures) and one beyond (the whole screen voxel-built). Placed at the story stage; the style stage, the mechanic's stages (names and the starter only: the rules stand, with LN44's scaling) and the slice read it when they go round again.
+- quote: Also I kind of thought this would be more like Minecraft. Maybe we should have the characters look like the visual voxel style. I don't know what the best way to do that would be. You have to render them in Blender or something. It's like a decent roguelike. I just expected more Minecraft reference and less like, "Oh you're underground and chasing down the sun."
+- mark: instruction, kept
+- placed: T6
