@@ -141,7 +141,10 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
       const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
       const figures = obs === null || kind !== "fight" ? undefined : game.facts.figures?.(obs);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }) };
+      // The act's map, on the run page of a run travelled on one: what the run view draws, from the one place it reads.
+      const snap = store.getSnapshot();
+      const map = kind === "run" && snap.shell.screen === "game" && snap.model !== null ? game.views.layer(snap.model).map : undefined;
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

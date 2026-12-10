@@ -68,6 +68,11 @@ export const ATTR = {
   tip: "data-tip",
   /** Never written: a turn number on screen is a clock (the owner, BRIEF 5.4). The checks fail any element that has it. */
   turn: "data-turn",
+  /** A stop of the run's map (`MapFacts`), by its id, on the element that draws it; its kind, by the game's id for it. */
+  stop: "data-stop",
+  stopKind: "data-stop-kind",
+  /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
+  path: "data-path",
 } as const;
 
 /** A CSS selector for an attribute with a value, the value quoted. */
@@ -134,6 +139,27 @@ export type GamePageFacts = {
   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
   /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (`FigureFacts`). */
   readonly figures?: readonly FigureFacts[];
+  /** On the run page of a game whose run is travelled on a map of branching paths: the act's map (`MapFacts`). */
+  readonly map?: MapFacts;
+};
+
+/**
+ * The act's map, where a run is travelled on a map of branching paths, as the game's run layer holds it (game.ts
+ * `RunLayer.map`). The owner's golden rule for such a map (BRIEF 5.27): "you can see roughly what's ahead ... normal
+ * encounter, elite encounter, shop?, whatever your encounter types are ... and you can see the paths in advance so you
+ * can basically plot your way out through the act". The run page draws every stop (`ATTR.stop`, its kind in
+ * `ATTR.stopKind`) and every path (`ATTR.path`); `screen.map-shows-ahead` holds that each one ahead is drawn, seen, and
+ * says its kind.
+ */
+export type MapFacts = {
+  /** Every stop of the act's map, each by its id and the game's id for its kind ("fight", "elite", "shop"). */
+  readonly stops: readonly { readonly id: string; readonly kind: string }[];
+  /** Every path, from a stop to the next, by the stops' ids. */
+  readonly paths: readonly (readonly [string, string])[];
+  /** The game's word for each kind of stop, as a player reads it in the stop's label or tooltip ("Elite fight"). */
+  readonly kinds: Readonly<Record<string, string>>;
+  /** The stop the player stands at, or null before the act's first: everything reached from it is ahead. */
+  readonly at: string | null;
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
