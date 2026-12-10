@@ -50,7 +50,7 @@ function leadGone(title: string, why: string): string {
   }
 }
 
-function namesOf(before: Observation, after: Observation): Names {
+function namesOf(before: Observation, after: Observation, w: Words): Names {
   const cards = new Map<number, string>();
   const enemies = new Map<number, string>();
   const steps = new Map<string, string>();
@@ -62,12 +62,12 @@ function namesOf(before: Observation, after: Observation): Names {
   const intents = new Map<number, string | null>();
   // Each enemy kind's name, from every place a screen names one before it is on the board (game2-check, 2026-12-04).
   const kinds = new Map<string, string>();
-  // A foe's name is numbered (by its uid) only where another foe on either screen shares it, as the controls name them
-  // (names.ts spokenName; WORDS.md rule 7, no id): "The Ragman", but "Goon 3" beside "Goon 4" (the Her Mark words build's
-  // lookers, 2026-12-09, read "The Ragman 5" as a serial number).
+  // A foe's name with its uid, or, where the game's words say so (Words.numberEveryFoe false), only where another foe on
+  // either screen shares it, as the controls name them (names.ts spokenName; WORDS.md rule 7, no id): "The Ragman", but
+  // "Goon 3" beside "Goon 4" (the Her Mark words build's lookers, 2026-12-09, read "The Ragman 5" as a serial number).
   const seen = new Map<number, string>();
   for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) seen.set(e.uid, e.cast ?? e.name);
-  const named = (uid: number, name: string): string => ([...seen].some(([u, n]) => u !== uid && n === name) ? `${name} ${uid}` : name);
+  const named = (uid: number, name: string): string => (w.numberEveryFoe !== false || [...seen].some(([u, n]) => u !== uid && n === name) ? `${name} ${uid}` : name);
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, cardLabel(c));
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
@@ -89,13 +89,13 @@ function namesOf(before: Observation, after: Observation): Names {
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
-  const enemy = (uid: number) => enemies.get(uid) ?? "an enemy";
+  const enemy = (uid: number) => enemies.get(uid) ?? (w.numberEveryFoe === false ? "an enemy" : `enemy ${uid}`);
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     arrival: (uid, def) => {
       // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
-      const name = enemies.get(uid) ?? (kinds.get(def) !== undefined ? named(uid, kinds.get(def)!) : `A ${def.replace(/_/g, " ")}`);
+      const name = enemies.get(uid) ?? (kinds.get(def) !== undefined ? named(uid, kinds.get(def)!) : w.numberEveryFoe === false ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
     },
@@ -262,8 +262,8 @@ export type NarrateOpts = {
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
-  const n = namesOf(before, after);
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
+  const n = namesOf(before, after, w);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
   const lines: string[] = [];

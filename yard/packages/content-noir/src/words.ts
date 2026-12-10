@@ -59,6 +59,8 @@ export const noirWords: Words = {
   // The act card shows the act's number alone, and the words table cuts the acts' names (BUILD-WORDS W3), so the log's
   // act line does too.
   actNames: false,
+  // A foe is numbered in the log only beside another of its name, as the plates and tooltips number it.
+  numberEveryFoe: false,
   dayOffAction: { rest: "rest", study: "study", fence: "shop" },
   finishUpgrades: "finish studying",
   leaveShop: "leave the shop",
