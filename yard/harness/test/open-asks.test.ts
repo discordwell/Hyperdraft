@@ -108,10 +108,20 @@ describe("an item that is a band's own fault", () => {
     expect(st.listed.defects).toEqual([]);
   });
 
-  it("fails the round when it names a band that passed here, a check that is no band, or asks beside a band", async () => {
-    const passed = await gate([{ what: "busy screens", worst: 2, ask: [], band: "art.screens" }], { band: null });
-    expect([passed.s.stages[ID]!.round, passed.s.stages[ID]!.loop.fix]).toEqual([2, 1]);
-    expect(passed.s.stages[ID]!.why).toBe("open items name what is not there: busy screens (names band art.screens, which did not fail at this gate)");
+  // HI check (2026-12-09): a fixer names the band that failed at the gate before its round; when the round's work, or
+  // the records the gate makes again, bring the band in, the item is settled by the gate's own reading. It failed the
+  // round, so a band round that brought its band in opened a fix round on nothing.
+  it("is settled when its band passed at this gate: no round, a row in the journal", async () => {
+    const passed = await gate([{ what: "busy screens", worst: 2, ask: [], band: "art.screens" }], { band: null, bandRounds: 1 });
+    const st = passed.s.stages[ID]!;
+    expect([st.round, st.status, st.outcome, st.loop.fix, st.loop.look]).toEqual([1, "done", "passed", 0, 0]);
+    expect(st.listed.defects).toEqual([]);
+    expect(passed.t.rows.find((r) => r.key === `settled|${ID}|r1`)).toMatchObject({ settled: [{ what: "busy screens", band: "art.screens" }] });
+    const withOwn = await gate([{ what: "busy screens", worst: 2, ask: [], band: "art.screens" }, { what: "the wolves touch", worst: 1, ask: [], band: "" }], { band: null });
+    expect([withOwn.s.stages[ID]!.round, withOwn.s.stages[ID]!.role, withOwn.s.stages[ID]!.why]).toEqual([2, "look-fix", "1 defect still open: the wolves touch"]);
+  });
+
+  it("fails the round when it names a check that is no band, or asks beside a band", async () => {
     const gateCheck = await gate([{ what: "glyphs", worst: 2, ask: [], band: "screen.glyphs" }], { band: 14 });
     expect(gateCheck.s.stages[ID]!.why).toBe("open items name what is not there: glyphs (names band screen.glyphs, which is not a band check at this stage)");
     const both = await gate([{ what: "busy screens and a stamp", worst: 2, ask: ["T7-card-name-ink"], band: "art.screens" }], { band: 14 });
@@ -185,7 +195,7 @@ describe("the slice's own rounds", () => {
     ];
     const asks = ALL_OPEN(["T7-cold-read-seat"]);
     const { s } = await gate(r4, { filed: asks, band: 14, look: 1 });
-    expect([s.stages[ID]!.role, s.stages[ID]!.why]).toEqual(["look-fix", `1 defects still open: ${r4[2]!.what}`]);
+    expect([s.stages[ID]!.role, s.stages[ID]!.why]).toEqual(["look-fix", `1 defect still open: ${r4[2]!.what}`]);
     const without = await gate([r4[0]!, r4[1]!], { filed: asks, band: 14, look: 1 });
     const st = without.s.stages[ID]!;
     expect([st.round, st.role, st.loop.look, st.loop.band]).toEqual([2, "band", 1, 1]);

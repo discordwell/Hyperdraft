@@ -270,7 +270,7 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
 export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
 
 /** Where a gate sends the open items: `wrong` fails the round; the rest are mutually exclusive, worst first. */
-export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
+export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
 
 /**
  * Each open item by its fields, against the run's asks and this gate's verdicts:
@@ -279,8 +279,11 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  * - `banded`: its band is a band check that failed (or read blind) at this gate. It opens no look round: it goes to the
  *   band loop with the band, its words in the band round's why (the second game's slice, 2026-12-09: the fixers' "out
  *   on N of 20 composed screens: the band round's work" opened look rounds 3 and 5).
+ * - `settled`: its band is a band check that passed at this gate. The fixer named the band that failed at the gate before
+ *   its round; the round's work, or the records this gate made again, brought it in. It opens no round and is not listed
+ *   (HI check, 2026-12-09: it failed the round, so a band round that brought its band in opened a fix round on nothing).
  * - `defects`: the lane's own, for a look round.
- * - `wrong`: an ask never filed, a band that is not one or did not fail here, or both on one item. The round fails.
+ * - `wrong`: an ask never filed, a band that is no band check at this stage, or both on one item. The round fails.
  */
 export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
@@ -288,11 +291,11 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
   const wrong = sorted.flatMap((d) => [
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
-    ...(d.band !== null && !failing.has(d.band) ? [`${d.what} (names band ${d.band}, ${classes[d.band] === "band" ? "which did not fail at this gate" : "which is not a band check at this stage"})`] : []),
+    ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
     ...(d.band !== null && d.asks.length > 0 ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
   ]);
   const waits = (d: OpenItem): boolean => d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
-  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null), defects: sorted.filter((d) => d.band === null && !waits(d)) };
+  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
@@ -756,7 +759,8 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round.
   const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {});
   if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
-  const { waiting, defects } = placed;
+  const { waiting, settled, defects } = placed;
+  if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band passed at this gate" });
   if (waiting.length > 0) {
     st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")})`)];
     tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: d.asks })) });
@@ -764,7 +768,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   if (defects.length > 0) {
     if (L.look < LOOK_ROUNDS) {
       L.look += 1;
-      return nextRound(s, tx, id, "look-fix", `${defects.length} defects still open: ${defects.map((d) => d.what).join("; ")}`);
+      return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
     tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
