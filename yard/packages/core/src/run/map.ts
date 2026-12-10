@@ -17,8 +17,8 @@
 //   least once (a map is never one line, nor a choice between two of the same); and the game's spacing holds.
 
 import type { Action } from "../actions.ts";
-import type { CaseId } from "../ids.ts";
-import type { ActNo, MapRules, MapSpacing, StopKind, StopKindDef } from "../content.ts";
+import type { CaseId, FlagId } from "../ids.ts";
+import type { ActNo, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -32,6 +32,8 @@ import { openStudy, rest } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
+import type { EndingPanel, MapSceneShown } from "../events.ts";
+import { openPrize, panelsOf } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 
@@ -172,7 +174,9 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       if (r === 0) for (let x = 0; x < c; x++) siblings.add(kinds[0]![x]!);
       const fresh = options.filter((k) => !siblings.has(k));
       const pick = fresh.length > 0 ? fresh : options;
-      kinds[r]![c] = pick.length === 0 ? fallback : pick[rollWeighted(run.seed, key, n++, pick.map((k) => rules.kinds[k]?.weight ?? 1))]!;
+      // A kind drawn nowhere else (weight 0) still stands where its row's spacing names it alone: evenly among such.
+      const weights = pick.map((k) => rules.kinds[k]?.weight ?? 1);
+      kinds[r]![c] = pick.length === 0 ? fallback : pick[rollWeighted(run.seed, key, n++, weights.every((w) => w === 0) ? weights.map(() => 1) : weights)]!;
     }
   }
   // Cases: each kind's pool in a shuffled order, row by row, again from the top once it runs out.
@@ -304,6 +308,25 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
 }
 
+/** The act's scenes of a row (content `MapRules.scenes`), in the order listed. */
+export const rowScenes = (rules: MapRules, act: ActNo, row: number): RowScene[] => (rules.scenes ?? []).filter((x) => x.act === act && x.row === row);
+
+/**
+ * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
+ * as the flags choose them once the act's calendar has set the day's (`flags`), for the day's event.
+ */
+export function dayScenes(game: Game, run: RunState, flags: readonly FlagId[]): MapSceneShown[] {
+  const rules = mapRulesOf(game);
+  if (rules === null) return [];
+  const held: RunState = { ...run, flags: [...run.flags, ...flags.filter((f) => !run.flags.includes(f))] };
+  return rowScenes(rules, run.act, run.day - 1).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
+}
+
+/** The player acts, wherever: the scenes showing since the step before have been seen (engine/step.ts). */
+export function passRowScenes(state: GameState): void {
+  if (state.run.map?.scenes !== undefined) delete state.run.map.scenes;
+}
+
 /** Goes to a stop of the next row: the rest of its row is walked past (its flags set), then what is there starts. */
 export function travel(sim: Sim, stop: StopId): void {
   const { game, state } = sim;
@@ -335,6 +358,8 @@ export function travel(sim: Sim, stop: StopId): void {
       return openStudy(sim);
     case "fence":
       return openFence(sim);
+    case "prize":
+      return openPrize(sim, d.does, s.id);
   }
 }
 
@@ -373,7 +398,20 @@ export type MapView = {
   readonly rows: number;
   /** Stops hidden on purpose, still unknown. */
   readonly hidden: number;
+  /**
+   * The scenes played as the run came to its row (content `MapRules.scenes`), each with its pictures, on whatever
+   * screen the step left, until the player's next action; absent when none shows.
+   */
+  readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
 };
+
+/** What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card". */
+export function prizePay(prize: Extract<StopDoes, { does: "prize" }>): { readonly says: string; readonly pays: LeadPay } {
+  const relics = prize.relics ?? 0;
+  const parts = [...((prize.gold ?? 0) > 0 ? [`${prize.gold} gold`] : []), ...(relics > 0 ? ["a relic"] : []), ...(prize.card === undefined ? [] : ["a card"])];
+  const says = parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: prize.card !== undefined, takes: [] } };
+}
 
 /** What a stop holds and pays, in words. */
 function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { readonly says: string; readonly pays?: LeadPay } {
@@ -395,6 +433,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
       return { says: `make ${economyValue(game, run, "studyUpgrades")} cards better` };
     case "fence":
       return { says: "spend gold on cards, or pay to remove one" };
+    case "prize":
+      return prizePay(d.does);
   }
 }
 
@@ -420,6 +460,10 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const named = s.case !== null && (d?.named === true || been !== undefined) ? { name: caseDef(game.content, s.case).name } : {};
     return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...saysOf(game, run, s, rules) };
   });
+  const scenes = (map.scenes ?? []).flatMap((id) => {
+    const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);
+    return x === undefined ? [] : [{ id, panels: panelsOf(game, run, x.panels) }];
+  });
   return {
     stops,
     paths: map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const)),
@@ -428,5 +472,6 @@ export function mapView(game: Game, run: RunState): MapView | null {
     next: nextStops(map).map((s) => s.id),
     rows: rules.rows,
     hidden,
+    ...(scenes.length === 0 ? {} : { scenes }),
   };
 }

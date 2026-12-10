@@ -30,6 +30,7 @@ import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
 import { studyAction, studyActions } from "../run/off-duty.ts";
+import { passRowScenes } from "../run/map.ts";
 import { clearLine } from "./staging.ts";
 
 export type StepOptions = {
@@ -84,6 +85,8 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   }
 
   const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
+  // A scene of a map's row shows until the player's next action (run/map.ts): this one.
+  passRowScenes(sim.state);
   const screen = sim.state.screen.screen;
   switch (screen) {
     case "encounter":
@@ -252,6 +255,7 @@ function keyText(a: Action): string {
     case "doneChoosing":
     case "walkBeat":
     case "skipCard":
+    case "leaveRelic":
     case "leaveFence":
     case "finishStudy":
       return a.t;

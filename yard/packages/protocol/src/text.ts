@@ -445,7 +445,7 @@ function reward(v: RewardView): string[] {
   const choice =
     v.choice.choice === "card"
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
-      : ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+      : [v.choice.choice === "prizeRelic" ? "Take a relic, or leave them:" : "Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose")];
 }
@@ -475,6 +475,9 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(healthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
+  // A scene of the map's row the run has come to, one line a picture, on whatever screen the step left: it shows until
+  // the next action (core MapView.scenes), so it is said once, and again on a save resumed on it.
+  for (const x of r.map?.scenes ?? []) for (const p of x.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
   switch (s.view) {
     case "encounter":
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));

@@ -81,6 +81,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "skipCard":
       return "skip the card";
+    case "leaveRelic":
+      return "leave them";
     case "takeRelic": {
       const relic = screen.view === "reward" && screen.choice.choice !== "card" ? screen.choice.options.find((r) => r.relic === a.relic) : undefined;
       return `take ${relic?.name ?? a.relic}`;
