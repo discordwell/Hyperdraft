@@ -29,3 +29,22 @@ harness. Worktree yard-hk-b.
   It caught the prototype's own miner floating 117 px on its pick (a real
   defect: regression plant art.built-off-baseline). Harness check art.built
   (G1, G3, F1) + three plants; 11 tests pass (68 s).
+- Catalog: a built style writes no image jobs and says how it is rendered;
+  art-topup renders a built style. Committed 65eca4860.
+- Stage texts T6 (draft, judge, referee, synthesis), G1, G3, T7 and the art
+  duties (pilot, batch, redo, art-looker) name the built route; LN9's "build
+  none from boxes" withdrawn from T6.draft and T6.referee (5.25); a fifth art
+  looker lens "own". Briefs suite 74 pass. Committed 490a89b06.
+- Art check on the prototypes' pictures (named as the catalog names them, the
+  first game's references): hue reads the palette (K 0.1%, M 4.2%, R 4.1%,
+  example 3.8% red+orange, all azure-led); vibrancy reads (K strong colour
+  20.1% under the floor, R chroma 14.9 under the band); busyness reads the
+  ground's figure band (K 1.0%, M 2.9%, R 2.0%, example 5.0% against the first
+  game's 6.6%) but block edges are regular, so its line must be a built screen
+  the owner accepts; consistency without a manifest reads nothing a render can
+  get wrong, and with one its baseline always holds (the finals stand the
+  lowest pixel there), so the built part reads the feet from the model;
+  likeness found a face only in M's miner (skin blocks), none in K or R, none
+  in any beast or boss: it means nothing for built figures, and the built part's
+  silhouette-and-colour-layout pairs replace it (recolour 1.0/0.85-0.96 against
+  built-apart at most 0.68/0.07).
