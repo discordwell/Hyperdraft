@@ -26,3 +26,15 @@
   seams without a safe place and the Ball a fight after the boss (W3); road kid's "Old Tuesday sent me." refrain.
 - Content: rule 9 Dot 5 looks (W13 figures); sandhog no longer carries the shift boss's name; seams list the missing
   safe place and both cold opens as fights; refrains: road kid x3.
+- Committed 856417c43. Merged origin/yard-trunk 8132a6ab2 (beast's T2 bible) at f1a8db076; install clean; typecheck
+  31 clean; story suite 50 pass, 1 skipped.
+- Delve and beast verdicts, every rule on bible and content, against a scratch checkout: identical to the branch before
+  W12 (c53898ab9); against the trunk (b10507d21, then 8132a6ab2 with beast's bible) identical but rule 10 on content
+  reads one more string (the words build's protocol word, already on the branch), same findings.
+- The opt-in likeness test (YARD_ART_RUNS) was stale against the words build's art and cast names: re-pinned to the
+  dot_clerk pairs; the fallback example ("The Runner") is gone with the cast name. Passes with the art on disk.
+- Running: pnpm game --workers 2 for four-dollars, delve, beast (logs in yard-hm-scratch/w12/game-*.log).
+- Loops at f1a8db076 plus the likeness test: `pnpm game --workers 2` four-dollars 38 of 38 (256 s), `--game delve` 36 of
+  36, `--game beast` 35 of 35 (each: the wiki check not run, the game names no wiki). Story check tests 50 passed, 1
+  skipped; fast tests 4,111 passed, 22 skipped. No file of the built game changed (core, protocol, client, content-noir,
+  sim, wiki), so the trace gate, the text digest and the owner's copy are as they were.

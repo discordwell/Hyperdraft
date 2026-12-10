@@ -251,13 +251,14 @@ describe("on the first game's content, as the words build tells it", () => {
 });
 
 describe.skipIf(process.env["YARD_ART_RUNS"] === undefined)("the likeness list, with the first game's pictures", () => {
-  it("hands a reader the pairs that put Dot's figures beside other women", async () => {
+  // The words build's pictures (W13) put Dot's staged figures beside the dot_clerk figure and no longer Lottie's; and the
+  // table cut the cast name "The Runner" (W7), the one name this content showed on a picture the client falls back to,
+  // so that reading has no example here (BUILD-WORDS W12, 2026-12-10).
+  it("hands a reader the pairs that put Dot's figures beside another figure", async () => {
     const v = await checks.get("story.one-face-one-person")!.run(game, ctx);
     const listed = (v.entries ?? []).map((e) => e.path).join("\n");
-    expect(listed).toMatch(/likeness, for a reader: .*Lottie Brandt.* ~ person\/dot \(Dot Pruitt\)/);
+    expect(listed).toMatch(/likeness, for a reader: person\/dot_clerk ~ person\/dot_loft \(Dot Pruitt\)/);
     expect(listed).toMatch(/person\/dot_league \(Dot Pruitt\)/);
-    // With the pictures on disk, a key whose own picture is missing is read on the one the client falls back to.
-    expect((v.faults ?? []).map((f) => f.message).join("\n")).toMatch(/char\.pickpocket\.idle carries two names: pickpocket and The Runner/);
   });
 });
 
