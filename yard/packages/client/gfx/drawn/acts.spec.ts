@@ -68,11 +68,15 @@ test("the won run's ending, picture by picture, then Room 9's win", async ({ pag
     await page.evaluate((i) => (window as unknown as Hooks).__yard.ending(i), n);
     await shoot(page, `ending-${n + 1}-${p.panel.replace("panel.", "")}`);
     await expect(page.locator(`[data-ending-panel="${p.panel}"]`)).toBeVisible();
-    if (p.panel === "panel.ledger") await expect(page.locator("[data-ledger=headline]")).toContainText("MAYOR HALE DEAD AT 71");
+    // The ending's front page in the words table's words (2026-12-09).
+    if (p.panel === "panel.ledger") await expect(page.locator("[data-ledger=headline]")).toContainText("ASHWORTH TRUST CLOSES ITS DOORS");
   }
   await page.evaluate(() => (window as unknown as Hooks).__yard.ending(99));
   const report = await shoot(page, "ending-won");
-  await expect(page.locator("[data-region=strand]")).toContainText("Mr. Sloane. This is the one we'll keep.");
+  // The words build (BUILD-WORDS W10, 2026-12-09): Strand closes a won run only on a profile that has lost one (her-mark.test.ts);
+  // a recorded frame opens on a new profile, so no line, no seed and no COPY.
+  await expect(page.locator("[data-region=strand]")).toHaveCount(0);
+  await expect(page.locator("[data-region=over]")).not.toContainText("SEED");
   expect(report.results).toEqual([]);
   expect(errors).toEqual([]);
 });
