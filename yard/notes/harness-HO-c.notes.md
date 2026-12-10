@@ -75,3 +75,12 @@ Rejected:
   screen.map-shows-ahead pass (40 pages declare the map, 645 stops ahead read at first count), screen.harder-way pass
   (35 pages). Plant: run-map-1-2's path 1a>2a hidden at 5 sizes -> map-shows-ahead fails ("the path 1a>2a is ahead
   and not drawn"). Ports: 4831 was held by another process; ran on YARD_GFX_PORT=4911.
+- gfx:input on stub-map: 3 failures at first. contract.spec did not list HN-B's contract/map frame (fixed, and the
+  frame's stops and paths now read); play.spec's record test assumed a run opens on a fight (it now reaches the first
+  fight first); tip-open at 1024x768: a tooltip anchor brought under a still pointer by a page change never opened,
+  in every shell game (the stub showed the same at the same spot), React's enter lost with the removed element. Fixed
+  in Tip.tsx movedOn; the spec red before, green after. stub-map gfx:input 37 pass; stub gfx green, gfx:input 37 pass.
+- Merged origin/yard-trunk (beast T2 r4, ledger rows): no overlap. typecheck 32 clean; ledger ok; harness 351, brief
+  83, story 50 (+1 skipped), screen 207, dryrun 29 (669 s under load).
+- pnpm game --workers 2: four-dollars 37/38 (art check, LFS pointers, pre-existing), stub 33/34 (same), stub-map
+  34/35 (same); fast tests 4175 pass. Trace gate: 101 items, 0 differ (570.6 s). Report written.

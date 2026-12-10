@@ -268,9 +268,23 @@ pnpm yard ask --game delve --answer T3-text-moves --by harness --how "content mo
 - `games/beast/content/index.ts`: the content's `map` (A1's, as part 8 says).
 - The rows and stage lines of part 8.
 - `harness/scaffold/client/*` is the client template, which this unit changed as the map's fixture game's client (the
-  map on the run page, the map drawer and its bar button, the glyphs, the frames of every stop). It changes nothing for a
-  game without a map; the stub's frames, gfx and gfx:input are unchanged.
+  map on the run page, the map drawer and its bar button, the glyphs, the frames of every stop). A game without a map
+  draws as before but for the harder fight's glyph, now crossed blades; the stub's `pnpm gfx` and `pnpm gfx:input` are
+  green.
 
 ## Finish
 
-FINISH
+Run at the branch's head, with `origin/yard-trunk` merged (209397167; nothing newer at the end):
+
+- `pnpm typecheck`: 32 projects clean. `pnpm yard ledger check`: ok.
+- `harness/test`: 351 pass. `harness/brief/test`: 83. `checks/story/test`: 50, one skipped as at the base.
+  `checks/screen/test`: 207 (203 at the base). `harness/test/dryrun`: 29, in 669 s under load.
+- The shell's own tests: 301. The fast tests (`pnpm game`'s): 4,175 pass, among them core's 30 map tests, the
+  fixture's 9, the text game's 5, the sim's 10. The first game's text digest sample is among them and unchanged.
+- The first game's trace gate (`node packages/sim/bin/trace.ts --workers 2`): 101 items, 0 differ.
+- `pnpm game --workers 2` for the first game, the stub and the map's fixture: every step passes but one, the art check's
+  screens test. It reads `art-runs/yard-noir/review/b-quiet/img/*.jpg`, which are Git LFS pointers in this checkout, as
+  at the base and in HN-B's report.
+- `pnpm gfx` and `pnpm gfx:input` on the stub and on the map's fixture: green (gfx:input 37 pass each).
+  `pnpm full --game stub-map`: green.
+- Port 4831 was held by another process all session; every browser run used `YARD_GFX_PORT=4911`.
