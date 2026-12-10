@@ -216,3 +216,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Before the pool's names are checked, the seat fills the game's titles list with python3 yard/tools/research/titles.py fill as yard/notes/harness-HO.md gives the command, reading the saved pages again through the research tools where the story seat's scratch is gone, and runs its lint.
 - mark: instruction, kept
 - placed: A3
+
+## LN31
+
+- at: 2026-12-10T19:08:28.734Z
+- by: maintainer
+- rule: Round 2's work is the nine findings of round 1's referee (run/results/T3/r1/p0/referee.md, 'Findings for the fixer'), worst first, with the lane merged up to the trunk first: above all findings 1, 3 and 5, where each route is read in real fights of grown things and the route list is settled on that reading, where the run on the Site's plan is written as the map's kinds, rows, widths and weights, and where a card found never leaves the deck worse by its size alone, settled in the rules and not left to a fork.
+- mark: instruction, kept
+- placed: T3
