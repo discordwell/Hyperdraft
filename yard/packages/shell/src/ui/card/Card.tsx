@@ -164,10 +164,10 @@ export const FACE_ASPECT = 3 / 4;
  * The picture window's height at `ART_STEPS[step]`: half its width `artW`, and never taller than a 3 by 4 face of this
  * height `h` gives it. So a face two or three blocks wide keeps about a one-block face's window (a few px taller at
  * most), and its words get the room its width gives: a box about as tall as a one-block face's and two or three times
- * as wide, where they are drawn at least as large. Regression (ask T7-wide-card-words, the second game's slice, 2026-12-10): the window was half the
- * face's width, so a two-block face's was twice as tall and its words got a thin strip, the laid Mattock's numbers at
- * 10.84 px beside 13.9 to 15.9 px on the one-block cards of its course; on the bench, a laid Heavy's words were 11 px
- * beside a laid Guard's 16.
+ * as wide, where they are drawn at least as large. Regression (ask T7-wide-card-words, the second game's slice,
+ * 2026-12-10): the window was half the face's width, so a two-block face's was twice as tall and its words got a thin
+ * strip, the laid Mattock's numbers at 10.84 px beside 13.9 to 15.9 px on the one-block cards of its course; on the
+ * bench, a laid Heavy's words were 11 px beside a laid Guard's 16.
  */
 export function windowHeight(artW: number, h: number, pad: number, step: number): number {
   return Math.round((Math.min(artW, h * FACE_ASPECT - 2 * pad) / 2) * ART_STEPS[step]!);
@@ -175,15 +175,15 @@ export function windowHeight(artW: number, h: number, pad: number, step: number)
 
 /**
  * The largest text size that fits the face's text box, with the picture window whole; past the smallest, the smallest
- * with the window cut to each step in turn. Measured on the drawn elements by trying each size on them and put back, so
+ * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries.
  */
-function fitText(text: HTMLElement, pic: HTMLElement, window: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height };
   const last = TEXT_SIZES.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
-      pic.style.height = `${window(art)}px`;
+      pic.style.height = `${windowAt(art)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
         text.style.fontSize = `${TEXT_SIZES[i]}px`;

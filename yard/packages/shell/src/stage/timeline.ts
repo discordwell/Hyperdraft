@@ -132,7 +132,7 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
 
 /**
  * How long a replay whose cues have all run waits at most for its figures to stand in their places (stage ms at
- * Normal): a fallen figure's going and the walk after it, never a step's whole length.
+ * Normal): longer than a fallen figure's going and the longest walk after it.
  */
 export const REST_HOLD_MS = 2500;
 

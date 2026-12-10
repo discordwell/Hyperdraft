@@ -95,7 +95,8 @@ class Tips {
     this.emit();
   }
   /**
-   * The mouse came over an anchor: its tooltip opens the hover's wait (at once when `reduced`) after the mouse moves.
+   * The mouse came over an anchor: once the mouse moves, its tooltip opens after the hover's wait (at once when
+   * `reduced`).
    * The browser sends an enter when the page changes under a mouse that has not moved, and that opens nothing.
    * Regression (ask T7-tip-on-open, the second game's slice, 2026-12-10): choosing a fight on the run page opened "BLOCK
    * 5" and its five sentences over Act Two's opening, the plate under the click's spot, at 7 of 14 fight starts at 1024.
