@@ -13,7 +13,8 @@
 //   is not read: the check cannot see pictures, and the owner asked that the kinds be seen.
 //
 // A page that draws a map's stops and declares no map fails: its map cannot be read. A game whose run pages declare no
-// map and draw none has no such map, and the rule asks nothing of it.
+// map and draw none has no such map, and the rule asks nothing of it. The shell's map (packages/shell/src/ui/RunMap.tsx)
+// draws a declared map whole, with these attributes, so a game that draws its map with it holds the rule by default.
 
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
