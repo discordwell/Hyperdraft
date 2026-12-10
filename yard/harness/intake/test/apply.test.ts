@@ -14,7 +14,7 @@ import { parseRows } from "../../ledger/schema.ts";
 import { readJournal } from "../../run/journal.ts";
 import { type FixtureRun, hoursLater, runAtStop } from "../../stop/test/fixture.ts";
 import { applyIntake, applyWord, inboxOf, readIntakeLog, record } from "../apply.ts";
-import { briefHeld, carries, readCarry } from "../carry.ts";
+import { briefHeld, carriedAt, readCarry } from "../carry.ts";
 import { CAREFUL, FIXTURES } from "../fixtures.ts";
 import { EDITS, applyEdits, carriesEdits, mirrorHarness, withoutEdits } from "../integrate.ts";
 import { intake } from "../intake.ts";
@@ -67,7 +67,8 @@ describe("intake's writes", () => {
     // Every row of the ledger before is byte for byte as it was.
     expect(JSON.stringify(after.rows.slice(0, REAL.length))).toBe(JSON.stringify(REAL));
     expect(readCarry(p.carry)[LN(1)]).toEqual(["A1", "A3", "A6"]);
-    expect(readCarry(p.carry)[LN(2)]).toBeUndefined();
+    // Ten, an owner number waiting on its gate, is told meanwhile at the stage its reading names (BRIEF 5.27).
+    expect(readCarry(p.carry)[LN(2)]).toEqual(["A1"]);
     expect(readLateNotes(f.dir).map((r) => [r.id, r.placed, r.mark])).toEqual([
       [LN(1), "A1", "example"],
       [LN(2), "A1", "owner-number"],
@@ -133,7 +134,7 @@ describe("`yard note apply` with the session's own reading", () => {
     expect(out.join("\n")).toContain("Read as:\n  No timer: nothing counts down.");
     // A row waiting on a check waits on the harness, which intake asks; never on the game's stage, which writes none
     // (T1-census-holders, 2026-12-10).
-    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · every game · gate content.no-clock (pending harness)`);
+    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · every game · gate content.no-clock (pending harness; told meanwhile to the stages it bears on)`);
     expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
     const asks = readFileSync(join(f.dir, "asks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string; to: string; what: string });
     expect(asks.map((a) => [a.id, a.to])).toEqual([[`${LN(1)}-holder`, "harness"], [`${LN(3)}-holder`, "harness"]]);
@@ -152,11 +153,17 @@ describe("the stage binding of brief lines", () => {
     for (const [id, e] of Object.entries(carry)) if (e !== "every") expect(e.filter((s) => !stages.has(s)), id).toEqual([]);
   });
 
-  it("carries a row only in its stages' briefs; an unbound row everywhere, as before", () => {
-    expect(carries("L61", "G4")).toBe(true);
-    expect(carries("L61", "T2")).toBe(false);
-    expect(carries("P7", "T2")).toBe(true);
-    expect(carries("L-not-bound", "T2")).toBe(true);
+  it("carries a row only in its stages' briefs; an unbound brief line everywhere, as before; a told line only where named", () => {
+    const carry = readCarry();
+    const row = (id: string, holder: (typeof REAL)[number]["holder"]) => ({ ...REAL[0]!, id, holder });
+    const line = { kind: "brief", line: "A line.", observation: null } as const;
+    expect(carriedAt(carry, REAL.find((r) => r.id === "L61")!, "G4")).toBe(true);
+    expect(carriedAt(carry, REAL.find((r) => r.id === "L61")!, "T2")).toBe(false);
+    expect(carriedAt(carry, row("L-not-bound", line), "T2")).toBe(true);
+    const told = { kind: "pending", unit: "harness", then: "check:advisory:content.x-census", told: "A line." } as const;
+    expect(carriedAt(carry, row("L-told-nowhere", told), "T2")).toBe(false);
+    expect(carriedAt({ "L-told": ["T2"] }, row("L-told", told), "T2")).toBe(true);
+    expect(carriedAt({ "L-told": ["T2"] }, row("L-told", told), "A3")).toBe(false);
   });
 });
 

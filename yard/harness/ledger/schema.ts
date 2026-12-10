@@ -16,7 +16,12 @@ export type Holder =
   | { readonly kind: "brief"; readonly line: string; readonly observation: string | null }
   | { readonly kind: "stop"; readonly part: string }
   | { readonly kind: "none"; readonly proxy: string }
-  | { readonly kind: "pending"; readonly unit: string; readonly then: string };
+  /**
+   * Waits on `unit` for what `then` names. `told`: the line the briefs of the stages carry.json names carry meanwhile,
+   * the lesson's sentence, so a new game hears a kept remark at once and not only once its check is built (BRIEF 5.27;
+   * the HN check, 2026-12-10). Absent: nothing is told while it waits.
+   */
+  | { readonly kind: "pending"; readonly unit: string; readonly then: string; readonly told?: string };
 
 export type LedgerRow = {
   readonly id: RowId; // "L72", "P3", "B5.14-rarity"
@@ -40,7 +45,8 @@ export type LedgerRow = {
   readonly otherReading?: string;
 };
 
-/** Each holder kind with exactly its fields (beside `kind`). */
+/** Each holder kind with exactly its fields (beside `kind`), and those it may have. */
+const HOLDER_OPTIONAL: Readonly<Partial<Record<Holder["kind"], readonly string[]>>> = { pending: ["told"] };
 const HOLDER_FIELDS: Readonly<Record<Holder["kind"], readonly string[]>> = {
   check: ["id"],
   default: ["path", "example"],
@@ -127,15 +133,17 @@ function holderFaults(h: unknown): readonly string[] {
   if (!isObject(h) || !isString(h["kind"]) || !Object.hasOwn(HOLDER_FIELDS, h["kind"])) return ["holder is not one of the seven kinds"];
   const kind = h["kind"] as Holder["kind"];
   const fields = HOLDER_FIELDS[kind];
-  const keys = Object.keys(h).filter((k) => k !== "kind");
-  if (keys.length !== fields.length || !fields.every((f) => keys.includes(f))) return [`holder '${kind}' does not have exactly the fields ${fields.join(", ")}`];
+  const optional = (HOLDER_OPTIONAL[kind] ?? []).filter((f) => f in h);
+  const keys = Object.keys(h).filter((k) => k !== "kind" && !optional.includes(k));
+  if (keys.length !== fields.length || !fields.every((f) => keys.includes(f))) return [`holder '${kind}' does not have exactly the fields ${fields.join(", ")}${HOLDER_OPTIONAL[kind] ? ` (and may have ${HOLDER_OPTIONAL[kind]!.join(", ")})` : ""}`];
   const out: string[] = [];
-  for (const f of fields) {
+  for (const f of [...fields, ...optional]) {
     const v = h[f];
     const nullObservation = kind === "brief" && f === "observation" && v === null;
     if (!nullObservation && !(isString(v) && v.trim().length > 0)) out.push(`holder.${f} is empty`);
   }
   if (kind === "pending" && isString(h["then"]) && !THEN.test(h["then"])) out.push(`holder.then '${h["then"]}' is not check:<class>:<id>, default:, edge:<from>><to> or brief: | observation:`);
+  if (kind === "pending" && "told" in h && isString(h["then"]) && h["then"].startsWith("brief:")) out.push("holder.told: a row that waits to be a brief line is told by that line already");
   if (kind === "stop" && !(STOP_PARTS as readonly unknown[]).includes(h["part"])) out.push(`'${String(h["part"])}' is no part of the stop page (DESIGN 1.3)`);
   return out;
 }

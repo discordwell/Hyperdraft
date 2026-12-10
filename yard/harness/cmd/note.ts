@@ -42,8 +42,8 @@ import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
 import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
-import { CARRY } from "../intake/carry.ts";
-import { bindRow, holderRefusal } from "../intake/apply.ts";
+import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
+import { bindRow, carryOf, holderRefusal, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
 
 export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
@@ -172,9 +172,18 @@ export async function main(argv: readonly string[]): Promise<number> {
       const holder = parseHeld(values.held);
       const id = values.id ?? nextId(readLateNotes(dir));
       const { registry } = await openHarness(harness);
-      const refused = holderRefusal({ id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), ...(alone ? { scope: `game:${game}`, alone } : { scope: "every-game" }), holder, proposed: [] }, registry);
+      const row = { id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), ...(alone ? { scope: `game:${game}` as const, alone } : { scope: "every-game" as const }), holder: toldWhileWaiting(holder, mark, rule, null), proposed: [] };
+      const refused = holderRefusal(row, registry);
       if (refused !== null) {
         console.error(`yard note: ${refused}; nothing was written`);
+        return 2;
+      }
+      // A line told while the row waits is carried to the stages it bears on; with none named it is refused here, before
+      // the note is written (BRIEF 5.27).
+      try {
+        if (briefHeld(row)) carryOf(row, carry, readCarry(places.carry), values.placed ?? null);
+      } catch (e) {
+        console.error(`yard note: ${(e as Error).message}; nothing was written`);
         return 2;
       }
     }

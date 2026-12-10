@@ -6,11 +6,12 @@
 //   edge:<from>><to>                         an edge of the stage graph
 //   default:<path> | example:<what>          a default in code, with its example
 //   stop:<part>                              a part of the stop page
-//   pending:<unit> | then:<what it becomes>  waits on a unit (a BUILD.md unit, a stage, or `harness`: an ask to it)
+//   pending:<unit> | then:<what it becomes>  waits on a unit (a BUILD.md unit, a stage, or `harness`: an ask to it);
+//     [| told:<line>]                        told meanwhile: the line carried to the briefs of the stages carry.json names
 
 import type { Holder } from "./schema.ts";
 
-export const HELD_GRAMMAR = "check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> | default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what>";
+export const HELD_GRAMMAR = "check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> | default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> [| told:<line>]";
 
 /** The words a `judge:` holder is kept as: a row no check holds, said so. */
 export const JUDGE = "a judge, no check: ";
@@ -53,8 +54,16 @@ export function parseHeld(s: string): Holder {
     case "stop":
       return { kind: "stop", part: one() };
     case "pending": {
-      const [unit, then] = two("then");
-      return { kind: "pending", unit, then };
+      // The told line comes last: `pending:<unit> | then:<what> | told:<line>`.
+      const at = rest.indexOf(" | told:");
+      if (at < 0) {
+        const [unit, then] = two("then");
+        return { kind: "pending", unit, then };
+      }
+      const told = rest.slice(at + " | told:".length).trim();
+      if (told === "") return bad("a told line says what");
+      const head = parseHeld(`pending:${rest.slice(0, at)}`) as Extract<Holder, { kind: "pending" }>;
+      return { ...head, told };
     }
     default:
       return bad(`'${kind}' is no kind of holder`);
@@ -77,6 +86,6 @@ export function heldLine(h: Holder): string {
     case "stop":
       return `the stop page's ${h.part}`;
     case "pending":
-      return `pending on ${h.unit}, then ${h.then}`;
+      return `pending on ${h.unit}, then ${h.then}${h.told === undefined ? "" : `; told meanwhile ("${h.told}")`}`;
   }
 }
