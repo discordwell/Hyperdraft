@@ -151,7 +151,7 @@ export const TARGETS = {
     unit: null,
     cls: "band",
     source: "owner",
-    quote: "you don't want something where it's just 'use it by itself' or like the card that gets more powerful when you just place it at the end ... you don't have to do much to set it up. It just kind of happens.",
+    quote: "And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end. / you don't have to do much to set it up. It just kind of happens.",
     rows: ["L124"],
     on: { player: "lab", difficulty: "hard" },
     note: "Until 2026-12-10 it read 'the starter deck plus one card clears the growth line', which rewarded exactly the card that needs nothing beside it (BRIEF 5.24). The owner's earlier asks stand: power that spikes (L124) and comes from things that combine; the fix for a self-starting scaler is a count the player has to arrange, never a cap (L125). Read by `bold.spike-proved` from `pnpm discover:routes`; its plant is a scaler that clears the line among filler.",
