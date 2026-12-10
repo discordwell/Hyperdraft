@@ -388,6 +388,8 @@ async function introOf(root: string, game: string, unread: string[]): Promise<St
 /** The balance read of the owner's runs since `since` (null: every run), or why the page has none. */
 async function yourPlayOf(m: Manifest | null, since: string | null, folders: readonly string[] | undefined, unread: string[]): Promise<StopData["yourPlay"]> {
   if (m === null) return { missing: "No manifest, so no run of yours is read." };
+  const { clientOf } = await import("../../packages/core/node/manifest.ts");
+  if (clientOf(m) === null) return { missing: "No build of this game can be played yet: the slice is its first." };
   const yard = join(m.root, "yard");
   const { shown } = await import("../cmd/owner-runs.ts");
   try {
