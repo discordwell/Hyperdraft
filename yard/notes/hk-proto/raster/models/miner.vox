@@ -40,13 +40,14 @@ part scarf parent hips pivot 0 12 0
   box  1 11 -4  1 2 8  cream
 
 part tail parent scarf pivot -3 12 2 loose
-  box -5 8 2  2 4 2  knit
-  box -5 9 2  2 1 2  cream
-part tail2 parent tail pivot -4 8 3
-  box -5 5 2  2 3 2  knit
-  box -5 6 2  2 1 2  cream
-  box -5 4 2  1 1 2  cream          # fringe
-  box -4 3 2  1 1 2  cream
+  box -6 8 2  3 4 2  knit           # wider and flatter than an arm
+  box -6 9 2  3 1 2  cream
+part tail2 parent tail pivot -4.5 8 3
+  box -6 5 2  3 3 2  knit
+  box -6 6 2  3 1 2  cream
+  box -6 4 2  1 1 2  cream          # fringe
+  box -4 4 2  1 1 2  cream
+  box -5 3 2  1 1 2  cream
 
 part legNear parent hips pivot 0 6 1.5
   box -1 2 0  3 4 3  trouser
@@ -79,8 +80,8 @@ pose idle
   armNear  rz 14
   pick     rz -56
   armFar   rz -8
-  tail     rz -66
-  tail2    rz -20
+  tail     rz -34
+  tail2    rz -26
 
 pose swing
   hips     rz -24 dx 1
@@ -90,8 +91,8 @@ pose swing
   pick     rz -72
   legNear  rz 38
   legFar   rz -30
-  tail     rz -84
-  tail2    rz -18
+  tail     rz -62
+  tail2    rz -30
   cap      rz -8
 
 pose hit

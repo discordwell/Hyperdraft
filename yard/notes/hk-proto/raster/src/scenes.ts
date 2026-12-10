@@ -2,7 +2,7 @@
 import { join } from "node:path";
 import type { Model, Vec3 } from "./model.ts";
 import type { Image } from "./png.ts";
-import { render, type Lighting, type Scene } from "./render.ts";
+import { render, type Frame, type Lighting, type Scene } from "./render.ts";
 import { underlay } from "./image.ts";
 import { LIGHT, KEYLINE } from "./look.ts";
 
@@ -40,7 +40,8 @@ function nightSky(horizon: number, moon: [number, number, number]): (x: number, 
   };
 }
 
-export function groundPicture(load: Load, dir: string, _figurePx: number): Image {
+/** The ground's terrain as a scene and a frame; the sky goes under it afterwards. */
+export function groundScene(load: Load, dir: string): { scene: Scene; frame: Frame } {
   const BLOCK = 32; // final px per block
   const W = 56 * BLOCK;
   const H = 640;
@@ -58,8 +59,12 @@ export function groundPicture(load: Load, dir: string, _figurePx: number): Image
       { model: load(join(dir, "hills.vox")), pose: "rest", at: [-1, -2, -34], scale: 0.5, keyline: false, creases: false, ground: false, fog: { rgb: SKY_LOW, near: 28, far: 46, max: 0.75 } },
     ],
   };
-  const img = render(scene, { w: W, h: H, ox: 0, oy: H + 8 });
-  return underlay(img, nightSky(H * 0.4, [W * 0.78, 52, 22]));
+  return { scene, frame: { w: W, h: H, ox: 0, oy: H + 8 } };
+}
+
+export function groundPicture(load: Load, dir: string): Image {
+  const { scene, frame } = groundScene(load, dir);
+  return underlay(render(scene, frame), nightSky(frame.h * 0.4, [frame.w * 0.78, 52, 22]));
 }
 
 export function cardPicture(load: Load, dir: string): Image {

@@ -85,10 +85,23 @@ for (const f of FIGURES) {
     const img = timed(`${f.id}-${pose}`, () => render(figureScene(model, pose, PX), frame));
     save(`${f.id}-${pose}`, img);
     made.set(`${f.id}-${pose}`, img);
+    if (REVIEW) {
+      // The same pose rendered straight at 96 px tall, beside the full picture shrunk to 96.
+      const px96 = (PX * 96) / frame.h;
+      const direct = render(figureScene(model, pose, px96), figureFrame(model, all, px96));
+      const shrunk = scaleToHeight(img, 96);
+      const pair = blank(shrunk.w + direct.w + 36, Math.max(shrunk.h, direct.h) + 24, [128, 128, 128, 255]);
+      paste(pair, shrunk, 12, 12);
+      paste(pair, direct, shrunk.w + 24, 12);
+      writeFileSync(join(REVIEW, `${f.id}-${pose}-96.png`), encodePng(pair));
+    }
   }
   if (f.walk) {
     const frames = f.walk.map((pose) => timed(`${f.id}-${pose}`, () => render(figureScene(model, pose, PX), frame)));
-    frames.forEach((img, i) => made.set(`${f.id}-walk${i + 1}`, img));
+    frames.forEach((img, i) => {
+      made.set(`${f.id}-walk${i + 1}`, img);
+      save(`${f.id}-walk${i + 1}`, img);
+    });
     writeFileSync(join(OUT, `${f.id}-walk.png`), encodeApng(frames, 140));
     const strip = blank(frame.w * frames.length, frame.h);
     frames.forEach((img, i) => paste(strip, img, i * frame.w, 0));
@@ -96,7 +109,7 @@ for (const f of FIGURES) {
   }
 }
 if (!only.length || only.includes("ground")) {
-  const img = timed("ground", () => groundPicture(loadModel, MODELS, PX));
+  const img = timed("ground", () => groundPicture(loadModel, MODELS));
   save("ground", img);
   made.set("ground", img);
 }
