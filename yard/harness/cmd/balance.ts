@@ -5,12 +5,14 @@
 // reference player on the same starts, and what departs from the targets. A reading, never a gate; the next stop page
 // draws the same parts under "Your play".
 //
-//   pnpm yard balance --game ID [--from DIR]... [--since ISO] [--no-reference] [--json]
+//   pnpm yard balance --game ID [--from DIR]... [--since ISO] [--no-reference] [--ids] [--json]
 //
 // --from DIR       also read this folder (repeatable); by default the play server's folder, playtests/runlogs and the
 //                  folders `yard owner-runs` reads
 // --since ISO      only the runs started at or after this time
 // --no-reference   do not play the reference player from each run's start
+// --ids            the maintainer's text too: each run's id and build, the targets by id and the folders read. Without
+//                  it the text is the owner's own, said to him as printed (the yard skill's row "He says he played").
 // --json           the reading as data
 
 import { resolve } from "node:path";
@@ -27,10 +29,10 @@ const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({
     args: [...argv],
-    options: { game: { type: "string" }, from: { type: "string", multiple: true, default: [] }, since: { type: "string" }, "no-reference": { type: "boolean", default: false }, json: { type: "boolean", default: false } },
+    options: { game: { type: "string" }, from: { type: "string", multiple: true, default: [] }, since: { type: "string" }, "no-reference": { type: "boolean", default: false }, ids: { type: "boolean", default: false }, json: { type: "boolean", default: false } },
   });
   if (values.game === undefined || !gameIds().includes(values.game)) {
-    console.error(`usage: pnpm yard balance --game ${gameIds().join("|")} [--from DIR]... [--since ISO] [--no-reference] [--json]`);
+    console.error(`usage: pnpm yard balance --game ${gameIds().join("|")} [--from DIR]... [--since ISO] [--no-reference] [--ids] [--json]`);
     return 2;
   }
   const m = readManifest(values.game);
@@ -41,6 +43,6 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(`yard balance: ${m.title} is not drawn by the shell; its people's runs are read by pnpm yard owner-runs --game ${m.id}`);
     return 2;
   }
-  console.log(values.json ? JSON.stringify(read, null, 1) : balanceText(read));
+  console.log(values.json ? JSON.stringify(read, null, 1) : balanceText(read, { ids: values.ids }));
   return 0;
 }

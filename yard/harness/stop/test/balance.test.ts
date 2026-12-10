@@ -18,6 +18,7 @@ import { RunRecord } from "../../../packages/shell/src/session/record.ts";
 import { type BalanceRead, type RunRead, balanceParts, balanceText, readBalance, walkStep } from "../balance.ts";
 import { renderStopPage } from "../page.ts";
 import { writeStopPage } from "../write.ts";
+import { main as balanceMain } from "../../cmd/balance.ts";
 import { HARNESS, runAtStop } from "./fixture.ts";
 
 /** The stub (the scaffold's pack, drawn by the template), or the same with a Blindfold in its starter. */
@@ -94,6 +95,31 @@ describe("the balance read of a scratch game", () => {
     expect(x.says).toMatch(/^its record says it was (won|lost|abandoned) after \d+ actions$/);
     expect(balanceText(read)).toContain(`A run of an older build, which this build cannot replay, is not read: ${x.says}.`);
   });
+
+  // The HP check: the session gives the owner what `yard balance` prints, in its words (the yard skill's row), and it
+  // printed each run's id and build, the targets' ids and the folders read. Those are the maintainer's: `--ids`.
+  it("prints the owner's words from the command, and the runs' ids and the folders only with --ids", async () => {
+    const said = async (extra: readonly string[]): Promise<string> => {
+      const out: string[] = [];
+      const log = console.log;
+      console.log = (...a: unknown[]) => void out.push(a.join(" "));
+      try {
+        expect(await balanceMain(["--game", "stub", "--from", dir, "--no-reference", ...extra])).toBe(0);
+      } finally {
+        console.log = log;
+      }
+      return out.join("\n");
+    };
+    const owner = await said([]);
+    expect(owner).toContain("How far each run got");
+    expect(owner).not.toMatch(/r-balance-\d+/);
+    expect(owner).not.toContain(dir);
+    expect(owner).not.toMatch(/\((fights|hard)\.[a-z-]+\)/);
+    expect(owner).not.toContain("†");
+    const maintainer = await said(["--ids"]);
+    expect(maintainer).toMatch(/r-balance-000002/);
+    expect(maintainer).toContain("Read from:");
+  }, 300_000);
 
   it("credits a run that took no card with all its damage dealt by Strike", () => {
     const skipped = read.runs.find((r) => r.run === "r-balance-000001")!;

@@ -544,7 +544,8 @@ const quantile = (xs: readonly number[], q: number): number => {
 export function departuresOf(runs: readonly RunRead[]): Departure[] {
   const out: Departure[] = [];
   const t = TARGETS as unknown as Readonly<Record<string, { readonly line: string; readonly value: number | readonly [number, number] | null }>>;
-  const add = (target: string, says: string) => out.push({ target, says: `${says}; the target: ${t[target]!.line}.` });
+  // A target's line in the owner's words: the ledger's mark for a number held in a row (†) is the workshop's.
+  const add = (target: string, says: string) => out.push({ target, says: `${says}; the target: ${t[target]!.line.replaceAll("†", "").trim()}.` });
   const fights = runs.flatMap((r) => r.fights);
   const ordinary = fights.filter((f) => f.tier === "normal" && f.result !== "left");
   // The first foe turn: a fight is listed where a share of its opening hands lose a share of the hero's health to it.
@@ -738,8 +739,8 @@ function compared(further: number, same: number, less: number): string {
 }
 
 /** The read as the command prints it: each part under its heading, with the maintainer's ids. */
-export function balanceText(b: BalanceRead): string {
+export function balanceText(b: BalanceRead, o: { readonly ids: boolean } = { ids: true }): string {
   const head = `The balance read of ${b.title}: ${b.runs.length} run${b.runs.length === 1 ? "" : "s"} of yours read${b.refused.length > 0 ? `, ${b.refused.length} of an older build not read` : ""}. A reading, not a gate.`;
-  const body = balanceParts(b, { ids: true }).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
-  return [head, ...body, `\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`].join("\n");
+  const body = balanceParts(b, o).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
+  return [head, ...body, ...(o.ids ? [`\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`] : [])].join("\n");
 }
