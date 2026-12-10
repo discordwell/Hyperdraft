@@ -247,9 +247,10 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
 });
 
 // Regression (tune-midcheck, 2026-12-06): a row shows a named enemy as "the Ragman's yard man (Mugger) 4", and the
-// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken.
+// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken. Since the first game numbers a
+// foe only beside a twin, its row reads "Fritz Haller (Mugger)", and that was refused too, as "not on the board".
 describe("a target typed as its row shows it", () => {
-  it("is taken with the kind after a cast name, and names the same play", () => {
+  it("is taken with the kind after a cast name, with its number or, where the row shows none, without, and names the same play", () => {
     for (let n = 1; n <= 20; n++) {
       // The Anchor's Mugger shows as Fritz Haller (the Debtors carry no names since the words build, BUILD-WORDS W7).
       const s = encounterOf(noir, starter(noir, caseId("closing_time_at_the_anchor")), n);
@@ -260,10 +261,12 @@ describe("a target typed as its row shows it", () => {
       const who = v.enemies.find((e) => e.cast !== null);
       const plain = who === undefined ? undefined : named.find((a) => a.name.endsWith(` -> ${who.cast} ${who.uid}`));
       if (who === undefined || plain === undefined) continue;
-      const row = `${who.cast} (${who.name}) ${who.uid}`;
-      expect(renderObservation(obs)).toContain(row);
-      const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${row}`);
-      expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      const row = `${who.cast} (${who.name})`;
+      expect(renderObservation(obs).split("\n")).toContainEqual(expect.stringMatching(new RegExp(`^ {2}${row.replace(/[()]/g, "\\$&")}: `)));
+      for (const target of [row, `${row} ${who.uid}`, who.cast!]) {
+        const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${target}`);
+        expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      }
       return;
     }
     throw new Error("no named enemy could be targeted");
