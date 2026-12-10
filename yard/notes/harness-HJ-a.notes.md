@@ -49,3 +49,10 @@ Progress log (append; continue from here if it exists).
 
 - 22:05 alone now read at up to three copies while under the line; delve6: DH self-starting at 2 copies added (2.77), partners Temper x3 36.6; routes DH+Temper and Fold+LtR+Lode+Burst, both self-starting; 0 arranged. Committed the result in notes/harness-HJ-a/delve/.
 - 22:05 noir restarted (noir4.log): fights 15, quick 3, shortlist 3, partners 2 (filler draws stay 3 cards), runs 24.
+
+## 23:40 state
+
+- Flat test added (a scaler that clears as well with its counts held at nothing is "strong", not self-starting): Bar Brawl in the first game.
+- First game measured (noir5.log; fights 15, quick 3, shortlist 3, partners 2, runs 24): 10 self-starting (Bad Temper, The Long Con, Airtight Case, Dead to Rights, Mean Drunk; Haymaker, Needle Beer, Rub Salt In, Dutch Courage, Twist the Knife at 2-3 copies), 2 arranged (Paper Trail with Coffee Royale; Jimmy with Knuckle Up and On the Payroll, joined to Dutch Courage's route), 1 strong, 10 riders, 18 dead. Routes: Grit (100% of 15 reference wins), Bleeding (93%), steps (73%), Dutch Courage + Jimmy (60%), Paper Trail (0%, the one arranged). Result in notes/harness-HJ-a/four-dollars/.
+- Soak routes.soak.test.ts passed (45 s). pnpm game --workers 2 four-dollars ok in 265 s after an LFS pull of the first game's review pictures. Typecheck 31 projects clean. Briefs 74 passed. Harness 268 passed.
+- Running: the whole discover lab-soak at --maxWorkers=1 (scratch labsoak.log).
