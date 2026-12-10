@@ -584,10 +584,12 @@ The trunk is `main`. There is no long-lived branch.
 - **A lane's packages are its lockfile's.** A lane is made with every
   workspace package's dependencies installed, and each time a stage moves it
   to the trunk (its start, a merge) it is installed again when the lockfile
-  pnpm installed from is not its own. The third game's words lane was made
-  before the shell package existed and was never installed again, so 11 of
-  its loop's 35 steps failed on an unchanged tree. `yard stage lanes --install`
-  repairs lanes that exist; it touches no file git tracks.
+  pnpm installed from is not its own, or when a workspace package the
+  lockfile gives dependencies has lost its own `node_modules`. The third
+  game's words lane was made before the shell package existed and was never
+  installed again, so 11 of its loop's 35 steps failed on an unchanged tree.
+  `yard stage lanes --install` repairs lanes that exist; it touches no file
+  git tracks.
 - **A held lane takes the trunk before each launch and at each gate**, under
   the end's own merge subject, so a round runs, and is gated on, the harness
   the trunk holds now. A lane holding the uncommitted work of a round in flight
