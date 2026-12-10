@@ -19,12 +19,12 @@ import type { NoiseState } from "../mechanics/types.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
-const SLATE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
+const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
 const PICKS = Array.from({ length: 10 }, () => ({ card: kindId("pick"), upgraded: true }));
-/** A fight of each place: the Fell's first, the Salt's first, the Noon Hall's first. */
+/** A fight of each place: the meadow's first, the caves' first, the Old Country's first. */
 const ONE_A_PLACE = [1, 8, 15] as const;
 
-function fight(n: number, deck = SLATE, runSeed = 7, flags: readonly string[] = []): GameState {
+function fight(n: number, deck = STONE, runSeed = 7, flags: readonly string[] = []): GameState {
   return encounterState(game, { caseId: fightId(n), difficulty: "regular", soured: false, deck, relics: [], flags: flags as never, hp: 70 }, runSeed);
 }
 
@@ -54,7 +54,7 @@ describe("Tier 0 on the probe pack", () => {
     it(`${name}: every step of a fight in each place holds Tier 0's invariants, deep`, () => {
       for (const n of [...ONE_A_PLACE, 20])
         for (const runSeed of [1, 2]) {
-          const r = playEncounter(game, fight(n, SLATE, runSeed), rand(runSeed), { cap: 400, deep: true, policy: policy as never });
+          const r = playEncounter(game, fight(n, STONE, runSeed), rand(runSeed), { cap: 400, deep: true, policy: policy as never });
           expect([n, r.outcome === "capped"]).toEqual([n, false]);
         }
     });
@@ -112,9 +112,9 @@ describe("the course says what happened, through the pack", () => {
   const BRACES = ["brace", "brace", "brace", "brace", "brace"] as const;
   const courseEvents = (events: readonly EventBlock[]) => flat(events).flatMap((e) => (e.e === "mech" && e.by === "course" ? [e.ev] : []));
 
-  // Regression (T4 verifier, finding 4): the Work said `stoned` for every night thing a Pail reached, whether or not it
-  // lost its move. It says so once for each foe that did, and that foe does not act.
-  it("a Pail of Daylight on the Fell's wolves hits them and turns each to stone: it says so once a foe, and no wolf bites", () => {
+  // Regression (T4 verifier, finding 4): the Work said `stoned` for every night thing a False Dawn (key `pail`) reached,
+  // whether or not it lost its move. It says so once for each foe that did, and that foe does not act.
+  it("a False Dawn on the meadow's wolves hits them and stops each still: it says so once a foe, and no wolf bites", () => {
     const s = fight(1, deckOf("pail", ...BRACES));
     const pail = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("pail"))!.uid;
     const { state, events } = act(s, `endTurn:${pail}@0`);
@@ -127,9 +127,9 @@ describe("the course says what happened, through the pack", () => {
   });
 
   // Regression (T4 verifier, finding 2): the course's tuning gave Ravenous 2 stacks, where the simulation the pack
-  // ports adds 3 to each hit (sim.ts `foesTurn`), so every Salt reading played a lighter dark than the one it is
-  // compared with.
-  it("the Salt's dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous", () => {
+  // ports adds 3 to each hit (sim.ts `foesTurn`), so every reading in the caves played a lighter dark than the one it
+  // is compared with.
+  it("the caves' dark: each hit of an unlit night thing deals 3 more, as the simulation's Ravenous", () => {
     let seen = 0;
     for (const runSeed of [1, 2, 3, 4, 5]) {
       const s = fight(8, deckOf(...BRACES, "brace"), runSeed);
@@ -185,8 +185,8 @@ describe("the event fold, on a game with statuses of its own", () => {
     folds(board, state, events);
   });
 
-  it("folds a foe's statuses as it comes in: Stowe's call brings a household", () => {
-    const turn2 = act(fight(20, SLATE, 7, [KIT.warmth]), "endTurn:").state;
+  it("folds a foe's statuses as it comes in: the King's call brings one of his folk", () => {
+    const turn2 = act(fight(20, STONE, 7, [KIT.warmth]), "endTurn:").state;
     const { state, events } = act(turn2, "endTurn:");
     expect(enc(state).enemies.map((e) => e.enemy)).toContain(foeId("household"));
     folds(turn2, state, events);

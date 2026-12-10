@@ -2,19 +2,19 @@
 
 import type { CourseTuning, Size, Tier } from "../types.ts";
 
-/** A table's value at a tier: the table for bare to roots-metal, then `past` more for each tier above its top, with no top. */
+/** A table's value at a tier: the table for wood to roots-metal, then `past` more for each tier above its top, with no top. */
 function onLadder(table: readonly number[], past: number, tier: Tier): number {
-  if (!Number.isInteger(tier) || tier < 0) throw new RangeError(`delve: tier ${tier} is not a tier (0 bare and up)`);
+  if (!Number.isInteger(tier) || tier < 0) throw new RangeError(`delve: tier ${tier} is not a tier (0 wood and up)`);
   const top = table.length - 1;
   return tier <= top ? table[tier]! : table[top]! + past * (tier - top);
 }
 
-/** M at a tier: the tuning's `magnitude` for bare to roots-metal, then `magnitudePast` more a tier past it, with no top. */
+/** M at a tier: the tuning's `magnitude` for wood to roots-metal, then `magnitudePast` more a tier past it, with no top. */
 export function magnitudeAt(t: CourseTuning, tier: Tier): number {
   return onLadder(t.magnitude, t.magnitudePast, tier);
 }
 
-/** D at a tier: the tuning's `dig` for bare to roots-metal, then `digPast` more a tier past it. */
+/** D at a tier: the tuning's `dig` for wood to roots-metal, then `digPast` more a tier past it. */
 export function digAt(t: CourseTuning, tier: Tier): number {
   return onLadder(t.dig, t.digPast, tier);
 }

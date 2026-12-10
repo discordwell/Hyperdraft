@@ -3858,6 +3858,81 @@
     "proposed": []
   },
   {
+    "id": "LN29",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens on the kept style's screens into docs/yard/beast/style/references.json, as yard/notes/harness-HO.md gives the command, since art.screens reads undecided without it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN30",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the pool's names are checked, the seat fills the game's titles list with python3 yard/tools/research/titles.py fill as yard/notes/harness-HO.md gives the command, reading the saved pages again through the research tools where the story seat's scratch is gone, and runs its lint.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN67",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN68",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN69",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
     "id": "L61-dress",
     "date": "2026-12-10",
     "quote": "",

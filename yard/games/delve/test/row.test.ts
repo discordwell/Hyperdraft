@@ -50,7 +50,7 @@ describe("what makes a row legal (2.2)", () => {
     expect(rowProblem(viewOf(freeBlocks(c, 3, r), faceOf(c), hand), [{ uid: 1, at: 3 }])).toBeNull();
   });
 
-  it("promise 19: a wall built on the Fell's fourth block: no Pick can be laid there, and the face is gone", () => {
+  it("promise 19: a wall built on the meadow's fourth block: no Pick can be laid there, and the face is gone", () => {
     const c = courseOf("fell");
     const r = rulesOf("fell");
     work(c, [lay(5, "wall", 3)], fakeFight().port, r);

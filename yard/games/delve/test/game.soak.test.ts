@@ -2,7 +2,7 @@
 // both difficulties, with Tier 0's deep invariants on every step: by the searching player (t2), which wins fights and
 // so plays the board, the rewards and the fights the leads open; and by the greedy policy. Dev seeds.
 //
-// A run starts at slate (`starterTier`) and the forge raises cards on the board: these hold that every run ends and
+// A run starts at stone (`starterTier`) and the forge raises cards on the board: these hold that every run ends and
 // every step is sound, not how far a run goes.
 
 import { describe, expect, it } from "vitest";
