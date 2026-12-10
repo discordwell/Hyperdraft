@@ -67,6 +67,10 @@ export const herd: Mechanic = {
     read: (typed) => (/^close/i.test(typed.trim()) ? "close" : /^wait/i.test(typed.trim()) ? "wait" : null),
     search: { seeds: (es) => (atZero(es).length > 0 ? ["wait", "close"] : ["wait"]) },
   },
+  // What a caged foe is worth where a search stops (X4b `value`), in the leaf's unit, one point of health: a foe's own
+  // health, as a foe felled is worth what it would have taken to fell it. Without it a searching player that sees the
+  // next foe walk in as the fold closes never closes it.
+  value: (es) => es.enc.defeated.reduce((t, d) => t + (d.caged === undefined ? 0 : (es.game.content.enemies[d.enemy]?.hp ?? 0)), 0),
   observe: (_es, s) => ({ ropes: herdOf(s).ropes }),
   tell: (ev) => (ev.ev === "penned" ? "The fold closes on one." : null),
 };
