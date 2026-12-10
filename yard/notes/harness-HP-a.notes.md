@@ -55,3 +55,25 @@ Progress log. Newest at the bottom.
   82-100%. 500 runs of a 1-act game in about 0.5 s.
 - Ledger row B5.27-map-made appended by a script through parseRows and holderRefusal (scratch add-row.ts); `yard
   ledger check` ok. `yard note` needs a run of a game, and `yard check` writes runs/<game>/verdicts: use --runs scratch.
+
+## Item 3 (routes measure), decided and built (c1067f851, 66c25a8cd)
+
+- Decided: filler read over many hands, hand by hand, with the share of hands that take a scaler over the line beside
+  the hands pooled; the verdict reads both. Set aside: filler of cards that do not touch the count (unknowable for a
+  module's count: the second game's module states what a card reads, not what feeds it; and it hides the owner's own
+  complaint, a scaler the pool's common cards feed); both readings side by side as two filler sets (the same reason).
+- Verdicts: self-starting = the starter and it alone clear (by its count); pool-fed = not alone, but the hands pooled
+  clear the line (not without it), or the share of hands is not shown under bold.spike-proved's value (0.2: the high
+  end of the 90% Wilson interval). A hand counts only when the deck without the scaler stays under the line (fixed after
+  the first lane run: the starter's Drive Home, fed by a hand, was counted to Burst and Topple).
+- Shape: 24 hands at first, +24 while undecided, up to 96; each on the quick fights; cost reads 4 hands.
+- Fixture: a model lab (packages/discover/test/routes-hands.test.ts): same verdicts at 20 seeds; one draw of four
+  hands pooled turns. Plant bold.starts-on-some-hands. Stale: a result with no `hands`.
+- Lane runs (scratch, yard-hp-scratch/a/lane = my tree + the lane's games/delve; lane-old = HEAD's measure): old at
+  seeds 1-6 and new at 1-6, 2 workers, one at a time. First old run, seed 3: Drive Home self-starting (filler 3.61).
+
+## Item 4 (content.route-gain), built (57ed81a9a)
+
+- Band at A6, F3; target map.route-gain (owner, value 0: shown above nothing, wins or health); LIMITS map.route-seeds
+  100; row B5.27-route-matters; plant content.route-idle. sim:route-gain writes runs/<game>/lab/route-gain.json.
+- Test plays the sim's measure in-process: hurt fixture passes, stub-map as it is fails (100% vs 100%, gain 0).
