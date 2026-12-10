@@ -25,3 +25,5 @@ Progress log. Continue from here if it exists.
 - Suites after the trunk merge: harness/test 355+1 (ledger toy fixed by keeping ready), brief 84, story 50, intake 93+,
   dryrun 30 (the ledger-copy test needed a carry-map guard in cmd/ledger.ts). Report drafted: notes/harness-HO-a.md.
 - Running: pnpm game four-dollars (2 workers), then stub, trace gate, text digest sample.
+- Final at d2855eff0: all suites green, pnpm game ok for four-dollars and stub, trace identical, digest sample same.
+  Report written: notes/harness-HO-a.md.

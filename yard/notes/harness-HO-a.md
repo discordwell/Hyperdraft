@@ -188,6 +188,24 @@ but a direction or a question, is refused."
   naming it (`intake/test/bind.test.ts`, red on the old check). A note written on the trunk after this merge with the
   same stale copy fails `pnpm game`'s ledger check at once.
 
-## Runs at the end (from `yard/`, at the pushed head)
+## Runs at the end (from `yard/`, at d2855eff0, the trunk merged; nothing new on it since)
 
-RESULTS
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 31 projects clean |
+| `vitest --config harness/test/vitest.config.ts` | 356 passed (351 at the base, and `job-start.test.ts`'s five) |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed (83, and `carried.test.ts`'s told rows) |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` (with the stop page's) | 95 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 30 passed (29, and `job-launch.test.ts`), 396 s |
+| `pnpm yard ledger check` | ok: 247 rows, 74 checks, 126 plants, 72 pending, 13 of them told meanwhile, nothing ready to bind |
+| `pnpm game --workers 2 --game four-dollars` | ok in 262.2 s |
+| `pnpm game --workers 2 --game stub` | ok in 271.1 s |
+| the trace gate, `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (698 s on 2 workers) |
+| the text digest's sample, `--against packages/sim/test/text/digest.txt` | the same text |
+
+No file the first game plays or prints changed: outside the harness and the notes, this branch changes only DESIGN.md.
+The first `pnpm game` run here failed two steps that were not this branch's: the art check read the first game's
+accepted screens as Git LFS pointers (this checkout had not pulled them; `git lfs pull` of
+`art-runs/yard-noir/review/b-quiet/img/` mended it), and `yard status`'s test saw HEAD move under it because a commit
+landed mid-run. Both passed on the run above. Every test ran with `TMPDIR` in the unit's scratch folder.
