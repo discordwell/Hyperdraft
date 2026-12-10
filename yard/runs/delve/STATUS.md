@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness free.
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
-| T3 | ready | 3 | following |  |  | - DONE. |
+| T3 | running | 3 | following |  |  | - DONE. |
 | T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
 | T7 | pending | 8 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |

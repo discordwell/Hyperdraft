@@ -682,3 +682,4 @@
 {"at":"2026-12-10T10:28:27.957Z","key":"gate|T6|r5","event":"gate","stage":"T6","round":5,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
 {"at":"2026-12-10T10:28:27.957Z","key":"merge|T6|r5","event":"merge","stage":"T6","round":5,"commit":"bd59cf722a8642f2517b29b97af697b7ce1c2814","outcome":"passed"}
 {"at":"2026-12-10T10:28:27.957Z","key":"note-taken|LN61","event":"note","row":"LN61","state":"taken","by":["T6 r5 p0"]}
+{"at":"2026-12-10T10:30:32.094Z","key":"started|T3|r3|p0|wf_a16351cd-52c","event":"started","stage":"T3","round":3,"part":0,"work":"several","run":"wf_a16351cd-52c"}
