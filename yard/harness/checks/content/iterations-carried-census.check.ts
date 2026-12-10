@@ -9,8 +9,8 @@
 // - **One game's, told in a brief**: a game's own row with a carried line (a brief generator drops another game's rows
 //   from a new game's briefs), so only that game is told.
 //
-// A row that is one game's alone (its plot, its numbers, its premise) is listed in the last two lists too: the reader
-// decides, and the ledger's scope is the place the answer is kept.
+// A game's row that says why it is that game's alone (`alone`: its plot, its numbers, its premise) is decided, counted and
+// not listed; a game's row with no reason is listed (the ledger check fails it too: ledger/schema.ts `scopeFault`).
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,17 +24,22 @@ export function carriedCensus(rows: readonly LedgerRow[], checks: ReadonlySet<st
   const waiting: string[] = [];
   const checked: string[] = [];
   const told: string[] = [];
+  let decided = 0;
   for (const r of rows) {
     const h = r.holder;
     if (r.scope === "every-game") {
       if (h.kind === "pending") waiting.push(`${r.id} (every game): waits on ${h.unit}, then ${h.then}: ${r.rule}`);
       continue;
     }
+    if ((r.alone ?? "").trim() !== "") {
+      decided++;
+      continue;
+    }
     if (h.kind === "check" && checks.has(h.id)) checked.push(`${r.id} (${r.scope}): held by ${h.id}, which runs on every game: ${r.rule}`);
     const c = carry[r.id];
     if (c !== undefined) told.push(`${r.id} (${r.scope}): carried to ${Array.isArray(c) ? c.join(" ") : String(c)} for that game alone: ${r.rule}`);
   }
-  return { entries: [...waiting, ...checked, ...told], counts: { waiting: waiting.length, checked: checked.length, told: told.length } };
+  return { entries: [...waiting, ...checked, ...told], counts: { waiting: waiting.length, checked: checked.length, told: told.length, decided } };
 }
 
 const check: Check = {
@@ -59,7 +64,7 @@ const check: Check = {
       examined: rows.length,
       stamp: ctx.stamp,
       entries: r.entries.map((path) => ({ path })),
-      evidence: `${rows.length} rows: ${r.counts["waiting"]} for every game wait on a holder; ${r.counts["checked"]} of one game's are held by a check that runs on every game; ${r.counts["told"]} of one game's are told in that game's briefs alone`,
+      evidence: `${rows.length} rows: ${r.counts["waiting"]} for every game wait on a holder; ${r.counts["checked"]} of one game's are held by a check that runs on every game; ${r.counts["told"]} of one game's are told in that game's briefs alone; ${r.counts["decided"]} of one game's say why they are that game's alone`,
     };
   },
 };

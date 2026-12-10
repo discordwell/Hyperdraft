@@ -4,11 +4,12 @@
 // plant (a caller of two at once) and lists nothing on the fixture, whose enemies call no one; a call of one is counted
 // as one, and a crowd with no cap is printed, never listed.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
+import { parseRows } from "../ledger/schema.ts";
 import { loadGame } from "../cmd/check.ts";
 import summons, { callsOf } from "../checks/content/summons-census.check.ts";
 import twoAtOnce from "../plants/content/two-called-at-once.plant.ts";
@@ -65,10 +66,21 @@ describe("content.iterations-carried-census", () => {
     expect([v.state, v.entries]).toEqual(["pass", []]);
   });
 
-  it("counts what the real ledger does not yet tell a new game", async () => {
+  // The HN check (2026-12-10): a game's row now says why it is that game's alone (ledger/schema.ts `alone`), so the census
+  // lists only what is undecided; before, it listed every game's row a check held or a brief carried, reason or none.
+  it("counts a game's row that says why it is that game's alone, and does not list it", async () => {
+    const alone = { ...KEPT_TO_ONE, alone: "the first game's own turn of its story" };
+    const v = await carried.run(stub, { ...ctxOf(), root: ledgerRoot(root, "decided", [alone], { [alone.id]: ["T2", "A4"] }) });
+    expect([v.state, v.entries]).toEqual(["pass", []]);
+    expect(v.evidence).toMatch(/; 1 of one game's say why they are that game's alone$/);
+  });
+
+  it("lists on the real ledger every every-game row still waiting on a holder, and no game's row", async () => {
     const v = await carried.run(stub, { ...ctxOf(), root: YARD });
-    expect(v.evidence).toMatch(/^\d+ rows: \d+ for every game wait on a holder; \d+ of one game's are held by a check that runs on every game; \d+ of one game's are told in that game's briefs alone$/);
-    expect(v.entries!.some((e) => e.path.startsWith("LN20 (every game): waits on"))).toBe(true);
+    expect(v.evidence).toMatch(/^\d+ rows: \d+ for every game wait on a holder; 0 of one game's are held by a check that runs on every game; 0 of one game's are told in that game's briefs alone; \d+ of one game's say why they are that game's alone$/);
+    const { rows } = parseRows(JSON.parse(readFileSync(join(YARD, "harness", "ledger", "rows.json"), "utf8")));
+    const waiting = rows.filter((r) => r.scope === "every-game" && r.holder.kind === "pending").map((r) => r.id);
+    expect(v.entries!.map((e) => e.path.split(" ")[0])).toEqual(waiting);
   });
 });
 
