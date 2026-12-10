@@ -65,10 +65,12 @@ Route line is no control, so nothing fires from it.
 **Shown on the fixture in a real browser.** `games/stub-frame` is the stub dressed as a video (its client in its own
 folder): the face, "214 watching", "1 liked", "0 kept" (the relics the run holds, held to the engine), "Act 1" as the
 chapter, a Route line of three parts, a window on a pale page, the foe's line over the stage, the intro in the window,
-and END TURN under a play disc. `pnpm gfx --game stub-frame` draws its 33 frames at five sizes (frames FILL); the
-screen checks pass on its facts (FILL). `packages/shell/gfx/input/dress.spec.ts` opens its first fight at 1024 by 768
-and 1440 by 900 and reads it with the walker: the dress parts and the caption as declared, the kept count the
-engine's, END TURN's words, and `screen.dress` finds nothing. Photographs: `packages/shell/gfx/out/dress/`.
+and END TURN under a play disc. `pnpm gfx --game stub-frame` draws its 33 frames at five sizes, 0 failing, and every
+screen check that reads frame facts passes on its 165 pages (`screen.dress` reads 725 dress parts and 130 captions;
+the fight's words at rest at most 17 of 30; truth, glyphs, clipping, covered, contrast, text size, the hand).
+`packages/shell/gfx/input/dress.spec.ts` opens its first fight at 1024 by 768 and 1440 by 900 and reads it with the
+walker: the dress parts and the caption as declared, the kept count the engine's, END TURN's words, and
+`screen.dress` finds nothing. Photographs: `packages/shell/gfx/out/dress/`.
 
 **Every existing game drawn as before.** A bar with no dress is the old markup, the app draws no frame without one,
 and the template's numbers are the same without a window. Checked markup for markup: every scripted frame's page at
@@ -89,8 +91,8 @@ The two composed examples are the fixture's two dresses at 1024 by 768 and 1440 
 
 So a skin may use any picture for the face, any glyphs and jokes in the items, any inks, any radius and gutter of the
 window, captions anywhere clear of the fight's parts, and any drawing for the end turn with its words on it. The checks
-stop a fake control, a control whose meaning is lost, and a fight harder to read, and nothing else: four plants hold
-each (`harness/plants/screen/dress-pressable`, `dress-uncounted`, `caption-over`, `unsaid-end-turn`).
+stop a fake control, a control whose meaning is lost, and a fight harder to read, and nothing else. Four plants hold
+them (`harness/plants/screen/dress-pressable`, `dress-uncounted`, `caption-over`, `unsaid-end-turn`).
 
 Set aside: a button drawn outside the dress that takes no action. The dress is what a game declares; a plain button
 that does nothing is not one the checks can tell from a settings radio or a close button without a list of exceptions.
@@ -105,13 +107,14 @@ that does nothing is not one the checks can tell from a settings radio or a clos
 - **The reading** (rules.ts `scenes`): each scene holds at least the hues of its style's own least kept scene, and its
   figure band is at most the busiest accepted scene's at its width. A scene under references with no reading for
   scenes fails, never passes unread. `art.screens` reads the scenes beside its screens; a game that composed no scene
-  is not read on them. Recorded with `record.ts --scenes` and `--style-scenes`.
+  is not read on them. Recorded with `record.ts --scenes` and `--style-scenes`; `--carry-scenes` carries the first
+  game's accepted scenes into a game that has none of its own, measuring nothing.
 - **Recorded from the first game.** Its intro and act pictures (`final/B/panel.intro.*`, `panel.a1-3.*`), read only
-  from the main checkout: 14 of its 20 (the other 6 are not pulled from the art store there). The busy line: 22.2% at
+  from the one checkout that holds its art: 14 of its 20 (the other 6 are not pulled from the art store there). The busy line: 22.2% at
   1024 wide, 25.4% at 1280, 26.7% at 1440, 27.5% at 1920, 27.8% at 2560 (its third act's office); a fight's line is
   12.1% at 1024. Its style's own least hues: 1.76. In `tools/art/check/references/four-dollars.json`.
 - **Plants**: `art.busy-scene` (a grid laid over each scene) and `art.scene-no-line` (the references' scene readings
-  taken out); `tools/art/check/scenes.test.ts`, 8 tests, the batch's test red at the base.
+  taken out); `tools/art/check/scenes.test.ts`, 9 tests, the batch's test red at the base.
 
 What it reads of the live games, read only, on scratch copies of their references with the lines as their lanes
 would record them:
