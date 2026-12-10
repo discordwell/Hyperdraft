@@ -1,0 +1,37 @@
+# T5 r6 p1 player-model-a: notes
+
+- Started 2026-12-10. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T5/r6/p1/player-model-a.
+- Base: results/T5/r5/ (fix only; forks unchanged since r4). Job r6 p0 done: 26 arms, jobs/T5/r6/p0/.
+- Late notes read at start: LN1..LN69. Mine to weigh: LN65 (T5: first minute's order line on confirm seeds 100-299; Ice Cave sized) is the fixer's/referee's; a player can read it, changes no code.
+- Job r6 p0 numbers (20 dev seeds; 40 fell-light):
+  - fell-turn (a)/(b)/free: as-decided 49.96/4.52/3.21; five-blocks 58.12/2.34/4.25; first-hand-one 48.35/5.26; none 47.84/5.38; flat-wall-keeps 44.72/7.07/2.85; open 45.41/6.92. All hold both lines except keeps (44.72<44.8). Five-blocks +8.2 over as-decided: past ~7pt interval.
+  - fell-light hpLost as-it-is/never/brace: as-decided 10.20/10.23/3.79 laid 61%; keeps-block 9.78/10.23/3.79 laid 44%; lit-tier 4.23/4.57/1.47 laid 49%. No arm beats the Brace.
+  - spike-bill bills (temper/fold/lightroom/lode) as-decided -2.5/-3.3/-3.55/-3.45; ring1.5 -1.45/-0.85/-2.05/-0.95; two-blocks -1.3/-2.15/-3.75/-3.8. Pick clears 0.55. All bills <0 every arm.
+  - walls: as-decided stands 38.0% mason 5.67 turns; walls-first 32.8% 5.84.
+  - won-fight: 10.4% digs on winning turn; 0.096 hp/ore.
+  - seam-pay: as-decided part17.7 whole28.5 none53.8; pays-whole 11.7/28.8/59.6.
+  - course-length: as-decided salt budget2.4 order23.8 cards7.0 beam80.2; hall 0.6/43.3/8.0/53.3. 445: salt 3.2/17.8/6.0/90.1; hall 2.1/37.4/7.0/64.6.
+  - draw bind 4/5/6: as-decided 64.6/52.5/54.1; fixed-five 51.8/27.6/16.4 (short 2% at 6).
+  - dig-price best share fell/salt/hall: as-decided(forge-cheaper now) 80.2 twice(+.21)/53.8 twice(+.025)/4.7 none; dearer 37.6/6.7none/3.9none; at-a-seam 30.0/16.4/4.4none; step8 74.6/24.5/5.0none; step16 81.0/24.6/37.1.
+- Run 1 (seed 1000003, Hard), scratch run-1000003. Act 1 cleared at 70/70 (lost 8, healed). Line: Drive Home + Cairns (+Hone, Fold). Ice Cave elite killed turn 1 (L17: Cairn, Swing, Hone, DH = 102). Tor killed turn 3 (DH laid over the wall, 144; Fold 32), fight ran on 2 more turns on arrivals.
+  - Surprises so far: stone Pick digs bluesilver seam (L1 forecast "Pick fires at stone. digs 2"); "Exhausted: N" counts standing things (LN40 known); DH reads roughly base x3/x6/x10 by standing; tier ladder stone5/bs8/li12/rm24 (jump), rm+1 34.
+  - Picks: Fold (L4), Hone (L10), False Dawn (L15), Cairn (L18, L23), Light the Room (L31), False Dawn (L37). Forge: DH bs (L3), Fold bs, Wall bs, Mattock bs, Chisel bs, Pick bs, DH li (L36).
+  - Act 2 fight 1 won turn 4, 58->70.
+- Run 1 Act 2 cleared at 54/70 (L74). Lost 28 only to the Mason's reach Spear (no Guard card in this deck at all). Every Act 2 fight won 4-6 turns; bosses/elites die turn 3-4, then arrivals (+15 hp, +2 Rise each) run the fight 2 more turns.
+  - DH 340 (4 standing, rm+1) at L42, L64, L70. Swing+DH over two standing things killed 3 of 4 foes at L72.
+  - Seam line wrong: L56 screen "no digging card in your hand is a high enough tier for lake-iron" while a stone Pick right of a Cairn dug 2 (L57). words.ts faceLine uses the card's own tier, and "high enough tier for lake-iron" when bluesilver reaches (digReach 1).
+- Run 1 WON on Hard at 38/70 (L110), 20 fights. Act 3 cost: Lamp-eaters 48 hp (hidden first turn 40 with no wall in hand, then Reach 20 at 30 hp), Shield-bearer elite 20 (two Hammers broke the only wall). The King: 825 hp, every move blanked by the kit (shield, horn, bucket, sack) -> dead turn 2 to Swing+DH 440x2; dealt 0 (LN54 confirmed).
+  - Street lead "His Folk" shown on the Act 3 board day 3 with no follow action and no reason (case closed: the act's cold open); removed next day "its case is already closed" (L95). Content acts.ts street lead + core board.
+  - False Dawn dead in Act 3: no Old Country foe is a night thing (forecast L83 "False Dawn fires." nothing else).
+- Run 2 plan: seed 1000010, Hard, play to win WITHOUT forging Drive Home and drafting a second route (Fold/walls/Light, or Temper+diggers) to test LN44 routes. Decision logged.
+- Run 2 (seed 1000010, Hard, DH never forged): Act 1 cleared 49/70 (Ice Cave cost 32: no DH standing count early). Unforged stone DH still won 3 fights (Walking Rocks turn 1: Cairn, Lampstone, Swing, DH = 24x2; Tor 80x2 with 4 standing). Swing+Set a Prop = 2 blocks (L28: meadow at 6 blocks).
+  - Mason line: 2 Folds; Act 2 fight 1 won turn 6, 0 hp lost, two arrivals and the wave.
+- Run 2 LOST at the Act 2 boss (The Mason), turn 5, L77: 5 hp short of killing him (164 of 169) before his reach Spear 17x2 at 19 hp. Room held 5 foes (Mason, Watch, eels 110/140/155 told in by noise). L76: Brace's 13 Guard went into the Mason's battering Break (walls would have taken it), then the Watch's reach Thrust 16 hit me: guard-first spends Guard on hits a wall would stop. Evidence for the walls fork's walls-first arm.
+  - Mason line damage: two Folds + walls ~150-200 a Work at the front only; arrivals ~1 per 1.5 Works at +15 hp each (two Folds ring 2 a Work).
+- LN65 read (measure only, no code): fell-turn on confirm seeds 100-299 (7000 fights an arm, 2 slots): as-decided Regular (a) 49.14% (b) 5.35% free 3.22; Hard 45.92% / 5.26%; fell-five-blocks Regular 56.07% / 2.94% / 4.24. Five blocks +6.9 pts at 200 seeds: past the job's interval; by the fork's written direction it is the pick. Scratch confirm-fell-turn-*.json.
+- Counts (count.py): run 1 62 Works, DH laid 28, DH hits 35 mean 316 max 924, 17 digs 86 ore, 81 rings, 40 tells 29 cancelled by a win, 19 raises. Run 2 47 Works, DH hits 20 mean 49 max 80, 12 digs 47 ore, 52 rings, 26 tells 13 cancelled, 11 raises.
+- Other r6 p1 seats (model-c, model-d, first-timer-a, -b) already report: the seam line, His Folk's dead lead, "case" word (ask T5-chassis-words-r6), the King's intent text, DH as the one route, Exhausted. Mine adds: run 2's second route and how it lost, guard-first spending Brace on a batter, LN65 confirm-seed read, Swing+Prop = 2 blocks, False Dawn dead in Act 3.
+- Late notes re-read before writing: LN1..LN69, no new rows.
+- Writing report now.
+- LN70 (owner, placed T5) read at 19:05: a harness check for one ability far stronger than the rest. Ask LN70-holder (intake -> harness) already holds it. Mine: evidence only. share.py: run 1 DH dealt 82.1% of 13,459 damage (overkill counted); run 2 (DH never forged) Fold+walls 59.5%, DH 29.3% of 3,325.
+- Final late-notes read: LN1..LN70. Report written: results/T5/r6/p1/player-model-a.md.

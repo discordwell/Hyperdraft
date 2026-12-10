@@ -1,0 +1,10 @@
+{
+  "id": "stub-frame",
+  "title": "Stub, dressed",
+  "hook": "The scaffold's pack, dressed as a video.",
+  "pack": {
+    "module": "yard/harness/scaffold/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/stub-frame/client/index.tsx"
+}

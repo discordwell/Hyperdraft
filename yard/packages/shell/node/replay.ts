@@ -8,7 +8,7 @@
 
 import type { Refusal, RunLog, RunLogAction, RunMark } from "@yard/protocol";
 import { stateHash } from "../../protocol/src/runlog/hash.ts";
-import type { ActionKey, Difficulty, Engine, GameShape, ObsOf, StateOf } from "../src/engine.ts";
+import type { ActionKey, Difficulty, Engine, EventOf, GameShape, Log, ObsOf, StateOf } from "../src/engine.ts";
 
 /** What the replay needs of a game: its manifest id and its engine. */
 export type ReplayGame<G extends GameShape> = { readonly id: string; readonly engine: Engine<G> };
@@ -43,11 +43,18 @@ export type ShellReplayed<G extends GameShape> = { readonly ok: true; readonly r
 const isDifficulty = (v: unknown): v is Difficulty => v === "regular" || v === "hard";
 
 /**
+ * One step as the replay steps it, for a reader that needs the states and the whole log (the balance read,
+ * harness/stop/balance.ts), which a replayed step does not keep. Called in order; a run refused after some steps has
+ * been visited that far, and its reader drops what it gathered.
+ */
+export type ReplayVisit<G extends GameShape> = (step: { readonly entry: RunLogAction; readonly before: StateOf<G>; readonly after: StateOf<G>; readonly log: Log<EventOf<G>> }) => void;
+
+/**
  * Replays `log` through the game's engine. Refuses, before the first action, a run of another game, schema or content,
  * or one whose start differs; then at the first action that is not legal or whose carried hash differs; then a footer
  * whose hash differs. A refusal names the build that wrote the run, which replays it.
  */
-export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: RunLog, commit: string | null): ShellReplayed<G> {
+export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: RunLog, commit: string | null, visit?: ReplayVisit<G>): ShellReplayed<G> {
   const e = game.engine;
   const h = log.header;
   const setup = h.setup as unknown as { readonly seed?: unknown; readonly difficulty?: unknown; readonly tuning?: unknown; readonly profile?: unknown };
@@ -77,6 +84,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
     if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);
     const after = e.observe(r.state);
+    visit?.({ entry, before: state, after: r.state, log: r.log });
     steps.push({ entry, before, options, name: e.name(before, entry.key as ActionKey), after, lines: e.narrate(r.log, before, after), marks: e.marks?.(r.log, before, after) ?? null });
     ended = e.ended(r.log) ?? ended;
     state = r.state;

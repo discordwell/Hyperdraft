@@ -157,94 +157,17 @@
       }
     },
     "T3": {
-      "status": "done",
-      "round": 4,
+      "status": "running",
+      "round": 5,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.)",
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
       "work": [
         "several"
       ],
-      "run": "wf_c50f3a7e-dda",
-      "started": "2026-12-10T12:27:09.047Z",
-      "progress": "2026-12-10T17:01:10.548Z",
-      "merged": "b357c55c0f83e579e019b0e0ffe41e432a3e209d",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-10T10:30:32.094Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T4": {
-      "status": "done",
-      "round": 3,
-      "part": 0,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
-      "work": [
-        "build"
-      ],
-      "run": "wf_97f2d026-605",
-      "started": "2026-12-10T17:03:19.709Z",
-      "progress": "2026-12-10T18:14:01.080Z",
-      "merged": "507ba8764f555edb3265735a40304f2d4b351505",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-10T17:03:19.709Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T5": {
-      "status": "running",
-      "round": 6,
-      "part": 1,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
-      "work": [
-        "job",
-        "play"
-      ],
-      "run": "wf_f3d70bd0-85b",
-      "started": "2026-12-10T18:17:12.407Z",
-      "progress": "2026-12-10T18:34:15.984Z",
+      "run": "wf_eacfc57e-99d",
+      "started": "2026-12-10T20:14:15.580Z",
+      "progress": "2026-12-10T20:14:15.580Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -271,19 +194,96 @@
         "advisories": []
       }
     },
-    "T7": {
+    "T4": {
+      "status": "pending",
+      "round": 4,
+      "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T20:13:57.173Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T5": {
       "status": "pending",
       "round": 8,
       "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T20:13:57.173Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T7": {
+      "status": "pending",
+      "round": 9,
+      "part": 0,
       "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -312,16 +312,16 @@
     },
     "T8": {
       "status": "pending",
-      "round": 2,
+      "round": 3,
       "part": 0,
       "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1302,35 +1302,35 @@
     },
     {
       "id": "T3",
-      "how": "following",
-      "kept": true,
-      "from": 2,
-      "round": 3,
+      "how": "again",
+      "kept": false,
+      "from": 4,
+      "round": 5,
       "was": "done",
       "keys": [
-        "back|T2,T6|keep:T3|LN48"
+        "back|T3,T4,T5|keep:|LN44,LN70"
       ]
     },
     {
       "id": "T4",
-      "how": "following",
+      "how": "again",
       "kept": false,
-      "from": 2,
-      "round": 3,
+      "from": 3,
+      "round": 4,
       "was": "done",
       "keys": [
-        "back|T2,T6|keep:T3|LN48"
+        "back|T3,T4,T5|keep:|LN44,LN70"
       ]
     },
     {
       "id": "T5",
-      "how": "following",
+      "how": "again",
       "kept": false,
-      "from": 5,
-      "round": 6,
-      "was": "done",
+      "from": 6,
+      "round": 8,
+      "was": "ready",
       "keys": [
-        "back|T2,T6|keep:T3|LN48"
+        "back|T3,T4,T5|keep:|LN44,LN70"
       ]
     },
     {
@@ -1338,10 +1338,11 @@
       "how": "following",
       "kept": false,
       "from": 7,
-      "round": 8,
-      "was": "done",
+      "round": 9,
+      "was": "pending",
       "keys": [
-        "back|T2,T6|keep:T3|LN48"
+        "back|T2,T6|keep:T3|LN48",
+        "back|T3,T4,T5|keep:|LN44,LN70"
       ]
     },
     {
@@ -1349,10 +1350,11 @@
       "how": "following",
       "kept": false,
       "from": 1,
-      "round": 2,
-      "was": "done",
+      "round": 3,
+      "was": "pending",
       "keys": [
-        "back|T2,T6|keep:T3|LN48"
+        "back|T2,T6|keep:T3|LN48",
+        "back|T3,T4,T5|keep:|LN44,LN70"
       ]
     }
   ]

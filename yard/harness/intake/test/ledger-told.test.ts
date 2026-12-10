@@ -31,8 +31,8 @@ describe("a row told while it waits", () => {
     const whole = check(harness("whole", (c) => c));
     expect(whole.status, whole.stderr).toBe(0);
     expect(whole.stdout).toMatch(/told meanwhile, in the briefs of the stages they bear on: \d+ of the \d+ pending/);
-    const none = check(harness("none", ({ "B5.23-balance-read": _, ...rest }) => rest));
+    const none = check(harness("none", ({ L43: _, ...rest }) => rest));
     expect(none.status).toBe(1);
-    expect(none.stderr).toContain("B5.23-balance-read: is told while it waits, and harness/intake/carry.json names no stage whose briefs carry it");
+    expect(none.stderr).toContain("L43: is told while it waits, and harness/intake/carry.json names no stage whose briefs carry it");
   });
 });

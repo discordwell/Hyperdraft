@@ -101,6 +101,8 @@ function interruption(before: GameState, after: GameState): string | null {
   const a = before.screen;
   const b = after.screen;
   if (b.screen === "over") return "the run is over";
+  // A scene of the map's row shows on the screen after the step that played it, until the next action (core run/map.ts).
+  if ((after.run.map?.scenes ?? []).length > 0) return "a scene played";
   if (a.screen !== b.screen) return `the screen changed from ${a.screen} to ${b.screen}`;
   if (a.screen === "encounter" && b.screen === "encounter") {
     if (a.enc.key !== b.enc.key) return "a new encounter began";

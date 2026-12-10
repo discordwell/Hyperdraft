@@ -156,25 +156,25 @@
       }
     },
     "T3": {
-      "status": "gating",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.)",
       "work": [
         "several"
       ],
-      "run": "wf_d86262dd-04a",
-      "started": "2026-12-10T16:32:27.876Z",
-      "progress": "2026-12-10T19:07:55.564Z",
+      "run": "wf_ac25d5cc-88f",
+      "started": "2026-12-10T19:08:48.444Z",
+      "progress": "2026-12-10T19:08:48.444Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -183,7 +183,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T16:32:27.876Z",
         "cost": null
       },
       "listed": {

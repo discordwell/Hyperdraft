@@ -501,6 +501,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "day":
+        // A map's scenes of the row the day comes to are said by the screen after this step, which shows them (text.ts).
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;
       case "leadGone":

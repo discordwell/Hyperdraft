@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 10.9 of 250 agent-hours planned; 17 model runs (not planned); most: T1 3.5 of 8.9, T2 3.4 of 8.9, T3 2.6 of 8.9, T6 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 25 rows; 19 taken, 6 placed, 0 open, 0 red.
+Late notes: 26 rows; 19 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words not made yet, harness not made 
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
 | T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
 | T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | gating | 1 | first | 2.6 h | the session's judgment of its gate (no check is registered) | - Report: `run/results/T3/r1/p0/synthesis.md`. Nothing committed. |
+| T3 | running | 2 | revise |  |  | - Report: `run/results/T3/r1/p0/synthesis.md`. Nothing committed. |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
