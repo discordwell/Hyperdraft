@@ -751,3 +751,13 @@
 {"at":"2026-12-10T18:34:03.660Z","key":"hours|T5|r6|p0","event":"agent-hours","stage":"T5","round":6,"hours":0,"from":"no agents"}
 {"at":"2026-12-10T18:34:03.660Z","key":"ready|T5|r6|p1","event":"ready","stage":"T5","round":6,"part":1,"work":"play","role":"following"}
 {"at":"2026-12-10T18:34:15.984Z","key":"started|T5|r6|p1|wf_f3d70bd0-85b","event":"started","stage":"T5","round":6,"part":1,"work":"play","run":"wf_f3d70bd0-85b"}
+{"at":"2026-12-10T19:05:52.485Z","key":"note|LN70","event":"note","row":"LN70","by":"owner","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-10T19:05:52.485Z","key":"intake|2026-12-10T19:05:52.485Z","event":"note","what":"intake","rows":["LN70"],"fixes":[]}
+{"at":"2026-12-10T20:13:14.986Z","key":"result|T5|r6|p1","event":"result","stage":"T5","round":6,"part":1,"work":"play","result":"results/T5/r6/p1.json"}
+{"at":"2026-12-10T20:13:14.986Z","key":"hours|T5|r6|p1","event":"agent-hours","stage":"T5","round":6,"hours":1.638726111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-10T20:13:14.986Z","key":"model-runs|T5|r6|p1","event":"model-runs","stage":"T5","round":6,"runs":2}
+{"at":"2026-12-10T20:13:14.986Z","key":"trunk|T5|r6|gate","event":"trunk","stage":"T5","round":6,"when":"gate","from":"4124fcf000220131d4f9d724e94c2953f7c18d0e","to":"28b5307b5b3d202f42d70b27366dafaa6773a055"}
+{"at":"2026-12-10T20:13:14.986Z","key":"judge|T5|r6","event":"gate","stage":"T5","round":6,"waits":"the session's judgment","gate":"each fork has a named measure and direction; at most two forks stay open"}
+{"at":"2026-12-10T20:13:14.986Z","key":"note-taken|LN55","event":"note","row":"LN55","state":"taken","by":["T5 r6 p1"]}
+{"at":"2026-12-10T20:13:14.986Z","key":"note-taken|LN65","event":"note","row":"LN65","state":"taken","by":["T5 r6 p1"]}
+{"at":"2026-12-10T20:13:14.986Z","key":"note-taken|LN70","event":"note","row":"LN70","state":"taken","by":["T5 r6 p1"]}

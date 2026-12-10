@@ -1,0 +1,30 @@
+# T5 r6 p1 fixer notes
+
+- 2026-12-10 start. Late notes read: LN1..LN70 (LN70 placed T5: a harness check for one ability far stronger than the rest; harness unit HQ).
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T5/r6/p1/fixer
+- Read triage.md: findings F1..F9 for the fixer; failing tests in yard/games/delve/test/probes-r6.test.ts.
+- Fixed F1 (seam line reads the tier on the face: work.ts tierAt, a dry run of the Work), F2 (blocked diggers named with the blocks they need), F3 (alone's n = cards to its right; Temper names the edges), F4 (ring noise from the noise tuning in card words, ring line and the counter, which now says 1.5), F5 (ladder line names the cards whose numbers stay fixed), F6 (core drawLead skips an unplayable street lead), F7 (first turn's dark line: a foe whose moves repeat starts with the first). probes-r6: 13 pass.
+- Late notes re-read: LN1..LN70, none new.
+- Next: retitle tests, add regression tests for the extra parts, run delve + core + first game's tests, F9 doc sentence, F8 sizing.
+- Tests: probes-r6 18 pass (13 triage + 5 added: F2 mixed line, F4 1.5 ring + counter, F4 Struck Lode, F5 ladder names, F7 guard). delve 414 pass; core/noir/protocol/probe 2870 pass; sim/players/wiki/beast/etc 887 pass. tsc -p games/delve clean.
+- Delve client tests: 47 fail at base and the same 47 with my change (stale tier names lake-iron vs salt-iron, hitStanding glyph missing in opLine, art finals absent in the sparse lane, Maul 18 vs 17). Graphics lane's; pre-existing.
+- Late notes re-read: LN1..LN70, none new.
+- Next: F9 synthesis sentence; asks (graphics: client alone line reads n); F8 Ice Cave sizing.
+- F9: synthesis.md 2.11 now names the six foes that pick at random and says a light or a wall answers the meadow's dark; adds the first turn's line (F7).
+- Asks filed: T5-alone-line (graphics: client idle mark reads alone's n), T5-ring-half (graphics: rings floor the half ring).
+- Next: F8 Ice Cave sizing on dev seeds, confirm on 1500+.
+- F8 sizing: my act-1 driver (scratch drive-copy.ts, --acts 1, Thaw via --set content paths) reproduces the referee's confirm 500-1499 package read exactly: 97.7%, lost Ice 15, Tor 7, Bear 1. Dev 0-1999 package: 98.0%, Ice 13, Tor 25, Bear 2. Ice Cave losses are long fights (5-8 Works, 2 arrivals). Batch size-dev.sh running: dev 0-5999 for pkg, h0.9, h0.8, k1.0, h0.9k1.05.
+- Typecheck: core, protocol, sim, tests, packages/client clean; delve client has 4 pre-existing errors (table.tsx opLine "follow", stale since T4 r3), not from my fields.
+- Late notes re-read: LN1..LN70, none new.
+- Baseline dev 0-5999 (package): Act 1 98.1%, lost Ice 45, Tor 62, Bear 6; Ice Cave losses are 5-9 Work fights, 1-2 arrivals.
+- fell-turn as-decided at base on 20 dev seeds: 49.96 / 4.52 / 3.21 (matches the job).
+- First batch's set runs failed (a set equal to the current value is refused); thaw-sets.py now sets only changed values; batch rerun (h90, h80, k100, h90k105).
+- Late notes re-read: LN1..LN70, none new.
+- Dev 0-5999 candidates (Act 1 / Ice lost / Tor lost): pkg 98.1/45/62; h0.9 98.8/23/50; h0.8 99.1/12/40; hits 1.0 99.1/15/38; h0.9 hits 1.05 99.0/16/45. Picked h0.9: the least change that meets the aim (Ice losses at or under as built's 0.5%, Act 1 inside the noise of 98.9%), hits kept.
+- Confirm 1500-5499 (4000, unused by any round): pkg 98.1%, Ice 26, Tor 45; h0.9 98.7%, Ice 15, Tor 34; paired 30 gained 5 lost, p 2e-5.
+- Wrote FELL_SIZE.thaw {hp 0.9, hit 1.15} (dated comment), pack.test pin, synthesis lines (53, 13.13 passages, table row, open list 4 and 5), fell-turn settled note. fell-turn after: 50.02/4.56 Reg, 46.21/4.61 Hard, five blocks 58.21/2.43.
+- delve tests 414 pass (all projects); forks/variants/promises 44 pass.
+- Late notes re-read: LN1..LN70, none new.
+- Next: report, result.
+- Report written: results/T5/r6/p1/fixer.md. Late notes re-read before finishing: LN1..LN70, none new. Done.

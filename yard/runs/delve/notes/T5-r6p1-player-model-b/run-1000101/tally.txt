@@ -1,0 +1,13 @@
+Works 57, empty 4; rows by cards laid {0: 4, 1: 17, 2: 15, 3: 4, 4: 5, 5: 7, 6: 5}
+Laid: {'Drive Home': 35, 'Cairn': 23, 'Drystone Wall': 21, 'Swing Through': 16, 'Light the Room': 15, 'Pick': 9, 'Hone': 9, 'Raise the Fold': 6, 'Lampstone': 4, 'Chisel': 4, 'Read the Grain': 1, 'Mattock': 1}
+Damage off foes' HP 10946; by card:
+  Drive Home: 9954 (90.9%)  [with Guard 9988]
+  Light the Room: 684 (6.2%)  [with Guard 730]
+  Raise the Fold: 151 (1.4%)  [with Guard 181]
+  Drystone Wall: 113 (1.0%)  [with Guard 123]
+  Chisel: 23 (0.2%)  [with Guard 23]
+  Pick: 21 (0.2%)  [with Guard 21]
+Drive Home hits 43: max 810, mean 232
+Digs 7 on 7 turns (0 on a winning turn), ore 30
+Rings 60; told 15; noise arrivals in 9; told cancelled by a win 19
+Snaps 2 (12 health); health lost 109; lays over a standing thing 4; fights won on turn 1 2
