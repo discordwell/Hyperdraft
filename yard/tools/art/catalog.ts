@@ -52,6 +52,13 @@ import { panelPicture, placePicture } from "./scenes.ts";
 /** A game's art folder in the repository: its tables, briefs and amendments. */
 export const artFolder = (m: Manifest): string => join(m.root, "yard", "games", m.id, "art");
 
+/**
+ * A built style's folder: `yard/games/<id>/art/built/<style>`, its models and its look (tools/art/built). A style whose
+ * folder holds a look is built: its pictures are rendered from models by `pnpm art:build`, and none is painted.
+ */
+export const builtDir = (m: Manifest, style: string): string => join(artFolder(m), "built", style);
+export const isBuilt = (m: Manifest, style: string): boolean => existsSync(join(builtDir(m, style), "look.json"));
+
 /** The folders a style's art moves through in the game's art run. */
 export function artPaths(m: Manifest, style: string, jobsDir?: string): ArtPaths {
   const art = m.art;
@@ -509,6 +516,8 @@ async function main(argv: readonly string[]): Promise<number> {
   const positional = args.filter((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""));
   const style = positional[0] ?? m.art?.style ?? null;
   const l = await loadGame(m);
+  // A built style spends nothing from the image plan: its pictures are rendered from models (DESIGN 7.1).
+  const built = style !== null && isBuilt(m, style) ? `style ${style} is built (${relative(m.root, builtDir(m, style))}): pnpm art:build --game ${m.id} ${style} renders every picture from its models, and none is spent from the image plan` : null;
   if (args.includes("--plan")) {
     const pp = style === null ? null : packetFile(m, style);
     let recipe: Recipe | null = null;
@@ -519,6 +528,7 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     const plan = artPlan(l, { style, recipe, ...(style !== null && m.art !== undefined ? { paths: artPaths(m, style) } : {}) });
     console.log(formatPlan(plan));
+    if (built !== null) console.log(`  ${built}`);
     const figure = diskFigure(plan, null);
     if (figure === null) console.log("  disk: the art plan counts no picture yet, so the run's disk plan stands; each art stage's catalog sizes it again");
     else for (const line of diskAt(m, figure).lines) console.log(`  ${line}`);
@@ -526,6 +536,10 @@ async function main(argv: readonly string[]): Promise<number> {
   }
   if (style === null) {
     console.error(`usage: pnpm art:catalog [--game <id>] <style> [--only kind,kind] [--out DIR] | --plan; ${m.id}'s manifest names no art.style`);
+    return 2;
+  }
+  if (built !== null) {
+    console.error(`${m.id}: no jobs for the image tool: ${built}`);
     return 2;
   }
   const out = flag("--out");

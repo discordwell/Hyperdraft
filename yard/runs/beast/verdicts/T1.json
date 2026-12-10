@@ -1,0 +1,78 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T1"
+  },
+  "at": "2026-12-10T05:51:34.290Z",
+  "machine": {
+    "mechanicsHash": "a141c4ea3990cf01",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "94d97487cad9",
+    "load": 7.92
+  },
+  "plan": {
+    "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "session.judged": "gate",
+    "run.stage-end": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "a141c4ea3990cf01",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "94d97487cad9",
+        "load": 7.92
+      },
+      "evidence": "judged by the session, by hand: I ran tools/tags.py with beast's map over research.md and the eight readers at the lane's head 94d97487c: exit 0, no untagged claim, no unresolved citation. references.json holds 41 measured references, 0 failed. belongs.py lint passes over 7 files, 263 rows. The verifier's seven findings (entries marked usable with unread pictures, two missing tests, six untagged claims, three wording slips) each have a fix and a test in the fixer's report."
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "a141c4ea3990cf01",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "94d97487cad9",
+        "load": 7.92
+      },
+      "faults": [
+        {
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (1.0 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.0 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,42): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc tools/art/check (1.7 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T1.pnpm-game.log)",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "stage end failed: loop.failed"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "run.stage-end"
+  ]
+}

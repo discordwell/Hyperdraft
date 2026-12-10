@@ -20,6 +20,8 @@ export type Seat = {
   readonly model?: string;
   /** A template the shape fans out from an architect's or a contract's split. */
   readonly fanned?: boolean;
+  /** The seat whose stage text it reads, when not its own: a critic reads the stage's words for its judges. */
+  readonly text?: string;
 };
 
 export type Cast = Readonly<Record<string, readonly Seat[]>>;
@@ -87,6 +89,7 @@ const ART_LOOKERS: readonly (readonly [string, string])[] = [
   ["packet", "the style packet: palette, light and line as the packet says"],
   ["staging", "staging: facing, scale and who stands where"],
   ["size", "legible at size: each picture read at the size the screen shows it"],
+  ["own", "its own game: a kind of look is anyone's, and nothing is taken that belongs to one game, its creatures, characters, textures, interface or names (the packet's list)"],
 ];
 
 /** What DESIGN 2.2 asks of a stage beyond its shape's default. */
@@ -173,6 +176,13 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
   if (shape === "art-batch" && role === "amend-packet") return { ...all, pilot: [seat("pilot", "amend-packet", "amend-packet")] };
   if (shape === "several" && role === "new-drafts") return all;
   if (shape === "several" && role === "critics-revision") return { judge: all["judge"]!, synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]! };
+  // A panel that follows a stage the owner sent back (`yard back`) draws no drafts: its synthesis seat revises the
+  // standing synthesis, and its critics, the judges' lenses seated after it, read the revision with the referee.
+  if (shape === "several" && role === "following")
+    return {
+      synthesis: [seat("synthesis", "revise", "follow")],
+      referee: [...all["judge"]!.map((j) => ({ ...j, role: "referee", name: j.name.replace(/^judge-/, "critic-"), brief: j.brief.replace(/^judge-/, "critic-"), duty: "critic", text: "judge" })), ...all["referee"]!],
+    };
   if (shape === "build" && role === "gap-briefs") return { ...all, architect: [seat("architect", "gap-briefs", "gap-briefs")] };
   const fixing = role === "band" || role === "harness-fix" || (stageOf(id).fix.includes(role) && role !== "look-fix");
   if (!fixing) return all;

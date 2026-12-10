@@ -42,16 +42,16 @@
     },
     "T1": {
       "status": "running",
-      "round": 1,
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "gap-briefs",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (1.0 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.0 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,42): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc tools/art/check (1.7 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T1.pnpm-game.log))",
       "work": [
         "build"
       ],
-      "run": "wf_95ee5921-00f",
-      "started": "2026-12-10T03:07:07.143Z",
-      "progress": "2026-12-10T03:07:07.143Z",
+      "run": "wf_8ee28f1a-fe3",
+      "started": "2026-12-10T05:52:42.025Z",
+      "progress": "2026-12-10T05:52:42.025Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -59,7 +59,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -68,7 +68,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T03:07:07.143Z",
         "cost": null
       },
       "listed": {

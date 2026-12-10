@@ -28,7 +28,7 @@ beforeAll(async () => {
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 /** Every round a stage can run, with the work run/state.ts gives it: [round role, part, shape]. */
-const ROLES = (g: Stage) => ["first", "premise", "band", ...g.fix, ...(g.work.includes("art-batch") ? ["redo"] : [])];
+const ROLES = (g: Stage) => ["first", "premise", "band", ...g.fix, ...(g.work.includes("art-batch") ? ["redo"] : []), "again", "following"];
 function rounds(g: Stage): [string, number, Shape][] {
   return [...new Set(ROLES(g))].flatMap((role) => workOf(g.id, role).flatMap((w, part) => (AGENT_WORK.has(w) ? [[role, part, w as Shape] as [string, number, Shape]] : [])));
 }

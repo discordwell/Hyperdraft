@@ -1,0 +1,11 @@
+# The fight ground: a night hillside seen from the side, one voxel a block. The
+# floor's turf, where the figures stand, comes at about the stage's feet line.
+size plate
+camera px 32 turn 0 pitch 12 ss 2
+origin 0 0.955
+keyline outer 2.2 inner 0.8
+sky #0d1830 #2b5068 horizon 0.4 moon 0.78 0.06 22 stars
+point 50.5 6.1 -5.75 #ffad57 9 strength 1.6
+object ../props/ground.vox creases fog #2b5068 8 26 0.5
+object ../props/lantern.vox at 51.5 3 -6 scale 0.25 keyline creases fog #2b5068 8 26 0.5
+object ../props/hills.vox at -1 -2 -34 scale 0.5 fog #2b5068 28 46 0.75

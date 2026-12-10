@@ -40,7 +40,16 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.log(`art top-up: ${m.id}'s manifest names no art run, so there is no picture to top up`);
     return 0;
   }
-  const { artPaths, catalogFor, loadGame } = await import("../../tools/art/catalog.ts");
+  const { artPaths, catalogFor, isBuilt, loadGame } = await import("../../tools/art/catalog.ts");
+  // A built style tops up by rendering what its models hold now, and spends nothing from the image plan (DESIGN 7.1).
+  if (isBuilt(m, m.art.style)) {
+    console.log(`art top-up: ${m.id}'s style ${m.art.style} is built: its pictures are rendered from models, nothing is painted${values.paint ? "" : " (run with --paint to render and measure)"}`);
+    if (!values.paint) return 0;
+    return runSteps([
+      ["the built route", [process.execPath, "yard/tools/art/built/build.ts", "--game", m.id, m.art.style], m.root],
+      ["the art check", [process.execPath, "yard/harness/bin/yard.ts", "art", "check", "--game", m.id, "--measure"], m.root],
+    ]);
+  }
   const paths = artPaths(m, m.art.style);
   const { cat } = catalogFor(await loadGame(m), m.art.style, paths);
   const top = topupOf(cat.sheets, cat.jobs, max);
@@ -51,11 +60,15 @@ export async function main(argv: readonly string[]): Promise<number> {
   console.log(`art top-up: ${m.id}, style ${m.art.style}: ${top.length} of ${left} keys without a picture in this batch (at most ${max}): ${top.map((j) => j.key).join(", ") || "none"}`);
   console.log(`  wrote ${file}`);
   if (!values.paint || top.length === 0) return 0;
-  const steps: readonly (readonly [string, readonly string[], string])[] = [
+  return runSteps([
     ["the image tool", ["python3", "yard/tools/art/codex_image.py", "batch", file], m.root],
     ["the finals", [process.execPath, "yard/tools/art/finals.ts", "--game", m.id], m.root],
     ["the art check", [process.execPath, "yard/harness/bin/yard.ts", "art", "check", "--game", m.id, "--measure"], m.root],
-  ];
+  ]);
+}
+
+/** Runs each step in order, stopping at the first that fails. */
+function runSteps(steps: readonly (readonly [string, readonly string[], string])[]): number {
   for (const [what, cmd, cwd] of steps) {
     console.log(`  ${what}: ${cmd.join(" ")}`);
     const r = spawnSync(cmd[0]!, cmd.slice(1), { cwd, stdio: "inherit" });

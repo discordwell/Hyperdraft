@@ -1,0 +1,2 @@
+# The proof pictures go to Git LFS, as the art runs do.
+*.png filter=lfs diff=lfs merge=lfs -text
