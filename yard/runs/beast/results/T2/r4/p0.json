@@ -1,0 +1,2746 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T2",
+  "round": 4,
+  "part": 0,
+  "role": "again",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "In the brief as a framing row. The draft keeps the Beast as an anomaly who lives to cage things."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "In the brief as an example, loose, built first with a dated comment. The draft uses the hundred days as his story's frame and leaves it to T3 as the first worked example, with no clock."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "In the brief. The draft has him cage the breach, Foundation staff included."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "In the brief. The draft is a containment roguelike with one hero and one card pool."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "In the brief. The draft takes challenge-video formats as the ability vocabulary, its section 12."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "In the brief. In the draft the Site plays it straight and the Beast is the comedy."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "In the brief, all four parts. The draft uses only invented entries and a credited setting, and caging is the goal. belongs.py and entries.py check both exit 0, and this seat reran both."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The brief marked it as the mechanic stage's (routes to breaking the game). The draft sets no rule for it."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The brief marked it as T4's (what each card scales with)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It was round 3's instruction alone and is spent."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "It is for T6's seats (scratch folders and the treatment). This seat still kept every scratch file in its own folder."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Quoted in the brief with its reading. In the draft the end-turn control is a labelled play triangle and like-and-subscribe jokes come at scene cuts. Drawing it is T6's."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Quoted in the brief as an example, loose, built as given, and the brief asked whose camera it is. In the draft the Foundation owns the cameras, the Beast hosts their feed on a made-up site, and staff in the shelters watch it."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Quoted in the brief. In the draft the Counting Man and the thing on the road fear him, in exchanges every run sees. It drops the last round's line that the big things fear nothing."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is the harness's (the owner's iterations carried into each new game)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Quoted in the brief, and it outranks the stage text's 'not another game's map'. The draft's run travels branching routes on the Site's fire plans."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Quoted in the brief. In the draft the whole act's paths and the kind of every stop show before the player commits."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Quoted in the brief. The draft's map is the Site's own fire plan, marked up by Ruth."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "In the brief whole. The draft's video dress is a made-up site with plain controls, each saying what it does, and route progress with no clock."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The draft is uncommitted in the lane, at docs/yard/beast/story/draft-codex.md on branch yard/beast/T2. The integrator or the stage's end commits it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Needs the draft names in other lanes: a run layer with a branching map, route-dependent gate fights, and the map and video frame drawn. They are the draft's, for the synthesis to take or leave. This seat filed no ask, because filing one would judge the draft.",
+        "Judging, refereeing and synthesis of the five drafts are the later seats' work."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+          "alternative": "gpt-6.2-astra, the block's strongest.",
+          "evidence": "The codex block of pstack models.json names gpt-6.2-sol as default and worker. A draft is not a judgment stage. Round 1's seat made the same choice, and the operator's swap under an Opus parent maps astra to sol at xhigh.",
+          "overrule": "Rerun the seat with -m gpt-6.2-astra."
+        },
+        {
+          "kind": "frame",
+          "what": "Gave Codex no seat frame. It got the story the owner did not fault (hook, title, Porter, acts, ending, cast) with LN18's video frame, and was asked to settle whose camera it is.",
+          "alternative": "Give it one of research 4.1's four frames, or a free choice, as in round 1.",
+          "evidence": "No late note gives seats a frame this round. The r4 brief lists what the owner did not fault and says what changes.",
+          "overrule": "Name a frame for the codex seat in a late note and rerun it."
+        },
+        {
+          "kind": "blind",
+          "what": "Let Codex read round 3's synthesis.md, its bible, the voice page, the r3 reports and the last gate. It was barred from every draft-*.md, including round 1's file at its own path, which it replaced whole.",
+          "alternative": "Bar run/results/T2 and the story folder entirely, as in round 1.",
+          "evidence": "The r4 brief makes the last round an input to read as what is replaced, and asks what was carried and dropped. The other r4 drafts are being written into the same folder.",
+          "overrule": "Rerun with the synthesis barred."
+        },
+        {
+          "kind": "brief",
+          "what": "Added two headings to the stage's list: 'The frame' (LN18, LN17, LN24) and 'Against the last round'. The brief also says LN21 to LN23 outrank the stage text's 'not another game's map'.",
+          "alternative": "Keep round 1's eleven headings and leave the send-back rows to be met inside them.",
+          "evidence": "The r4 brief makes the frame one of the three changes and asks for what was carried, dropped and why. Late notes outrank the stage text.",
+          "overrule": "Rerun with the stage text's headings only."
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast, an anomaly who lives to cage, is the host of his own video (draft sections 1, 4 and 5.4)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept: his chalk count runs from ninety-nine to day one. The bible keeps its dated comment, and T3 builds the example as given."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Kept: he turns the way out down three times, the Foundation's people end behind his marks, and he shuts the gate from the inside."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Kept: a roguelike up three floors of the Site, framed as his video."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Formats placed for A3 (draft section 12), with three new ones: a staring contest, like and subscribe, and a nickname as an absurd gift."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "His bright telling plays over a Site that plays it straight. The butt is the frightened horrors' dignity (draft 5.3)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) The video site is our own, with no real name or mark, and belongs.py and entries.py both pass. (2) No entry is taken. (3) Every fight ends in a cage. (4) The comedy is his eye, and the horror stays heavy."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It held round 3 to round 2's five findings. Round 4 is a new draft of the whole stage, as the brief says."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "It is placed at T6 (scratch folders, --runs, painted or built). All my scratch files are in my seat's folder anyway."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Placed at T6. The story puts the play button that says 'End turn' in the Combat mark, and like-and-subscribe jokes in three lines."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built as given: the screen is his video and he is its host. The dated comment goes in the bible's head and the Top bar mark, in the ledger's words (draft 5.4 and 12)."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Six exchanges on the spine and six pieces in the pool. The Thing from the Bottom recurs in every act (draft 5.5)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is placed with the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each floor's alarm board, branching, one board per floor (draft 6.1)."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every path and every room's kind is lit before he chooses, and the whole board is always shown. Drawing it is T6's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The board is the Site's own wall plan, and he plots his course on its glass in chalk. Drawing it is T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The dress is our own: a play triangle, a progress bar, like, bell, and views as dress only. Every control says what it does (draft section 9)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No cold read of the lines yet: they have been read aloud only by me, and I have read the plans. T7's readers will be the first cold read.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The alarm board needs a branching run layer that the chassis does not have: packages/core/src/run/ holds only the lead board.",
+          "worst": 2,
+          "ask": [
+            "LN21-holder",
+            "LN22-holder",
+            "LN23-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Thing from the Bottom's look is kept off entry 682's outline only by eye, until T6 draws it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Names are checked against the wiki's entry titles only by hand, from a list I fetched; no check holds them yet.",
+          "worst": 1,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The bible, the voice page and the screen marks are not written: the synthesis builds them from the drafts.",
+        "pnpm yard check --stage T2 was not run: it reads the bible, which a draft does not write.",
+        "Nothing is committed.",
+        "The introduction's pictures are not built: they wait on the shell (T2-intro-pictures)."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "Nobody holds the camera. Being filmed is what the Beast is: his page says no camera has been found, and he says, truthfully, 'I'm not filming.'",
+          "alternative": "His own camera on a tripod or in his hand; Ruth's camera; the Site's security cameras",
+          "evidence": "A camera of his own needs a holder in every scene, and a camera that makes cards is one game's (capture-14). Ruth's camera takes her off the book, and she is in a cell for a third of Act 2. Security feeds are one game's look (comedy-7). An anomaly nobody can explain is the wiki's own manner and costs no prop.",
+          "overrule": "Give him a camera of his own on a tripod in the first picture. Draft 5.4 names what changes then."
+        },
+        {
+          "kind": "telling",
+          "what": "The Beast tells the whole run to camera, and there is no narrator.",
+          "alternative": "Keep round 3's 'you' narrator, with the Beast speaking only at the spine",
+          "evidence": "LN18 makes him the host, and a host walks in and says what is in the room. The Site, the book and the frightened things keep the straight voices.",
+          "overrule": "Give the way-ins and closes back to a narrator. The bible marks every line's speaker."
+        },
+        {
+          "kind": "look",
+          "what": "The screen shows the video as it is watched, on a player of our own, not through a viewfinder",
+          "alternative": "Research look direction E: the run seen through his camera",
+          "evidence": "A viewfinder over play is one game's look (look-4). LN24 allows a player of our own.",
+          "overrule": "T6 lays a viewfinder over the screens it names."
+        },
+        {
+          "kind": "run layer",
+          "what": "Red lamps left lit climb ahead of him and are at the gate: the one step beyond the owner's map",
+          "alternative": "Elites are free to go round, as in the reference",
+          "evidence": "The owner's standing preference is the asked step and one beyond it. A host who wants everything caged pays for each big thing he leaves loose. The flag mechanism (ColdOutcome, EnemySlot.ifFlag) is in core today.",
+          "overrule": "Drop the rule. The board is then the reference's map in the Site's dress."
+        },
+        {
+          "kind": "run layer",
+          "what": "The spine sits on two checkpoints that every path crosses, plus an empty cell under the boss",
+          "alternative": "Spine scenes tied to rows, played in whatever room stands on that row",
+          "evidence": "A midpoint with a fight needs a room that every route enters, and a security door is a thing the Site already has.",
+          "overrule": "Make the checkpoints rows, and make the midpoint's room a fight on that row."
+        },
+        {
+          "kind": "home",
+          "what": "Rest or a page read happens in an empty cell on the board, and a visit to Nan is down a stair on the board",
+          "alternative": "All three services at home, as one kind of stop",
+          "evidence": "The reference's rest and shop are rooms on the route, and the owner asked for a more normal map.",
+          "overrule": "Use one home kind of stop, with one service per visit."
+        },
+        {
+          "kind": "cast",
+          "what": "The Thing from the Bottom becomes a recurring horror on the spine, seen at Act 1's close, Act 2's late scene and Act 3's midpoint",
+          "alternative": "Show the fear only through new pool pieces",
+          "evidence": "LN19 says the game shows the fear, so every run must see it.",
+          "overrule": "Return it to Act 3's pool as an elite."
+        },
+        {
+          "kind": "title",
+          "what": "The title stays Everybody Back In; Nobody Leaves Early was searched as the third and ruled out",
+          "alternative": "Keep round 1's A Cell for Everything as the third",
+          "evidence": "Searched on 2026-12-10: there is no work titled Nobody Leaves Early, but the horror game No One Ever Leaves is close.",
+          "overrule": "Swap in any round 1 candidate."
+        }
+      ],
+      "claims": [
+        "Draft at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/story/draft-2.md: belongs.py check and entries.py check both exit 0.",
+        "All new names are clear of 10,388 SCP Wiki entry titles fetched 2026-12-10 (scratch: yard-trunk-lanes/beast/scratch/T2/r4/p0/draft-2/scp/titles.tsv).",
+        "Pools hold 17, 13 and 11 pieces with 31 optional steps. The longest cutscene is 38 words, 42 with its act card."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-3",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/draft-3.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is an anomaly who lives to cage, and his camera makes him the host (draft 5.4)"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "His own chalk count runs from ninety-nine to 'Day one'. The bible keeps its dated comment and T3 builds the example first."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "He walks out of a cell with no lock and turns the way out down three times. Guards, staff and the Director are caged, and the gate is shut from inside."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Section 1's table puts the video frame and the Site together."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 12 lists the formats for A3, with the host talking to his camera added."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "5.3: the Site plays it straight, and each act keeps one thing the Beast's cheer does not undo."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) A made-up video site, with no real name, face, voice or brand; belongs.py and entries.py report no hit. (2) No entry is taken. (3) Every fight ends in a cage. (4) 5.3 and 5.5."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game belong to T3."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member belongs to T4."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It set round 3's scope, the referee's five findings. This round is a fresh draft sent back by the owner."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "It is T6's rule for scratch files and treatments. My scratch files are in my seat's own folder anyway."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The play button ends the turn and says END TURN. The Beast says 'like and subscribe' once, in the ending. The screen's own jokes are T6's."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built as given, with a dated note at the head of the draft: the run is his video and he is its host. The camera is the one from his cell's corner, and every line is something it heard."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "5.5. The Thing from the Bottom runs from him on all three acts' spines. The Counting Man counts quietly once found. Eight pool exchanges, and the Porter's line at the gate."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Carrying every iteration into new games is the harness's job. The draft still meets BRIEF 5.14's aims."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Section 6: each floor of the Site is crossed on a branching plan."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "6.2: every path and every room's kind show from the first look, through the plan's key of six. Act 3's plan shows the crowd waiting at the gate."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "6.1: the plan is the floor's own evacuation plan, taken off the wall, with the route plotted on it in chalk."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "5.4 and section 10: the video dress is a made-up site's own, and the play button says what it does. The brief says LN24 names a number, but it names only LN12's clause (1)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The branching plan has no run layer: the core and the shell carry only the lead board.",
+          "worst": 2,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No cold read of the lines. I read them aloud and I wrote them. A story with no narrator is new to this yard, and the voice page's narrator section must be rewritten.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The story checks have not read this draft, because no bible holds it yet.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No bible, screen marks, voice page or test was written: a draft writes none of these.",
+        "The stage gate was not run. It reads the bible, so it would grade round 3's story, not this draft.",
+        "Nothing was committed."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "The camera is the Beast's own: the Site's observation camera from the corner of his cell, which he pulls off the wall in the call.",
+          "alternative": "A tripod of his own, only the Site's cameras (round 3), a crew member, or a camera that is itself an anomaly.",
+          "evidence": "Round 3 already put a camera in his cell. Row format-18 gives the crew role to a real cast. Rows capture-14 and comedy-38 cover a camera that turns what it catches into a card.",
+          "overrule": "Give him a tripod in the first picture and drop the torn cable from the third. The lines stand."
+        },
+        {
+          "kind": "voice",
+          "what": "There is no narrator. Every line is something the camera heard, and the ways in and out are the Beast talking to his camera.",
+          "alternative": "Keep round 3's narrator who says 'you', shown as captions.",
+          "evidence": "A video has no second voice, and the research's fork 8.11 listed 'the Beast's own show'. Every other mouth still plays it straight.",
+          "overrule": "Rewrite the ways in and out as 'you' lines. The bible's speaker field marks each one."
+        },
+        {
+          "kind": "map",
+          "what": "Each floor's evacuation plan is the map. Its key has six kinds (Cell, Do not enter, Redacted, Store, Vacant cell, Cell One), the fire doors open one way, and the spine sits in rooms every corridor runs through.",
+          "alternative": "The Site's plans at the back of Ruth's book, the control room's breach board, or a plan the Beast draws himself.",
+          "evidence": "LN22 and LN23. The plan avoids two copy checks: row genre-16 (a handheld map device) and row look-16 (a cut-away facility). An evacuation plan marks its worst rooms so staff keep away from them, and those are the rooms he goes to.",
+          "overrule": "Swap the plan's source. The key and the rules stand."
+        },
+        {
+          "kind": "cost",
+          "what": "A room walked past is not gone. Its thing goes up to the gate, the Do-not-enter ones make up the gate's fight, and Act 3's plan shows them there.",
+          "alternative": "Rooms walked past vanish, as in the reference.",
+          "evidence": "This narrows round 3's own cost to what a route actually chooses, and meets BRIEF 5.14's aim that whatever track the player took ends up the right one.",
+          "overrule": "A1 builds the gate's fight from nothing walked past."
+        },
+        {
+          "kind": "cast",
+          "what": "The Thing from the Bottom runs from the Beast on every act's spine (the hatch, the water cooler, the queue), and the Porter is the one thing not afraid of him.",
+          "alternative": "Show the fear in pool pieces only.",
+          "evidence": "LN19 asks for exchanges, and a thing met three times can have them. The comedy research lists the inversion as a device, and row comedy-30 covers only a power fed by fear.",
+          "overrule": "Cut The Water Cooler and the Thing's lines in The Queue. The Hatch stays as Act 1's scene."
+        },
+        {
+          "kind": "world",
+          "what": "Nan's Cell One is at the end of a corridor on every floor's plan. Rest is a Vacant cell, and home is his block, at the start and at each seam.",
+          "alternative": "Nan only at home with another trader upstairs, or home down the stair at any time.",
+          "evidence": "The cast was not faulted, so Nan stays the trader and never leaves Cell One. On a map seen whole, rest is a place on the route.",
+          "overrule": "Give Acts 2 and 3 a trader of the floor's own, or add a room kind that leads down the stair to home."
+        }
+      ],
+      "tests": [],
+      "asks": [
+        "T2-site-plan"
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-4",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/draft-4.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is an anomaly who lives to cage, with a host's habits, and now has a camera of his own (draft sections 1, 3.1, 5)"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept as his own count, from ninety-nine to day one. The bible's dated comment stays for T3 (section 12)"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every monster, guard and the Director end up caged. He turns down the way out three times, and the gate is shut from inside"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The video frame is laid over a Site in breach (sections 1, 3)"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 13 lists the formats for A3, with like, subscribe and the bell added"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Sections 6.3 and 6.4: the old things speak straight in their own words, and the laugh is in his answer"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) The names tools pass. The real man's and the platform's names in the owner's quotes are in brackets, and the channel has no name. (2) No entry is taken, and two names that were entry titles were avoided. (3) Every fight ends in a cage. (4) Section 6.3"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The routes in the mechanic drafts are T3's"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The scales member of the mechanic module is T4's"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It held round 3 to five findings. The owner's send-back replaces round 3"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6. I followed its practice anyway: my own scratch folder and --runs for the gate"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built as given: the play triangle ends the turn and says so, and like and subscribe are in his mouth and on the frame (section 3.3)"
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built as given: the screen is his video and he is its host. Section 3 settles whose camera it is: his own, by his page's rule"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Section 6.3: on every act's spine and in eight pool exchanges, plus Nan's shadow. The Thing Downstairs runs from him across all three acts"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at the harness (ask LN20-holder). The draft follows the earlier games' rules the harness carries"
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Section 7: each floor's plan, with branching corridors"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Sections 7.1 and 7.2: every corridor and the kind of every room are shown ahead, so a route to the stair can be planned"
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Section 7.1: the Site's own plan, taken from the guard post and drawn in its marks, with his route chalked on it"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Section 3.3: the player belongs to a made-up site, copies nothing from a real one, and every control still says what it does"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The branching plan does not exist in core or the shell. The run layer waits on the harness ask T2-site-plan (filed by draft-3), and the plan's numbers wait on A1",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "LN19, LN21, LN22 and LN23 wait on checks no unit holds yet",
+          "worst": 2,
+          "ask": [
+            "LN19-holder",
+            "LN21-holder",
+            "LN22-holder",
+            "LN23-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No one has read the new lines cold. That is T7's job; only I have read them aloud",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The seam order puts the home scene before the act card, but the shell today plays home after the opening cutscene. T7 or A1 settles it",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "What the view count shows, and how the frame is drawn, are left to T6, held to section 3.3",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The bible (story.ts), the screen marks (screens.json), the voice page and game.json are untouched. The synthesis writes them",
+        "Nothing is committed: the draft is uncommitted in the lane (yard-trunk-lanes/harness, branch yard/beast/T2)",
+        "No cold read of the lines; that is T7's"
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "The camera is the Beast's own. His page's rule says 'Keep a camera on it at all times. It is calm while it is being filmed.' He takes it off its bracket when the doors open and carries it all night",
+          "alternative": "The Site's camera with no channel (round 3), Gus filming as a crew member, or a camera that is itself an anomaly",
+          "evidence": "LN18 and BRIEF 5.27 lean toward a camera of his own. The rule makes it his without adding a person. Gus was not faulted. An anomalous camera that turns a catch into a card is one game's (capture-14, comedy-38)",
+          "overrule": "Give the camera to Gus from the intro and rewrite draft section 3.1 and Gus's arc"
+        },
+        {
+          "kind": "frame",
+          "what": "The Site watches his feed on its own monitors. Ruth, at her desk, was his only viewer for six years. Nothing feeds or spends the view count",
+          "alternative": "An audience outside the Site, or caged things made to watch",
+          "evidence": "No picture leaves a Site. The watching is how the Director knows to have Ruth held. comedy-34 forbids an audience meter fed by danger",
+          "overrule": "Name another audience in draft section 3.2; no line changes"
+        },
+        {
+          "kind": "telling",
+          "what": "The 'you' narrator stays, drawn as the video's captions",
+          "alternative": "The Beast tells every scene to camera himself",
+          "evidence": "The owner kept the voice (BRIEF 5.27). A host telling every scene would put a laugh after every scare (research tone rule 6)",
+          "overrule": "Rewrite the narrator's lines in his voice; the bible marks every speaker"
+        },
+        {
+          "kind": "run layer",
+          "what": "Each floor's plan comes from its guard post and is shown whole, drawn in the Site's marks. The corridors meet at a middle room and a last guard post, where the spine plays",
+          "alternative": "Fixed rows on which the spine plays in whatever room is taken, as the reference does with its chests and rests",
+          "evidence": "LN21-23. Scenes tied to a place need that place on every route. spire-economy.md section 5 lists the reference's fixed rows",
+          "overrule": "A1 uses fixed rows instead; the spine scenes then lose their rooms"
+        },
+        {
+          "kind": "cost",
+          "what": "Only a Keter room left off the route goes up to the gate and joins the last fight",
+          "alternative": "Nothing goes up, or every room walked past goes up (round 3)",
+          "evidence": "On a branching plan every route walks past most rooms, so sending all of them up would make every last fight the same crowd. Keter rooms are few and seen ahead",
+          "overrule": "A1 sets which rooms go up, or none. The Queue and the boss lines work either way"
+        },
+        {
+          "kind": "cast",
+          "what": "A recurring old thing, the Thing Downstairs, runs from him on all three acts' spines. The Porter is the one thing not afraid of him",
+          "alternative": "Old things in the pool only, or the Porter afraid too",
+          "evidence": "LN19 asks that every run show the old things' fear. A recurring one lets the joke grow from act to act",
+          "overrule": "Cut its three spine lines and its picture at Act 1's close"
+        },
+        {
+          "kind": "services",
+          "what": "Rest (the bunks) and the shop (the tray lift, with Nan at the bottom of the shaft) are rooms on the plan. Home is a scene at each seam and the opening choice",
+          "alternative": "Home a stair away in every act, each service used in place of a room (round 3)",
+          "evidence": "The reference's map puts rest and shop on the route, and the owner asked for that kind of map. Nan's fear is being moved, so she never leaves Cell One",
+          "overrule": "A1 adds a service to the seam's home scene"
+        },
+        {
+          "kind": "word",
+          "what": "Relics are called trophies, not keepsakes",
+          "alternative": "Keepsakes (round 3)",
+          "evidence": "Keepsakes is the second game's word for its growth (research binds section 4). A trophy fits the format, and format-21 allows one of the game's own design",
+          "overrule": "Change one word in every string"
+        },
+        {
+          "kind": "names",
+          "what": "Two piece names were changed to avoid SCP entry titles: One Wish (not 'The Wish', entry 9601) and Ten Thousand Years (not 'The Long Wait', entry 2508)",
+          "alternative": "Keep the first names",
+          "evidence": "A script check of 10,253 titles from the wiki's index pages, read on 2026-12-10",
+          "overrule": "None needed"
+        },
+        {
+          "kind": "ask",
+          "what": "No ask filed for the run layer",
+          "alternative": "File a second ask",
+          "evidence": "T2-site-plan (draft-3, filed 14:07) already covers what the draft needs",
+          "overrule": "File one if the synthesis wants a different layer"
+        }
+      ],
+      "tests": [],
+      "model_runs": 0,
+      "claims": [
+        "The draft is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/story/draft-4.md",
+        "belongs.py and both entries.py checks exit 0 on the draft and on the report. Both fired on a line planted in a scratch copy",
+        "The T2 gate passes 16 of 16 in the lane, run with --runs set to my scratch folder. It reads round 3's bible, which this draft does not change",
+        "With their act cards, the cutscenes run 37, 34, 46 and 43 words, all inside the budget of 48"
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Carried: the Beast is an anomaly the Site keeps, with a host's habits. Every camera turning to film him is now part of what he is (draft sections 4 and 5.1)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Carried: his own chalk count runs from ninety-nine to 'Day one'. T3 builds the example first as given, with the dated comment the bible carries (sections 1 and 12)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Carried: the way out is turned down three times; the guards, the staff and the Director end behind a chalk mark; the gate is shut from the inside (section 1)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Carried, and the video frame now carries the half of the theme about the challenge videos (sections 1 and 8.1)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 12 lists the formats for A3. 'The host talking to camera' is new there."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Section 5.3: the Site plays it straight. The frightened horrors stay dangerous and are drawn as horrors."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real site, name or patter. His channel's name is a black bar. belongs.py check exits 0. (2) No entry is taken; the setting's words are credited; looks are held in section 10. (3) Every fight ends in a cage. (4) Nothing real is mocked."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes belong to T3."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member belongs to T4."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It was round 3's instruction. This round runs from the owner's send-back instead."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "The style seats' scratch and treatments belong to T6. This seat kept its scratch files in its own seat folder all the same."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The end-turn control is a paused video's play triangle and says 'End turn'. The Beast says 'don't forget to subscribe' once, at Act 3's opening. The bell and thumbs-up are handed to T6 (sections 8.1 and 9)."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Section 8.1 settles the camera. It is the Site's: every camera that can see him turns to film him. The video is his, and he is its host. The narrator stays outside the video."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Every horror is afraid of him, and only the Porter is not. Each act's spine has one exchange every run meets, and five new pool pieces add more (section 7.4)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Carrying the owner's earlier iterations into new games is the harness's job."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Section 6: each floor is travelled on its guard post's plan, with branching ways up the sheet."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Sections 6.1 and 6.2: the whole floor and every stop's kind are on the plan from the first look. Six kinds sit in a plain-word key, and the boss is drawn at the top."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is paper off the Site's own wall: the guards' grease-pencil marks, with the Beast's chalk route plotted on them."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Sections 5.4, 8.1 and 9: the frame is a made-up site's own dress, with no real name, logo, red box, layout or type and no viewfinder. Every control says what it does."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The plan's run layer is missing: the core and the shell carry only the lead board. The plan needs rows of rooms, every kind shown from the start, landmarks every way passes, scenes at a row, and a flag on Keters left loose for the gate fight.",
+          "worst": 2,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Beast's research keeps no titles list, so the titles check asks this game nothing. Its names are held to the SCP Wiki's entry titles only by hand, from this seat's scratch extract.",
+          "worst": 1,
+          "ask": [
+            "T2-titles-list"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Every new line (the exchanges, Shut Out's new line, Nan's shop lines, the yard's 'subscribe') has been read aloud only by its writer. T7's cold read is the first test of them.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The claim that no wiki entry already has 'every camera turns to it, and its footage posts itself' rests on one web search.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The bible (yard/games/beast/bible/story.ts) and screens.json are not rewritten. A draft writes no data; the synthesis does.",
+        "The voice page has no right and wrong lines yet for the frightened horrors' voice (grand, then scared). Section 5.3 describes it for the synthesis to add.",
+        "The plan's numbers (rows, how many of each kind, Keters a floor, how many come through at the gate) are A1's and A4's.",
+        "The video frame round every screen, and how the bell, thumbs-up and view count look, are T6's and T7's to draw within LN24."
+      ],
+      "decisions": [
+        {
+          "kind": "frame",
+          "what": "The cameras are the Site's own: every camera that can see the Beast turns to film him. The video is his, and the narrator stays outside it.",
+          "alternative": "A camera of his own (tripod or handheld) with which he films the night, or the Beast narrating as 'I'.",
+          "evidence": "Row comedy-34 (Content Warning: filming monsters for views fed by danger). BRIEF 5.27 says the voice stands. The last round's camera in the corner of his cell is kept. A web search found no entry with this property.",
+          "overrule": "Give him a camcorder in the first picture, and rewrite the second picture and the Director's line in Act 2's opening."
+        },
+        {
+          "kind": "map",
+          "what": "The map is each floor's guard post plan, marked by its guards before they ran, and seen whole.",
+          "alternative": "The plan in the back of Ruth's book, the last round's fire plan, or the security office's camera map.",
+          "evidence": "LN22 and LN23. Row comedy-7 (FNAF's camera map), row look-16 (LobCorp's cut-away) and row genre-16 (S-Nav). The book would make the map wait for Ruth.",
+          "overrule": "Move the plan into the book, and put Ruth's return before the plan's first choice."
+        },
+        {
+          "kind": "cost",
+          "what": "A Keter left loose on a floor goes up ahead to the front gate. Nothing else carries.",
+          "alternative": "Every room walked past goes up (the last round's rule), or nothing carries.",
+          "evidence": "A plan that shows every room makes any route leave most rooms, so a cost on every room is no choice. The reference lets players route round elites.",
+          "overrule": "A1 widens the rule to every fight room left, or drops it."
+        },
+        {
+          "kind": "run layer",
+          "what": "Rest is any empty cell on the plan, and the shop is a stair down to Nan. Each is a stop.",
+          "alternative": "Home as one kind of stop offering rest, a raised card or Nan, one service a visit.",
+          "evidence": "The owner's LN22 list of kinds names a shop. The reference keeps rest and shop apart.",
+          "overrule": "A1 makes one 'home' kind with three services."
+        },
+        {
+          "kind": "story",
+          "what": "Every horror fears the Beast and only the Porter does not. The Counting Man carries the fear across acts ('Not again.'), with its fear changed to 'being found'.",
+          "alternative": "A new eldritch cast member who flees ahead of him all run, or the big things fearing nothing.",
+          "evidence": "LN19 and research fork 8.14 (the inversion). Every run meets and cages the Counting Man. A second thing running ahead would cross the Porter's walk.",
+          "overrule": "Cut the exchanges in section 7.4, or add The Bottom Stair's thing to the cast and the spine."
+        },
+        {
+          "kind": "story",
+          "what": "Shut Out plays on the plan's second row, and Ruth gives her reason: 'Nothing will come near you, so I'm staying behind you.'",
+          "alternative": "Ruth climbs into his cell after the first door, as in the last round.",
+          "evidence": "There is no cell to climb into once the plan is taken, and L14 allows one home scene between the first fight and the first room.",
+          "overrule": "Play Shut Out at Cell One, before the plan."
+        },
+        {
+          "kind": "words",
+          "what": "'Don't forget to subscribe' appears once, at Act 3's opening. The other like-and-subscribe jokes go on the frame, not in his mouth.",
+          "alternative": "More of the host's patter in the Beast's lines.",
+          "evidence": "Row format-4 (words put in the real man's mouth). LN24 makes 'like and subscribe' anyone's, but one line is a joke and more is patter.",
+          "overrule": "T6 and T7 add frame jokes; the writer adds lines."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Each draft was read for the Beast as an SCP who lives to cage. All five hold it; the report ranks them on what the caging costs him."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Judged as each draft uses the hundred days: his chalk count from ninety-nine to 'Day one' in all five. The report takes the exchanges that turn it on the old things (draft-4 l.563, draft-2 l.603). The example's numbers were left alone; T3 builds it."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The lens was held to 'lock everything': draft-3's rule that nothing walked past goes away is taken, and draft-codex's wings sealed for nothing and Ruth left out 'by choice' are dropped."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Each draft was read as MrBeast meets SCP in a roguelike; the report ranks on how far the video frame and the Site are joined in the story and not only on the screen."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities are A3's and T1 placed the row. The report does note which exchanges turn a horror's own rule with one of his formats, for A3 to use."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Comedy against horror was judged as nothing averaged down on either side: draft-3's one unhealed thing an act and draft-codex's road scene are taken; a narrator softening the host is dropped."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T3, and the names and licence checks are each draft's own run. The report does drop draft-codex's named video site as one more name to hold against clause (1)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound round 3 to round 2's five findings. This round is a fresh draft of the whole stage."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6. I wrote no scratch file and ran no check, so nothing was left in the lane."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The like-and-subscribe lines were read aloud in every draft. The report takes draft-codex's two (l.106, l.242) and draft-1's on the yard speakers (l.710). The play button is T6's; every draft has it say 'End turn'."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Whose camera was the second of the three things the lens fell on. The report takes draft-3's camera in his fist with no narrator and draft-4's rule and price, and names the conflict between them."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The exchanges between the old things and the Beast were the third thing judged, line by line. The report takes draft-4's rule, one runner on every spine from drafts 3 and 2, and named pool exchanges from all five."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Every draft's branching map of the Site was judged for a cost of its own. draft-3's is taken; draft-codex's is dropped as hedged."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Judged as kept by all five. The report takes draft-2's plain legend words and the crowd drawn at the gate on Act 3's plan, so the last fight is seen ahead too. Drawing it is T6's."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The in-universe map was judged in each draft. The report takes draft-3's evacuation plan, whose arrows point out while he goes in. Drawing it is T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Read in the file: it names no number, only what a made-up site's dress may hold. Every draft keeps the dress its own and the control saying what it does. The report drops the one named site, draft-codex's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-3's rule that every room walked past sends its thing up to the gate (draft-3 l.369-379) is taken by this lens over the three drafts that send only the hard rooms. It needs a run layer the core does not carry, and only A1 and A4 can show it plays as a choice and that one fight can hold the queue. draft-1 l.375-378 is the case against it.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Two takes cannot both stand: draft-4's price needs Ruth on his camera where the Director sees her (draft-4 l.575, l.579), and draft-3 puts her behind it (draft-3 l.464-465). The report says the price wins; the synthesis settles it.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A run with no narrator, every way in and close in the Beast's mouth (drafts 2 and 3), is new to this yard. The voice page's narrator section must be rewritten, and T7's cold read is the first test of it.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The read-aloud is one reader's, and one who had read each draft's plan first. WORDS.md says such a reader does not settle a line.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No check was run: pnpm yard check --stage T2 --game beast reads the bible, which the synthesis writes.",
+        "The names, titles and licence checks each draft reports were not run again.",
+        "In drafts 2, 3 and 4 the screen list, the names table and the hand-off sections were read through each draft's own report, not line by line. Every section a player reads from was read whole in all five.",
+        "Nothing is committed: the report and the notes file are the only files written."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Ranked draft-3 first, then draft-2, draft-4, draft-1, draft-codex.",
+          "alternative": "draft-2 first for the cleverest camera (nobody's) and the best arc for the frightened thing.",
+          "evidence": "draft-3 commits on all three changes with a price on each: the camera in his fist and lost with the run (l.654, l.701-704), nothing walked past goes away (l.369-379), one unhealed thing an act (l.588-589). draft-2's camera by its own words 'costs no line and no prop' (l.291) and it promises a rest under every boss (l.390-391).",
+          "overrule": "Swap the first two. The takes listed for the synthesis do not change."
+        },
+        {
+          "kind": "design",
+          "what": "Took draft-3's rule that every room walked past goes up, over the three drafts that send only the hard rooms.",
+          "alternative": "Only the hard rooms left loose go up (drafts 1, 2 and 4).",
+          "evidence": "draft-1 l.375-378 argues a cost on every room is no choice. draft-3 l.372-374 keeps the choice: everything is the queue, only the Do-not-enter rooms are the gate fight.",
+          "overrule": "Keep the hard-rooms-only rule. draft-3 still ranks first on the camera and the unhealed things."
+        },
+        {
+          "kind": "design",
+          "what": "Read dropping the narrator as the bold answer to the owner's host, not as a change to the Beast's voice, which he kept.",
+          "alternative": "Treat round 3's 'you' narrator as part of the kept voice and rank the drafts that keep it higher.",
+          "evidence": "The owner's words make the Beast the video's host (LN18). draft-3 l.254-256 and draft-2 l.258-260 give him every way in and close; draft-4 l.172-174 keeps the narrator as captions.",
+          "overrule": "draft-4 moves to second and draft-2 to third, and the camera is draft-4's whole."
+        },
+        {
+          "kind": "design",
+          "what": "Read a rest promised on every route before a boss as averaged down.",
+          "alternative": "Keep it, as the reference has a rest before each boss.",
+          "evidence": "draft-2 l.390-391: 'the boss is never met without a chance to rest'. draft-1 l.357-358. The map exists so that the route is the choice.",
+          "overrule": "Strike that drop from drafts 1 and 2 in the report."
+        },
+        {
+          "kind": "design",
+          "what": "Left out draft-codex's line where the Porter tells the Counting Man 'They've gone to the lockers.' (l.235), though it is the heaviest line in the round.",
+          "alternative": "Take it into the call.",
+          "evidence": "It turns the Porter from a thing of manners into one that means harm. The owner did not fault the Porter.",
+          "overrule": "Put the line in the call in place of the picture alone."
+        },
+        {
+          "kind": "design",
+          "what": "Where draft-4's price and draft-3's gag conflict, sided with the price: Ruth is on his camera, not holding it.",
+          "alternative": "Ruth holds the camera, and the Director learns of her some other way.",
+          "evidence": "draft-4 l.575 and l.579 make his video the thing that takes Ruth, the only cost any draft puts on the camera. draft-3 l.464-465 puts her behind the lens.",
+          "overrule": "Keep 'She's holding the camera.' and drop 'I've watched her on its camera.'"
+        },
+        {
+          "kind": "scope",
+          "what": "Ranked no draft last for a borrowed world or a spent story.",
+          "alternative": "Run the names tools again on all five and search the one new name, draft-codex's video site.",
+          "evidence": "All five carry round 3's story, which passed that test, and each draft reports both names tools exiting 0 on itself.",
+          "overrule": "Run belongs.py and entries.py on each draft and rank last any that fails."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "All five drafts keep the Beast as the anomaly who cages; nothing in the ranking turns on it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked that no draft makes a rule of the hundred days; it stays the bible's dated comment for T3."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Checked that each draft's gate fight can be built: a fight built from flags is in core (EnemySlot.ifFlag, ColdOutcome consequence)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Research's row; the buildable lens has nothing to judge in it."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names from video formats are A3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone is another judge's lens."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Ran belongs.py check and entries.py check on all five drafts (exit 0) and held their names against one seat's fetched entry titles; marked draft-codex's named video site as a name every later stage must check."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound round 3 to round 2's findings; this is a new round."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Placed at T6, but its practice kept: every scratch file is in my seat's own scratch folder and no check wrote in the lane."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Judged as buildable: the play triangle is the game's own fight view on the shell, and every draft has it say End turn."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Judged each draft's camera by what it costs to build: nobody's (draft-2) cheapest, the Site's own (draft-1) next, his own (draft-3, draft-4) a prop."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Judged where each draft puts the exchanges and which the existing checks can hold: a cast id on the spine of each act and a spine.must fact, until ask LN19-holder lands."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed with the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The map is the ranking's main ground: what each draft asks of core beyond ask T2-site-plan."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Ranked the map keys by whether their words say the kind of stop, and the tips by whether they pay on a plan seen whole."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Every draft's plan is the Site's own paper; drawing it is the game's run view on the shell, and I said which extras (freehand chalk, the crowd drawn by who) cost more."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Marked a named video site as a cost LN24 does not ask for, and took draft-codex's Route bar that fires nothing."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The branching plan's run layer is not in core or the shell; every draft needs it, and the synthesis's story cannot be built until it lands.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No check holds LN19, LN21, LN22 or LN23, so no draft can be proved on the owner's send-back rows today.",
+          "worst": 2,
+          "ask": [
+            "LN19-holder",
+            "LN21-holder",
+            "LN22-holder",
+            "LN23-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The game keeps no titles list, so research.names-list asks it nothing; names were held against one seat's fetched titles by hand.",
+          "worst": 1,
+          "ask": [
+            "T2-titles-list"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No draft's new lines have had a cold read; T7's is the first. Draft-2 and draft-3 re-voice more than half the story.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The stage's gate was not run: it reads round 3's bible, which no draft changes.",
+        "The pool tables of draft-3, draft-4 and draft-codex were not read line by line: their spines, new pieces and a sample of each pool were.",
+        "Whose camera is not picked: the lens gives only each answer's cost to build."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Order by the buildable lens: draft-4, draft-1, draft-2, draft-3, draft-codex.",
+          "alternative": "draft-2 first, for its nobody's camera and its naming of the core's flag fields.",
+          "evidence": "Of round 3's 226 bible lines, carried word for word: draft-4 200, draft-1 193, draft-2 96, draft-3 93, draft-codex 24 (scratch carry.py). Draft-4's rows 0 to 12 with spine rooms at 6 and 10 are the lint's days; its tip pays real information; every spine scene has a room.",
+          "overrule": "Take draft-2's structure and bring the narrator back for the one-scene voices; the report's synthesis list works on either base."
+        },
+        {
+          "kind": "ranking",
+          "what": "Ranked keeping the narrator above the Beast telling every line.",
+          "alternative": "Treat the no-narrator voice as free, since Line.by takes the player's id.",
+          "evidence": "Line.by is a cast id or narrator only (packages/lint/src/story/types.ts). Draft-2 and draft-3 each have about ten one-scene voices with no cast id, and re-voice more than half the lines the last round's referee passed.",
+          "overrule": "Add each one-scene voice to the cast with its own meets, and rewrite the voice page's narrator section."
+        },
+        {
+          "kind": "finding",
+          "what": "Called a tip that is 'a word about what lies ahead' a build hole in draft-1 and draft-2.",
+          "alternative": "Leave the pay's meaning to A1.",
+          "evidence": "ops/tip.ts adds an elite lead to the lead board for a day; on a plan that shows every stop it does nothing, and optional-step-pays would still pass it.",
+          "overrule": "Have A1 define the tip; draft-4's meaning (who waits in a room ahead) is the nearest."
+        },
+        {
+          "kind": "scope",
+          "what": "Did not run the stage's gate.",
+          "alternative": "Run pnpm yard check --stage T2 --game beast with --runs set to my scratch folder.",
+          "evidence": "It reads games/beast/bible/story.ts, which no draft writes; draft-1 and draft-4 ran it this round and report 16 of 16.",
+          "overrule": "Run it in the lane with --runs set to the seat's scratch folder."
+        }
+      ],
+      "claims": [
+        "EnemySlot.ifFlag and ColdOutcome consequence are in yard/packages/core/src/content.ts at the lane's head, so a gate fight built from flags needs no new fight rule.",
+        "belongs.py check and entries.py check exit 0 with no output on all five drafts.",
+        "No piece or cast name of any draft equals an entry title among the 10,235 keys in draft-1's fetched titles.tsv; 'The Site' equals entry 2423's title in all five.",
+        "draft-1 pays 'a tip' on eleven optional steps.",
+        "In drafts 1 to 4 every follow-up piece is an ordinary fight room, never a hard one."
+      ],
+      "asks": [],
+      "tests": []
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held each draft to it: the Beast is an anomaly who lives to cage. All five keep it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "A carried row. All five keep his own count from ninety-nine to day one and hand T3 the example; only draft-codex writes its dated comment, and the report says so."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Checked that all five turn the way out down and end guards, staff and the Director behind his mark."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Judged with LN18: each draft is a roguelike of the two worlds, framed as his video."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Read each draft's formats table; draft-2 and draft-4 add like, subscribe and the bell."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Judged in the voices: the Site straight, the Beast bright. Draft-3's 'one thing an act the cheer does not undo' is named as a take."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Ran both names tools on all five drafts (exit 0, nothing printed). No entry is taken, every fight ends in a cage, and draft-codex's credits words are named as a take."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound round 3. I used that round's referee's two open items (The White Room's close, Lab Four's pair) to judge the pieces."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rule. My scratch files are in my seat's own folder all the same."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "A row of the report's lens table: which drafts speak a like-and-subscribe line. Draft-4 promises one and writes none."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "A carried row and the round's main fork: whose camera, who tells the run, and the dated comment (draft-1 has none). Sections 2, 3 and 5 of the report."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Counted and read aloud the exchanges on each draft's spine: draft-2 six, draft-3 three, draft-codex two, draft-1 and draft-4 one true exchange each."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's: carrying earlier games' iterations into new games."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Checked that each draft's travel is a branching map of the Site; all five are."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Read each map's key cold. Draft-1's six plain words are the take; draft-3's key (Cell, Redacted, Cell One) is the drop."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Judged each map's in-world source and how it knows what is loose tonight: draft-4's stamped plan with plain key words, draft-2's lamps and draft-1's guards' marks are the takes."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "No draft copies a real site, and every draft's play button says it ends the turn. Draft-codex's guard that the progress bar is no clock is named as a take."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No draft is written as data, so no story check has read any of the five. The gate reads round 3's bible. What the report says the checks would find is from reading the drafts.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The pieces check's sampler deals pool scenes onto an act's free days and has no graph (yard/packages/lint/src/story/runs.ts). On a branching plan it cannot prove that any route reads as intended until it reads the plan's graph. Only draft-codex names this.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No check holds LN19, LN21, LN22 or LN23 yet, so this round's answers to them are judged by reading only.",
+          "worst": 2,
+          "ask": [
+            "LN19-holder",
+            "LN21-holder",
+            "LN22-holder",
+            "LN23-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The game keeps no list of the SCP Wiki's entry titles. Each draft seat fetched its own, and the five counts differ (10,253 to 10,388), so a new name is held to a different list by each seat.",
+          "worst": 2,
+          "ask": [
+            "T2-titles-list"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Draft-1 quotes the reference's two makers. One web search of mine found the first source and its phrases; one search did not find the second sentence. Until it is read again it is a direction, not a quote (L80).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read by seated readers: I read every line aloud, but after reading each draft's plan. T7's is the first.",
+        "pnpm yard check --stage T2 --game beast was not run: it reads the bible, which holds round 3's story until the synthesis writes this round's.",
+        "No web search of titles or names beyond one search for each of draft-1's two quotes; I relied on each draft's own searches and on belongs.py and entries.py.",
+        "BRIEF 5.27, which four drafts cite, is not in the trunk's or the lane's docs/yard/BRIEF.md; I read the owner's words in the late notes and the section in the coordinating session's checkout."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked the drafts draft-2, draft-4, draft-3, draft-1, draft-codex, with draft-2 first over draft-4.",
+          "alternative": "draft-4 first, for the best answer to whose camera it is (his, by a rule on his page) and the best in-world map.",
+          "evidence": "draft-2 has the fewest faults against the rows and checks: the host tells the run, six exchanges on the spine, both of round 3's open pieces faults fixed. Its one contested choice (nobody's camera) is fixed by one sentence of draft-4's on the same page. draft-4 as base carries four pieces faults (l.552, 600-602, 728), writes no like-and-subscribe line, and has one true spine exchange.",
+          "overrule": "Take draft-4 as the base and turn its narrator's lines into the Beast's."
+        },
+        {
+          "kind": "reading",
+          "what": "Read LN18 as asking that the host tell the run, so the narrator who says 'you' goes.",
+          "alternative": "Keep the narrator as the video's captions (draft-1, draft-4), because the owner did not fault the voice.",
+          "evidence": "LN18's rule is 'the Beast is that video's host'. Three of five blind drafts dropped the narrator. Each line keeps what it says; only its person changes, and the Site's own voices stay straight.",
+          "overrule": "Keep the narrator; draft-1 and draft-4 hold every line in that form."
+        },
+        {
+          "kind": "reading",
+          "what": "Named draft-2's 'nobody holds the camera' as a drop, and draft-4's camera (his by the Site's rule, taken off the wall) as the take.",
+          "alternative": "Keep nobody's camera as an anomaly in the wiki's manner, with 'and no filming' / 'I'm not filming.'",
+          "evidence": "The owner's words are 'your protagonist is the beast of [the video site]': a maker of videos. Draft-2's own player's telling says 'hosts his own videos' (l.32), its Beast asks a thing 'Do you want to be in a video?' (l.567), it changes Ruth's line, and no picture carries the frame from first scene to last.",
+          "overrule": "Keep draft-2's page sentence and the two 'I'm not filming.' lines."
+        },
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-3 third, above draft-1.",
+          "alternative": "draft-1 third, for the plainest map key (LN22, a kept row) and the best reading of the reference (L80).",
+          "evidence": "The round runs for the frame and the fear. draft-1 keeps the cameras the Site's, the nearest to what was sent back, lacks LN18's dated comment, and lets one boss carry all the fear. Its key words and reference reasons are takes any base can use. draft-3's faults (key not plain, every room costs, Nan on every floor) are design choices the synthesis can drop.",
+          "overrule": "Swap the two; the takes and drops stand."
+        },
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-codex last on its lines and its unsaid changes to what the owner did not fault, not under the rule against a spent story or a borrowed world.",
+          "alternative": "Rank it higher for being the most careful on what any route reads.",
+          "evidence": "The stage's text ranks a draft on its lines before its structure. The Porter gains a third line (l.235), the Counting Man talks in sentences (l.127), and the ending loses Ruth's two lines (l.244-248) with no row in its section 12. Its world and names are its own; both names tools pass.",
+          "overrule": "Move it up; its takes (the tip's meaning, no catch claimed for a room not entered, the progress bar as no clock, the sampler note) stand either way."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is an anomaly who lives to cage and hosts his own video (synthesis sections 1 and 4)"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "His chalk count runs from ninety-nine to day one. The dated comment stays at the head of the bible, and T3 builds the example as given"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "He turns the way out down three times. Guards, staff and the Director end behind his mark, and the shelters are told to shut their own doors"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "A roguelike of the two worlds, travelled on the Site's plans"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 12 lists the formats for A3, now including the host talking to his camera and like and subscribe"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Two voices. The horror stays heavy, with one thing per act that his cheer does not undo (5.3)"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) The video site has no name, and no real site's look is copied. (2) No entry is taken, and names were checked against the entry titles. (3) Every fight ends in a cage. (4) Horror is the place; comedy is how the Beast sees it"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes belong to T3"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member belongs to T4"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound round 3. Its referee's two open items are fixed here, each with a test"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "It is T6's rule. Even so, every scratch file of mine is in my seat's own folder, and the gate wrote no verdict in the lane"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment in the bible and in the Combat mark. The play triangle says End turn, and three like-and-subscribe jokes are in his lines"
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment. The camera is his own by a rule on his page, he tells the whole run with no narrator, and the whole Site watches. frame.camera and frame.watched are on spine.must"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The Thing from the Bottom (runner) is on every act's spine, the Counting Man has two frightened lines, and eight old things answer him in the pool. fear.runs and fear.yard are on spine.must, and a test holds the runner"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is the harness's"
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each floor's plan, off its guard post's wall, with branching corridors (synthesis 6.1). A test holds the rows"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every room's kind and every path are shown before choosing, with a key in plain words (Fight, Hard fight, Unknown, Stores, Rest, Shop, Boss). A test holds the key"
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is the Site's own paper, marked in grease pencil by its guards, with his route in chalk"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The video site has no name, the Route bar fires nothing and cannot be dragged, the dress is never a resource, and every control says what it does (5.4 and section 9)"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The plan of branching rooms has no run layer in core or the shell. Until it lands, the story checks read rows as days. Section 6.1 makes that true, because every path crosses rows 6 and 10.",
+          "worst": 2,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No check holds LN19, LN21, LN22 or LN23. For now, the game's own story tests hold the story's share.",
+          "worst": 1,
+          "ask": [
+            "LN19-holder",
+            "LN21-holder",
+            "LN22-holder",
+            "LN23-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The game keeps no list of SCP Wiki entry titles. The names check against entry titles ran by script on one seat's extract.",
+          "worst": 1,
+          "ask": [
+            "T2-titles-list"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The second maker's quote on the map (synthesis 6.6) is held as a direction until someone reads it again.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read: T7's will be the first, and this yard has never had a whole run told by one character",
+        "No new web search of the title or the makers' quotes; I relied on the drafts' and judges' searches",
+        "The pool tables of draft-3, draft-4 and draft-codex were not read line by line; I took their pieces from the judges' citations",
+        "Nothing is committed: the lane holds the story uncommitted for the stage's end"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The Beast tells the whole run to his camera. No line is the narrator's, and every voice that answers him is a person of the cast",
+          "alternative": "Keep round 3's 'you' narrator as the video's captions (draft-4, judge-buildable)",
+          "evidence": "LN18's rule is that the Beast is the video's host. Three of five blind drafts dropped the narrator, and judges rows and bold agree",
+          "overrule": "Restore draft-4's captions and turn every host(...) way in and out into a 'you' line"
+        },
+        {
+          "kind": "design",
+          "what": "The camera is his own, by a rule on his page ('Keep a camera on it at all times'). He takes it off the wall, and the Director sees Ruth on it",
+          "alternative": "Nobody's camera (draft-2), the Site's cameras (round 3, draft-1), or the Foundation's feed on a named site (draft-codex)",
+          "evidence": "The owner's 'beast of [the video site]' makes videos. The rule turns taking the camera into his zeal for rules, and the Director seeing Ruth on it drives the plot",
+          "overrule": "Use draft-2's page sentence and drop the hand on the bracket in the intro's third picture"
+        },
+        {
+          "kind": "design",
+          "what": "Only a Hard fight left behind goes to the gate fight; what else he passes crowds the yard, in pictures only",
+          "alternative": "Every room walked past goes up (draft-3, judge-bold)",
+          "evidence": "Every route walks past most rooms, so a cost on all of them falls on every run alike; judges rows and buildable agree",
+          "overrule": "Use draft-3's section 6.3, and A1 caps the queue by count"
+        },
+        {
+          "kind": "design",
+          "what": "A Rest row (row 11) under every boss is kept",
+          "alternative": "Drop it as a rest handed to every route (judge-bold)",
+          "evidence": "The reference fixes a rest site on the floor before its boss (docs/yard/research/spire-economy.md section 5)",
+          "overrule": "Drop row 11, and A1 deals rests among rows 7 to 9"
+        },
+        {
+          "kind": "design",
+          "what": "The Thing from the Bottom joins the cast as runner, with lines on every act's spine",
+          "alternative": "Keep it as one Act 3 elite",
+          "evidence": "LN19 asks for exchanges, and a place on every act's spine means every run sees them",
+          "overrule": "Drop runner and move its three spine exchanges to the pool"
+        },
+        {
+          "kind": "naming",
+          "what": "The video site has no name, and the relics are trophies, not keepsakes",
+          "alternative": "Draft-codex's 'Spoolglass'; keep 'keepsakes'",
+          "evidence": "A name is one more thing to hold against the real man's ground. 'Keepsakes' is the second game's word for its own growth",
+          "overrule": "T6 names the site; rename the relics in the bible's notes and the screen marks"
+        },
+        {
+          "kind": "process",
+          "what": "Filed ask T2-plan-settled to the harness: T2-site-plan's rules are synthesis section 6, not draft-3's",
+          "alternative": "Leave T2-site-plan pointing at draft-3's section 6",
+          "evidence": "T2-site-plan names draft-3 'until the T2 synthesis settles them', and draft-3's every-room rule is overruled",
+          "overrule": "Close T2-plan-settled and point the harness at draft-3"
+        }
+      ],
+      "tests": [
+        "yard/games/beast/test/story.test.ts: a way out > never says its optional step was done (now also catches 'one day to go'; fails on round 3's bible at a2-white-room)",
+        "yard/games/beast/test/story.test.ts: a way out > claims no clean sweep where a follow-up finds one more (fails on round 3's bible at a2-lab)",
+        "yard/games/beast/test/story.test.ts: the host > tells every line that is nobody else's; gives every other line to a person of the cast",
+        "yard/games/beast/test/story.test.ts: the fear > one thing runs from him in every act on the spine; the first boss is not gone once it speaks again",
+        "yard/games/beast/test/story.test.ts: the plan's rows > midpoint 6, late 10, boss 12; pool on rows 2 to 9; three hard fights an act; the key's plain words"
+      ],
+      "claims": [
+        "pnpm yard check --stage T2 --game beast in the lane: 16 of 16 pass, verdicts written to the game's scratch",
+        "vitest games/beast/test: 23 of 23 pass",
+        "Every line and string of the bible appears word for word in synthesis.md, checked by script",
+        "belongs.py and entries.py check exit 0 on synthesis.md, VOICE.md, story.ts and screens.json"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r4/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked in the owner table: answered; reading 6 (no line says SCP or the Foundation) still stands"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked in the owner table: the dated comment at the head of the bible is unchanged and no number moved"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Checked in the owner table: answered; round 3's readings 1 to 3 carried as reading 7"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Checked in the owner table: answered"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Checked in the owner table: T2's part, section 12's eight formats for A3"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Checked in the owner table: 5.3 and the voice page, one thing an act his cheer does not undo"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Checked (1) to (4); belongs.py and entries.py exit 0 on the four files, and each catches a name I planted"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound round 3; I checked its referee's two open items and both are closed here"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rule; even so, all my scratch is in my seat's folder and the gate ran with --runs there"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Checked in the owner table: answered, read another way (reading 3: like and subscribe limited to his mouth)"
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Checked in the owner table: answered, read another way (readings 1 and 2: the host tells every line; his audience is the Site)"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Checked in the owner table: answered (a runner on every act's spine, the Counting Man's lines, the pool)"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed on the harness"
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Checked in the owner table: answered, read another way (readings 4 and 5)"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Checked in the owner table: partly met; finding 1 (the rooms on every path have no kind on the plan)"
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Checked in the owner table: answered (the guard post's plan, the guards' grease pencil, his chalk route)"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked in the owner table: answered (no named site, the Route bar fires nothing, the dress is never a resource, End turn label)"
+        }
+      ],
+      "found": [
+        {
+          "what": "LN22 partly met: the plan gives no kind to the rooms on every path (row 1 cold open, row 6 middle room, row 10 last guard post, each a fight); 6.1, 6.3 and the bible are silent. On the trunk (HN), RunLayer.map needs a kind with a word for every stop, and the gate screen.map-shows-ahead faults it (map-kind-unnamed, map-kind-unsaid). Fix: give each fixed row a key word (Fight), say row 0 is not a stop, and extend the key test",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The synthesis (section 13) and its report say Ruth's, Gus's and the Director's lines are carried word for word, but nine of round 3's lines are changed or cut (Move over.; That's my cell.; My biggest fan!; I'm paid to watch you.; the fire-door wording; Looks good on me. -> Can I have that one?; with you -> on your camera; near the Beast -> on the Beast's camera; + don't forget to subscribe). Fix: list each one with its reason",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "WORDS rules 2 and 5: Shut Out's 'And you took the camera off the wall.' / 'Your book says to keep a camera on me at all times.' is there to carry frame.camera, replacing round 3's 'Move over.' / 'That's my cell.'. The intro's third picture and the page at every seam already carry it. Fix: let the picture state frame.camera, and keep the exchange only if it works as talk",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Section 15 and the report's Open are out of date against the trunk: HN (merged before the synthesis finished) gave the shell RunLayer.map and RunMap, LN22 is held by the gate screen.map-shows-ahead, and the LN19/LN21/LN22/LN23-holder asks are closed. The lane is still at HM. Fix: correct both; the integrator merges the trunk into the lane",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The synthesis disagrees with itself on how many old things answer him in the pool: eight in section 1 and the report, nine in section 11 and 5.5, and the nine include a wrong copy and two that never speak. Fix: say one number and what it counts",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The rows in the data disagree with 6.3: five pool pieces carry row 6 (the single middle room), so they really stand on row 7 and up. The test comment says no pool piece sits on rows 6 or 10, but the test does not check it. Cell One is put on row 0 but plays at 1.5. Fix: move those pieces to row 7, make the test check it, and put Cell One where it plays",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "No plan generator in core for the branching map; the story's rows are read as days until one exists",
+          "worst": 2,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The game keeps no list of SCP Wiki entry titles, so the title check ran only by script on one seat's extract",
+          "worst": 1,
+          "ask": [
+            "T2-titles-list"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read of any line; T7's will be the first",
+        "No new web search of the title or of the makers' quotes; I relied on draft-1 and judge-rows",
+        "No plan drawn and no run dealt on it, because core has no generator yet"
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "Judged the nine changed round-3 lines a misreport, not a contradiction of what the owner did not fault",
+          "alternative": "Call them a contradiction and restore round 3's lines",
+          "evidence": "Seven of the nine follow from the camera, the map or LN17, each a change the sent-back list names; two are small rewordings",
+          "overrule": "Restore round 3's lines wherever the camera and the plan allow"
+        },
+        {
+          "kind": "verdict",
+          "what": "Rated LN22 partly met at worst 3, not contradicted",
+          "alternative": "Rate it contradicted",
+          "evidence": "The rooms without a kind are on every path, so no choice of route is hidden; only their kind goes unsaid",
+          "overrule": "Rate it contradicted and make it block"
+        },
+        {
+          "kind": "method",
+          "what": "Ran the gate with --runs set to my seat's scratch",
+          "alternative": "Use the default game scratch",
+          "evidence": "The default would write over the synthesis's verdict file",
+          "overrule": "Run it again with no --runs"
+        },
+        {
+          "kind": "method",
+          "what": "Did not fetch the designer's quote again",
+          "alternative": "Fetch it",
+          "evidence": "Draft-1 read it and judge-rows found it again on the same day",
+          "overrule": "Fetch it at T3"
+        }
+      ],
+      "claims": [
+        "Gate in the lane: 16 of 16 pass (four gates); vitest games/beast/test 23 of 23",
+        "belongs.py and entries.py exit 0 on synthesis, VOICE.md, story.ts and screens.json, and each catches a name I planted",
+        "All 231 bible lines appear word for word in the synthesis",
+        "No line says SCP or the Foundation (0 of 231)"
+      ],
+      "tests": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief as a framing row. The draft keeps the Beast as an anomaly who lives to cage things.)",
+        "draft-2: taken (The Beast, an anomaly who lives to cage, is the host of his own video (draft sections 1, 4 and 5.4).)",
+        "draft-3: taken (The Beast is an anomaly who lives to cage, and his camera makes him the host (draft 5.4))",
+        "draft-4: taken (The Beast is an anomaly who lives to cage, with a host's habits, and now has a camera of his own (draft sections 1, 3.1, 5))",
+        "draft-1: taken (Carried: the Beast is an anomaly the Site keeps, with a host's habits. Every camera turning to film him is now part of what he is (draft sections 4 and 5.1).)",
+        "judge-bold: taken (Each draft was read for the Beast as an SCP who lives to cage. All five hold it; the report ranks them on what the caging costs him.)",
+        "judge-buildable: taken (All five drafts keep the Beast as the anomaly who cages; nothing in the ranking turns on it.)",
+        "judge-rows: taken (Held each draft to it: the Beast is an anomaly who lives to cage. All five keep it.)",
+        "synthesis: taken (The Beast is an anomaly who lives to cage and hosts his own video (synthesis sections 1 and 4))",
+        "referee: taken (Checked in the owner table: answered; reading 6 (no line says SCP or the Foundation) still stands)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief as an example, loose, built first with a dated comment. The draft uses the hundred days as his story's frame and leaves it to T3 as the first worked example, with no clock.)",
+        "draft-2: taken (Kept: his chalk count runs from ninety-nine to day one. The bible keeps its dated comment, and T3 builds the example as given.)",
+        "draft-3: taken (His own chalk count runs from ninety-nine to 'Day one'. The bible keeps its dated comment and T3 builds the example first.)",
+        "draft-4: taken (Kept as his own count, from ninety-nine to day one. The bible's dated comment stays for T3 (section 12))",
+        "draft-1: taken (Carried: his own chalk count runs from ninety-nine to 'Day one'. T3 builds the example first as given, with the dated comment the bible carries (sections 1 and 12).)",
+        "judge-bold: taken (Judged as each draft uses the hundred days: his chalk count from ninety-nine to 'Day one' in all five. The report takes the exchanges that turn it on the old things (draft-4 l.563, draft-2 l.603). The example's numbers were left alone; T3 builds it.)",
+        "judge-buildable: taken (Checked that no draft makes a rule of the hundred days; it stays the bible's dated comment for T3.)",
+        "judge-rows: taken (A carried row. All five keep his own count from ninety-nine to day one and hand T3 the example; only draft-codex writes its dated comment, and the report says so.)",
+        "synthesis: taken (His chalk count runs from ninety-nine to day one. The dated comment stays at the head of the bible, and T3 builds the example as given)",
+        "referee: taken (Checked in the owner table: the dated comment at the head of the bible is unchanged and no number moved)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief. The draft has him cage the breach, Foundation staff included.)",
+        "draft-2: taken (Kept: he turns the way out down three times, the Foundation's people end behind his marks, and he shuts the gate from the inside.)",
+        "draft-3: taken (He walks out of a cell with no lock and turns the way out down three times. Guards, staff and the Director are caged, and the gate is shut from inside.)",
+        "draft-4: taken (Every monster, guard and the Director end up caged. He turns down the way out three times, and the gate is shut from inside)",
+        "draft-1: taken (Carried: the way out is turned down three times; the guards, the staff and the Director end behind a chalk mark; the gate is shut from the inside (section 1).)",
+        "judge-bold: taken (The lens was held to 'lock everything': draft-3's rule that nothing walked past goes away is taken, and draft-codex's wings sealed for nothing and Ruth left out 'by choice' are dropped.)",
+        "judge-buildable: taken (Checked that each draft's gate fight can be built: a fight built from flags is in core (EnemySlot.ifFlag, ColdOutcome consequence).)",
+        "judge-rows: taken (Checked that all five turn the way out down and end guards, staff and the Director behind his mark.)",
+        "synthesis: taken (He turns the way out down three times. Guards, staff and the Director end behind his mark, and the shelters are told to shut their own doors)",
+        "referee: taken (Checked in the owner table: answered; round 3's readings 1 to 3 carried as reading 7)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief. The draft is a containment roguelike with one hero and one card pool.)",
+        "draft-2: taken (Kept: a roguelike up three floors of the Site, framed as his video.)",
+        "draft-3: taken (Section 1's table puts the video frame and the Site together.)",
+        "draft-4: taken (The video frame is laid over a Site in breach (sections 1, 3))",
+        "draft-1: taken (Carried, and the video frame now carries the half of the theme about the challenge videos (sections 1 and 8.1).)",
+        "judge-bold: taken (Each draft was read as MrBeast meets SCP in a roguelike; the report ranks on how far the video frame and the Site are joined in the story and not only on the screen.)",
+        "judge-buildable: not mine (Research's row; the buildable lens has nothing to judge in it.)",
+        "judge-rows: taken (Judged with LN18: each draft is a roguelike of the two worlds, framed as his video.)",
+        "synthesis: taken (A roguelike of the two worlds, travelled on the Site's plans)",
+        "referee: taken (Checked in the owner table: answered)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief. The draft takes challenge-video formats as the ability vocabulary, its section 12.)",
+        "draft-2: taken (Formats placed for A3 (draft section 12), with three new ones: a staring contest, like and subscribe, and a nickname as an absurd gift.)",
+        "draft-3: taken (Section 12 lists the formats for A3, with the host talking to his camera added.)",
+        "draft-4: taken (Section 13 lists the formats for A3, with like, subscribe and the bell added)",
+        "draft-1: taken (Section 12 lists the formats for A3. 'The host talking to camera' is new there.)",
+        "judge-bold: not mine (The abilities are A3's and T1 placed the row. The report does note which exchanges turn a horror's own rule with one of his formats, for A3 to use.)",
+        "judge-buildable: not mine (Card names from video formats are A3's.)",
+        "judge-rows: taken (Read each draft's formats table; draft-2 and draft-4 add like, subscribe and the bell.)",
+        "synthesis: taken (Section 12 lists the formats for A3, now including the host talking to his camera and like and subscribe)",
+        "referee: taken (Checked in the owner table: T2's part, section 12's eight formats for A3)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief. In the draft the Site plays it straight and the Beast is the comedy.)",
+        "draft-2: taken (His bright telling plays over a Site that plays it straight. The butt is the frightened horrors' dignity (draft 5.3).)",
+        "draft-3: taken (5.3: the Site plays it straight, and each act keeps one thing the Beast's cheer does not undo.)",
+        "draft-4: taken (Sections 6.3 and 6.4: the old things speak straight in their own words, and the laugh is in his answer)",
+        "draft-1: taken (Section 5.3: the Site plays it straight. The frightened horrors stay dangerous and are drawn as horrors.)",
+        "judge-bold: taken (Comedy against horror was judged as nothing averaged down on either side: draft-3's one unhealed thing an act and draft-codex's road scene are taken; a narrator softening the host is dropped.)",
+        "judge-buildable: not mine (Tone is another judge's lens.)",
+        "judge-rows: taken (Judged in the voices: the Site straight, the Beast bright. Draft-3's 'one thing an act the cheer does not undo' is named as a take.)",
+        "synthesis: taken (Two voices. The horror stays heavy, with one thing per act that his cheer does not undo (5.3))",
+        "referee: taken (Checked in the owner table: 5.3 and the voice page, one thing an act his cheer does not undo)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief, all four parts. The draft uses only invented entries and a credited setting, and caging is the goal. belongs.py and entries.py check both exit 0, and this seat reran both.)",
+        "draft-2: taken ((1) The video site is our own, with no real name or mark, and belongs.py and entries.py both pass. (2) No entry is taken. (3) Every fight ends in a cage. (4) The comedy is his eye, and the horror stays heavy.)",
+        "draft-3: taken ((1) A made-up video site, with no real name, face, voice or brand; belongs.py and entries.py report no hit. (2) No entry is taken. (3) Every fight ends in a cage. (4) 5.3 and 5.5.)",
+        "draft-4: taken ((1) The names tools pass. The real man's and the platform's names in the owner's quotes are in brackets, and the channel has no name. (2) No entry is taken, and two names that were entry titles were avoided. (3) Every fight ends in a cage. (4) Section 6.3)",
+        "draft-1: taken ((1) No real site, name or patter. His channel's name is a black bar. belongs.py check exits 0. (2) No entry is taken; the setting's words are credited; looks are held in section 10. (3) Every fight ends in a cage. (4) Nothing real is mocked.)",
+        "judge-bold: not mine (Placed at T3, and the names and licence checks are each draft's own run. The report does drop draft-codex's named video site as one more name to hold against clause (1).)",
+        "judge-buildable: taken (Ran belongs.py check and entries.py check on all five drafts (exit 0) and held their names against one seat's fetched entry titles; marked draft-codex's named video site as a name every later stage must check.)",
+        "judge-rows: taken (Ran both names tools on all five drafts (exit 0, nothing printed). No entry is taken, every fight ends in a cage, and draft-codex's credits words are named as a take.)",
+        "synthesis: taken ((1) The video site has no name, and no real site's look is copied. (2) No entry is taken, and names were checked against the entry titles. (3) Every fight ends in a cage. (4) Horror is the place; comedy is how the Beast sees it)",
+        "referee: taken (Checked (1) to (4); belongs.py and entries.py exit 0 on the four files, and each catches a name I planted)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (The brief marked it as the mechanic stage's (routes to breaking the game). The draft sets no rule for it.)",
+        "draft-2: not mine (The mechanic drafts' routes are T3's.)",
+        "draft-3: not mine (The mechanic drafts' routes to breaking the game belong to T3.)",
+        "draft-4: not mine (The routes in the mechanic drafts are T3's)",
+        "draft-1: not mine (The mechanic drafts' routes belong to T3.)",
+        "judge-bold: not mine (The mechanic drafts' routes to breaking the game are T3's.)",
+        "judge-buildable: not mine (The mechanic drafts' routes are T3's.)",
+        "judge-rows: not mine (The mechanic drafts' routes are T3's.)",
+        "synthesis: not mine (The mechanic drafts' routes belong to T3)",
+        "referee: not mine (The mechanic drafts' routes are T3's)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (The brief marked it as T4's (what each card scales with).)",
+        "draft-2: not mine (The mechanic module's scales member is T4's.)",
+        "draft-3: not mine (The mechanic module's scales member belongs to T4.)",
+        "draft-4: not mine (The scales member of the mechanic module is T4's)",
+        "draft-1: not mine (The mechanic module's scales member belongs to T4.)",
+        "judge-bold: not mine (The mechanic module's scales member is T4's.)",
+        "judge-buildable: not mine (The mechanic module's scales member is T4's.)",
+        "judge-rows: not mine (The mechanic module's scales member is T4's.)",
+        "synthesis: not mine (The mechanic module's scales member belongs to T4)",
+        "referee: not mine (The mechanic module's scales member is T4's)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It was round 3's instruction alone and is spent.)",
+        "draft-2: not mine (It held round 3 to round 2's five findings. Round 4 is a new draft of the whole stage, as the brief says.)",
+        "draft-3: not mine (It set round 3's scope, the referee's five findings. This round is a fresh draft sent back by the owner.)",
+        "draft-4: not mine (It held round 3 to five findings. The owner's send-back replaces round 3)",
+        "draft-1: not mine (It was round 3's instruction. This round runs from the owner's send-back instead.)",
+        "judge-bold: not mine (It bound round 3 to round 2's five findings. This round is a fresh draft of the whole stage.)",
+        "judge-buildable: not mine (It bound round 3 to round 2's findings; this is a new round.)",
+        "judge-rows: not mine (It bound round 3. I used that round's referee's two open items (The White Room's close, Lab Four's pair) to judge the pieces.)",
+        "synthesis: not mine (It bound round 3. Its referee's two open items are fixed here, each with a test)",
+        "referee: not mine (It bound round 3; I checked its referee's two open items and both are closed here)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is for T6's seats (scratch folders and the treatment). This seat still kept every scratch file in its own folder.)",
+        "draft-2: not mine (It is placed at T6 (scratch folders, --runs, painted or built). All my scratch files are in my seat's folder anyway.)",
+        "draft-3: not mine (It is T6's rule for scratch files and treatments. My scratch files are in my seat's own folder anyway.)",
+        "draft-4: not mine (Placed at T6. I followed its practice anyway: my own scratch folder and --runs for the gate)",
+        "draft-1: not mine (The style seats' scratch and treatments belong to T6. This seat kept its scratch files in its own seat folder all the same.)",
+        "judge-bold: not mine (Placed at T6. I wrote no scratch file and ran no check, so nothing was left in the lane.)",
+        "judge-buildable: taken (Placed at T6, but its practice kept: every scratch file is in my seat's own scratch folder and no check wrote in the lane.)",
+        "judge-rows: not mine (T6's rule. My scratch files are in my seat's own folder all the same.)",
+        "synthesis: not mine (It is T6's rule. Even so, every scratch file of mine is in my seat's own folder, and the gate wrote no verdict in the lane)",
+        "referee: not mine (T6's rule; even so, all my scratch is in my seat's folder and the gate ran with --runs there)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief with its reading. In the draft the end-turn control is a labelled play triangle and like-and-subscribe jokes come at scene cuts. Drawing it is T6's.)",
+        "draft-2: taken (Placed at T6. The story puts the play button that says 'End turn' in the Combat mark, and like-and-subscribe jokes in three lines.)",
+        "draft-3: taken (The play button ends the turn and says END TURN. The Beast says 'like and subscribe' once, in the ending. The screen's own jokes are T6's.)",
+        "draft-4: taken (Built as given: the play triangle ends the turn and says so, and like and subscribe are in his mouth and on the frame (section 3.3))",
+        "draft-1: taken (The end-turn control is a paused video's play triangle and says 'End turn'. The Beast says 'don't forget to subscribe' once, at Act 3's opening. The bell and thumbs-up are handed to T6 (sections 8.1 and 9).)",
+        "judge-bold: taken (The like-and-subscribe lines were read aloud in every draft. The report takes draft-codex's two (l.106, l.242) and draft-1's on the yard speakers (l.710). The play button is T6's; every draft has it say 'End turn'.)",
+        "judge-buildable: taken (Judged as buildable: the play triangle is the game's own fight view on the shell, and every draft has it say End turn.)",
+        "judge-rows: taken (A row of the report's lens table: which drafts speak a like-and-subscribe line. Draft-4 promises one and writes none.)",
+        "synthesis: taken (Built first as given, with a dated comment in the bible and in the Combat mark. The play triangle says End turn, and three like-and-subscribe jokes are in his lines)",
+        "referee: taken (Checked in the owner table: answered, read another way (reading 3: like and subscribe limited to his mouth))"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief as an example, loose, built as given, and the brief asked whose camera it is. In the draft the Foundation owns the cameras, the Beast hosts their feed on a made-up site, and staff in the shelters watch it.)",
+        "draft-2: taken (Built as given: the screen is his video and he is its host. The dated comment goes in the bible's head and the Top bar mark, in the ledger's words (draft 5.4 and 12).)",
+        "draft-3: taken (Built as given, with a dated note at the head of the draft: the run is his video and he is its host. The camera is the one from his cell's corner, and every line is something it heard.)",
+        "draft-4: taken (Built as given: the screen is his video and he is its host. Section 3 settles whose camera it is: his own, by his page's rule)",
+        "draft-1: taken (Section 8.1 settles the camera. It is the Site's: every camera that can see him turns to film him. The video is his, and he is its host. The narrator stays outside the video.)",
+        "judge-bold: taken (Whose camera was the second of the three things the lens fell on. The report takes draft-3's camera in his fist with no narrator and draft-4's rule and price, and names the conflict between them.)",
+        "judge-buildable: taken (Judged each draft's camera by what it costs to build: nobody's (draft-2) cheapest, the Site's own (draft-1) next, his own (draft-3, draft-4) a prop.)",
+        "judge-rows: taken (A carried row and the round's main fork: whose camera, who tells the run, and the dated comment (draft-1 has none). Sections 2, 3 and 5 of the report.)",
+        "synthesis: taken (Built first as given, with a dated comment. The camera is his own by a rule on his page, he tells the whole run with no narrator, and the whole Site watches. frame.camera and frame.watched are on spine.must)",
+        "referee: taken (Checked in the owner table: answered, read another way (readings 1 and 2: the host tells every line; his audience is the Site))"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief. In the draft the Counting Man and the thing on the road fear him, in exchanges every run sees. It drops the last round's line that the big things fear nothing.)",
+        "draft-2: taken (Six exchanges on the spine and six pieces in the pool. The Thing from the Bottom recurs in every act (draft 5.5).)",
+        "draft-3: taken (5.5. The Thing from the Bottom runs from him on all three acts' spines. The Counting Man counts quietly once found. Eight pool exchanges, and the Porter's line at the gate.)",
+        "draft-4: taken (Section 6.3: on every act's spine and in eight pool exchanges, plus Nan's shadow. The Thing Downstairs runs from him across all three acts)",
+        "draft-1: taken (Every horror is afraid of him, and only the Porter is not. Each act's spine has one exchange every run meets, and five new pool pieces add more (section 7.4).)",
+        "judge-bold: taken (The exchanges between the old things and the Beast were the third thing judged, line by line. The report takes draft-4's rule, one runner on every spine from drafts 3 and 2, and named pool exchanges from all five.)",
+        "judge-buildable: taken (Judged where each draft puts the exchanges and which the existing checks can hold: a cast id on the spine of each act and a spine.must fact, until ask LN19-holder lands.)",
+        "judge-rows: taken (Counted and read aloud the exchanges on each draft's spine: draft-2 six, draft-3 three, draft-codex two, draft-1 and draft-4 one true exchange each.)",
+        "synthesis: taken (The Thing from the Bottom (runner) is on every act's spine, the Counting Man has two frightened lines, and eight old things answer him in the pool. fear.runs and fear.yard are on spine.must, and a test holds the runner)",
+        "referee: taken (Checked in the owner table: answered (a runner on every act's spine, the Counting Man's lines, the pool))"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is the harness's (the owner's iterations carried into each new game).)",
+        "draft-2: not mine (It is placed with the harness.)",
+        "draft-3: not mine (Carrying every iteration into new games is the harness's job. The draft still meets BRIEF 5.14's aims.)",
+        "draft-4: not mine (Placed at the harness (ask LN20-holder). The draft follows the earlier games' rules the harness carries)",
+        "draft-1: not mine (Carrying the owner's earlier iterations into new games is the harness's job.)",
+        "judge-bold: not mine (Placed at the harness.)",
+        "judge-buildable: not mine (Placed with the harness.)",
+        "judge-rows: not mine (The harness's: carrying earlier games' iterations into new games.)",
+        "synthesis: not mine (It is the harness's)",
+        "referee: not mine (Placed on the harness)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief, and it outranks the stage text's 'not another game's map'. The draft's run travels branching routes on the Site's fire plans.)",
+        "draft-2: taken (Each floor's alarm board, branching, one board per floor (draft 6.1).)",
+        "draft-3: taken (Section 6: each floor of the Site is crossed on a branching plan.)",
+        "draft-4: taken (Section 7: each floor's plan, with branching corridors)",
+        "draft-1: taken (Section 6: each floor is travelled on its guard post's plan, with branching ways up the sheet.)",
+        "judge-bold: taken (Every draft's branching map of the Site was judged for a cost of its own. draft-3's is taken; draft-codex's is dropped as hedged.)",
+        "judge-buildable: taken (The map is the ranking's main ground: what each draft asks of core beyond ask T2-site-plan.)",
+        "judge-rows: taken (Checked that each draft's travel is a branching map of the Site; all five are.)",
+        "synthesis: taken (Each floor's plan, off its guard post's wall, with branching corridors (synthesis 6.1). A test holds the rows)",
+        "referee: taken (Checked in the owner table: answered, read another way (readings 4 and 5))"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief. In the draft the whole act's paths and the kind of every stop show before the player commits.)",
+        "draft-2: taken (Every path and every room's kind is lit before he chooses, and the whole board is always shown. Drawing it is T6's.)",
+        "draft-3: taken (6.2: every path and every room's kind show from the first look, through the plan's key of six. Act 3's plan shows the crowd waiting at the gate.)",
+        "draft-4: taken (Sections 7.1 and 7.2: every corridor and the kind of every room are shown ahead, so a route to the stair can be planned)",
+        "draft-1: taken (Sections 6.1 and 6.2: the whole floor and every stop's kind are on the plan from the first look. Six kinds sit in a plain-word key, and the boss is drawn at the top.)",
+        "judge-bold: taken (Judged as kept by all five. The report takes draft-2's plain legend words and the crowd drawn at the gate on Act 3's plan, so the last fight is seen ahead too. Drawing it is T6's.)",
+        "judge-buildable: taken (Ranked the map keys by whether their words say the kind of stop, and the tips by whether they pay on a plan seen whole.)",
+        "judge-rows: taken (Read each map's key cold. Draft-1's six plain words are the take; draft-3's key (Cell, Redacted, Cell One) is the drop.)",
+        "synthesis: taken (Every room's kind and every path are shown before choosing, with a key in plain words (Fight, Hard fight, Unknown, Stores, Rest, Shop, Boss). A test holds the key)",
+        "referee: taken (Checked in the owner table: partly met; finding 1 (the rooms on every path have no kind on the plan))"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Quoted in the brief. The draft's map is the Site's own fire plan, marked up by Ruth.)",
+        "draft-2: taken (The board is the Site's own wall plan, and he plots his course on its glass in chalk. Drawing it is T6's.)",
+        "draft-3: taken (6.1: the plan is the floor's own evacuation plan, taken off the wall, with the route plotted on it in chalk.)",
+        "draft-4: taken (Section 7.1: the Site's own plan, taken from the guard post and drawn in its marks, with his route chalked on it)",
+        "draft-1: taken (The plan is paper off the Site's own wall: the guards' grease-pencil marks, with the Beast's chalk route plotted on them.)",
+        "judge-bold: taken (The in-universe map was judged in each draft. The report takes draft-3's evacuation plan, whose arrows point out while he goes in. Drawing it is T6's.)",
+        "judge-buildable: taken (Every draft's plan is the Site's own paper; drawing it is the game's run view on the shell, and I said which extras (freehand chalk, the crowd drawn by who) cost more.)",
+        "judge-rows: taken (Judged each map's in-world source and how it knows what is loose tonight: draft-4's stamped plan with plain key words, draft-2's lamps and draft-1's guards' marks are the takes.)",
+        "synthesis: taken (The plan is the Site's own paper, marked in grease pencil by its guards, with his route in chalk)",
+        "referee: taken (Checked in the owner table: answered (the guard post's plan, the guards' grease pencil, his chalk route))"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (In the brief whole. The draft's video dress is a made-up site with plain controls, each saying what it does, and route progress with no clock.)",
+        "draft-2: taken (The dress is our own: a play triangle, a progress bar, like, bell, and views as dress only. Every control says what it does (draft section 9).)",
+        "draft-3: taken (5.4 and section 10: the video dress is a made-up site's own, and the play button says what it does. The brief says LN24 names a number, but it names only LN12's clause (1).)",
+        "draft-4: taken (Section 3.3: the player belongs to a made-up site, copies nothing from a real one, and every control still says what it does)",
+        "draft-1: taken (Sections 5.4, 8.1 and 9: the frame is a made-up site's own dress, with no real name, logo, red box, layout or type and no viewfinder. Every control says what it does.)",
+        "judge-bold: taken (Read in the file: it names no number, only what a made-up site's dress may hold. Every draft keeps the dress its own and the control saying what it does. The report drops the one named site, draft-codex's.)",
+        "judge-buildable: taken (Marked a named video site as a cost LN24 does not ask for, and took draft-codex's Route bar that fires nothing.)",
+        "judge-rows: taken (No draft copies a real site, and every draft's play button says it ends the turn. Draft-codex's guard that the progress bar is no clock is named as a take.)",
+        "synthesis: taken (The video site has no name, the Route bar fires nothing and cannot be dragged, the dress is never a resource, and every control says what it does (5.4 and section 9))",
+        "referee: taken (Checked in the owner table: answered (no named site, the Route bar fires nothing, the dress is never a resource, End turn label))"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/beast/test/story.test.ts: a way out > never says its optional step was done (now also catches 'one day to go'; fails on round 3's bible at a2-white-room)",
+    "yard/games/beast/test/story.test.ts: a way out > claims no clean sweep where a follow-up finds one more (fails on round 3's bible at a2-lab)",
+    "yard/games/beast/test/story.test.ts: the host > tells every line that is nobody else's; gives every other line to a person of the cast",
+    "yard/games/beast/test/story.test.ts: the fear > one thing runs from him in every act on the spine; the first boss is not gone once it speaks again",
+    "yard/games/beast/test/story.test.ts: the plan's rows > midpoint 6, late 10, boss 12; pool on rows 2 to 9; three hard fights an act; the key's plain words"
+  ],
+  "left": [
+    "Needs the draft names in other lanes: a run layer with a branching map, route-dependent gate fights, and the map and video frame drawn. They are the draft's, for the synthesis to take or leave. This seat filed no ask, because filing one would judge the draft.",
+    "Judging, refereeing and synthesis of the five drafts are the later seats' work.",
+    "The bible, the voice page and the screen marks are not written: the synthesis builds them from the drafts.",
+    "pnpm yard check --stage T2 was not run: it reads the bible, which a draft does not write.",
+    "Nothing is committed.",
+    "The introduction's pictures are not built: they wait on the shell (T2-intro-pictures).",
+    "No bible, screen marks, voice page or test was written: a draft writes none of these.",
+    "The stage gate was not run. It reads the bible, so it would grade round 3's story, not this draft.",
+    "Nothing was committed.",
+    "The bible (story.ts), the screen marks (screens.json), the voice page and game.json are untouched. The synthesis writes them",
+    "Nothing is committed: the draft is uncommitted in the lane (yard-trunk-lanes/harness, branch yard/beast/T2)",
+    "No cold read of the lines; that is T7's",
+    "The bible (yard/games/beast/bible/story.ts) and screens.json are not rewritten. A draft writes no data; the synthesis does.",
+    "The voice page has no right and wrong lines yet for the frightened horrors' voice (grand, then scared). Section 5.3 describes it for the synthesis to add.",
+    "The plan's numbers (rows, how many of each kind, Keters a floor, how many come through at the gate) are A1's and A4's.",
+    "The video frame round every screen, and how the bell, thumbs-up and view count look, are T6's and T7's to draw within LN24.",
+    "No check was run: pnpm yard check --stage T2 --game beast reads the bible, which the synthesis writes.",
+    "The names, titles and licence checks each draft reports were not run again.",
+    "In drafts 2, 3 and 4 the screen list, the names table and the hand-off sections were read through each draft's own report, not line by line. Every section a player reads from was read whole in all five.",
+    "Nothing is committed: the report and the notes file are the only files written.",
+    "The stage's gate was not run: it reads round 3's bible, which no draft changes.",
+    "The pool tables of draft-3, draft-4 and draft-codex were not read line by line: their spines, new pieces and a sample of each pool were.",
+    "Whose camera is not picked: the lens gives only each answer's cost to build.",
+    "No cold read by seated readers: I read every line aloud, but after reading each draft's plan. T7's is the first.",
+    "pnpm yard check --stage T2 --game beast was not run: it reads the bible, which holds round 3's story until the synthesis writes this round's.",
+    "No web search of titles or names beyond one search for each of draft-1's two quotes; I relied on each draft's own searches and on belongs.py and entries.py.",
+    "BRIEF 5.27, which four drafts cite, is not in the trunk's or the lane's docs/yard/BRIEF.md; I read the owner's words in the late notes and the section in the coordinating session's checkout.",
+    "No cold read: T7's will be the first, and this yard has never had a whole run told by one character",
+    "No new web search of the title or the makers' quotes; I relied on the drafts' and judges' searches",
+    "The pool tables of draft-3, draft-4 and draft-codex were not read line by line; I took their pieces from the judges' citations",
+    "Nothing is committed: the lane holds the story uncommitted for the stage's end",
+    "No cold read of any line; T7's will be the first",
+    "No new web search of the title or of the makers' quotes; I relied on draft-1 and judge-rows",
+    "No plan drawn and no run dealt on it, because core has no generator yet"
+  ],
+  "claims": [
+    "Draft at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/story/draft-2.md: belongs.py check and entries.py check both exit 0.",
+    "All new names are clear of 10,388 SCP Wiki entry titles fetched 2026-12-10 (scratch: yard-trunk-lanes/beast/scratch/T2/r4/p0/draft-2/scp/titles.tsv).",
+    "Pools hold 17, 13 and 11 pieces with 31 optional steps. The longest cutscene is 38 words, 42 with its act card.",
+    "The draft is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/story/draft-4.md",
+    "belongs.py and both entries.py checks exit 0 on the draft and on the report. Both fired on a line planted in a scratch copy",
+    "The T2 gate passes 16 of 16 in the lane, run with --runs set to my scratch folder. It reads round 3's bible, which this draft does not change",
+    "With their act cards, the cutscenes run 37, 34, 46 and 43 words, all inside the budget of 48",
+    "EnemySlot.ifFlag and ColdOutcome consequence are in yard/packages/core/src/content.ts at the lane's head, so a gate fight built from flags needs no new fight rule.",
+    "belongs.py check and entries.py check exit 0 with no output on all five drafts.",
+    "No piece or cast name of any draft equals an entry title among the 10,235 keys in draft-1's fetched titles.tsv; 'The Site' equals entry 2423's title in all five.",
+    "draft-1 pays 'a tip' on eleven optional steps.",
+    "In drafts 1 to 4 every follow-up piece is an ordinary fight room, never a hard one.",
+    "pnpm yard check --stage T2 --game beast in the lane: 16 of 16 pass, verdicts written to the game's scratch",
+    "vitest games/beast/test: 23 of 23 pass",
+    "Every line and string of the bible appears word for word in synthesis.md, checked by script",
+    "belongs.py and entries.py check exit 0 on synthesis.md, VOICE.md, story.ts and screens.json",
+    "Gate in the lane: 16 of 16 pass (four gates); vitest games/beast/test 23 of 23",
+    "belongs.py and entries.py exit 0 on synthesis, VOICE.md, story.ts and screens.json, and each catches a name I planted",
+    "All 231 bible lines appear word for word in the synthesis",
+    "No line says SCP or the Foundation (0 of 231)"
+  ],
+  "asks": [
+    "T2-site-plan"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+      "alternative": "gpt-6.2-astra, the block's strongest.",
+      "evidence": "The codex block of pstack models.json names gpt-6.2-sol as default and worker. A draft is not a judgment stage. Round 1's seat made the same choice, and the operator's swap under an Opus parent maps astra to sol at xhigh.",
+      "overrule": "Rerun the seat with -m gpt-6.2-astra."
+    },
+    {
+      "kind": "frame",
+      "what": "Gave Codex no seat frame. It got the story the owner did not fault (hook, title, Porter, acts, ending, cast) with LN18's video frame, and was asked to settle whose camera it is.",
+      "alternative": "Give it one of research 4.1's four frames, or a free choice, as in round 1.",
+      "evidence": "No late note gives seats a frame this round. The r4 brief lists what the owner did not fault and says what changes.",
+      "overrule": "Name a frame for the codex seat in a late note and rerun it."
+    },
+    {
+      "kind": "blind",
+      "what": "Let Codex read round 3's synthesis.md, its bible, the voice page, the r3 reports and the last gate. It was barred from every draft-*.md, including round 1's file at its own path, which it replaced whole.",
+      "alternative": "Bar run/results/T2 and the story folder entirely, as in round 1.",
+      "evidence": "The r4 brief makes the last round an input to read as what is replaced, and asks what was carried and dropped. The other r4 drafts are being written into the same folder.",
+      "overrule": "Rerun with the synthesis barred."
+    },
+    {
+      "kind": "brief",
+      "what": "Added two headings to the stage's list: 'The frame' (LN18, LN17, LN24) and 'Against the last round'. The brief also says LN21 to LN23 outrank the stage text's 'not another game's map'.",
+      "alternative": "Keep round 1's eleven headings and leave the send-back rows to be met inside them.",
+      "evidence": "The r4 brief makes the frame one of the three changes and asks for what was carried, dropped and why. Late notes outrank the stage text.",
+      "overrule": "Rerun with the stage text's headings only."
+    },
+    {
+      "kind": "frame",
+      "what": "Nobody holds the camera. Being filmed is what the Beast is: his page says no camera has been found, and he says, truthfully, 'I'm not filming.'",
+      "alternative": "His own camera on a tripod or in his hand; Ruth's camera; the Site's security cameras",
+      "evidence": "A camera of his own needs a holder in every scene, and a camera that makes cards is one game's (capture-14). Ruth's camera takes her off the book, and she is in a cell for a third of Act 2. Security feeds are one game's look (comedy-7). An anomaly nobody can explain is the wiki's own manner and costs no prop.",
+      "overrule": "Give him a camera of his own on a tripod in the first picture. Draft 5.4 names what changes then."
+    },
+    {
+      "kind": "telling",
+      "what": "The Beast tells the whole run to camera, and there is no narrator.",
+      "alternative": "Keep round 3's 'you' narrator, with the Beast speaking only at the spine",
+      "evidence": "LN18 makes him the host, and a host walks in and says what is in the room. The Site, the book and the frightened things keep the straight voices.",
+      "overrule": "Give the way-ins and closes back to a narrator. The bible marks every line's speaker."
+    },
+    {
+      "kind": "look",
+      "what": "The screen shows the video as it is watched, on a player of our own, not through a viewfinder",
+      "alternative": "Research look direction E: the run seen through his camera",
+      "evidence": "A viewfinder over play is one game's look (look-4). LN24 allows a player of our own.",
+      "overrule": "T6 lays a viewfinder over the screens it names."
+    },
+    {
+      "kind": "run layer",
+      "what": "Red lamps left lit climb ahead of him and are at the gate: the one step beyond the owner's map",
+      "alternative": "Elites are free to go round, as in the reference",
+      "evidence": "The owner's standing preference is the asked step and one beyond it. A host who wants everything caged pays for each big thing he leaves loose. The flag mechanism (ColdOutcome, EnemySlot.ifFlag) is in core today.",
+      "overrule": "Drop the rule. The board is then the reference's map in the Site's dress."
+    },
+    {
+      "kind": "run layer",
+      "what": "The spine sits on two checkpoints that every path crosses, plus an empty cell under the boss",
+      "alternative": "Spine scenes tied to rows, played in whatever room stands on that row",
+      "evidence": "A midpoint with a fight needs a room that every route enters, and a security door is a thing the Site already has.",
+      "overrule": "Make the checkpoints rows, and make the midpoint's room a fight on that row."
+    },
+    {
+      "kind": "home",
+      "what": "Rest or a page read happens in an empty cell on the board, and a visit to Nan is down a stair on the board",
+      "alternative": "All three services at home, as one kind of stop",
+      "evidence": "The reference's rest and shop are rooms on the route, and the owner asked for a more normal map.",
+      "overrule": "Use one home kind of stop, with one service per visit."
+    },
+    {
+      "kind": "cast",
+      "what": "The Thing from the Bottom becomes a recurring horror on the spine, seen at Act 1's close, Act 2's late scene and Act 3's midpoint",
+      "alternative": "Show the fear only through new pool pieces",
+      "evidence": "LN19 says the game shows the fear, so every run must see it.",
+      "overrule": "Return it to Act 3's pool as an elite."
+    },
+    {
+      "kind": "title",
+      "what": "The title stays Everybody Back In; Nobody Leaves Early was searched as the third and ruled out",
+      "alternative": "Keep round 1's A Cell for Everything as the third",
+      "evidence": "Searched on 2026-12-10: there is no work titled Nobody Leaves Early, but the horror game No One Ever Leaves is close.",
+      "overrule": "Swap in any round 1 candidate."
+    },
+    {
+      "kind": "frame",
+      "what": "The camera is the Beast's own: the Site's observation camera from the corner of his cell, which he pulls off the wall in the call.",
+      "alternative": "A tripod of his own, only the Site's cameras (round 3), a crew member, or a camera that is itself an anomaly.",
+      "evidence": "Round 3 already put a camera in his cell. Row format-18 gives the crew role to a real cast. Rows capture-14 and comedy-38 cover a camera that turns what it catches into a card.",
+      "overrule": "Give him a tripod in the first picture and drop the torn cable from the third. The lines stand."
+    },
+    {
+      "kind": "voice",
+      "what": "There is no narrator. Every line is something the camera heard, and the ways in and out are the Beast talking to his camera.",
+      "alternative": "Keep round 3's narrator who says 'you', shown as captions.",
+      "evidence": "A video has no second voice, and the research's fork 8.11 listed 'the Beast's own show'. Every other mouth still plays it straight.",
+      "overrule": "Rewrite the ways in and out as 'you' lines. The bible's speaker field marks each one."
+    },
+    {
+      "kind": "map",
+      "what": "Each floor's evacuation plan is the map. Its key has six kinds (Cell, Do not enter, Redacted, Store, Vacant cell, Cell One), the fire doors open one way, and the spine sits in rooms every corridor runs through.",
+      "alternative": "The Site's plans at the back of Ruth's book, the control room's breach board, or a plan the Beast draws himself.",
+      "evidence": "LN22 and LN23. The plan avoids two copy checks: row genre-16 (a handheld map device) and row look-16 (a cut-away facility). An evacuation plan marks its worst rooms so staff keep away from them, and those are the rooms he goes to.",
+      "overrule": "Swap the plan's source. The key and the rules stand."
+    },
+    {
+      "kind": "cost",
+      "what": "A room walked past is not gone. Its thing goes up to the gate, the Do-not-enter ones make up the gate's fight, and Act 3's plan shows them there.",
+      "alternative": "Rooms walked past vanish, as in the reference.",
+      "evidence": "This narrows round 3's own cost to what a route actually chooses, and meets BRIEF 5.14's aim that whatever track the player took ends up the right one.",
+      "overrule": "A1 builds the gate's fight from nothing walked past."
+    },
+    {
+      "kind": "cast",
+      "what": "The Thing from the Bottom runs from the Beast on every act's spine (the hatch, the water cooler, the queue), and the Porter is the one thing not afraid of him.",
+      "alternative": "Show the fear in pool pieces only.",
+      "evidence": "LN19 asks for exchanges, and a thing met three times can have them. The comedy research lists the inversion as a device, and row comedy-30 covers only a power fed by fear.",
+      "overrule": "Cut The Water Cooler and the Thing's lines in The Queue. The Hatch stays as Act 1's scene."
+    },
+    {
+      "kind": "world",
+      "what": "Nan's Cell One is at the end of a corridor on every floor's plan. Rest is a Vacant cell, and home is his block, at the start and at each seam.",
+      "alternative": "Nan only at home with another trader upstairs, or home down the stair at any time.",
+      "evidence": "The cast was not faulted, so Nan stays the trader and never leaves Cell One. On a map seen whole, rest is a place on the route.",
+      "overrule": "Give Acts 2 and 3 a trader of the floor's own, or add a room kind that leads down the stair to home."
+    },
+    {
+      "kind": "frame",
+      "what": "The camera is the Beast's own. His page's rule says 'Keep a camera on it at all times. It is calm while it is being filmed.' He takes it off its bracket when the doors open and carries it all night",
+      "alternative": "The Site's camera with no channel (round 3), Gus filming as a crew member, or a camera that is itself an anomaly",
+      "evidence": "LN18 and BRIEF 5.27 lean toward a camera of his own. The rule makes it his without adding a person. Gus was not faulted. An anomalous camera that turns a catch into a card is one game's (capture-14, comedy-38)",
+      "overrule": "Give the camera to Gus from the intro and rewrite draft section 3.1 and Gus's arc"
+    },
+    {
+      "kind": "frame",
+      "what": "The Site watches his feed on its own monitors. Ruth, at her desk, was his only viewer for six years. Nothing feeds or spends the view count",
+      "alternative": "An audience outside the Site, or caged things made to watch",
+      "evidence": "No picture leaves a Site. The watching is how the Director knows to have Ruth held. comedy-34 forbids an audience meter fed by danger",
+      "overrule": "Name another audience in draft section 3.2; no line changes"
+    },
+    {
+      "kind": "telling",
+      "what": "The 'you' narrator stays, drawn as the video's captions",
+      "alternative": "The Beast tells every scene to camera himself",
+      "evidence": "The owner kept the voice (BRIEF 5.27). A host telling every scene would put a laugh after every scare (research tone rule 6)",
+      "overrule": "Rewrite the narrator's lines in his voice; the bible marks every speaker"
+    },
+    {
+      "kind": "run layer",
+      "what": "Each floor's plan comes from its guard post and is shown whole, drawn in the Site's marks. The corridors meet at a middle room and a last guard post, where the spine plays",
+      "alternative": "Fixed rows on which the spine plays in whatever room is taken, as the reference does with its chests and rests",
+      "evidence": "LN21-23. Scenes tied to a place need that place on every route. spire-economy.md section 5 lists the reference's fixed rows",
+      "overrule": "A1 uses fixed rows instead; the spine scenes then lose their rooms"
+    },
+    {
+      "kind": "cost",
+      "what": "Only a Keter room left off the route goes up to the gate and joins the last fight",
+      "alternative": "Nothing goes up, or every room walked past goes up (round 3)",
+      "evidence": "On a branching plan every route walks past most rooms, so sending all of them up would make every last fight the same crowd. Keter rooms are few and seen ahead",
+      "overrule": "A1 sets which rooms go up, or none. The Queue and the boss lines work either way"
+    },
+    {
+      "kind": "cast",
+      "what": "A recurring old thing, the Thing Downstairs, runs from him on all three acts' spines. The Porter is the one thing not afraid of him",
+      "alternative": "Old things in the pool only, or the Porter afraid too",
+      "evidence": "LN19 asks that every run show the old things' fear. A recurring one lets the joke grow from act to act",
+      "overrule": "Cut its three spine lines and its picture at Act 1's close"
+    },
+    {
+      "kind": "services",
+      "what": "Rest (the bunks) and the shop (the tray lift, with Nan at the bottom of the shaft) are rooms on the plan. Home is a scene at each seam and the opening choice",
+      "alternative": "Home a stair away in every act, each service used in place of a room (round 3)",
+      "evidence": "The reference's map puts rest and shop on the route, and the owner asked for that kind of map. Nan's fear is being moved, so she never leaves Cell One",
+      "overrule": "A1 adds a service to the seam's home scene"
+    },
+    {
+      "kind": "word",
+      "what": "Relics are called trophies, not keepsakes",
+      "alternative": "Keepsakes (round 3)",
+      "evidence": "Keepsakes is the second game's word for its growth (research binds section 4). A trophy fits the format, and format-21 allows one of the game's own design",
+      "overrule": "Change one word in every string"
+    },
+    {
+      "kind": "names",
+      "what": "Two piece names were changed to avoid SCP entry titles: One Wish (not 'The Wish', entry 9601) and Ten Thousand Years (not 'The Long Wait', entry 2508)",
+      "alternative": "Keep the first names",
+      "evidence": "A script check of 10,253 titles from the wiki's index pages, read on 2026-12-10",
+      "overrule": "None needed"
+    },
+    {
+      "kind": "ask",
+      "what": "No ask filed for the run layer",
+      "alternative": "File a second ask",
+      "evidence": "T2-site-plan (draft-3, filed 14:07) already covers what the draft needs",
+      "overrule": "File one if the synthesis wants a different layer"
+    },
+    {
+      "kind": "frame",
+      "what": "The cameras are the Site's own: every camera that can see the Beast turns to film him. The video is his, and the narrator stays outside it.",
+      "alternative": "A camera of his own (tripod or handheld) with which he films the night, or the Beast narrating as 'I'.",
+      "evidence": "Row comedy-34 (Content Warning: filming monsters for views fed by danger). BRIEF 5.27 says the voice stands. The last round's camera in the corner of his cell is kept. A web search found no entry with this property.",
+      "overrule": "Give him a camcorder in the first picture, and rewrite the second picture and the Director's line in Act 2's opening."
+    },
+    {
+      "kind": "map",
+      "what": "The map is each floor's guard post plan, marked by its guards before they ran, and seen whole.",
+      "alternative": "The plan in the back of Ruth's book, the last round's fire plan, or the security office's camera map.",
+      "evidence": "LN22 and LN23. Row comedy-7 (FNAF's camera map), row look-16 (LobCorp's cut-away) and row genre-16 (S-Nav). The book would make the map wait for Ruth.",
+      "overrule": "Move the plan into the book, and put Ruth's return before the plan's first choice."
+    },
+    {
+      "kind": "cost",
+      "what": "A Keter left loose on a floor goes up ahead to the front gate. Nothing else carries.",
+      "alternative": "Every room walked past goes up (the last round's rule), or nothing carries.",
+      "evidence": "A plan that shows every room makes any route leave most rooms, so a cost on every room is no choice. The reference lets players route round elites.",
+      "overrule": "A1 widens the rule to every fight room left, or drops it."
+    },
+    {
+      "kind": "run layer",
+      "what": "Rest is any empty cell on the plan, and the shop is a stair down to Nan. Each is a stop.",
+      "alternative": "Home as one kind of stop offering rest, a raised card or Nan, one service a visit.",
+      "evidence": "The owner's LN22 list of kinds names a shop. The reference keeps rest and shop apart.",
+      "overrule": "A1 makes one 'home' kind with three services."
+    },
+    {
+      "kind": "story",
+      "what": "Every horror fears the Beast and only the Porter does not. The Counting Man carries the fear across acts ('Not again.'), with its fear changed to 'being found'.",
+      "alternative": "A new eldritch cast member who flees ahead of him all run, or the big things fearing nothing.",
+      "evidence": "LN19 and research fork 8.14 (the inversion). Every run meets and cages the Counting Man. A second thing running ahead would cross the Porter's walk.",
+      "overrule": "Cut the exchanges in section 7.4, or add The Bottom Stair's thing to the cast and the spine."
+    },
+    {
+      "kind": "story",
+      "what": "Shut Out plays on the plan's second row, and Ruth gives her reason: 'Nothing will come near you, so I'm staying behind you.'",
+      "alternative": "Ruth climbs into his cell after the first door, as in the last round.",
+      "evidence": "There is no cell to climb into once the plan is taken, and L14 allows one home scene between the first fight and the first room.",
+      "overrule": "Play Shut Out at Cell One, before the plan."
+    },
+    {
+      "kind": "words",
+      "what": "'Don't forget to subscribe' appears once, at Act 3's opening. The other like-and-subscribe jokes go on the frame, not in his mouth.",
+      "alternative": "More of the host's patter in the Beast's lines.",
+      "evidence": "Row format-4 (words put in the real man's mouth). LN24 makes 'like and subscribe' anyone's, but one line is a joke and more is patter.",
+      "overrule": "T6 and T7 add frame jokes; the writer adds lines."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked draft-3 first, then draft-2, draft-4, draft-1, draft-codex.",
+      "alternative": "draft-2 first for the cleverest camera (nobody's) and the best arc for the frightened thing.",
+      "evidence": "draft-3 commits on all three changes with a price on each: the camera in his fist and lost with the run (l.654, l.701-704), nothing walked past goes away (l.369-379), one unhealed thing an act (l.588-589). draft-2's camera by its own words 'costs no line and no prop' (l.291) and it promises a rest under every boss (l.390-391).",
+      "overrule": "Swap the first two. The takes listed for the synthesis do not change."
+    },
+    {
+      "kind": "design",
+      "what": "Took draft-3's rule that every room walked past goes up, over the three drafts that send only the hard rooms.",
+      "alternative": "Only the hard rooms left loose go up (drafts 1, 2 and 4).",
+      "evidence": "draft-1 l.375-378 argues a cost on every room is no choice. draft-3 l.372-374 keeps the choice: everything is the queue, only the Do-not-enter rooms are the gate fight.",
+      "overrule": "Keep the hard-rooms-only rule. draft-3 still ranks first on the camera and the unhealed things."
+    },
+    {
+      "kind": "design",
+      "what": "Read dropping the narrator as the bold answer to the owner's host, not as a change to the Beast's voice, which he kept.",
+      "alternative": "Treat round 3's 'you' narrator as part of the kept voice and rank the drafts that keep it higher.",
+      "evidence": "The owner's words make the Beast the video's host (LN18). draft-3 l.254-256 and draft-2 l.258-260 give him every way in and close; draft-4 l.172-174 keeps the narrator as captions.",
+      "overrule": "draft-4 moves to second and draft-2 to third, and the camera is draft-4's whole."
+    },
+    {
+      "kind": "design",
+      "what": "Read a rest promised on every route before a boss as averaged down.",
+      "alternative": "Keep it, as the reference has a rest before each boss.",
+      "evidence": "draft-2 l.390-391: 'the boss is never met without a chance to rest'. draft-1 l.357-358. The map exists so that the route is the choice.",
+      "overrule": "Strike that drop from drafts 1 and 2 in the report."
+    },
+    {
+      "kind": "design",
+      "what": "Left out draft-codex's line where the Porter tells the Counting Man 'They've gone to the lockers.' (l.235), though it is the heaviest line in the round.",
+      "alternative": "Take it into the call.",
+      "evidence": "It turns the Porter from a thing of manners into one that means harm. The owner did not fault the Porter.",
+      "overrule": "Put the line in the call in place of the picture alone."
+    },
+    {
+      "kind": "design",
+      "what": "Where draft-4's price and draft-3's gag conflict, sided with the price: Ruth is on his camera, not holding it.",
+      "alternative": "Ruth holds the camera, and the Director learns of her some other way.",
+      "evidence": "draft-4 l.575 and l.579 make his video the thing that takes Ruth, the only cost any draft puts on the camera. draft-3 l.464-465 puts her behind the lens.",
+      "overrule": "Keep 'She's holding the camera.' and drop 'I've watched her on its camera.'"
+    },
+    {
+      "kind": "scope",
+      "what": "Ranked no draft last for a borrowed world or a spent story.",
+      "alternative": "Run the names tools again on all five and search the one new name, draft-codex's video site.",
+      "evidence": "All five carry round 3's story, which passed that test, and each draft reports both names tools exiting 0 on itself.",
+      "overrule": "Run belongs.py and entries.py on each draft and rank last any that fails."
+    },
+    {
+      "kind": "ranking",
+      "what": "Order by the buildable lens: draft-4, draft-1, draft-2, draft-3, draft-codex.",
+      "alternative": "draft-2 first, for its nobody's camera and its naming of the core's flag fields.",
+      "evidence": "Of round 3's 226 bible lines, carried word for word: draft-4 200, draft-1 193, draft-2 96, draft-3 93, draft-codex 24 (scratch carry.py). Draft-4's rows 0 to 12 with spine rooms at 6 and 10 are the lint's days; its tip pays real information; every spine scene has a room.",
+      "overrule": "Take draft-2's structure and bring the narrator back for the one-scene voices; the report's synthesis list works on either base."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked keeping the narrator above the Beast telling every line.",
+      "alternative": "Treat the no-narrator voice as free, since Line.by takes the player's id.",
+      "evidence": "Line.by is a cast id or narrator only (packages/lint/src/story/types.ts). Draft-2 and draft-3 each have about ten one-scene voices with no cast id, and re-voice more than half the lines the last round's referee passed.",
+      "overrule": "Add each one-scene voice to the cast with its own meets, and rewrite the voice page's narrator section."
+    },
+    {
+      "kind": "finding",
+      "what": "Called a tip that is 'a word about what lies ahead' a build hole in draft-1 and draft-2.",
+      "alternative": "Leave the pay's meaning to A1.",
+      "evidence": "ops/tip.ts adds an elite lead to the lead board for a day; on a plan that shows every stop it does nothing, and optional-step-pays would still pass it.",
+      "overrule": "Have A1 define the tip; draft-4's meaning (who waits in a room ahead) is the nearest."
+    },
+    {
+      "kind": "scope",
+      "what": "Did not run the stage's gate.",
+      "alternative": "Run pnpm yard check --stage T2 --game beast with --runs set to my scratch folder.",
+      "evidence": "It reads games/beast/bible/story.ts, which no draft writes; draft-1 and draft-4 ran it this round and report 16 of 16.",
+      "overrule": "Run it in the lane with --runs set to the seat's scratch folder."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked the drafts draft-2, draft-4, draft-3, draft-1, draft-codex, with draft-2 first over draft-4.",
+      "alternative": "draft-4 first, for the best answer to whose camera it is (his, by a rule on his page) and the best in-world map.",
+      "evidence": "draft-2 has the fewest faults against the rows and checks: the host tells the run, six exchanges on the spine, both of round 3's open pieces faults fixed. Its one contested choice (nobody's camera) is fixed by one sentence of draft-4's on the same page. draft-4 as base carries four pieces faults (l.552, 600-602, 728), writes no like-and-subscribe line, and has one true spine exchange.",
+      "overrule": "Take draft-4 as the base and turn its narrator's lines into the Beast's."
+    },
+    {
+      "kind": "reading",
+      "what": "Read LN18 as asking that the host tell the run, so the narrator who says 'you' goes.",
+      "alternative": "Keep the narrator as the video's captions (draft-1, draft-4), because the owner did not fault the voice.",
+      "evidence": "LN18's rule is 'the Beast is that video's host'. Three of five blind drafts dropped the narrator. Each line keeps what it says; only its person changes, and the Site's own voices stay straight.",
+      "overrule": "Keep the narrator; draft-1 and draft-4 hold every line in that form."
+    },
+    {
+      "kind": "reading",
+      "what": "Named draft-2's 'nobody holds the camera' as a drop, and draft-4's camera (his by the Site's rule, taken off the wall) as the take.",
+      "alternative": "Keep nobody's camera as an anomaly in the wiki's manner, with 'and no filming' / 'I'm not filming.'",
+      "evidence": "The owner's words are 'your protagonist is the beast of [the video site]': a maker of videos. Draft-2's own player's telling says 'hosts his own videos' (l.32), its Beast asks a thing 'Do you want to be in a video?' (l.567), it changes Ruth's line, and no picture carries the frame from first scene to last.",
+      "overrule": "Keep draft-2's page sentence and the two 'I'm not filming.' lines."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-3 third, above draft-1.",
+      "alternative": "draft-1 third, for the plainest map key (LN22, a kept row) and the best reading of the reference (L80).",
+      "evidence": "The round runs for the frame and the fear. draft-1 keeps the cameras the Site's, the nearest to what was sent back, lacks LN18's dated comment, and lets one boss carry all the fear. Its key words and reference reasons are takes any base can use. draft-3's faults (key not plain, every room costs, Nan on every floor) are design choices the synthesis can drop.",
+      "overrule": "Swap the two; the takes and drops stand."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-codex last on its lines and its unsaid changes to what the owner did not fault, not under the rule against a spent story or a borrowed world.",
+      "alternative": "Rank it higher for being the most careful on what any route reads.",
+      "evidence": "The stage's text ranks a draft on its lines before its structure. The Porter gains a third line (l.235), the Counting Man talks in sentences (l.127), and the ending loses Ruth's two lines (l.244-248) with no row in its section 12. Its world and names are its own; both names tools pass.",
+      "overrule": "Move it up; its takes (the tip's meaning, no catch claimed for a room not entered, the progress bar as no clock, the sampler note) stand either way."
+    },
+    {
+      "kind": "design",
+      "what": "The Beast tells the whole run to his camera. No line is the narrator's, and every voice that answers him is a person of the cast",
+      "alternative": "Keep round 3's 'you' narrator as the video's captions (draft-4, judge-buildable)",
+      "evidence": "LN18's rule is that the Beast is the video's host. Three of five blind drafts dropped the narrator, and judges rows and bold agree",
+      "overrule": "Restore draft-4's captions and turn every host(...) way in and out into a 'you' line"
+    },
+    {
+      "kind": "design",
+      "what": "The camera is his own, by a rule on his page ('Keep a camera on it at all times'). He takes it off the wall, and the Director sees Ruth on it",
+      "alternative": "Nobody's camera (draft-2), the Site's cameras (round 3, draft-1), or the Foundation's feed on a named site (draft-codex)",
+      "evidence": "The owner's 'beast of [the video site]' makes videos. The rule turns taking the camera into his zeal for rules, and the Director seeing Ruth on it drives the plot",
+      "overrule": "Use draft-2's page sentence and drop the hand on the bracket in the intro's third picture"
+    },
+    {
+      "kind": "design",
+      "what": "Only a Hard fight left behind goes to the gate fight; what else he passes crowds the yard, in pictures only",
+      "alternative": "Every room walked past goes up (draft-3, judge-bold)",
+      "evidence": "Every route walks past most rooms, so a cost on all of them falls on every run alike; judges rows and buildable agree",
+      "overrule": "Use draft-3's section 6.3, and A1 caps the queue by count"
+    },
+    {
+      "kind": "design",
+      "what": "A Rest row (row 11) under every boss is kept",
+      "alternative": "Drop it as a rest handed to every route (judge-bold)",
+      "evidence": "The reference fixes a rest site on the floor before its boss (docs/yard/research/spire-economy.md section 5)",
+      "overrule": "Drop row 11, and A1 deals rests among rows 7 to 9"
+    },
+    {
+      "kind": "design",
+      "what": "The Thing from the Bottom joins the cast as runner, with lines on every act's spine",
+      "alternative": "Keep it as one Act 3 elite",
+      "evidence": "LN19 asks for exchanges, and a place on every act's spine means every run sees them",
+      "overrule": "Drop runner and move its three spine exchanges to the pool"
+    },
+    {
+      "kind": "naming",
+      "what": "The video site has no name, and the relics are trophies, not keepsakes",
+      "alternative": "Draft-codex's 'Spoolglass'; keep 'keepsakes'",
+      "evidence": "A name is one more thing to hold against the real man's ground. 'Keepsakes' is the second game's word for its own growth",
+      "overrule": "T6 names the site; rename the relics in the bible's notes and the screen marks"
+    },
+    {
+      "kind": "process",
+      "what": "Filed ask T2-plan-settled to the harness: T2-site-plan's rules are synthesis section 6, not draft-3's",
+      "alternative": "Leave T2-site-plan pointing at draft-3's section 6",
+      "evidence": "T2-site-plan names draft-3 'until the T2 synthesis settles them', and draft-3's every-room rule is overruled",
+      "overrule": "Close T2-plan-settled and point the harness at draft-3"
+    },
+    {
+      "kind": "verdict",
+      "what": "Judged the nine changed round-3 lines a misreport, not a contradiction of what the owner did not fault",
+      "alternative": "Call them a contradiction and restore round 3's lines",
+      "evidence": "Seven of the nine follow from the camera, the map or LN17, each a change the sent-back list names; two are small rewordings",
+      "overrule": "Restore round 3's lines wherever the camera and the plan allow"
+    },
+    {
+      "kind": "verdict",
+      "what": "Rated LN22 partly met at worst 3, not contradicted",
+      "alternative": "Rate it contradicted",
+      "evidence": "The rooms without a kind are on every path, so no choice of route is hidden; only their kind goes unsaid",
+      "overrule": "Rate it contradicted and make it block"
+    },
+    {
+      "kind": "method",
+      "what": "Ran the gate with --runs set to my seat's scratch",
+      "alternative": "Use the default game scratch",
+      "evidence": "The default would write over the synthesis's verdict file",
+      "overrule": "Run it again with no --runs"
+    },
+    {
+      "kind": "method",
+      "what": "Did not fetch the designer's quote again",
+      "alternative": "Fetch it",
+      "evidence": "Draft-1 read it and judge-rows found it again on the same day",
+      "overrule": "Fetch it at T3"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

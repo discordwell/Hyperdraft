@@ -84,6 +84,28 @@ describe("a new game, with no rows of its own", () => {
     expect(missed).toEqual([]);
   });
 
+  // HO (2026-12-10): a row waiting on its check is told meanwhile, where carry.json names and nowhere else, and no brief
+  // says a row twice (its stage's checks print it, or the line does, never both).
+  it("is told each waiting row with a told line at the stages named, nowhere else, and no row twice in one brief", () => {
+    const carry = readCarry();
+    const told = index.rows.filter((r) => r.scope === "every-game" && r.holder.kind === "pending" && r.holder.told !== undefined);
+    expect(told.length).toBeGreaterThan(0);
+    const wrong: string[] = [];
+    for (const r of told) {
+      const e = carry[r.id];
+      if (e === undefined) wrong.push(`${r.id}: no carry entry`);
+      for (const [s, texts] of briefs) for (const t of texts) if (named(t, r.id) !== (e === "every" || (e ?? []).includes(s))) wrong.push(`${r.id} at ${s}`);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+    const twice: string[] = [];
+    for (const [s, texts] of briefs)
+      for (const t of texts) {
+        const ids = [...t.matchAll(/^- `([^`]+)` \(/gm)].map((m) => m[1]!);
+        for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) twice.push(`${id} at ${s}`);
+      }
+    expect([...new Set(twice)]).toEqual([]);
+  });
+
   it("is told no row of another game", () => {
     const others = index.rows.filter((r) => r.scope !== "every-game");
     expect(others.length).toBeGreaterThan(0);

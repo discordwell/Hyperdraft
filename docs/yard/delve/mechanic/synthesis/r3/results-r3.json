@@ -1,0 +1,2960 @@
+{
+ "about": "T3 round 3's measures on the real module, in a scratch copy of the lane's yard/ with probe.patch applied. The strong player is the balance read's (the engine's searching player at beam 60, ore priced 3 times, Drive Home forged first; drive.ts), Hard. standCap 0.5 is the player's mend (the read's finding 9), not a rule. driveCounts builtAll with drivePer 2 and lampFreeAll true is the rule decided.",
+ "runs": {
+  "baseCap": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.0,
+   "act195": [
+    95.0,
+    99.2
+   ],
+   "act2": 93.0,
+   "act295": [
+    88.6,
+    95.8
+   ],
+   "win": 63.5,
+   "win95": [
+    56.6,
+    69.9
+   ],
+   "stalled": 0
+  },
+  "base": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {}
+   },
+   "seeds": "dev 0..199",
+   "act1": 95.5,
+   "act195": [
+    91.7,
+    97.6
+   ],
+   "act2": 91.0,
+   "act295": [
+    86.2,
+    94.2
+   ],
+   "win": 64.0,
+   "win95": [
+    57.1,
+    70.3
+   ],
+   "stalled": 1,
+   "against": "baseCap",
+   "winsGained": 16,
+   "winsLost": 15,
+   "p": 1.0
+  },
+  "edgesCap": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveCounts": "edges"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 64.5,
+   "act195": [
+    57.7,
+    70.8
+   ],
+   "act2": 42.5,
+   "act295": [
+    35.9,
+    49.4
+   ],
+   "win": 12.0,
+   "win95": [
+    8.2,
+    17.2
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 6,
+   "winsLost": 109,
+   "p": 0.0
+  },
+  "r1-bare": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 91.0,
+   "act195": [
+    86.2,
+    94.2
+   ],
+   "act2": 70.5,
+   "act295": [
+    63.8,
+    76.4
+   ],
+   "win": 24.0,
+   "win95": [
+    18.6,
+    30.4
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 5,
+   "winsLost": 84,
+   "p": 0.0
+  },
+  "r2-bare": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 94.0,
+   "act295": [
+    89.8,
+    96.5
+   ],
+   "win": 69.0,
+   "win95": [
+    62.3,
+    75.0
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 27,
+   "winsLost": 16,
+   "p": 0.1263
+  },
+  "s-b2p1": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "driveBeside": true,
+     "driveBase": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 94.0,
+   "act295": [
+    89.8,
+    96.5
+   ],
+   "win": 66.5,
+   "win95": [
+    59.7,
+    72.7
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 26,
+   "winsLost": 20,
+   "p": 0.4614
+  },
+  "s-raisers2": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "raisers",
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.5,
+   "act195": [
+    95.7,
+    99.5
+   ],
+   "act2": 95.5,
+   "act295": [
+    91.7,
+    97.6
+   ],
+   "win": 68.5,
+   "win95": [
+    61.8,
+    74.5
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 24,
+   "winsLost": 14,
+   "p": 0.1433
+  },
+  "s-left2": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "built",
+     "driveBeside": true,
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 94.5,
+   "act295": [
+    90.4,
+    96.9
+   ],
+   "win": 70.0,
+   "win95": [
+    63.3,
+    75.9
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 27,
+   "winsLost": 14,
+   "p": 0.0596
+  },
+  "b-lamp": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.0,
+   "act195": [
+    95.0,
+    99.2
+   ],
+   "act2": 95.0,
+   "act295": [
+    91.0,
+    97.3
+   ],
+   "win": 68.5,
+   "win95": [
+    61.8,
+    74.5
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 21,
+   "winsLost": 11,
+   "p": 0.1102
+  },
+  "b-fh": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "firstHandBy": [
+      2,
+      3,
+      3
+     ]
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.0,
+   "act195": [
+    95.0,
+    99.2
+   ],
+   "act2": 97.0,
+   "act295": [
+    93.6,
+    98.6
+   ],
+   "win": 83.0,
+   "win95": [
+    77.2,
+    87.6
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 46,
+   "winsLost": 7,
+   "p": 0.0
+  },
+  "b-fw": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "firstWallFrom": 1
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.0,
+   "act195": [
+    95.0,
+    99.2
+   ],
+   "act2": 96.0,
+   "act295": [
+    92.3,
+    98.0
+   ],
+   "win": 77.5,
+   "win95": [
+    71.2,
+    82.7
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 36,
+   "winsLost": 8,
+   "p": 0.0
+  },
+  "b-fold": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.0,
+   "act195": [
+    95.0,
+    99.2
+   ],
+   "act2": 97.0,
+   "act295": [
+    93.6,
+    98.6
+   ],
+   "win": 76.5,
+   "win95": [
+    70.2,
+    81.8
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 46,
+   "winsLost": 20,
+   "p": 0.0019
+  },
+  "b-brace": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 95.5,
+   "act295": [
+    91.7,
+    97.6
+   ],
+   "win": 71.5,
+   "win95": [
+    64.9,
+    77.3
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 28,
+   "winsLost": 12,
+   "p": 0.0166
+  },
+  "b-foldbrace": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 97.0,
+   "act295": [
+    93.6,
+    98.6
+   ],
+   "win": 80.0,
+   "win95": [
+    73.9,
+    85.0
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 51,
+   "winsLost": 18,
+   "p": 0.0001
+  },
+  "b-swing": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "swing",
+      "cap": 2
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.5,
+   "act195": [
+    95.7,
+    99.5
+   ],
+   "act2": 92.5,
+   "act295": [
+    88.0,
+    95.4
+   ],
+   "win": 63.5,
+   "win95": [
+    56.6,
+    69.9
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 21,
+   "winsLost": 21,
+   "p": 1.0
+  },
+  "b-drive": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "drive",
+      "cap": 2
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 98.5,
+   "act195": [
+    95.7,
+    99.5
+   ],
+   "act2": 96.5,
+   "act295": [
+    93.0,
+    98.3
+   ],
+   "win": 60.5,
+   "win95": [
+    53.6,
+    67.0
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 29,
+   "winsLost": 35,
+   "p": 0.5323
+  },
+  "r2l-bare": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 94.5,
+   "act295": [
+    90.4,
+    96.9
+   ],
+   "win": 65.5,
+   "win95": [
+    58.7,
+    71.7
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 27,
+   "winsLost": 23,
+   "p": 0.6718
+  },
+  "t-b2p1": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "driveBase": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 94.0,
+   "act295": [
+    89.8,
+    96.5
+   ],
+   "win": 66.5,
+   "win95": [
+    59.7,
+    72.7
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 26,
+   "winsLost": 20,
+   "p": 0.4614
+  },
+  "t-left2": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "built",
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 94.0,
+   "act295": [
+    89.8,
+    96.5
+   ],
+   "win": 69.5,
+   "win95": [
+    62.8,
+    75.5
+   ],
+   "stalled": 0,
+   "against": "baseCap",
+   "winsGained": 27,
+   "winsLost": 15,
+   "p": 0.0884
+  },
+  "t-lamp-uncapped": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 95.5,
+   "act195": [
+    91.7,
+    97.6
+   ],
+   "act2": 92.0,
+   "act295": [
+    87.4,
+    95.0
+   ],
+   "win": 47.5,
+   "win95": [
+    40.7,
+    54.4
+   ],
+   "stalled": 40,
+   "against": "base",
+   "winsGained": 13,
+   "winsLost": 46,
+   "p": 0.0
+  },
+  "t-fold-uncapped": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {}
+   },
+   "seeds": "dev 0..199",
+   "act1": 95.5,
+   "act195": [
+    91.7,
+    97.6
+   ],
+   "act2": 69.0,
+   "act295": [
+    62.3,
+    75.0
+   ],
+   "win": 43.5,
+   "win95": [
+    36.8,
+    50.4
+   ],
+   "stalled": 0,
+   "against": "base",
+   "winsGained": 17,
+   "winsLost": 58,
+   "p": 0.0
+  },
+  "t-rule-uncapped-nolamp": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 94.5,
+   "act195": [
+    90.4,
+    96.9
+   ],
+   "act2": 88.0,
+   "act295": [
+    82.8,
+    91.8
+   ],
+   "win": 67.0,
+   "win95": [
+    60.2,
+    73.1
+   ],
+   "stalled": 1,
+   "against": "base",
+   "winsGained": 24,
+   "winsLost": 18,
+   "p": 0.4408
+  },
+  "t-rule-fold-uncapped": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 94.5,
+   "act195": [
+    90.4,
+    96.9
+   ],
+   "act2": 72.0,
+   "act295": [
+    65.4,
+    77.8
+   ],
+   "win": 44.0,
+   "win95": [
+    37.3,
+    50.9
+   ],
+   "stalled": 0,
+   "against": "base",
+   "winsGained": 18,
+   "winsLost": 58,
+   "p": 0.0
+  },
+  "r1-mason": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "wall",
+      "cap": 2
+     },
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "cairn",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 96.5,
+   "act195": [
+    93.0,
+    98.3
+   ],
+   "act2": 87.0,
+   "act295": [
+    81.6,
+    91.0
+   ],
+   "win": 34.0,
+   "win95": [
+    27.8,
+    40.8
+   ],
+   "stalled": 0,
+   "against": "r1-bare",
+   "winsGained": 40,
+   "winsLost": 20,
+   "p": 0.0135
+  },
+  "r1-cairn": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "cairn",
+      "cap": 2
+     },
+     {
+      "kind": "wall",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 95.5,
+   "act195": [
+    91.7,
+    97.6
+   ],
+   "act2": 86.0,
+   "act295": [
+    80.5,
+    90.1
+   ],
+   "win": 33.5,
+   "win95": [
+    27.3,
+    40.3
+   ],
+   "stalled": 3,
+   "against": "r1-bare",
+   "winsGained": 35,
+   "winsLost": 16,
+   "p": 0.011
+  },
+  "r1-edge": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "hone",
+      "cap": 2
+     },
+     {
+      "kind": "cairn",
+      "cap": 1
+     },
+     {
+      "kind": "temper",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 86.5,
+   "act195": [
+    81.1,
+    90.6
+   ],
+   "act2": 69.0,
+   "act295": [
+    62.3,
+    75.0
+   ],
+   "win": 7.5,
+   "win95": [
+    4.6,
+    12.0
+   ],
+   "stalled": 0,
+   "against": "r1-bare",
+   "winsGained": 8,
+   "winsLost": 41,
+   "p": 0.0
+  },
+  "r1-wide": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "prop",
+      "cap": 2
+     },
+     {
+      "kind": "wall",
+      "cap": 1
+     },
+     {
+      "kind": "cairn",
+      "cap": 1
+     },
+     {
+      "kind": "hone",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 84.5,
+   "act195": [
+    78.8,
+    88.9
+   ],
+   "act2": 55.5,
+   "act295": [
+    48.6,
+    62.2
+   ],
+   "win": 4.5,
+   "win95": [
+    2.4,
+    8.3
+   ],
+   "stalled": 0,
+   "against": "r1-bare",
+   "winsGained": 4,
+   "winsLost": 43,
+   "p": 0.0
+  },
+  "pk-fold": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 99.5,
+   "act295": [
+    97.2,
+    99.9
+   ],
+   "win": 80.0,
+   "win95": [
+    73.9,
+    85.0
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 47,
+   "winsLost": 18,
+   "p": 0.0004
+  },
+  "pk-brace": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 96.0,
+   "act295": [
+    92.3,
+    98.0
+   ],
+   "win": 77.0,
+   "win95": [
+    70.7,
+    82.3
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 33,
+   "winsLost": 10,
+   "p": 0.0006
+  },
+  "pk-foldbrace": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 97.5,
+   "act295": [
+    94.3,
+    98.9
+   ],
+   "win": 78.0,
+   "win95": [
+    71.8,
+    83.2
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 44,
+   "winsLost": 19,
+   "p": 0.0022
+  },
+  "pk-folddrive": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "drive",
+      "cap": 2
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 100.0,
+   "act195": [
+    98.1,
+    100.0
+   ],
+   "act2": 100.0,
+   "act295": [
+    98.1,
+    100.0
+   ],
+   "win": 77.0,
+   "win95": [
+    70.7,
+    82.3
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 46,
+   "winsLost": 23,
+   "p": 0.0076
+  },
+  "pk-wallfold": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "wall",
+      "cap": 2
+     },
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 98.5,
+   "act295": [
+    95.7,
+    99.5
+   ],
+   "win": 72.0,
+   "win95": [
+    65.4,
+    77.8
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 41,
+   "winsLost": 28,
+   "p": 0.148
+  },
+  "pk-walls2": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "wall",
+      "cap": 2
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 96.5,
+   "act295": [
+    93.0,
+    98.3
+   ],
+   "win": 72.0,
+   "win95": [
+    65.4,
+    77.8
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 39,
+   "winsLost": 26,
+   "p": 0.136
+  },
+  "pk-temper": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "temper",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.0,
+   "act195": [
+    96.4,
+    99.7
+   ],
+   "act2": 97.5,
+   "act295": [
+    94.3,
+    98.9
+   ],
+   "win": 49.0,
+   "win95": [
+    42.2,
+    55.9
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 17,
+   "winsLost": 50,
+   "p": 0.0001
+  },
+  "pk-prop": {
+   "runs": 200,
+   "policy": {
+    "take": [
+     {
+      "kind": "prop",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 95.5,
+   "act295": [
+    91.7,
+    97.6
+   ],
+   "win": 48.5,
+   "win95": [
+    41.7,
+    55.4
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 9,
+   "winsLost": 43,
+   "p": 0.0
+  },
+  "pk-fw": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true,
+     "firstWallFrom": 1
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 95.0,
+   "act295": [
+    91.0,
+    97.3
+   ],
+   "win": 79.0,
+   "win95": [
+    72.8,
+    84.1
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 34,
+   "winsLost": 7,
+   "p": 0.0
+  },
+  "pk-fh3": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true,
+     "firstHandBy": [
+      2,
+      3,
+      3
+     ]
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 98.5,
+   "act295": [
+    95.7,
+    99.5
+   ],
+   "win": 89.0,
+   "win95": [
+    83.9,
+    92.6
+   ],
+   "stalled": 0,
+   "against": "r2l-bare",
+   "winsGained": 55,
+   "winsLost": 8,
+   "p": 0.0
+  },
+  "pk-bare-uncapped": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "dev 0..199",
+   "act1": 94.5,
+   "act195": [
+    90.4,
+    96.9
+   ],
+   "act2": 90.0,
+   "act295": [
+    85.1,
+    93.4
+   ],
+   "win": 46.0,
+   "win95": [
+    39.2,
+    52.9
+   ],
+   "stalled": 38,
+   "against": "r2l-bare",
+   "winsGained": 16,
+   "winsLost": 55,
+   "p": 0.0
+  },
+  "all500-baseCap": {
+   "runs": 500,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 95.4,
+   "act295": [
+    93.2,
+    96.9
+   ],
+   "win": 68.6,
+   "win95": [
+    64.4,
+    72.5
+   ],
+   "stalled": 0
+  },
+  "all500-b-fold": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 97.2,
+   "act295": [
+    95.4,
+    98.3
+   ],
+   "win": 77.8,
+   "win95": [
+    74.0,
+    81.2
+   ],
+   "stalled": 0,
+   "against": "all500-baseCap",
+   "winsGained": 94,
+   "winsLost": 48,
+   "p": 0.0001
+  },
+  "all500-b-brace": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 96.0,
+   "act295": [
+    93.9,
+    97.4
+   ],
+   "win": 72.4,
+   "win95": [
+    68.3,
+    76.1
+   ],
+   "stalled": 0,
+   "against": "all500-baseCap",
+   "winsGained": 70,
+   "winsLost": 51,
+   "p": 0.1014
+  },
+  "all500-b-foldbrace": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 96.4,
+   "act295": [
+    94.4,
+    97.7
+   ],
+   "win": 76.0,
+   "win95": [
+    72.1,
+    79.5
+   ],
+   "stalled": 0,
+   "against": "all500-baseCap",
+   "winsGained": 106,
+   "winsLost": 69,
+   "p": 0.0063
+  },
+  "all500-pk-bare": {
+   "runs": 500,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 94.6,
+   "act295": [
+    92.3,
+    96.3
+   ],
+   "win": 66.4,
+   "win95": [
+    62.1,
+    70.4
+   ],
+   "stalled": 0,
+   "against": "all500-baseCap",
+   "winsGained": 48,
+   "winsLost": 59,
+   "p": 0.3337
+  },
+  "all500-pk-fold": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 97.6,
+   "act295": [
+    95.9,
+    98.6
+   ],
+   "win": 75.0,
+   "win95": [
+    71.0,
+    78.6
+   ],
+   "stalled": 0,
+   "against": "all500-pk-bare",
+   "winsGained": 89,
+   "winsLost": 46,
+   "p": 0.0003
+  },
+  "all500-pk-brace": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 96.6,
+   "act295": [
+    94.6,
+    97.9
+   ],
+   "win": 72.8,
+   "win95": [
+    68.7,
+    76.5
+   ],
+   "stalled": 0,
+   "against": "all500-pk-bare",
+   "winsGained": 71,
+   "winsLost": 39,
+   "p": 0.0029
+  },
+  "all500-pk-foldbrace": {
+   "runs": 500,
+   "policy": {
+    "take": [
+     {
+      "kind": "fold",
+      "cap": 1
+     },
+     {
+      "kind": "brace",
+      "cap": 1
+     }
+    ],
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll",
+     "drivePer": 2,
+     "lampFreeAll": true
+    }
+   },
+   "seeds": "confirm 0..499",
+   "act1": 99.4,
+   "act195": [
+    98.3,
+    99.8
+   ],
+   "act2": 97.4,
+   "act295": [
+    95.6,
+    98.5
+   ],
+   "win": 77.2,
+   "win95": [
+    73.3,
+    80.7
+   ],
+   "stalled": 0,
+   "against": "all500-pk-bare",
+   "winsGained": 103,
+   "winsLost": 49,
+   "p": 0.0
+  },
+  "k0-baseCap": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0
+    }
+   },
+   "seeds": "confirm 0..199",
+   "act1": 99.5,
+   "act195": [
+    97.2,
+    99.9
+   ],
+   "act2": 94.0,
+   "act295": [
+    89.8,
+    96.5
+   ],
+   "win": 67.0,
+   "win95": [
+    60.2,
+    73.1
+   ],
+   "stalled": 0
+  },
+  "c-base": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {}
+   },
+   "seeds": "confirm 0..199",
+   "act1": 95.0,
+   "act195": [
+    91.0,
+    97.3
+   ],
+   "act2": 90.0,
+   "act295": [
+    85.1,
+    93.4
+   ],
+   "win": 65.5,
+   "win95": [
+    58.7,
+    71.7
+   ],
+   "stalled": 3,
+   "against": "k0-baseCap",
+   "winsGained": 18,
+   "winsLost": 21,
+   "p": 0.7493
+  },
+  "c-r1-bare": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "builtAll"
+    }
+   },
+   "seeds": "confirm 0..199",
+   "act1": 95.5,
+   "act195": [
+    91.7,
+    97.6
+   ],
+   "act2": 78.5,
+   "act295": [
+    72.3,
+    83.6
+   ],
+   "win": 22.5,
+   "win95": [
+    17.3,
+    28.8
+   ],
+   "stalled": 0,
+   "against": "k0-baseCap",
+   "winsGained": 8,
+   "winsLost": 97,
+   "p": 0.0
+  },
+  "c-edges": {
+   "runs": 200,
+   "policy": {
+    "take": "none",
+    "sets": {
+     "standCap": 0.5,
+     "driveLeaf": 0,
+     "driveCounts": "edges"
+    }
+   },
+   "seeds": "confirm 0..199",
+   "act1": 73.0,
+   "act195": [
+    66.5,
+    78.7
+   ],
+   "act2": 44.0,
+   "act295": [
+    37.3,
+    50.9
+   ],
+   "win": 10.5,
+   "win95": [
+    7.0,
+    15.5
+   ],
+   "stalled": 0,
+   "against": "k0-baseCap",
+   "winsGained": 3,
+   "winsLost": 116,
+   "p": 0.0
+  }
+ },
+ "firstMinute": {
+  "asb-reg-cap": {
+   "difficulty": "regular",
+   "sets": {
+    "standCap": 0.5
+   },
+   "fights": 700,
+   "turns": 2409,
+   "orderBeatsRandom": 53.0,
+   "budgetTurn": 4.4,
+   "freeBlocks": 3.24,
+   "won": 97.4,
+   "healthLost": 16.9,
+   "starterWon": 100,
+   "firstFightStarter": {
+    "orderBeatsRandom": 72.2,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     483,
+     60.3,
+     3.5,
+     3.19
+    ],
+    "edge": [
+     439,
+     58.8,
+     5.7,
+     3.39
+    ],
+    "mason": [
+     587,
+     46.2,
+     1.7,
+     3.03
+    ],
+    "lamplight": [
+     398,
+     50.7,
+     6.5,
+     3.4
+    ],
+    "lode": [
+     502,
+     50.6,
+     5.6,
+     3.26
+    ]
+   }
+  },
+  "asbuilt-reg": {
+   "difficulty": "regular",
+   "sets": {},
+   "fights": 700,
+   "turns": 2549,
+   "orderBeatsRandom": 50.2,
+   "budgetTurn": 2.2,
+   "freeBlocks": 3.07,
+   "won": 97.4,
+   "healthLost": 16.5,
+   "starterWon": 100,
+   "firstFightStarter": {
+    "orderBeatsRandom": 61.6,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     517,
+     54.9,
+     0.4,
+     3.04
+    ],
+    "edge": [
+     434,
+     60.8,
+     4.2,
+     3.33
+    ],
+    "mason": [
+     700,
+     39.7,
+     0.7,
+     2.71
+    ],
+    "lamplight": [
+     395,
+     50.6,
+     4.3,
+     3.36
+    ],
+    "lode": [
+     503,
+     50.3,
+     2.6,
+     3.17
+    ]
+   }
+  },
+  "h-asbuilt-cap": {
+   "difficulty": "hard",
+   "sets": {
+    "standCap": 0.5
+   },
+   "fights": 700,
+   "turns": 2550,
+   "orderBeatsRandom": 50.1,
+   "budgetTurn": 4.6,
+   "freeBlocks": 3.23,
+   "won": 95.1,
+   "healthLost": 20.0,
+   "starterWon": 97.9,
+   "firstFightStarter": {
+    "orderBeatsRandom": 58.9,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 85.0,
+   "byDeck": {
+    "starter": [
+     515,
+     54.9,
+     2.3,
+     3.2
+    ],
+    "edge": [
+     469,
+     55.9,
+     6.6,
+     3.35
+    ],
+    "mason": [
+     623,
+     43.5,
+     1.4,
+     3.06
+    ],
+    "lamplight": [
+     420,
+     48.6,
+     8.8,
+     3.41
+    ],
+    "lode": [
+     523,
+     49.1,
+     5.3,
+     3.24
+    ]
+   }
+  },
+  "h-asbuilt": {
+   "difficulty": "hard",
+   "sets": {},
+   "fights": 700,
+   "turns": 2640,
+   "orderBeatsRandom": 47.9,
+   "budgetTurn": 2.7,
+   "freeBlocks": 3.1,
+   "won": 95.0,
+   "healthLost": 19.8,
+   "starterWon": 97.1,
+   "firstFightStarter": {
+    "orderBeatsRandom": 45.9,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 85.0,
+   "byDeck": {
+    "starter": [
+     548,
+     51.1,
+     0.9,
+     3.03
+    ],
+    "edge": [
+     473,
+     55.2,
+     5.5,
+     3.28
+    ],
+    "mason": [
+     678,
+     40.4,
+     0.4,
+     2.84
+    ],
+    "lamplight": [
+     412,
+     49.5,
+     6.8,
+     3.37
+    ],
+    "lode": [
+     529,
+     46.7,
+     1.9,
+     3.14
+    ]
+   }
+  },
+  "pk-hard-cap": {
+   "difficulty": "hard",
+   "sets": {
+    "driveCounts": "builtAll",
+    "drivePer": 2,
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "standCap": 0.5
+   },
+   "fights": 700,
+   "turns": 2515,
+   "orderBeatsRandom": 47.9,
+   "budgetTurn": 4.0,
+   "freeBlocks": 3.23,
+   "won": 95.3,
+   "healthLost": 19.4,
+   "starterWon": 98.6,
+   "firstFightStarter": {
+    "orderBeatsRandom": 53.5,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 90.0,
+   "byDeck": {
+    "starter": [
+     505,
+     51.9,
+     1.4,
+     3.17
+    ],
+    "edge": [
+     480,
+     54,
+     5.6,
+     3.31
+    ],
+    "mason": [
+     589,
+     41.6,
+     1.5,
+     3.08
+    ],
+    "lamplight": [
+     417,
+     47.2,
+     6.2,
+     3.37
+    ],
+    "lode": [
+     524,
+     46.4,
+     5.9,
+     3.26
+    ]
+   }
+  },
+  "pk-hard": {
+   "difficulty": "hard",
+   "sets": {
+    "driveCounts": "builtAll",
+    "drivePer": 2,
+    "lampFreeAll": true,
+    "driveLeaf": 0
+   },
+   "fights": 700,
+   "turns": 2611,
+   "orderBeatsRandom": 45.3,
+   "budgetTurn": 2.4,
+   "freeBlocks": 3.11,
+   "won": 95.3,
+   "healthLost": 19.4,
+   "starterWon": 97.9,
+   "firstFightStarter": {
+    "orderBeatsRandom": 33.7,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 90.0,
+   "byDeck": {
+    "starter": [
+     545,
+     45.3,
+     0.2,
+     3.03
+    ],
+    "edge": [
+     471,
+     54.6,
+     4.7,
+     3.29
+    ],
+    "mason": [
+     654,
+     38.5,
+     0.6,
+     2.83
+    ],
+    "lamplight": [
+     413,
+     47,
+     5.3,
+     3.36
+    ],
+    "lode": [
+     528,
+     43.9,
+     2.5,
+     3.16
+    ]
+   }
+  },
+  "pk-reg-cap": {
+   "difficulty": "regular",
+   "sets": {
+    "driveCounts": "builtAll",
+    "drivePer": 2,
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "standCap": 0.5
+   },
+   "fights": 700,
+   "turns": 2373,
+   "orderBeatsRandom": 51.0,
+   "budgetTurn": 4.3,
+   "freeBlocks": 3.25,
+   "won": 97.7,
+   "healthLost": 16.5,
+   "starterWon": 100,
+   "firstFightStarter": {
+    "orderBeatsRandom": 61.1,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     472,
+     56.8,
+     2.8,
+     3.17
+    ],
+    "edge": [
+     455,
+     55.2,
+     5.9,
+     3.37
+    ],
+    "mason": [
+     546,
+     45.8,
+     2.4,
+     3.08
+    ],
+    "lamplight": [
+     396,
+     48.2,
+     6.6,
+     3.41
+    ],
+    "lode": [
+     504,
+     49.6,
+     4.8,
+     3.26
+    ]
+   }
+  },
+  "pk-reg": {
+   "difficulty": "regular",
+   "sets": {
+    "driveCounts": "builtAll",
+    "drivePer": 2,
+    "lampFreeAll": true,
+    "driveLeaf": 0
+   },
+   "fights": 700,
+   "turns": 2515,
+   "orderBeatsRandom": 47.4,
+   "budgetTurn": 2.4,
+   "freeBlocks": 3.09,
+   "won": 97.7,
+   "healthLost": 16.3,
+   "starterWon": 100,
+   "firstFightStarter": {
+    "orderBeatsRandom": 45.2,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     512,
+     49.8,
+     1,
+     3.03
+    ],
+    "edge": [
+     445,
+     56.2,
+     4,
+     3.33
+    ],
+    "mason": [
+     664,
+     38.7,
+     0.9,
+     2.73
+    ],
+    "lamplight": [
+     394,
+     48.2,
+     5.1,
+     3.37
+    ],
+    "lode": [
+     500,
+     47.8,
+     2.2,
+     3.18
+    ]
+   }
+  },
+  "v-b2p1": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "builtAll",
+    "driveBase": 2
+   },
+   "fights": 700,
+   "turns": 2678,
+   "orderBeatsRandom": 43.6,
+   "budgetTurn": 2.7,
+   "freeBlocks": 3.09,
+   "won": 93.9,
+   "healthLost": 20.7,
+   "starterWon": 95.7,
+   "firstFightStarter": {
+    "orderBeatsRandom": 33.7,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 75.0,
+   "byDeck": {
+    "starter": [
+     567,
+     43.6,
+     0.5,
+     3.01
+    ],
+    "edge": [
+     476,
+     52.1,
+     5,
+     3.28
+    ],
+    "mason": [
+     681,
+     37.3,
+     0.7,
+     2.83
+    ],
+    "lamplight": [
+     420,
+     45.7,
+     6.2,
+     3.35
+    ],
+    "lode": [
+     534,
+     42.7,
+     2.6,
+     3.15
+    ]
+   }
+  },
+  "v-beside": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "builtAll",
+    "drivePer": 2,
+    "driveBeside": true
+   },
+   "fights": 700,
+   "turns": 2586,
+   "orderBeatsRandom": 45.3,
+   "budgetTurn": 2.6,
+   "freeBlocks": 3.11,
+   "won": 95.7,
+   "healthLost": 19.1,
+   "starterWon": 97.9,
+   "firstFightStarter": {
+    "orderBeatsRandom": 34.6,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 90.0,
+   "byDeck": {
+    "starter": [
+     540,
+     45,
+     0.4,
+     3.03
+    ],
+    "edge": [
+     468,
+     55.1,
+     4.9,
+     3.29
+    ],
+    "mason": [
+     645,
+     38.1,
+     0.6,
+     2.84
+    ],
+    "lamplight": [
+     410,
+     46.3,
+     5.6,
+     3.37
+    ],
+    "lode": [
+     523,
+     44.7,
+     2.9,
+     3.17
+    ]
+   }
+  },
+  "v-edges": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "edges"
+   },
+   "fights": 700,
+   "turns": 3354,
+   "orderBeatsRandom": 40.1,
+   "budgetTurn": 2.5,
+   "freeBlocks": 2.96,
+   "won": 84.6,
+   "healthLost": 26.6,
+   "starterWon": 82.1,
+   "firstFightStarter": {
+    "orderBeatsRandom": 39.4,
+    "won": 90.0,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 5.0,
+   "byDeck": {
+    "starter": [
+     706,
+     40.8,
+     0.9,
+     2.95
+    ],
+    "edge": [
+     557,
+     49.7,
+     4,
+     3.18
+    ],
+    "mason": [
+     1033,
+     31.7,
+     1,
+     2.6
+    ],
+    "lamplight": [
+     478,
+     41.2,
+     6.9,
+     3.29
+    ],
+    "lode": [
+     580,
+     44,
+     2.1,
+     3.11
+    ]
+   }
+  },
+  "v-k1": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "builtAll"
+   },
+   "fights": 700,
+   "turns": 2983,
+   "orderBeatsRandom": 41.8,
+   "budgetTurn": 2.0,
+   "freeBlocks": 3.04,
+   "won": 88.6,
+   "healthLost": 24.2,
+   "starterWon": 87.9,
+   "firstFightStarter": {
+    "orderBeatsRandom": 41.6,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 20.0,
+   "byDeck": {
+    "starter": [
+     626,
+     42.5,
+     0.5,
+     2.96
+    ],
+    "edge": [
+     529,
+     49.7,
+     3.2,
+     3.2
+    ],
+    "mason": [
+     781,
+     36.4,
+     0.8,
+     2.77
+    ],
+    "lamplight": [
+     465,
+     41.7,
+     5.2,
+     3.31
+    ],
+    "lode": [
+     582,
+     41.4,
+     1.9,
+     3.12
+    ]
+   }
+  },
+  "v-k3": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "builtAll",
+    "drivePer": 3
+   },
+   "fights": 700,
+   "turns": 2402,
+   "orderBeatsRandom": 48.2,
+   "budgetTurn": 2.7,
+   "freeBlocks": 3.15,
+   "won": 98.0,
+   "healthLost": 16.5,
+   "starterWon": 99.3,
+   "firstFightStarter": {
+    "orderBeatsRandom": 34.6,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     510,
+     46.5,
+     1.2,
+     3.07
+    ],
+    "edge": [
+     433,
+     58.4,
+     4.9,
+     3.33
+    ],
+    "mason": [
+     585,
+     41.2,
+     0.3,
+     2.85
+    ],
+    "lamplight": [
+     383,
+     49.9,
+     5.2,
+     3.41
+    ],
+    "lode": [
+     491,
+     47.9,
+     3,
+     3.2
+    ]
+   }
+  },
+  "v-left": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "built",
+    "drivePer": 2
+   },
+   "fights": 700,
+   "turns": 2616,
+   "orderBeatsRandom": 45.4,
+   "budgetTurn": 2.3,
+   "freeBlocks": 3.11,
+   "won": 95.0,
+   "healthLost": 19.5,
+   "starterWon": 97.9,
+   "firstFightStarter": {
+    "orderBeatsRandom": 33.7,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 90.0,
+   "byDeck": {
+    "starter": [
+     547,
+     45.7,
+     0.2,
+     3.03
+    ],
+    "edge": [
+     472,
+     54.4,
+     4.7,
+     3.29
+    ],
+    "mason": [
+     655,
+     38.8,
+     0.6,
+     2.84
+    ],
+    "lamplight": [
+     413,
+     47.2,
+     5.3,
+     3.36
+    ],
+    "lode": [
+     529,
+     43.9,
+     2.3,
+     3.16
+    ]
+   }
+  },
+  "v-raisers2": {
+   "difficulty": "hard",
+   "sets": {
+    "lampFreeAll": true,
+    "driveLeaf": 0,
+    "driveCounts": "raisers",
+    "drivePer": 2
+   },
+   "fights": 700,
+   "turns": 2721,
+   "orderBeatsRandom": 45.6,
+   "budgetTurn": 2.5,
+   "freeBlocks": 3.06,
+   "won": 95.0,
+   "healthLost": 20.0,
+   "starterWon": 99.3,
+   "firstFightStarter": {
+    "orderBeatsRandom": 36.4,
+    "won": 100,
+    "wonOnTurn1": 0
+   },
+   "torStarterWon": 100,
+   "byDeck": {
+    "starter": [
+     547,
+     49.5,
+     1.1,
+     3.03
+    ],
+    "edge": [
+     487,
+     55,
+     4.3,
+     3.25
+    ],
+    "mason": [
+     739,
+     36.5,
+     0.7,
+     2.74
+    ],
+    "lamplight": [
+     423,
+     46.1,
+     6.4,
+     3.35
+    ],
+    "lode": [
+     525,
+     45.3,
+     1.9,
+     3.15
+    ]
+   }
+  }
+ },
+ "light": {
+  "never-laid": {
+   "salt": {
+    "all": {
+     "fights": 560,
+     "lightLaid": 25.0,
+     "onTurn1": 11.8,
+     "healthLost": 35.5,
+     "won": 85.4
+    },
+    "edge": {
+     "fights": 140,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 34,
+     "won": 95.0
+    },
+    "mason": {
+     "fights": 140,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 17.4,
+     "won": 97.9
+    },
+    "lamplight": {
+     "fights": 140,
+     "lightLaid": 100,
+     "onTurn1": 47.1,
+     "healthLost": 35.9,
+     "won": 85.7
+    },
+    "lode": {
+     "fights": 140,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 54.6,
+     "won": 62.9
+    }
+   },
+   "hall": {
+    "all": {
+     "fights": 480,
+     "lightLaid": 24.8,
+     "onTurn1": 10.6,
+     "healthLost": 59.0,
+     "won": 61.9
+    },
+    "edge": {
+     "fights": 120,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 57.8,
+     "won": 78.3
+    },
+    "mason": {
+     "fights": 120,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 25.1,
+     "won": 98.3
+    },
+    "lamplight": {
+     "fights": 120,
+     "lightLaid": 99.2,
+     "onTurn1": 42.5,
+     "healthLost": 77.4,
+     "won": 37.5
+    },
+    "lode": {
+     "fights": 120,
+     "lightLaid": 0,
+     "onTurn1": 0,
+     "healthLost": 75.9,
+     "won": 33.3
+    }
+   }
+  },
+  "as-built": {
+   "salt": {
+    "all": {
+     "fights": 560,
+     "lightLaid": 58.4,
+     "onTurn1": 33.0,
+     "healthLost": 32.7,
+     "won": 87.3
+    },
+    "edge": {
+     "fights": 140,
+     "lightLaid": 34.3,
+     "onTurn1": 23.6,
+     "healthLost": 32.2,
+     "won": 94.3
+    },
+    "mason": {
+     "fights": 140,
+     "lightLaid": 43.6,
+     "onTurn1": 20.0,
+     "healthLost": 15.5,
+     "won": 97.9
+    },
+    "lamplight": {
+     "fights": 140,
+     "lightLaid": 100,
+     "onTurn1": 65.7,
+     "healthLost": 34.6,
+     "won": 85.0
+    },
+    "lode": {
+     "fights": 140,
+     "lightLaid": 55.7,
+     "onTurn1": 22.9,
+     "healthLost": 48.7,
+     "won": 72.1
+    }
+   },
+   "hall": {
+    "all": {
+     "fights": 480,
+     "lightLaid": 25.4,
+     "onTurn1": 11.0,
+     "healthLost": 59.0,
+     "won": 61.5
+    },
+    "edge": {
+     "fights": 120,
+     "lightLaid": 0.8,
+     "onTurn1": 0,
+     "healthLost": 57.8,
+     "won": 78.3
+    },
+    "mason": {
+     "fights": 120,
+     "lightLaid": 0.8,
+     "onTurn1": 0,
+     "healthLost": 25.1,
+     "won": 98.3
+    },
+    "lamplight": {
+     "fights": 120,
+     "lightLaid": 99.2,
+     "onTurn1": 44.2,
+     "healthLost": 77.5,
+     "won": 35.8
+    },
+    "lode": {
+     "fights": 120,
+     "lightLaid": 0.8,
+     "onTurn1": 0,
+     "healthLost": 75.9,
+     "won": 33.3
+    }
+   }
+  },
+  "leaves-its-block": {
+   "salt": {
+    "all": {
+     "fights": 560,
+     "lightLaid": 80.2,
+     "onTurn1": 48.8,
+     "healthLost": 31.9,
+     "won": 88.2
+    },
+    "edge": {
+     "fights": 140,
+     "lightLaid": 66.4,
+     "onTurn1": 37.9,
+     "healthLost": 31.3,
+     "won": 93.6
+    },
+    "mason": {
+     "fights": 140,
+     "lightLaid": 77.9,
+     "onTurn1": 29.3,
+     "healthLost": 14.9,
+     "won": 97.9
+    },
+    "lamplight": {
+     "fights": 140,
+     "lightLaid": 100,
+     "onTurn1": 90.0,
+     "healthLost": 34.0,
+     "won": 85.0
+    },
+    "lode": {
+     "fights": 140,
+     "lightLaid": 76.4,
+     "onTurn1": 37.9,
+     "healthLost": 47.3,
+     "won": 76.4
+    }
+   },
+   "hall": {
+    "all": {
+     "fights": 480,
+     "lightLaid": 96.0,
+     "onTurn1": 62.5,
+     "healthLost": 59.8,
+     "won": 61.7
+    },
+    "edge": {
+     "fights": 120,
+     "lightLaid": 88.3,
+     "onTurn1": 51.7,
+     "healthLost": 61.6,
+     "won": 73.3
+    },
+    "mason": {
+     "fights": 120,
+     "lightLaid": 97.5,
+     "onTurn1": 46.7,
+     "healthLost": 24.1,
+     "won": 100
+    },
+    "lamplight": {
+     "fights": 120,
+     "lightLaid": 100,
+     "onTurn1": 93.3,
+     "healthLost": 75.9,
+     "won": 40.0
+    },
+    "lode": {
+     "fights": 120,
+     "lightLaid": 98.3,
+     "onTurn1": 58.3,
+     "healthLost": 77.5,
+     "won": 33.3
+    }
+   }
+  }
+ },
+ "actOne": {
+  "newcomer:asbuilt": {
+   "runs": 500,
+   "act1": 54.6,
+   "act195": [
+    50.2,
+    58.9
+   ],
+   "gained": 0,
+   "lost": 0
+  },
+  "newcomer:r1": {
+   "runs": 500,
+   "act1": 29.2,
+   "act195": [
+    25.4,
+    33.3
+   ],
+   "gained": 26,
+   "lost": 153
+  },
+  "newcomer:q1": {
+   "runs": 500,
+   "act1": 33.2,
+   "act195": [
+    29.2,
+    37.4
+   ],
+   "gained": 28,
+   "lost": 135
+  },
+  "newcomer:r2": {
+   "runs": 500,
+   "act1": 64.6,
+   "act195": [
+    60.3,
+    68.7
+   ],
+   "gained": 85,
+   "lost": 35
+  },
+  "newcomer:b2p1": {
+   "runs": 500,
+   "act1": 51.4,
+   "act195": [
+    47.0,
+    55.8
+   ],
+   "gained": 36,
+   "lost": 52
+  },
+  "newcomer:left2": {
+   "runs": 500,
+   "act1": 62.0,
+   "act195": [
+    57.7,
+    66.1
+   ],
+   "gained": 74,
+   "lost": 37
+  },
+  "expert:asbuilt": {
+   "runs": 500,
+   "act1": 58.2,
+   "act195": [
+    53.8,
+    62.4
+   ],
+   "gained": 0,
+   "lost": 0
+  },
+  "expert:r1": {
+   "runs": 500,
+   "act1": 16.2,
+   "act195": [
+    13.2,
+    19.7
+   ],
+   "gained": 8,
+   "lost": 218
+  },
+  "expert:q1": {
+   "runs": 500,
+   "act1": 21.2,
+   "act195": [
+    17.8,
+    25.0
+   ],
+   "gained": 10,
+   "lost": 195
+  },
+  "expert:r2": {
+   "runs": 500,
+   "act1": 66.0,
+   "act195": [
+    61.7,
+    70.0
+   ],
+   "gained": 69,
+   "lost": 30
+  },
+  "expert:b2p1": {
+   "runs": 500,
+   "act1": 45.8,
+   "act195": [
+    41.5,
+    50.2
+   ],
+   "gained": 13,
+   "lost": 75
+  },
+  "expert:left2": {
+   "runs": 500,
+   "act1": 65.0,
+   "act195": [
+    60.7,
+    69.1
+   ],
+   "gained": 66,
+   "lost": 32
+  }
+ }
+}

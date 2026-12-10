@@ -1,0 +1,13 @@
+size plate
+camera px 13.6 turn -4 pitch 8 ss 2
+origin 0.48 0.84
+sky #667cae #a4b2d6 horizon 0.55
+point 24 3 28 #ecf2ff 43 strength 0.57
+object ../props/cell.vox pose bare
+object ../props/counting.vox at -36 0 -3 scale 0.61 keyline
+object ../props/cage.vox at -36 0 -3 scale 1.08 keyline
+object ../props/camera.vox at -38 25 2 scale 0.43 keyline
+object ../figures/player.vox pose attack at -9 0 1 scale 0.76 keyline
+object ../props/ruth.vox at 6 0 18 scale 0.47 keyline
+object ../props/runner.vox pose jammed at 34 4 -7 scale 0.77 keyline
+object ../props/book.vox at 6 3 24 scale 0.77 keyline

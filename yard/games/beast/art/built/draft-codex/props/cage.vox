@@ -1,0 +1,10 @@
+model Cage
+use palette
+part frame
+box -13 0 -8 26 2 16 steel
+box -13 23 -8 26 2 16 steel
+box -13 2 -8 2 21 2 steel
+box 11 2 -8 2 21 2 steel
+box -13 2 6 2 21 2 steel
+box 11 2 6 2 21 2 steel
+box -4 17 7 5 6 1 chalk

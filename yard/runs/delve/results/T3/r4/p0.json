@@ -1,0 +1,1613 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T3",
+  "round": 4,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r4/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three acts by place: unchanged."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The turn is unchanged. A budget turn could stand in for 4.6% to 5.0% of the meadow's turns under round 4, under the fork's line."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Drive Home's count is things standing, of any kind. No typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Section 5's build row follows the rule: each thing built is worth more than the last."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research. No reading repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I added no name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The bench stands. A structure's block is the scaler's count."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook. Keys were not renamed."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (5): a light is a thing spent in every place; the mended rows of the light's table are printed in 13.12."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Measured with the harness's own tools (pnpm discover:routes, the fork's runner) under the worker lock. No stage work done by hand round the harness."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's third round."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "No drafts this round."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "The base stands; nothing it settled was reopened."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each choice has its alternative and how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "The first minute's two lines read before and after with the fork's own runner, on the dev pool and on confirm seeds 0 to 99."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. The leaf's term for Drive Home's count is evidence for it."
+        },
+        {
+          "id": "LN30",
+          "status": "taken",
+          "how": "The first minute's lines as a measure not to lose: 46.2% and 4.6% with the leaf T4 builds; 45.3% and 44.8% on two pools with the leaf as built, reported as on the line."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. The first fight's order share under the rule is reported for it (47.0% with the leaf as built, 33.7% under round 3)."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's. Its sizing of the meadow is changed here with the rule, said in section 3 and 16.1 item 7."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "I wrote no string a player reads."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's last round."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "The meadow was sized with the rule, twice, so Act 1 is not harder for one who knows the game beyond the noise: the strong player clears it in 98.2% of 500 confirm runs against 99.4% as built (3 seeds gained, 9 lost). It is 8 and 12 points easier for the shipped players, reported."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Through LN62: its test is passed by the measure it names (Drive Home under the line alone and among filler, over it with partners, arranged). Its two more routes are A3's and are the first open item."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's. Its (2) gets four measured forms of the first hand under the rule."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run page."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The rules stand. Only the starter's scaler moved, with the meadow's sizes it needs."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Each open item carries ask and band."
+        },
+        {
+          "id": "LN50",
+          "status": "taken",
+          "how": "The scaler now changes as LN44 asks, by the measure."
+        },
+        {
+          "id": "LN51",
+          "status": "taken",
+          "how": "Four drafted decks beat the bare starter on 500 confirm seeds, by 20 to 28 points."
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "Measured again under the rule and still not taken; the numbers now favour it and go to A2 and A4."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The light's mended rows printed; ask T3-text-moves filed for the text game's foe line; 2.11 says what a lost move does to the order."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's. My stand-in for scales states Topple, as the row asks of the module."
+        },
+        {
+          "id": "LN58",
+          "status": "taken",
+          "how": "Where it reaches this stage: the scaler was not cut down to read under the line (M a thing was measured and turned down for that). The owner's case, one forged copy, is A3's to show."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN62",
+          "status": "taken",
+          "how": "The whole round: the five findings, worst first, nothing else. Drive Home reads under the line among filler and over it with partners by pnpm discover:routes under the rule, printed in section 13.13. Its 'more than one arranged route' is not given: the measure counts one, and that is the first open item."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The routes measure counts one separate arranged route (Drive Home's, with three unlike sets of partners), where LN62 asks for more than one. A second needs Temper or another spike to read a count the player arranges; LN62's 'nothing else changes' and LN44's placing at A3 leave that to the pool stage.",
+          "worst": 7,
+          "ask": [],
+          "band": "bold.routes"
+        },
+        {
+          "what": "Temper, Raise the Fold, Light the Room and Struck Lode still read the Works that pass and start by themselves by the measure. A3's by LN44.",
+          "worst": 6,
+          "ask": [],
+          "band": "bold.spike-proved"
+        },
+        {
+          "what": "Hard is harder for the best play under the rule: the bare starter wins 34.0% of 500 confirm runs against 68.6% as built, and the best drafted deck 62.2% against 77.8%. A first hand holding every built thing below the meadow reads 63.0% and 74.0% to 77.0% on the dev pool; it is measured and not taken (A2, A4).",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Drive Home still deals about 61% of the strong player's damage (65% as built), and the largest lift a drafted card gives is a card that guards. No person has played the rule.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The first minute's order line has margin only with the leaf T4 builds (46.2% dev, 46.9% confirm); with the leaf as built it sits on the fork's line (45.3%, 44.8%).",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Act 1 is 8 and 12 points easier for the shipped newcomer and expert (63.0% and 69.8% against 54.6% and 58.2%). A3 sizes the meadow.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A light in the Old Country is laid and buys nothing measured under either leaf.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "light.order and the Lampstone beside the row are on no screen and in no line of the text game.",
+          "worst": 3,
+          "ask": [
+            "T3-moves-order",
+            "T3-lamp-beside",
+            "T3-text-moves"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The reference player cannot be read under the rules until T4 mends value and adds the count's term (round 3's open 1, standing).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The story's section 12 makes a prop from wood and its pack holds none; the mechanic now follows the story's 6.2 (stone). Two older disagreements with the pack also stand.",
+          "worst": 1,
+          "ask": [
+            "T7-prop-on-fell",
+            "T7-forge-one-piece"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No code: the module, the pack, the plan and the tests still say the rule as built and the old names. T4's next round builds from section 16.1's list of eight.",
+        "scales is not in the module (T4's, LN57): the routes measure was read through a stand-in, synthesis/r4/scales.ts.",
+        "The routes measure was run without whole runs, so no route's share of wins is read.",
+        "A second arranged route was not made: no spike's count was changed.",
+        "The owner's own case, one Drive Home raised at the forge, is not read by the lab (LN58).",
+        "LN52's first hand is measured under the rule and not taken.",
+        "sim.ts was not run or brought up to the module.",
+        "The lane's whole loop (pnpm game --game delve) was not run: one document changed and files were added beside it.",
+        "Nothing was committed."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Drive Home's count rises: M for the first thing standing on the course, 2M more for the second, 3M more for the third (1, 3, 6, 10 times M), never under M.",
+          "alternative": "M and M a thing with the meadow sized for it (the referee's candidate); doubled after the first; M and 2M a thing after the first; round 3's M and 2M a thing.",
+          "evidence": "By pnpm discover:routes round 3's rule reads self-starting (2.60 alone, 2.61 among filler). The rising count reads 2.12 [1.94, 2.31] alone and 2.20 [2.04, 2.36] among filler, 16.81 with Cairn, Cairn, Set a Prop, arranged. M a thing also reads arranged but is the card cut down: 6.81 with its best partners, 7M at six things against 21M (LN58, L133).",
+          "overrule": "The patch's driveShape and drivePer play each (docs/yard/delve/mechanic/synthesis/r4/probe.patch)."
+        },
+        {
+          "kind": "design",
+          "what": "Drive Home is no longer an edge: Temper does not raise it.",
+          "alternative": "Keep it an edge.",
+          "evidence": "As an edge Temper names it as its partner, the measure joins the two into one self-starting route, and separate arranged routes read 0. Apart they read 1, and Temper alone reads 8.07 where it read 14.99.",
+          "overrule": "The patch's driveEdge true."
+        },
+        {
+          "kind": "design",
+          "what": "The meadow's foes are sized with the rule: every foe but the boss at its place's health with hits 1.15 (the wolves' bite as it was); the Great Tor at 0.95 of its health, hits 1.25.",
+          "alternative": "T5 round 3's sizes; seventeen other sizes measured.",
+          "evidence": "At T5's sizes the rising count takes the strong player's Act 1 from 98.0% to 81.0% and the shipped expert's to 13.4% (LN43). As decided the strong player clears Act 1 in 98.2% of 500 confirm runs against 99.4% as built (3 seeds gained, 9 lost, p 0.15). A first size read 97.0% on the confirm pool, which the dev pool hid.",
+          "overrule": "FELL_SIZE as T5 left it; the patch's T3R4_FELL plays any size."
+        },
+        {
+          "kind": "design",
+          "what": "The reference player's value gets a term for Drive Home's count at a quarter weight, beside round 3's mend.",
+          "alternative": "No term; a half; the whole.",
+          "evidence": "Without it the lab's pilot finds no partner but Cairns (Hones 2.08, walls 2.05, under the line). At a quarter Hones read 4.28 and walls 2.76, and the first minute and the shipped players' Act 1 hold. At the whole weight the shipped expert's Act 1 reads 42.2%.",
+          "overrule": "The patch's driveLeaf. A2 fits the leaf."
+        },
+        {
+          "kind": "scope",
+          "what": "LN62's 'more than one arranged route' is left open past Drive Home: the tool counts one arranged route.",
+          "alternative": "Change Temper's or another spike's count in this round so the tool counts two.",
+          "evidence": "LN62 says nothing else changes; LN44 places the two more routes at A3; the referee's reading 9 left the spikes there; a spike's rework touches L124 and every spike deck's tuning.",
+          "overrule": "Send the spikes' counts to this stage."
+        },
+        {
+          "kind": "scope",
+          "what": "The first hand stays at two built things in every place.",
+          "alternative": "Every built thing the deck holds, below the meadow.",
+          "evidence": "Under the rule it puts the bare starter at 63.0% of Hard runs and a drafted Cairn at 74.0% (dev seeds), and round 3's reason against it is gone. Not taken because LN62 holds the round to the findings and LN45 (2) gives A4 the choice.",
+          "overrule": "The patch's firstHandBy [2, 9, 9]; A2 and A4 hold the numbers."
+        },
+        {
+          "kind": "words",
+          "what": "A Set a Prop is made from stone, and the run layer's cells no longer list wood.",
+          "alternative": "Wood, as the story's section 12 says.",
+          "evidence": "The story's 6.2 makes props from stone and its pack (6.3) carries no wood.",
+          "overrule": "Give the pack wood in the story and sections 4.1, 4.2 and 12 their wood back."
+        },
+        {
+          "kind": "ask",
+          "what": "The text game's foe line is asked of the harness (T3-text-moves), and 16.2 says promise 27 is proved in the module only until it and T3-moves-order land.",
+          "alternative": "One of the two.",
+          "evidence": "Finding 4 offers either; T4's examples and the lookers read the text game, which prints a foe's intent and nothing of its pattern.",
+          "overrule": "Decline the ask."
+        },
+        {
+          "kind": "method",
+          "what": "Measured in a scratch copy of the lane's yard/ again; no file of the game's code is changed. Partners searched one kind at a time use a copy of the routes tool with one flag more.",
+          "alternative": "Build the rule in this stage; read only the tool's own best set.",
+          "evidence": "The stage's work is the document; the tool names one best set and stops, so it cannot show a second set of partners.",
+          "overrule": "T4's next round builds it; docs/yard/delve/mechanic/synthesis/r4/run.sh remakes every number."
+        }
+      ],
+      "tests": [],
+      "asks": [
+        "T3-text-moves"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r4/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: three acts by place."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held by structure and by my run of the first minute on a third pool: finding 3."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Held: the scaler's count is things standing, of any kind."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held verb by verb in the rows' table; survive the night is partly."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held: round 4 adds no name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Held: the bench stands, and a structure's block is the scaler's count."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held on its letter: round 3's reading 7 (the keys keep the last story's words) stands."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (5) held: partly, as in round 3 (a light in the Old Country buys nothing measured)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held. My runs used the harness's own runner and measure in a scratch copy, under the worker lock."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's third round."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "No drafts this round."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Held: the base stands."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each reading says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting ahead is G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Its two lines held as a measure: read by me on three pools. Its first foes that ask for an order are finding 3's way up."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. Finding 3's table is evidence for it."
+        },
+        {
+          "id": "LN30",
+          "status": "taken",
+          "how": "The first minute's lines as a measure not to lose: finding 3."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. The first fight's order share is back, which its (3) asks."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's. Its sizing of the meadow is changed here: reading 2."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "The revise wrote no string a player reads, and neither did I."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's last round."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Held by my own run on 1,000 unseen confirm seeds: finding 4, reading 3."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Held through LN50 and LN62: findings 1 and 2, readings 4, 5, 6 and 9."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's. Its (2) gets the first hand's four measured forms: reading 8."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run page."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Held: the rules stand."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Each open item carries its asks and its band."
+        },
+        {
+          "id": "LN50",
+          "status": "taken",
+          "how": "Held clause by clause: rules kept, names the story's, the scaler changed."
+        },
+        {
+          "id": "LN51",
+          "status": "taken",
+          "how": "Held: four drafted decks beat the bare starter on 500 confirm seeds."
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "Held: measured again and not taken; reading 8."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "Held: the mended rows are printed and the text game's ask is filed."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's. I used the revise's stand-in for scales, which states Topple."
+        },
+        {
+          "id": "LN58",
+          "status": "taken",
+          "how": "Held where it reaches here: reading 9. The owner's own case is A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN62",
+          "status": "taken",
+          "how": "Held part by part: findings 1 and 2, readings 1 and 2."
+        }
+      ],
+      "found": [
+        {
+          "what": "The pass among filler is the routes tool's first draw (LN62, LN44). At the tool's seeds 1 to 12 under the decided package Drive Home reads self-starting with 0 arranged routes at four (seeds 3, 5, 6, 7: among filler 3.61, 2.54, 3.05, 3.18) and on the line at seed 12 (2.49 [2.28, 2.75]); alone is steady at 2.01 to 2.12. The pool's filler holds its partners (Cairn, Hone, Drystone Wall, Set a Prop, Lampstone) and the rising count pays a third and fourth thing a great deal: one size a thing reads 2.47, 1.97, 1.96 at seeds 3, 6, 7. Missing: the seeds printed in 13.13, then either an ask to the harness on what filler is for a count that common cards feed, or a shape that holds at every draw with its Act 1 measured. Sections 8 and 13.13 say 'under the line among filler' with no condition.",
+          "worst": 6,
+          "band": "bold.spike-proved",
+          "ask": []
+        },
+        {
+          "what": "One arranged route where LN62 and routes.count ask for more than one, and the 'three unlike sets of partners' are two: with walls the reading is 2.76 [2.38, 3.12] (the interval's low end is under the line) and the tool's verdict on that run is 'Drive Home + Raise the Fold, self-starting', 0 arranged routes; Hones are over the line only with the leaf's term (4.28; 2.08 without). In whole runs the lab's partners are not what wins (a second Cairn +5 at the edge of the noise, two Hones -10, an uncounted Brace +28). Missing: a second arranged route or the maintainer's word that it waits for A3; 'each is over the line' corrected for walls in the report and section 8.",
+          "worst": 5,
+          "band": "bold.routes",
+          "ask": []
+        },
+        {
+          "what": "The first minute's order line is lost without the mended leaf (LN30, LN2; round 3's finding 2, not fixed by a rule). On a third pool (confirm seeds 100 to 299, 7,000 fights, about 26,000 turns an arm) round 4's rule with the leaf as built reads 43.7%, a point under LN30's line, and 44.1% over three pools together; with the leaf T4 is to build 45.9% (46.2% together). As built on that pool: 46.8% and 50.1% mended, so the rule costs 3 to 4 points of order under either leaf. The document says 'sits on the line'. Missing: margin that does not rest on an unbuilt leaf, for one by first foes that ask for an order.",
+          "worst": 5,
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "Act 1 is about a point harder for the strong player on unseen seeds, and the Tor was sized on the confirm pool (LN43, L129). On confirm seeds 500 to 1499 the strong player clears Act 1 in 97.7% of runs under the package against 98.9% as built (23 lost against 11; paired 7 gained, 19 lost, sign test p 0.03; with the revise's 500 seeds 10 gained, 28 lost, p 0.005). The losses are at the Ice Cave (15 against 5), not the Tor. The document says 'inside the noise' and 'not harder for one who knows the game'. Missing: the Ice Cave's size found on dev seeds and confirmed on seeds not used to find it; the two sentences corrected. A3 sizes the meadow again, so the session may send it there by name.",
+          "worst": 4,
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "Words (L52): the report's and the document's 'each is over the line' (walls), 'inside the noise' (Act 1) and 'sits on the line' (the order line with the leaf as built); 13.12's row that says of a leaf term for the scaler 'the rule needs no term' beside 6.1, which now adds one.",
+          "worst": 2,
+          "band": "",
+          "ask": []
+        }
+      ],
+      "open": [
+        {
+          "what": "The pass among filler is the routes tool's first draw: self-starting at four of its first twelve seeds (finding 1).",
+          "worst": 6,
+          "ask": [],
+          "band": "bold.spike-proved"
+        },
+        {
+          "what": "One arranged route where the line asks for more than one (finding 2). A3's by LN44 unless the session sends the spikes' counts to this stage.",
+          "worst": 5,
+          "ask": [],
+          "band": "bold.routes"
+        },
+        {
+          "what": "The first minute's order line is lost without the mended leaf (finding 3).",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hard is harder for the best play and the first Work is not answered (reading 8): 33.4% with no card taken on 1,000 unseen seeds against 71.5% as built, 62.2% for the best drafted deck; LN52's first hand is measured, favoured by the round's own numbers, and not taken. A2 and A4.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The reference player's leaf (round 3's mend and round 4's term) is not built; every strong-player row and the first minute's margin rest on it. T4's first work (16.1).",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Act 1 is a point harder for the strong player on unseen seeds and 8 to 12 points easier for the shipped players (finding 4).",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Drive Home still deals about 61% of the strong player's damage, and the starter carries it into every deck. No person has played the rule.",
+          "worst": 4,
+          "ask": [],
+          "band": "bold.one-route"
+        },
+        {
+          "what": "A light in the Old Country is laid and buys nothing measured.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "light.order and the Lampstone beside the row are on no screen and in no line of the text game.",
+          "worst": 3,
+          "ask": [
+            "T3-moves-order",
+            "T3-lamp-beside",
+            "T3-text-moves"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The document and the pack disagree in two places round 3 named: a prop offered on the meadow, and the forge working a second piece in a visit.",
+          "worst": 2,
+          "ask": [
+            "T7-prop-on-fell",
+            "T7-forge-one-piece"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The keys keep the last story's words (round 3's reading 7).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The story's section 12 makes a prop from wood; the mechanic follows its 6.2 (stone). The story's line.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No code, document or ask was changed: I wrote the report and my notes only.",
+        "The 500-seed drafted decks, the shipped players' Act 1, the meadow's eighteen sizes and the six shapes of the count were not rerun; I checked their numbers in the results file.",
+        "The routes measure was run without whole runs, at 48 fights an arm, with a stand-in for scales (LN57 is T4's).",
+        "The two other shapes of the count (one size a thing; nothing for the first two things) were read through the routes measure only: no Act 1, no first minute.",
+        "The Ice Cave was not sized: I measured where Act 1 is lost and did not look for the size that mends it.",
+        "No ask was filed on what filler is in the routes measure: the brief gives me two paths; finding 1 hands it to the fixer.",
+        "sim.ts was not run: round 4 does not use it.",
+        "Round 3's three critics' reports were not read.",
+        "No person has played the rule."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I ran the revise's measures again and six probes of my own in a scratch copy of the lane's yard/ with r4/probe.patch, under the worker lock.",
+          "alternative": "Read its outputs only.",
+          "evidence": "Its report could not settle whether the filler reading, the order line and Act 1 hold off the seeds they were read on. Every rerun reproduced to the digit.",
+          "overrule": "Ignore the tables in findings 1, 3 and 4; the commands are in run/notes/T3-r4p0-referee.md."
+        },
+        {
+          "kind": "method",
+          "what": "I read the routes measure at twelve of the tool's seeds, not its own seed alone.",
+          "alternative": "Seed 1 only, as the gate's band reads it.",
+          "evidence": "The filler reading is one draw of twelve cards from a pool that holds the scaler's partners; it read self-starting at four of twelve seeds.",
+          "overrule": "Read seed 1 alone; finding 1 then falls to a note."
+        },
+        {
+          "kind": "verdict",
+          "what": "LN43 is 'contradicted by a point', with a finding of worst 4.",
+          "alternative": "'Answered': Act 1 is still a walk for the strong player at 97.7%.",
+          "evidence": "The row says no stage hardens Act 1 for the expert; on 1,000 unseen confirm seeds 19 seeds were lost against 7 gained (p 0.03), mostly at the Ice Cave.",
+          "overrule": "Read the row on its kind and send the Ice Cave's size to A3."
+        },
+        {
+          "kind": "verdict",
+          "what": "LN62 and LN44 are 'partly', not 'contradicted'.",
+          "alternative": "Contradicted: the tool reads Drive Home as self-starting at four seeds and counts one arranged route.",
+          "evidence": "At the tool's own seed every part of LN62's test but the count of routes is met, and the revise names that part itself.",
+          "overrule": "Read finding 1 as a contradiction and send the count's shape back to this stage."
+        },
+        {
+          "kind": "scope",
+          "what": "I filed no ask to the harness on what filler is in the routes measure.",
+          "alternative": "File it from this seat.",
+          "evidence": "The brief gives me two paths, my report and my notes.",
+          "overrule": "The fixer files it (finding 1)."
+        },
+        {
+          "kind": "method",
+          "what": "My pools were confirm seeds 100 to 299 for the first minute and confirm seeds 500 to 1499 for Act 1.",
+          "alternative": "Dev seeds, or the revise's confirm seeds 0 to 499.",
+          "evidence": "The revise read dev and confirm 0 to 499 and sized the Tor on the second; a check needs seeds nobody tuned on. No frozen seed was used.",
+          "overrule": "Read the revise's pools only."
+        },
+        {
+          "kind": "method",
+          "what": "worst runs from 1 to 10, as rounds 2 and 3 used it.",
+          "alternative": "Another scale.",
+          "evidence": "The brief gives none.",
+          "overrule": "Rescale the five findings: 6, 5, 5, 4, 2."
+        }
+      ],
+      "tests": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "revise: taken (Three acts by place: unchanged.)",
+        "referee: taken (Held: three acts by place.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "revise: taken (The turn is unchanged. A budget turn could stand in for 4.6% to 5.0% of the meadow's turns under round 4, under the fork's line.)",
+        "referee: taken (Held by structure and by my run of the first minute on a third pool: finding 3.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "revise: taken (Drive Home's count is things standing, of any kind. No typed list.)",
+        "referee: taken (Held: the scaler's count is things standing, of any kind.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "revise: taken (Section 5's build row follows the rule: each thing built is worth more than the last.)",
+        "referee: taken (Held verb by verb in the rows' table; survive the night is partly.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Four Dollars' figures.)",
+        "referee: not mine (Four Dollars' figures.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's research. No reading repeated.)",
+        "referee: not mine (T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (I added no name.)",
+        "referee: taken (Held: round 4 adds no name.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T2's story.)",
+        "referee: not mine (T2's story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "revise: taken (The bench stands. A structure's block is the scaler's count.)",
+        "referee: taken (Held: the bench stands, and a structure's block is the scaler's count.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's second round.)",
+        "referee: not mine (T1's second round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken (No identifier carries the title or the hook. Keys were not renamed.)",
+        "referee: taken (Held on its letter: round 3's reading 7 (the keys keep the last story's words) stands.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The shape of a story draft.)",
+        "referee: not mine (The shape of a story draft.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "revise: taken (Its (5): a light is a thing spent in every place; the mended rows of the light's table are printed in 13.12.)",
+        "referee: taken (Its (5) held: partly, as in round 3 (a light in the Old Country buys nothing measured).)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The shape of a style draft.)",
+        "referee: not mine (The shape of a style draft.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "revise: taken (Measured with the harness's own tools (pnpm discover:routes, the fork's runner) under the worker lock. No stage work done by hand round the harness.)",
+        "referee: taken (Held. My runs used the harness's own runner and measure in a scratch copy, under the worker lock.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's third round.)",
+        "referee: not mine (T6's third round.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (No drafts this round.)",
+        "referee: not mine (No drafts this round.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "revise: taken (The base stands; nothing it settled was reopened.)",
+        "referee: taken (Held: the base stands.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "revise: taken (I stopped for nothing. Each choice has its alternative and how to overrule it.)",
+        "referee: taken (I stopped for nothing. Each reading says how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Painting ahead is G1's and G3's.)",
+        "referee: not mine (Painting ahead is G1's and G3's.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's forks.)",
+        "referee: not mine (T4's forks.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "revise: taken (The first minute's two lines read before and after with the fork's own runner, on the dev pool and on confirm seeds 0 to 99.)",
+        "referee: taken (Its two lines held as a measure: read by me on three pools. Its first foes that ask for an order are finding 3's way up.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's run layer.)",
+        "referee: not mine (A1's run layer.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's. The leaf's term for Drive Home's count is evidence for it.)",
+        "referee: not mine (A2's. Finding 3's table is evidence for it.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "taken",
+      "by": [
+        "revise: taken (The first minute's lines as a measure not to lose: 46.2% and 4.6% with the leaf T4 builds; 45.3% and 44.8% on two pools with the leaf as built, reported as on the line.)",
+        "referee: taken (The first minute's lines as a measure not to lose: finding 3.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's. The first fight's order share under the rule is reported for it (47.0% with the leaf as built, 33.7% under round 3).)",
+        "referee: not mine (T7's. The first fight's order share is back, which its (3) asks.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's. Its sizing of the meadow is changed here with the rule, said in section 3 and 16.1 item 7.)",
+        "referee: not mine (T5's. Its sizing of the meadow is changed here: reading 2.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's intro.)",
+        "referee: not mine (T7's intro.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (I wrote no string a player reads.)",
+        "referee: not mine (The revise wrote no string a player reads, and neither did I.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's last round.)",
+        "referee: not mine (T5's last round.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's voice page.)",
+        "referee: not mine (A4's voice page.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "revise: taken (The meadow was sized with the rule, twice, so Act 1 is not harder for one who knows the game beyond the noise: the strong player clears it in 98.2% of 500 confirm runs against 99.4% as built (3 seeds gained, 9 lost). It is 8 and 12 points easier for the shipped players, reported.)",
+        "referee: taken (Held by my own run on 1,000 unseen confirm seeds: finding 4, reading 3.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "taken",
+      "by": [
+        "revise: taken (Through LN62: its test is passed by the measure it names (Drive Home under the line alone and among filler, over it with partners, arranged). Its two more routes are A3's and are the first open item.)",
+        "referee: taken (Held through LN50 and LN62: findings 1 and 2, readings 4, 5, 6 and 9.)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's. Its (2) gets four measured forms of the first hand under the rule.)",
+        "referee: not mine (A4's. Its (2) gets the first hand's four measured forms: reading 8.)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's run page.)",
+        "referee: not mine (A1's run page.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G1's pictures.)",
+        "referee: not mine (G1's pictures.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "revise: taken (The rules stand. Only the starter's scaler moved, with the meadow's sizes it needs.)",
+        "referee: taken (Held: the rules stand.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "taken",
+      "by": [
+        "revise: taken (Each open item carries ask and band.)",
+        "referee: taken (Each open item carries its asks and its band.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "taken",
+      "by": [
+        "revise: taken (The scaler now changes as LN44 asks, by the measure.)",
+        "referee: taken (Held clause by clause: rules kept, names the story's, the scaler changed.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "taken",
+      "by": [
+        "revise: taken (Four drafted decks beat the bare starter on 500 confirm seeds, by 20 to 28 points.)",
+        "referee: taken (Held: four drafted decks beat the bare starter on 500 confirm seeds.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "taken",
+      "by": [
+        "revise: taken (Measured again under the rule and still not taken; the numbers now favour it and go to A2 and A4.)",
+        "referee: taken (Held: measured again and not taken; reading 8.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "revise: taken (The light's mended rows printed; ask T3-text-moves filed for the text game's foe line; 2.11 says what a lost move does to the order.)",
+        "referee: taken (Held: the mended rows are printed and the text game's ask is filed.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's. My stand-in for scales states Topple, as the row asks of the module.)",
+        "referee: not mine (T4's. I used the revise's stand-in for scales, which states Topple.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "taken",
+      "by": [
+        "revise: taken (Where it reaches this stage: the scaler was not cut down to read under the line (M a thing was measured and turned down for that). The owner's case, one forged copy, is A3's to show.)",
+        "referee: taken (Held where it reaches here: reading 9. The owner's own case is A3's.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "taken",
+      "by": [
+        "revise: taken (The whole round: the five findings, worst first, nothing else. Drive Home reads under the line among filler and over it with partners by pnpm discover:routes under the rule, printed in section 13.13. Its 'more than one arranged route' is not given: the measure counts one, and that is the first open item.)",
+        "referee: taken (Held part by part: findings 1 and 2, readings 1 and 2.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "No code: the module, the pack, the plan and the tests still say the rule as built and the old names. T4's next round builds from section 16.1's list of eight.",
+    "scales is not in the module (T4's, LN57): the routes measure was read through a stand-in, synthesis/r4/scales.ts.",
+    "The routes measure was run without whole runs, so no route's share of wins is read.",
+    "A second arranged route was not made: no spike's count was changed.",
+    "The owner's own case, one Drive Home raised at the forge, is not read by the lab (LN58).",
+    "LN52's first hand is measured under the rule and not taken.",
+    "sim.ts was not run or brought up to the module.",
+    "The lane's whole loop (pnpm game --game delve) was not run: one document changed and files were added beside it.",
+    "Nothing was committed.",
+    "No code, document or ask was changed: I wrote the report and my notes only.",
+    "The 500-seed drafted decks, the shipped players' Act 1, the meadow's eighteen sizes and the six shapes of the count were not rerun; I checked their numbers in the results file.",
+    "The routes measure was run without whole runs, at 48 fights an arm, with a stand-in for scales (LN57 is T4's).",
+    "The two other shapes of the count (one size a thing; nothing for the first two things) were read through the routes measure only: no Act 1, no first minute.",
+    "The Ice Cave was not sized: I measured where Act 1 is lost and did not look for the size that mends it.",
+    "No ask was filed on what filler is in the routes measure: the brief gives me two paths; finding 1 hands it to the fixer.",
+    "sim.ts was not run: round 4 does not use it.",
+    "Round 3's three critics' reports were not read.",
+    "No person has played the rule."
+  ],
+  "claims": [],
+  "asks": [
+    "T3-text-moves"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "Drive Home's count rises: M for the first thing standing on the course, 2M more for the second, 3M more for the third (1, 3, 6, 10 times M), never under M.",
+      "alternative": "M and M a thing with the meadow sized for it (the referee's candidate); doubled after the first; M and 2M a thing after the first; round 3's M and 2M a thing.",
+      "evidence": "By pnpm discover:routes round 3's rule reads self-starting (2.60 alone, 2.61 among filler). The rising count reads 2.12 [1.94, 2.31] alone and 2.20 [2.04, 2.36] among filler, 16.81 with Cairn, Cairn, Set a Prop, arranged. M a thing also reads arranged but is the card cut down: 6.81 with its best partners, 7M at six things against 21M (LN58, L133).",
+      "overrule": "The patch's driveShape and drivePer play each (docs/yard/delve/mechanic/synthesis/r4/probe.patch)."
+    },
+    {
+      "kind": "design",
+      "what": "Drive Home is no longer an edge: Temper does not raise it.",
+      "alternative": "Keep it an edge.",
+      "evidence": "As an edge Temper names it as its partner, the measure joins the two into one self-starting route, and separate arranged routes read 0. Apart they read 1, and Temper alone reads 8.07 where it read 14.99.",
+      "overrule": "The patch's driveEdge true."
+    },
+    {
+      "kind": "design",
+      "what": "The meadow's foes are sized with the rule: every foe but the boss at its place's health with hits 1.15 (the wolves' bite as it was); the Great Tor at 0.95 of its health, hits 1.25.",
+      "alternative": "T5 round 3's sizes; seventeen other sizes measured.",
+      "evidence": "At T5's sizes the rising count takes the strong player's Act 1 from 98.0% to 81.0% and the shipped expert's to 13.4% (LN43). As decided the strong player clears Act 1 in 98.2% of 500 confirm runs against 99.4% as built (3 seeds gained, 9 lost, p 0.15). A first size read 97.0% on the confirm pool, which the dev pool hid.",
+      "overrule": "FELL_SIZE as T5 left it; the patch's T3R4_FELL plays any size."
+    },
+    {
+      "kind": "design",
+      "what": "The reference player's value gets a term for Drive Home's count at a quarter weight, beside round 3's mend.",
+      "alternative": "No term; a half; the whole.",
+      "evidence": "Without it the lab's pilot finds no partner but Cairns (Hones 2.08, walls 2.05, under the line). At a quarter Hones read 4.28 and walls 2.76, and the first minute and the shipped players' Act 1 hold. At the whole weight the shipped expert's Act 1 reads 42.2%.",
+      "overrule": "The patch's driveLeaf. A2 fits the leaf."
+    },
+    {
+      "kind": "scope",
+      "what": "LN62's 'more than one arranged route' is left open past Drive Home: the tool counts one arranged route.",
+      "alternative": "Change Temper's or another spike's count in this round so the tool counts two.",
+      "evidence": "LN62 says nothing else changes; LN44 places the two more routes at A3; the referee's reading 9 left the spikes there; a spike's rework touches L124 and every spike deck's tuning.",
+      "overrule": "Send the spikes' counts to this stage."
+    },
+    {
+      "kind": "scope",
+      "what": "The first hand stays at two built things in every place.",
+      "alternative": "Every built thing the deck holds, below the meadow.",
+      "evidence": "Under the rule it puts the bare starter at 63.0% of Hard runs and a drafted Cairn at 74.0% (dev seeds), and round 3's reason against it is gone. Not taken because LN62 holds the round to the findings and LN45 (2) gives A4 the choice.",
+      "overrule": "The patch's firstHandBy [2, 9, 9]; A2 and A4 hold the numbers."
+    },
+    {
+      "kind": "words",
+      "what": "A Set a Prop is made from stone, and the run layer's cells no longer list wood.",
+      "alternative": "Wood, as the story's section 12 says.",
+      "evidence": "The story's 6.2 makes props from stone and its pack (6.3) carries no wood.",
+      "overrule": "Give the pack wood in the story and sections 4.1, 4.2 and 12 their wood back."
+    },
+    {
+      "kind": "ask",
+      "what": "The text game's foe line is asked of the harness (T3-text-moves), and 16.2 says promise 27 is proved in the module only until it and T3-moves-order land.",
+      "alternative": "One of the two.",
+      "evidence": "Finding 4 offers either; T4's examples and the lookers read the text game, which prints a foe's intent and nothing of its pattern.",
+      "overrule": "Decline the ask."
+    },
+    {
+      "kind": "method",
+      "what": "Measured in a scratch copy of the lane's yard/ again; no file of the game's code is changed. Partners searched one kind at a time use a copy of the routes tool with one flag more.",
+      "alternative": "Build the rule in this stage; read only the tool's own best set.",
+      "evidence": "The stage's work is the document; the tool names one best set and stops, so it cannot show a second set of partners.",
+      "overrule": "T4's next round builds it; docs/yard/delve/mechanic/synthesis/r4/run.sh remakes every number."
+    },
+    {
+      "kind": "method",
+      "what": "I ran the revise's measures again and six probes of my own in a scratch copy of the lane's yard/ with r4/probe.patch, under the worker lock.",
+      "alternative": "Read its outputs only.",
+      "evidence": "Its report could not settle whether the filler reading, the order line and Act 1 hold off the seeds they were read on. Every rerun reproduced to the digit.",
+      "overrule": "Ignore the tables in findings 1, 3 and 4; the commands are in run/notes/T3-r4p0-referee.md."
+    },
+    {
+      "kind": "method",
+      "what": "I read the routes measure at twelve of the tool's seeds, not its own seed alone.",
+      "alternative": "Seed 1 only, as the gate's band reads it.",
+      "evidence": "The filler reading is one draw of twelve cards from a pool that holds the scaler's partners; it read self-starting at four of twelve seeds.",
+      "overrule": "Read seed 1 alone; finding 1 then falls to a note."
+    },
+    {
+      "kind": "verdict",
+      "what": "LN43 is 'contradicted by a point', with a finding of worst 4.",
+      "alternative": "'Answered': Act 1 is still a walk for the strong player at 97.7%.",
+      "evidence": "The row says no stage hardens Act 1 for the expert; on 1,000 unseen confirm seeds 19 seeds were lost against 7 gained (p 0.03), mostly at the Ice Cave.",
+      "overrule": "Read the row on its kind and send the Ice Cave's size to A3."
+    },
+    {
+      "kind": "verdict",
+      "what": "LN62 and LN44 are 'partly', not 'contradicted'.",
+      "alternative": "Contradicted: the tool reads Drive Home as self-starting at four seeds and counts one arranged route.",
+      "evidence": "At the tool's own seed every part of LN62's test but the count of routes is met, and the revise names that part itself.",
+      "overrule": "Read finding 1 as a contradiction and send the count's shape back to this stage."
+    },
+    {
+      "kind": "scope",
+      "what": "I filed no ask to the harness on what filler is in the routes measure.",
+      "alternative": "File it from this seat.",
+      "evidence": "The brief gives me two paths, my report and my notes.",
+      "overrule": "The fixer files it (finding 1)."
+    },
+    {
+      "kind": "method",
+      "what": "My pools were confirm seeds 100 to 299 for the first minute and confirm seeds 500 to 1499 for Act 1.",
+      "alternative": "Dev seeds, or the revise's confirm seeds 0 to 499.",
+      "evidence": "The revise read dev and confirm 0 to 499 and sized the Tor on the second; a check needs seeds nobody tuned on. No frozen seed was used.",
+      "overrule": "Read the revise's pools only."
+    },
+    {
+      "kind": "method",
+      "what": "worst runs from 1 to 10, as rounds 2 and 3 used it.",
+      "alternative": "Another scale.",
+      "evidence": "The brief gives none.",
+      "overrule": "Rescale the five findings: 6, 5, 5, 4, 2."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

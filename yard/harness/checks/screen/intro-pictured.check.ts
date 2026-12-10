@@ -39,7 +39,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  stages: ["G4", "J1", "F1", "F6"],
+  stages: ["T7", "G4", "J1", "F1", "F6"],
   plants: ["screen.intro-text-only"],
   needs:
     "the client's intro is two or three screens (`Intro.screens`, `yard/packages/shell/src/game.ts` `IntroScreen`: a picture's art key and a line or two each), with a frame of each scripted in the client's facts, tagged `intro` and `intro-screen:<n>`; `screen.intro-read` holds each drawn whole over the game's own picture.",

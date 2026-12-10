@@ -1,0 +1,56 @@
+model FenceWalker
+use palette
+# Four spindly uprights and a blank round face carried low.
+part body
+ball -3 25 0 9 5 6 green
+ball -5 28 0 7 4 7 hand
+box -11 29 -5 12 2 9 steel
+box -9 27 5 10 1 2 mist
+box -10 25 5 8 1 2 mist
+box -8 24 6 2 7 1 mist
+box -4 24 6 1 6 1 mist
+box 0 24 6 1 6 1 mist
+part head parent body pivot 3 25 0
+ball 5 25 0 4 3 2 green
+ball 9 23 0 5 2 2 green
+ball 12 20 0 3 5 5 mist
+ball 14 21 2 1 1 1 ink
+ball 14 21 -2 1 1 1 ink
+part fore pivot 2 25 4
+box 1 13 3 3 13 3 steel
+box 1 11 3 4 4 4 green
+box 2 1 5 2 13 2 steel
+box 1 0 4 6 2 4 hand
+part farFore like fore mirror
+part hind pivot -8 25 4
+box -10 13 4 3 13 3 green
+box -11 11 4 4 4 4 steel
+box -12 1 6 3 13 2 green
+box -14 0 5 6 2 4 hand
+part farHind like hind mirror
+pose idle
+  fore rz 20
+  farFore rz 8
+  hind rz -20
+  farHind rz -9
+pose attack from idle
+  head rz -22 dx 6
+  fore rz 49
+  farFore rz 16
+pose contact from attack
+  head dx 9
+pose hit from idle
+  head rz 30 dx -4
+  fore rz 6
+  farHind rz -23
+pose recover from idle
+  head dy -4 rz -18
+  fore rz 8
+  hind rz -12
+pose defeat from idle
+  body dy -4
+  head rz -6
+  fore rz 31
+  farFore rz 25
+  hind rz -30
+  farHind rz -29

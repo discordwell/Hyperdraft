@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/card.back_to_your_cells.png",
+ "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: at night in the rain at the top of a hill, seen from a distance, a crowd of strange creatures of many shapes run across wet concrete toward an open chain-link gate striped in pale lemon yellow and slate blue, and every one of them looks back over its shoulder in fright at a big grey loudspeaker horn on a floodlight pole in the foreground. White floodlights with rain falling through their beams, a deep night-blue sky, and far below the small pale lights of a town. There is no pink anywhere in this picture\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "332b55eee9338fd685f982911fe7fd7ba0c69f6be9d7e192f7921bbe9fdeabe9",
+ "generation_id": "fd583f08-7584-4791-aa97-2cbe30224142",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-15-16-01a26085-e243-7003-ae5b-96e8f4437fce.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26085-e243-7003-ae5b-96e8f4437fce/exec-5f2635ad-9e0d-48c4-a517-309dce44d7d2.png",
+ "wall_seconds": 46.2,
+ "tool_seconds": 28.2
+}

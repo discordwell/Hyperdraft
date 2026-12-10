@@ -5,8 +5,8 @@
 //   node harness/intake/integrate.ts check   says which files carry N5's edits (exit 0 when all do)
 //   node harness/intake/integrate.ts apply   applies the missing ones
 //
-// The edits:
-//   brief/generate.ts  a brief carries only the brief-held rows bound to its stage (harness/intake/carry.json)
+// The edits (the brief's, a brief carries only the rows bound to its stage, went with HO, 2026-12-10: generate.ts reads
+// carry.json through its index now):
 //   cmd/note.ts        `yard note apply` is intake (harness/intake/cli.ts)
 //   ledger/check.ts    a game's row may wait on a stage of graph.ts, as a build's row waits on a unit of BUILD.md
 //   cmd/advance.ts     a stop page's stage writes the whole page (harness/stop), beside the runner's page.md
@@ -21,18 +21,6 @@ export type Edit = { readonly why: string; readonly old: string; readonly new: s
 export type FileEdits = { readonly file: string; readonly edits: readonly Edit[] };
 
 export const EDITS: readonly FileEdits[] = [
-  {
-    file: "brief/generate.ts",
-    edits: [
-      { why: "import the stage binding", old: 'import { readLateNotes } from "./late-notes.ts";\n', new: 'import { readLateNotes } from "./late-notes.ts";\nimport { carries } from "../intake/carry.ts";\n' },
-      {
-        why: "a brief carries only the rows bound to its stage",
-        old: "    if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);\n",
-        new: "    if (line !== null && carries(r.id, input.id)) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);\n",
-      },
-      { why: "the heading says so", old: '    "## Lines every brief carries",\n', new: '    "## Lines this stage carries",\n' },
-    ],
-  },
   {
     file: "cmd/note.ts",
     edits: [

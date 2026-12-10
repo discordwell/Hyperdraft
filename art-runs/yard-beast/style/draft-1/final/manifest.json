@@ -1,0 +1,85 @@
+{
+ "style": "draft-1",
+ "stage": {
+  "unit": "the background's height",
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "player": {
+   "height": 0.42,
+   "canvas": [
+    926,
+    843
+   ],
+   "baseline": 835,
+   "anchor": 482,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "keeper": {
+   "height": 0.3,
+   "canvas": [
+    184,
+    581
+   ],
+   "baseline": 573,
+   "anchor": 88,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "thousand_eyes": {
+   "height": 0.33,
+   "canvas": [
+    578,
+    638
+   ],
+   "baseline": 630,
+   "anchor": 262,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "every_warning": {
+   "height": 0.44,
+   "canvas": [
+    559,
+    844
+   ],
+   "baseline": 836,
+   "anchor": 281,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "tall_thing": {
+   "height": 0.7,
+   "canvas": [
+    469,
+    1333
+   ],
+   "baseline": 1325,
+   "anchor": 231,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {},
+ "casts": {}
+}

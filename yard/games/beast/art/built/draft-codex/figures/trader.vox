@@ -1,0 +1,30 @@
+model Nan
+use palette
+part chair
+ball -6 15 0 7 16 10 rosewood
+ball -9 23 0 4 9 9 plum
+box -11 2 -8 16 10 16 rosewood
+box -11 0 -8 4 4 3 deep
+box -11 0 5 4 4 3 deep
+box 2 0 -8 4 4 3 deep
+box 2 0 5 4 4 3 deep
+ball 0 12 -9 9 4 3 plum
+ball 0 12 9 9 4 3 plum
+part nan
+ball 0 17 0 5 7 6 seam
+ball 4 11 0 7 4 6 green
+ball 8 8 -3 2 5 2 cream
+ball 8 8 3 2 5 2 cream
+box 7 2 1 6 3 4 slate
+box 7 2 -5 6 3 4 slate
+ball 2 24 0 5 5 4 skin
+ball 0 27 0 5 3 4 white
+ball -2 29 -1 3 3 3 white
+ball 5 24 2 2 2 2 ink
+ball 5 24 -2 2 2 2 ink
+ball 6 24 2 1 1 1 frost
+ball 6 24 -2 1 1 1 frost
+ball 5 13 5 4 2 2 skin
+ball 5 13 -5 4 2 2 skin
+pose idle
+  nan ry -18

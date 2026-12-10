@@ -1,0 +1,9 @@
+model Camera
+use palette
+part body
+box -6 4 -3 11 6 7 ink
+box -4 9 -2 7 2 5 steel
+box 1 5 4 4 4 3 slate
+box 2 6 7 2 2 1 frost
+box -5 1 0 2 3 2 steel
+box -9 0 0 8 1 2 steel

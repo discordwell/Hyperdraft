@@ -38,6 +38,20 @@ function run() {
 }
 const rows = (ledger: string): readonly LedgerRow[] => parseRows(JSON.parse(readFileSync(ledger, "utf8"))).rows;
 
+// The trunk's ledger, 2026-12-10: a note's row (LN25) was written from a stale copy of rows.json, and six rows HN had
+// bound went back to waiting, two of them on the very check that names them (LN22, L20 on screen.map-shows-ahead). The
+// ledger check listed them as "ready to bind" and passed. A row waiting on a registered check that names it fails now.
+describe("a row put back to waiting on the check that holds it", () => {
+  it("fails the ledger check, with the command that binds it", async () => {
+    const h = await openHarness(HARNESS);
+    const input = (raw: unknown) => ({ raw, targets: h.targets, limits: h.limits, registry, exists: () => true, graph: null, sources: null, readings: [] });
+    const real = JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8")) as { id: string; holder: unknown }[];
+    expect(ledgerCheck(input(real)).fails.filter((f) => f.includes("which is registered and names it"))).toEqual([]);
+    const stale = real.map((r) => (r.id === "LN22" ? { ...r, holder: { kind: "pending", unit: "harness", then: "check:gate:screen.map-shows-ahead" } } : r));
+    expect(ledgerCheck(input(stale)).fails).toContain('LN22: waits on check screen.map-shows-ahead, which is registered and names it: it is held, so bind it (pnpm yard note --game <game> --bind LN22 --held "check:screen.map-shows-ahead")');
+  });
+});
+
 describe("--held, what holds a row", () => {
   it("reads each kind of holder, and a judge is said plainly", () => {
     expect(parseHeld("check:research.names")).toEqual({ kind: "check", id: "research.names" });
@@ -201,6 +215,8 @@ describe("`yard note`", () => {
       ["instruction", "check:research.nothing", /no check research\.nothing is registered/],
       ["instruction", "pending:T3 | then:check:advisory:content.door-census", /a stage of a game writes no check: LN91 cannot wait on T3/],
       ["guideline", "check:research.names", /LN91 is loose, and research\.names is a gate/],
+      // Told meanwhile, and carried to no stage (BRIEF 5.27, HO 2026-12-10).
+      ["instruction", "pending:harness | then:check:advisory:content.door-census", /LN91 is told to the briefs of the stages it bears on until its check is built: give --carry/],
     ] as const) {
       const r = await call([...common, "--mark", mark, "--held", held, rule]);
       expect(r.code).toBe(2);
@@ -211,9 +227,10 @@ describe("`yard note`", () => {
     expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
     expect(readJournal(f.dir).length).toBe(journal);
     expect(readFileSync(p.ledger, "utf8")).toBe(ledger);
-    const fixed = await call([...common, "--mark", "instruction", "--held", "pending:harness | then:check:advisory:content.door-census", rule]);
+    const fixed = await call([...common, "--mark", "instruction", "--held", "pending:harness | then:check:advisory:content.door-census", "--carry", "T3,A3", rule]);
     expect(fixed.code).toBe(0);
     expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90", "LN91"]);
-    expect(rows(p.ledger).find((r) => r.id === "LN91")?.holder).toMatchObject({ kind: "pending", unit: "harness" });
+    expect(rows(p.ledger).find((r) => r.id === "LN91")?.holder).toEqual({ kind: "pending", unit: "harness", then: "check:advisory:content.door-census", told: rule });
+    expect(readCarry(p.carry)["LN91"]).toEqual(["T3", "A3"]);
   });
 });

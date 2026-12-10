@@ -1,0 +1,22 @@
+model Yard
+use palette
+part shell
+box -55 -4 -26 110 4 66 slate
+box -55 -1 2 110 1 4 blue
+box -38 0 -21 2 32 2 steel
+box -37 31 -21 9 3 3 mist
+box -33 30 -18 5 2 2 frost
+box 34 0 -21 2 32 2 steel
+box 28 31 -21 9 3 3 mist
+box 29 30 -18 5 2 2 frost
+box -15 0 -21 4 26 4 tile
+box 13 0 -21 4 26 4 tile
+box -15 22 -21 32 4 4 tile
+box -54 0 -22 2 17 2 steel
+box 49 0 -22 2 17 2 steel
+box -55 16 -21 42 2 2 steel
+box 16 16 -21 39 2 2 steel
+box -52 4 -22 37 1 1 grey
+box -52 10 -22 37 1 1 grey
+box 17 4 -22 36 1 1 grey
+box 17 10 -22 36 1 1 grey

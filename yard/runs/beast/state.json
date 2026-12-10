@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "running",
+      "status": "done",
       "round": 4,
       "part": 0,
       "role": "again",
@@ -89,9 +89,9 @@
       ],
       "run": "wf_9d1bc115-f13",
       "started": "2026-12-10T13:43:56.195Z",
-      "progress": "2026-12-10T13:43:56.195Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-10T14:59:55.503Z",
+      "merged": "c22f47e3942ccc94eb757e3002ae9e5ce917873e",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T13:43:56.195Z",
         "cost": null
       },
       "listed": {
@@ -117,24 +117,24 @@
       }
     },
     "T6": {
-      "status": "pending",
+      "status": "done",
       "round": 2,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several",
         "job"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T13:43:32.076Z",
-      "merged": null,
-      "outcome": null,
+      "run": "job",
+      "started": "2026-12-10T15:01:43.207Z",
+      "progress": "2026-12-10T16:32:03.276Z",
+      "merged": "e8cc347121a4bd3a90c55291e9f635e387fad548",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -145,7 +145,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T15:01:43.207Z",
         "cost": null
       },
       "listed": {
@@ -156,7 +156,7 @@
       }
     },
     "T3": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -164,15 +164,15 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d86262dd-04a",
+      "started": "2026-12-10T16:32:27.876Z",
+      "progress": "2026-12-10T16:32:27.876Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -288,7 +288,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5, T6",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1276,28 +1276,5 @@
   "messages": [],
   "outbox": [],
   "finished": null,
-  "sentBack": [
-    {
-      "id": "T2",
-      "how": "again",
-      "kept": false,
-      "from": 3,
-      "round": 4,
-      "was": "done",
-      "keys": [
-        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
-      ]
-    },
-    {
-      "id": "T6",
-      "how": "again",
-      "kept": false,
-      "from": 1,
-      "round": 2,
-      "was": "running",
-      "keys": [
-        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
-      ]
-    }
-  ]
+  "sentBack": null
 }

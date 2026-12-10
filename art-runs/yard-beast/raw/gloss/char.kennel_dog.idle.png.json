@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.kennel_dog.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing up on its back legs, front paws held up, grinning; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a kennel dog of the site, a tracking dog that stands like a man. A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest. Its short smooth coat is pale bone white with slate-grey patches on its back and over one ear. Its eyes are small and pale. Its collar is sage green with a plain round silver tag.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "a78f2ae1ccb87bdacbe0f68366df96b0a22f8c09860cc2b27c66762daed29949",
+ "generation_id": "7ad3091c-9754-4fd3-8e90-097851723ae9",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-27-00-01a25fb4-e447-7321-960c-f8151bdb67f3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fb4-e447-7321-960c-f8151bdb67f3/exec-c15bbbcd-0927-4431-b6ac-86849e81cb80.png",
+ "wall_seconds": 35.5,
+ "tool_seconds": 16.9
+}

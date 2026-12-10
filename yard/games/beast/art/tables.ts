@@ -1,0 +1,292 @@
+// Beast's art tables: what `pnpm art:catalog --game beast` paints and `pnpm art:finals --game beast` finishes
+// (tools/art/catalog.ts and finals.ts read this module through the game's manifest). The style stage (T6) wrote it for
+// the kept style's sample: the hero and host, the villain, the two old things every run meets afraid of him, an enemy
+// of each act and one more, Ruth, a bystander, three story pictures, and a few cards and trophies painted ahead of the
+// content. The colours of each figure are the style packet's (`docs/yard/beast/style/packet-gloss.md`, "Character
+// colours"); a figure's `look` here is its shape alone.
+//
+// The ids are the story's keys where it gives one (`player`, `villain`, `keeper`, `trader`, `runner`; `boss_1` for its
+// `boss-1`, since a file name's parts are words). The enemies' ids are this stage's: the pool (T4, A3) names its own,
+// and the art stage after it moves these rows to them.
+//
+// Every ground is drawn in code (the packet, "Drawn in code"), so no place is painted.
+
+import type { GameArt, TableCtx } from "../../../tools/art/catalog.ts";
+import { tablesFromData } from "../../../tools/art/catalog.ts";
+import type { ArtTables, Picture } from "../../../tools/art/jobs.ts";
+import { cardPicture, relicPicture } from "../../../tools/art/jobs.ts";
+
+const LEFT = "three-quarter view facing screen-left";
+
+/**
+ * His camera (story 5.4): the Site's own, off the bracket in the corner of his cell. One object in every picture it is
+ * in, so its words are one constant.
+ */
+const CAMERA = "a small plain cream-white security camera of the bullet kind, with a round slate-blue lens and its short steel wall bracket broken off at the end and still on it";
+
+/** What goes in a cage: the cage is painted with the figure, so a caged figure is one picture (the packet, "The cage"). */
+const CAGED = (how: string, fits = "inside a small square cage that fits closely round it"): string =>
+  `caught: ${how}, ${fits}. The cage is a flat steel base, a flat steel top and four thick upright bars of pale silver-grey steel across its front, with wide gaps between the bars so the figure shows whole between them, and one thick ink line round every bar and round the base. A hot magenta pink paper tag (a cool bluish pink, never red, never coral) hangs on a string from the top of the cage. The cage is part of this picture and is drawn whole; ${LEFT}`;
+
+export const art: GameArt = {
+  world: "a comic horror game set in a secret site that keeps monsters in cells",
+  game: "a comic horror card game set in a secret site that keeps monsters in cells",
+  cast: {
+    player: {
+      name: "The Beast",
+      kind: "the Beast, a huge shaggy monster who loves cages",
+      noun: "monster",
+      look: "A huge, shaggy, round-shouldered monster, broad as a wardrobe and a head taller than a doorway. His head is one big round mop of fur with no neck: no horns, no ears and no nose show. Two small round eyes peek out from under the fringe, and a very wide, delighted grin of big flat square teeth splits the fur from side to side, with no fangs. Long heavy arms hang to his knees and end in enormous four-fingered hands with short blunt nails; short thick legs and big flat furry feet. He wears a boilersuit far too small for him: its sleeves stop above his elbows, its legs stop at his knees, its front strains across his belly, and fur bursts out at the collar and at every cuff. He is plainly a monster, not a person: no human face, no human skin, no hairstyle, no beard",
+      hero: true,
+      facing: "right",
+      // His idle's hand waves above his head, so the idle's box is taller than he is: the share keeps his body the size
+      // the stage has stood him at since the first round.
+      height: 1.11,
+      poses: {
+        // The host (LN18, the owner, 2026-12-10): in a fight his camera is set down (story 12, "his camera"), so his
+        // idle is a host's hello to whoever is watching, and the other hand presents the foe.
+        idle: "standing in three-quarter view facing screen-right, his head turned to look straight out at the viewer with a huge delighted grin, one enormous hand raised high and open in a big wave at the viewer, the other arm held out toward screen-right with its palm up, as if presenting what is over there",
+        // His camera on himself: the run's plan, home and the scenes. Never a card-maker, never a weapon (`capture-14`).
+        host: `standing in three-quarter view facing screen-right, holding ${CAMERA} out at arm's length in his right fist, high and in front of him, with its lens turned back toward his own face; he grins into it, and his other hand gives a big thumbs-up`,
+        attack: "the moment of contact: lunging to screen-right, both huge arms swung forward and down as if slamming a heavy cage door shut, body leaning in, mouth wide in a shout of delight; three-quarter view facing screen-right",
+        hit: "rocked back by a blow that came from screen-right, leaning back on one foot with one arm thrown up, eyes squeezed shut, the grin turned to a wince, fur flung back; still facing screen-right",
+        defeat: "sitting on the floor with his short legs stuck straight out in front of him, arms folded across his chest, head sunk into his shoulders, sulking, the grin gone to a small flat line; three-quarter view facing screen-right, the figure alone with nothing drawn under it",
+        // One step beyond the asked frame (L138): he never puts the camera down. Three fight poses with it in his fist,
+        // for the variant the composed screens show beside the kept one (the packet, "The asked step and one beyond").
+        camidle: `standing tall and cheerful in three-quarter view facing screen-right, holding ${CAMERA} out at arm's length in his right fist with its lens turned back toward his own face, grinning into it as if talking to it, his other hand raised high and open in a big wave`,
+        camattack: `the moment of contact: lunging toward screen-right, his left arm thrust out with the huge hand open flat as if slamming a heavy cage door shut, his right fist swung up high holding ${CAMERA} with its lens pointed at what he is hitting, his grin wide open in a shout of delight; three-quarter view facing screen-right`,
+        camhit: `knocked back toward screen-left, shoulders hunched, clutching ${CAMERA} to his chest with both hands to keep it safe, eyes squeezed shut, square teeth gritted in a wince; still facing screen-right`,
+      },
+    },
+    villain: {
+      name: "The Porter",
+      kind: "the Porter, a small, neat, very old hall porter, a man",
+      noun: "old man",
+      look: "A small, neat, very old man, a head shorter than an ordinary adult, thin and very upright. A long hall porter's coat reaching below his knees, buttoned to the neck with two rows of small round buttons, with a stiff high collar and narrow cuffs; a peaked porter's cap with a short shiny visor and a small plain badge. Neat hair combed flat at the sides, a small clipped moustache, a long thin kindly face and a small, polite, closed-mouth smile; his eyes are half closed. His old hands are bare, thin and long-fingered. Everything about him is clean, pressed and tidy",
+      height: 0.62,
+      poses: {
+        idle: `standing very straight, one arm held out at his side as if holding a door open, the other hand folded behind his back, head tilted, smiling politely at the door and not at the viewer; ${LEFT}`,
+      },
+    },
+    // The two old things every run meets afraid of him (LN19; story 5.5). Each is held off the wiki's figures by its
+    // shape (story 10): the Counting Man is huge, humped and heavy, and its hands never cover its face; the Thing from
+    // the Bottom is a low heap with no jaws, scales, claws or lizard shape. Their fear is in the eyes and the body,
+    // never in a mark drawn beside them (their colour lines in the packet say so to the painter).
+    boss_1: {
+      name: "The Counting Man",
+      kind: "the Counting Man, a huge stooped thing that counts the way a child counts for hide and seek",
+      noun: "thing",
+      look: "A huge, heavy, stooped thing, broader than a wardrobe and a head taller than a doorway, hairless and soft. A great rounded hump of a back and round heavy shoulders that rise above its small head. Its head is small, bald and round, set low and forward between the shoulders, with two small round eyes and a small round mouth, and no nose and no ears. Long thick arms that hang past its knees, ending in big, soft, heavy hands with blunt fingers; short thick bowed legs and wide flat bare feet. It wears nothing and has no clothes. It is read by its silhouette: a great humped back, a small low head, long heavy arms",
+      from: "idle",
+      height: 1.12,
+      poses: {
+        idle: `standing stooped, its back half turned, its forehead resting on its raised bent arm the way a child counts against a wall in hide and seek; its small eyes peek out over the arm toward screen-left, wide and dismayed, its shoulders drawn up tight; ${LEFT}`,
+        attack: `the moment of contact: turned right round, lunging toward screen-left with both long arms flung forward and its big hands spread to grab, its small mouth wide open; ${LEFT}`,
+        hit: "rocked back toward screen-right, both big hands thrown up in front of its chest with the palms out, never over its face, its eyes squeezed shut, its back hunched; still facing screen-left",
+        defeat: CAGED("sitting hunched on the cage's floor with its face turned to the cage's back corner and its forehead resting on its bent arm, counting to itself, sulking"),
+      },
+    },
+    runner: {
+      name: "The Thing from the Bottom",
+      kind: "the Thing from the Bottom, the biggest and oldest thing in the site, a heap of hide and eyes",
+      noun: "thing",
+      look: "A huge, low, wide heap of thick loose hide, much wider than it is tall, like an enormous sack that has been dropped, with no head, no neck, no jaws, no teeth, no scales, no claws and no tail. Far too many big round eyes, more than a dozen, of different sizes, are open all over the front of the heap. Two short, thick, trunk-like folds of hide reach out from its sides like stubby arms. It moves by squeezing along on its flat underside. It is read by its silhouette: a low wide heap, many eyes, two stubby arms",
+      from: "idle",
+      wide: true,
+      act: 2,
+      height: 0.62,
+      poses: {
+        idle: "cringing away toward screen-right, the whole heap squeezed back and up into itself, both stubby arms held up in front of it to fend something off, every one of its many eyes wide open and staring toward screen-left in terror, its pupils shrunk small; facing screen-left",
+        attack: "lashing out in panic toward screen-left, one thick stubby arm swung hard and far forward, every eye squeezed shut, the whole heap lurching forward after it; facing screen-left",
+        hit: "squashed back flat toward screen-right as if struck, its hide rippling, its stubby arms flung up, its many eyes rolled and dizzy; still facing screen-left",
+        defeat: CAGED("its hide bulging out between the thick bars on every side, a few of its many eyes peeking out unhappily between the bars, sulking", "squeezed into a square cage far too small for it"),
+      },
+    },
+    keeper: {
+      name: "Ruth",
+      kind: "Ruth, a young junior member of the site's staff, a woman in her twenties",
+      noun: "young woman",
+      look: "Slight and upright, patient and tired, with a fat ring binder hugged to her chest and a blank lanyard round her neck. A cardigan over a staff shirt, plain trousers and flat shoes; dark hair tied in a low ponytail",
+      from: "idle",
+      facing: "right",
+      height: 0.66,
+      poses: {
+        idle: "standing half turned toward screen-right, hugging the binder to her chest with both arms, looking toward screen-right, patient and a little worried; three-quarter view facing screen-right",
+      },
+    },
+    hall_moth: {
+      name: "Hall Moth",
+      kind: "a hall moth, a moth as big as a dog",
+      noun: "moth",
+      look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
+      from: "idle",
+      wide: true,
+      height: 0.62,
+      anchor: "body",
+      poses: {
+        idle: `hovering with its wings spread wide, legs dangling, antennae up; ${LEFT}`,
+        attack: `diving toward screen-left, wings swept back, all six legs thrown forward to grab, antennae flat; ${LEFT}`,
+        hit: "knocked tumbling backward toward screen-right, wings crumpled, legs curled, eyes squeezed shut; still facing screen-left",
+        defeat: CAGED("sitting hunched on the cage's floor with its wings folded down round it like a cloak and its antennae drooping, sulking"),
+      },
+    },
+    office_guard: {
+      name: "Office Guard",
+      kind: "an office security guard of the site, a man",
+      noun: "guard",
+      look: "A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh",
+      from: "idle",
+      act: 2,
+      height: 0.72,
+      poses: {
+        idle: `standing braced, the net held up across his body in both hands, ready to swing; ${LEFT}`,
+        attack: `swinging the net down hard toward screen-left with both hands, the hoop at the end of its arc, mouth open in a shout; ${LEFT}`,
+        hit: "knocked back toward screen-right, helmet knocked askew, the net pole bent, one hand flung up; still facing screen-left",
+      },
+    },
+    kennel_dog: {
+      name: "Kennel Dog",
+      kind: "a kennel dog of the site, a tracking dog that stands like a man",
+      noun: "dog",
+      look: "A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest",
+      from: "idle",
+      act: 3,
+      height: 0.85,
+      poses: {
+        idle: `standing up on its back legs, front paws held up, grinning; ${LEFT}`,
+        attack: `lunging forward toward screen-left on its back legs, jaws wide open, front paws reaching; ${LEFT}`,
+        hit: "recoiling backward toward screen-right, yelping, ears flat back, eyes squeezed shut; still facing screen-left",
+      },
+    },
+    fence_walker: {
+      name: "Fence Walker",
+      kind: "a fence walker, a stilt-legged creature that walks along the top wire of chain-link fences",
+      noun: "creature",
+      look: "Four very long, thin, many-jointed legs like a wading bird's; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat face-plate with two small eye dots and no mouth. It is read by its silhouette: four stilts, a small hunched body, a round flat face on a long neck",
+      from: "idle",
+      wide: true,
+      act: 3,
+      height: 1.05,
+      poses: {
+        idle: `standing tall on its four stilts, its face-plate turned toward screen-left on its long neck; ${LEFT}`,
+        attack: `one long stilt leg stabbing forward and down toward screen-left, its neck stretched out, its body tipped forward; ${LEFT}`,
+        hit: "staggering back toward screen-right, two stilts lifted off the ground, its neck whipped back, the mesh flying; still facing screen-left",
+      },
+    },
+    trader: {
+      name: "Nan",
+      kind: "Nan, the oldest thing in the site, a tiny old woman",
+      noun: "old woman",
+      look: "A tiny old woman sitting very upright in a big wing-backed armchair. A cardigan buttoned to the neck over a dress, thick stockings, small slippers that do not reach the floor. Hair in a neat bun, round spectacles, a small sharp nose, a pleasant closed-mouth smile, hands folded on a small handbag in her lap. Something about her is not quite right",
+      from: "idle",
+      facing: "right",
+      height: 0.5,
+      poses: {
+        idle: "seated in the armchair, seen in three-quarter view facing screen-right, the whole armchair in the picture",
+      },
+    },
+  },
+  panels: {
+    intro_1: {
+      act: 1,
+      scene:
+        "A cell with pool-tile cyan walls to shoulder height and pale institutional green gloss paint above, covered in rows of hot magenta pink chalk tally marks, with a cream tiled floor and a narrow bunk. The Beast sits grinning on the bunk, far too big for it, a stick of pink chalk in his hand, grinning straight up at a small security camera high in the corner of the ceiling. The cell door stands ajar; it has a plain handle and no lock. In the doorway stands a young woman in her twenties in a slate-blue cardigan over a pale staff shirt with a blank lanyard, dark hair in a low ponytail, a fat cream binder under her arm and a breakfast tray in her hands, looking at him patiently. Flat, even morning light from a white strip light. Seen from across the cell.",
+      cast: [{ file: "sheet.player.png", who: "the Beast, a huge shaggy monster" }],
+    },
+    // The intro's third picture: the camera comes off the wall in his hand (story 5.4 and 8; LN18).
+    intro_3: {
+      act: 1,
+      scene: `A long block of cells at night, seen from just inside a cell's open doorway, dim, lit only by pale green-white emergency strips along the foot of the walls; every slate-blue steel cell door down the block stands open. Far up the block, small, a neat old man in a long deep blue-violet porter's coat and peaked cap walks away with his back to us, holding one more cell door open with one hand, and beside that door a huge, hunched, hairless pale bone-cream thing stands with its forehead resting on its arm against the wall. In the front of the picture, close and large, an enormous plum-furred four-fingered hand with hot magenta pink chalk on its fingertips lifts ${CAMERA} off its steel wall bracket high in the corner. The dark is a deep green.`,
+      cast: [
+        { file: "sheet.player.png", who: "the Beast, a huge shaggy monster" },
+        { file: "sheet.villain.png", who: "the Porter, a small neat old porter in a long coat and peaked cap" },
+      ],
+    },
+    // Act 1's close: the fear in one picture (story 5.5 and 8; LN19). One tally, his camera set down on the cage, the
+    // caged thing facing the corner, and the thing in the stairwell with every eye on him.
+    act1_close: {
+      act: 1,
+      scene: `A block of cells under white strip lights, seen from across the hall. The walls are pool-tile cyan to shoulder height with pale institutional green gloss paint above and a cream frieze; the floor is blue-grey concrete; the cell doors are slate-blue steel. In the middle, inside an open cell, the Counting Man sits hunched in a square cage of thick pale silver-grey steel bars with a hot magenta pink paper tag on a string, its back to us, its face turned to the cage's far corner and its forehead on its arm; ${CAMERA} is set down on top of the cage. The Beast crouches at the cell's open door, grinning, chalking exactly one single hot magenta pink tally mark on the door. A young woman in her twenties with dark hair tied back in a low ponytail, in a slate-blue cardigan over a pale staff shirt, sits on the floor with a fat cream binder open on her knees, looking up at him. At the far end of the block the stair door stands open, and the Thing from the Bottom is jammed in the narrow stairwell, squeezing itself up it, every one of its many eyes wide with fear and looking back at the Beast.`,
+      cast: [
+        { file: "sheet.player.png", who: "the Beast, a huge shaggy monster" },
+        { file: "char.boss_1.idle.png", who: "the Counting Man, a huge stooped hairless thing with ink-blue hands" },
+        { file: "char.runner.idle.png", who: "the Thing from the Bottom, a low wide heap of grey hide and many cyan eyes" },
+      ],
+    },
+  },
+  drawn: {
+    place: "every ground is drawn in code as flat gloss colour and tile (the packet, 'Drawn in code'): a painted place came back busy with mesh and rain in the drafts",
+  },
+  finals: {},
+};
+
+/** The Beast's model sheet, passed to a card that shows him. */
+const BEAST_SHEET = [{ who: "monster", file: "sheet.player.png" }] as const;
+
+/**
+ * Cards and keepsakes painted ahead of the content, for the style's sample: the pool (T4, A3) has no card yet. Each
+ * is dropped here when the content holds a card or relic of its id, whose brief is then `subjects/cards.json`'s.
+ */
+const AHEAD_CARDS: Readonly<Record<string, { readonly subject: string; readonly sheets?: readonly { readonly who: string; readonly file: string }[] }>> = {
+  hundred_days: {
+    subject:
+      "seen from across a long bright hall of cells, the Beast slams a small square cage of thick pale steel bars down over a hall moth as big as a dog, grinning; a hot magenta pink paper tag hangs from the cage. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors standing open, and white strip lights",
+    sheets: BEAST_SHEET,
+  },
+  enormous_tip: {
+    subject:
+      "in a filing room under flat, shadowless white strip lights, the Beast, grinning, holds out an enormous hot magenta pink prize rosette to a small frightened clerk in a grey cardigan who peers out of an open filing-cabinet drawer. Cream walls, a grey-blue carpet, sage-green filing cabinets, loose paper everywhere",
+    sheets: BEAST_SHEET,
+  },
+  last_to_leave: {
+    subject:
+      "at night in the rain on wet concrete at the top of a hill, seen from a distance, the Beast carries a struggling tall thin white dog back in his arms, away from an open chain-link gate striped in pale lemon yellow and slate blue. White floodlights on tall poles, rain falling through their beams, a deep night-blue sky, and far below the small pale lights of a town",
+    sheets: BEAST_SHEET,
+  },
+  do_not_hide: {
+    subject:
+      "close up at the dark end of a block of cells, seen from behind and from the chest up, the Counting Man, huge, stooped and hairless, broad and heavy with a great rounded hump of a back, stands with its face pressed to the wall and its forehead resting on its bent arm, the way a child counts in hide and seek; only its back, its shoulders and its raised arm are seen, never its face. Its hide is a pale bone cream, and its hand and forearm are a deep ink blue up to the elbow. The wall is pale green tile with rows of tally marks scratched into it in pale grey. One strip light flickers above it. The dark around it is a deep green. There is no pink anywhere in this picture",
+    sheets: [{ who: "thing", file: "char.boss_1.idle.png" }],
+  },
+  // His camera kept on a caged thing: the rule on his page, turned round (story 5.4).
+  keep_a_camera_on_it: {
+    subject: `seen from across a long bright hall of cells, ${CAMERA} sits on top of a small square cage of thick pale steel bars, its lens pointed down at a hall moth as big as a dog inside the cage, who glares up at it, miserable; a hot magenta pink paper tag hangs from the cage. Behind them the Beast, grinning, waves at the camera with both hands. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors, and white strip lights`,
+    sheets: [...BEAST_SHEET, { who: "moth", file: "char.hall_moth.idle.png" }],
+  },
+  // The shelters watch him (story 5.4, "Tonight, the whole Site").
+  shut_the_door: {
+    subject:
+      "in an office under flat, shadowless white strip lights, a row of slate-blue steel shelter doors along a cream wall, each with a small square screen on the wall beside it, and every screen shows the same grinning plum-furred monster in a teal boilersuit waving; at the nearest door two frightened office clerks in grey cardigans pull their own door shut from the inside, peeking out at the screen. A grey-blue carpet, loose paper everywhere",
+    sheets: BEAST_SHEET,
+  },
+  // His voice on the yard's speakers, and everything running for the gate (story 5.5, Act 3's opening).
+  back_to_your_cells: {
+    subject:
+      "at night in the rain at the top of a hill, seen from a distance, a crowd of strange creatures of many shapes run across wet concrete toward an open chain-link gate striped in pale lemon yellow and slate blue, and every one of them looks back over its shoulder in fright at a big grey loudspeaker horn on a floodlight pole in the foreground. White floodlights with rain falling through their beams, a deep night-blue sky, and far below the small pale lights of a town. There is no pink anywhere in this picture",
+  },
+  // An old thing cornered by his prize (LN19; draft-1's picture, carried).
+  the_prize: {
+    subject:
+      "seen from across a cell in the old wing with pale green gloss walls and a cream tiled floor: the Beast, beaming, holds out an enormous gleaming pale silver trophy cup with a hot magenta pink ribbon toward a tall slate-blue many-armed thing which has squeezed itself into the far corner of the cell, every arm raised to hide its face, plainly terrified of him",
+    sheets: BEAST_SHEET,
+  },
+};
+const AHEAD_RELICS: Readonly<Record<string, string>> = {
+  runner_up_cup: "a small trophy cup for the runner-up: a pale silver cup with two handles on a short stem and a square base of pale grey stone, with a hot magenta pink ribbon tied round its stem in a bow. Plain, with no writing",
+  keys_to_nothing: "a ring of keys to nothing: a big round steel key ring holding a dozen old keys of different shapes in pale silver and grey-green steel, with a hot magenta pink paper tag on a string",
+  night_guards_cap: "a guard's peaked cap of slate blue with a plain pale silver badge, with four hot magenta pink chalk tally marks and a fifth struck across them drawn on its crown",
+};
+
+/** The data's tables, with the cards and keepsakes painted ahead of the content. */
+export function artTables(ctx: TableCtx): ArtTables {
+  const t = tablesFromData(ctx, art);
+  const ahead: Picture[] = [
+    ...Object.entries(AHEAD_CARDS)
+      .filter(([id]) => !(id in ctx.content.cards))
+      .map(([id, c]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject: c.subject, game: art.game, ...(c.sheets === undefined ? {} : { sheets: c.sheets }) }, ctx.recipe)),
+    ...Object.entries(AHEAD_RELICS)
+      .filter(([id]) => !(id in ctx.content.relics))
+      .map(([id, subject]) => relicPicture({ key: `relic/${id}`, file: `relic.${id}`, subject }, ctx.recipe)),
+  ];
+  return { ...t, pictures: [...t.pictures, ...ahead] };
+}

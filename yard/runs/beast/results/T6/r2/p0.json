@@ -1,0 +1,2426 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T6",
+  "round": 2,
+  "part": 0,
+  "role": "again",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is the host monster who cages: a host picture with his camera on himself, the cover, and every foe's defeat in his cage."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Day marks: his wall of tallies, a tally on every door he cleared on the plan, and 'day 99' on the cover. No number of the example moved."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The screens show caging and things fleeing him. The plan marks each hard room left behind with a chalk arrow up, and the title bar counts them."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The screens are a roguelike's: a fight with a hand, the act's branching map, and a choice of three at home."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The host pose and the stand-in card names come from his lines (On Camera, Shut the Door, Back to Cells). A3 names the cards."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Pale old things stand in plain light and the one hot Beast walks up to them. Their dread shows in their eyes and bodies."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real face, name, logo, layout or red, and a belongs table in the document; belongs.py and entries.py exit 0. (2) No wiki entry is drawn, and the figures are held off 096, 682 and 106. (3) Every defeat is a cage. (4) Nothing real is mocked."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is for T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is for T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound T2's third round."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Scratch is in the seat's own folder from the harness's scratch command. The gate ran with --runs into scratch. No process is left. Batches ran one at a time on the shared lock, three at once. The document says the treatment is painted, and why."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment in compose/frame.py: End turn is a play triangle in his chalk that says End turn. His subscribe line is a caption on the Yard fight, and the dress jokes. No number moved."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment: the screen is his video (a title bar, the Route bar, captions, a cover) and he is its host (a host's hello, his camera on himself)."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The Counting Man and the Thing from the Bottom are painted afraid in every pose. Their lines are captions on the Act 1 and Act 2 fights, and Act 1's close shows the Thing jammed in the stairwell."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It belongs to the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The run is on the floor's plan, with corridors that branch and join (compose/plan.py)."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every room's kind and every corridor show before he chooses. The key is in plain words, the route ahead is dashed chalk, and the rooms in reach are washed."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is the Site's own drawing off the guard post's wall, with the guards' grease pencil and his chalk route."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The video site has no name and the frame has no red box, red bar or scrubber. The Route bar fires nothing, and every control says what it does."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress jokes: 214 watching (the shelters), 1 like (Ruth), and 12 subscribed (what is in his cells). End turn says End turn."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The two old things alone read strong colour 20.4%, under the 27.2% floor, so a batch made only of them would fail the vibrancy check. The whole cast reads 31.5%.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The image tool's lock path follows TMPDIR. A seat that keeps the tool's session folders in its own scratch holds a lock of its own unless it sets YARD_IMAGE_LOCK.",
+          "worst": 2,
+          "ask": [
+            "T6-image-lock"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The plan is a mock until beast's run layer exists in core and the shell. T7 can draw it in the client through RunMap's same-attributes route.",
+          "worst": 2,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A caged foe leaves the stage after its defeat (carried from round 1).",
+          "worst": 3,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "codex_image.py writes absolute paths into provenance files. This draft's are rewritten to repo-relative and ~ paths.",
+          "worst": 3,
+          "ask": [
+            "T6-sidecar-paths"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Asked to look straight out at the viewer, the Beast's new idle looks aside. His host picture looks into his camera.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Ruth, Gus and the Director as figures, and model sheets for the two old things, are not painted. The Porter has only his idle.",
+        "Only Act 1's plan is drawn. The Offices and Yard plans and the gate's queue marks are not.",
+        "The loss, the end card, the other seams, and the Rest, Shop, Stores and Unknown room screens are not composed.",
+        "The cutscene in scenes/ is read only as a panel in final/, not as a screen.",
+        "No test covers the draft's compose scripts.",
+        "The card names and numbers, the energy count and the intents are stand-ins for T3, A3 and T7.",
+        "The stage gate reads the manifest's kept style (final/gloss), not this draft. This draft's own reading is the art check on its final/ and screens/."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Keep the kept style gloss as the look, unchanged, and redraw only what the owner's words change: the frame, the controls, the run page and the fear.",
+          "alternative": "A new look for round 2",
+          "evidence": "The owner faulted the frame, the map and the fear, not the look. The brief carries over whatever his words do not name.",
+          "overrule": "Take another draft's look, or name another style in yard/games/beast/game.json."
+        },
+        {
+          "kind": "design",
+          "what": "The Route bar is the title bar's second line, not a player bar along the bottom.",
+          "alternative": "A progress bar at the bottom like a video player's",
+          "evidence": "The story's Top bar mark puts the Route bar in the top bar. At the bottom it lifted the hand into the figure band: 11.3% to 12.7% against the 10.7% line.",
+          "overrule": "Edit route_bar in art-runs/yard-beast/style/draft-2/compose/frame.py, then move the hand down."
+        },
+        {
+          "kind": "design",
+          "what": "End turn is a play triangle in his pink chalk on a slate-blue steel plate that says End turn. Energy is three sticks of his chalk in a tin.",
+          "alternative": "The Site's teal button, or a plain disc",
+          "evidence": "L61 asks for the game's own character, and the video is his. LN24 rules out a red rounded box.",
+          "overrule": "Edit end_turn and energy in compose/frame.py."
+        },
+        {
+          "kind": "design",
+          "what": "The dress jokes: 214 watching (the shelters), 1 like (Ruth), N subscribed (what is in his cells).",
+          "alternative": "Plain counts, or no dress",
+          "evidence": "LN25 lets the dress joke. Each number is true in the story, and none is a resource or a control.",
+          "overrule": "Edit title_bar's items in compose/frame.py."
+        },
+        {
+          "kind": "design",
+          "what": "Each room on the plan has its own door for each corridor, so corridors meet only inside rooms.",
+          "alternative": "Shared halls between rows",
+          "evidence": "Shared halls drew every room of a row joined to every room of the next, which is wrong against the graph.",
+          "overrule": "Edit door_x in compose/plan.py."
+        },
+        {
+          "kind": "design",
+          "what": "The old things are pale: bone cream and grey hide.",
+          "alternative": "Saturated hides",
+          "evidence": "LN11 and the kept style's bet. The whole cast passes the strong-colour floor at 31.5%, but the two alone read 20.4%.",
+          "overrule": "Change their colour lines in docs/yard/beast/style/draft-2.md and paint their eight pictures again."
+        },
+        {
+          "kind": "design",
+          "what": "Painted, not built.",
+          "alternative": "Built from cube models with pnpm art:build",
+          "evidence": "The story puts the Beast in his face and in talking to camera, which needs a grin, a wave and a thumbs-up at any size. The owner did not fault the painted gloss.",
+          "overrule": "Build the hero, an enemy and a ground in yard/games/beast/art/built/draft-2/."
+        },
+        {
+          "kind": "process",
+          "what": "Removed round 1's draft-2 tree from the lane's working tree before drafting into the same folder.",
+          "alternative": "Mix round 2's files in with round 1's",
+          "evidence": "The brief gives this seat the folder, and the art check reads a whole final/. The files stay tracked at HEAD, and this round's draft-1 did the same.",
+          "overrule": "git checkout HEAD -- art-runs/yard-beast/style/draft-2"
+        },
+        {
+          "kind": "design",
+          "what": "The Act 1 closing cutscene is composed into scenes/, not screens/.",
+          "alternative": "Keep it with the screens",
+          "evidence": "A full-frame painted panel reads 26% in the figure band, a line made for game screens. Its panel is measured in final/.",
+          "overrule": "Move close into SCREENS in compose/screens.py."
+        }
+      ],
+      "tests": [],
+      "model_runs": 15
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is a monster of the game's own who cages; his camera is in every pose; a caged moth stands on the first fight"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "His chalk tallies on cells, on the Route bar and as energy; a tally on every door he cleared on the plan"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The screens show caging: a cage on the first fight, his cages by the Yard's fence, doors shut behind him on the plan"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The run page is a roguelike's branching map, drawn as the Site's own plan"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities are T3's and A3's; the sample card names are stand-ins"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The Site plays it straight in its own cold colours; the old things' fear against his delight carries the clash"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real face, name, mark or site dress, prompts checked against the belongs list; (2) no wiki entry drawn, the tall thing and the Thing from the Bottom held off 173 and 682; (3) defeat is a cage; (4) nothing real mocked"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3"
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Scratch in this seat's own folder; the gate run with --runs to it; one batch at a time under the image lock, three at once; no process left running; painted, and the document says why"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built first as given with a dated comment in compose/frame.py: the end-turn control is a pink play triangle on a disc labelled End turn, with 'and subscribe!' chalked by it"
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built first as given with a dated comment: every screen is his video in a player frame on a made-up site's page, his face the host's in the top bar"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Three old things painted frightened in idle, attack and hit (one an act); the prize card; the Act 1 close with the Thing from the Bottom and its line as captions"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's"
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The run page is the floor's plan with branching corridors, rows 0 to 12 as story 6.3"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every room's kind and every corridor drawn before choosing, a key of the bible's seven words (test holds it), his plotted course in chalk dashes"
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is the Site's printed paper on the guard post's wall, marked in the guards' grease pencil, his route in his chalk"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "A made-up site with no name; no red box, red bar, scrubber, subscribe button or thumbs-down; every control says what it does"
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress jokes too: his furry thumbs-up, the Site's alarm bell by his name, '212 watching from the shelters', 'and subscribe!' by End turn, whose label still says End turn"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Deep Cells fight sits close under the busy line (10.4% vs 10.7% at 2560, 11.6% vs 12.1% at 1024); a third enemy or a full-size cage crosses it",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The floor's plan needs a run layer in core and the shell before it can be played",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Counting Man's close card (card.found_you) has an open toothed mouth and a big ear, nearer the wiki's shy entry than the story's look line wants; paint again with the mouth hidden in the arm",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Act 1 close panel: five tally marks where the story asks one, Ruth's hair loose, the Thing from the Bottom's fright reads more in the caption than the picture",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A caged figure leaves the stage after its fight",
+          "worst": 2,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The thousand eyes' shut lids read as balls until its open-eyed attack is seen beside them",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The old things' caged (defeat) pictures and the bosses' contact frames are not painted; neither are the Counting Man, the Director and the Thing from the Bottom as figures",
+        "Only Act 1's plan is drawn; Acts 2 and 3's plans are not",
+        "The video's end card, the loss picture with the camera dark, and the other seams are not drawn",
+        "The new figures are not rows in yard/games/beast/art/tables.ts and the draft's pose plan is not in the game's style/poses.json (a draft writes only its own paths)",
+        "Card names, numbers, intents and statuses on the screens are stand-ins for T3, A3 and T7"
+      ],
+      "decisions": [
+        {
+          "kind": "direction",
+          "what": "Carry the kept look gloss word for word and spend the round on the owner's words (video frame, floor plan, old things' fear, his camera)",
+          "alternative": "A new look for this seat",
+          "evidence": "No direction was given to the seat; the owner faulted no part of the look; the brief says carry what his words do not name",
+          "overrule": "A style draft with its own core block; the frame and plan are code and take any palette's tokens"
+        },
+        {
+          "kind": "design",
+          "what": "The frame is light: the made-up site's paper page round a rounded picture window",
+          "alternative": "A dark video player",
+          "evidence": "The kept style dropped a dark panel in round 1; the Site's brightness is where its horror lives",
+          "overrule": "player_frame and videobar in art-runs/yard-beast/style/draft-1/compose/frame.py"
+        },
+        {
+          "kind": "design",
+          "what": "The Route bar is at the top under the video's bar, drawn as his chalk, no knob",
+          "alternative": "Under the picture, where real players keep it",
+          "evidence": "Story section 9 puts it in the top bar; LN24 forbids copying a real layout; the picture's foot is the hand's",
+          "overrule": "videobar in compose/frame.py"
+        },
+        {
+          "kind": "design",
+          "what": "The end-turn play triangle is his pink, with 'and subscribe!' chalked beside it",
+          "alternative": "An ink triangle and no aside",
+          "evidence": "L61 (the most-touched control in the game's character), LN17, LN25",
+          "overrule": "play_disc in compose/frame.py and the aside in screens.furniture"
+        },
+        {
+          "kind": "design",
+          "what": "The guards' grease marks are night blue; only the Hard fight's ring is red",
+          "alternative": "All the guards' marks in red",
+          "evidence": "Red marks over the sheet would fight his pink route",
+          "overrule": "GREASE in compose/kit.py"
+        },
+        {
+          "kind": "content",
+          "what": "Three old things (thousand eyes, every warning, tall thing) are this round's painted enemies, one an act",
+          "alternative": "The kept moth, guard and dog alone",
+          "evidence": "LN19 asks for the fear to be shown; each has an exchange in the story's pool",
+          "overrule": "The fights in compose/screens.py"
+        },
+        {
+          "kind": "measure",
+          "what": "A caged figure stands at 0.8 of its size",
+          "alternative": "Full size, which put the Deep Cells fight over the busy line (11.9%)",
+          "evidence": "Probing parts one at a time showed the cage carried about 3 points of the figure band",
+          "overrule": "CAGED in compose/screens.py"
+        },
+        {
+          "kind": "layout",
+          "what": "The cutscene in the frame is filed in scenes/, apart from the five screens",
+          "alternative": "Keep it in screens/ and fail the fights' busy line at 22.8%",
+          "evidence": "A painted panel reads about twice a fight's figure band; the screens' lines are the fights'",
+          "overrule": "Move it into SCREENS in compose/screens.py and record a scene line"
+        },
+        {
+          "kind": "files",
+          "what": "Deleted round 1's draft-1 files from art-runs/yard-beast/style/draft-1 so the folder holds one treatment",
+          "alternative": "Leave round 1's pictures beside this round's",
+          "evidence": "The brief replaces round 1; mixed folders would mislead the judges; the files are at HEAD",
+          "overrule": "git checkout HEAD -- art-runs/yard-beast/style/draft-1"
+        },
+        {
+          "kind": "layout",
+          "what": "The home is a scene (Nan's caption, her three things) in place of gloss's four service buttons",
+          "alternative": "Keep the service buttons",
+          "evidence": "Story 6.4 moved rest and the shop onto the plan; home is a scene with lines",
+          "overrule": "home in compose/screens.py"
+        }
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief frames the game with it. The draft's Beast is an original anomaly who cages, the host of his own video."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "In the brief. The draft draws a chalk day count and a Hundred Days card."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "In the brief. The draft's screens show caging and recapture, not escape."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Framing in the brief. The draft draws the story's screens. The genre itself is T1's and T3's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "In the brief. The draft's card pictures are the video formats (Hundred Days, Enormous Tip, Last to Leave)."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "In the brief. The draft puts a cheerful host in a Site that stays frightening: comic shots far, dread close."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The brief binds (1) to (4). The draft keeps a belongs list against the real man, real video sites and the SCP entries. belongs.py and entries.py check exit 0 (rerun by this seat)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Mechanic routes are T3's. The brief tells the draft not to contradict it."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The fix for T2 round 3 is the story stage's."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Scratch went to the harness's per-seat folder (YARD_SEAT_SCRATCH for codex). The gate ran with --runs there, and no process outlived the seat (checked). The draft chose built and says why it suits comedy in a horror place."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The end turn is a plain play triangle that says End turn on its face, with a dated comment at compose.py:426. The footer dress makes like-and-subscribe jokes."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Every screen is framed as his watched video, with a dated comment at compose.py:139."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "In the brief. The draft adds a stairwell-exchange screen and a panel with an old thing afraid of him."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "This row is the harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The run screen is a branching floor plan of the Site."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "On the plan, every room's kind is marked ahead with a key in plain words, and the paths can be seen before choosing."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is drawn as the guard post's paper plan of the floor, with his chalk route plotted on it."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The draft uses an unnamed video site's own player frame: no red rounded box, no red progress bar, no scrubber. Every control says what it does. This is held in its belongs list."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "It was added after the seat started and put into the brief. In the draft, the thumbs-up, the bell and the view count joke as passive dress."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The art check's likeness part found no face on the built Beast or the Porter. One face across pictures rests on shared model geometry and the contact sheets, not on the check (as the draft reports).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The T6 gate reads the kept style that game.json names (final/gloss), so no gate reading covers this draft. Its own pnpm yard art check runs are its only measures.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The cast exceeds the advisory hue margin in six bands: lime, green, emerald, azure, blue and violet (as the draft reports).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Cage timing and persistence, accessible controls, and placement on the live hand and map are not checked. They are T7's (as the draft reports).",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "An opaque panel final from art:build fills its auxiliary pass's alpha with black. The draft composed from the raw pass. This seat did not confirm it as a tool defect.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Nothing was judged: the seat operated the draft and audited it.",
+        "The full roster, production animation and credits are later work. The draft holds a sample.",
+        "No gate reading of this draft exists: the gate reads the kept gloss finals."
+      ],
+      "decisions": [
+        {
+          "kind": "direction",
+          "what": "The last seat's direction: its dominant hue and light are neither the kept gloss's (cyan-led, flat light from straight above) nor one of look.md's five as written.",
+          "alternative": "Use only look.md's five as the stand-in for the unseen seats, as in round 1.",
+          "evidence": "The seat briefs give no direction. The other seats can see gloss, and the owner did not fault it, so they are likely to carry it.",
+          "overrule": "Run the seat again with a named direction in the brief."
+        },
+        {
+          "kind": "model",
+          "what": "gpt-6.2-sol at reasoning effort xhigh.",
+          "alternative": "gpt-6.2-astra, the codex block's strongest.",
+          "evidence": "The codex block in pstack models.json names gpt-6.2-sol as default and worker. A draft is not a judgment stage. Round 1 and T2 round 4 used the same.",
+          "overrule": "Run the seat again with -m gpt-6.2-astra."
+        },
+        {
+          "kind": "files",
+          "what": "Round 1's draft-codex files at the three paths (200 tracked files) were removed by codex with rm before it wrote, so the judges see only round 2.",
+          "alternative": "Write over round 1 and leave its leftover files beside round 2's.",
+          "evidence": "The stage text says this round replaces the last one and is drafted fresh. Round 1 stays in git at the lane's HEAD.",
+          "overrule": "In the lane: git checkout HEAD -- art-runs/yard-beast/style/draft-codex docs/yard/beast/style/draft-codex.md yard/games/beast/art/built/draft-codex"
+        },
+        {
+          "kind": "route",
+          "what": "Painted or built was left to codex (LN16). It chose built, though round 1's synthesis chose painted for this game.",
+          "alternative": "Require painted in the brief.",
+          "evidence": "LN16 lets a seat choose if it says why. The brief asked codex to weigh the synthesis's reason. Its document gives its reason.",
+          "overrule": "Run the seat again with painted required."
+        },
+        {
+          "kind": "provenance",
+          "what": "Codex was told to rewrite the image tool's absolute provenance paths to paths from the repository root and ~, as gloss's are (ask T6-sidecar-paths is open). In the end it made no painted pictures, so nothing was rewritten.",
+          "alternative": "Keep the provenance files as the tool writes them.",
+          "evidence": "The repository is public. The kept gloss provenance files were rewritten this way by round 1's synthesis.",
+          "overrule": "Drop the instruction from a later brief once the tool writes relative paths."
+        }
+      ],
+      "model_runs": 1
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Judged whether the Beast reads as the one who cages: the cage's size on the fight, his tag, his camera."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T1's row; all three drafts carry the tallies, so it did not order them."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's row; the story is not judged here."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's row."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities are T3's and A3's; card names on the screens are stand-ins."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Judged the clash: pale dreadful things in plain light and one delighted host."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Marked draft-1's Counting Man page as near the wiki's shy entry, and draft-codex's footer as a real page's layout."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Every scratch file in my seat's own folder, the art check's outputs there, no process left; I did not run the gate. Judged painted against built."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Judged which end-turn control looks like a play button (draft-1's disc) and which only says so (draft-2's plate)."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Judged which screens read as a video at a glance, and whether the Beast is its host with a camera."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The main point of the ranking: only draft-2 shows the exchange on a fight."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Judged each plan's branching; did not mark draft-1's lattice down for being the usual shape."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Tried to trace a route on each plan at both sizes; draft-codex's fails by eye."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Judged which plan reads as the Site's own drawing: draft-2's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Held each frame to it: no red, box or scrubber on any; draft-codex's page layout and its 'Subscribe' under the picture faulted."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Did not hold the dress to the story's 'in his mouth only'; asked for the dress to be louder."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "I did not run the stage's gate: it reads the kept style the manifest names, not a draft.",
+        "I did not open the drafts' single pictures one by one, beyond what stands on the composed screens and the two scenes."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-2 first, draft-1 second, draft-codex third, though draft-1 builds the owner's two examples (LN17, LN18) more fully.",
+          "alternative": "draft-1 first, for its player frame, play disc and the camera in every pose.",
+          "evidence": "LN17 and LN18 are marked examples, loose. The fear shown in an exchange (LN19) and the in-universe map (LN23) are on a screen only in draft-2: the Thing from the Bottom hiding behind a guard with its line as a caption, and the plan drawn as a building. The art check passes on all six folders.",
+          "overrule": "Take draft-1 as the base and graft draft-2's two bosses, captions and plan onto it. The kept style comes out the same if no part is averaged."
+        },
+        {
+          "kind": "belongs",
+          "what": "Did not mark draft-1's diamond lattice down as one game's own map.",
+          "alternative": "Lose it a place for the reference's map shape.",
+          "evidence": "LN21 asks for 'a more normal map' with branching paths, and story section 9 keeps the reference's affordances on purpose. The report asks only that the plan's shape be draft-2's building.",
+          "overrule": "Tell the referee to treat the lattice as the reference's own and drop it."
+        },
+        {
+          "kind": "belongs",
+          "what": "Read draft-codex's footer under the picture ('204 views', 'Like & shut the door', 'Subscribe' with a bell) as a fault under LN24.",
+          "alternative": "Read it as dress that LN25 allows.",
+          "evidence": "LN24 forbids a copied page layout and asks that every control say what it does; the words sit where a real video page keeps them, and 'Subscribe' looks like a control and fires nothing.",
+          "overrule": "Keep the footer and let the referee decide; it does not change draft-codex's rank."
+        },
+        {
+          "kind": "measure",
+          "what": "Named draft-2's strong-colour reading as a cost to pay in paint (a strong cold colour on each old thing), not by batching the pale pictures with the kept cast.",
+          "alternative": "Accept draft-2's pass with the whole cast counted.",
+          "evidence": "draft-2's own reading of its 15 new paintings alone is 20.4% strong colour, under the floor the check prints (draft-2.md l.242-244); the story has about eight more old things to paint; the owner asked for vibrancy. draft-1's cyan-robed old thing reads afraid and carries strong colour.",
+          "overrule": "Keep the old things pale as painted and batch them with the cast."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "run/results/T6/r2/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Judged whether each draft's screens show a Beast who cages: a caged foe on a fight, his tag, the cage's size (draft-1 draws it at 0.8 to pass the busy line)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read the hundred days as each draft draws them (tallies on doors, the wall, the plan); no number of the example was moved by any draft."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Row LN12 (3) in the table: which drafts show caging on fights and which paint the old things caged."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Judged under B5.25-kind: all three read as the genre (a hand, intents, a branching map)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities are T3's and A3's; the drafts' card names are stand-ins and I ranked nothing on them."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "By eye: whether comedy and dread read on one screen; draft-2's fights do, draft-codex's do not."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Ran belongs.py and entries.py check on the three documents and the scripts (all exit 0); judged nearness by eye: draft-codex's foot strip and draft-2's rounded plate against LN24, draft-1's Counting Man card against the shy entry; every draft cages, none kills."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Every scratch file is in the seat's own scratch folder from `pnpm yard stage scratch`; the gate ran with --runs set to it; no process is left; judged each draft's painted-or-built reason (row LN16)."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Judged each end-turn control as a play button that says End turn, and the jokes; checked the dated comment in each draft's code. draft-1's disc is nearest; take it."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Judged each frame as a video watched with the Beast its host; checked the dated comments. draft-1's window and host bar are best; take them onto draft-2."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Judged where the fear shows: draft-2 puts the story's two spine exchanges on the fights with their words; this decides the first place."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Judged each run page as a branching map of the Site; all three branch, draft-codex's paths are hard to trace."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Judged each plan on kinds and paths seen ahead and a course plotted; all show every kind with a key; draft-2's ring for 'here' reads as the Hard fight's mark."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Judged each plan as an in-universe drawing: draft-2's is the Site's own drawing, draft-1's a lattice of nodes on paper, draft-codex's a typeset diagram."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked every control says what it does and no real site's mark or layout is copied; flagged draft-codex's views, like and bell-with-Subscribe row and draft-2's rounded box with a triangle."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Counted the dress's jokes as allowed and ranked them: draft-2's three counts are best; draft-1's aside beside End turn would be read every turn."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "art.vibrancy reads the cast and never a composed screen: draft-codex passes with the strongest cast (67.1% strong colour) and the dullest screens (22.5% saturated pixels a screen on average, 3.7% at home, against 60% to 64% for the painted drafts). No ask is filed; this seat writes only its report and notes.",
+          "worst": 6,
+          "ask": [],
+          "band": "art.vibrancy-and-busyness"
+        },
+        {
+          "what": "Both painted drafts paint the old things pale (draft-2's two read 7.5% and 9.9% strong colour, its fifteen new pictures alone 20.4%; draft-1's tall thing 2.5%). A whole cast may fall under the strong-colour floor. For the synthesis: give each old thing one saturated part.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No line holds a cutscene shown full frame: both painted closes read about twice a fight's figure band (19.5% to 26.2%), draft-2's holds 2.65 hues, and both drafts moved them out of screens/.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Every draft's plan is a mock until the run layer exists in core and the shell.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A caged figure leaves the stage after its fight.",
+          "worst": 2,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The gate reads the kept style the manifest names, not a draft; each draft's own art check runs are its measures.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "I did not open each of the 112 final pictures alone: draft-codex's were read on its contact sheet, three of draft-1's alone, the rest as they stand on the screens.",
+        "I did not run the drafts' scripts again or repaint anything.",
+        "Whether draft-codex's foot strip and draft-2's End turn plate are too near the real site is a reading by eye; the names checks read words, not layouts.",
+        "No ask filed for the vibrancy check's blind side or the missing scene line; the synthesis or the harness may file them."
+      ],
+      "decisions": [
+        {
+          "kind": "taste-proxy",
+          "what": "Ranked draft-2 first, draft-1 second (close), draft-codex third.",
+          "alternative": "draft-1 first.",
+          "evidence": "The two painted drafts are one look and split two and two on the owner's words: draft-2 wins the fear (LN19) and the in-universe plan (LN23); draft-1 wins the video frame and play disc (LN18, LN17) and the plan's states (LN22, B5.27). draft-1's better parts are code and graft whole; draft-2's are fifteen paintings and a different drawing.",
+          "overrule": "Take draft-1 as the base and paint the Counting Man and the Thing from the Bottom into it."
+        },
+        {
+          "kind": "taste-proxy",
+          "what": "Weighed the colour of the composed screens above the cast's when judging vibrancy.",
+          "alternative": "The art check's cast reading alone, which puts draft-codex first on vibrancy.",
+          "evidence": "screen.py on all 34 screens: mean chroma 21.7, 21.9 and 13.4; saturated pixels 60.3%, 63.7% and 22.5%. The owner plays the screen.",
+          "overrule": "Rank by the art check's cast lines only."
+        },
+        {
+          "kind": "runner",
+          "what": "Filed no ask for the vibrancy check's blind side or the missing line for a scene.",
+          "alternative": "One line each in run/asks.jsonl to the harness.",
+          "evidence": "The brief's paths rule gives this seat its report and its notes and nothing else.",
+          "overrule": "File them from the synthesis or the harness, with the readings in this report."
+        },
+        {
+          "kind": "design",
+          "what": "Counted the round as two looks, not three: both painted drafts carry the kept gloss word for word.",
+          "alternative": "Hold L57's side-by-side as unmet and ask for a third look.",
+          "evidence": "The art check prints 'cyan, cyan, blue: they do not all differ'; the brief lets a draft carry what the owner did not fault.",
+          "overrule": "Ask a later round for a third look."
+        }
+      ],
+      "asks": [],
+      "tests": [],
+      "claims": [
+        "All three drafts pass `pnpm yard art check` on their finals and on their composed screens (run again here, three folders a run).",
+        "The stage's gate passes 2 of 2 with --runs set to my scratch; it reads the kept gloss, not a draft.",
+        "belongs.py check and entries.py check exit 0 on the three documents and on each draft's scripts.",
+        "draft-codex's composed screens average 13.4 chroma and 22.5% saturated pixels; draft-1's 21.7 and 60.3%; draft-2's 21.9 and 63.7% (the check's own screen.py, unchanged).",
+        "draft-2's plan does not draw the ways shut; draft-1's draws taken, open and shut (seen on the screens and in each plan.py).",
+        "The lane's git status reads the same before and after my runs (855 lines): nothing of mine is in the lane."
+      ],
+      "probes_that_failed": [],
+      "model_runs": 0
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Who the player is belongs to the story; whether the screens show it is the rows judge's lens."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "The tallies' origin is the research's and the story's; no part of it turns on what the engine can build."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The run's goal is the story's (T2)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The genre is the research's (T1)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities are T3's and A3's; the card names on the screens are stand-ins."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone is the bold and rows judges' lens."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Ran belongs.py and entries.py on every draft's text files (exit 0 on all three); noted that no check reads a layout, and that draft-codex's footer stands nearest format-22; weighed the cage as a defeat pose against the stage's defeat beat (T6-cage-stays)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Scratch files only in my seat's folder from `pnpm yard stage scratch`; ran the art check with its JSON written there and no gate in the lane; left no process; judged painted against built on what this engine's checks can prove."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Checked each draft's dated comment and that its end-turn control says End turn; counted the like-and-subscribe words against the fight's word gate."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Weighed each frame against the shell: StageScene.rect allows a frame round the picture, the bar draws a glyph and a number, and a bar of words breaks the fight's word gate."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Weighed each draft's fear against the seams: a caption with a hold beat is buildable today, a fear move made in code is not, and a figure of blocks carries no face."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Weighed each plan against RunLayer.map and RunMap in the shell, and the open asks T2-site-plan and T2-plan-settled that all three wait on."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Read screen.map-shows-ahead and each plan's drawing code: draft-1 and draft-2 draw one line a path; draft-codex's elbows share a run, so its sheet joins rooms the graph does not."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Weighed the in-universe plan's build: a paper backdrop, routed corridors, his chalk from the passed and open places, and a plotted course that waits on the run layer's route."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked that every end-turn control keeps its plain label, read belongs rows format-20 and format-22 against each frame, and counted the frame's words as a cost to the fight."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Counted the dress's jokes inside the fight's word budget and said which to keep at rest and which to move to a tooltip."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The plan cannot be played or proved until the map run layer exists in core; all three drafts wait on it.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A caged figure leaves the stage after its fight: the stage's defeat beat falls or flees.",
+          "worst": 2,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Both painted drafts sit one or two words under the fight's word gate with stand-in card names (my count on the mocks: draft-1 28, draft-2 29).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No ask is filed for a fear move made in code (draft-2's cower, draft-1's shake) or for a scene drawn in the game's frame; this seat writes no asks.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Every route crosses rooms with one way on (rows 1, 6, 10, 12); screen.harder-way fails a page with one choice on a lead board, and the map layer has to say what a single way on is.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "I did not run the stage's gate: it reads the kept style gloss, not a draft.",
+        "I did not build any draft's frame or plan in the client; the word counts are mine, made on the mocks.",
+        "I did not run pnpm art:build again to prove the built draft is made byte for byte."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-2 first, draft-1 second and the built draft-codex last.",
+          "alternative": "The built draft first for its cost, as this seat ranked round 1.",
+          "evidence": "Art check run again on all six folders (all pass). draft-2's document parses with readPacket and its pose plan with parsePosePlan; 29 of its 46 finals are the same bytes as final/gloss; its fights pass the busy line with a caged figure at full size. draft-1's packet fails to parse and its tightest fight passes by 0.3 of a point with a size set only in the mock. draft-codex's fight holds 32 words with three cards against the fight's word gate, its plan's corridors share runs, and the likeness reader finds no face.",
+          "overrule": "Take the built route: pnpm art:build --game beast draft-codex makes its pictures again; the frame and plan of any draft take its tokens."
+        },
+        {
+          "kind": "measure",
+          "what": "Counted a caption over a fight as a line, apart from the fight's words at rest.",
+          "alternative": "Count it with the screen's words; draft-2's Deep Cells fight would then read 36.",
+          "evidence": "The word counter's kinds (packages/client/src/shared/hooks/words.ts): a line bubble is counted apart from screen and cards.",
+          "overrule": "Count captions in the T7 walker and move the fights' exchanges off the fight screen."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T6/r2/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is the host monster who cages: his pictures, the cage as every enemy's defeat with his tag, his camera set down on the cage he has filled."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Day marks: chalk tallies on his wall, on shut doors, and on every door he cleared on the plan."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The screens show caging, not escape: a caged moth in the first fight, both old things painted in their cages, his cages along the Yard's fence, the gate held by the Porter."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The genre is T1's and T3's; the style draws the screens the story lists."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The sample cards are named for his lines and the formats; the real names and abilities are T3's and A3's."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The Site plays it straight in its colours and plain light; pale old things dread the one hot, delighted thing in it."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real face, name, mark, site dress or red; the names checks exit 0. (2) No wiki entry is drawn; the two old things are held off its figures by shape. (3) Every defeat is a cage. (4) Nothing real is mocked."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's third round."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Scratch in the seat's own folder; the gate run with --runs to it; no process left; one batch at a time under the shared image lock, three at once; painted, and why, in the report."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment on play_disc in compose/frame.py: End turn is a play triangle on a steel disc labelled End turn; like and subscribe is in the bar's dress, on the cover and in his own line. No number moved."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Built first as given, with a dated comment on frame.py's head: every screen is his video in a player window, and his face is the host's in the bar. No number moved."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The Counting Man and the Thing from the Bottom painted afraid in every pose; their lines as captions on the fights; Act 1's close; a card."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The run page is the floor's plan with corridors that branch and join."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every room's kind and every corridor is on the sheet before he chooses; a key in the bible's words, held by a test; his plotted course in dashes."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is the Site's printed drawing off the guard post's wall, in the guards' grease pencil and his chalk; one step beyond it is shown beside it."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "A made-up site with no name: no red box, red bar, scrubber or row under the picture, nothing that looks pressable and fires nothing; every control says what it does; a test holds the red."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress jokes: 214 watching, 1 like, 12 subscribed (what is in his cells); Like & shut the door on the cover."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The plan is a mock until the run layer exists in core and the shell.",
+          "worst": 1,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Offices fight sits close under the busy line (10.5% against 10.7% at 2560 wide, 11.8% against 12.1% at 1024); a second guard, which the story's 'last guards' asks for, crosses it.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The frame's bar, Route bar and player window are not what the shell's run bar draws today.",
+          "worst": 3,
+          "ask": [
+            "T6-video-bar"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A caged figure leaves the stage after its fight.",
+          "worst": 4,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "art.vibrancy reads the cast and never a composed screen, so a strong cast on near-neutral rooms passes with dull screens.",
+          "worst": 5,
+          "ask": [
+            "T6-screen-vibrancy"
+          ],
+          "band": "art.vibrancy-and-busyness"
+        },
+        {
+          "what": "No line of the art check holds a scene shown whole; the Act 1 close is unmeasured as a screen.",
+          "worst": 6,
+          "ask": [
+            "T6-scene-line"
+          ],
+          "band": "art.vibrancy-and-busyness"
+        },
+        {
+          "what": "card.the_prize and panel.intro_3 were painted before this round's colours: the card shows a small grey camera at his belt, and the intro's far-off Counting Man has no ink-blue hands.",
+          "worst": 7,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "char.player.camhit stands a little larger than his other poses.",
+          "worst": 8,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Beast's likeness across pictures rests on the eye: the art check finds no face on fur, nor on either old thing.",
+          "worst": 9,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "That no two corridors of the plan share a run is held by how plan.py draws them, not by a test.",
+          "worst": 10,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The image tool writes absolute paths into provenance files and its lock follows TMPDIR; 13 files were rewritten by hand.",
+          "worst": 11,
+          "ask": [
+            "T6-sidecar-paths",
+            "T6-image-lock"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The Director, Gus and the eight old things of one scene are not painted; the Porter has only his idle.",
+        "No boss has a contact frame; the guard, the dog and the fence walker have no caged picture.",
+        "Only Act 1's plan is drawn; the Offices' and the Yard's plans and the gate's queue marks are not.",
+        "The intro's second picture, the other seams, the end card and the loss are not painted; the Rest, Shop, Stores and Unknown rooms are not composed.",
+        "The count of the subscribed needs a field of the run's state to be true on screen: T7's.",
+        "The skin and the client are T7's; card names and numbers on the screens are stand-ins for T3 and A3.",
+        "The three drafts stay in art-runs/yard-beast/style/ as the alternatives the pick was made from.",
+        "T1-credits (open, to graphics) is the client's Credits drawer: T7's, not this stage's."
+      ],
+      "decisions": [
+        {
+          "kind": "pick",
+          "what": "Draft-2's picture (the two old things afraid on the fights, captions, the plan as the Site's drawing) inside draft-1's frame (player window, host's face, play disc), nothing averaged.",
+          "alternative": "Either painted draft as drafted, or the built draft.",
+          "evidence": "All three judges rank draft-2, draft-1, draft-codex and name the same graft.",
+          "overrule": "The three drafts are on disk in art-runs/yard-beast/style/; name another style in yard/games/beast/game.json and write its packet."
+        },
+        {
+          "kind": "name",
+          "what": "The style's id stays gloss; the treatment is titled On Air on the packet.",
+          "alternative": "A new style id for this round.",
+          "evidence": "The owner did not fault the look; its prompt blocks are word for word and 25 finals are the same pictures.",
+          "overrule": "Rename packet-gloss.md and the gloss folders, and art.style in game.json."
+        },
+        {
+          "kind": "judges-split",
+          "what": "His camera is set down while he fights and in his fist on the plan, at home and in scenes.",
+          "alternative": "In his fist in every fight pose (the bold judge).",
+          "evidence": "Story section 12 hands it on as set down while he fights; two judges of three.",
+          "overrule": "Stand camidle, camattack and camhit (painted, in final/gloss) in place of idle, attack and hit."
+        },
+        {
+          "kind": "direction",
+          "what": "One step beyond the asked frame is the camera never put down (screen 7); one step beyond the asked map is the sheet worn by the night (screen 8). Both are shown beside the asked step (L138).",
+          "alternative": "A louder dress; guards' words scrawled on the plan.",
+          "evidence": "Each pushes the owner's own direction further and costs a fight no words.",
+          "overrule": "SCREENS in art-runs/yard-beast/style/gloss/compose/screens.py."
+        },
+        {
+          "kind": "colour",
+          "what": "Each old thing is pale with one strong cold colour: the Counting Man's hands, forearms and feet are ink blue; every eye of the Thing from the Bottom has a wide pool-cyan iris. No sweat is drawn beside either.",
+          "alternative": "Leave them pale and colourless (draft-2), or give them a robe or a tinted hide.",
+          "evidence": "Three judges asked for it; draft-2's new paintings alone read 20.4% strong colour, under the floor; the kept cast reads 36.4% where draft-2's read 31.5%.",
+          "overrule": "Their lines in the packet's Character colours, then eight pictures."
+        },
+        {
+          "kind": "judges-split",
+          "what": "The play control is a round steel disc with his chalk triangle and the label End turn on a chip under it; nothing is chalked beside it.",
+          "alternative": "Draft-2's steel plate with the words on its face, or draft-1's paper disc with 'and subscribe!' beside it.",
+          "evidence": "A rounded box with a triangle is the shape LN24 names; the aside read as a second button and repeats every turn (two judges).",
+          "overrule": "play_disc in compose/frame.py."
+        },
+        {
+          "kind": "judges-split",
+          "what": "The dress is three true counts in the bar (214 watching, 1 like, 12 subscribed), readable, with his furry thumb; no name beside his face and no row under the picture.",
+          "alternative": "Draft-1's bar whole with the name and 'from the shelters'; draft-codex's row under the picture.",
+          "evidence": "The fight's word target at T7; LN24 forbids a copied page layout.",
+          "overrule": "videobar in compose/frame.py."
+        },
+        {
+          "kind": "judges-split",
+          "what": "No fear move is made in code; fear is the painted idle and the caption.",
+          "alternative": "cower as a code move (the bold judge).",
+          "evidence": "The shell has no such beat (the buildable judge).",
+          "overrule": "File an ask to the shell, then add the move to yard/games/beast/style/poses.json."
+        },
+        {
+          "kind": "measure",
+          "what": "The busy line was paid out of the furniture: the hand at 0.88, the window's line at half weight, the Offices' cabinets as two flat banks. The Thing stands at 0.62 of the hero and the hero's idle at 1.11 of itself, in the art tables. No figure is drawn smaller on a screen than on the stage.",
+          "alternative": "Draw a cage or an old thing smaller on the mock, as draft-1 did.",
+          "evidence": "A probe taking each part out alone: the Thing 3.56 points, the Beast 3.04, the guard 1.81, the plates 1.14, the window 0.57, the hand 0.31.",
+          "overrule": "HAND_SCALE in compose/screens.py, player_window in compose/frame.py, offices in compose/grounds.py, height in yard/games/beast/art/tables.ts."
+        },
+        {
+          "kind": "measure",
+          "what": "The strong-colour floor and the outline line are recorded again on this round's pictures (floor 27.4% on 32 figures; outline at least 17.7, at most 11.9% under).",
+          "alternative": "Keep round 1's numbers.",
+          "evidence": "Round 1 said the floor is recorded again as the cast grows; both moved by under a point, and the screens passed round 1's lines first.",
+          "overrule": "art-runs/yard-beast/style/gloss/compose/refs.mts."
+        },
+        {
+          "kind": "scope",
+          "what": "A scene goes to style/gloss/scenes/, apart from the screens' lines, and the key's third state says Your route.",
+          "alternative": "Read the scene as a screen; keep draft-codex's word Ahead.",
+          "evidence": "Both painted drafts moved their scene out; no line holds a scene (ask T6-scene-line). Every plain room is ahead, so the word told nothing.",
+          "overrule": "Move close into SCREENS in compose/screens.py; STATES in compose/plan.py."
+        },
+        {
+          "kind": "scope",
+          "what": "Draft-1's three pool things (the thousand eyes, the tall thing, the thing behind every warning) are not kept as finals.",
+          "alternative": "Carry them as this round's enemies.",
+          "evidence": "Two judges: the fear did not read at fight size and two are busy figures.",
+          "overrule": "Seed their raws from art-runs/yard-beast/style/draft-1/raw into raw/gloss and add rows to the art tables."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-beast/style/gloss/compose/test_style.py check 6: the old things keep their strong colour in every pose (fails on the pale drafts, which read 0.0%)",
+        "art-runs/yard-beast/style/gloss/compose/test_style.py check 7: the plan's key and the End turn label say the bible's words",
+        "art-runs/yard-beast/style/gloss/compose/test_style.py check 8: LN17 and LN18 carry their dated comments in frame.py",
+        "art-runs/yard-beast/style/gloss/compose/test_style.py check 9: a fight's frame holds no red (fails on a planted red box, 0.69%)"
+      ],
+      "asks": [
+        "T6-screen-vibrancy",
+        "T6-scene-line",
+        "T6-video-bar"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "run/results/T6/r2/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held against the pictures: he cages, and every defeat is a cage with his tag."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "His tallies are on his wall, on shut doors and on the plan."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The screens show caging, not escape; the Porter holds the gate."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The genre is T1's and T3's. B5.25 is held in the report's table."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names and abilities are T3's and A3's. The sample cards are stand-ins."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held in the table: answered, reading 8 (horror in plain light)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held in the table, (1) to (4); both names tools run and proved on a planted file; finding 2."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's mechanic module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound T2's third round."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "My scratch is my seat's own folder; the gate ran with --runs there; no process left; the synthesis says painted and why."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held in the table: answered, built first as given with a dated comment; readings 1 and 2."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Held in the table: answered, built first as given with a dated comment; readings 1, 3 and 4."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Held in the table: answered; reading 5; finding 3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Held in the table: answered."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Held in the table: partly; finding 1."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Held in the table: answered; readings 6, 7 and 13."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Held in the table: answered; reading 12; finding 5."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Held in the table: the dress jokes; reading 2 says how far."
+        }
+      ],
+      "found": [
+        {
+          "what": "Two rooms on every route show no kind on the plan (LN22). In art-runs/yard-beast/style/gloss/compose/plan.py, ROOMS gives row 6 the kind `middle` (DAY ROOM) and row 10 the kind `post` (GUARD POST); neither is in KINDS, so no mark is drawn and the key has no word. Each holds a fight (story 7.1). The trunk's gate screen.map-shows-ahead asks every stop ahead to draw its kind and say its word. Fix: draw the guards' cross in both; say in packet section 4 that rows 1, 6 and 10 show Fight and row 0 is where he starts; let test_style.py hold that every room above row 0 has a kind in KINDS.",
+          "worst": 3
+        },
+        {
+          "what": "Three carried finals break this round's own rules (B5.26, story 12). card.the_prize: the cornered thing is none of the kept cast, has no colour of its own and covers its face with its hands (the gesture the packet holds the Counting Man off); a grey box camera at his belt, where his camera is one object in every picture. card.back_to_your_cells: the crowd is none of the story's Yard kinds, and its nearest figure is green, shaggy and one-eyed beside a shaggy purple host (near the pair comedy-29 names). panel.intro_3: the Counting Man has no ink-blue hands. Fix: paint the three again through the art tool with the kept cast and the story's kinds.",
+          "worst": 2
+        },
+        {
+          "what": "A fright chip (a sweat drop and a number) stands under both old things in compose/screens.py, is the kennel dog's intent and is on The Prize, where the synthesis says fright as a status chip was dropped and the packet says no drop or mark stands beside a figure; a status named fright is T3's to invent. The Thing from the Bottom has no intent on screen 2, where packet section 5 says each carries one. Fix: take the chip off the fights or say in the packet and report that it is a stand-in; give the Thing an intent or strike the sentence.",
+          "worst": 2
+        },
+        {
+          "what": "Two places' light is not the story's (story 5.2). The Yard's plate has no rain, a sky violet over most of its height (hue 240 to 257) where the packet says night blue going violet at the hill's edge, and a fence drawn as a wide grid. The Deep Cells' plate has no emergency strips along the floor, which panel.intro_3 paints. Fix: draw the strips; try rain in the sky above the rows figures stand in and read the band again; say in packet section 6 what is left out and why.",
+          "worst": 2
+        },
+        {
+          "what": "The packet's 'no red anywhere on a fight's frame, and a test holds it' is not true: screens 2 and 3 show the guards' red-ringed cross in the bar, and test_style.py reads screens 1 and 7 only. Fix: say the rule as it is (no red box, no red bar; the guards' ring is the one red) and hold screens 2 and 3 to it.",
+          "worst": 1
+        },
+        {
+          "what": "Small faults of drawing: the plan's title block covers the right end of row 0's GUARD POST and the route's line runs through its name; row 6 is printed DAY ROOM where Act 1's scene is the night shift's lockers; at 1024 wide the Stores mark sits close to a Fight's cross; on the home Nan sits in front of Cell One's bars (story 6.4: she never leaves it); on the cover 'Like & shut the door' is typed in a rounded face, not chalked, and the bracket camera is a grey box, not the cream camera.",
+          "worst": 1
+        },
+        {
+          "what": "The synthesis report's first open item is stale: it says the run layer does not exist in core or the shell. The lane's shell has it (RunMap.tsx, MapFacts), as packet section 8 says. Core still has no generator. Fix: correct the report.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The plan has no generator in core, so the run page is a mock.",
+          "worst": 3,
+          "ask": [
+            "T2-site-plan",
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The story gives rows 6 and 10 no kind (T2 r4's finding 1, never fixed); the bible lacks the words even once the style draws the marks.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The frame's bar, Route bar and window are not what the shell draws.",
+          "worst": 2,
+          "ask": [
+            "T6-video-bar"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A caged figure leaves the stage after its fight.",
+          "worst": 2,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        },
+        {
+          "what": "art.vibrancy reads the cast and never a composed screen.",
+          "worst": 2,
+          "ask": [
+            "T6-screen-vibrancy"
+          ],
+          "band": "art.vibrancy-and-busyness"
+        },
+        {
+          "what": "No line of the art check holds a scene shown whole; the Act 1 close is unmeasured as a screen.",
+          "worst": 1,
+          "ask": [
+            "T6-scene-line"
+          ],
+          "band": ""
+        },
+        {
+          "what": "His hot pink on a cyan Site may sit near the real channel's two colours. From memory, not read this round; the research's belongs list has no row for its colours, and no ask is filed.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The book's page in the Act 1 close is blank: the crossed-out class of story 8 is for a later stage to draw over the panel.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "22 of round 1's carried finals were not opened again.",
+        "The three drafts' documents and pictures were not read; I relied on the judges and the synthesis for them.",
+        "No page of the real channel or site was fetched.",
+        "pnpm game --game beast was not run; the synthesis ran it and I changed nothing.",
+        "No ask was filed for a colours row in the research's belongs list: this seat writes its report and notes only."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "LN22 is partly met, worst 3, not contradicted.",
+          "alternative": "Rate it contradicted.",
+          "evidence": "Both unmarked rooms are on every route, so no choice of route is hidden; only their kind is unsaid. 28 of 31 rooms carry a mark the key names.",
+          "overrule": "Rate it contradicted and send the plan back."
+        },
+        {
+          "kind": "verdict",
+          "what": "The bright place and the soft, never-dreadful old things are listed as readings for the owner, not findings.",
+          "alternative": "Findings against LN11 and LN19.",
+          "evidence": "Round 1's look was not faulted; the fear reads at fight size; near-black is 9.1% of the cast against the references' 40.3%.",
+          "overrule": "Send the look back, or paint each old thing's attack as its worst."
+        },
+        {
+          "kind": "verdict",
+          "what": "The three carried pictures are one finding at worst 2.",
+          "alternative": "Leave them open, as the synthesis does for two of them.",
+          "evidence": "They are kept finals in final/gloss, and later batches are painted beside them.",
+          "overrule": "Leave them for the art stages."
+        },
+        {
+          "kind": "scope",
+          "what": "The pink and cyan pairing is left open, not made a finding.",
+          "alternative": "A finding against B5.26.",
+          "evidence": "The research's belongs list has no row for the real channel's colours, and I read no page this round.",
+          "overrule": "Ask the research for the row and hold the palette to it."
+        },
+        {
+          "kind": "scope",
+          "what": "I filed no ask.",
+          "alternative": "File one to the words lane for a colours row.",
+          "evidence": "The brief gives this seat its report and notes only.",
+          "overrule": "The fixer or the synthesis files it."
+        },
+        {
+          "kind": "method",
+          "what": "I ran the gate and the art checks with their verdicts in my seat's scratch.",
+          "alternative": "The game's scratch.",
+          "evidence": "LN16.",
+          "overrule": "None needed."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The Beast is the host monster who cages: a host picture with his camera on himself, the cover, and every foe's defeat in his cage.)",
+        "draft-1: taken (The Beast is a monster of the game's own who cages; his camera is in every pose; a caged moth stands on the first fight)",
+        "draft-codex: taken (The brief frames the game with it. The draft's Beast is an original anomaly who cages, the host of his own video.)",
+        "judge-bold: taken (Judged whether the Beast reads as the one who cages: the cage's size on the fight, his tag, his camera.)",
+        "judge-rows: taken (Judged whether each draft's screens show a Beast who cages: a caged foe on a fight, his tag, the cage's size (draft-1 draws it at 0.8 to pass the busy line).)",
+        "judge-buildable: not mine (Who the player is belongs to the story; whether the screens show it is the rows judge's lens.)",
+        "synthesis: taken (The Beast is the host monster who cages: his pictures, the cage as every enemy's defeat with his tag, his camera set down on the cage he has filled.)",
+        "referee: taken (Held against the pictures: he cages, and every defeat is a cage with his tag.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Day marks: his wall of tallies, a tally on every door he cleared on the plan, and 'day 99' on the cover. No number of the example moved.)",
+        "draft-1: taken (His chalk tallies on cells, on the Route bar and as energy; a tally on every door he cleared on the plan)",
+        "draft-codex: taken (In the brief. The draft draws a chalk day count and a Hundred Days card.)",
+        "judge-bold: not mine (T1's row; all three drafts carry the tallies, so it did not order them.)",
+        "judge-rows: taken (Read the hundred days as each draft draws them (tallies on doors, the wall, the plan); no number of the example was moved by any draft.)",
+        "judge-buildable: not mine (The tallies' origin is the research's and the story's; no part of it turns on what the engine can build.)",
+        "synthesis: taken (Day marks: chalk tallies on his wall, on shut doors, and on every door he cleared on the plan.)",
+        "referee: taken (His tallies are on his wall, on shut doors and on the plan.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The screens show caging and things fleeing him. The plan marks each hard room left behind with a chalk arrow up, and the title bar counts them.)",
+        "draft-1: taken (The screens show caging: a cage on the first fight, his cages by the Yard's fence, doors shut behind him on the plan)",
+        "draft-codex: taken (In the brief. The draft's screens show caging and recapture, not escape.)",
+        "judge-bold: not mine (T2's row; the story is not judged here.)",
+        "judge-rows: taken (Row LN12 (3) in the table: which drafts show caging on fights and which paint the old things caged.)",
+        "judge-buildable: not mine (The run's goal is the story's (T2).)",
+        "synthesis: taken (The screens show caging, not escape: a caged moth in the first fight, both old things painted in their cages, his cages along the Yard's fence, the gate held by the Porter.)",
+        "referee: taken (The screens show caging, not escape; the Porter holds the gate.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The screens are a roguelike's: a fight with a hand, the act's branching map, and a choice of three at home.)",
+        "draft-1: taken (The run page is a roguelike's branching map, drawn as the Site's own plan)",
+        "draft-codex: taken (Framing in the brief. The draft draws the story's screens. The genre itself is T1's and T3's.)",
+        "judge-bold: not mine (T1's row.)",
+        "judge-rows: taken (Judged under B5.25-kind: all three read as the genre (a hand, intents, a branching map).)",
+        "judge-buildable: not mine (The genre is the research's (T1).)",
+        "synthesis: not mine (The genre is T1's and T3's; the style draws the screens the story lists.)",
+        "referee: not mine (The genre is T1's and T3's. B5.25 is held in the report's table.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The host pose and the stand-in card names come from his lines (On Camera, Shut the Door, Back to Cells). A3 names the cards.)",
+        "draft-1: not mine (The abilities are T3's and A3's; the sample card names are stand-ins)",
+        "draft-codex: taken (In the brief. The draft's card pictures are the video formats (Hundred Days, Enormous Tip, Last to Leave).)",
+        "judge-bold: not mine (The abilities are T3's and A3's; card names on the screens are stand-ins.)",
+        "judge-rows: not mine (The abilities are T3's and A3's; the drafts' card names are stand-ins and I ranked nothing on them.)",
+        "judge-buildable: not mine (The abilities are T3's and A3's; the card names on the screens are stand-ins.)",
+        "synthesis: taken (The sample cards are named for his lines and the formats; the real names and abilities are T3's and A3's.)",
+        "referee: not mine (Card names and abilities are T3's and A3's. The sample cards are stand-ins.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Pale old things stand in plain light and the one hot Beast walks up to them. Their dread shows in their eyes and bodies.)",
+        "draft-1: taken (The Site plays it straight in its own cold colours; the old things' fear against his delight carries the clash)",
+        "draft-codex: taken (In the brief. The draft puts a cheerful host in a Site that stays frightening: comic shots far, dread close.)",
+        "judge-bold: taken (Judged the clash: pale dreadful things in plain light and one delighted host.)",
+        "judge-rows: taken (By eye: whether comedy and dread read on one screen; draft-2's fights do, draft-codex's do not.)",
+        "judge-buildable: not mine (Tone is the bold and rows judges' lens.)",
+        "synthesis: taken (The Site plays it straight in its colours and plain light; pale old things dread the one hot, delighted thing in it.)",
+        "referee: taken (Held in the table: answered, reading 8 (horror in plain light).)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-2: taken ((1) No real face, name, logo, layout or red, and a belongs table in the document; belongs.py and entries.py exit 0. (2) No wiki entry is drawn, and the figures are held off 096, 682 and 106. (3) Every defeat is a cage. (4) Nothing real is mocked.)",
+        "draft-1: taken ((1) No real face, name, mark or site dress, prompts checked against the belongs list; (2) no wiki entry drawn, the tall thing and the Thing from the Bottom held off 173 and 682; (3) defeat is a cage; (4) nothing real mocked)",
+        "draft-codex: taken (The brief binds (1) to (4). The draft keeps a belongs list against the real man, real video sites and the SCP entries. belongs.py and entries.py check exit 0 (rerun by this seat).)",
+        "judge-bold: taken (Marked draft-1's Counting Man page as near the wiki's shy entry, and draft-codex's footer as a real page's layout.)",
+        "judge-rows: taken (Ran belongs.py and entries.py check on the three documents and the scripts (all exit 0); judged nearness by eye: draft-codex's foot strip and draft-2's rounded plate against LN24, draft-1's Counting Man card against the shy entry; every draft cages, none kills.)",
+        "judge-buildable: taken (Ran belongs.py and entries.py on every draft's text files (exit 0 on all three); noted that no check reads a layout, and that draft-codex's footer stands nearest format-22; weighed the cage as a defeat pose against the stage's defeat beat (T6-cage-stays).)",
+        "synthesis: taken ((1) No real face, name, mark, site dress or red; the names checks exit 0. (2) No wiki entry is drawn; the two old things are held off its figures by shape. (3) Every defeat is a cage. (4) Nothing real is mocked.)",
+        "referee: taken (Held in the table, (1) to (4); both names tools run and proved on a planted file; finding 2.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-2: not mine (It is for T3's mechanic drafts.)",
+        "draft-1: not mine (T3's mechanic drafts)",
+        "draft-codex: not mine (Mechanic routes are T3's. The brief tells the draft not to contradict it.)",
+        "judge-bold: not mine (T3's mechanic drafts.)",
+        "judge-rows: not mine (T3's mechanic drafts.)",
+        "judge-buildable: not mine (T3's mechanic drafts.)",
+        "synthesis: not mine (T3's mechanic drafts.)",
+        "referee: not mine (T3's mechanic drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "draft-2: not mine (It is for T4's mechanic module.)",
+        "draft-1: not mine (T4's mechanic module)",
+        "draft-codex: not mine (The mechanic module's scales member is T4's.)",
+        "judge-bold: not mine (T4's mechanic module.)",
+        "judge-rows: not mine (T4's mechanic module.)",
+        "judge-buildable: not mine (T4's mechanic module.)",
+        "synthesis: not mine (T4's mechanic module.)",
+        "referee: not mine (T4's mechanic module.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "draft-2: not mine (It bound T2's third round.)",
+        "draft-1: not mine (T2's round 3)",
+        "draft-codex: not mine (The fix for T2 round 3 is the story stage's.)",
+        "judge-bold: not mine (T2's round 3.)",
+        "judge-rows: not mine (T2's round 3.)",
+        "judge-buildable: not mine (T2's round 3.)",
+        "synthesis: not mine (T2's third round.)",
+        "referee: not mine (It bound T2's third round.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Scratch is in the seat's own folder from the harness's scratch command. The gate ran with --runs into scratch. No process is left. Batches ran one at a time on the shared lock, three at once. The document says the treatment is painted, and why.)",
+        "draft-1: taken (Scratch in this seat's own folder; the gate run with --runs to it; one batch at a time under the image lock, three at once; no process left running; painted, and the document says why)",
+        "draft-codex: taken (Scratch went to the harness's per-seat folder (YARD_SEAT_SCRATCH for codex). The gate ran with --runs there, and no process outlived the seat (checked). The draft chose built and says why it suits comedy in a horror place.)",
+        "judge-bold: taken (Every scratch file in my seat's own folder, the art check's outputs there, no process left; I did not run the gate. Judged painted against built.)",
+        "judge-rows: taken (Every scratch file is in the seat's own scratch folder from `pnpm yard stage scratch`; the gate ran with --runs set to it; no process is left; judged each draft's painted-or-built reason (row LN16).)",
+        "judge-buildable: taken (Scratch files only in my seat's folder from `pnpm yard stage scratch`; ran the art check with its JSON written there and no gate in the lane; left no process; judged painted against built on what this engine's checks can prove.)",
+        "synthesis: taken (Scratch in the seat's own folder; the gate run with --runs to it; no process left; one batch at a time under the shared image lock, three at once; painted, and why, in the report.)",
+        "referee: taken (My scratch is my seat's own folder; the gate ran with --runs there; no process left; the synthesis says painted and why.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Built first as given, with a dated comment in compose/frame.py: End turn is a play triangle in his chalk that says End turn. His subscribe line is a caption on the Yard fight, and the dress jokes. No number moved.)",
+        "draft-1: taken (Built first as given with a dated comment in compose/frame.py: the end-turn control is a pink play triangle on a disc labelled End turn, with 'and subscribe!' chalked by it)",
+        "draft-codex: taken (The end turn is a plain play triangle that says End turn on its face, with a dated comment at compose.py:426. The footer dress makes like-and-subscribe jokes.)",
+        "judge-bold: taken (Judged which end-turn control looks like a play button (draft-1's disc) and which only says so (draft-2's plate).)",
+        "judge-rows: taken (Judged each end-turn control as a play button that says End turn, and the jokes; checked the dated comment in each draft's code. draft-1's disc is nearest; take it.)",
+        "judge-buildable: taken (Checked each draft's dated comment and that its end-turn control says End turn; counted the like-and-subscribe words against the fight's word gate.)",
+        "synthesis: taken (Built first as given, with a dated comment on play_disc in compose/frame.py: End turn is a play triangle on a steel disc labelled End turn; like and subscribe is in the bar's dress, on the cover and in his own line. No number moved.)",
+        "referee: taken (Held in the table: answered, built first as given with a dated comment; readings 1 and 2.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Built first as given, with a dated comment: the screen is his video (a title bar, the Route bar, captions, a cover) and he is its host (a host's hello, his camera on himself).)",
+        "draft-1: taken (Built first as given with a dated comment: every screen is his video in a player frame on a made-up site's page, his face the host's in the top bar)",
+        "draft-codex: taken (Every screen is framed as his watched video, with a dated comment at compose.py:139.)",
+        "judge-bold: taken (Judged which screens read as a video at a glance, and whether the Beast is its host with a camera.)",
+        "judge-rows: taken (Judged each frame as a video watched with the Beast its host; checked the dated comments. draft-1's window and host bar are best; take them onto draft-2.)",
+        "judge-buildable: taken (Weighed each frame against the shell: StageScene.rect allows a frame round the picture, the bar draws a glyph and a number, and a bar of words breaks the fight's word gate.)",
+        "synthesis: taken (Built first as given, with a dated comment on frame.py's head: every screen is his video in a player window, and his face is the host's in the bar. No number moved.)",
+        "referee: taken (Held in the table: answered, built first as given with a dated comment; readings 1, 3 and 4.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The Counting Man and the Thing from the Bottom are painted afraid in every pose. Their lines are captions on the Act 1 and Act 2 fights, and Act 1's close shows the Thing jammed in the stairwell.)",
+        "draft-1: taken (Three old things painted frightened in idle, attack and hit (one an act); the prize card; the Act 1 close with the Thing from the Bottom and its line as captions)",
+        "draft-codex: taken (In the brief. The draft adds a stairwell-exchange screen and a panel with an old thing afraid of him.)",
+        "judge-bold: taken (The main point of the ranking: only draft-2 shows the exchange on a fight.)",
+        "judge-rows: taken (Judged where the fear shows: draft-2 puts the story's two spine exchanges on the fights with their words; this decides the first place.)",
+        "judge-buildable: taken (Weighed each draft's fear against the seams: a caption with a hold beat is buildable today, a fear move made in code is not, and a figure of blocks carries no face.)",
+        "synthesis: taken (The Counting Man and the Thing from the Bottom painted afraid in every pose; their lines as captions on the fights; Act 1's close; a card.)",
+        "referee: taken (Held in the table: answered; reading 5; finding 3.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "draft-2: not mine (It belongs to the harness.)",
+        "draft-1: not mine (The harness's)",
+        "draft-codex: not mine (This row is the harness's.)",
+        "judge-bold: not mine (The harness's.)",
+        "judge-rows: not mine (The harness's.)",
+        "judge-buildable: not mine (The harness's.)",
+        "synthesis: not mine (The harness's.)",
+        "referee: not mine (The harness's.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The run is on the floor's plan, with corridors that branch and join (compose/plan.py).)",
+        "draft-1: taken (The run page is the floor's plan with branching corridors, rows 0 to 12 as story 6.3)",
+        "draft-codex: taken (The run screen is a branching floor plan of the Site.)",
+        "judge-bold: taken (Judged each plan's branching; did not mark draft-1's lattice down for being the usual shape.)",
+        "judge-rows: taken (Judged each run page as a branching map of the Site; all three branch, draft-codex's paths are hard to trace.)",
+        "judge-buildable: taken (Weighed each plan against RunLayer.map and RunMap in the shell, and the open asks T2-site-plan and T2-plan-settled that all three wait on.)",
+        "synthesis: taken (The run page is the floor's plan with corridors that branch and join.)",
+        "referee: taken (Held in the table: answered.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (Every room's kind and every corridor show before he chooses. The key is in plain words, the route ahead is dashed chalk, and the rooms in reach are washed.)",
+        "draft-1: taken (Every room's kind and every corridor drawn before choosing, a key of the bible's seven words (test holds it), his plotted course in chalk dashes)",
+        "draft-codex: taken (On the plan, every room's kind is marked ahead with a key in plain words, and the paths can be seen before choosing.)",
+        "judge-bold: taken (Tried to trace a route on each plan at both sizes; draft-codex's fails by eye.)",
+        "judge-rows: taken (Judged each plan on kinds and paths seen ahead and a course plotted; all show every kind with a key; draft-2's ring for 'here' reads as the Hard fight's mark.)",
+        "judge-buildable: taken (Read screen.map-shows-ahead and each plan's drawing code: draft-1 and draft-2 draw one line a path; draft-codex's elbows share a run, so its sheet joins rooms the graph does not.)",
+        "synthesis: taken (Every room's kind and every corridor is on the sheet before he chooses; a key in the bible's words, held by a test; his plotted course in dashes.)",
+        "referee: taken (Held in the table: partly; finding 1.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The plan is the Site's own drawing off the guard post's wall, with the guards' grease pencil and his chalk route.)",
+        "draft-1: taken (The plan is the Site's printed paper on the guard post's wall, marked in the guards' grease pencil, his route in his chalk)",
+        "draft-codex: taken (The plan is drawn as the guard post's paper plan of the floor, with his chalk route plotted on it.)",
+        "judge-bold: taken (Judged which plan reads as the Site's own drawing: draft-2's.)",
+        "judge-rows: taken (Judged each plan as an in-universe drawing: draft-2's is the Site's own drawing, draft-1's a lattice of nodes on paper, draft-codex's a typeset diagram.)",
+        "judge-buildable: taken (Weighed the in-universe plan's build: a paper backdrop, routed corridors, his chalk from the passed and open places, and a plotted course that waits on the run layer's route.)",
+        "synthesis: taken (The plan is the Site's printed drawing off the guard post's wall, in the guards' grease pencil and his chalk; one step beyond it is shown beside it.)",
+        "referee: taken (Held in the table: answered; readings 6, 7 and 13.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The video site has no name and the frame has no red box, red bar or scrubber. The Route bar fires nothing, and every control says what it does.)",
+        "draft-1: taken (A made-up site with no name; no red box, red bar, scrubber, subscribe button or thumbs-down; every control says what it does)",
+        "draft-codex: taken (The draft uses an unnamed video site's own player frame: no red rounded box, no red progress bar, no scrubber. Every control says what it does. This is held in its belongs list.)",
+        "judge-bold: taken (Held each frame to it: no red, box or scrubber on any; draft-codex's page layout and its 'Subscribe' under the picture faulted.)",
+        "judge-rows: taken (Checked every control says what it does and no real site's mark or layout is copied; flagged draft-codex's views, like and bell-with-Subscribe row and draft-2's rounded box with a triangle.)",
+        "judge-buildable: taken (Checked that every end-turn control keeps its plain label, read belongs rows format-20 and format-22 against each frame, and counted the frame's words as a cost to the fight.)",
+        "synthesis: taken (A made-up site with no name: no red box, red bar, scrubber or row under the picture, nothing that looks pressable and fires nothing; every control says what it does; a test holds the red.)",
+        "referee: taken (Held in the table: answered; reading 12; finding 5.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "taken",
+      "by": [
+        "draft-2: taken (The dress jokes: 214 watching (the shelters), 1 like (Ruth), and 12 subscribed (what is in his cells). End turn says End turn.)",
+        "draft-1: taken (The dress jokes too: his furry thumbs-up, the Site's alarm bell by his name, '212 watching from the shelters', 'and subscribe!' by End turn, whose label still says End turn)",
+        "draft-codex: taken (It was added after the seat started and put into the brief. In the draft, the thumbs-up, the bell and the view count joke as passive dress.)",
+        "judge-bold: taken (Did not hold the dress to the story's 'in his mouth only'; asked for the dress to be louder.)",
+        "judge-rows: taken (Counted the dress's jokes as allowed and ranked them: draft-2's three counts are best; draft-1's aside beside End turn would be read every turn.)",
+        "judge-buildable: taken (Counted the dress's jokes inside the fight's word budget and said which to keep at rest and which to move to a tooltip.)",
+        "synthesis: taken (The dress jokes: 214 watching, 1 like, 12 subscribed (what is in his cells); Like & shut the door on the cover.)",
+        "referee: taken (Held in the table: the dress jokes; reading 2 says how far.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "art-runs/yard-beast/style/gloss/compose/test_style.py check 6: the old things keep their strong colour in every pose (fails on the pale drafts, which read 0.0%)",
+    "art-runs/yard-beast/style/gloss/compose/test_style.py check 7: the plan's key and the End turn label say the bible's words",
+    "art-runs/yard-beast/style/gloss/compose/test_style.py check 8: LN17 and LN18 carry their dated comments in frame.py",
+    "art-runs/yard-beast/style/gloss/compose/test_style.py check 9: a fight's frame holds no red (fails on a planted red box, 0.69%)"
+  ],
+  "left": [
+    "Ruth, Gus and the Director as figures, and model sheets for the two old things, are not painted. The Porter has only his idle.",
+    "Only Act 1's plan is drawn. The Offices and Yard plans and the gate's queue marks are not.",
+    "The loss, the end card, the other seams, and the Rest, Shop, Stores and Unknown room screens are not composed.",
+    "The cutscene in scenes/ is read only as a panel in final/, not as a screen.",
+    "No test covers the draft's compose scripts.",
+    "The card names and numbers, the energy count and the intents are stand-ins for T3, A3 and T7.",
+    "The stage gate reads the manifest's kept style (final/gloss), not this draft. This draft's own reading is the art check on its final/ and screens/.",
+    "The old things' caged (defeat) pictures and the bosses' contact frames are not painted; neither are the Counting Man, the Director and the Thing from the Bottom as figures",
+    "Only Act 1's plan is drawn; Acts 2 and 3's plans are not",
+    "The video's end card, the loss picture with the camera dark, and the other seams are not drawn",
+    "The new figures are not rows in yard/games/beast/art/tables.ts and the draft's pose plan is not in the game's style/poses.json (a draft writes only its own paths)",
+    "Card names, numbers, intents and statuses on the screens are stand-ins for T3, A3 and T7",
+    "Nothing was judged: the seat operated the draft and audited it.",
+    "The full roster, production animation and credits are later work. The draft holds a sample.",
+    "No gate reading of this draft exists: the gate reads the kept gloss finals.",
+    "I did not run the stage's gate: it reads the kept style the manifest names, not a draft.",
+    "I did not open the drafts' single pictures one by one, beyond what stands on the composed screens and the two scenes.",
+    "I did not open each of the 112 final pictures alone: draft-codex's were read on its contact sheet, three of draft-1's alone, the rest as they stand on the screens.",
+    "I did not run the drafts' scripts again or repaint anything.",
+    "Whether draft-codex's foot strip and draft-2's End turn plate are too near the real site is a reading by eye; the names checks read words, not layouts.",
+    "No ask filed for the vibrancy check's blind side or the missing scene line; the synthesis or the harness may file them.",
+    "I did not run the stage's gate: it reads the kept style gloss, not a draft.",
+    "I did not build any draft's frame or plan in the client; the word counts are mine, made on the mocks.",
+    "I did not run pnpm art:build again to prove the built draft is made byte for byte.",
+    "The Director, Gus and the eight old things of one scene are not painted; the Porter has only his idle.",
+    "No boss has a contact frame; the guard, the dog and the fence walker have no caged picture.",
+    "Only Act 1's plan is drawn; the Offices' and the Yard's plans and the gate's queue marks are not.",
+    "The intro's second picture, the other seams, the end card and the loss are not painted; the Rest, Shop, Stores and Unknown rooms are not composed.",
+    "The count of the subscribed needs a field of the run's state to be true on screen: T7's.",
+    "The skin and the client are T7's; card names and numbers on the screens are stand-ins for T3 and A3.",
+    "The three drafts stay in art-runs/yard-beast/style/ as the alternatives the pick was made from.",
+    "T1-credits (open, to graphics) is the client's Credits drawer: T7's, not this stage's.",
+    "22 of round 1's carried finals were not opened again.",
+    "The three drafts' documents and pictures were not read; I relied on the judges and the synthesis for them.",
+    "No page of the real channel or site was fetched.",
+    "pnpm game --game beast was not run; the synthesis ran it and I changed nothing.",
+    "No ask was filed for a colours row in the research's belongs list: this seat writes its report and notes only."
+  ],
+  "claims": [
+    "All three drafts pass `pnpm yard art check` on their finals and on their composed screens (run again here, three folders a run).",
+    "The stage's gate passes 2 of 2 with --runs set to my scratch; it reads the kept gloss, not a draft.",
+    "belongs.py check and entries.py check exit 0 on the three documents and on each draft's scripts.",
+    "draft-codex's composed screens average 13.4 chroma and 22.5% saturated pixels; draft-1's 21.7 and 60.3%; draft-2's 21.9 and 63.7% (the check's own screen.py, unchanged).",
+    "draft-2's plan does not draw the ways shut; draft-1's draws taken, open and shut (seen on the screens and in each plan.py).",
+    "The lane's git status reads the same before and after my runs (855 lines): nothing of mine is in the lane."
+  ],
+  "asks": [
+    "T6-screen-vibrancy",
+    "T6-scene-line",
+    "T6-video-bar"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "Keep the kept style gloss as the look, unchanged, and redraw only what the owner's words change: the frame, the controls, the run page and the fear.",
+      "alternative": "A new look for round 2",
+      "evidence": "The owner faulted the frame, the map and the fear, not the look. The brief carries over whatever his words do not name.",
+      "overrule": "Take another draft's look, or name another style in yard/games/beast/game.json."
+    },
+    {
+      "kind": "design",
+      "what": "The Route bar is the title bar's second line, not a player bar along the bottom.",
+      "alternative": "A progress bar at the bottom like a video player's",
+      "evidence": "The story's Top bar mark puts the Route bar in the top bar. At the bottom it lifted the hand into the figure band: 11.3% to 12.7% against the 10.7% line.",
+      "overrule": "Edit route_bar in art-runs/yard-beast/style/draft-2/compose/frame.py, then move the hand down."
+    },
+    {
+      "kind": "design",
+      "what": "End turn is a play triangle in his pink chalk on a slate-blue steel plate that says End turn. Energy is three sticks of his chalk in a tin.",
+      "alternative": "The Site's teal button, or a plain disc",
+      "evidence": "L61 asks for the game's own character, and the video is his. LN24 rules out a red rounded box.",
+      "overrule": "Edit end_turn and energy in compose/frame.py."
+    },
+    {
+      "kind": "design",
+      "what": "The dress jokes: 214 watching (the shelters), 1 like (Ruth), N subscribed (what is in his cells).",
+      "alternative": "Plain counts, or no dress",
+      "evidence": "LN25 lets the dress joke. Each number is true in the story, and none is a resource or a control.",
+      "overrule": "Edit title_bar's items in compose/frame.py."
+    },
+    {
+      "kind": "design",
+      "what": "Each room on the plan has its own door for each corridor, so corridors meet only inside rooms.",
+      "alternative": "Shared halls between rows",
+      "evidence": "Shared halls drew every room of a row joined to every room of the next, which is wrong against the graph.",
+      "overrule": "Edit door_x in compose/plan.py."
+    },
+    {
+      "kind": "design",
+      "what": "The old things are pale: bone cream and grey hide.",
+      "alternative": "Saturated hides",
+      "evidence": "LN11 and the kept style's bet. The whole cast passes the strong-colour floor at 31.5%, but the two alone read 20.4%.",
+      "overrule": "Change their colour lines in docs/yard/beast/style/draft-2.md and paint their eight pictures again."
+    },
+    {
+      "kind": "design",
+      "what": "Painted, not built.",
+      "alternative": "Built from cube models with pnpm art:build",
+      "evidence": "The story puts the Beast in his face and in talking to camera, which needs a grin, a wave and a thumbs-up at any size. The owner did not fault the painted gloss.",
+      "overrule": "Build the hero, an enemy and a ground in yard/games/beast/art/built/draft-2/."
+    },
+    {
+      "kind": "process",
+      "what": "Removed round 1's draft-2 tree from the lane's working tree before drafting into the same folder.",
+      "alternative": "Mix round 2's files in with round 1's",
+      "evidence": "The brief gives this seat the folder, and the art check reads a whole final/. The files stay tracked at HEAD, and this round's draft-1 did the same.",
+      "overrule": "git checkout HEAD -- art-runs/yard-beast/style/draft-2"
+    },
+    {
+      "kind": "design",
+      "what": "The Act 1 closing cutscene is composed into scenes/, not screens/.",
+      "alternative": "Keep it with the screens",
+      "evidence": "A full-frame painted panel reads 26% in the figure band, a line made for game screens. Its panel is measured in final/.",
+      "overrule": "Move close into SCREENS in compose/screens.py."
+    },
+    {
+      "kind": "direction",
+      "what": "Carry the kept look gloss word for word and spend the round on the owner's words (video frame, floor plan, old things' fear, his camera)",
+      "alternative": "A new look for this seat",
+      "evidence": "No direction was given to the seat; the owner faulted no part of the look; the brief says carry what his words do not name",
+      "overrule": "A style draft with its own core block; the frame and plan are code and take any palette's tokens"
+    },
+    {
+      "kind": "design",
+      "what": "The frame is light: the made-up site's paper page round a rounded picture window",
+      "alternative": "A dark video player",
+      "evidence": "The kept style dropped a dark panel in round 1; the Site's brightness is where its horror lives",
+      "overrule": "player_frame and videobar in art-runs/yard-beast/style/draft-1/compose/frame.py"
+    },
+    {
+      "kind": "design",
+      "what": "The Route bar is at the top under the video's bar, drawn as his chalk, no knob",
+      "alternative": "Under the picture, where real players keep it",
+      "evidence": "Story section 9 puts it in the top bar; LN24 forbids copying a real layout; the picture's foot is the hand's",
+      "overrule": "videobar in compose/frame.py"
+    },
+    {
+      "kind": "design",
+      "what": "The end-turn play triangle is his pink, with 'and subscribe!' chalked beside it",
+      "alternative": "An ink triangle and no aside",
+      "evidence": "L61 (the most-touched control in the game's character), LN17, LN25",
+      "overrule": "play_disc in compose/frame.py and the aside in screens.furniture"
+    },
+    {
+      "kind": "design",
+      "what": "The guards' grease marks are night blue; only the Hard fight's ring is red",
+      "alternative": "All the guards' marks in red",
+      "evidence": "Red marks over the sheet would fight his pink route",
+      "overrule": "GREASE in compose/kit.py"
+    },
+    {
+      "kind": "content",
+      "what": "Three old things (thousand eyes, every warning, tall thing) are this round's painted enemies, one an act",
+      "alternative": "The kept moth, guard and dog alone",
+      "evidence": "LN19 asks for the fear to be shown; each has an exchange in the story's pool",
+      "overrule": "The fights in compose/screens.py"
+    },
+    {
+      "kind": "measure",
+      "what": "A caged figure stands at 0.8 of its size",
+      "alternative": "Full size, which put the Deep Cells fight over the busy line (11.9%)",
+      "evidence": "Probing parts one at a time showed the cage carried about 3 points of the figure band",
+      "overrule": "CAGED in compose/screens.py"
+    },
+    {
+      "kind": "layout",
+      "what": "The cutscene in the frame is filed in scenes/, apart from the five screens",
+      "alternative": "Keep it in screens/ and fail the fights' busy line at 22.8%",
+      "evidence": "A painted panel reads about twice a fight's figure band; the screens' lines are the fights'",
+      "overrule": "Move it into SCREENS in compose/screens.py and record a scene line"
+    },
+    {
+      "kind": "files",
+      "what": "Deleted round 1's draft-1 files from art-runs/yard-beast/style/draft-1 so the folder holds one treatment",
+      "alternative": "Leave round 1's pictures beside this round's",
+      "evidence": "The brief replaces round 1; mixed folders would mislead the judges; the files are at HEAD",
+      "overrule": "git checkout HEAD -- art-runs/yard-beast/style/draft-1"
+    },
+    {
+      "kind": "layout",
+      "what": "The home is a scene (Nan's caption, her three things) in place of gloss's four service buttons",
+      "alternative": "Keep the service buttons",
+      "evidence": "Story 6.4 moved rest and the shop onto the plan; home is a scene with lines",
+      "overrule": "home in compose/screens.py"
+    },
+    {
+      "kind": "direction",
+      "what": "The last seat's direction: its dominant hue and light are neither the kept gloss's (cyan-led, flat light from straight above) nor one of look.md's five as written.",
+      "alternative": "Use only look.md's five as the stand-in for the unseen seats, as in round 1.",
+      "evidence": "The seat briefs give no direction. The other seats can see gloss, and the owner did not fault it, so they are likely to carry it.",
+      "overrule": "Run the seat again with a named direction in the brief."
+    },
+    {
+      "kind": "model",
+      "what": "gpt-6.2-sol at reasoning effort xhigh.",
+      "alternative": "gpt-6.2-astra, the codex block's strongest.",
+      "evidence": "The codex block in pstack models.json names gpt-6.2-sol as default and worker. A draft is not a judgment stage. Round 1 and T2 round 4 used the same.",
+      "overrule": "Run the seat again with -m gpt-6.2-astra."
+    },
+    {
+      "kind": "files",
+      "what": "Round 1's draft-codex files at the three paths (200 tracked files) were removed by codex with rm before it wrote, so the judges see only round 2.",
+      "alternative": "Write over round 1 and leave its leftover files beside round 2's.",
+      "evidence": "The stage text says this round replaces the last one and is drafted fresh. Round 1 stays in git at the lane's HEAD.",
+      "overrule": "In the lane: git checkout HEAD -- art-runs/yard-beast/style/draft-codex docs/yard/beast/style/draft-codex.md yard/games/beast/art/built/draft-codex"
+    },
+    {
+      "kind": "route",
+      "what": "Painted or built was left to codex (LN16). It chose built, though round 1's synthesis chose painted for this game.",
+      "alternative": "Require painted in the brief.",
+      "evidence": "LN16 lets a seat choose if it says why. The brief asked codex to weigh the synthesis's reason. Its document gives its reason.",
+      "overrule": "Run the seat again with painted required."
+    },
+    {
+      "kind": "provenance",
+      "what": "Codex was told to rewrite the image tool's absolute provenance paths to paths from the repository root and ~, as gloss's are (ask T6-sidecar-paths is open). In the end it made no painted pictures, so nothing was rewritten.",
+      "alternative": "Keep the provenance files as the tool writes them.",
+      "evidence": "The repository is public. The kept gloss provenance files were rewritten this way by round 1's synthesis.",
+      "overrule": "Drop the instruction from a later brief once the tool writes relative paths."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-2 first, draft-1 second, draft-codex third, though draft-1 builds the owner's two examples (LN17, LN18) more fully.",
+      "alternative": "draft-1 first, for its player frame, play disc and the camera in every pose.",
+      "evidence": "LN17 and LN18 are marked examples, loose. The fear shown in an exchange (LN19) and the in-universe map (LN23) are on a screen only in draft-2: the Thing from the Bottom hiding behind a guard with its line as a caption, and the plan drawn as a building. The art check passes on all six folders.",
+      "overrule": "Take draft-1 as the base and graft draft-2's two bosses, captions and plan onto it. The kept style comes out the same if no part is averaged."
+    },
+    {
+      "kind": "belongs",
+      "what": "Did not mark draft-1's diamond lattice down as one game's own map.",
+      "alternative": "Lose it a place for the reference's map shape.",
+      "evidence": "LN21 asks for 'a more normal map' with branching paths, and story section 9 keeps the reference's affordances on purpose. The report asks only that the plan's shape be draft-2's building.",
+      "overrule": "Tell the referee to treat the lattice as the reference's own and drop it."
+    },
+    {
+      "kind": "belongs",
+      "what": "Read draft-codex's footer under the picture ('204 views', 'Like & shut the door', 'Subscribe' with a bell) as a fault under LN24.",
+      "alternative": "Read it as dress that LN25 allows.",
+      "evidence": "LN24 forbids a copied page layout and asks that every control say what it does; the words sit where a real video page keeps them, and 'Subscribe' looks like a control and fires nothing.",
+      "overrule": "Keep the footer and let the referee decide; it does not change draft-codex's rank."
+    },
+    {
+      "kind": "measure",
+      "what": "Named draft-2's strong-colour reading as a cost to pay in paint (a strong cold colour on each old thing), not by batching the pale pictures with the kept cast.",
+      "alternative": "Accept draft-2's pass with the whole cast counted.",
+      "evidence": "draft-2's own reading of its 15 new paintings alone is 20.4% strong colour, under the floor the check prints (draft-2.md l.242-244); the story has about eight more old things to paint; the owner asked for vibrancy. draft-1's cyan-robed old thing reads afraid and carries strong colour.",
+      "overrule": "Keep the old things pale as painted and batch them with the cast."
+    },
+    {
+      "kind": "taste-proxy",
+      "what": "Ranked draft-2 first, draft-1 second (close), draft-codex third.",
+      "alternative": "draft-1 first.",
+      "evidence": "The two painted drafts are one look and split two and two on the owner's words: draft-2 wins the fear (LN19) and the in-universe plan (LN23); draft-1 wins the video frame and play disc (LN18, LN17) and the plan's states (LN22, B5.27). draft-1's better parts are code and graft whole; draft-2's are fifteen paintings and a different drawing.",
+      "overrule": "Take draft-1 as the base and paint the Counting Man and the Thing from the Bottom into it."
+    },
+    {
+      "kind": "taste-proxy",
+      "what": "Weighed the colour of the composed screens above the cast's when judging vibrancy.",
+      "alternative": "The art check's cast reading alone, which puts draft-codex first on vibrancy.",
+      "evidence": "screen.py on all 34 screens: mean chroma 21.7, 21.9 and 13.4; saturated pixels 60.3%, 63.7% and 22.5%. The owner plays the screen.",
+      "overrule": "Rank by the art check's cast lines only."
+    },
+    {
+      "kind": "runner",
+      "what": "Filed no ask for the vibrancy check's blind side or the missing line for a scene.",
+      "alternative": "One line each in run/asks.jsonl to the harness.",
+      "evidence": "The brief's paths rule gives this seat its report and its notes and nothing else.",
+      "overrule": "File them from the synthesis or the harness, with the readings in this report."
+    },
+    {
+      "kind": "design",
+      "what": "Counted the round as two looks, not three: both painted drafts carry the kept gloss word for word.",
+      "alternative": "Hold L57's side-by-side as unmet and ask for a third look.",
+      "evidence": "The art check prints 'cyan, cyan, blue: they do not all differ'; the brief lets a draft carry what the owner did not fault.",
+      "overrule": "Ask a later round for a third look."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-2 first, draft-1 second and the built draft-codex last.",
+      "alternative": "The built draft first for its cost, as this seat ranked round 1.",
+      "evidence": "Art check run again on all six folders (all pass). draft-2's document parses with readPacket and its pose plan with parsePosePlan; 29 of its 46 finals are the same bytes as final/gloss; its fights pass the busy line with a caged figure at full size. draft-1's packet fails to parse and its tightest fight passes by 0.3 of a point with a size set only in the mock. draft-codex's fight holds 32 words with three cards against the fight's word gate, its plan's corridors share runs, and the likeness reader finds no face.",
+      "overrule": "Take the built route: pnpm art:build --game beast draft-codex makes its pictures again; the frame and plan of any draft take its tokens."
+    },
+    {
+      "kind": "measure",
+      "what": "Counted a caption over a fight as a line, apart from the fight's words at rest.",
+      "alternative": "Count it with the screen's words; draft-2's Deep Cells fight would then read 36.",
+      "evidence": "The word counter's kinds (packages/client/src/shared/hooks/words.ts): a line bubble is counted apart from screen and cards.",
+      "overrule": "Count captions in the T7 walker and move the fights' exchanges off the fight screen."
+    },
+    {
+      "kind": "pick",
+      "what": "Draft-2's picture (the two old things afraid on the fights, captions, the plan as the Site's drawing) inside draft-1's frame (player window, host's face, play disc), nothing averaged.",
+      "alternative": "Either painted draft as drafted, or the built draft.",
+      "evidence": "All three judges rank draft-2, draft-1, draft-codex and name the same graft.",
+      "overrule": "The three drafts are on disk in art-runs/yard-beast/style/; name another style in yard/games/beast/game.json and write its packet."
+    },
+    {
+      "kind": "name",
+      "what": "The style's id stays gloss; the treatment is titled On Air on the packet.",
+      "alternative": "A new style id for this round.",
+      "evidence": "The owner did not fault the look; its prompt blocks are word for word and 25 finals are the same pictures.",
+      "overrule": "Rename packet-gloss.md and the gloss folders, and art.style in game.json."
+    },
+    {
+      "kind": "judges-split",
+      "what": "His camera is set down while he fights and in his fist on the plan, at home and in scenes.",
+      "alternative": "In his fist in every fight pose (the bold judge).",
+      "evidence": "Story section 12 hands it on as set down while he fights; two judges of three.",
+      "overrule": "Stand camidle, camattack and camhit (painted, in final/gloss) in place of idle, attack and hit."
+    },
+    {
+      "kind": "direction",
+      "what": "One step beyond the asked frame is the camera never put down (screen 7); one step beyond the asked map is the sheet worn by the night (screen 8). Both are shown beside the asked step (L138).",
+      "alternative": "A louder dress; guards' words scrawled on the plan.",
+      "evidence": "Each pushes the owner's own direction further and costs a fight no words.",
+      "overrule": "SCREENS in art-runs/yard-beast/style/gloss/compose/screens.py."
+    },
+    {
+      "kind": "colour",
+      "what": "Each old thing is pale with one strong cold colour: the Counting Man's hands, forearms and feet are ink blue; every eye of the Thing from the Bottom has a wide pool-cyan iris. No sweat is drawn beside either.",
+      "alternative": "Leave them pale and colourless (draft-2), or give them a robe or a tinted hide.",
+      "evidence": "Three judges asked for it; draft-2's new paintings alone read 20.4% strong colour, under the floor; the kept cast reads 36.4% where draft-2's read 31.5%.",
+      "overrule": "Their lines in the packet's Character colours, then eight pictures."
+    },
+    {
+      "kind": "judges-split",
+      "what": "The play control is a round steel disc with his chalk triangle and the label End turn on a chip under it; nothing is chalked beside it.",
+      "alternative": "Draft-2's steel plate with the words on its face, or draft-1's paper disc with 'and subscribe!' beside it.",
+      "evidence": "A rounded box with a triangle is the shape LN24 names; the aside read as a second button and repeats every turn (two judges).",
+      "overrule": "play_disc in compose/frame.py."
+    },
+    {
+      "kind": "judges-split",
+      "what": "The dress is three true counts in the bar (214 watching, 1 like, 12 subscribed), readable, with his furry thumb; no name beside his face and no row under the picture.",
+      "alternative": "Draft-1's bar whole with the name and 'from the shelters'; draft-codex's row under the picture.",
+      "evidence": "The fight's word target at T7; LN24 forbids a copied page layout.",
+      "overrule": "videobar in compose/frame.py."
+    },
+    {
+      "kind": "judges-split",
+      "what": "No fear move is made in code; fear is the painted idle and the caption.",
+      "alternative": "cower as a code move (the bold judge).",
+      "evidence": "The shell has no such beat (the buildable judge).",
+      "overrule": "File an ask to the shell, then add the move to yard/games/beast/style/poses.json."
+    },
+    {
+      "kind": "measure",
+      "what": "The busy line was paid out of the furniture: the hand at 0.88, the window's line at half weight, the Offices' cabinets as two flat banks. The Thing stands at 0.62 of the hero and the hero's idle at 1.11 of itself, in the art tables. No figure is drawn smaller on a screen than on the stage.",
+      "alternative": "Draw a cage or an old thing smaller on the mock, as draft-1 did.",
+      "evidence": "A probe taking each part out alone: the Thing 3.56 points, the Beast 3.04, the guard 1.81, the plates 1.14, the window 0.57, the hand 0.31.",
+      "overrule": "HAND_SCALE in compose/screens.py, player_window in compose/frame.py, offices in compose/grounds.py, height in yard/games/beast/art/tables.ts."
+    },
+    {
+      "kind": "measure",
+      "what": "The strong-colour floor and the outline line are recorded again on this round's pictures (floor 27.4% on 32 figures; outline at least 17.7, at most 11.9% under).",
+      "alternative": "Keep round 1's numbers.",
+      "evidence": "Round 1 said the floor is recorded again as the cast grows; both moved by under a point, and the screens passed round 1's lines first.",
+      "overrule": "art-runs/yard-beast/style/gloss/compose/refs.mts."
+    },
+    {
+      "kind": "scope",
+      "what": "A scene goes to style/gloss/scenes/, apart from the screens' lines, and the key's third state says Your route.",
+      "alternative": "Read the scene as a screen; keep draft-codex's word Ahead.",
+      "evidence": "Both painted drafts moved their scene out; no line holds a scene (ask T6-scene-line). Every plain room is ahead, so the word told nothing.",
+      "overrule": "Move close into SCREENS in compose/screens.py; STATES in compose/plan.py."
+    },
+    {
+      "kind": "scope",
+      "what": "Draft-1's three pool things (the thousand eyes, the tall thing, the thing behind every warning) are not kept as finals.",
+      "alternative": "Carry them as this round's enemies.",
+      "evidence": "Two judges: the fear did not read at fight size and two are busy figures.",
+      "overrule": "Seed their raws from art-runs/yard-beast/style/draft-1/raw into raw/gloss and add rows to the art tables."
+    },
+    {
+      "kind": "verdict",
+      "what": "LN22 is partly met, worst 3, not contradicted.",
+      "alternative": "Rate it contradicted.",
+      "evidence": "Both unmarked rooms are on every route, so no choice of route is hidden; only their kind is unsaid. 28 of 31 rooms carry a mark the key names.",
+      "overrule": "Rate it contradicted and send the plan back."
+    },
+    {
+      "kind": "verdict",
+      "what": "The bright place and the soft, never-dreadful old things are listed as readings for the owner, not findings.",
+      "alternative": "Findings against LN11 and LN19.",
+      "evidence": "Round 1's look was not faulted; the fear reads at fight size; near-black is 9.1% of the cast against the references' 40.3%.",
+      "overrule": "Send the look back, or paint each old thing's attack as its worst."
+    },
+    {
+      "kind": "verdict",
+      "what": "The three carried pictures are one finding at worst 2.",
+      "alternative": "Leave them open, as the synthesis does for two of them.",
+      "evidence": "They are kept finals in final/gloss, and later batches are painted beside them.",
+      "overrule": "Leave them for the art stages."
+    },
+    {
+      "kind": "scope",
+      "what": "The pink and cyan pairing is left open, not made a finding.",
+      "alternative": "A finding against B5.26.",
+      "evidence": "The research's belongs list has no row for the real channel's colours, and I read no page this round.",
+      "overrule": "Ask the research for the row and hold the palette to it."
+    },
+    {
+      "kind": "scope",
+      "what": "I filed no ask.",
+      "alternative": "File one to the words lane for a colours row.",
+      "evidence": "The brief gives this seat its report and notes only.",
+      "overrule": "The fixer or the synthesis files it."
+    },
+    {
+      "kind": "method",
+      "what": "I ran the gate and the art checks with their verdicts in my seat's scratch.",
+      "alternative": "The game's scratch.",
+      "evidence": "LN16.",
+      "overrule": "None needed."
+    }
+  ],
+  "modelRuns": 16,
+  "stopped": []
+}

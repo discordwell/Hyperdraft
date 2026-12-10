@@ -124,7 +124,7 @@ export function artCheck(input: ArtCheckInput): ArtReport {
     const read: { pic: Picture; m: ScreenMeasure }[] = [];
     ms.forEach((m, i) => ("error" in m ? unreadable.push(`${shots[i]!.file}: ${m.error}`) : read.push({ pic: shots[i]!, m })));
     const name = (p: Picture): string => `${p.file}${extname(p.path)}`;
-    if (want.has("screens")) parts.screens = refs === null ? noRefs("screens") : screensRule(read.map(({ pic, m }) => ({ file: name(pic), width: m.width, hues: m.hues.held, edgeBand: m.edges.edge_share_band })), refs);
+    if (want.has("screens")) parts.screens = refs === null ? noRefs("screens") : screensRule(read.map(({ pic, m }) => ({ file: name(pic), width: m.width, hues: m.hues.held, edgeBand: m.edges.edge_share_band, strong: m.colour.saturated })), refs);
     if (want.has("outline")) {
       const facts: OutlineFacts = {
         figures: read.flatMap(({ pic, m }) => (m.figures ?? []).map((f) => ({ screen: name(pic), box: f.box, median: f.median, under: f.under }))),

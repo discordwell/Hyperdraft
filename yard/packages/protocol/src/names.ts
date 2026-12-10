@@ -108,7 +108,28 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
       return offer === undefined ? legal.key : hubName(offer);
     }
+    case "travel": {
+      // A stop of the act's map by its place, as the text game's map prints it, and its kind: "go to 2b (Elite fight)".
+      const stop = obs.run.map?.stops.find((x) => x.id === a.stop);
+      return stop === undefined ? `go to ${a.stop}` : `go to ${a.stop} (${obs.run.map!.kinds[stop.kind] ?? stop.kind})`;
+    }
   }
+}
+
+/**
+ * A stop of the next row as a player says it (WORDS.md rule 7: no id): its kind, and where it stands among the stops of
+ * the same kind on offer ("Go to the Fight on the left"), since the map draws no ids.
+ */
+function travelSaid(obs: Observation, stop: string): string {
+  const map = obs.run.map;
+  const s = map?.stops.find((x) => x.id === stop);
+  if (map === undefined || s === undefined) return "go on";
+  const word = map.kinds[s.kind] ?? s.kind;
+  const same = map.next.map((id) => map.stops.find((x) => x.id === id)!).filter((x) => x.kind === s.kind).sort((a, b) => a.col - b.col);
+  if (same.length <= 1) return `go to the ${word}`;
+  const i = same.indexOf(s);
+  const where = i === 0 ? "on the left" : i === same.length - 1 ? "on the right" : same.length === 3 ? "in the middle" : `${i + 1} from the left`;
+  return `go to the ${word} ${where}`;
 }
 
 /** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
@@ -155,6 +176,8 @@ export function spokenName(obs: Observation, key: string): string {
       : a.t === "endTurn"
         ? // The defining module's name for its payload names its cards as the text game types them, "spend Jab #1".
           nameOf(obs, look, legal, vocabularyOf(obs).words).replace(/ #\d+/g, "")
+        : a.t === "travel"
+        ? travelSaid(obs, a.stop)
         : a.t === "mech"
         ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
@@ -330,6 +353,14 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  // A stop of the map typed by its place alone, as the map prints it: "2b", "go 2b", "go to 2b".
+  const place = /^(?:go(?: to)? )?(\d+[a-z])$/i.exec(s.replace(/\s+/g, " "));
+  if (place !== null) {
+    const hit = named.find((n) => n.legal.action.t === "travel" && n.legal.action.stop === place[1]!.toLowerCase());
+    if (hit !== undefined) return { ok: true, legal: hit.legal };
+    const map = obs?.run.map;
+    if (map?.stops.some((x) => x.id === place[1]!.toLowerCase()) === true) return { ok: false, error: `"${s}" cannot be done now: no path leads there from where you stand (${map.next.length === 0 ? "none" : `go to ${map.next.join(", ")}`})` };
+  }
   const scry = obs === undefined ? null : scryAnswer(s, obs);
   if (scry !== null) return scry;
   // An end of the turn typed as its key, with a payload the defining module takes though the list leaves it out (core

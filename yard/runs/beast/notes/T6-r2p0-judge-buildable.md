@@ -1,0 +1,23 @@
+# T6 r2 p0 judge-buildable: notes
+
+- 2026-12-10 15:35Z start. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T6/r2/p0/judge-buildable.
+- Late notes read: LN6 to LN25 (20 rows). LN16 (scratch, --runs), LN24, LN25 bear on the judging.
+- Read the three reports (draft-1, draft-2, draft-codex). Next: documents, every screen at both sizes, art check, engine seams.
+- 15:50Z Late notes read again: LN6 to LN25, no new row.
+- Read the three documents. Opened every composed image at both sizes: draft-1 10 screens + 2 scene, draft-2 12 screens + 2 scene, draft-codex 12 screens (38 in all).
+- By eye: draft-1 has the strongest video read (player frame round the picture, host face in the bar, play disc). draft-2 has the best plan (orthogonal corridors, reads as a floor plan), the best fear (Counting Man peeks, Thing hides behind the guard, captions on the fights) and a cover; its Route bar's act labels sit under the chalk ring (overlap at 'The Yard', 'The Deep Cells'); its cover's title panel cuts the tally wall. draft-codex: voxel faces do not read (no grin, no fear), frame is plain panels, hand of three, plan's corridors read as long bands; nearest the second game's built look.
+- Next: engine seams (shell RunMap, top bar, end turn, captions), art tools (packet, finals, pose plan), art check runs, the drafts' own tests, asks.
+- 16:25Z Late notes read again: LN6 to LN25, no new row.
+- Art check run by me on all six folders (scratch: check.<draft>.<final|screens>.txt/.json): all pass, every number the drafts report reproduces. Margins: draft-1 Deep Cells 10.4/10.7 and 11.6/12.1, cast strong colour 41.2 (floor 27.2); draft-2 fights at most 10.1/10.7, cast strong colour 31.5 (floor 27.2, gloss mean 39.8), weakest outline 17.7 at the 17.7 floor (carried fence walker), runner idle/attack in several pieces (sweat drops); codex screens 7.3 to 9.8, cast blue 18.5 + azure 17.2, six bands over the advisory margin, art.built least-moved pose 5.4 against 5.0.
+- Engine seams read (lane's yard/packages/shell, harness/checks): RunLayer.map + RunMap exist in the shell (stops, kinds, paths, at; data-stop/-kind/-path; screen.map-shows-ahead at T7); core has no map run layer yet (T2-site-plan open). StageScene.rect is the game's (a player frame can inset the stage); one height per figure; defeat beat is fall or flee (T6-cage-stays open); beats have pose and hold but no game-made code move (cower, a shake of fear are asks). Intro screens are the shell's IntroPanel: lines under the picture, its own CONTINUE and SKIP. Views.title is the game's (a cover is buildable).
+- screen.words-at-rest-fight (gate, 30 words, no block of 5): my count on the Deep Cells fight at 2560: draft-1 28, draft-2 29 (7 of them the Route bar's act names), codex 32 with a hand of three (about 38 with five). Captions as data-words=line are counted apart.
+- screen.text-contrast floor 2.5: draft-1 dress text STEEL_D on PAPER 3.27; draft-2 dress 7.0; draft-2 Route bar act names under the pink chalk about 2.5.
+- readPacket: draft-2.md parses; draft-1.md fails ("### Frame line for relics" missing: it wrote "trophies"); draft-codex.md has no Core block (built, no packet). parsePosePlan: draft-1 and draft-2 pass; codex has no poses.json.
+- draft-1 compose/test_style.py: ok. belongs.py and entries.py: exit 0 on all three. No account path in any draft's text files.
+- Caged scale: draft-1 CAGED 0.8 lives in compose/screens.py (the mock), not in the finals; draft-2 keeps per-pose scales in finals.py and stands the caged moth at full size inside the line; codex draws the caged moth at 0.52.
+- 16:50Z Late notes read again: LN6 to LN25 (20 rows), no new row.
+- draft-2's final: 29 files identical to final/gloss (26 finals, 3 plates), 17 new. draft-1's final holds new pictures only (the Beast's three fight poses painted again with the camera).
+- Plans: draft-1 straight lanes on a lattice (no two share a run); draft-2 elbows with a door per corridor (no two share a run); codex elbows that share the mid-row run (compose.py corridor()), so the drawing joins rooms the graph does not.
+- Story 5.4 asks a player frame round the picture: draft-1 draws one, draft-2 none, codex strips above and below. Story 6.1 and ask T2-site-plan hold the plotted course.
+- Ranking through the lens: draft-2, draft-1, draft-codex. Writing the report.
+- 17:05Z Report written: run/results/T6/r2/p0/judge-buildable.md. Late notes read last: LN6 to LN25 (20 rows), no new row. Nothing written in the lane; scratch holds the check outputs and parse.ts. No process left.

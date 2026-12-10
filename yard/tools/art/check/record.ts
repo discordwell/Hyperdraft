@@ -19,6 +19,8 @@
 //   accepted screens B cleared's three composed fights (review/b-quiet/img/screen_cleared*.jpg), measured whole
 //   (composed)       by screen.py: the least hues they hold, and their busiest figure band at each width a game ships
 //
+// `node tools/art/check/record.ts --style-screens <screen or folder> [...] --into <file> --what <words>` records the picked
+// style's own floor of strong colour on a composed screen, the least of its kept screens (`picked.screens`).
 // `node tools/art/check/record.ts --screens <file> [--screens <file> ...] [--widths W,W] --into <file> --what <words>`
 // records composed screens the owner accepted into a references file's accepted block (`accepted.screens`); a game that
 // carries the first game's anchors names the first game's three. `--outline <folder> --into <file> --what <words>`
@@ -26,7 +28,7 @@
 // (`accepted.outline`). Both measure with screen.py and change nothing else in the file.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -36,10 +38,14 @@ import { REPO, referencesPath } from "./game.ts";
 import { asReferences, mergeReferences, parseReferences, referencesText } from "./references.ts";
 import type { Band, Colour, Measure } from "./pixels.ts";
 import { BANDS, measure, measureScreens, method, screenMethod } from "./pixels.ts";
-import type { OutlineLine, References, ScreenAnchors } from "./rules.ts";
+import type { OutlineLine, References, ScreenAnchors, StyleScreens } from "./rules.ts";
 import { OUTLINE_DE, dominant, mean, meanBands, redOrange, spread } from "./rules.ts";
 
 const CROP = [0.25, 0.95, 0.03, 0.97] as const;
+
+/** What the first game's picked style's own floor of strong colour on its screens is read on (`picked.screens`). */
+export const STYLE_SCREENS_WHAT =
+  "the first game's picked style B's own kept composed screens: B cleared's three fights, the screens the owner accepted (\"that's fine\", 2026-12-03), each measured whole by screen.py";
 
 /** The first game's accepted composed screens, in its art run: B cleared's three fights (the owner: "that's fine"). */
 export const ACCEPTED_SCREENS = ["review/b-quiet/img/screen_cleared.jpg", "review/b-quiet/img/screen_cleared_office.jpg", "review/b-quiet/img/screen_cleared_rooftop.jpg"];
@@ -103,7 +109,16 @@ export function record(runs: string, workers: number): References {
     named: { style: "pulp detective covers, 1928-36", quote: "Go for authentic pupl novel cover" },
     covers: { what: "art zone: rows 25 to 95%, columns 3 to 97% (the masthead left out), as B3 measured them", crop: [...CROP], sources, measures: covers },
     summary: { n: covers.length, bands, redOrange: spread(cs.map(redOrange)), chroma: spread(cs.map((c) => c.chroma)), saturated: spread(cs.map((c) => c.saturated)) },
-    picked: { style: "B", batch: "raw/B, the cast (model sheets, figures, busts, bystanders)", n: picked.length, saturated: { mean: r4(m), se: r4(se), floor: r4(m - 2 * se) }, chroma: r4(mean(picked.map((c) => c.chroma))), redOrange: r4(mean(picked.map(redOrange))) },
+    picked: {
+      style: "B",
+      batch: "raw/B, the cast (model sheets, figures, busts, bystanders)",
+      n: picked.length,
+      saturated: { mean: r4(m), se: r4(se), floor: r4(m - 2 * se) },
+      chroma: r4(mean(picked.map((c) => c.chroma))),
+      redOrange: r4(mean(picked.map(redOrange))),
+      // The style's own floor of strong colour on a composed screen: B's kept screens are the three the owner accepted.
+      screens: recordStyleScreens(ACCEPTED_SCREENS.map((f) => join(runs, f)), STYLE_SCREENS_WHAT, workers, (f) => `art-runs/yard-noir/${relative(runs, f)}`),
+    },
     accepted: {
       what: "the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
       plates: accepted,
@@ -169,6 +184,28 @@ export function recordOutline(dir: string, what: string, workers: number, dE = O
   return { what, method: screenMethod(), dE, median: Math.min(...figures.map((f) => f.median)), under: Math.max(...figures.map((f) => f.under)), figures };
 }
 
+/**
+ * The picked style's own floor of strong colour on a composed screen (ask T6-screens-strong): each of its kept composed
+ * screens measured whole by screen.py, the share of its area in strong colour, and their least. `files` are screens, or
+ * folders of them.
+ */
+export function recordStyleScreens(files: readonly string[], what: string, workers: number, shown: (f: string) => string = shownPath): StyleScreens {
+  const shots = files.flatMap((f) => (statSync(f).isDirectory() ? readBatch(f, { screens: true }).pictures.map((p) => p.path) : [f]));
+  if (shots.length === 0) throw new Error("--style-screens names no screen");
+  const ms = measureScreens(shots.map((path) => ({ path })), workers);
+  const read = ms.map((m, i) => {
+    if ("error" in m) throw new Error(`${shots[i]}: ${m.error}`);
+    return { file: shown(shots[i]!), sha256: createHash("sha256").update(readFileSync(shots[i]!)).digest("hex"), strong: m.colour.saturated };
+  });
+  return { what, method: screenMethod(), files: read, strong: Math.min(...read.map((r) => r.strong)) };
+}
+
+/** The references with the picked style's floor of strong colour on its screens set. A file with no picked style is refused. */
+export function withStyleScreens(refs: References, screens: StyleScreens, shown: string): References {
+  if (refs.picked === null) throw new Error(`${shown} records no picked style: the style stage records its pick (its cast's floor) first`);
+  return { ...refs, picked: { ...refs.picked, screens } };
+}
+
 /** The references with their accepted block's screens or outline set. A file with no accepted block is refused. */
 export function withAccepted(refs: References, part: { readonly screens?: ScreenAnchors; readonly outline?: OutlineLine }, shown: string): References {
   if (refs.accepted === null) throw new Error(`${shown} records no accepted block: record the screens the owner accepted (their plates) first`);
@@ -195,12 +232,25 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
       out: { type: "string" },
       workers: { type: "string", default: "2" },
       screens: { type: "string", multiple: true },
+      "style-screens": { type: "string", multiple: true },
       outline: { type: "string" },
       into: { type: "string" },
       widths: { type: "string" },
       what: { type: "string" },
     },
   });
+  if (values["style-screens"] !== undefined) {
+    if (values.into === undefined || values.what === undefined) {
+      console.error('usage: node tools/art/check/record.ts --style-screens <screen or folder> [--style-screens ...] --into <references file> --what "<which screens: the picked style\'s own kept composed screens>"');
+      process.exit(2);
+    }
+    const into = given(values.into);
+    const refs = parseReferences(JSON.parse(readFileSync(into, "utf8")), values.into);
+    const screens = recordStyleScreens(values["style-screens"].map(given), values.what, Number(values.workers));
+    writeFileSync(into, referencesText(withStyleScreens(refs, screens, values.into)));
+    console.log(`wrote ${values.into} picked.screens: ${screens.files.length} screens, strong colour at least ${(screens.strong * 100).toFixed(1)}%`);
+    process.exit(0);
+  }
   if (values.screens !== undefined || values.outline !== undefined) {
     if (values.into === undefined || values.what === undefined) {
       console.error("usage: node tools/art/check/record.ts --screens <file> [--screens <file> ...] [--widths 1024,1280,...] --into <references file> --what \"<which screens, and the owner's word>\"\n       node tools/art/check/record.ts --outline <screens folder with masks/> --into <references file> --what \"<which screens>\"");

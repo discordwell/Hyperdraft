@@ -414,7 +414,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.promise-examples"
+      "then": "check:gate:engine.promise-examples",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -540,7 +541,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.always-picks"
+      "then": "check:advisory:balance.always-picks",
+      "told": "Imbalance is fine, and cards that are always picked whatever the deck are few."
     },
     "proposed": [
       "3†"
@@ -664,7 +666,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints"
+      "then": "default:death restarts the run; the core has no checkpoints",
+      "told": "Death restarts the whole run."
     },
     "proposed": []
   },
@@ -679,7 +682,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.newcomer-on-regular"
+      "then": "check:advisory:balance.newcomer-on-regular",
+      "told": "A competent first-timer wins about one run in four on Regular."
     },
     "proposed": []
   },
@@ -1173,7 +1177,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.no-clock"
+      "then": "check:gate:content.no-clock",
+      "told": "The game has no timer: nothing counts down and no rule fires on an announced turn."
     },
     "proposed": []
   },
@@ -1204,7 +1209,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.ways-through"
+      "then": "check:gate:content.ways-through",
+      "told": "Lingering in a fight earns nothing, and fighting every enemy is a full way through with no bonus."
     },
     "proposed": []
   },
@@ -1323,7 +1329,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.forms-say-what-selects"
+      "then": "check:advisory:wiki.forms-say-what-selects",
+      "told": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1739,7 +1746,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.starter-deck-page"
+      "then": "check:advisory:wiki.starter-deck-page",
+      "told": "The wiki says what the starting deck is and where its cards stand."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1802,7 +1810,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:band:balance.no-dead-status"
+      "then": "check:band:balance.no-dead-status",
+      "told": "A status that ends with the turn it is applied in is weak, and a status must be worth using."
     },
     "proposed": [],
     "otherReading": "A complaint about two statuses. Then the two are fixed, the band becomes a list, and the grade loses a deciding band."
@@ -2196,7 +2205,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice"
+      "then": "check:gate:engine.one-panel-choice",
+      "told": "A choice among several cards shows them all at once."
     },
     "proposed": []
   },
@@ -2211,7 +2221,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.scry-property"
+      "then": "check:gate:engine.scry-property",
+      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
     },
     "proposed": []
   },
@@ -2226,7 +2237,8 @@
     "holder": {
       "kind": "pending",
       "unit": "S2",
-      "then": "check:gate:screen.input"
+      "then": "check:gate:screen.input",
+      "told": "Opening a choice never moves cards the player has staged."
     },
     "proposed": []
   },
@@ -2993,6 +3005,37 @@
     "proposed": []
   },
   {
+    "id": "B5.18-harness-gap",
+    "date": "2026-12-08",
+    "quote": "Continue and now that you have the harness I want to see how you do on a Minecraft deck builder roguelike.",
+    "rule": "A stage held up by a gap in the harness is unblocked by fixing the harness, never by doing the stage by hand.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief's Asks rule: a gap in the harness that holds up a seat's work is an ask to the harness, named in its report, and never done by hand"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-balance-read",
+    "date": "2026-12-10",
+    "quote": "I'm curious to see what you find from the balance.",
+    "rule": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
+      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+    },
+    "proposed": []
+  },
+  {
     "id": "B5.19-one-tuning",
     "date": "2026-12-08",
     "quote": "All right we shouldn't have two selectors for \"sort of more powerful\" and \"even more powerful.\" / I like the regular and hard selections",
@@ -3406,8 +3449,8 @@
     "alone": "the third game's place, the Site; the lesson for every game is LN22",
     "holder": {
       "kind": "brief",
-      "line": "The run is travelled on a map of the Site with branching paths.",
-      "observation": "the story's synthesis and the screen list name the map of the Site, and T2's referee marks the row in its owner table"
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
     },
     "proposed": []
   },
@@ -3628,9 +3671,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/story.ts shows the theme stop the story plainly and every line in play order with its speaker"
+      "kind": "default",
+      "path": "harness/stop/story.ts",
+      "example": "every stop's page tells the story as a run plays it, the hook, each act's way in, every line with who says it and each ending, as plain text he writes over, his worded lines marked his (stop/test/told.test.ts, on a planted bible)"
     },
     "proposed": []
   },
@@ -3691,6 +3734,126 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T3's referee and the session at T3's gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN25",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The story's sentence that like-and-subscribe is in the Beast's mouth only (story 5.4) does not bind the style: by LN17 the screen's own dress may joke too (the thumbs-up, the bell, the view count, the play button's label), while every control still says plainly what it does (LN24).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles one sentence of this game's story against this game's rows LN17 and LN24",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN26",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen reads at a glance as a video being watched (LN18), louder than a thin line and one bar, in the made-up site's dress and without costing a control its plain meaning or the fight its reading (LN24).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN27",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A like-and-subscribe joke stands by the end-turn play control itself, in his chalk, because LN17 puts the references with the button and the style round left them on the cover and in the counts alone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN28",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Each old thing's attack is painted as its worst and dreadful while its idle and its hit stay afraid of him, because a horror that never looks like one halves the joke of LN19.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN63",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Drive Home's reading by pnpm discover:routes holds at every one of the tool's seeds 1 to 12 on the written pool and not at its first draw alone (run/results/T3/r4/p0/referee.md finding 1), and the second and third arranged routes of LN44 are built here.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN64",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The reference player's leaf is built with the mend and the term the mechanic document's 16.1 lists, the document's three overstated sentences are corrected as run/results/T3/r4/p0/referee.md finding 5 lists them, and no other reading of round 4 is reopened.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN65",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The first minute's order line is read again on confirm seeds 100 to 299 with the leaf as T4 built it and, where it is under LN30's line, the first foes ask for an order; and the Ice Cave is sized on dev seeds and confirmed on seeds not used to find it (run/results/T3/r4/p0/referee.md findings 3 and 4).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN66",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
     },
     "proposed": []
   }

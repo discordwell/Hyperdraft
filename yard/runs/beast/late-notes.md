@@ -168,3 +168,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: On LN17 and LN18, within LN12 (1): the video dress is a made-up video site's own. No real site's name, logo, mark (no red rounded box with a white triangle), page layout or type is copied; a plain play triangle, a progress bar, a thumbs-up, a bell, a view count and the words 'like and subscribe' are anyone's. The frame is a joke the screen is in on, never a cost to reading the fight: every control still says what it does (the play button ends the turn and says so).
 - mark: instruction, kept
 - placed: T6,T2
+
+## LN25
+
+- at: 2026-12-10T15:02:18.637Z
+- by: maintainer
+- rule: The story's sentence that like-and-subscribe is in the Beast's mouth only (story 5.4) does not bind the style: by LN17 the screen's own dress may joke too (the thumbs-up, the bell, the view count, the play button's label), while every control still says plainly what it does (LN24).
+- mark: instruction, kept
+- placed: T6

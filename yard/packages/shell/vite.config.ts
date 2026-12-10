@@ -9,6 +9,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readManifest } from "../core/node/manifest.ts";
 import { shellModule } from "./bin/build.ts";
+import { yardPack } from "./node/pack.ts";
 import type { BuildFile } from "./src/app/build.ts";
 import { BUILD_FILE } from "./src/app/build.ts";
 
@@ -59,7 +60,7 @@ delete process.env["VITE_YARD_COMMIT"];
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), react(), buildFile(COMMIT)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), react(), buildFile(COMMIT)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
