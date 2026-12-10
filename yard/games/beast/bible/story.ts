@@ -75,7 +75,8 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, the Deep Cells --------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8: the intro is three pictures. These are the first two; the call is the third.
+  // 8: the intro is three pictures. These are the first two; the call is the third. In the first he grins up at the
+  // security camera in the corner of his cell and says his count to it: the Site's camera, never one of his own (13).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
     meets: meet(["player", "narrator"], ["keeper", "narrator"], ["villain", "narrator"]),
@@ -187,7 +188,7 @@ const act1: Scene[] = [
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", n("Every dryer in the laundry is still turning, and moths are fluttering out of each one."), n("The dryers stop, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
-  fight("a1-drains", 1, 3, "The Drains", n("The drains are full of rats, and they all move together, like one animal."), n("Four hundred and twelve rats, all in one cage, and you counted every one."),
+  fight("a1-drains", 1, 3, "The Drains", n("The drains are full of rats, and they all move together, like one animal."), n("They all go into one cage, and not one of them will keep still."),
     { optional: { name: "Count every one of them", pays: [{ kind: "card" }] } }),
   fight("a1-chairs", 1, 3, "Two Chairs", n("Two office chairs roll after you down the block, side by side."), n("You wheel them into a cell and shut the door."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
@@ -294,20 +295,21 @@ const act2: Scene[] = [
   },
 
   // Act 2's pool (11). No piece gives Ruth or Gus a line: she is held from the midpoint on, and a pool piece can come
-  // on any day past its own.
+  // on any day past its own. In every act a way out is true whether or not the run takes the optional step: it leaves
+  // the step to do and never says it was done.
   fight("a2-typing", 2, 2, "The Typing Pool", n("Forty typewriters are all typing the same page by themselves."), n("They stop, all on the same letter."),
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
   find("a2-filing", 2, 2, "The Filing Room", n("Clerks are hiding in the filing cabinets, one to a drawer."), n("You chalk a mark on every drawer."),
     { names: CHALK, lines: [say("player", "Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   fight("a2-meeting", 2, 2, "The Meeting", n("A meeting has gone on in this room since the doors opened, and nobody at the table has stood up."), n("The meeting is over."),
     { optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
-  fight("a2-overtime", 2, 3, "Overtime", n("A whole office is still at its desks, because nobody told them to stop. They look up, and every one of them reaches for the alarm."), n("Every one of them gets a cell, and every cell gets a prize."),
+  fight("a2-overtime", 2, 3, "Overtime", n("A whole office is still at its desks, because nobody told them to stop. They look up, and every one of them reaches for the alarm."), n("Every one of them gets a cell, and goes on working in it."),
     { optional: { name: "Give every one of them a prize", pays: [{ kind: "card" }] } }),
-  fight("a2-lab", 2, 3, "Lab Four", n("Lab Four's small things are out, and every one of them is terrified of you."), n("Every one of them has a cell of its own, with a little bed."),
+  fight("a2-lab", 2, 3, "Lab Four", n("Lab Four's small things are out, and every one of them is terrified of you."), n("Every one of them has a cell of its own, and is hiding at the back of it."),
     { optional: { name: "Give each of them a nicer cell than the lab did", pays: [{ kind: "card" }] } }),
   { ...fight("a2-lab-last", 2, 5, "The Last One in Lab Four", n("One of Lab Four's small things got away, and it isn't small any more."), n("It's in a cell, and it's still growing.")), slot: "follow-up", follows: "a2-lab" },
-  find("a2-white-room", 2, 4, "The White Room", n("A white room with the lights on full, and a tally on the wall up to ninety-nine. Something inside is waiting for one more day."), n("You wait with it, and chalk the hundredth mark yourself."),
-    { names: CHALK, lines: [say("player", "One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
+  find("a2-white-room", 2, 4, "The White Room", n("A white room with the lights on full, and a tally on the wall up to ninety-nine. Something inside is waiting for one more day."), n("You shut the door for it. It still has one day to go."),
+    { lines: [say("player", "One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   find("a2-desk", 2, 4, "Her Desk", n("A desk in the corner of the typing pool, with six years of notes about you pinned over it, all in Ruth's handwriting.", { dates: [{ since: "keeper.came", years: 6 }] }), n("You put everything back where it was."),
     { names: { people: ["keeper"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "tip" }] } }),
   fight("a2-burned", 2, 5, "Burned Open", n("A cage you filled an hour ago has been burned open, and there is nothing left in it. Men in masks are walking away."), n("They go into the cage next to it."),
@@ -350,7 +352,7 @@ const act3: Scene[] = [
     names: { people: ["villain"] },
     opening: n("Something gets through the gate, and the Porter waves it off down the road toward the town."),
     lines: [n("You catch it halfway down the hill, and carry it back up in your arms.", { when: "after the fight" }), say("player", "Nobody leaves early.")],
-    close: n("It goes into a cell with a view of the gate."),
+    close: n("It goes into a cage with a view of the gate."),
   },
   {
     key: "a3-late", act: 3, day: 10, slot: "late", title: "The Queue", fight: true,
@@ -371,7 +373,8 @@ const act3: Scene[] = [
     close: n("The yard is empty. The Porter stands alone in the gateway, still holding the gate."),
   },
   {
-    // 8: the ending. The last picture is his own cell: the door open, the Porter holding it, the Beast on his bunk.
+    // 8: the ending. The last picture is his own cell: the door open, the Porter holding it, the Beast on his bunk,
+    // saying his count up at the same camera.
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
     names: { people: ["villain", "keeper"], objects: ["obj.hook", "obj.book"], facts: ["villain.first"] },
     lines: [
@@ -397,7 +400,7 @@ const act3: Scene[] = [
   { ...fight("a3-extra-dog", 3, 5, "The Extra Dog", n("The dog that isn't on the chart is sitting in the yard, waiting for you."), n("It walks into a kennel of its own and lies down.")), slot: "follow-up", follows: "a3-kennels" },
   fight("a3-storm-drains", 3, 4, "The Storm Drains", n("Out by the motor pool, hands are coming up out of a storm drain as wide as a car."), n("The drain gurgles, and gives up something shiny."),
     { optional: { name: "Feel down the drain for it", pays: [{ kind: "gold" }] } }),
-  fight("a3-gatehouse", 3, 4, "The Gatehouse", n("The last guards are holding the gatehouse, and they've been told you are the worst thing in the yard."), n("The guards are in cells. From there they can see who is holding the gate."),
+  fight("a3-gatehouse", 3, 4, "The Gatehouse", n("The last guards are holding the gatehouse, and they've been told you are the worst thing in the yard."), n("The guards are in cages. From there they can see who is holding the gate."),
     { optional: { name: "Drink their tea while it's hot", pays: [{ kind: "heal" }] } }),
   elite("a3-motor-pool", 3, 4, "The Motor Pool", n("In the motor pool, a Site van has started its own engine, and it's pointed at the gate."), n("The van idles in its cage. It seems very disappointed.")),
   find("a3-radio", 3, 5, "The Radio Room", n("The gatehouse radio is on, and a voice from the town keeps asking what all the noise is."), n("You switch the radio off."),

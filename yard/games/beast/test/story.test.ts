@@ -112,3 +112,29 @@ describe("the stretch between the first fight and the first door", () => {
     expect(back.filter((t) => t < home)).toEqual([]);
   });
 });
+
+// The referee's findings on round 2 that a test can hold (run/results/T2/r2/p0/referee.md, findings 1 and 3).
+describe("a way out", () => {
+  const closeOf = (key: string) => story.scenes.find((s) => s.key === key)?.close?.text ?? "";
+
+  // Finding 1 (B5.14-pieces): four closes said the optional step was done, so a run that left the step read that it had
+  // counted the rats, given the prizes or chalked the hundredth mark. A close leaves its step to do. Each row is a
+  // piece and the words its close once used for its step's deed.
+  it("never says its optional step was done", () => {
+    const deeds: readonly (readonly [string, RegExp])[] = [
+      ["a1-drains", /\bcount/i],
+      ["a2-overtime", /\bprize/i],
+      ["a2-lab", /\b(bed|nicer)\b/i],
+      ["a2-white-room", /\b(hundredth|wait with)\b/i],
+    ];
+    for (const [key] of deeds) expect(story.scenes.find((s) => s.key === key)?.optional, key).toBeDefined();
+    expect(deeds.filter(([key, deed]) => deed.test(closeOf(key))).map(([key]) => `${key}: ${closeOf(key)}`)).toEqual([]);
+  });
+
+  // Finding 3: every cell is on his own block, at the bottom (synthesis 5.1). A catch made upstairs waits in a cage, so
+  // no way out puts a cell where the gate can be seen.
+  it("puts no cell in sight of the gate", () => {
+    const wrong = story.scenes.flatMap((s) => (s.close ? [s.close.text] : [])).filter((t) => /\bcells?\b/i.test(t) && /\bgate\b/i.test(t));
+    expect(wrong).toEqual([]);
+  });
+});

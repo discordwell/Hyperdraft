@@ -22,7 +22,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Top bar (every screen)",
       "mark": "ours",
-      "why": "Health, prize money, keepsakes, the act and how far up the floor he is, the deck and the plan. Numbers and icons only, with text on hover. Whether it counts what is loose ahead is A1's. No potion belt unless the mechanic makes one; no keys and no ascension number."
+      "why": "Health, prize money, keepsakes, the act and how far up the floor he is, the deck and the plan. Numbers and icons only, with text on hover. Whether it counts what is loose ahead is A1's. No potion belt unless the mechanic makes one; no keys and no ascension number. No screen is drawn through a camera: no viewfinder frame, recording mark or camera feed on any of them (research fork 8.19; synthesis 13). The Site's security camera is a thing in a picture."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -52,7 +52,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Merchant",
       "mark": "changed",
-      "why": "Nan, through the bars of Cell One. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. A visit to her is an outing, taken in place of a door, as a rest is."
+      "why": "Nan, through the bars of Cell One. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. A visit to her is an outing, taken in place of a door, as a rest is, whether or not he buys."
     },
     {
       "table": "yard/harness/reference/parity.json",
