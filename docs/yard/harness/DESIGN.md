@@ -337,6 +337,14 @@ on a stage's: a stage's own step back stays on its fail edge (2.5).
   owner) and one decision say who sent the run back and why. `--dry` prints what
   it would do, stage by stage, and writes nothing. Run twice, the second does
   nothing.
+- **Until it is finished.** The run's state holds the send-back while any stage
+  it moved is not done. Every round of those stages from the one it opened
+  carries his words: a fix round, and a round the runner's own step back opens
+  (T4 back to T3, say). Such a round says the stage went round on his words
+  already, and its base is the last of those rounds. A stage that follows stays
+  following when the runner sends it round, so a kept panel draws no drafts. A
+  second send-back before a moved round launches folds its words into that
+  round's.
 
 ### 1.5 What a note becomes, and how strongly it is held
 
@@ -572,15 +580,17 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 
 The trunk is `main`. There is no long-lived branch.
 
-- **Four standing worktrees**, one a lane: gameplay, graphics, words, harness.
-  A lane runs one stage at a time. `stage start` refuses a dirty lane or one
-  another stage holds, then gives the stage a branch of its own from the
-  trunk. `stage end` merges it back and deletes it. So a branch lives for one
-  stage. A stage that holds a lane but no longer runs (a step back reopened
-  it, or it waits for a renewed certificate) is parked when another stage
-  needs the lane: its work is committed on its branch, which is kept, and its
-  next start resumes that branch. Nothing resets a lane or throws a branch
-  away.
+- **Each game has its own lanes**, a worktree each: gameplay, graphics, words,
+  harness. Two games never wait on each other for a lane; one game's lane runs
+  one stage at a time. A game's lane is made when its first stage that needs it
+  starts ("Each game's lanes", below). `stage start` refuses a dirty lane or
+  one another stage of the game holds, then gives the stage a branch of its own
+  from the trunk. `stage end` merges it back and deletes it. So a branch lives
+  for one stage. A stage that holds a lane but no longer runs (a step back
+  reopened it, or it waits for a renewed certificate) is parked when another
+  stage of its game needs the lane: its work is committed on its branch, which
+  is kept, and its next start resumes that branch. Nothing resets a lane or
+  throws a branch away.
 - **A lane's packages are its lockfile's.** A lane is made with every
   workspace package's dependencies installed, and each time a stage moves it
   to the trunk (its start, a merge) it is installed again when the lockfile
@@ -644,6 +654,94 @@ which no stage writes but for their reports and notes in the run folder. A
 brief names the stage's lane, never a folder: its first command, `pnpm yard
 stage where <stage> --game <id>`, prints the lane's folder from this machine's
 lane config, and the agents work only there.
+
+#### Each game's lanes
+
+Three games are built side by side. With one set of four lanes for the
+machine, a game's story stage held the gameplay lane and another game's story
+stage could not start (`lane.held`), so the games queued behind each other at
+every stage. So a lane belongs to a game.
+
+**The data.** A lane is keyed by its game and its kind. Its record is the lane:
+
+| File, in the git common dir (this machine's, never committed) | Holds |
+|---|---|
+| `yard/lanes.json` | The machine's settings: the trunk, the remote, the folder lanes are made in, the loops, the push, the renewal, the install command. |
+| `yard/lanes/<game>/<lane>.json` | The lane: its worktree's absolute path, and the stage that holds it (its branch, its base, its start) or the last stage that ended there. It exists once the game's first stage that needs the lane starts. Only that game's runner writes it. |
+| `yard/spare/<name>.json` | A worktree no game holds. The first game whose stage needs a lane it lacks takes it, rather than making one. |
+| `yard/trunk.lock` | The lock the trunk moves under: every stage end's fast-forward and every run record's commit. |
+| `yard/lanes.lock` | The lock a lane is made, taken from the spares or adopted under. |
+
+A game's lane is a worktree at `<folder>/<game>/<lane>`, sparse: `yard/` and
+`docs/yard/`, and for the graphics lane the game's own art run. Its stage's
+branch is `yard/<game>/<stage>`, as before. A stage's state stays in the run's
+`state.json`, and a lane runs one stage at a time within a game as before
+(`readyStages`). `pnpm yard stage lanes` lists every game's lanes and the
+spares. Every command that takes a lane takes the game with it: `stage where`,
+`stage start`, `reap stage`, `back`, the brief's lane line.
+
+**Made when first needed.** `stage start` makes a lane the game lacks: it takes
+a spare, or makes the worktree, sparse, refused with nothing made when the
+volume does not hold it and the floor (`lane.disk`), then installs its
+packages from its lockfile (`installIfStale`). A lane that fails to install
+holds the stage back (`lane.install`). `yard new` only writes the config.
+
+**The disk.** Measured on 2026-12-10 (du counts pnpm's clones whole; they share
+blocks on this volume, so the true cost is lower): the tracked checkout is
+131 MB; a gameplay lane 0.6 GB (modules 466 MB), a words lane 0.5 GB, a harness
+lane 0.3 GB, a graphics lane 0.8 GB with no pictures and 1.7 GB with the second
+game's art run (473 MB) and its screen cache (272 MB). A game uses three lanes,
+and a fourth only when a `harness:` stage runs for it: about 2.8 GB a game once
+its graphics lane holds its pictures, so about 8.4 GB for three, against the
+3.1 GB of the four shared lanes. Adopting the four keeps two as lanes and two as
+spares, so the five more lanes three games reach cost about 5.3 GB more, spent
+stage by stage as each game reaches them.
+
+**One trunk.** Every stage end of every game merges into the one trunk. The
+trunk lock serialises it: under the lock, an end fast-forwards the trunk only
+to a head that holds the trunk as it is now. An end that finds the trunk moved
+merges it again and runs its loop again, unless the trunk moved only in run
+folders. So two games' ends that reach the trunk together never lose a commit
+or interleave one: the trunk moves by fast-forwards, each over a head that
+holds the one before. Two games' stages that change one shared file (a
+package both lanes may write) conflict at the later end's merge, which is
+undone and fails as `merge.conflict` like any other.
+
+**Adopting the shared four.** A machine set up before this has the four lanes
+in `lanes.json` and a record each named by kind alone. This code reads those
+files as they are: a shared lane a stage holds is that stage's game's, and a
+free one is a spare. `pnpm yard stage lanes --adopt` writes them so, once, on
+the trunk (`--dry` prints the plan and writes nothing): a held lane becomes its
+holder's lane where it stands, its record whole; a free one becomes a spare;
+`lanes.json` keeps its settings and names the folder. It moves no worktree,
+branch or file a stage wrote, so it is safe while a lane is held, and run twice
+the second finds nothing to do. Any record write adopts first, so a machine
+that never runs it is adopted by its first stage start or end.
+
+**Rejected.**
+- *Four lanes, with a queue across games.* The games still wait on each other;
+  a queue only orders the wait.
+- *A lane keyed by game in `lanes.json`.* Every game's runner would rewrite one
+  shared file. The record per lane is written by its game alone, and the one
+  shared write, making a lane or taking a spare, is under the lanes lock.
+- *Every game's four lanes made at `yard new`.* A game pays for a lane it may
+  not reach for days, about 3 GB at once.
+- *Moving a held lane to `<folder>/<game>/<lane>` at adoption.* A worktree that
+  moves under a running stage loses its agents' folder; adopted in place, the
+  lane keeps its path.
+- *A trunk per game.* The trunk is one: the play copy, the release pin and the
+  shared packages are built from one history.
+
+**Scratch.** Each seat has a scratch folder of its own, outside every checkout:
+`<folder>/<game>/scratch/<stage>/r<round>/p<part>/<seat>`, made with its brief.
+Its brief names the command that prints it (`pnpm yard stage scratch`), and says
+every scratch file goes there: a tool's output, a log, another model's event,
+exit and last-message files. Two games' outside-model drafts once shared the
+session's scratch folder, and one read the other's exit file as its own. A seat
+of the outside model trusts a "finished" marker only with its own run's process
+id or thread. `yard check` run in a lane with no `--runs` writes its verdicts
+under `<folder>/<game>/scratch/checks`, so a seat's check leaves the lane's tree
+the stage's work only; the gate names the run folder.
 
 `stage end` does this, and run twice it leaves the same state:
 
