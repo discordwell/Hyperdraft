@@ -1,0 +1,35 @@
+# T6 r4 p0 judge-rows: notes
+
+- Read worker.md, the brief, late-notes.md (LN1 to LN60; LN60 was added after launch and is the codex draft's).
+- Lane: yard-trunk-lanes/graphics. I write only my report and these notes.
+- Lens: the owner's rows the brief names (L13-style, L139, P7, P13, P17, LN4, the send-back LN48) and the stage's checks (art.hue-spread, art.vibrancy-and-busyness).
+- Read the three reports: draft-1 (the built world, 20 screens), draft-2 (the Diorama, 10 screens), draft-codex (Fernlight, 30 screens).
+- Next: T2 r3's story, the three documents, every composed screen at both sizes, the art check on each.
+- Late notes re-read at this append: still LN1 to LN60.
+- Ran `pnpm yard art check` myself, in the lane's yard folder, on the three screens folders and the three finals folders (prints only; writes nothing). All six pass.
+  - Screens: draft-1 20 of 20 in (hues 3.93 to 5.57; closest band caves 11.9% at 1024 against 12.1%; weakest outline 15.8 against 14.5). draft-2 10 of 10 in (hues 4.01 to 4.83; closest band 11.8% at 1024, 10.5% at 2560 against 10.7%; weakest outline 22.0). draft-codex 30 of 30 in (hues 3.84 to 4.44; closest band 10.6% at 2560 against 10.7%; weakest outline 20.0 with 14.0% under 10 against the line 14.6%).
+  - Finals (hue, vibrancy, busyness, consistency, likeness, built): draft-1 red plus orange 4.0%, lead blue, chroma 30.9, strong 79.7%, busiest plate 3.7%. draft-2 0.9%, lead violet, chroma 32.9, strong 78.8%, busiest plate 6.2% (line 6.6%). draft-codex 0.1%, lead blue, chroma 31.3, strong 74.4%, busiest plate 6.4%.
+  - The reports' numbers match what the check prints.
+- Next: open every screen.
+- Opened all 20 of draft-1's screens (10 built, 10 figures; 1024x768 and 2560x1440).
+  - built: reads as a block world at a glance. Meadow: mustard-and-rose Wren, lilac wolves, green turf, blue night, round moon, round-heap trees. Caves teal with pale rose crawlers. Old Country violet, folk in the King's green, King large with gold crown. Run: a cut block of ground, house on top, Wren in her shaft, three ringed ways, "Harder" with "+3, rare card", rock round it shut and muted. Home: house is a door in a hill; Wren and Keld.
+  - Faults by eye: the lower 40% of every fight and of the home is muted grey stone (the draft's decision 2), so the screen's colour sits in the top half; the King's intent chip is cut by the top bar at both sizes; the run's "Home" label is cut by the top bar on figures-4-run at 2560; crawlers overlap each other; Wren's and Keld's eyes are dark blocks that read as dark glasses; ore-stars in the Old Country read as loose squares; no contact shade (the draft's own open item).
+  - figures strength: the grounds are flat placeholder shapes (the home is a grey triangle with rectangles). It shows the asked step honestly but nobody would pick it.
+- Late notes re-read at this append: still LN1 to LN60.
+- Opened all 10 of draft-2's screens (1024x768 and 2560x1440).
+  - The most colour of the three: green grass on violet soil on blue stone on teal, a violet top bar, a pink Work. A finer cube grain than draft-1 (a hill is a smooth dome of small cubes), so it reads as a model-maker's diorama more than a world of blocks you could dig one at a time; the run's cross-section is the exception and is the clearest "dig down" picture of the three: house and trees on top, soil, stone, the caves' teal at the foot, three lit ways, "harder" with its pay as two tokens.
+  - Home is the best single screen of the round: bright, calm, a real house in a hill.
+  - Faults by eye: the Act 2 eels are violet in front of a violet stair (LN16 (2): the cast takes inks its ground does not); the lamp-eater stands over the King and hides half of him; the King's token touches the top bar; loose small cubes (moss, ore) sit over the hand tray and the ground's cut face on the caves and Old Country fights and read as dirt on the furniture; laid cards float over an empty course instead of standing in its blocks; hand cards carry a glyph and a number and no words (Lampstone is a plus sign); the shaft and unreached rock on the run are the darkest things on any screen (not near-black by the measure); tokens are dark navy boxes, the heaviest furniture of the three; figures are small at 1024 (the draft says so, section 12).
+- Late notes re-read at this append: still LN1 to LN60.
+- Opened draft-codex's screens: all 10 at 1024x768 and all 10 at 2560x1440 one by one, the 10 at 1440x900 on its contact sheet (contact-1440x900.jpg).
+  - Its two strengths show the same built scene; only the furniture changes (a flat title band and flat slots against a ruled title and bevelled slots; on the shaft, flat strata against a wall of bevelled square tiles). So the asked step is not shown as a different thing.
+  - Soft, pale, hazy; a serif title; flat colour bands under the fight. Wren does not read at either size: head and body are a knot of skin, green, navy and rose blocks. No King on any screen (two lamp-eaters stand in the Old Country). Two foes a fight, the second with no plate. Risen stones are violet on a blue-violet night.
+  - The shaft is one straight shaft with three arrow tiles and "Harder fight / Bluesilver"; it shows no tunnels of her own and not what each way holds. At the built strength the rock is a grid of grey bevelled squares, close to the founder's grey bevelled slots.
+  - The house screen is pleasant: a blue stepped roof in a green hill, a river, flat slab clouds, block-and-post trees.
+- Cast sheets: draft-1's Wren is one person in every pose; its King and folk are large box parts turned at joints, the King's head one box (the story's section 12: no square-headed box person). draft-2's Wren is the clearest face of the round; its King is sculpted from small cubes. draft-codex's King is thin and no taller than its stones.
+- Screens' strong colour by the check's own measure.py, from each draft's saved table: draft-1 built 20% to 63% (caves 31%, Old Country 37% to 39%, run 20% to 24%, home 42% to 46%); draft-2 75% to 93%; draft-codex fights 85% to 93%, shaft 30%, house 47% to 57%. The check holds the floor on the cast only, where all three pass.
+- Rows: LN48's two strengths are shown as two things only by draft-1. The story's "a card's face shows its metal" is drawn by none; draft-1 and draft-2 spend the ladder's metals on rarity. P13: all three use only art:build, the art check and measure.py; draft-1's render.ts calls the built route's own renderer by path. One ask this round, T6-built-skip, from the codex seat. P17: all three reports end on done and open, none offers automation.
+- Ranking: draft-1, draft-2, draft-codex. draft-2 is first on colour alone.
+- Late notes re-read at this append: LN1 to LN60, no new row.
+- Correction: draft-1's built screens are under the cast's floor (65.7%) on all five, not four; the meadow fight reads 59% and 63%.
+- Report written: run/results/T6/r4/p0/judge-rows.md. Late notes at my last read: LN1 to LN60.

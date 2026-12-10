@@ -1,0 +1,516 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T2",
+  "round": 3,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r3/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Kept. The Site's security camera is in the first picture, and the choice is in the synthesis's section 13 with its path to overrule."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept: the dated comment heads the bible, untouched."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Kept. The shelters' half of the reading is in section 13 now, and two yard closes say cage for cell."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Kept. The camera, who tells the run and how much the Beast talks are listed for the owner in section 13."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Kept. Section 12's formats still hold; two now say the format is the piece's optional step."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Kept. The four reworded closes are the narrator's, told the Beast's way; the voice page is untouched."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1): both names tools pass on the six files, and the camera is the Site's, with no viewfinder or views count. (2) to (4) kept as round 2 met them."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes: T3."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member: T4."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "The work is the five findings of round 2's referee and nothing else; the harness test it names is not the story's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The six reworded closes have been read aloud only by a seat that has read the plans; T7's cold read is the first test of them.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Beast's camera is words in two picture descriptions until T6 draws it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Last One in Lab Four says one 'got away' after Lab Four's close gives every one a cell. The base has it and no finding names it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Names are held to the SCP Wiki's entry titles by hand, and looks by eye; no tool holds either.",
+          "worst": 1,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The introduction's three pictures wait on the shell, which holds lines only.",
+          "worst": 1,
+          "ask": [
+            "T2-intro-pictures"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A seat that runs the gate's bare command in the lane leaves a verdict file that fails stage end; I ran it with --runs to scratch.",
+          "worst": 1,
+          "ask": [
+            "T2-lane-verdict"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The whole-game loop was not run: it is the integrator's.",
+        "Nothing is committed: four changed files wait in the gameplay lane (branch yard/beast/T2) for the stage's end.",
+        "The voice page and game.json were not changed: no finding names them.",
+        "No new web search of the title: it did not change.",
+        "The first new test holds the four closes the referee named by key, not every close: no rule I tried told a claiming close from one that shares a plain noun with its step."
+      ],
+      "decisions": [
+        {
+          "kind": "story",
+          "what": "The Beast's camera goes into a picture: a Site security camera in the corner of his cell, which he grins up at in the first picture and says 'Day one' to in the last. No line changed.",
+          "alternative": "Drop the clause 'plays to the nearest security camera' from section 1, which finding 2 also allows.",
+          "evidence": "The owner's Beast is a reference to a video host (LN6, LN9); four of the five drafts gave him a camera; the research's comedy frame has him filming. The Site's camera stays clear of the copy checks comedy-34, capture-14 and look-4.",
+          "overrule": "Cut the camera from section 8's first picture and last panel and the clause from section 1; section 13's row then says he plays to no camera."
+        },
+        {
+          "kind": "story",
+          "what": "The camera is the Site's, not his own: he has no camera, show or audience of his own, and no screen is drawn through a lens (fork 8.19's answer for T6, said in the Top bar's screen mark).",
+          "alternative": "His own camera in his hand or on a tripod, with lines said to his viewers, and screens seen through it.",
+          "evidence": "A show of his own is a larger change than a finding asks for under LN15, and section 13 now offers it to the owner.",
+          "overrule": "Section 13's row: give him his own camera on a tripod in the intro's first picture, with lines said to it; T6 then answers fork 8.19 again."
+        },
+        {
+          "kind": "story",
+          "what": "The count of four hundred and twelve rats is cut from The Drains; its close is 'They all go into one cage, and not one of them will keep still.'",
+          "alternative": "Keep the number in the close as a guess.",
+          "evidence": "A close that gives the number has done the count, which is the optional step. The careful run in 7.6 and the formats table in 12 are reworded to match.",
+          "overrule": "Reword a1-drains in the bible and section 7.1 of the synthesis."
+        },
+        {
+          "kind": "test",
+          "what": "The regression test for finding 1 holds the four named closes by key, each against the words it once used for its step's deed.",
+          "alternative": "One rule over every close and its optional step.",
+          "evidence": "Word-overlap and verb rules each failed closes the referee passed (The Gym's 'its count', The Filing Room's 'every drawer', The Prize Cupboard's 'take').",
+          "overrule": "Add a piece's key and its claiming words to the list in yard/games/beast/test/story.test.ts."
+        },
+        {
+          "kind": "process",
+          "what": "The gate ran with --runs set to my scratch folder.",
+          "alternative": "The brief's bare command, which writes a verdict file into the lane.",
+          "evidence": "That file failed round 1's stage end (ask T2-lane-verdict, still open). 16 of 16 checks pass either way.",
+          "overrule": "Run the bare command in the lane and move the verdict file out after."
+        },
+        {
+          "kind": "story",
+          "what": "'Trade' in its other sense, a bargain, is reworded in sections 6.1 and 13, beyond the one phrase finding 5 names.",
+          "alternative": "Leave those two uses.",
+          "evidence": "Finding 5 asks for one word for a visit to Nan; a second sense of the old word invites the same doubt.",
+          "overrule": "Restore the two phrases in docs/yard/beast/story/synthesis.md."
+        }
+      ],
+      "tests": [
+        "yard/games/beast/test/story.test.ts > a way out > never says its optional step was done (finding 1; fails on round 2's bible with all four closes)",
+        "yard/games/beast/test/story.test.ts > a way out > puts no cell in sight of the gate (finding 3; fails on round 2's bible with both closes)"
+      ],
+      "claims": [
+        "pnpm yard check --stage T2 --game beast passes 16 of 16 in the gameplay lane, the four gates among them",
+        "The game's tests pass 14 of 14 and tsc on the game's project is clean",
+        "All 317 strings of the bible are in the synthesis word for word",
+        "The shared belongs.py and the game's entries.py exit 0 on the six story files and both find planted names",
+        "The lane holds four modified files and nothing untracked: docs/yard/beast/story/synthesis.md, yard/games/beast/bible/story.ts, yard/games/beast/bible/screens.json, yard/games/beast/test/story.test.ts"
+      ],
+      "asks": []
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r3/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the owner table: answered, with readings 4 and 10 (the Site's camera, now in section 13)"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table: the dated comment heads the bible untouched, no number of the example moved; reading 5"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table: answered, with readings 1 to 3 and 9; the shelters' half of reading 2 is in section 13 now"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held in the table: answered, with readings 4 and 10"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "T2's part held: section 12 places eight formats for A3"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held in the table: answered; the six reworded closes are the narrator's, told the Beast's way"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Its four parts held, though placed at T3: all answered; (1) by both names tools on the six files and a planted line, (4) with reading 11"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game: T3"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member: T4"
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Held round 3 to round 2's five findings, checked by script against round 2's bible that nothing else changed, and reopened nothing round 2 passed"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The White Room's close says the thing \"still has one day to go\", which is false for a run that takes the step (\"Give it its hundredth day\") before the close is read. On the chassis a fight's optional step fills before its case closes; this piece has no fight and its screen is not built. Section 7's \"it leaves the step to do\" is also not true of three steps that put themselves before the close by their own words. T7 keeps this close ahead of its step or cuts its second sentence.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Last One in Lab Four says one \"got away\" after Lab Four's close gives every one a cell. The base has it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The camera is words until T6 draws it, and the introduction's pictures wait on the shell.",
+          "worst": 1,
+          "ask": [
+            "T2-intro-pictures"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Names are held to the SCP Wiki's entry titles by hand, and looks by eye; no check holds either.",
+          "worst": 1,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read by seated readers: T7's.",
+        "No new web search of the title: it did not change.",
+        "The drafts, the judges' reports and the research's units were not read whole again; only the research's forks and its camera rows.",
+        "No ask filed and no file changed but the report and my notes."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "The White Room's close is left for T7, and B5.14-pieces is held as answered with no finding for a fixer",
+          "alternative": "A finding of weight 1 and a fourth round",
+          "evidence": "Round 2 asked for a close that leaves the step to do, and this one does. It reads wrong only if a screen offers the step before the close, and no screen of this piece is built. WORDS.md has the bible's lines rewritten when a stage puts them on a screen. The other three closes are true in either order.",
+          "overrule": "Cut the close's second sentence in yard/games/beast/bible/story.ts (a2-white-room) and in the synthesis's 7.2"
+        },
+        {
+          "kind": "reading",
+          "what": "The Site's security camera answers LN6 and LN9, and reading 10 stays a reading the owner can overrule",
+          "alternative": "Hold LN6 and LN9 as partly met until the Beast has a camera, show and audience of his own",
+          "evidence": "LN12 (1) keeps the send-up to formats, eight are placed in section 12, and the choice is in section 13 with its path. Four of five drafts gave him his own camera, so it is the owner's to see.",
+          "overrule": "The owner says the Beast films: a camera on a tripod in the intro's first picture with lines said to it, and T6 answers fork 8.19 again"
+        },
+        {
+          "kind": "verdict",
+          "what": "P7 is answered though findings 2, 4 and 5 have no test",
+          "alternative": "Hold P7 as partly met",
+          "evidence": "Each of the three is a sentence in a document. The two defects in the bible each have a test whose condition hits round 2's bible and not this one, by my own script.",
+          "overrule": "Ask for a test on the screen marks' words"
+        },
+        {
+          "kind": "scope",
+          "what": "I reopened nothing round 2 passed",
+          "alternative": "Read the whole story fresh against every row",
+          "evidence": "LN15: round 3's work is the five findings and nothing else changes. A script shows six closes and one scene's data changed in the bible.",
+          "overrule": "Ask for a fresh read at T7"
+        },
+        {
+          "kind": "method",
+          "what": "The gate ran with --runs set to a scratch folder",
+          "alternative": "The brief's bare command, which writes a verdict file in the lane",
+          "evidence": "That file is what failed round 1's gate (ask T2-lane-verdict, open). 16 of 16 pass either way.",
+          "overrule": "Run the bare command in the lane and move the verdict file out after"
+        }
+      ],
+      "tests": [
+        "yard/games/beast/test/story.test.ts: a way out > never says its optional step was done",
+        "yard/games/beast/test/story.test.ts: a way out > puts no cell in sight of the gate"
+      ],
+      "claims": [
+        "No owner row is contradicted or partly met; all five findings of round 2 are answered",
+        "pnpm yard check --stage T2 --game beast passes 16 of 16 in the lane, the four gates among them",
+        "vitest on games/beast/test passes 14 of 14",
+        "Against round 2's bible, six closes and one scene's data changed and nothing else; all 317 bible strings are in the synthesis",
+        "Both names tools exit 0 on the six files and find planted names",
+        "Eleven readings are listed for the owner, all now offered with a path to overrule"
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept. The Site's security camera is in the first picture, and the choice is in the synthesis's section 13 with its path to overrule.)",
+        "referee: taken (Held in the owner table: answered, with readings 4 and 10 (the Site's camera, now in section 13))"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept: the dated comment heads the bible, untouched.)",
+        "referee: taken (Held in the table: the dated comment heads the bible untouched, no number of the example moved; reading 5)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept. The shelters' half of the reading is in section 13 now, and two yard closes say cage for cell.)",
+        "referee: taken (Held in the table: answered, with readings 1 to 3 and 9; the shelters' half of reading 2 is in section 13 now)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept. The camera, who tells the run and how much the Beast talks are listed for the owner in section 13.)",
+        "referee: taken (Held in the table: answered, with readings 4 and 10)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept. Section 12's formats still hold; two now say the format is the piece's optional step.)",
+        "referee: taken (T2's part held: section 12 places eight formats for A3)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept. The four reworded closes are the narrator's, told the Beast's way; the voice page is untouched.)",
+        "referee: taken (Held in the table: answered; the six reworded closes are the narrator's, told the Beast's way)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken ((1): both names tools pass on the six files, and the camera is the Site's, with no viewfinder or views count. (2) to (4) kept as round 2 met them.)",
+        "referee: taken (Its four parts held, though placed at T3: all answered; (1) by both names tools on the six files and a planted line, (4) with reading 11)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic drafts' routes: T3.)",
+        "referee: not mine (The mechanic drafts' routes to breaking the game: T3)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic module's scales member: T4.)",
+        "referee: not mine (The mechanic module's scales member: T4)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "taken",
+      "by": [
+        "revise: taken (The work is the five findings of round 2's referee and nothing else; the harness test it names is not the story's.)",
+        "referee: taken (Held round 3 to round 2's five findings, checked by script against round 2's bible that nothing else changed, and reopened nothing round 2 passed)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/beast/test/story.test.ts > a way out > never says its optional step was done (finding 1; fails on round 2's bible with all four closes)",
+    "yard/games/beast/test/story.test.ts > a way out > puts no cell in sight of the gate (finding 3; fails on round 2's bible with both closes)",
+    "yard/games/beast/test/story.test.ts: a way out > never says its optional step was done",
+    "yard/games/beast/test/story.test.ts: a way out > puts no cell in sight of the gate"
+  ],
+  "left": [
+    "The whole-game loop was not run: it is the integrator's.",
+    "Nothing is committed: four changed files wait in the gameplay lane (branch yard/beast/T2) for the stage's end.",
+    "The voice page and game.json were not changed: no finding names them.",
+    "No new web search of the title: it did not change.",
+    "The first new test holds the four closes the referee named by key, not every close: no rule I tried told a claiming close from one that shares a plain noun with its step.",
+    "No cold read by seated readers: T7's.",
+    "No new web search of the title: it did not change.",
+    "The drafts, the judges' reports and the research's units were not read whole again; only the research's forks and its camera rows.",
+    "No ask filed and no file changed but the report and my notes."
+  ],
+  "claims": [
+    "pnpm yard check --stage T2 --game beast passes 16 of 16 in the gameplay lane, the four gates among them",
+    "The game's tests pass 14 of 14 and tsc on the game's project is clean",
+    "All 317 strings of the bible are in the synthesis word for word",
+    "The shared belongs.py and the game's entries.py exit 0 on the six story files and both find planted names",
+    "The lane holds four modified files and nothing untracked: docs/yard/beast/story/synthesis.md, yard/games/beast/bible/story.ts, yard/games/beast/bible/screens.json, yard/games/beast/test/story.test.ts",
+    "No owner row is contradicted or partly met; all five findings of round 2 are answered",
+    "pnpm yard check --stage T2 --game beast passes 16 of 16 in the lane, the four gates among them",
+    "vitest on games/beast/test passes 14 of 14",
+    "Against round 2's bible, six closes and one scene's data changed and nothing else; all 317 bible strings are in the synthesis",
+    "Both names tools exit 0 on the six files and find planted names",
+    "Eleven readings are listed for the owner, all now offered with a path to overrule"
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "story",
+      "what": "The Beast's camera goes into a picture: a Site security camera in the corner of his cell, which he grins up at in the first picture and says 'Day one' to in the last. No line changed.",
+      "alternative": "Drop the clause 'plays to the nearest security camera' from section 1, which finding 2 also allows.",
+      "evidence": "The owner's Beast is a reference to a video host (LN6, LN9); four of the five drafts gave him a camera; the research's comedy frame has him filming. The Site's camera stays clear of the copy checks comedy-34, capture-14 and look-4.",
+      "overrule": "Cut the camera from section 8's first picture and last panel and the clause from section 1; section 13's row then says he plays to no camera."
+    },
+    {
+      "kind": "story",
+      "what": "The camera is the Site's, not his own: he has no camera, show or audience of his own, and no screen is drawn through a lens (fork 8.19's answer for T6, said in the Top bar's screen mark).",
+      "alternative": "His own camera in his hand or on a tripod, with lines said to his viewers, and screens seen through it.",
+      "evidence": "A show of his own is a larger change than a finding asks for under LN15, and section 13 now offers it to the owner.",
+      "overrule": "Section 13's row: give him his own camera on a tripod in the intro's first picture, with lines said to it; T6 then answers fork 8.19 again."
+    },
+    {
+      "kind": "story",
+      "what": "The count of four hundred and twelve rats is cut from The Drains; its close is 'They all go into one cage, and not one of them will keep still.'",
+      "alternative": "Keep the number in the close as a guess.",
+      "evidence": "A close that gives the number has done the count, which is the optional step. The careful run in 7.6 and the formats table in 12 are reworded to match.",
+      "overrule": "Reword a1-drains in the bible and section 7.1 of the synthesis."
+    },
+    {
+      "kind": "test",
+      "what": "The regression test for finding 1 holds the four named closes by key, each against the words it once used for its step's deed.",
+      "alternative": "One rule over every close and its optional step.",
+      "evidence": "Word-overlap and verb rules each failed closes the referee passed (The Gym's 'its count', The Filing Room's 'every drawer', The Prize Cupboard's 'take').",
+      "overrule": "Add a piece's key and its claiming words to the list in yard/games/beast/test/story.test.ts."
+    },
+    {
+      "kind": "process",
+      "what": "The gate ran with --runs set to my scratch folder.",
+      "alternative": "The brief's bare command, which writes a verdict file into the lane.",
+      "evidence": "That file failed round 1's stage end (ask T2-lane-verdict, still open). 16 of 16 checks pass either way.",
+      "overrule": "Run the bare command in the lane and move the verdict file out after."
+    },
+    {
+      "kind": "story",
+      "what": "'Trade' in its other sense, a bargain, is reworded in sections 6.1 and 13, beyond the one phrase finding 5 names.",
+      "alternative": "Leave those two uses.",
+      "evidence": "Finding 5 asks for one word for a visit to Nan; a second sense of the old word invites the same doubt.",
+      "overrule": "Restore the two phrases in docs/yard/beast/story/synthesis.md."
+    },
+    {
+      "kind": "verdict",
+      "what": "The White Room's close is left for T7, and B5.14-pieces is held as answered with no finding for a fixer",
+      "alternative": "A finding of weight 1 and a fourth round",
+      "evidence": "Round 2 asked for a close that leaves the step to do, and this one does. It reads wrong only if a screen offers the step before the close, and no screen of this piece is built. WORDS.md has the bible's lines rewritten when a stage puts them on a screen. The other three closes are true in either order.",
+      "overrule": "Cut the close's second sentence in yard/games/beast/bible/story.ts (a2-white-room) and in the synthesis's 7.2"
+    },
+    {
+      "kind": "reading",
+      "what": "The Site's security camera answers LN6 and LN9, and reading 10 stays a reading the owner can overrule",
+      "alternative": "Hold LN6 and LN9 as partly met until the Beast has a camera, show and audience of his own",
+      "evidence": "LN12 (1) keeps the send-up to formats, eight are placed in section 12, and the choice is in section 13 with its path. Four of five drafts gave him his own camera, so it is the owner's to see.",
+      "overrule": "The owner says the Beast films: a camera on a tripod in the intro's first picture with lines said to it, and T6 answers fork 8.19 again"
+    },
+    {
+      "kind": "verdict",
+      "what": "P7 is answered though findings 2, 4 and 5 have no test",
+      "alternative": "Hold P7 as partly met",
+      "evidence": "Each of the three is a sentence in a document. The two defects in the bible each have a test whose condition hits round 2's bible and not this one, by my own script.",
+      "overrule": "Ask for a test on the screen marks' words"
+    },
+    {
+      "kind": "scope",
+      "what": "I reopened nothing round 2 passed",
+      "alternative": "Read the whole story fresh against every row",
+      "evidence": "LN15: round 3's work is the five findings and nothing else changes. A script shows six closes and one scene's data changed in the bible.",
+      "overrule": "Ask for a fresh read at T7"
+    },
+    {
+      "kind": "method",
+      "what": "The gate ran with --runs set to a scratch folder",
+      "alternative": "The brief's bare command, which writes a verdict file in the lane",
+      "evidence": "That file is what failed round 1's gate (ask T2-lane-verdict, open). 16 of 16 pass either way.",
+      "overrule": "Run the bare command in the lane and move the verdict file out after"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

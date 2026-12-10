@@ -1,0 +1,21 @@
+# T2 r3 p0 referee: notes
+
+- Start. Lane: yard-trunk-lanes/gameplay. No earlier notes of mine for r3.
+- Late notes read: LN6 to LN15, ten rows. LN15 (after the brief): round 3's work is round 2's five findings and nothing else changes.
+- Read: r2 referee (five findings, eleven readings), r3 revise report and its notes.
+- Lane state: branch yard/beast/T2 at cdbb3d55c, four modified files (synthesis, screens.json, story.ts, story.test.ts), nothing untracked. VOICE.md and game.json untouched.
+- CHECKED:
+  - Gate in the lane with --runs to my scratch folder: 16 of 16, four gates among them. Lane holds no verdict file after.
+  - vitest games/beast/test: 14 of 14.
+  - My own script on the bible now and at HEAD (round 2): 195 lines both; six closes changed and nothing else said; one scene's data changed (a2-white-room no longer names obj.hook, since its words no longer say chalk). Speakers 120/34/16/7/6/5/5/2. Beast 26 on the spine, 8 off it. All 317 strings in the synthesis. Both new tests' conditions hit on round 2's bible (four closes; two closes) and not now.
+  - Refrains rule with default 12 taken: the same five sentences as round 2.
+  - belongs.py (shared) and entries.py (game's and shared) on the six files: exit 0. Planted line: four belongs rows and two entries found.
+  - Research rows for the camera read: comedy-34, capture-14, look-4, and the two security-camera rows comedy-7 and look-10 (a tablet of feeds, a night clock over feeds). A camera as a thing in a picture, with no feed on any screen, is clear of all five.
+- FINDINGS 1 to 5 of round 2: all answered.
+- NOTICED, not sent to a fixer:
+  - The White Room's close ("It still has one day to go.") is true only while the close is read before the step. The chassis fills a fight's optional step before the case closes (core content.ts OptionalStepDef, "its reward happens at once when it fills"); this piece has no fight and its screen is not built. Three other steps put themselves before the close by their own words (Have a proper look first; Count to ten before you start looking; Cage it with the coats still on), so section 7's "it leaves the step to do" is not true of every piece. For T7, which puts the lines on a screen.
+  - Lab Four's close gives every one a cell; its follow-up says one got away. Base has it (round 2's close said the same).
+- DECIDED: no finding for a fixer. B5.14-pieces answered. LN15 taken: I judged the five answers and reopened nothing round 2 passed.
+- Report written: run/results/T2/r3/p0/referee.md. No finding for a fixer; four things open (the White Room's close and its step's order; Lab Four's pair; the camera until T6 draws it; the entry-titles hand check).
+- Late notes re-read before finishing: ten rows, LN6..LN15, unchanged.
+- DONE.
