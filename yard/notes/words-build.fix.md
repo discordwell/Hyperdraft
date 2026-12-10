@@ -10,3 +10,28 @@ Continue from the log's last line when this file exists.
 ## Log
 
 - Start: committed the three findings files and the screen looker's notes.
+- cfb633296: one face per lead. `cardWords` (content story/card.ts) gives a lead its own bringer however it came; a
+  close's lead-in goes only on its speaker's own lead; the channel's joint when the road kid brings it, by the office or
+  at Tuesday's fire. The map pin and a close's pin show the same face (`leadFace`), the pin's hover the card's speech.
+  Test: card-close.test.ts (the Fire Bell at the landlady's close is the neighbor's, no lead-in; the tower at
+  Tuesday's fire is the road kid's with "Old Tuesday sent me."; pin face = card face for every way a card is reached).
+- Same commit: Tuesday's close is the plan line owner-lines.md sent ("The Ragman taught her that. ..."), first-run.new.md
+  50 with it. The Ragman's arrival line opens all three boss forms (the vault: from where he waits, `waits` at the back;
+  Dot staged as person.dot_vault / dot_loft / dot_cage, the cage form's reverse shot moves her with the cage). The two
+  lead lines that rotted ("It's Friday.", "an hour ago") cut. Three done cuts dropped from chrome (their files moved).
+  Table checks all pass. Content hash moved: frames and the trace re-record at the end (her-mark.test.ts reads frames).
+- aaf27e967: the tooltips and the log. A keyword's tooltip is the glossary's one sentence (keywords.ts `short`), so no
+  "(rule 21)", no "Both cards included"; Inspect's "(rule N)" gone too. Step tiles: no "Open together with ...", no
+  "Opens when ..."; a Defeat is "Beat {who}."; the optional's "Your symbols go here first this turn."; held symbols
+  "go on the next steps when they open"; the fist's flag "Closing it by fighting: ...". Intents "less your Block".
+  Shaken's math "(a third less)" (test: chips.test.ts against the glossary). Paired's badge no longer points at a
+  "Paired:" text. "Press for its moves" once a profile (ENEMY_PRESS). Foes numbered only beside a namesake (client
+  model, store, protocol narrate's namer; "A debtor" for a kind no screen named). One name per case: Session.caseTitle
+  (the lead followed) in the band, the name over the first frame, the receipt, the journal (summary, calendar), the
+  log's "A case begins" (narrate's `caseName` option). SHOP on the map's sign; the shop's tooltip says buying or taking
+  out a card takes the day; the padlock "Follow a lead from the map first.". The log drawer: spoken headings (no "#10"),
+  header outside the scroll, a press outside closes it. The shop's empty quote gone. Notes keep off the band's tiles;
+  the day-off note's selector fixed; last-day before the map's note. Intro panels hold 1.5 s + 350 ms a word (test);
+  the notebook opens on the intro's four lines; Act 1's card every run (tests). Seam lines beside their speakers' faces.
+  Elite take "N more, likelier to be rare"; "1 more day". "It goes into your deck." cut. Table settled (settle.py in
+  the scratchpad), all checks pass. 8 client tests wait on frames.jsonl (content hash): re-record at the end.
