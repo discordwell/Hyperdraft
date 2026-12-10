@@ -239,7 +239,7 @@ describe("the pins", () => {
 });
 
 describe("the opening", () => {
-  it("plays the freeze, black, four panels and Act 1's card on a new profile, then the fight; and the freeze, then black, then the fight after", () => {
+  it("plays the freeze, black, four panels and Act 1's card on a new profile, then the fight; and the freeze, black and Act 1's card after", () => {
     const { store } = testStore();
     store.newRun("regular", { seed: 3 });
     const phases: string[] = [];
@@ -254,6 +254,9 @@ describe("the opening", () => {
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
     store.advancePrologue();
     expect(store.getSnapshot().prologue).toEqual({ phase: "black" });
+    store.advancePrologue();
+    // The words build's lookers (2026-12-09): a second run opened with no act card; it shows every run (W3).
+    expect(store.getSnapshot().prologue).toEqual({ phase: "act" });
     store.advancePrologue();
     expect(store.getSnapshot().prologue).toBeNull();
     // BUILD-WORDS W3: no case card; the fight, the case's name over its first frame.

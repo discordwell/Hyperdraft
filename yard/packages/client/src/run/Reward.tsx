@@ -27,11 +27,12 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { caseNamed } from "./Calendar.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
 function useReceiptHead(caseName: string): string | null {
   const store = useStore();
-  const id = Object.values(store.game.content.cases).find((c) => c.name === caseName)?.id;
+  const id = caseNamed(store.game.content, caseName);
   const head = noirStory.cases.find((c) => c.case === id)?.head ?? null;
   return head !== null && catalogRow(head) !== null ? head : null;
 }
@@ -102,7 +103,8 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
-  const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
+  // Every card taken goes into the deck, so the tooltip says nothing more (the words build's screen look, 2026-12-09).
+  const tip = useTip({ title: `Take ${props.face.name}`, line: "" });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">

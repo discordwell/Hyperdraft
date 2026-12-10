@@ -108,9 +108,13 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
       <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
         <Art assetKey={host.bust} act={props.act} />
       </div>
-      <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-        “{props.line}”
-      </p>
+      {/* A day off's line can be cut (the words table: the shop's keeper says nothing in Act 1), and then the host says
+          nothing: the words build's lookers (2026-12-09) found an empty pair of quote marks under Sorkin's face. */}
+      {props.line !== "" && (
+        <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+          “{props.line}”
+        </p>
+      )}
       <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
         <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "" }} />
@@ -171,7 +175,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       kind="card"
                       short={short}
                       data={{ ware: c.card.card }}
-                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. It goes into your deck.` }}
+                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}.` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} />

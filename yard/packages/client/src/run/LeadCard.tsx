@@ -147,8 +147,9 @@ export function takeLine(slots: readonly OfferSlot[]): string {
   const parts = [
     ...(n("power") > 0 ? ["a Habit"] : []),
     ...(n("rare") > 0 ? [n("rare") === 1 ? "a rare" : `${n("rare")} rares`] : []),
-    ...(n("elite") > 0 ? [`${n("elite")} at elite odds`] : []),
-    ...(n("normal") > 0 ? [`${n("normal")} at a case's odds`] : []),
+    // "At elite odds" was no player's phrase (the words build's lookers, 2026-12-09): an elite's cards are likelier rare.
+    ...(n("elite") > 0 ? [`${n("elite")} more, likelier to be rare`] : []),
+    ...(n("normal") > 0 ? [`${n("normal")} more`] : []),
   ];
   const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
   return `When the case closes, you pick one of ${slots.length} cards: ${list}.`;
@@ -200,7 +201,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
       {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} data={{ cold: "vanishes" }} />}
-      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more days.` }} data={{ cold: "sours" }} />}
+      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it gets harder and pays no card. It stays ${c.days} more ${c.days === 1 ? "day" : "days"}.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
       )}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView, LeadView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
+import { noirStory } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
@@ -144,7 +145,7 @@ function Log() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
-  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
+  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.said ?? j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);
@@ -204,9 +205,21 @@ function Notebook(props: { readonly act: number }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [shown.length]);
+  // The run's premise, as Ida and Augie said it in the intro's panels, heads the notebook on every run: the words build's
+  // cold look (2026-12-09) caught one panel of four on their timer, and nothing showed them again.
+  const intro = noirStory.intro.flatMap((p) => [...(p.by !== undefined && p.line !== undefined ? [{ speaker: p.by, line: p.line }] : []), ...(p.then === undefined ? [] : [{ speaker: p.then.by, line: p.then.line }])]);
   return (
     <Drawer title="NOTEBOOK" kind="notebook">
-      {shown.length === 0 && <p className="serif">Nothing written yet.</p>}
+      <section data-notebook-intro="true" className="col" style={{ gap: 10 }}>
+        {intro.map((l, n) => (
+          <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+            <SpeakerFace speaker={l.speaker} act={props.act} className="face notebook-face" />
+            <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
+              <StoryLines lines={[l.line]} />
+            </div>
+          </div>
+        ))}
+      </section>
       {shown.map((d) => (
         <section key={d.k} data-notebook-day={`${d.act}.${d.day}`} className="col" style={{ gap: 10, marginTop: 10 }}>
           <div className="display" style={{ fontSize: "var(--fs-md)" }}>

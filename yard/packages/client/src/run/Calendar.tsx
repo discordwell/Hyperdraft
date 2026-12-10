@@ -17,9 +17,16 @@ import { Fact } from "./parts.tsx";
 /** The symbol a day off is drawn with, on the calendar and its tile: Rest's heal, Study's upgrade, the Fence's coin. */
 export const OFF_DUTY_SYM = { rest: "heal", study: "upgrade", fence: "coin" } as const satisfies { readonly [K in OffDutyKind]: string };
 
-/** A case's id from the name the journal keeps, or null (an old save's case no content has). */
-function caseNamed(content: Content, name: string): CaseId | null {
-  return (Object.values(content.cases).find((c) => c.name === name)?.id as CaseId | undefined) ?? null;
+/**
+ * A case's id from the name the journal keeps (the title of the lead followed into it, else the case's own:
+ * Session.caseTitle), or null (an old save's case no content has).
+ */
+export function caseNamed(content: Content, name: string): CaseId | null {
+  const own = Object.values(content.cases).find((c) => c.name === name)?.id as CaseId | undefined;
+  if (own !== undefined) return own;
+  const lead = Object.values(content.leads).find((l) => l.title === name);
+  if (lead === undefined) return null;
+  return lead.target.kind === "case" ? lead.target.case : (lead.target.routes[0]?.case ?? null);
 }
 
 /** A small picture with its words as a tooltip: a past day's case, or a lead on its last day. */

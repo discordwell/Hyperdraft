@@ -20,6 +20,13 @@ export const KEEP_CLEAR = [
   ".building .sign",
   '[data-district-name][data-shown="true"]',
   "[data-band]",
+  // The band's own tiles one by one: a note about one step skips the band that holds it, and so stood on the next steps
+  // (the words build's screen look, 2026-12-09: "Fill the steps to close the case." across the boss's tiles 2 and 3,
+  // "This one is optional." across the third).
+  "[data-step-key]",
+  ".enc-beat",
+  ".enc-tab",
+  '[data-region="rival"]',
   "[data-enemy-uid]",
   '[data-region="player-plate"]',
   "[data-intent-of]",

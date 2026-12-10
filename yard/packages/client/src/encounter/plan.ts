@@ -142,7 +142,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
   if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
   else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
-  if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next beat opens`]);
+  if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}: no step left takes ${l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them"}`]);
   if (plan.closes) return rows;
   const h = hand(plan, enc, staged);

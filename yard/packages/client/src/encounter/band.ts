@@ -10,7 +10,7 @@
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
-// on-fill line, "Open together with ...").
+// on-fill line).
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
 import { openBeatIndex } from "@yard/core";
@@ -18,7 +18,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { clearedFlags, rewriteDelta, setsLine } from "./chips.ts";
+import { clearedFlags, rewriteDelta } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -77,6 +77,8 @@ export type BandInputs = {
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
   readonly meanings: Readonly<Record<string, string>>;
+  /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
+  readonly title?: string | null;
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
@@ -168,7 +170,7 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, state: TileState, together: readonly string[], opensAfter: readonly string[], ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
@@ -178,10 +180,11 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, together: re
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
     // Rule 35: one already down fills it the moment its beat opens.
     if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
-    else lines.push(who === null ? "Fills when that enemy is beaten, even before this opens." : words("ko", { name: who }).line);
+    else lines.push(who === null ? "Beat that enemy." : words("ko", { name: who }).line);
   } else lines.push(sentence(s.text));
-  if (state !== "done" && together.length > 0) lines.push(`Open together with ${and(together.map((t) => `“${t}”`))}, in any order.`);
-  if (state === "locked" && opensAfter.length > 0) lines.push(`Opens when ${and(opensAfter)} ${opensAfter.length === 1 ? "is" : "are"} done.`);
+  // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
+  // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
+  // state machine's notes.
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
@@ -200,7 +203,6 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
-    const opensAfter = bi === 0 ? [] : enc.beats[bi - 1]!.steps.map((s) => s.name);
     const tiles = b.steps.map((s): Tile => {
       const p = shown.get(s.key);
       const filled = p?.filled ?? s.filled;
@@ -209,7 +211,6 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const w = ways(s.goals, placed, after);
       const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
-      const together = b.steps.filter((o) => o.key !== s.key).map((o) => o.name);
       return {
         key: s.key,
         state,
@@ -219,7 +220,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         tab: tabOf(s.onFillParts),
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
-        tip: tileTip(enc, s, state, together, opensAfter, ghost, inp.meanings),
+        tip: tileTip(enc, s, state, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
       };
     });
@@ -273,10 +274,13 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
   // says so (break-bleed lost 30 HP to the Roofs without a word on any screen).
   const sets = clearedFlags(enc.ifCleared);
-  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : setsLine(sets)}` } };
+  // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
+  // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
+  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
-  return { name: enc.case.name, beats, optional, meter, fist, tip: { title: enc.case.name, line: sentence(summary) } };
+  const name = inp.title ?? enc.case.name;
+  return { name, beats, optional, meter, fist, tip: { title: name, line: sentence(summary) } };
 }
 
 /**

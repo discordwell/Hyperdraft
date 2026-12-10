@@ -27,7 +27,9 @@ import { dayOffPlace } from "./places.ts";
  * core words another way shows as the core gives it, with its stop.
  */
 export const PADLOCK_WHY: Readonly<Record<string, string>> = {
-  "No day off until you have followed a lead after the cold open": "You can take a day off once you've followed a lead this act.",
+  // The words build's cold look (2026-12-09): on day 2, just back from the cold open's case, "once you've followed a lead
+  // this act" read as if he had not; the cold open is no lead.
+  "No day off until you have followed a lead after the cold open": "Follow a lead from the map first.",
   "No day off two days running": "You can't take a day off two days running.",
 };
 
@@ -96,13 +98,17 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
     n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : String(obs.run.gold),
     title: TITLE[off],
     // The owner, 2026-12-06: a day off is looked at before it is taken.
-    line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but your first buy takes"} today and one of your days off.`,
+    line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but buying something or taking out a card takes"} today and one of your days off.`,
     whyNot: board === null ? "Not today." : offDutyWhyNot(board),
   };
 }
 
-/** A day off's sign: its symbol and number, pressed to look in (the owner, 2026-12-06); a padlock with why under the pointer when it is not allowed today (W4). */
-export function DayOffSign(props: { readonly off: DayOffKind; readonly label: string; readonly className?: string }) {
+/**
+ * A day off's sign: its symbol and number, pressed to look in (the owner, 2026-12-06); a padlock with why under the
+ * pointer when it is not allowed today (W4). It says what the day off is, SHOP, never the building (VOICE.md rule 4; the
+ * words build's lookers, 2026-12-09: the map's button read THE PAWNSHOP).
+ */
+export function DayOffSign(props: { readonly off: DayOffKind; readonly className?: string }) {
   const store = useStore();
   const d = useDayOff(props.off);
   const open = d.key !== null;
@@ -112,7 +118,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
       <span className="dayoff-sign" data-dayoff={props.off}>
         <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} onClick={() => store.askDayOff(props.off)}>
           <Fact sym={d.sym} n={d.n} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
-          {props.label}
+          {d.title}
         </button>
       </span>
     );
@@ -122,7 +128,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
       <span className="dayoff-sign" data-dayoff={props.off} data-closed="true">
         <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} onClick={() => store.askDayOff(props.off)}>
           <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
-          {props.label}
+          {d.title}
           <span className="closed-mark" data-padlock="true" aria-hidden="true">
             <Sym name="closed" size={16} />
           </span>
@@ -134,7 +140,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
     <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
       <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
         <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
-        {props.label}
+        {d.title}
         <span className="closed-mark" data-padlock="true" aria-hidden="true">
           <Sym name="closed" size={16} />
         </span>

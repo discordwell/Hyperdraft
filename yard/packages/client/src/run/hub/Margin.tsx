@@ -35,12 +35,16 @@ const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwe
 export const NOTES: readonly Note[] = [
   { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
   { id: "beat", line: "No leads today. Go out anyway and you'll find a case.", on: onHub("office"), at: "[data-walk-door]" },
-  { id: "map", line: "Each pin is a lead. You can follow one a day.", on: onHub("map"), at: "[data-pin]" },
+  // A lead on its last day is taught first: it is gone tomorrow, and the map's first note took the whole first visit (the
+  // words build's lookers, 2026-12-09: "This one goes cold after today." never showed, with the Fire Bell on its last day).
   { id: "last-day", line: "This one goes cold after today.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
+  { id: "map", line: "Each pin is a lead. You can follow one a day.", on: onHub("map"), at: "[data-pin]" },
   { id: "red-pencil", line: "Leads ringed in red are harder and pay a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
-  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
+  // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
+  // sign carries, so it never showed (the words build's lookers, 2026-12-09).
+  { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "button[data-thing][data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]" },
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer

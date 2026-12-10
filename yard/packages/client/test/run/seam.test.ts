@@ -271,7 +271,10 @@ describe("the cutscene player", () => {
     const opening = scenesOf(noir, run).find((c) => c.id === "3-opening")!;
     const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, frame: frameAt(1024, 768), next: () => {} }))));
     // The words table's seams (2026-12-09): Dot's one line on panel 2; panel 3 is a picture (its clerk's words cut).
-    expect(draw(1)).toContain("“We can sue the Ashworth Trust over Ma's paper. You're the witness.” DOT PRUITT");
+    // Beside her face, as the intro's lines stand (the words build's lookers, 2026-12-09: quoted with her name, no face).
+    expect(draw(1)).toContain("We can sue the Ashworth Trust over Ma's paper. You're the witness.");
+    expect(draw(1)).not.toContain("DOT PRUITT");
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })))).toContain('data-speech="Dot Pruitt"');
     expect(draw(2)).not.toContain("THE CLERK");
     const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);

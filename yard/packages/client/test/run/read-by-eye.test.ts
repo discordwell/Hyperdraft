@@ -105,9 +105,9 @@ describe("between cases", () => {
       return markup;
     };
     // In the words table's words (2026-12-09).
-    expect(tip([], false)).toContain("When the case closes, you pick one of 5 cards: a Habit, a rare and 3 at elite odds.");
+    expect(tip([], false)).toContain("When the case closes, you pick one of 5 cards: a Habit, a rare and 3 more, likelier to be rare.");
     const retainer = tip(["retainer"], false);
-    expect(retainer).toContain("When the case closes, you pick one of 4 cards: a Habit, a rare and 2 at elite odds.");
+    expect(retainer).toContain("When the case closes, you pick one of 4 cards: a Habit, a rare and 2 more, likelier to be rare.");
     expect(retainer).not.toContain("of 5");
     expect(tip(["retainer"], true)).toContain("When the case closes, you pick one of 2 cards: a Habit and a rare.");
     expect(tip([], true)).toContain("When the case closes, you pick one of 3 cards: a Habit and 2 rares.");
@@ -161,7 +161,7 @@ describe("the board's days off, earned (ruling 22)", () => {
   // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
   it("closes every day off with a padlock and the table's reason before a lead is followed, and the day after a day off", async () => {
     await assets();
-    const why = { 2: "You can take a day off once you've followed a lead this act.", 5: "You can't take a day off two days running." } as const;
+    const why = { 2: "Follow a lead from the map first.", 5: "You can't take a day off two days running." } as const;
     for (const [day, log] of [[2, { followed: 0, lastOffDuty: 0 }], [5, { followed: 2, lastOffDuty: 4 }]] as const) {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);

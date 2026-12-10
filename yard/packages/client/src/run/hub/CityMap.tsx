@@ -295,7 +295,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           const mid = onPicture(pic, centroid(bd.poly));
           return (
             <div key={b.id} className="building" data-building={b.id} style={{ left: mid.x, top: mid.y }}>
-              {b.id === "office" ? null : b.offs.map((o) => <DayOffSign key={o} off={o} label={bd.name} />)}
+              {b.id === "office" ? null : b.offs.map((o) => <DayOffSign key={o} off={o} />)}
             </div>
           );
         })}

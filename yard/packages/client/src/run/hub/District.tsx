@@ -141,7 +141,7 @@ function BuildingStation(props: { readonly id: keyof typeof noirCity.buildings; 
       </Doorway>
       <span className="building" style={{ position: "static", transform: "none" }}>
         {props.offs.map((o) => (
-          <DayOffSign key={o} off={o} label={b.name} />
+          <DayOffSign key={o} off={o} />
         ))}
       </span>
     </div>

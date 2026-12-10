@@ -38,7 +38,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), preview: props.preview, meanings: obs.run.flagMeanings });
+  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}

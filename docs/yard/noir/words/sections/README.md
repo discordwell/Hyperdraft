@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 267 / 1262 | 34 / 398 | 301 / 1660 | 80 | 0 |
 | [act3](act3.keys.json) | 258 / 1380 | 44 / 450 | 302 / 1830 | 80 | 0 |
 | [seams](seams.keys.json) | 37 / 202 | 6 / 89 | 43 / 291 | 12 | 10 |
-| [chrome](chrome.keys.json) | 1156 / 5361 | 0 / 0 | 1156 / 5361 | 140 | 92 |
-| **All five** | **2083 / 10437** | **97 / 1151** | **2180 / 11588** | **402** | **192** |
+| [chrome](chrome.keys.json) | 1152 / 5302 | 0 / 0 | 1152 / 5302 | 140 | 92 |
+| **All five** | **2079 / 10378** | **97 / 1151** | **2176 / 11529** | **402** | **192** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -351,9 +351,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 309–312 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
 | After the run | 317 | the summary of a won run | 2 | 8 | 30 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 966 | 4786 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 962 | 4727 |
 
-Not met on the walk, by what each row is part of (1016 rows):
+Not met on the walk, by what each row is part of (1012 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -387,11 +387,11 @@ Not met on the walk, by what each row is part of (1016 rows):
 | client/src/encounter/PlateParts.tsx | Anywhere, not on the walk | 2 | 7 |
 | client/src/encounter/PlayerPlate.tsx | Anywhere, not on the walk | 11 | 63 |
 | client/src/encounter/ScryPanel.tsx | Anywhere, not on the walk | 19 | 118 |
-| client/src/encounter/SpendClip.tsx | Anywhere, not on the walk | 36 | 238 |
+| client/src/encounter/SpendClip.tsx | Anywhere, not on the walk | 36 | 233 |
 | client/src/encounter/Standers.tsx | Anywhere, not on the walk | 3 | 15 |
 | client/src/encounter/WayChips.tsx | Anywhere, not on the walk | 2 | 13 |
 | client/src/encounter/WindowList.tsx | Anywhere, not on the walk | 3 | 16 |
-| client/src/encounter/band.ts | Anywhere, not on the walk | 20 | 105 |
+| client/src/encounter/band.ts | Anywhere, not on the walk | 18 | 86 |
 | client/src/encounter/chips.ts | Anywhere, not on the walk | 39 | 210 |
 | client/src/encounter/cues.ts | Anywhere, not on the walk | 18 | 38 |
 | client/src/encounter/drag.ts | Anywhere, not on the walk | 3 | 14 |
@@ -399,11 +399,11 @@ Not met on the walk, by what each row is part of (1016 rows):
 | client/src/encounter/keys.ts | Anywhere, not on the walk | 2 | 11 |
 | client/src/encounter/plan.ts | Anywhere, not on the walk | 4 | 43 |
 | client/src/run/Calendar.tsx | Anywhere, not on the walk | 5 | 18 |
-| client/src/run/Fence.tsx | Anywhere, not on the walk | 32 | 123 |
+| client/src/run/Fence.tsx | Anywhere, not on the walk | 32 | 118 |
 | client/src/run/LeadCard.tsx | Anywhere, not on the walk | 37 | 223 |
 | client/src/run/Ledger.tsx | Anywhere, not on the walk | 2 | 7 |
 | client/src/run/Rest.tsx | Anywhere, not on the walk | 5 | 23 |
-| client/src/run/Reward.tsx | Anywhere, not on the walk | 11 | 40 |
+| client/src/run/Reward.tsx | Anywhere, not on the walk | 10 | 35 |
 | client/src/run/Seam.tsx | Anywhere, not on the walk | 3 | 6 |
 | client/src/run/Study.tsx | Anywhere, not on the walk | 7 | 26 |
 | client/src/run/account.ts | Anywhere, not on the walk | 9 | 32 |
@@ -412,10 +412,10 @@ Not met on the walk, by what each row is part of (1016 rows):
 | client/src/run/hub/District.tsx | Anywhere, not on the walk | 10 | 35 |
 | client/src/run/hub/Margin.tsx | Anywhere, not on the walk | 2 | 22 |
 | client/src/run/hub/Office.tsx | Anywhere, not on the walk | 30 | 77 |
-| client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 125 |
+| client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 119 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 1 | 3 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
-| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 818 |
+| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 802 |
 | client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 13 | 41 |
 | client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 6 | 43 |
 | client/src/shared/ui/card/keywords.ts | Anywhere, not on the walk | 4 | 4 |
@@ -423,7 +423,7 @@ Not met on the walk, by what each row is part of (1016 rows):
 | core/src/observe.ts | Anywhere, not on the walk | 8 | 51 |
 | client/src/run/Credits.tsx | Anywhere, not on the walk | 3 | 28 |
 | client/src/run/Settings.tsx | Anywhere, not on the walk | 38 | 123 |
-| client/src/run/drawers/Drawers.tsx | Anywhere, not on the walk | 14 | 55 |
+| client/src/run/drawers/Drawers.tsx | Anywhere, not on the walk | 13 | 52 |
 | client/src/run/teach/GuidedEnd.tsx | Anywhere, not on the walk | 3 | 5 |
 | client/src/run/teach/Teach.tsx | Anywhere, not on the walk | 2 | 12 |
 | client/src/run/teach/guided.ts | Anywhere, not on the walk | 16 | 150 |

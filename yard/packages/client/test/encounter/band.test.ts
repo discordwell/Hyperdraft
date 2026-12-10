@@ -179,21 +179,24 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     expect(b.beats[0]!.tiles[0]!.tip).toEqual({ title: read.name, line: `${read.text}. ${read.onFill}`, math: null });
   });
 
-  it("says in each tile's tooltip what it asks, whether it is open with others, and when it opens, in the wiki's words", () => {
+  // The words build's cold look (2026-12-09): the tray draws which steps are open together and which wait, so a tile's
+  // tooltip says only what it asks and what filling it does ("Open together with ..., in any order. Opens when ..." read
+  // as a state machine's notes, "even before this opens" as a rules lawyer's).
+  it("says in each tile's tooltip what it asks and what it does, never which steps open with it or when", () => {
     const s = referenceSession("v2-first-turn");
     const o = s.obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const b = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     const [who, floor] = b.beats[0]!.tiles;
-    expect(who!.tip).toEqual({ title: "Ask who sent them", line: "1 of boot or lips. Open together with “The loose floorboard”, in any order.", math: null });
-    expect(floor!.tip.line).toBe("2 of lens or book. Open together with “Ask who sent them”, in any order.");
-    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key. Opens when Ask who sent them and The loose floorboard are done.", math: null });
+    expect(who!.tip).toEqual({ title: "Ask who sent them", line: "1 of boot or lips.", math: null });
+    expect(floor!.tip.line).toBe("2 of lens or book.");
+    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key.", math: null });
     expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
     // The elite's Defeat names the one to beat as the board shows him.
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills when the Peacoat is beaten, even before this opens. Open together with “Ask who paid him”, in any order.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat.");
   });
 });
 
@@ -333,6 +336,7 @@ describe("a pass by fighting that sets a flag", () => {
     expect(plain.fist?.tip.line).toBe("Beat these 2 and the case closes. Nothing extra for it.");
     const warned = bandOf({ ...e, fightThrough: { standing: 1 }, ifCleared: passed }, inputs);
     expect(warned.fist?.sets).toEqual(["The Ragman was warned"]);
-    expect(warned.fist?.tip.line).toBe("Beat this one and the case closes. In the casebook: The Ragman was warned.");
+    // The words build's cold look (2026-12-09): the flag comes of closing it by fighting, not of winning.
+    expect(warned.fist?.tip.line).toBe("Beat this one and the case closes. Closing it by fighting: The Ragman was warned.");
   });
 });

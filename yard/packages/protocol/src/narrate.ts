@@ -62,6 +62,12 @@ function namesOf(before: Observation, after: Observation): Names {
   const intents = new Map<number, string | null>();
   // Each enemy kind's name, from every place a screen names one before it is on the board (game2-check, 2026-12-04).
   const kinds = new Map<string, string>();
+  // A foe's name is numbered (by its uid) only where another foe on either screen shares it, as the controls name them
+  // (names.ts spokenName; WORDS.md rule 7, no id): "The Ragman", but "Goon 3" beside "Goon 4" (the Her Mark words build's
+  // lookers, 2026-12-09, read "The Ragman 5" as a serial number).
+  const seen = new Map<number, string>();
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) seen.set(e.uid, e.cast ?? e.name);
+  const named = (uid: number, name: string): string => ([...seen].some(([u, n]) => u !== uid && n === name) ? `${name} ${uid}` : name);
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, cardLabel(c));
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
@@ -72,7 +78,7 @@ function namesOf(before: Observation, after: Observation): Names {
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
       for (const e of obs.screen.enemies) {
         kinds.set(e.enemy, e.name);
-        enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+        enemies.set(e.uid, named(e.uid, e.cast ?? e.name));
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
@@ -83,12 +89,13 @@ function namesOf(before: Observation, after: Observation): Names {
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
-  const enemy = (uid: number) => enemies.get(uid) ?? `enemy ${uid}`;
+  const enemy = (uid: number) => enemies.get(uid) ?? "an enemy";
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     arrival: (uid, def) => {
-      const name = enemies.get(uid) ?? `${kinds.get(def) ?? "enemy"} ${uid}`;
+      // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
+      const name = enemies.get(uid) ?? (kinds.get(def) !== undefined ? named(uid, kinds.get(def)!) : `A ${def.replace(/_/g, " ")}`);
       enemies.set(uid, name);
       return name;
     },
@@ -246,7 +253,11 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
 export const TURN_RULE = "\u2014";
 
 /** How a turn's start and an encounter's end are said: with the turn's number (the text game), or as a rule with none (a screen's log). */
-export type NarrateOpts = { readonly turns?: "number" | "rule" };
+export type NarrateOpts = {
+  readonly turns?: "number" | "rule";
+  /** The name a run gives a case it is in, where it differs from the case's own (a game that names a case by the lead followed into it); null keeps the case's. */
+  readonly caseName?: (id: string) => string | null;
+};
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
@@ -507,7 +518,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         }
         break;
       case "encounterStarted":
-        lines.push(`${w.fightBegins}: ${n.caseName(e.case)}.`);
+        lines.push(`${w.fightBegins}: ${opts.caseName?.(e.case) ?? n.caseName(e.case)}.`);
         // Rule 175: the opening line, before your first turn.
         if (e.opening !== null) lines.push(said(e.opening, before, after, w));
         break;

@@ -15,14 +15,24 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { Face, speakerArt, useHold } from "./parts.tsx";
 
-/** How long each beat of the opening holds (§1.4). */
+/** How long each beat of the opening holds (§1.4); a panel with words, longer (panelMs). */
 export const PROLOGUE_MS = { freeze: 1600, black: 1400, panel: 3000, act: ACT_CARD_MS } as const;
+
+/**
+ * A panel holds long enough to read its words aloud, at 350 ms a word after a second and a half, never less than a
+ * wordless panel's 3 s; a click still moves on. The words build's cold look (2026-12-09): every panel held 3 s, Ida's
+ * 27-word line among them, and the reader caught one panel of four.
+ */
+export function panelMs(panel: { readonly line?: string; readonly then?: { readonly line: string } } | undefined): number {
+  const words = [panel?.line, panel?.then?.line].filter((l): l is string => l !== undefined).join(" ").split(/\s+/).filter((w) => w !== "").length;
+  return words === 0 ? PROLOGUE_MS.panel : Math.max(PROLOGUE_MS.panel, 1500 + 350 * words);
+}
 
 export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const p = props.p;
-  useHold(PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
+  useHold(p.phase === "panel" ? panelMs(noirStory.intro[p.panel]) : PROLOGUE_MS[p.phase], () => store.advancePrologue(), p.phase === "panel" ? `panel${p.panel}` : p.phase);
   const enc = snap.encounter;
   const opening = enc === null ? null : (store.game.content.cases[enc.case.id]?.opening ?? null);
   // The frozen fight's own speech bubble already says the opening line; the caption says it only when no bubble does

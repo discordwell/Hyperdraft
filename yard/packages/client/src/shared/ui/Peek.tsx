@@ -334,7 +334,7 @@ export function PeekLayer(props: { readonly height: number }) {
               <a className="display" href={wiki(kw.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
                 {kw.name}
               </a>{" "}
-              {kw.rules.map((r) => r.text).join(" ")}
+              {kw.short}
             </div>
           ))}
         </div>

@@ -17,6 +17,7 @@ import type { EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, KindFace, PersonFace, hasKindFace } from "../shared/ui/Face.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
@@ -254,11 +255,12 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
   );
 }
 
-/** An enemy's tooltip: who, its HP line and a click's promise, and its pattern under the words (Pattern.tsx). */
+/** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */
 function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string): TipWords {
   const store = useStore();
+  const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  return { title, line: `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
+  return { title, line: taught ? hp : `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

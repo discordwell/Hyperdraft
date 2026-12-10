@@ -10,6 +10,12 @@ export type JournalEntry = {
   readonly key: string;
   /** The action's name, as `actionNames` gives it: the words the text game prints. */
   readonly name: string;
+  /**
+   * The action as a player says it (protocol `spokenName`: no card number, a foe numbered only beside another of its
+   * name), for the LOG drawer; absent in older saves. The words build's lookers (2026-12-09) read "PLAY GUMSHOE #10 ->
+   * THE RAGMAN 5" there.
+   */
+  readonly said?: string;
   readonly t: ActionType;
   /** The run's act and day when the action was taken. */
   readonly act: ActNo;

@@ -11,7 +11,7 @@ import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
-import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
@@ -477,10 +477,14 @@ export class Store {
     return a !== null && a.t === "play" && a.card === card ? a.target : null;
   }
 
-  /** An enemy as the log names it ("Sewer Rat 2"), one that has left the board included. */
+  /** An enemy as the log names it ("Sewer Rat 2" beside another Sewer Rat, "Big Sal" alone), one that has left the board included. */
   enemyName(uid: number): string {
     const e = this.enemies.get(uid);
-    return e === undefined ? `Enemy ${uid}` : `${e.title} ${uid}`;
+    if (e === undefined) return "an enemy";
+    const obs = this.session?.obs() ?? null;
+    const standing = obs?.screen.view === "encounter" ? obs.screen.enemies.map((x) => x.uid) : [];
+    const shared = standing.some((o) => o !== uid && this.enemies.get(o)?.title === e.title);
+    return shared ? `${e.title} ${uid}` : e.title;
   }
 
   private learnEnemies(...obs: readonly Observation[]): void {
@@ -608,8 +612,9 @@ export class Store {
   }
 
   private caseNameNow(): CaseName | null {
-    const screen = this.session?.obs().screen;
-    return screen?.view === "encounter" ? { name: screen.case.name } : null;
+    // The name this run gives the case: the lead's title it followed in (Session.caseTitle).
+    const name = this.session?.caseTitle() ?? null;
+    return name === null ? null : { name };
   }
 
   /**
@@ -628,7 +633,9 @@ export class Store {
     let next: Prologue | null;
     if (p.phase === "freeze") next = { phase: "black" };
     else if (toCard || p.phase === "act") next = null;
-    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : null;
+    // A profile that has seen the intro still gets Act 1's card after black (VOICE.md, the act card; BUILD-WORDS W3: Act 1
+    // goes from the act card to its cold open): the words build's lookers (2026-12-09) found a second run with no card.
+    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : replay ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
@@ -1306,6 +1313,8 @@ export class Store {
 
   inspect(t: InspectTarget | null): void {
     if (t !== null) this.look(t.kind === "enemy" ? `enemy:e${t.uid}` : t.kind === "waiting" ? `enemy:${t.key}` : t.kind === "scene" ? "enemy:scene" : `step:${t.key}`);
+    // Once an enemy's panel has opened, its plate's tooltip stops saying a press opens it (profile.ts ENEMY_PRESS).
+    if (t?.kind === "enemy") this.session?.markTaught(ENEMY_PRESS);
     this.inspectTarget = t;
     this.emit();
   }

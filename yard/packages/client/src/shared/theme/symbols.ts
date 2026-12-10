@@ -336,7 +336,7 @@ export const SYMBOLS = {
     svg: `<path d="M12 .8l2.3 5 5.2-2-.9 5.4 5.2 1.6-4.4 3.2 3.3 4.4-5.5.2.6 5.4-4.8-2.6L12 25l-1.9-3.6-4.8 2.6.6-5.4-5.5-.2 3.3-4.4L-.6 10.8l5.2-1.6-.9-5.4 5.2 2Z" transform="translate(0 -.4) scale(1 .98)"/>`,
     name: "Defeat",
     title: "Defeat {name}",
-    line: "Fills when {name} is beaten, even before this opens.",
+    line: "Beat {name}.",
   },
   tick: {
     family: "case",
@@ -435,7 +435,7 @@ export const SYMBOLS = {
     svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
     name: "Optional step first",
     title: "Optional step first",
-    line: "This turn's symbols fill it before the case's own steps.",
+    line: "Your symbols go here first this turn.",
     key: "O",
   },
   next: {
@@ -497,7 +497,7 @@ export const SYMBOLS = {
     svg: `<rect x="1.8" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/><rect x="10.6" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/>`,
     name: "Paired",
     title: "Paired",
-    line: "It shares a symbol with the card next to it, so its text after \"Paired:\" works.",
+    line: "It shares a symbol with the card next to it.",
   },
   // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
   // --- the run screens (screen R4, 2026-12-05): a lead's facts, the days off, the Fence and the run bar, read by eye

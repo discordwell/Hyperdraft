@@ -303,7 +303,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (
-          <Part tip={{ title: "Saved for the next steps", line: `No open step takes ${poolWords(held)}, so ${held.symbols.length + held.wilds === 1 ? "it waits" : "they wait"} for the steps that open next.` }} reduced={reduced} family="board" u={u} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ borderStyle: "dashed" }}>
+          <Part tip={{ title: "Saved for the next steps", line: `${held.symbols.length + held.wilds === 1 ? "It goes" : "They go"} on the next steps when they open.` }} reduced={reduced} family="board" u={u} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ borderStyle: "dashed" }}>
             <PoolSyms pool={held} size={sym} struck={false} />
             <Sym name="chevron" size={sym} />
           </Part>

@@ -100,7 +100,8 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   const exposed = then("exposed", "you");
   if (exposed.stacks > 0) out.push(`your Exposed ${exposed.stacks}${by(exposed.later)} (50% more)`);
   const shaken = then("shaken", "it");
-  if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (25% less)`);
+  // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
+  if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
   for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
   return out.length === 0 ? null : `These numbers count ${and(out)}.`;
@@ -116,10 +117,10 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
   const what = room ? "from the room" : "to you";
   const base =
     p.hits > 1
-      ? `Hits you ${p.hits} times, ${p.perHit} damage each, before your Block.`
+      ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
-        : `${p.perHit} damage to you, before your Block.`;
+        : `${p.perHit} damage to you, less your Block.`;
   if (riders.length === 0) return base;
   return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }

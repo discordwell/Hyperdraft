@@ -24,6 +24,12 @@ export type ClientProfile = Profile & {
   readonly named: readonly string[];
 };
 
+/**
+ * The profile has pressed an enemy and seen its moves: its plates stop saying so (VOICE.md rule 7, a note that teaches
+ * shows once a profile; the words build's cold look, 2026-12-09: every enemy hover repeated it).
+ */
+export const ENEMY_PRESS = "enemy-press";
+
 export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: 0, taught: [], named: [] };
 
 /** The profile once a run has ended. */
