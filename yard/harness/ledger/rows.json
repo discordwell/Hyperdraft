@@ -3005,6 +3005,37 @@
     "proposed": []
   },
   {
+    "id": "B5.18-harness-gap",
+    "date": "2026-12-08",
+    "quote": "Continue and now that you have the harness I want to see how you do on a Minecraft deck builder roguelike.",
+    "rule": "A stage held up by a gap in the harness is unblocked by fixing the harness, never by doing the stage by hand.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief's Asks rule: a gap in the harness that holds up a seat's work is an ask to the harness, named in its report, and never done by hand"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-balance-read",
+    "date": "2026-12-10",
+    "quote": "I'm curious to see what you find from the balance.",
+    "rule": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
+      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+    },
+    "proposed": []
+  },
+  {
     "id": "B5.19-one-tuning",
     "date": "2026-12-08",
     "quote": "All right we shouldn't have two selectors for \"sort of more powerful\" and \"even more powerful.\" / I like the regular and hard selections",
