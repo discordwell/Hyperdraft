@@ -1,4 +1,4 @@
-// Beast's story as data (DESIGN 6.2, 8.1): what stage T2 decided in round 1, written from
+// Beast's story as data (DESIGN 6.2, 8.1): what stage T2 decided, written from
 // `docs/yard/beast/story/synthesis.md`. The fifteen story checks of `packages/lint/src/story` read it
 // (harness/checks/story/). Section numbers are synthesis.md's.
 //
@@ -63,7 +63,7 @@ const facts: Bible["facts"] = [
   { id: "rule.held", says: "The Site's own rule: anyone who has been near an anomaly is held for observation." },
   { id: "boss-2.shut", says: "The Director shut the shelters with Ruth outside.", harm: { by: "boss-2", to: "keeper" } },
   { id: "boss-2.orders", says: "The Director orders anyone who has been near the Beast held, and that means Ruth.", harm: { by: "boss-2", to: "keeper" } },
-  { id: "boss-2.tie", says: "The Director will lift the lockdown with her key, and the Porter will hold the gate for her staff.", tie: { from: "boss-2", to: "villain", how: "answers to" } },
+  { id: "boss-2.tie", says: "The Director will lift the shutters, and the Porter will hold the gate for her staff.", tie: { from: "boss-2", to: "villain", how: "answers to" } },
   { id: "boss-2.holds", says: "The Director puts Ruth off her staff and orders her held, and the Beast shuts her in himself.", harm: { by: "boss-2", to: "keeper" } },
   { id: "boss-2.key", says: "The Director turns her key, and the way to the front gate is open." },
   { id: "rule.turned", says: "The Beast lets Ruth out, and the rule holds the Director by her own book." },
@@ -94,7 +94,7 @@ const act1: Scene[] = [
     states: ["villain.first", "boss-1.tie", "hook.want"],
     lines: [
       say("player", "No, no. After you."),
-      n("He touches his cap and goes first. Halfway up the block he stops and holds one more door, and something tall comes out of it with its hands over its face."),
+      n("He touches his cap and goes first. Halfway up the block he stops and holds one more door. Something big shuffles out of it and puts its face to the wall."),
       say("boss-1", "One. Two. Three."),
       say("player", "I had one day to go!"),
       say("player", "Right. Everybody back in."),
@@ -106,11 +106,25 @@ const act1: Scene[] = [
   { key: "a1-first-guards", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Two Guards", fight: true, names: CHALK,
     opening: n("Two night guards come round the corner with nets. \"Back in your cell!\" one of them shouts."),
     lines: [say("player", "You first.")],
-    close: n("Two guards, one cell, and a chalk mark on the door for each of them.") },
+    close: n("You shut them both in one cell, and chalk a mark on the door for each of them.") },
   { key: "a1-first-drain", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drain", fight: true,
     opening: n("Grey hands are coming up out of the drain in the floor of your cell, feeling for ankles."), close: n("You put the grate back and stand on it.") },
   {
-    key: "a1-shut-out", act: 1, day: 1.5, slot: "office", title: "Shut Out", fight: false,
+    // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
+    // the first fight and the first door.
+    key: "a1-home", act: 1, day: 1.5, slot: "office", title: "Cell One", fight: false,
+    meets: meet(["trader", "narrator"]), names: { people: ["villain"], facts: ["villain.first"] },
+    lines: [
+      n("The cell at the end of your block has stood open all night, and the old woman in it hasn't got up from her armchair."),
+      say("trader", "Shut the door behind you, dear. There's a draught."),
+      say("trader", "That was the Porter at your door. Never tell him to go first."),
+      say("player", "I told him to go first."),
+      say("trader", "I've kept these for sixty years. Take one.", { dates: [{ since: "trader.in", years: 60 }] }),
+    ],
+  },
+  {
+    // Back on the block after the first door. Ruth walks with him from here on.
+    key: "a1-shut-out", act: 1, day: 3, slot: "office", title: "Shut Out", fight: false,
     meets: meet(["boss-2", "boss-2"]), names: { objects: ["obj.book"] }, states: ["boss-2.shut"],
     lines: [
       say("boss-2", "This is the Director. The shelters are shut, and they stay shut. If you are not in one, I'm sorry.", { when: "on the speakers" }),
@@ -118,19 +132,6 @@ const act1: Scene[] = [
       say("player", "Ruth! You came back."),
       say("keeper", "She shut the shelter with me outside it. Move over."),
       say("player", "That's my cell."),
-    ],
-  },
-  {
-    // 9, the reference's run start: the run's opening choice, three things Nan has kept.
-    key: "a1-home", act: 1, day: 1.8, slot: "office", title: "Cell One", fight: false,
-    meets: meet(["trader", "keeper"]), names: { people: ["villain"], facts: ["villain.first"] },
-    lines: [
-      n("The cell at the end of your block has stood open all night, and the old woman in it hasn't got up from her armchair."),
-      say("keeper", "That's Nan. Sixty years in Cell One, and she's never once come out.", { dates: [{ since: "trader.in", years: 60 }] }),
-      say("trader", "Shut the door behind you, dear. There's a draught."),
-      say("trader", "That was the Porter at your door. Never tell him to go first."),
-      say("player", "I told him to go first."),
-      say("trader", "I've kept these for sixty years. Take one.", { dates: [{ since: "trader.in", years: 60 }] }),
     ],
   },
   {
@@ -161,9 +162,9 @@ const act1: Scene[] = [
   },
   {
     key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Counting Man", fight: true,
-    opening: n("At the end of the block, in the dark, something tall with its hands over its face has counted to ninety-nine."),
+    opening: n("At the end of the block, in the dark, something big with its face to the wall has counted to ninety-nine."),
     lines: [say("boss-1", "Ninety-nine."), say("player", "One hundred! Found you!")],
-    close: n("The Counting Man sits in his cell and starts again from one, very quietly."),
+    close: n("The Counting Man puts its face to the wall of its cell and starts again from one, very quietly."),
   },
   {
     // 8: the picture is the Beast chalking one mark on the Counting Man's door, and Ruth crossing a class out on his page.
@@ -172,12 +173,12 @@ const act1: Scene[] = [
     lines: [
       say("player", "That's day one. Ninety-nine to go."),
       say("keeper", "Keter means it gets out. You keep putting things in."),
-      n("The stair door at the end of the block is standing open. He has been through it already."),
+      n("The stair door at the end of the block is standing open. The Porter has been through it already."),
     ],
   },
 
-  // Act 1's pool (16). Ruth walks with him all act, so a piece may give her a line; Gus is met at the midpoint and no
-  // piece has him. A piece names only what the spine has shown by its day, or shows it itself.
+  // Act 1's pool (16). Ruth is with him from day 3 on, so a piece of that day or later may give her a line; Gus is met at
+  // the midpoint and no piece has him. A piece names only what the spine has shown by its day, or shows it itself.
   find("a1-tenant", 1, 2, "The Tenant",
     n("A man in a dressing gown sits in his open cell with a newspaper. \"I've lived here eleven years,\" he says. \"I'm not going out in that.\"", { dates: [{ since: "tenant.in", years: 11 }] }),
     n("You shut his door for him, and he waves."),
@@ -191,7 +192,7 @@ const act1: Scene[] = [
   fight("a1-chairs", 1, 3, "Two Chairs", n("Two office chairs roll after you down the block, side by side."), n("You wheel them into a cell and shut the door."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
   { ...fight("a1-third-chair", 1, 6, "The Third Chair", n("There were three chairs. This one is angry about the other two."), n("It gets the cell opposite, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
-  fight("a1-guard-post", 1, 3, "The Guard Post", n("Four night guards have barricaded the guard post, and every net they have is pointed at you."), n("Four guards, four cells. One of them asks if he can keep his helmet on."),
+  fight("a1-guard-post", 1, 3, "The Guard Post", n("Four night guards have barricaded the guard post, and every net they have is pointed at you."), n("You give each of them a cell of his own, and one asks if he can keep his helmet on."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", n("A cupboard of things nobody wanted: forty left shoes, a box of keys to nothing, and a trophy for second place."), n("You take the trophy. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
@@ -218,7 +219,8 @@ const act1: Scene[] = [
 
 const act2: Scene[] = [
   {
-    // 8: the opening cutscene. The picture is the top of the stair: an office under flat strip lights, and guards with nets.
+    // 8: the opening cutscene. The picture is the top of the stair: an office under flat strip lights, guards with nets, and a
+    // steel shutter down over the lift at the far end.
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "The Offices", fight: false,
     states: ["boss-2.orders"],
     lines: [
@@ -232,7 +234,7 @@ const act2: Scene[] = [
     lines: [
       n("The Director has left her microphone on."),
       say("boss-2", "Thirty years I've kept this place shut. I have two hundred people in the shelters, and I'm taking them home.", { dates: [{ since: "boss-2.came", years: 30 }] }),
-      say("villain", "I'll hold the gate for them myself, Director. But I can't lift a shutter. That takes your key."),
+      say("villain", "I'll hold the gate for them myself, Director. The shutters I leave to you."),
       say("boss-2", "And everything else walks out behind them."),
       say("villain", "Everything that wants to."),
       say("player", "Nobody's going home. Everybody's going in a cell."),
@@ -308,7 +310,7 @@ const act2: Scene[] = [
     { names: CHALK, lines: [say("player", "One more day. I can do one more day.")], optional: { name: "Give it its hundredth day", pays: [{ kind: "gold" }] } }),
   find("a2-desk", 2, 4, "Her Desk", n("A desk in the corner of the typing pool, with six years of notes about you pinned over it, all in Ruth's handwriting.", { dates: [{ since: "keeper.came", years: 6 }] }), n("You put everything back where it was."),
     { names: { people: ["keeper"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "tip" }] } }),
-  fight("a2-burned", 2, 5, "Burned Open", n("A cell you filled an hour ago has been burned open from outside, and there is nothing left in it. Men in masks are walking away."), n("They go into the cell next to it."),
+  fight("a2-burned", 2, 5, "Burned Open", n("A cage you filled an hour ago has been burned open, and there is nothing left in it. Men in masks are walking away."), n("They go into the cage next to it."),
     { lines: [say("player", "That one was mine.")] }),
   elite("a2-copier", 2, 5, "The Copier", n("In the dark print room the copier is running, and wrong copies of you are walking off the tray."), n("The copier jams. The last wrong Beast goes into a cell, and it's sulking.")),
   elite("a2-burn-team", 2, 7, "The Burn Team", n("Men in masks with flamethrowers have come down to burn whatever is loose, and that includes you. \"We don't do cages,\" their captain says."), n("They do now.")),
@@ -386,7 +388,7 @@ const act3: Scene[] = [
   },
 
   // Act 3's pool (10). The watchtower shows what the run left loose before the last fight asks for it.
-  fight("a3-fence", 3, 2, "The Fence", n("Long thin things are stepping over the fence as if it were a garden wall."), n("Nothing tall is left on the fence."),
+  fight("a3-fence", 3, 2, "Over the Fence", n("Long thin things are stepping over the fence as if it were a garden wall."), n("Nothing tall is left on the fence."),
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   fight("a3-floodlights", 3, 3, "The Floodlights", n("Moths as big as cars are battering the floodlights."), n("The floodlights come back on, one pole at a time."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "tip" }] } }),

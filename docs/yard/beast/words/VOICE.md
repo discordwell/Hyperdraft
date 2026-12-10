@@ -6,7 +6,10 @@ read the game's period and trade.
 
 There are two voices, and the game is the gap between them (LN11). The Site talks flat: its Director, its book, its
 guards and its reports treat the night as the disaster it is. The Beast talks like the host of a challenge video, and
-he is having the best day of his life. Nobody but the Beast makes a joke, and nobody explains the world.
+he is having the best day of his life. The Site's own voice never jokes: not the Director, not the book, not a guard
+on duty, not a report. The jokes are the Beast's, and the narrator's, who tells the night the way the Beast sees it.
+Nan and Gus can be dry, as people are on a bad night ("Prices have gone up, dear. There's a breach on."); neither is
+having a good one. Nobody explains the world.
 
 ## The narrator
 
@@ -44,10 +47,15 @@ Wrong, in any mouth:
   word for the one that holds all the rest. I never thought I'd write it.")
 - "A little porter woke the big one in the last cell and laid it across the gate." (a name with its meaning tucked in
   behind it)
+- "But I can't lift a shutter. That takes your key." (telling someone what her own key does; the Porter says "The
+  shutters I leave to you.")
 - A line of the Beast's that is funny without his view of the thing in front of him. The joke is how he sees it.
 - A joke about anyone dead, about the player, or about anything real.
 - Three short beats with a turn on the last, line after line. One person may be sharp once; the text as a whole is
   not.
+
+One line that says what a class word means is kept, and it is the only one: "Keter means it gets out. You keep putting
+things in." It is Ruth's reason for crossing the word out, and no picture carries a reason.
 
 ## What stays plain
 

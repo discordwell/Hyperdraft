@@ -71,3 +71,44 @@ describe("the loss", () => {
     expect(loss.map((s) => s.story)).toEqual([true, true]);
   });
 });
+
+/** Every line a scene can show: its way in, its lines, its way out. */
+const linesOf = (s: (typeof story.scenes)[number]) => [...(s.opening ? [s.opening] : []), ...(s.lines ?? []), ...(s.close ? [s.close] : [])];
+
+// The referee's findings on round 1 that a test can hold (run/results/T2/r1/p0/referee.md, findings 2, 5 and 9).
+describe("the first boss", () => {
+  const boss = story.cast.find((p) => p.id === story.spine.bosses[0]!.boss)!;
+  const bare = boss.name.replace(/^the /i, "");
+
+  // Finding 9: one close said "sits in his cell"; it is a thing in every other line.
+  it("is 'it' in every line that names it", () => {
+    const wrong = story.scenes.flatMap(linesOf).filter((l) => l.text.includes(bare) && /\b(he|his|him)\b/i.test(l.text));
+    expect(wrong.map((l) => l.text)).toEqual([]);
+  });
+
+  // Finding 2: a thing with its hands over its face is the look of the wiki's shy entry, which the research holds as
+  // unsettled and not for the game (LN12 (2)). This one counts with its face to the wall.
+  it("is never drawn with its hands over its face", () => {
+    const wrong = story.scenes.flatMap(linesOf).filter((l) => /hands? over (its|his|her|their) (face|eyes)/i.test(l.text));
+    expect(wrong.map((l) => l.text)).toEqual([]);
+  });
+});
+
+// Finding 5 (L14): after the first fight a run read two home scenes back to back before it could choose a door. Now it
+// reads one, and the keeper comes back after the first door.
+describe("the stretch between the first fight and the first door", () => {
+  const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
+  const first = Math.min(...story.scenes.filter((s) => s.slot === "cold-open").map(at));
+
+  it("holds one home scene", () => {
+    const between = story.scenes.filter((s) => s.slot === "office" && at(s) > first && at(s) < first + 1);
+    expect(between.map((s) => s.key)).toHaveLength(1);
+  });
+
+  // A piece can play on any day from its own on, so one dated before her return may meet a run she is not yet in.
+  it("gives the keeper no line before she comes back", () => {
+    const back = story.scenes.filter((s) => at(s) > first && linesOf(s).some((l) => l.by === "keeper")).map(at);
+    const home = Math.min(...story.scenes.filter((s) => s.slot === "office" && linesOf(s).some((l) => l.by === "keeper")).map(at));
+    expect(back.filter((t) => t < home)).toEqual([]);
+  });
+});
