@@ -3325,5 +3325,124 @@
       "proxy": "a judge, no check: the story's judges and referee (T2) and the slice's lookers (T7) read the bible and every line against it; the cold read asks whether a line is said and understood, not what it mocks"
     },
     "proposed": []
+  },
+  {
+    "id": "LN17",
+    "date": "2026-12-10",
+    "quote": "You could make the next turn button look like a YouTube play, with references to like and subscribe.",
+    "rule": "The end-turn control is drawn as a video player's play button, and the screen makes like-and-subscribe jokes.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN18",
+    "date": "2026-12-10",
+    "quote": "You could make it look like a video and your protagonist is the beast of YouTube.",
+    "rule": "The game's screen is framed as a video being watched, and the Beast is that video's host.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN19",
+    "date": "2026-12-10",
+    "quote": "I kind of like the idea of eldritch horrors that are SCPs being scared of MrBeast. / So if we can have some interaction there, it would be actually pretty funny.",
+    "rule": "The eldritch horrors among the SCPs are scared of the Beast, and the game shows it in exchanges between them and him.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.horrors-scared-of-him-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN20",
+    "date": "2026-12-10",
+    "quote": "the point of this is both because I like the concept but mostly it's to test the harness. I want you to take all of the iterations that I've done on both this and her mark and use that because ultimately what I want to do is be able to one-shot these roguelikes.",
+    "rule": "Every iteration the owner made on an earlier game is carried by the harness into each new game, so a new game needs none of them said again.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.iterations-carried-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN21",
+    "date": "2026-12-10",
+    "quote": "Also this one should have a more normal map where it has branching paths in some sort of map of an SCP facility.",
+    "rule": "The run is travelled on a map of the Site with branching paths.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.branching-map-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN22",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "On a map of branching paths the player sees the paths and the kind of every stop ahead (a fight, a harder fight, a shop and the rest) before choosing, so a route through the act can be planned.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.map-shows-ahead"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN23",
+    "date": "2026-12-10",
+    "quote": "I want you to add a little extra style. This should look like an in-universe map of the SCP facility that you're plotting your course out on.",
+    "rule": "The map of branching paths is drawn as an in-universe map of the Site, on which the player plots a course.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.map-in-universe-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN24",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The video dress of LN17 and LN18 is a made-up video site's own, copies no real site's name, logo, mark, layout or type, and never costs a control its plain meaning.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stop-1 reader and T6's referee"
+    },
+    "proposed": []
   }
 ]
