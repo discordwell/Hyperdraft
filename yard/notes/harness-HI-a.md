@@ -60,9 +60,9 @@ as if the gate had passed):
 
 | Gate | Items (fields as the duty asks) | Then |
 |---|---|---|
-| T7 r1 (`results/T7/r1/p1.json`) | `art.screens` band; five items on asks (two of two ids, one of three); four own | look round with the 3 own (the overlap, the lantern and the horizon, the wrapped status line); 5 listed as waiting |
+| T7 r1 (`results/T7/r1/p1.json`) | `art.screens` band; five items on asks (two of one id, two of two, one of three); three own | look round with the 3 own (the overlap, the lantern and the horizon, the wrapped status line); 5 listed as waiting |
 | T7 r2 (`results/T7/r2/p0.json`) | `art.screens` band; three items on asks; "Small things" split into its two own defects and two asks, one defect an item | look round with the 3 own defects (act seam, the shy wolf, the Great Tor's line); 5 listed as waiting; `art.screens` not in the why |
-| T7 r3 (`r3/p0.json`) | `art.screens` band; the item on `T7-plants-no-choice` and `T7-play-off-still`, both closed by HG by then; one own | look round with the two: the closed asks leave work the lane can do (take the trunk) |
+| T7 r3 (`r3/p0.json`) | three of its five: `art.screens` band; the item on `T7-plants-no-choice` and `T7-play-off-still`, both closed by HG by then; one own | look round with the two: the closed asks leave work the lane can do (take the trunk) |
 | T7 r4 (`r4/p0.json`) | cold read on `T7-cold-read-seat`; `art.screens` band; the last foe's walk | look round with the walk alone; without the walk, a band round: `bands open: art.screens 14 out (the fixer: art.screens (band) is out on 14 of 20 ...)` |
 | the HH check's misreads | two waiting defects joined by ";" with both ids in `ask`; an own defect naming `T7-off-pace` in passing, `ask` empty | the first waits, the second goes round |
 
@@ -107,7 +107,7 @@ recorded pages and the telling; the speech is 124 words in one mouth. `node harn
 Each seated reader answered the speech "far more than anyone would say here at once" (sonnet: "a person would say:
 Somebody buried the sun, and the night won't end until you dig it back up."). The run's exit 1 is its "lines left: run
 it again", from the 12-line bound. Tests: `readers/test/words.test.ts` (a told route of 40, 35, 63 and 50 words, the
-speech 126 words in one mouth; an empty route borrows all three plants). Commit `8f8103194`.
+speech at least 126 words in one mouth; an empty route borrows all three plants). Commit `8f8103194`.
 
 ## 4. A gate's records
 
