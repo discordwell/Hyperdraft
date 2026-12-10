@@ -83,3 +83,11 @@ Set aside:
 ## Item 4
 
 - The SKILL.md row for "He says he played" is in harness-HP-c.md for the checker (the file is not this unit's).
+
+## Finish
+
+- Finish suite (scratch/c/finish): typecheck 31 of 33 (delve's client, the trunk's); ledger ok; harness 371; brief 84 (after
+  the needs fix); story 50 + 1 skipped; intake with stop 116; shell 309; dryrun 31 (599 s); text digest the same; pnpm game
+  four-dollars ok 352 s, stub ok 366 s, stub-map ok 392 s; trace 101 items, 0 differ (736 s).
+- Second trunk merge (d1fa4c423): carry.json conflict resolved (LN70 kept, B5.23 dropped); marks.test.ts failed on the
+  trunk's LN70 (another reading on a real row), fixed to read every row's; harness 371, intake 116, brief 84 again.
