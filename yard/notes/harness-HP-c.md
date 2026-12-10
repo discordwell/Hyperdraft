@@ -145,7 +145,7 @@ Closed here:
 |---|---|---|---|---|
 | L26 (told) | T4, A1, A3 | `engine.promise-examples`, gate T4 A1 A3: every promise of the plan named by a test of the game; a plan with none, a promise with no test and a test naming a promise not made fail; no plan is blind | `engine.promise-unshown` | second game pass (26 promises; 27 after the trunk's T4 r3); first game, stub, map fixture, third game blind (no plan) |
 | L52 | A1, A3 | `engine.text-from-data`, gate A1 A3: no card, relic or foe's move carries rules text written beside its effect | `engine.card-text-authored` | first game (208), second (40), third, stub, map fixture: pass |
-| L42 (told) | A1 | the core's default (`packages/core/src/engine/encounter.ts`): a lost fight ends the run on the over screen; nothing a game declares makes a checkpoint | none: built in | |
+| L42 (told) | A1 | the core's default (`packages/core/src/engine/encounter.ts`): a lost fight ends the run on the over screen; nothing a game declares makes a checkpoint. Its carry entry is dropped, as intake's own test asks of a row no brief or check holds | none: built in | |
 | B5.23-balance-read (told) | the stop page | the stop page's part "Your play" | | part 1 |
 
 T4's brief now prints what `engine.promise-examples` needs: the plan's promises in order, each named by its number in
@@ -229,4 +229,20 @@ The two rows no stage decides:
 
 ## Runs at the end
 
-From `yard/`, at the pushed head, with TMPDIR in this unit's scratch folder. The table is filled below as the runs end.
+From `yard/`, with TMPDIR in this unit's scratch folder, after the trunk's merge (507ba8764). The suites a fix touched
+were run again after it.
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 31 of 33 projects clean. `games/delve/client` and its test fail on the trunk itself (`table.tsx` draws the op `follow`, gone in delve's T4 r3); untouched here |
+| `pnpm yard ledger check` | ok: 259 rows, 77 checks, 130 plants; 68 pending, 10 of them told |
+| `vitest --config harness/test/vitest.config.ts` | 371 passed (363 at the base; promise-examples 5, text-from-data 3) |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed (after the `needs` fix; it failed "restates no number" before) |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` (with the stop page's) | 116 passed (balance 11, speakers 2) |
+| `vitest --config packages/shell/vitest.config.ts` | 309 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed, 599 s |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `pnpm game --workers 2 --game four-dollars` | ok in 352 s (fast tests 4,239 passed, 22 skipped; wiki check 360 pages) |
+| `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 366 s and 392 s |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (736 s) |
