@@ -22,6 +22,7 @@ import type { RunRecord } from "./harvest.ts";
 import type { CountName, Scaler, ScalerCensus } from "./scalers.ts";
 import type { Est } from "./stats.ts";
 import { estimate, rng } from "./stats.ts";
+import { READ_COPIES } from "./stages.ts";
 import type { Build, FightOut, Gauntlet } from "./types.ts";
 
 /** The lab's shape for the measure: windows, stress and sizes. Its numbers are mirrored in `yard/harness/targets.ts` LIMITS `routes.*`. */
@@ -109,7 +110,9 @@ export type Cost = {
 /** One scaler, measured. */
 export type ScalerRead = {
   readonly scaler: Scaler;
+  /** The starter and the scaler: at `copies` added, the most of the lab's copies read (one, or more while under the line). */
   readonly alone: Reading;
+  readonly copies?: number;
   readonly filler: { readonly draws: readonly (readonly string[])[]; readonly with: Reading; readonly without: Reading };
   /**
    * Its partners, found by search: for a self-starting scaler among every card (what multiplies it most), for any other
@@ -213,7 +216,7 @@ export function verdictOf(x: ScalerRead, line: number): ScalerVerdict {
   const base = { id: x.scaler.id, reads: x.scaler.reads, partners: x.partners.cards, filler: share, growth, rides: null, near };
   const f = (n: number) => n.toFixed(2);
   if (clears(x.alone, line) || clears(x.filler.with, line))
-    return { ...base, verdict: "self-starting", why: `clears the line with nothing arranged: alone ${f(growth.alone)}, among filler ${f(growth.filler)}, against ${f(line)}` };
+    return { ...base, verdict: "self-starting", why: `clears the line with nothing arranged: alone ${f(growth.alone)}${(x.copies ?? 1) > 1 ? ` (${x.copies} copies added)` : ""}, among filler ${f(growth.filler)}, against ${f(line)}` };
   if (clears(x.partners.with, line) && !clears(x.partners.without, line))
     return { ...base, verdict: "arranged", why: `clears the line only with ${x.partners.cards.join(", ")}: ${f(growth.partners)}, among filler ${f(growth.filler)}, its partners without it ${f(growth.without)}` };
   const m = x.multiplies;
@@ -361,7 +364,7 @@ export type MeasureInput = {
   readonly census: ScalerCensus;
   /** Cards a reward offers: partners and filler come from these. */
   readonly pool: readonly string[];
-  /** For each scaler, the cards its search starts from; empty: the whole pool. */
+  /** For each scaler, the cards its search starts from; for a module's scaler, empty means the whole pool. */
   readonly candidates: (s: Scaler) => readonly string[];
   readonly shape: RouteShape;
   /** The line: which scalers start by themselves decides where partners are searched. */
@@ -424,8 +427,22 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     for (const d of draws) outs.push(...(await x.stressed.outs(withIt ? decks(s, d).with : decks(s, d).without)));
     return readingOf(cardsOf(decks(s, []).with), outs, baseEarly, x.shape, x.seed);
   };
-  const first = new Map<string, { alone: Reading; filler: Reading; fillerWithout: Reading }>();
-  for (const s of x.census.scalers) first.set(s.id, { alone: await read(decks(s, []).with), filler: await pooled(s, true), fillerWithout: await pooled(s, false) });
+  // Alone is read at one card more than the starter holds, and at more copies up to the lab's own reading of a card
+  // (READ_COPIES) while it stays under the line: another copy of the same card is no arrangement (the second game's
+  // Drive Home cleared the line at three copies, the starter's and two taken, with nothing beside them).
+  const aloneOf = async (s: Scaler): Promise<{ reading: Reading; copies: number }> => {
+    let best = { reading: await read(decks(s, []).with), copies: 1 };
+    for (let k = 2; s.kind === "card" && k <= READ_COPIES && best.reading.growth < x.line; k++) {
+      const r = await read(decks(s, Array.from({ length: k - 1 }, () => s.id)).with);
+      if (r.growth > best.reading.growth) best = { reading: r, copies: k };
+    }
+    return best;
+  };
+  const first = new Map<string, { alone: Reading; copies: number; filler: Reading; fillerWithout: Reading }>();
+  for (const s of x.census.scalers) {
+    const a = await aloneOf(s);
+    first.set(s.id, { alone: a.reading, copies: a.copies, filler: await pooled(s, true), fillerWithout: await pooled(s, false) });
+  }
   const starts = new Set(x.census.scalers.filter((s) => first.get(s.id)!.alone.growth >= x.line || first.get(s.id)!.filler.growth >= x.line).map((s) => s.id));
   x.log(`routes: alone and among filler read; starting by themselves at the line ${x.line}: ${[...starts].join(", ") || "none"}`);
 
@@ -436,7 +453,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   for (const s of x.census.scalers) {
     const free = starts.has(s.id);
     const named = x.candidates(s);
-    const cands = (named.length === 0 ? x.pool : named).filter((c) => c !== s.id && (free || !starts.has(c)));
+    const cands = (s.by === "module" && named.length === 0 ? x.pool : named).filter((c) => c !== s.id && (free || !starts.has(c)));
     const gain = async (chosen: readonly string[], c: string, g?: Gauntlet): Promise<Est> => {
       const now = decks(s, chosen);
       const next = decks(s, [...chosen, c]);
@@ -468,7 +485,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     const f = first.get(s.id)!;
     // What arranging costs, for a scaler that is a route (it clears the line with its partners or with none).
     const cost = withP.growth >= x.line ? await costOf(x, decks(s, chosen).with, (d) => build(d, [], s.id), 1 + chosen.length, draws) : null;
-    reads.push({ scaler: s, alone: f.alone, filler: { draws, with: f.filler, without: f.fillerWithout }, partners: { cards: chosen, with: withP, without: withoutP, candidates: cands.length, among: free ? "every card" : "not self-starting" }, multiplies, cost });
+    reads.push({ scaler: s, alone: f.alone, copies: f.copies, filler: { draws, with: f.filler, without: f.fillerWithout }, partners: { cards: chosen, with: withP, without: withoutP, candidates: cands.length, among: free ? "every card" : "not self-starting" }, multiplies, cost });
     x.log(
       `routes: ${s.id} (${s.reads.join(", ")}): alone ${f.alone.growth.toFixed(2)}, filler ${f.filler.growth.toFixed(2)}, partners [${chosen.join(", ")}] ${withP.growth.toFixed(2)} (without it ${withoutP.growth.toFixed(2)})${multiplies === null ? "" : `, beside ${multiplies.id} ${multiplies.growth.toFixed(2)}`}; ${cost === null ? "" : `pays turn ${cost.pays ?? "never"}`}`,
     );

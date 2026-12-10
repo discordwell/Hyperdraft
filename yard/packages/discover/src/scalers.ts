@@ -60,7 +60,7 @@ const EVERY_TURN = new Set<Trigger["on"]>(["turnStart", "turnEnd", "hunch", "flo
 /** Hooks a fight fires once: a trigger on one adds once, and grows with nothing. */
 const ONCE = new Set<Trigger["on"]>(["encounterStart", "caseClosed", "meterFull"]);
 
-/** What an operation adds to, among the counts a card can read: the kept counts and the stacks of a status. */
+/** The counts an operation adds to that the game keeps through a fight: a status's stacks, the piles and tallies it keeps. */
 function addsOf(op: Rec, table: StatusTable): CountName[] {
   const kit = statusKit(table);
   switch (op["op"]) {
@@ -86,6 +86,27 @@ function addsOf(op: Rec, table: StatusTable): CountName[] {
       return op["lasts"] === "encounter" ? ["spendLimit"] : [];
     default:
       return [];
+  }
+}
+
+/**
+ * What an operation feeds, for finding a scaler's partners: what it adds to a kept count, and the counts of a turn it
+ * raises (a scry fills the window, more energy and more cards are more cards played, a status is one more kind on its
+ * unit). A turn's counts start again each turn, so a lasting trigger that raises one grows nothing.
+ */
+function feedsOf(op: Rec, table: StatusTable): CountName[] {
+  const kept = addsOf(op, table);
+  switch (op["op"]) {
+    case "scry":
+      return [...kept, "windowSize"];
+    case "gainEnergy":
+      return ["energy", "playedThisTurn"];
+    case "draw":
+      return ["playedThisTurn"];
+    case "applyStatus":
+      return [...kept, "differentStatusesOn"];
+    default:
+      return kept;
   }
 }
 
@@ -217,16 +238,18 @@ export function touching(game: Game, cards: readonly string[], counts: readonly 
       walk(face, { table, lasting: null, attack: def.type === "attack" }, f);
       collectAdds(face, table, f.adds);
     }
+    // A card that exhausts itself adds to the exhausted pile.
+    if ([def.base, def.upgraded].some((face) => face.keywords.includes("exhaust" as never))) f.adds.add("exhausted");
     const said = def.mech !== undefined && scales !== null ? scales(game, def) : [];
     if ([...f.reads, ...f.adds, ...said].some((c) => want.has(c))) out.push(id);
   }
   return out;
 }
 
-/** Every count any operation in `x` adds to, lasting or not. */
+/** Every count any operation in `x` feeds, lasting or not. */
 function collectAdds(x: Json | undefined, table: StatusTable, out: Set<CountName>): void {
   if (Array.isArray(x)) return (x as readonly Json[]).forEach((i) => collectAdds(i, table, out));
   if (!isRec(x)) return;
-  if (typeof x["op"] === "string") for (const a of addsOf(x, table)) out.add(a);
+  if (typeof x["op"] === "string") for (const a of feedsOf(x, table)) out.add(a);
   for (const v of Object.values(x)) collectAdds(v, table, out);
 }

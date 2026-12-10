@@ -1,0 +1,2021 @@
+{
+ "tool": "discover:routes",
+ "game": "delve",
+ "line": 2.5,
+ "contentHash": "bcb6d3d98d2a7de2",
+ "difficulty": "hard",
+ "shape": {
+  "early": [
+   1,
+   3
+  ],
+  "late": [
+   7,
+   9
+  ],
+  "stress": 10,
+  "fights": 96,
+  "quick": 12,
+  "partners": 3,
+  "shortlist": 6,
+  "draws": 4
+ },
+ "pilot": "t2",
+ "fights": [
+  "delve_fight_13",
+  "delve_fight_14",
+  "delve_fight_19",
+  "delve_fight_20",
+  "delve_fight_6",
+  "delve_fight_7"
+ ],
+ "census": {
+  "scalers": [
+   {
+    "id": "delve_burst",
+    "kind": "card",
+    "reads": [
+     "course:ore dug this fight"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads course:ore dug this fight"
+   },
+   {
+    "id": "delve_drive",
+    "kind": "card",
+    "reads": [
+     "course:fires before it this Work"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads course:fires before it this Work"
+   },
+   {
+    "id": "delve_fold",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   {
+    "id": "delve_lightroom",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   {
+    "id": "delve_lode",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   {
+    "id": "delve_temper",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   }
+  ],
+  "unread": []
+ },
+ "starter": [
+  "delve_pick",
+  "delve_pick",
+  "delve_mattock",
+  "delve_chisel",
+  "delve_swing",
+  "delve_grain",
+  "delve_cairn",
+  "delve_drive",
+  "delve_wall",
+  "delve_lamp",
+  "delve_rubble"
+ ],
+ "base": {
+  "deck": [
+   "delve_pick",
+   "delve_pick",
+   "delve_mattock",
+   "delve_chisel",
+   "delve_swing",
+   "delve_grain",
+   "delve_cairn",
+   "delve_wall",
+   "delve_lamp",
+   "delve_rubble"
+  ],
+  "curve": {
+   "dealt": [
+    24.21875,
+    27.75,
+    22.520833333333332,
+    19.395833333333332,
+    26.708333333333332,
+    20.229166666666668,
+    24.4375,
+    20.208333333333332,
+    21.520833333333332
+   ],
+   "fights": [
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96
+   ]
+  },
+  "late": 22.055555555555554,
+  "early": 24.82986111111111,
+  "growth": 0.8882673751922807,
+  "own": 0.8882673751922807,
+  "lo": 0.8309327366801845,
+  "hi": 0.9572087819885331
+ },
+ "reads": [
+  {
+   "scaler": {
+    "id": "delve_burst",
+    "kind": "card",
+    "reads": [
+     "course:ore dug this fight"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads course:ore dug this fight"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_burst"
+    ],
+    "curve": {
+     "dealt": [
+      34.041666666666664,
+      44.020833333333336,
+      35.145833333333336,
+      41.083333333333336,
+      39.0625,
+      34.395833333333336,
+      38.666666666666664,
+      41.927083333333336,
+      35.395833333333336
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96
+     ]
+    },
+    "late": 38.66319444444445,
+    "early": 37.736111111111114,
+    "growth": 1.5571248776394913,
+    "own": 1.0245675377254326,
+    "lo": 1.472381485106978,
+    "hi": 1.649000139840582
+   },
+   "copies": 1,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_burst"
+     ],
+     "curve": {
+      "dealt": [
+       30.5390625,
+       39.229166666666664,
+       35.5625,
+       36.028645833333336,
+       44.768229166666664,
+       35.328125,
+       42.515625,
+       39.528645833333336,
+       38.0625
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 40.03559027777778,
+     "early": 35.11024305555555,
+     "growth": 1.6123968675709692,
+     "own": 1.1402823447968948,
+     "lo": 1.5664242763249896,
+     "hi": 1.66644525241225
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_burst"
+     ],
+     "curve": {
+      "dealt": [
+       31.958333333333332,
+       41.263020833333336,
+       37.78125,
+       40.776041666666664,
+       47.036458333333336,
+       38.260416666666664,
+       44.708333333333336,
+       43.0703125,
+       39.927083333333336
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 42.56857638888889,
+     "early": 37.00086805555556,
+     "growth": 1.7144105719479794,
+     "own": 1.150475073313783,
+     "lo": 1.6552230457278703,
+     "hi": 1.765871906027129
+    }
+   },
+   "partners": {
+    "cards": [],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_burst"
+     ],
+     "curve": {
+      "dealt": [
+       34.041666666666664,
+       44.020833333333336,
+       35.145833333333336,
+       41.083333333333336,
+       39.0625,
+       34.395833333333336,
+       38.666666666666664,
+       41.927083333333336,
+       35.395833333333336
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 38.66319444444445,
+     "early": 37.736111111111114,
+     "growth": 1.5571248776394913,
+     "own": 1.0245675377254326,
+     "lo": 1.472381485106978,
+     "hi": 1.649000139840582
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble"
+     ],
+     "curve": {
+      "dealt": [
+       37.15625,
+       46.4375,
+       39.708333333333336,
+       43.520833333333336,
+       42.291666666666664,
+       37.145833333333336,
+       41.020833333333336,
+       43.989583333333336,
+       38.291666666666664
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 41.10069444444445,
+     "early": 41.10069444444445,
+     "growth": 1.655292966018739,
+     "own": 1,
+     "lo": 1.5569850370577543,
+     "hi": 1.7529016920710387
+    },
+    "candidates": 16,
+    "among": "not self-starting"
+   },
+   "multiplies": {
+    "id": "delve_lode",
+    "growth": 4.445252412250035,
+    "gain": 9.499999999999998,
+    "lo": 3.8059993201010176
+   },
+   "cost": null
+  },
+  {
+   "scaler": {
+    "id": "delve_drive",
+    "kind": "card",
+    "reads": [
+     "course:fires before it this Work"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads course:fires before it this Work"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_drive",
+     "delve_drive"
+    ],
+    "curve": {
+     "dealt": [
+      56.572916666666664,
+      75.91666666666667,
+      69.04166666666667,
+      68.375,
+      69.83333333333333,
+      66.10416666666667,
+      71.02083333333333,
+      73.22916666666667,
+      61.916666666666664
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96
+     ]
+    },
+    "late": 68.72222222222221,
+    "early": 67.17708333333333,
+    "growth": 2.7677247937351415,
+    "own": 1.0230009820644026,
+    "lo": 2.6460634876241085,
+    "hi": 2.9030904768563834
+   },
+   "copies": 2,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_drive"
+     ],
+     "curve": {
+      "dealt": [
+       39.739583333333336,
+       54.5859375,
+       50.182291666666664,
+       55.015625,
+       60.1796875,
+       51.854166666666664,
+       59.270833333333336,
+       58.890625,
+       52.744791666666664
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 56.96875,
+     "early": 48.169270833333336,
+     "growth": 2.294364424556006,
+     "own": 1.1826782721522409,
+     "lo": 2.22738078590407,
+     "hi": 2.3596699762271007
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_drive"
+     ],
+     "curve": {
+      "dealt": [
+       23.526041666666668,
+       26.677083333333332,
+       25.447916666666668,
+       24.921875,
+       33.526041666666664,
+       25.026041666666668,
+       30.619791666666668,
+       27.8984375,
+       28.96875
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 29.16232638888889,
+     "early": 25.21701388888889,
+     "growth": 1.1744860858621171,
+     "own": 1.1564543889845094,
+     "lo": 1.1305411830513215,
+     "hi": 1.2240246119423857
+    }
+   },
+   "partners": {
+    "cards": [
+     "delve_temper",
+     "delve_temper",
+     "delve_temper"
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_drive",
+      "delve_temper",
+      "delve_temper",
+      "delve_temper"
+     ],
+     "curve": {
+      "dealt": [
+       62.052083333333336,
+       235.47916666666666,
+       380.5625,
+       573.6875,
+       720.9375,
+       754.3541666666666,
+       840.2021276595744,
+       913.7386363636364,
+       971.3563218390805
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       94,
+       88,
+       87
+      ]
+     },
+     "late": 908.432361954097,
+     "early": 226.03125,
+     "growth": 36.586284469693744,
+     "own": 4.019056488667372,
+     "lo": 31.862899373997532,
+     "hi": 41.38099278724367
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_temper",
+      "delve_temper",
+      "delve_temper"
+     ],
+     "curve": {
+      "dealt": [
+       27.822916666666668,
+       57.541666666666664,
+       75.30208333333333,
+       103.625,
+       145.89583333333334,
+       172.88541666666666,
+       200.9375,
+       217.82291666666666,
+       246.89583333333334
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 221.88541666666666,
+     "early": 53.55555555555555,
+     "growth": 8.93623269472801,
+     "own": 4.143088692946058,
+     "lo": 8.07789120402741,
+     "hi": 9.920710390155222
+    },
+    "candidates": 21,
+    "among": "every card"
+   },
+   "multiplies": null,
+   "cost": {
+    "pays": 1,
+    "gives": 0,
+    "won": 0.7708333333333334,
+    "wonFiller": 0.13541666666666666
+   }
+  },
+  {
+   "scaler": {
+    "id": "delve_fold",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_fold"
+    ],
+    "curve": {
+     "dealt": [
+      32.5,
+      52.520833333333336,
+      63.427083333333336,
+      64.85416666666667,
+      83.53125,
+      85.47916666666667,
+      94.73958333333333,
+      92.90625,
+      107.10416666666667
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96
+     ]
+    },
+    "late": 98.25,
+    "early": 49.48263888888889,
+    "growth": 3.9569291008250596,
+    "own": 1.9855448740439265,
+    "lo": 3.8154104321073974,
+    "hi": 4.0839043490420925
+   },
+   "copies": 1,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_fold"
+     ],
+     "curve": {
+      "dealt": [
+       28.96875,
+       44.75,
+       53.934895833333336,
+       59.729166666666664,
+       79.75,
+       79.40364583333333,
+       97.3671875,
+       97.9921875,
+       103.65625
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 99.671875,
+     "early": 42.55121527777778,
+     "growth": 4.014193819046287,
+     "own": 2.342397845733287,
+     "lo": 3.912774437141658,
+     "hi": 4.108236610264298
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_fold"
+     ],
+     "curve": {
+      "dealt": [
+       31.958333333333332,
+       41.263020833333336,
+       37.78125,
+       40.776041666666664,
+       47.036458333333336,
+       38.260416666666664,
+       44.708333333333336,
+       43.0703125,
+       39.927083333333336
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 42.56857638888889,
+     "early": 37.00086805555556,
+     "growth": 1.7144105719479794,
+     "own": 1.150475073313783,
+     "lo": 1.6552230457278703,
+     "hi": 1.765871906027129
+    }
+   },
+   "partners": {
+    "cards": [
+     "delve_lightroom"
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_fold",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       30.677083333333332,
+       56.03125,
+       60.260416666666664,
+       80.84375,
+       125.32291666666667,
+       146.8125,
+       208.92708333333334,
+       260.5729166666667,
+       303.3958333333333
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 257.6319444444444,
+     "early": 48.989583333333336,
+     "growth": 10.375891483708571,
+     "own": 5.258912750726486,
+     "lo": 10.051181652915675,
+     "hi": 10.762970213956091
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       35.6875,
+       47.8125,
+       56.416666666666664,
+       62.135416666666664,
+       86.80208333333333,
+       97.04166666666667,
+       129.54166666666666,
+       155.8125,
+       174.76041666666666
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 153.37152777777774,
+     "early": 46.638888888888886,
+     "growth": 6.176898335897076,
+     "own": 3.2884901727218576,
+     "lo": 5.841420780310446,
+     "hi": 6.543840022374493
+    },
+    "candidates": 21,
+    "among": "every card"
+   },
+   "multiplies": null,
+   "cost": {
+    "pays": 2,
+    "gives": 0.07302486622599941,
+    "won": 0.5520833333333334,
+    "wonFiller": 0.3984375
+   }
+  },
+  {
+   "scaler": {
+    "id": "delve_lightroom",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_lightroom"
+    ],
+    "curve": {
+     "dealt": [
+      35.6875,
+      47.8125,
+      56.416666666666664,
+      62.135416666666664,
+      86.80208333333333,
+      97.04166666666667,
+      129.54166666666666,
+      155.8125,
+      174.76041666666666
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96
+     ]
+    },
+    "late": 153.37152777777774,
+    "early": 46.638888888888886,
+    "growth": 6.176898335897076,
+    "own": 3.2884901727218576,
+    "lo": 5.841420780310446,
+    "hi": 6.543840022374493
+   },
+   "copies": 1,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       31.778645833333332,
+       44.1171875,
+       50.705729166666664,
+       57.833333333333336,
+       87.11458333333333,
+       92.05729166666667,
+       132.33333333333334,
+       160.7734375,
+       182.46614583333334
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 158.52430555555557,
+     "early": 42.200520833333336,
+     "growth": 6.384421759194519,
+     "own": 3.7564537694127327,
+     "lo": 6.196720738358271,
+     "hi": 6.5856873164592376
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       31.958333333333332,
+       41.263020833333336,
+       37.78125,
+       40.776041666666664,
+       47.036458333333336,
+       38.260416666666664,
+       44.708333333333336,
+       43.0703125,
+       39.927083333333336
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 42.56857638888889,
+     "early": 37.00086805555556,
+     "growth": 1.7144105719479794,
+     "own": 1.150475073313783,
+     "lo": 1.6552230457278703,
+     "hi": 1.765871906027129
+    }
+   },
+   "partners": {
+    "cards": [
+     "delve_lode"
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lightroom",
+      "delve_lode"
+     ],
+     "curve": {
+      "dealt": [
+       32,
+       49.958333333333336,
+       53.104166666666664,
+       68.40625,
+       124.16666666666667,
+       159.14583333333334,
+       244.10416666666666,
+       313.8229166666667,
+       379.9270833333333
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 312.6180555555556,
+     "early": 45.020833333333336,
+     "growth": 12.590406936092856,
+     "own": 6.9438531544038264,
+     "lo": 11.913298839323172,
+     "hi": 13.454621731226402
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lode"
+     ],
+     "curve": {
+      "dealt": [
+       34.25,
+       44.21875,
+       49.135416666666664,
+       53.770833333333336,
+       68.76041666666667,
+       68.75,
+       91.28125,
+       105.08333333333333,
+       113.57291666666667
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 103.3125,
+     "early": 42.53472222222222,
+     "growth": 4.160816668997343,
+     "own": 2.4288979591836735,
+     "lo": 3.899594462312964,
+     "hi": 4.441616557124878
+    },
+    "candidates": 21,
+    "among": "every card"
+   },
+   "multiplies": null,
+   "cost": {
+    "pays": 2,
+    "gives": 0.033050047214353166,
+    "won": 0.3229166666666667,
+    "wonFiller": 0.3984375
+   }
+  },
+  {
+   "scaler": {
+    "id": "delve_lode",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_lode"
+    ],
+    "curve": {
+     "dealt": [
+      34.25,
+      44.21875,
+      49.135416666666664,
+      53.770833333333336,
+      68.76041666666667,
+      68.75,
+      91.28125,
+      105.08333333333333,
+      113.57291666666667
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96
+     ]
+    },
+    "late": 103.3125,
+    "early": 42.53472222222222,
+    "growth": 4.160816668997343,
+    "own": 2.4288979591836735,
+    "lo": 3.899594462312964,
+    "hi": 4.441616557124878
+   },
+   "copies": 1,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lode"
+     ],
+     "curve": {
+      "dealt": [
+       30.356770833333332,
+       40.828125,
+       44.033854166666664,
+       48.575520833333336,
+       69.95833333333333,
+       65.796875,
+       93.78125,
+       108.97395833333333,
+       115.02864583333333
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 105.92795138888887,
+     "early": 38.40625,
+     "growth": 4.266151587190602,
+     "own": 2.758091492631769,
+     "lo": 4.125996364144875,
+     "hi": 4.401027828275765
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lode"
+     ],
+     "curve": {
+      "dealt": [
+       31.958333333333332,
+       41.263020833333336,
+       37.78125,
+       40.776041666666664,
+       47.036458333333336,
+       38.260416666666664,
+       44.708333333333336,
+       43.0703125,
+       39.927083333333336
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 42.56857638888889,
+     "early": 37.00086805555556,
+     "growth": 1.7144105719479794,
+     "own": 1.150475073313783,
+     "lo": 1.6552230457278703,
+     "hi": 1.765871906027129
+    }
+   },
+   "partners": {
+    "cards": [
+     "delve_lightroom"
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lode",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       32,
+       49.958333333333336,
+       53.104166666666664,
+       68.40625,
+       124.16666666666667,
+       159.14583333333334,
+       244.10416666666666,
+       313.8229166666667,
+       379.9270833333333
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 312.6180555555556,
+     "early": 45.020833333333336,
+     "growth": 12.590406936092856,
+     "own": 6.9438531544038264,
+     "lo": 11.913298839323172,
+     "hi": 13.454621731226402
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_lightroom"
+     ],
+     "curve": {
+      "dealt": [
+       35.6875,
+       47.8125,
+       56.416666666666664,
+       62.135416666666664,
+       86.80208333333333,
+       97.04166666666667,
+       129.54166666666666,
+       155.8125,
+       174.76041666666666
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 153.37152777777774,
+     "early": 46.638888888888886,
+     "growth": 6.176898335897076,
+     "own": 3.2884901727218576,
+     "lo": 5.841420780310446,
+     "hi": 6.543840022374493
+    },
+    "candidates": 21,
+    "among": "every card"
+   },
+   "multiplies": null,
+   "cost": {
+    "pays": 2,
+    "gives": 0.033050047214353166,
+    "won": 0.3229166666666667,
+    "wonFiller": 0.3984375
+   }
+  },
+  {
+   "scaler": {
+    "id": "delve_temper",
+    "kind": "card",
+    "reads": [
+     "turns"
+    ],
+    "adds": [],
+    "by": "module",
+    "how": "its module states it reads turns"
+   },
+   "alone": {
+    "deck": [
+     "delve_pick",
+     "delve_pick",
+     "delve_mattock",
+     "delve_chisel",
+     "delve_swing",
+     "delve_grain",
+     "delve_cairn",
+     "delve_drive",
+     "delve_wall",
+     "delve_lamp",
+     "delve_rubble",
+     "delve_temper"
+    ],
+    "curve": {
+     "dealt": [
+      41.739583333333336,
+      95.58333333333333,
+      151.10416666666666,
+      203.42708333333334,
+      240.66666666666666,
+      305.9791666666667,
+      332.6666666666667,
+      352.65263157894736,
+      392.8152173913044
+     ],
+     "fights": [
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      96,
+      95,
+      92
+     ]
+    },
+    "late": 359.3781718789728,
+    "early": 96.1423611111111,
+    "growth": 14.47362795429229,
+    "own": 3.7379794684222682,
+    "lo": 13.487163151364667,
+    "hi": 15.68533983991696
+   },
+   "copies": 1,
+   "filler": {
+    "draws": [
+     [
+      "delve_pick",
+      "delve_pail",
+      "delve_mattock"
+     ],
+     [
+      "delve_mattock",
+      "delve_mattock",
+      "delve_mattock"
+     ],
+     [
+      "delve_sledge",
+      "delve_grain",
+      "delve_pick"
+     ],
+     [
+      "delve_prop",
+      "delve_prop",
+      "delve_lamp"
+     ]
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_temper"
+     ],
+     "curve": {
+      "dealt": [
+       35.53125,
+       77.68229166666667,
+       128.20052083333334,
+       174.34375,
+       251.21614583333334,
+       284.1458333333333,
+       339.609375,
+       396.2532981530343,
+       410.2918918918919
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       379,
+       370
+      ]
+     },
+     "late": 382.05152168164204,
+     "early": 80.47135416666667,
+     "growth": 15.386776429074663,
+     "own": 4.747671089147618,
+     "lo": 14.734887261239114,
+     "hi": 16.08233867482457
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_temper"
+     ],
+     "curve": {
+      "dealt": [
+       31.958333333333332,
+       41.263020833333336,
+       37.78125,
+       40.776041666666664,
+       47.036458333333336,
+       38.260416666666664,
+       44.708333333333336,
+       43.0703125,
+       39.927083333333336
+      ],
+      "fights": [
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384,
+       384
+      ]
+     },
+     "late": 42.56857638888889,
+     "early": 37.00086805555556,
+     "growth": 1.7144105719479794,
+     "own": 1.150475073313783,
+     "lo": 1.6552230457278703,
+     "hi": 1.765871906027129
+    }
+   },
+   "partners": {
+    "cards": [
+     "delve_sledge",
+     "delve_prop",
+     "delve_prop"
+    ],
+    "with": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_temper",
+      "delve_sledge",
+      "delve_prop",
+      "delve_prop"
+     ],
+     "curve": {
+      "dealt": [
+       35.90625,
+       74.28125,
+       162.07291666666666,
+       250,
+       357.1354166666667,
+       455.7083333333333,
+       577.2604166666666,
+       702.6451612903226,
+       779.8414634146342
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       93,
+       82
+      ]
+     },
+     "late": 686.5823471238745,
+     "early": 90.75347222222221,
+     "growth": 27.651477551625764,
+     "own": 7.5653562371992145,
+     "lo": 25.392983608198545,
+     "hi": 30.156094244307198
+    },
+    "without": {
+     "deck": [
+      "delve_pick",
+      "delve_pick",
+      "delve_mattock",
+      "delve_chisel",
+      "delve_swing",
+      "delve_grain",
+      "delve_cairn",
+      "delve_drive",
+      "delve_wall",
+      "delve_lamp",
+      "delve_rubble",
+      "delve_sledge",
+      "delve_prop",
+      "delve_prop"
+     ],
+     "curve": {
+      "dealt": [
+       28.229166666666668,
+       40.635416666666664,
+       51.625,
+       56.145833333333336,
+       66.4375,
+       53.895833333333336,
+       72.52083333333333,
+       66.8125,
+       61.770833333333336
+      ],
+      "fights": [
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96,
+       96
+      ]
+     },
+     "late": 67.03472222222221,
+     "early": 40.16319444444444,
+     "growth": 2.699762271011047,
+     "own": 1.6690585285726636,
+     "lo": 2.5943224723814855,
+     "hi": 2.811215214655293
+    },
+    "candidates": 21,
+    "among": "every card"
+   },
+   "multiplies": null,
+   "cost": {
+    "pays": 1,
+    "gives": 0,
+    "won": 0.7916666666666666,
+    "wonFiller": 0.3203125
+   }
+  }
+ ],
+ "runs": {
+  "player": "the lab's values drafting",
+  "players": [
+   {
+    "name": "the reference",
+    "runs": 40,
+    "wins": 0
+   },
+   {
+    "name": "the lab's values drafting",
+    "runs": 40,
+    "wins": 1
+   }
+  ],
+  "runs": 40,
+  "wins": 1,
+  "decks": [
+   {
+    "seed": 8201013,
+    "won": false,
+    "act": 3,
+    "cards": [
+     "delve_cairn",
+     "delve_chisel",
+     "delve_drive",
+     "delve_drive",
+     "delve_fold",
+     "delve_grain",
+     "delve_lamp",
+     "delve_mattock",
+     "delve_pail",
+     "delve_pail",
+     "delve_pail",
+     "delve_pick",
+     "delve_pick",
+     "delve_prop",
+     "delve_prop",
+     "delve_prop",
+     "delve_rubble",
+     "delve_swing",
+     "delve_temper",
+     "delve_temper",
+     "delve_wall"
+    ],
+    "added": [
+     "delve_drive",
+     "delve_fold",
+     "delve_pail",
+     "delve_pail",
+     "delve_pail",
+     "delve_prop",
+     "delve_prop",
+     "delve_prop",
+     "delve_temper",
+     "delve_temper"
+    ]
+   },
+   {
+    "seed": 8201016,
+    "won": true,
+    "act": 2,
+    "cards": [
+     "delve_cairn",
+     "delve_cairn",
+     "delve_chisel",
+     "delve_drive",
+     "delve_drive",
+     "delve_fold",
+     "delve_fold",
+     "delve_grain",
+     "delve_lamp",
+     "delve_mattock",
+     "delve_pick",
+     "delve_pick",
+     "delve_prop",
+     "delve_rubble",
+     "delve_swing",
+     "delve_temper",
+     "delve_wall"
+    ],
+    "added": [
+     "delve_cairn",
+     "delve_drive",
+     "delve_fold",
+     "delve_fold",
+     "delve_prop",
+     "delve_temper"
+    ]
+   },
+   {
+    "seed": 8201018,
+    "won": false,
+    "act": 3,
+    "cards": [
+     "delve_cairn",
+     "delve_cairn",
+     "delve_chisel",
+     "delve_drive",
+     "delve_drive",
+     "delve_fold",
+     "delve_fold",
+     "delve_grain",
+     "delve_lamp",
+     "delve_mattock",
+     "delve_pail",
+     "delve_pick",
+     "delve_pick",
+     "delve_prop",
+     "delve_rubble",
+     "delve_swing",
+     "delve_wall",
+     "delve_wall",
+     "delve_wall"
+    ],
+    "added": [
+     "delve_cairn",
+     "delve_drive",
+     "delve_fold",
+     "delve_fold",
+     "delve_pail",
+     "delve_prop",
+     "delve_wall",
+     "delve_wall"
+    ]
+   },
+   {
+    "seed": 8201032,
+    "won": false,
+    "act": 3,
+    "cards": [
+     "delve_cairn",
+     "delve_cairn",
+     "delve_chisel",
+     "delve_drive",
+     "delve_drive",
+     "delve_fold",
+     "delve_grain",
+     "delve_lamp",
+     "delve_mattock",
+     "delve_pail",
+     "delve_pick",
+     "delve_pick",
+     "delve_prop",
+     "delve_prop",
+     "delve_rubble",
+     "delve_swing",
+     "delve_temper",
+     "delve_wall",
+     "delve_wall",
+     "delve_wall"
+    ],
+    "added": [
+     "delve_cairn",
+     "delve_drive",
+     "delve_fold",
+     "delve_pail",
+     "delve_prop",
+     "delve_prop",
+     "delve_temper",
+     "delve_wall",
+     "delve_wall"
+    ]
+   }
+  ]
+ }
+}

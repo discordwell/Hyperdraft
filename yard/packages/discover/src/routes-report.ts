@@ -33,7 +33,7 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   for (const v of j.scalers) {
     const x = m.reads.find((r) => r.scaler.id === v.id)!;
     out.push(
-      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict}${v.near ? " (at the line)" : ""} | ${f2(v.growth.alone)} [${f2(x.alone.lo)}, ${f2(x.alone.hi)}] | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} [${f2(x.filler.with.lo)}, ${f2(x.filler.with.hi)}] | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
+      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict}${v.near ? " (at the line)" : ""} | ${f2(v.growth.alone)} [${f2(x.alone.lo)}, ${f2(x.alone.hi)}]${(x.copies ?? 1) > 1 ? `, ${x.copies} copies added` : ""} | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} [${f2(x.filler.with.lo)}, ${f2(x.filler.with.hi)}] | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
     );
   }
   out.push("", "Each verdict's reason:", "");

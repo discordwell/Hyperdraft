@@ -1,5 +1,5 @@
 // pnpm discover:routes --game <id>|<module>#<export> [--regular] [--out FILE] [--scales <module>#<export>]
-//                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--seed N] [--line X] [--cache DIR]
+//                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--partners N] [--seed N] [--line X] [--cache DIR]
 //
 // The scaling measure (BRIEF 5.24; src/routes.ts): every scaler in the pool read alone, with the partners that feed it
 // best and among filler, on every boss and elite of the game on Hard, by the lab's pilot; then the routes, and each
@@ -35,7 +35,7 @@ const difficulty: Difficulty = has("--regular") ? "regular" : "hard";
 const workers = Number(flag("--workers") ?? 2);
 const runsEach = Number(flag("--runs") ?? 40);
 const seed = Number(flag("--seed") ?? 1);
-const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick), shortlist: Number(flag("--shortlist") ?? ROUTE_SHAPE.shortlist) };
+const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick), shortlist: Number(flag("--shortlist") ?? ROUTE_SHAPE.shortlist), partners: Number(flag("--partners") ?? ROUTE_SHAPE.partners) };
 const line = Number(flag("--line") ?? TARGETS["routes.line"].value);
 const LEAST = LIMITS["routes.least-decks"].value;
 const out = resolve(flag("--out") ?? (isId ? join("runs", gameArg, "lab", "routes.json") : join("packages", "discover", "out", `${ref.export}-routes.json`)));
@@ -89,10 +89,9 @@ const measured = await measureScalers({
   tier,
   census,
   pool,
-  candidates: (s) => {
-    const t = touching(game, pool, [...s.reads, ...s.adds], scales);
-    return t.length >= shape.shortlist ? t : [];
-  },
+  // A core count's partners are the cards whose data touches it (what adds to it, what else reads it); a module's count
+  // is read in no card's core data, so its partners are searched among the whole pool.
+  candidates: (s) => (s.by === "module" ? [] : touching(game, pool, [...s.reads, ...s.adds], scales)),
   shape,
   line,
   seed,

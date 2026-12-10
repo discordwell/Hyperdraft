@@ -1374,7 +1374,9 @@ above read and judge at the line.
   game and the card, giving the counts in the module's words); with no
   statement its cards are listed unread and the checks fail by name.
 - **Three decks a scaler**, on every boss and elite of the game, on Hard, by
-  the lab's pilot: the starter and it (alone); the same with the partners that
+  the lab's pilot: the starter and it (alone; read again at a second and a
+  third copy added while it stays under the line, as the lab reads any card,
+  since another copy is no arrangement); the same with the partners that
   feed it best, found by search (each a card whose worth beside the scaler,
   beyond its own, has an interval above zero; at most a few, named); and the
   same among filler drawn at random from the pool's other cards. Each is read

@@ -146,7 +146,7 @@ export const TARGETS = {
   },
   "bold.spike-proved": {
     what: "A spike proved with its partners: every scaler that clears the growth line (`routes.line`) clears it only with the partners it names",
-    line: "no scaler clears the line alone (the starter and it) or among filler drawn at random from the pool",
+    line: "no scaler clears the line alone (the starter and it, read at up to the lab's three copies) or among filler drawn at random from the pool",
     value: null,
     unit: null,
     cls: "band",
