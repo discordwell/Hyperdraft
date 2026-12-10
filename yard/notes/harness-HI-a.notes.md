@@ -39,3 +39,11 @@ Progress, appended as I go. Continue from here if this file exists.
   button/link, names quoted stripped); routeOfGame refuses, wordsStage asks nothing and fails; T2.synthesis line.
   First game: its voice section is on yard-words, not the trunk (HH check: its own words hold none of the list).
 - trunk unmoved (8ebb1e85b) at 18:35 local. Next: final suites, pnpm full stub, pnpm game four-dollars, digest.
+- 90edb3a33: no build for screens of a game with no tool. 7894e1793: r1/r3 cases.
+- final suites at 7894e1793-ish: typecheck 27 clean; unit 260 (262 in pnpm game after the new cases); lanes-run 15;
+  machine 42; dry run 28 (690 s under load ~35); briefs 74; screen+readers 179; story 47 (+1 skip); intake 69;
+  stage 49; shell 253 (43 files). pnpm full --game stub green (4 runs, 3 plants, 110 s).
+- pnpm game four-dollars --workers 2: first run 1 of 38 failed: art check's accepted-screens tests read
+  art-runs/yard-noir/review/b-quiet/img/screen_*.jpg, LFS pointers in this worktree; git lfs pull of those 7; rerun
+  ok 38 of 38 in 323 s (fast 4066 | 22 skipped).
+- text digest: base = git archive of 8ebb1e85b + own install ($S/hi/base); head shards running.
