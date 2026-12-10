@@ -33,8 +33,9 @@ const check: Check = {
   plants: ["fights.first-turn-bare"],
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
-    const { measuresOf } = await import("./run.ts");
-    const m = await measuresOf(game, ctx);
+    const { firstTurnsOf } = await import("./run.ts");
+    const f = await firstTurnsOf(game, ctx);
+    const m = { strong: f.b.strong.name, said: f.b.said, first: f.first, probes: f.probes };
     const health = LIMITS["fights.first-turn-health"].value as number;
     const share = LIMITS["fights.first-turn-hands"].value as number;
     const { firstTurns } = await import("../../../packages/sim/src/index.ts");

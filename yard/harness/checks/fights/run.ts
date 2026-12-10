@@ -9,6 +9,8 @@
 // - **The boards.** Every fight a run of the strongest player met on Hard, on confirm seeds (`fights.read-runs`), and
 //   every fight a person's recorded run met, for a game the shell draws: the only boards of a fight the sim's player
 //   never reaches. Each board is played again on `fights.read-shuffles` shuffles.
+// - **Each check pays for its part**: the boards once, the elite and boss fights for `fights.boss-acts`, the first turns
+//   and the answer probe for `fights.first-turn`.
 // - **A plant** hands the check a changed game. The sim's workers load the game by its module, so the change goes to
 //   them as content overrides: every table entry the plant changed, set whole.
 
@@ -136,71 +138,77 @@ export async function recordedBoards(game: Game, m: Manifest, root: string): Pro
 
 // ---- the measures -------------------------------------------------------------------------------------------------
 
-export type Measures = {
-  readonly strong: string;
-  readonly careless: string;
-  /** Boards from the strongest player's runs, and from people's runs. */
-  readonly simBoards: number;
-  readonly recordedBoards: number;
-  /** Elite and boss fights played to their end, by each player. */
-  readonly hard: { readonly strong: readonly AskFight[]; readonly careless: readonly AskFight[] };
-  /** Every fight's first enemy turn, by the strongest player. */
-  readonly first: readonly AskFight[];
-  readonly probes: readonly AnswerProbe[];
+/** The boards the fight checks play again, and who plays them, for one game (planted or not). */
+export type Boards = {
+  readonly strong: Player;
+  readonly ref: import("../../../packages/sim/src/index.ts").GameRef;
+  readonly overrides: Overrides;
+  readonly boards: readonly CaseBoard[];
   readonly said: readonly string[];
 };
 
-const made = new Map<string, Promise<Measures>>();
-
 const num = (id: "fights.read-runs" | "fights.read-shuffles" | "fights.probe-shuffles"): number => LIMITS[id].value as number;
 
-/** The measures of the fight checks for `game` (planted or not), made once a process. */
-export function measuresOf(game: Game, ctx: Ctx): Promise<Measures> {
-  const key = `${ctx.gameId}|${ctx.plant ?? ""}|${ctx.root}`;
-  let m = made.get(key);
-  if (m === undefined) made.set(key, (m = make(game, ctx)));
-  return m;
+/** Made once a process for a game, a plant and a root: each check pays only for the part it reads. */
+const once = new Map<string, Promise<unknown>>();
+function memo<T>(part: string, ctx: Ctx, make: () => Promise<T>): Promise<T> {
+  const key = `${part}|${ctx.gameId}|${ctx.plant ?? ""}|${ctx.root}`;
+  let m = once.get(key);
+  if (m === undefined) once.set(key, (m = make()));
+  return m as Promise<T>;
 }
 
-async function make(game: Game, ctx: Ctx): Promise<Measures> {
+/** Every fight the strongest player's runs met on Hard, and every fight a person's recorded run met. */
+export function boardsOf(game: Game, ctx: Ctx): Promise<Boards> {
+  return memo("boards", ctx, async () => {
+    const s = await sim();
+    const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+    const { loadGame } = await import("../../cmd/check.ts");
+    const m = readManifest(ctx.gameId);
+    const base = await loadGame(ctx.gameId);
+    const overrides: Overrides = { tuning: [], content: overridesOf(base, game) };
+    const ref = s.gameRefOf(m);
+    const strong = await strongOf(m);
+    const runs = num("fights.read-runs");
+    const harvest = s.chunk(s.seedsOf("confirm", runs), 4).map((seeds) => ({ game: ref, spec: strong.spec, seeds, difficulty: "hard", overrides, tiers: ["normal", "elite", "boss"] }));
+    const simBoards = (await jobs("caseHarvest", harvest, ctx.workers)).flatMap((r) => (r ?? []) as CaseBoard[]);
+    // People's runs are of the game as it is: a plant's changed fights are read on the sim's boards alone.
+    const rec = ctx.plant === null ? await recordedBoards(base, m, ctx.root) : { boards: [], said: [] };
+    return { strong, ref, overrides, boards: [...simBoards, ...rec.boards], said: [`${simBoards.length} boards from ${runs} runs of the ${strong.name} player on Hard (confirm seeds), ${rec.boards.length} from people's runs`, ...rec.said] };
+  });
+}
+
+async function play(b: Boards, p: Player, boards: readonly CaseBoard[], workers: number, stopAfter?: number): Promise<AskFight[]> {
   const s = await sim();
-  const { readManifest } = await import("../../../packages/core/node/manifest.ts");
-  const { loadGame } = await import("../../cmd/check.ts");
-  const m = readManifest(ctx.gameId);
-  const base = await loadGame(ctx.gameId);
-  const overrides: Overrides = { tuning: [], content: overridesOf(base, game) };
-  const ref = s.gameRefOf(m);
-  const strong = await strongOf(m);
-  const runs = num("fights.read-runs");
-  const shuffles = num("fights.read-shuffles");
-  const harvest = s.chunk(s.seedsOf("confirm", runs), 4).map((seeds) => ({ game: ref, spec: strong.spec, seeds, difficulty: "hard", overrides, tiers: ["normal", "elite", "boss"] }));
-  const simBoards = (await jobs("caseHarvest", harvest, ctx.workers)).flatMap((r) => (r ?? []) as CaseBoard[]);
-  // People's runs are of the game as it is: a plant's changed fights are read on the sim's boards alone.
-  const rec = ctx.plant === null ? await recordedBoards(base, m, ctx.root) : { boards: [], said: [] };
-  const boards = [...simBoards, ...rec.boards];
-  const tier = (b: CaseBoard) => game.content.cases[b.caseId as CaseId]?.tier;
-  const hardBoards = boards.filter((b) => tier(b) === "elite" || tier(b) === "boss");
-  const play = async (p: Player, bs: readonly CaseBoard[], stopAfter?: number): Promise<AskFight[]> =>
-    (await jobs("asks", s.chunk(bs, 6).map((b) => ({ game: ref, spec: p.spec, difficulty: "hard", overrides, boards: b, samples: shuffles, ...(stopAfter === undefined ? {} : { stopAfter }) })), ctx.workers)).flatMap((r) => (r ?? []) as AskFight[]);
-  const hard = { strong: await play(strong, hardBoards), careless: await play(CARELESS, hardBoards) };
-  const first = await play(strong, boards, 1);
-  // The probe: one board a fight, and every card dealt in that fight's opening hands.
-  const dealt = new Map<string, Map<string, Dealt>>();
-  for (const f of first) {
-    const d = dealt.get(f.case) ?? new Map<string, Dealt>();
-    for (const c of f.hand) d.set(`${c.card}@${c.tier}`, c);
-    dealt.set(f.case, d);
-  }
-  const probeFights = [...dealt].map(([c, d]) => ({ board: boards.find((b) => b.caseId === c)!, cards: [...d.values()] }));
-  const probes = (await jobs("answers", s.chunk(probeFights, 2).map((fs) => ({ game: ref, spec: strong.spec, difficulty: "hard", overrides, fights: fs, samples: num("fights.probe-shuffles") })), ctx.workers)).flatMap((r) => (r ?? []) as AnswerProbe[]);
-  return {
-    strong: strong.name,
-    careless: CARELESS.name,
-    simBoards: simBoards.length,
-    recordedBoards: rec.boards.length,
-    hard,
-    first,
-    probes,
-    said: [`${simBoards.length} boards from ${runs} runs of the ${strong.name} player on Hard (confirm seeds), ${rec.boards.length} from people's runs`, ...rec.said],
-  };
+  const inputs = s.chunk(boards, 6).map((bs) => ({ game: b.ref, spec: p.spec, difficulty: "hard", overrides: b.overrides, boards: bs, samples: num("fights.read-shuffles"), ...(stopAfter === undefined ? {} : { stopAfter }) }));
+  return (await jobs("asks", inputs, workers)).flatMap((r) => (r ?? []) as AskFight[]);
+}
+
+/** The elite and boss fights played to their end, by the strongest player and the careless one. */
+export function hardFightsOf(game: Game, ctx: Ctx): Promise<{ readonly b: Boards; readonly strong: readonly AskFight[]; readonly careless: readonly AskFight[] }> {
+  return memo("hard", ctx, async () => {
+    const b = await boardsOf(game, ctx);
+    const tier = (x: CaseBoard) => game.content.cases[x.caseId as CaseId]?.tier;
+    const hard = b.boards.filter((x) => tier(x) === "elite" || tier(x) === "boss");
+    return { b, strong: await play(b, b.strong, hard, ctx.workers), careless: await play(b, CARELESS, hard, ctx.workers) };
+  });
+}
+
+/** Every fight's first enemy turn by the strongest player, and the answer probe of every card dealt in its opening hands. */
+export function firstTurnsOf(game: Game, ctx: Ctx): Promise<{ readonly b: Boards; readonly first: readonly AskFight[]; readonly probes: readonly AnswerProbe[] }> {
+  return memo("first", ctx, async () => {
+    const s = await sim();
+    const b = await boardsOf(game, ctx);
+    const first = await play(b, b.strong, b.boards, ctx.workers, 1);
+    const dealt = new Map<string, Map<string, Dealt>>();
+    for (const f of first) {
+      const d = dealt.get(f.case) ?? new Map<string, Dealt>();
+      for (const c of f.hand) d.set(`${c.card}@${c.tier}`, c);
+      dealt.set(f.case, d);
+    }
+    const fights = [...dealt].map(([c, d]) => ({ board: b.boards.find((x) => x.caseId === c)!, cards: [...d.values()] }));
+    const inputs = s.chunk(fights, 2).map((fs) => ({ game: b.ref, spec: b.strong.spec, difficulty: "hard", overrides: b.overrides, fights: fs, samples: num("fights.probe-shuffles") }));
+    const probes = (await jobs("answers", inputs, ctx.workers)).flatMap((r) => (r ?? []) as AnswerProbe[]);
+    return { b, first, probes };
+  });
 }
