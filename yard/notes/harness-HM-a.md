@@ -18,7 +18,7 @@ Progress log: `harness-HM-a.notes.md`.
 | Spares | `<common>/yard/spare/<name>.json`: a worktree no game holds. A game that needs a lane takes one before it makes a new one. |
 | When made | At the start of the game's first stage that needs the lane (`run/game-lanes.ts` `ensureLane`). Refused with nothing made when the volume lacks room (`lane.disk`). Installed from its lockfile (`installIfStale`); a failed install is `lane.install`. `yard new` writes the config only. |
 | One game, one stage a lane | As before: `readyStages` within the game, and `stage start` refuses a lane its game's other stage holds (`lane.held`). |
-| The trunk | One. `trunk.lock` serialises every stage end's fast-forward and every run record's commit. An end fast-forwards only to a head that holds the trunk as it is; one that finds the trunk moved merges it again and loops again. |
+| The trunk | One. `trunk.lock` serialises every stage end's fast-forward and every run record's commit. An end fast-forwards only to a head that holds the trunk as it is; one that finds the trunk moved merges it again and loops again. The lock did not hold, and now does (below). |
 | `pnpm yard stage lanes` | Lists every game's lanes, then the spares, the folder and the renewal. `--install` covers every lane of every game. |
 | Every lane taken with its game | `stage where/start/end/gate/checkpoint/park/drop`, `reap stage`, `back`, `bench` (every game's lanes), advance's scrubber and STATUS lanes line (the game's own), and the brief's lane line ("the gameplay lane of `beast`"). |
 
@@ -47,6 +47,24 @@ would: the shared records lanes/gameplay.json, lanes/graphics.json, lanes/words.
 ```
 
 (beast T2 ended at 03:55, after the task was written, so the gameplay lane is free.)
+
+### The trunk lock let two ends in (found by this unit's test)
+
+The test of two games' ends reaching the trunk together failed four runs in four, with `trunk.checkout`: "cannot
+lock ref 'HEAD': is at X but expected Y". Both ends had fast-forwarded the trunk at once, inside the one lock. The
+cause had two parts:
+- A waiter read the lock file after its holder created it and before the holder wrote its id. It took the empty file
+  for a dead holder's, removed it, and went in.
+- A holder's release removed whatever lock was there, another holder's too.
+
+The same code guarded the lanes lock and a job's lock. All three now use one primitive (`run/lanes.ts` `tryLock`,
+`createWhole`, `unlock`):
+- A lock is written aside and linked into place, so it is never read empty. It holds its holder's id and a token.
+- A dead holder's lock is broken only under a breaker lock, and only while it still holds what was read.
+- A release removes only its own lock.
+
+Before this, three processes that each took the trunk lock four times were inside together 1 to 8 times a run. Now
+they never are. Old lock files, holding an id alone, still read.
 
 ### 2. A scratch folder for each seat
 
@@ -92,6 +110,7 @@ Of the ask's three options, this is the one that keeps a lane's tree to the stag
 | same, "a game's lane is installed when it is made, and its graphics lane holds the game's art run" | (e), and the per-game art cone. |
 | same, "two games' stage ends reaching the trunk together lose no commit ..." | Two `yard stage end` processes run at once, with overlapping loops. Both merge, both stages' commits are on the trunk and the remote, the trunk moved by two fast-forwards, and the later end's head holds the earlier's. |
 | same, "the shared four of a machine set up before HM" (three tests) | Today's lanes.json and records, copied, read under this code. `--adopt --dry` writes nothing. `--adopt` adopts in place while held. Run twice, it changes no file. The held stage ends where it was. The other game takes a spare. An end with no adoption run adopts by itself. |
+| same, "the trunk lock and the lanes lock let one process in at a time" | Three processes take each lock four times, and no two are inside at once. It fails on the old lock, as does the two-ends test. |
 | same, "a seat's scratch folder" | Two games' `draft-codex` in T2 r1 get two folders, outside every worktree. Another round gets another folder. |
 | same, "a seat's check in a lane" | The check's default in a lane is outside it, and the stage's end merges. Written where it was before (with run folders tracked), the end refuses `lane.dirty`. |
 | `brief/test/briefs.test.ts` "names its seat's own scratch folder ..." | Every brief of every seat of every round a stage can run names its own `stage scratch` line, so a new stage text cannot leave it out. |

@@ -703,7 +703,12 @@ to a head that holds the trunk as it is now. An end that finds the trunk moved
 merges it again and runs its loop again, unless the trunk moved only in run
 folders. So two games' ends that reach the trunk together never lose a commit
 or interleave one: the trunk moves by fast-forwards, each over a head that
-holds the one before. Two games' stages that change one shared file (a
+holds the one before. A lock is a file created whole (written aside, then
+linked into place) with its holder's id and a token; a lock whose holder is
+gone is broken only under a breaker lock and only while it is unchanged; a
+release removes only its own. The first two ends tested together showed the
+need: a waiter read the lock before its holder's id was in, took it for a dead
+holder's, and went in too. Two games' stages that change one shared file (a
 package both lanes may write) conflict at the later end's merge, which is
 undone and fails as `merge.conflict` like any other.
 

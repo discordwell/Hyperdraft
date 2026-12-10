@@ -29,3 +29,12 @@ Progress log. Continue from the last entry.
    journal for a state written before it. backSection reads it; reopen/stepBack keep a following stage following.
 - 2026-12-10: committed 09941683f (lanes per game, adopt, scratch, check verdicts outside the lane); game-lanes.test.ts 7 pass; briefs 75 pass. Next: lanes-run test texts, item 4, DESIGN, scratch CLI test.
 - merged origin/yard-trunk (b10507d21: the trunk's own scoped-rows briefs test taken over mine). Committed DESIGN (fee9ac4cf).
+- s3 runs (after the merge, before the spare-cones fix): stage 61 pass, lanes-run 24 pass, dryrun 28 pass, machine 42
+  pass, briefs 76 pass (after reverting an F5 wording that broke the stage text's page limit), harness 310/311 (the
+  live-games lint caught live game ids in game-lanes.test.ts; renamed to hollow/warren). s4: harness, stage, typecheck
+  running; then pnpm game four-dollars and stub at 2 workers.
+- DEFECT found by the two-ends test (red 4/4): the trunk lock (and my lanes lock, and the job lock) let two in. A
+  waiter read the file between create and pid write, took "" for a dead holder, removed it; release removed any lock.
+  Fixed with lanes.ts tryLock/createWhole/unlock (link a whole file into place; break a dead lock only under a breaker
+  and only while unchanged; release only one's own). Commits 5a5eeec58, then the job lock. Lock test red on old code
+  2/2, green 4/4.
