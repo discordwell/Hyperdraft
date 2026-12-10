@@ -74,3 +74,4 @@ Task: where is delve (The Buried Sun) already solved. Output: solved.md here. Sc
 - Owner picks (decisions.jsonl, one count per reward screen): 62 rewards, 24 skipped; 11 kinds never taken; Prop 11 of 14.
 - 04:40Z: owner folder re-read, still five delve runs. solved.md and tables.md written. e2-drafts.sh deleted (stopped run, replaced by f3).
 - DONE. Continue from here only if new owner runs appear (re-run owner-fights.py / owner-damage.py).
+- Correction: with run 5 finished, owner digs are 316 ore in 64 won fights, 38% in the last two Works, 5% in the winning Work (solved.md fixed).

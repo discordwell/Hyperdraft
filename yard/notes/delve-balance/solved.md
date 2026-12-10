@@ -177,8 +177,8 @@ owner's runs).
 
   No marks at all is the outlier: 40 of its runs stall at the Kept Rooms (finding 9).
 - **"Digs on a winning turn are free."** In the fight, they are. A dig's arrival comes in at least two turns after its
-  Work, and a cleared room cancels it. The owner dug 41% of his ore in the last two Works of fights he won, and 7% in the
-  winning Work (232 ore in 48 won fights). What still bills them is the act's count, and switching the count off
+  Work, and a cleared room cancels it. The owner dug 38% of his ore in the last two Works of fights he won, and 5% in the
+  winning Work (316 ore in 64 won fights, all five runs). What still bills them is the act's count, and switching the count off
   gained 3 points, within seed noise.
 - **What in the rules makes it so.** A dig's noise is billed in the same fight, 1 to 2 turns later, as an arrival of
   that fight's level. The act's count adds a level only per 12 noise, and its told arrival needs two more turns.
