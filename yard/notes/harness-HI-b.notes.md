@@ -24,3 +24,8 @@ yard/packages/core, yard/packages/protocol.
   put back after), fight-2, Names on: the stamps carry no [data-label-of]; the hit chips of the normal stub do ("Hit").
   Fixed: the stamp is a column like ChipFace, its label the game's unread glyph's title, else "Unread". After: both
   stamps print "Unread" (photo pw/unread-after.png). Test in test/words.test.ts fails on the old IntentChips.
+- item 4 reproduced on the stub in Chromium (fight-2, every Block set to 7, 42, 100, 999 in the save; scratch
+  pw/shield.ts): 19 px at every count; "100" 27.7 px wide against the shield's 23.3 px body, 2.2 px out each side at
+  1024 and 1440, 3.5 at 2560. Delve's face (the live lane's built page, served read only, scratch pw/digits.ts): a
+  digit is 0.617 em, "10" 23.5 px in the 28 px shield. Fixed: shieldFontSize, 19 for one digit, else 18u/(digits x
+  0.62): 14.5 for two, 9.7 for three. After on the stub: every count inside, 4.6 px to spare each side (7.4 at 2560).
