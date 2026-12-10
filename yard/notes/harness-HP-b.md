@@ -206,6 +206,6 @@ folder. The logs are in `yard-hp-scratch/b/finish/`.
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
 | `vitest --config harness/checks/screen/test/vitest.config.ts` | 215 passed (211 and `dress.test.ts`'s 4) |
 | `vitest --config harness/intake/test/vitest.config.ts` | 103 passed |
-| `vitest --config packages/shell/vitest.config.ts` | SHELL |
+| `vitest --config packages/shell/vitest.config.ts` | 313 passed (309 and `test/dress.test.tsx`'s 4) |
 | `vitest --config tools/art/check/vitest.config.ts` | 68 passed, 14 skipped without the first game's art in this checkout; with it from the checkout that holds it, 76 passed and 6 failed, the same 6 failing at the base with that art (its `raw/B-orange` and kin are not pulled there) |
 FILL
