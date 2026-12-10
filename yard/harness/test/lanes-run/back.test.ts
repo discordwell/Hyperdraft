@@ -110,8 +110,9 @@ async function turn(hold?: string): Promise<AdvanceOut> {
       launched.push({ at: hours, stage: l.stage, round: l.round, part: l.part, work: l.work, role: l.role, seats: [] });
       continue;
     }
-    // A run left out has an id of its own: the stub runtime numbers only the runs it starts.
-    const id = l.stage === hold ? `wf_held-${l.stage}` : stub.nextRunId();
+    // A run left out has an id of its own, one a round (advance reads a run id it has seen as a launch recorded twice):
+  // the stub runtime numbers only the runs it starts.
+    const id = l.stage === hold ? `wf_held-${l.stage}-r${l.round}` : stub.nextRunId();
     pairs.push([l.stage, id]);
     if (l.stage === hold) {
       held = l;
@@ -327,7 +328,7 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "The probes are read again, once more."]));
     const second = readLateNotes(dir).at(-1)!.id;
     const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", second, "--now", at(hours)]));
-    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It was running: its result is not read \\(stop its workflow wf_held-T7 if this session launched it\\)\\.`));
+    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It was running: its result is not read \\(stop its workflow wf_held-T7-r${caught!.round} if this session launched it\\)\\.`));
     expect(r.out).toMatch(new RegExp(`T7: what round ${caught!.round} left in its lane is committed on its branch \\([0-9a-f]{12}\\), and round ${caught!.round + 1} starts from it\\.`));
     const row = readJournal(dir).find((x) => x.key.startsWith(`back-checkpoint|T7|r${caught!.round}|`))!;
     const commit = String(row["commit"]);
@@ -343,5 +344,41 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
     if (process.env["YARD_BACK_REPORT"]) writeFileSync(process.env["YARD_BACK_REPORT"], report.join("\n"));
+  });
+
+  // The HK check (2026-12-09): the slice caught running in the graphics lane when the owner sends the run back to the
+  // style, which works in that same lane, with a file of the slice's left outside its paths. The slice's round is
+  // committed on its branch, `yard back` names the file it could not commit, the style cannot take the lane while the
+  // file is there, and once it is gone the style takes the lane, the slice follows it and the trunk holds the slice's
+  // caught work.
+  it("a stage caught running in the lane of the stage sent back: the lane is parked for it, and a file outside its paths is named", async () => {
+    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "The probes are read again a third time."]));
+    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", readLateNotes(dir).at(-1)!.id, "--now", at(hours)]))).value).toBe(0);
+    for (let i = 0; i < 10 && held === null; i++) await turn("T7");
+    const caught = held as Launch | null;
+    expect(caught?.stage).toBe("T7");
+    const lane = whereStage({ repo: lanes.repo, game: GAME, stage: "T7" });
+    const path = `yard/games/${GAME}/art/T7-r${caught!.round}-p${caught!.part}.md`;
+    const stray = "yard/packages/stray-T7.md";
+    mkdirSync(join(lane, "yard", "packages"), { recursive: true });
+    writeFileSync(join(lane, stray), "outside the slice's paths\n");
+    const t6 = readState(dir).stages["T6"]!.round;
+    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "complaint", "--binding", "kept", "--placed", "T6", "--quote", "the figures should be chunkier", "The figures are chunkier."]));
+    const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T6", "--note", readLateNotes(dir).at(-1)!.id, "--now", at(hours)]));
+    expect(r.value).toBe(0);
+    report.push("## A stage caught running in the lane of the stage sent back", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
+    expect(r.out).toMatch(new RegExp(`T7: what round ${caught!.round} left in its lane is committed on its branch`));
+    expect(r.out).toContain(`T7: ${stray} is outside its paths and was not committed`);
+    expect(git(lane, ["status", "--porcelain"]).trim()).toBe(`?? ${stray}`);
+    held = null;
+    // The style cannot take the lane while the slice's stray file is in it, and the line says why.
+    const blocked = await turn();
+    expect(blocked.lines.join("\n")).toMatch(/T6 cannot start in its lane:[\s\S]*lane\.dirty graphics:yard\/packages\/stray-T7\.md/);
+    rmSync(join(lane, stray));
+    const out = await toStop();
+    expect(out.standing).toBe("at a stop");
+    expect(readState(dir).stages["T6"]).toMatchObject({ status: "done", round: t6 + 1, role: "again" });
+    expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
   });
 });

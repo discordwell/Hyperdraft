@@ -28,7 +28,7 @@ import { readLateNotes } from "../brief/late-notes.ts";
 import { STAGES, type StageId, needsOf, stageOf } from "../graph.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal, readJournal } from "../run/journal.ts";
-import { readConfig, topOf } from "../run/lanes.ts";
+import { dirtyFiles, readConfig, topOf } from "../run/lanes.ts";
 import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
 import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
 
@@ -141,6 +141,14 @@ export function back(o: BackOptions): BackOut {
       said.push(`  ${b.id}: what round ${b.from} left in its lane is committed on its branch (${cp.commit.slice(0, 12)}), and round ${b.round} starts from it.`);
     }
     if (!cp.ok) said.push(`  ${b.id}: its lane's work was not committed (${cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`).join("; ")}). Commit it on its branch by hand (\`pnpm yard stage where ${b.id} --game ${run.game}\`) before another stage starts in its lane.`);
+    // What the checkpoint could not take, being outside the stage's paths: no other stage starts in the lane while it
+    // is there (the lane's parking refuses it), so it is named now, not at the next advance (HK check, 2026-12-09).
+    else {
+      const c = readConfig(o.repo!);
+      for (const lane of stageOf(b.id).lanes)
+        for (const f of dirtyFiles(c.worktrees[lane]))
+          said.push(`  ${b.id}: ${f} is outside its paths and was not committed. Commit it on its branch by hand or remove it (\`pnpm yard stage where ${b.id} --game ${run.game}\`): no other stage starts in the ${lane} lane while it is there.`);
+    }
   }
   sendBack(s, t, plan, { notes: o.notes, stands: o.stands, why });
   appendJournal(o.dir, t.rows);
