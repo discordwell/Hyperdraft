@@ -670,3 +670,6 @@
 {"at":"2026-12-10T09:57:27.054Z","key":"round|T6|r5","event":"round","stage":"T6","round":5,"role":"amend-packet","why":"the gate failed: run.stage-end (fail: /bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83))"}
 {"at":"2026-12-10T09:57:27.054Z","key":"ready|T6|r5|p0","event":"ready","stage":"T6","round":5,"part":0,"work":"several","role":"amend-packet"}
 {"at":"2026-12-10T09:57:38.469Z","key":"started|T6|r5|p0|job","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"job"}
+{"at":"2026-12-10T09:58:26.713Z","key":"note|LN61","event":"note","row":"LN61","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-10T10:01:30.907Z","key":"by-hand|launched|T6|r5|p0|wf_d738376a-a44","event":"by hand","stage":"T6","round":5,"what":"T6's several round was recorded as a job; its workflow's run wf_d738376a-a44 replaces that record"}
+{"at":"2026-12-10T10:01:30.907Z","key":"started|T6|r5|p0|wf_d738376a-a44","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"wf_d738376a-a44"}
