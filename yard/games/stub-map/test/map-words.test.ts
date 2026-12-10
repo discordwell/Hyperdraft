@@ -40,7 +40,7 @@ describe("the map's words in the text game", () => {
   });
 
   it("offers a prize of one relic as one, and of several as a choice", () => {
-    const two: Game = { ...game, content: { ...game.content, map: { ...game.content.map!, kinds: { ...game.content.map!.kinds, stores: { ...game.content.map!.kinds.stores!, does: { does: "prize", relics: 2 } } } } } };
+    const two: Game = { ...game, content: { ...game.content, map: { ...game.content.map!, kinds: { ...game.content.map!.kinds, stores: { ...game.content.map!.kinds["stores"]!, does: { does: "prize", relics: 2 } } } } } };
     for (const [g, head, leave] of [
       [game, "Take it, or leave it:", "leave it"],
       [two, "Take a relic, or leave them:", "leave them"],
