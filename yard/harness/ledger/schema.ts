@@ -64,7 +64,7 @@ const HOLDER_FIELDS: Readonly<Record<Holder["kind"], readonly string[]>> = {
 export const HARNESS_UNIT = "harness";
 
 /** The parts of a stop page (DESIGN 1.3), which a `stop` holder names. */
-export const STOP_PARTS = ["Play", "The grade", "Changes", "Read as", "Decided in your seat", "Look", "Not measured", "Questions", "Spoilers"] as const;
+export const STOP_PARTS = ["Play", "Your play", "The grade", "Changes", "Read as", "Decided in your seat", "Look", "Not measured", "Questions", "Spoilers"] as const;
 
 /** What a pending holder becomes: `check:<class>:<id>`, `default:<what>`, `edge:<from>><to>`, `brief:<line> | observation:<what a tool prints>`. */
 export const THEN = /^(check:(gate|band|advisory):[a-z0-9]+(\.[a-z0-9-]+)+|default:.+|edge:[A-Z]\d>[A-Z]\d|brief:.+ \| observation:.+)$/;

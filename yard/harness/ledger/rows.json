@@ -412,10 +412,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.promise-examples",
-      "told": "Using deck manipulation twice is better than using it once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -664,10 +662,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints",
-      "told": "Death restarts the whole run."
+      "kind": "default",
+      "path": "packages/core/src/engine/encounter.ts",
+      "example": "a fight lost ends the run on the screen over (rule 99), and the next run starts from its seed at the first act; the core keeps no checkpoint and no game declares one"
     },
     "proposed": []
   },
@@ -816,9 +813,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.text-from-data"
+      "kind": "check",
+      "id": "engine.text-from-data"
     },
     "proposed": []
   },
@@ -3028,10 +3024,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
-      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+      "kind": "stop",
+      "part": "Your play"
     },
     "proposed": []
   },
