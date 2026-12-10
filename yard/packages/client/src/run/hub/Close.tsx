@@ -18,7 +18,7 @@ import { Fact } from "../parts.tsx";
 import { toldDayOff } from "../../shared/session/journal.ts";
 import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
-import { contactOf, italicRuns, onPicture } from "./places.ts";
+import { contactOf, containIn, italicRuns, onPicture } from "./places.ts";
 
 /** Characters a second the how and the what type at (§1.4). */
 export const TYPE_CPS = 70;
@@ -129,6 +129,9 @@ export function Close(props: { readonly frame: Frame }) {
   const dropCase = handedCase === null || handedCase === undefined ? null : handedCase.target.kind === "case" ? handedCase.target.case : handedCase.target.routes[0]!.case;
   const drop = handed === undefined || dropCase === null ? null : (contactOf(noirCity, handed, dropCase) ?? store.game.content.cases[dropCase]?.place.plate ?? null);
   const underChars = typing.chars - underAt;
+  const place = snap.toldPlace ?? `bg/act/${act}`;
+  // The closes' pictures are painted 1672 by 941.
+  const whole = containIn(props.frame.size, 1672, 941);
   const short = total < 140;
   // A close with no words (a day off's picture) stands undimmed, with no card.
   const said = how.length > 0 || under.length > 0;
@@ -138,10 +141,23 @@ export function Close(props: { readonly frame: Frame }) {
       data-typed={done ? "done" : "typing"} data-day-off={dayOff ? "true" : undefined}
       onClick={() => (!done ? typing.finish() : store.goHub({ at: dayOff ? "office" : "walk" }))}
     >
-      <div className="hub-pic" style={{ inset: 0 }}>
-        <Art assetKey={snap.toldPlace ?? `bg/act/${act}`} act={act} fit="cover" />
-      </div>
-      {said && <div className="dim" />}
+      {said ? (
+        <>
+          <div className="hub-pic" style={{ inset: 0 }}>
+            <Art assetKey={place} act={act} fit="cover" />
+          </div>
+          <div className="dim" />
+        </>
+      ) : (
+        // A picture with no words is shown whole over its own colours (W4: the cot's sleeper and the desk's clock stood
+        // past a 1024-wide screen's edges under cover), the run bar above it.
+        <>
+          <Backdrop assetKey={place} act={act} />
+          <div className="hub-pic" data-close-picture={place} style={{ left: whole.x, top: whole.y, width: whole.w, height: whole.h }}>
+            <Art assetKey={place} act={act} fit="fill" />
+          </div>
+        </>
+      )}
       <RunBar style={{ height: 36 }} {...(before === null ? {} : { obs: before })} />
       {said && <div className="close-card" data-region="close-card" data-short={short ? "true" : undefined} style={{ left: (W - cardW) / 2, top: Math.max(70, H * 0.26), width: cardW }}>
         <Face art={speakerArt(scene.speaker)} act={act} className="bust" />

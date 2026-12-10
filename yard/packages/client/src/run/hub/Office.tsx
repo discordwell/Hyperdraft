@@ -368,7 +368,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
         {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} />}
         {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} />}
-        {today.rings.has("telephone") && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
+        {today.rings.has("telephone") && (
+          <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
+            <RingArcs />
+          </span>
+        )}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (
@@ -413,10 +417,24 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
   );
 }
 
+/** A ring drawn as a comic draws one: two arcs each side of the thing (the telephone ringing, a shout up at the window). */
+function RingArcs() {
+  return (
+    <svg className="ring-arcs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M24 30 Q16 40 24 50 M17 24 Q6 40 17 56 M76 30 Q84 40 76 50 M83 24 Q94 40 83 56" />
+    </svg>
+  );
+}
+
 /** Someone in the street shouting up at the window, and in Act 1 smoke over the roofs (first-run.new.md 27). */
 function WindowCall(props: { readonly pic: Rect; readonly act: number }) {
+  const w = thingRect(props.pic, "window");
   return (
-    <span className="hot ring-ringing window-call" data-ringing="window" aria-hidden="true" style={{ ...pos(thingRect(props.pic, "window")), borderColor: "var(--spot)", pointerEvents: "none" }}>
+    <span className="hot ring-ringing window-call" data-ringing="window" aria-hidden="true" style={{ ...pos(w), pointerEvents: "none" }}>
+      {/* The shout: the ring's arcs at the sill, where the street is. */}
+      <span style={{ position: "absolute", left: "35%", width: "30%", top: "62%", height: "30%" }}>
+        <RingArcs />
+      </span>
       {props.act === 1 && (
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="window-smoke" data-smoke="true" style={{ position: "absolute", inset: "8% 10% 30% 10%", width: "80%", height: "62%" }}>
           <path d="M60 100 C 40 80, 70 65, 52 48 C 36 33, 62 20, 48 0 L 70 0 C 82 22, 60 34, 74 50 C 88 66, 64 80, 80 100 Z" />

@@ -19,7 +19,7 @@ export const HUB_CSS = `
 .hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { opacity: 1; }
 .hot[data-idle="true"]:hover .hot-label, .hot[data-idle="true"]:focus-visible .hot-label { opacity: 0.6; }
 /* A day off shut today: the thing dark, a small padlock on it, why under the pointer (first-run.new.md 18). */
-.hot[data-dayoff][data-closed="true"] { background: color-mix(in srgb, var(--ink) 42%, transparent); }
+.hot[data-dayoff][data-closed="true"] { background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--ink) 48%, transparent) 0%, color-mix(in srgb, var(--ink) 30%, transparent) 55%, transparent 100%); }
 .padlock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; padding: 6px; border-radius: 50%; color: var(--paper); background: color-mix(in srgb, var(--ink) 82%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--paper) 55%, transparent); pointer-events: none; }
 .hot[data-lit="true"], .hot.hot-lit { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent), inset 0 0 40px color-mix(in srgb, var(--spot) 35%, transparent); }
 /* Today's number in ink on the wall calendar's blank pad, over a strip of the act's twelve days: today's in red pencil,
@@ -53,13 +53,17 @@ export const HUB_CSS = `
 .station, .station *, .at-glass, .at-glass * { text-transform: none; letter-spacing: normal; }
 .notebook-face { display: block; width: 40px; height: 40px; flex: none; border: 2px solid var(--paper); background: var(--paper); overflow: hidden; }
 /* The one line the office speaks, beside the face at the door's glass (Act 1 day 9's road kid; BUILD-WORDS W4). */
-.at-glass { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); z-index: 3; }
+.at-glass { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 45%, transparent); z-index: 3; pointer-events: none; }
 .at-glass .face { display: block; width: 56px; height: 56px; flex: none; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; }
 .at-glass .says { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.38; margin: 0; }
 .ring-ringing { animation: ring 0.15s linear 4; }
+/* The telephone ringing: two arcs each side of it, as a comic draws a ring, besides its lit outline. */
+.ring-arcs { position: absolute; inset: -14% -60%; width: 220%; height: 128%; overflow: visible; pointer-events: none; }
+.ring-arcs path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; opacity: 0.9; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ink) 70%, transparent)); }
 /* Someone in the street shouting up at the window: it rings as the telephone does, and in Act 1 smoke rises over the roofs. */
-.window-call { overflow: hidden; }
-.window-smoke path { fill: color-mix(in srgb, var(--paper) 45%, var(--ink)); opacity: 0.6; }
+.window-call { overflow: visible; }
+.window-smoke { filter: blur(4px); }
+.window-smoke path { fill: color-mix(in srgb, var(--ink) 62%, #8a8478); opacity: 0.55; }
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* The map (§3). */

@@ -140,7 +140,7 @@ function CaseName(props: { readonly named: Named; readonly rect: { readonly x: n
   useHold(CASE_NAME_MS, () => store.endCaseName(props.named.at), props.named.at);
   const r = props.rect;
   return (
-    <div className="case-name" data-region="case-name" data-case-name={props.named.name} aria-live="polite" style={{ position: "absolute", left: r.x, top: r.y + r.h * 0.3, width: r.w, pointerEvents: "none" }}>
+    <div className="case-name" data-region="case-name" data-case-name={props.named.name} aria-live="polite" style={{ position: "absolute", left: r.x, top: r.y + r.h * 0.5, width: r.w, pointerEvents: "none" }}>
       <h1>{props.named.name}</h1>
     </div>
   );
