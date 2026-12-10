@@ -33,7 +33,7 @@ export type RegistryInput = {
 
 const LEVELS = ["data", "engine", "lab", "reference", "reader"];
 const CLASSES = ["gate", "band", "advisory"];
-const RECORDS = ["facts", "resize", "whole"];
+const RECORDS = ["facts", "resize", "whole", "screens"];
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 type Found = { readonly file: string; readonly id: string; readonly bad: string | null };

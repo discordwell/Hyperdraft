@@ -1,130 +1,216 @@
-// Asks out of the look-and-fix loop (state.ts afterGate). The second game's slice, 2026-12-09: a fixer left items open
-// that only another lane or the harness could fix, filed their asks, and each item still opened another look-fix round
-// up to the limit. An item that names a filed, open ask opens no round and is listed with its ask at the stage's end; one
-// that names an ask never filed fails the round; one naming no ask, or an ask since closed, goes round as before.
+// What an open item waits on (state.ts placeOpen, afterGate). The second game's slice, 2026-12-09: a fixer left items open
+// that only another lane, the harness or the band loop could fix, and each still opened another look-fix round. The
+// HG check's finding 5 had the runner read the item's words for ask ids; the HH check's finding 2 showed that misreads
+// both ways. Now an item says it by two fields the shapes require: `ask` (filed asks' ids) and `band` (a band check's
+// id). Both empty, it is the lane's own. The words are never read for an id.
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
 import type { GateInput, RunState } from "../run/state.ts";
-import { Tx, afterGate, asksNamedIn, initState, parseResult, waitsOf } from "../run/state.ts";
+import { Tx, afterGate, initState, parseResult, placeOpen } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
 const ID = "T7";
-/** A gate that passed: one check, green. */
-const passed = { game: "x", ran: { stage: ID }, at: run.created, classes: { "screen.glyphs": "gate" }, verdicts: [{ check: "screen.glyphs", state: "pass", examined: 5, evidence: "ok" }], refused: [] } as unknown as VerdictFile;
-const FILED = [
+type Filed = readonly { readonly id: string; readonly status: string }[];
+
+/** A gate with every gate check green; `band` set, `art.screens` fails on that many composed screens. */
+function verdicts(band: number | null): VerdictFile {
+  const screens = band === null ? { check: "art.screens", state: "pass", examined: 20, evidence: "ok" } : { check: "art.screens", state: "fail", examined: 20, evidence: `${band} of 20 out`, faults: Array.from({ length: band }, (_, i) => ({ code: "art.busy", message: `screen ${i}` })) };
+  return { game: "x", ran: { stage: ID }, at: run.created, classes: { "screen.glyphs": "gate", "art.screens": "band" }, verdicts: [{ check: "screen.glyphs", state: "pass", examined: 5, evidence: "ok" }, screens], refused: [] } as unknown as VerdictFile;
+}
+
+const FILED: Filed = [
   { id: "T7-card-name-ink", status: "open" },
   { id: "T7-unread-chip", status: "closed" },
 ];
 
-async function gate(open: readonly Record<string, unknown>[], filed: readonly { readonly id: string; readonly status: string }[] = FILED): Promise<{ readonly s: RunState; readonly t: Tx }> {
+async function gate(open: readonly Record<string, unknown>[], o: { filed?: Filed; band?: number | null; look?: number; bandRounds?: number } = {}): Promise<{ readonly s: RunState; readonly t: Tx }> {
   const s = initState(run, run.created);
-  s.stages[ID]!.status = "running";
+  const st = s.stages[ID]!;
+  st.status = "running";
+  st.loop.look = o.look ?? 0;
+  st.loop.band = o.bandRounds ?? 0;
   const t = new Tx("2026-12-09T01:00:00.000Z");
-  const input: GateInput = { run, id: ID, file: passed, gateError: null, results: [parseResult({ open })], asks: [], filed, lineOf: () => ({ value: 0, half: 0 }) as never, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
+  const input: GateInput = { run, id: ID, file: verdicts(o.band ?? null), gateError: null, results: [parseResult({ open })], asks: [], filed: o.filed ?? FILED, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
   await afterGate(s, t, input);
   return { s, t };
 }
 
-describe("an open item that waits on an ask", () => {
-  it("reads the asks an item names, by its field or its words", () => {
-    const filed = new Map(FILED.map((a) => [a.id, a.status]));
-    expect(waitsOf(parseResult({ open: [{ what: "titles cut at 1024 until ask `T7-card-name-ink` lands", worst: 2 }] }).open[0]!, filed).on).toEqual(["T7-card-name-ink"]);
-    expect(parseResult({ open: [{ what: "titles cut", worst: 2, ask: "T7-card-name-ink" }] }).open[0]!.asks).toEqual(["T7-card-name-ink"]);
-    // Several in the field, as a list or with commas between.
-    expect(parseResult({ open: [{ what: "x", worst: 2, ask: ["T7-a-b", "T7-c"] }] }).open[0]!.asks).toEqual(["T7-a-b", "T7-c"]);
-    expect(parseResult({ open: [{ what: "x", worst: 2, ask: "T7-a-b, T7-c" }] }).open[0]!.asks).toEqual(["T7-a-b", "T7-c"]);
-    expect(asksNamedIn("an A3-style wall, the ask is open")).toEqual([]);
+describe("an open item's fields", () => {
+  it("reads `ask` as one id or a list, and `band` as a check's id", () => {
+    const [a, b, c] = parseResult({ open: [
+      { what: "titles cut", worst: 2, ask: "T7-card-name-ink", band: "" },
+      { what: "x", worst: 2, ask: ["T7-a-b", "T7-c"], band: "" },
+      { what: "y", worst: 2, ask: [], band: "art.screens" },
+    ] }).open;
+    expect([a!.asks, a!.band]).toEqual([["T7-card-name-ink"], null]);
+    expect(b!.asks).toEqual(["T7-a-b", "T7-c"]);
+    expect([c!.asks, c!.band]).toEqual([[], "art.screens"]);
   });
 
-  it("opens no round for an item whose ask is filed and open, and lists it with its ask", async () => {
-    const { s, t } = await gate([{ what: "card titles cut at 1024", worst: 2, ask: "T7-card-name-ink" }]);
-    expect(s.stages[ID]!.round).toBe(1);
-    expect(s.stages[ID]!.status).toBe("done");
-    expect(s.stages[ID]!.outcome).toBe("listed");
+  it("never reads an id from the words: an item that names an ask in them, with its fields empty, is the lane's own", async () => {
+    const [d] = parseResult({ open: [{ what: "titles cut at 1024 until ask `T7-card-name-ink` lands", worst: 2, ask: [], band: "" }] }).open;
+    expect(d!.asks).toEqual([]);
+    const { s } = await gate([{ what: "titles cut at 1024 until ask `T7-card-name-ink` lands", worst: 2, ask: [], band: "" }]);
+    expect([s.stages[ID]!.round, s.stages[ID]!.role]).toEqual([2, "look-fix"]);
+  });
+
+  it("reads a result written before the fields existed as the lane's own", () => {
+    const [d] = parseResult({ open: [{ what: "art.screens (band) out on 11 of 20; ask T7-tip-nested", worst: 2 }] }).open;
+    expect([d!.asks, d!.band]).toEqual([[], null]);
+  });
+});
+
+describe("an item that waits on asks", () => {
+  it("opens no round while its ask is filed and open, and is listed with it", async () => {
+    const { s, t } = await gate([{ what: "card titles cut at 1024", worst: 2, ask: ["T7-card-name-ink"], band: "" }]);
+    expect([s.stages[ID]!.round, s.stages[ID]!.status, s.stages[ID]!.outcome]).toEqual([1, "done", "listed"]);
     expect(s.stages[ID]!.listed.defects).toEqual(["card titles cut at 1024 (waits on ask T7-card-name-ink)"]);
     expect(t.rows.some((r) => r.key === `listed|waiting|${ID}|r1`)).toBe(true);
   });
 
-  it("still goes round for an item that names no ask, or an ask since closed; the waiting one is listed beside", async () => {
+  it("goes round once one of its asks is answered; the waiting one is listed beside", async () => {
     const { s } = await gate([
-      { what: "card titles cut at 1024", worst: 2, ask: "T7-card-name-ink" },
-      { what: "a hidden intent drawn as nothing", worst: 2, ask: "T7-unread-chip" },
-      { what: "the wolves touch", worst: 1 },
+      { what: "card titles cut at 1024", worst: 2, ask: ["T7-card-name-ink"], band: "" },
+      { what: "a hidden intent drawn as nothing", worst: 2, ask: ["T7-unread-chip", "T7-card-name-ink"], band: "" },
+      { what: "the wolves touch", worst: 1, ask: [], band: "" },
     ]);
-    expect(s.stages[ID]!.round).toBe(2);
-    expect([s.stages[ID]!.role, s.stages[ID]!.loop.look]).toEqual(["look-fix", 1]);
+    expect([s.stages[ID]!.round, s.stages[ID]!.role, s.stages[ID]!.loop.look]).toEqual([2, "look-fix", 1]);
     expect(s.stages[ID]!.why).toBe("2 defects still open: a hidden intent drawn as nothing; the wolves touch");
     expect(s.stages[ID]!.listed.defects).toEqual(["card titles cut at 1024 (waits on ask T7-card-name-ink)"]);
   });
 
-  it("reads a filed ask's id in backticks as the item naming it", async () => {
-    const { s } = await gate([{ what: "card titles cut at 1024 until `T7-card-name-ink` lands", worst: 2 }, { what: "a `T7-not-an-ask` word", worst: 0 }]);
-    expect(s.stages[ID]!.listed.defects).toContain("card titles cut at 1024 until `T7-card-name-ink` lands (waits on ask T7-card-name-ink)");
-    expect(s.stages[ID]!.why).toBe("1 defects still open: a `T7-not-an-ask` word");
-  });
-
-  it("fails the round for an item that names an ask never filed", async () => {
-    const { s } = await gate([{ what: "the plate's shield words", worst: 2, ask: "T7-plate-words" }]);
-    expect(s.stages[ID]!.round).toBe(2);
+  it("fails the round for an ask never filed", async () => {
+    const { s } = await gate([{ what: "the plate's shield words", worst: 2, ask: ["T7-plate-words"], band: "" }]);
     // A fix round, counted as the gate's failure and not as a look round.
-    expect([s.stages[ID]!.loop.fix, s.stages[ID]!.loop.look]).toEqual([1, 0]);
-    expect(s.stages[ID]!.why).toBe("open items name asks that are not filed: the plate's shield words (names ask T7-plate-words, which is not filed)");
+    expect([s.stages[ID]!.round, s.stages[ID]!.loop.fix, s.stages[ID]!.loop.look]).toEqual([2, 1, 0]);
+    expect(s.stages[ID]!.why).toBe("open items name what is not there: the plate's shield words (names ask T7-plate-words, which is not filed)");
   });
 });
 
-// The HG check's finding 5 (2026-12-09): the rule read an ask only as "ask <id>" or in backticks, so the slice's fixers'
-// items, which name asks in parentheses and in lists, still opened rounds; and an item of the stage's own work that
-// named a filed ask in passing was read as waiting. The items below are the fixers' own, word for word but for the
-// game's name (the second game's T7, r1/p1.json and r2/p0.json), with the asks open as they were at each gate.
-describe("the forms fixers write, and an ask named in passing", () => {
-  const T7 = ["T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-title-pages", "T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first", "T7-drag-resize", "T7-settings-tip", "T7-play-flash-seed", "T7-tip-nested", "T7-off-pace", "T7-shell-words"];
-  const open = T7.map((id) => ({ id, status: "open" }));
-  const on = (what: string, ask?: string | readonly string[]) => waitsOf(parseResult({ open: [{ what, worst: 2, ...(ask === undefined ? {} : { ask }) }] }).open[0]!, new Map(open.map((a) => [a.id, a.status]))).on;
+describe("an item that is a band's own fault", () => {
+  const SCREENS = "art.screens (band) is out on 14 of 20 composed screens (round 3: 13). The figure band is over at 1024 on the Fell, the Hall and the Salt, and Hall-8 holds too few hues; the shell's dashed unread stamp adds a little. This is the band round's work.";
 
-  it("reads an id after waiting on, in parentheses and in a list, when the item is about its asks alone", () => {
-    expect(on("A glyph and its number can still split across a line on a card face. Browsers break around an inline svg whatever character touches it. Waiting on ask T7-glyph-break.")).toEqual(["T7-glyph-break"]);
-    expect(on("A dark keyline double shows behind a walking figure (T7-keyline-walk). Continue after a lost run is a dead control (T7-title-pages). Both are the shell's.")).toEqual(["T7-keyline-walk", "T7-title-pages"]);
-    expect(on("pnpm gfx is red on 10 plants that need a pending choice (T7-plants-no-choice). gfx:input play.spec fails at the OFF step (T7-play-off-still), then on T7-play-loses-first. Both as before.")).toEqual(["T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first"]);
-    expect(on("The drag ghost leaves the pointer on a resize (T7-drag-resize). The settings button has no tooltip (T7-settings-tip).")).toEqual(["T7-drag-resize", "T7-settings-tip"]);
-    expect(on("pnpm gfx red only on 10 plants needing a pending choice (T7-plants-no-choice); gfx:input red on play.spec at OFF (T7-play-off-still) and, on some seeds, at the motion step's flash (T7-play-flash-seed). Harness asks.")).toEqual(["T7-plants-no-choice", "T7-play-off-still", "T7-play-flash-seed"]);
-    expect(on("A card's tooltip is lost after its rarity corner is hovered (screen 3): the shell's Tip.tsx, ask T7-tip-nested.")).toEqual(["T7-tip-nested"]);
-    expect(on("Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-settings-tip, T7-title-pages.")).toHaveLength(6);
-  });
-
-  it("does not read an item of the stage's own work as waiting because it names a filed ask in passing", () => {
-    expect(on("the game's holds in beats.tsx are long; the shell's share is `T7-off-pace`")).toEqual([]);
-    expect(on("Small things: a told wolf that shies shows 'Loses its move' two turns running with no why; the Great Tor's fight opens with 'Something stirs out in the dark' before any card; OFF's pace (T7-off-pace); rarity words and 'ELSEWHERE' (T7-shell-words).")).toEqual([]);
-    // An item that names no ask, or only another lane's work with none filed, is the stage's.
-    expect(on("Nothing on screen marks the act seam when Act 1 ends (first-timer F4): not built here, as the seams' panels are the story's.")).toEqual([]);
-  });
-
-  it("takes the fixer's word in the field, one id or several", () => {
-    expect(on("The holds at OFF are the shell's timing table.", "T7-off-pace")).toEqual(["T7-off-pace"]);
-    expect(on("Round 1's shell asks still on screen.", ["T7-glyph-break", "T7-card-text-fill"])).toEqual(["T7-glyph-break", "T7-card-text-fill"]);
-  });
-
-  it("goes round once one of its asks is answered", async () => {
-    const { s } = await gate([{ what: "Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill.", worst: 2 }], [
-      { id: "T7-glyph-break", status: "closed" },
-      { id: "T7-card-text-fill", status: "open" },
-    ]);
-    expect([s.stages[ID]!.round, s.stages[ID]!.role]).toEqual([2, "look-fix"]);
-  });
-
-  it("on round 2's items: the waiting ones are listed, the stage's own go round", async () => {
-    const r2 = [
-      { what: "art.screens (band) out on 11 of 20 composed screens: the Salt at 1024-1920 and the Hall at 6 blocks at 1024 and 1280 over the busy line; the Hall at 8 blocks under its hues at every size. The band round's work.", worst: 2 },
-      { what: "pnpm gfx red only on 10 plants needing a pending choice (T7-plants-no-choice); gfx:input red on play.spec at OFF (T7-play-off-still) and, on some seeds, at the motion step's flash (T7-play-flash-seed). Harness asks.", worst: 2 },
-      { what: "A card's tooltip is lost after its rarity corner is hovered (screen 3): the shell's Tip.tsx, ask T7-tip-nested.", worst: 2 },
-      { what: "Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-settings-tip, T7-title-pages.", worst: 2 },
-      { what: "the game's holds in beats.tsx are long; the shell's share is `T7-off-pace`", worst: 1 },
-    ];
-    const { s } = await gate(r2, open);
+  it("opens no look round: the band loop takes it once, with the fixer's words", async () => {
+    const { s } = await gate([{ what: SCREENS, worst: 2, ask: [], band: "art.screens" }, { what: "a second item on the same band", worst: 1, ask: [], band: "art.screens" }], { band: 14, look: 2 });
     const st = s.stages[ID]!;
-    expect([st.round, st.role]).toEqual([2, "look-fix"]);
-    expect(st.why).toBe(`2 defects still open: ${r2[0]!.what}; ${r2[4]!.what}`);
-    expect(st.listed.defects).toHaveLength(3);
+    expect([st.round, st.role, st.loop.look, st.loop.band]).toEqual([2, "band", 2, 1]);
+    expect(st.why).toBe(`bands open: art.screens 14 out (the fixer: ${SCREENS} / a second item on the same band)`);
+    expect(st.listed.defects).toEqual([]);
+  });
+
+  it("at the band's ceiling is listed with the band, the fixer's words beside it", async () => {
+    const { s } = await gate([{ what: SCREENS, worst: 2, ask: [], band: "art.screens" }], { band: 14, bandRounds: 3 });
+    const st = s.stages[ID]!;
+    expect([st.status, st.outcome]).toEqual(["done", "listed"]);
+    expect(st.listed.bands).toEqual([`art.screens: 14 out (the fixer: ${SCREENS})`]);
+    expect(st.listed.defects).toEqual([]);
+  });
+
+  // HI check (2026-12-09): a fixer names the band that failed at the gate before its round; when the round's work, or
+  // the records the gate makes again, bring the band in, the item is settled by the gate's own reading. It failed the
+  // round, so a band round that brought its band in opened a fix round on nothing.
+  it("is settled when its band passed at this gate: no round, a row in the journal", async () => {
+    const passed = await gate([{ what: "busy screens", worst: 2, ask: [], band: "art.screens" }], { band: null, bandRounds: 1 });
+    const st = passed.s.stages[ID]!;
+    expect([st.round, st.status, st.outcome, st.loop.fix, st.loop.look]).toEqual([1, "done", "passed", 0, 0]);
+    expect(st.listed.defects).toEqual([]);
+    expect(passed.t.rows.find((r) => r.key === `settled|${ID}|r1`)).toMatchObject({ settled: [{ what: "busy screens", band: "art.screens" }] });
+    const withOwn = await gate([{ what: "busy screens", worst: 2, ask: [], band: "art.screens" }, { what: "the wolves touch", worst: 1, ask: [], band: "" }], { band: null });
+    expect([withOwn.s.stages[ID]!.round, withOwn.s.stages[ID]!.role, withOwn.s.stages[ID]!.why]).toEqual([2, "look-fix", "1 defect still open: the wolves touch"]);
+  });
+
+  it("fails the round when it names a check that is no band, or asks beside a band", async () => {
+    const gateCheck = await gate([{ what: "glyphs", worst: 2, ask: [], band: "screen.glyphs" }], { band: 14 });
+    expect(gateCheck.s.stages[ID]!.why).toBe("open items name what is not there: glyphs (names band screen.glyphs, which is not a band check at this stage)");
+    const both = await gate([{ what: "busy screens and a stamp", worst: 2, ask: ["T7-card-name-ink"], band: "art.screens" }], { band: 14 });
+    expect(both.s.stages[ID]!.why).toBe("open items name what is not there: busy screens and a stamp (names both asks and a band: one defect an item)");
+  });
+});
+
+// The journal's real rounds (the second game's T7, results/T7/r*/p*.json): each fixer's items, word for word but for
+// the game's name, with the fields a fixer now sets under the FIX duty (harness/brief/roles.ts). An item the old fixer
+// wrote about several things at once is split as the duty says: one defect an item. Asks as they stood at each gate.
+describe("the slice's own rounds", () => {
+  const ALL_OPEN = (ids: readonly string[]): Filed => ids.map((id) => ({ id, status: "open" }));
+
+  it("round 1's look-fix items (r1/p1): the band and five items on asks leave the look round to the lane's own three", async () => {
+    const asks = ALL_OPEN(["T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-title-pages", "T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first", "T7-drag-resize", "T7-settings-tip"]);
+    const r1 = [
+      { what: "art.screens (band) is out on 11 of 20 composed screens (10 before). Salt is too busy at 1024, 1280, 1440 and 1920, and the Hall at 6 blocks at 1024 and 1280. The Hall at 8 blocks holds 3.56 to 3.73 hues, under 3.83. The marks and the face's chips now stand in the figure band. This is the band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "A glyph and its number can still split across a line on a card face. Browsers break around an inline svg whatever character touches it. Waiting on ask T7-glyph-break.", worst: 2, ask: ["T7-glyph-break"], band: "" },
+      { what: "Card numbers are the smallest text on the fight screen, and the bottom third of each card is blank. Waiting on ask T7-card-text-fill.", worst: 2, ask: ["T7-card-text-fill"], band: "" },
+      { what: "A dark keyline double shows behind a walking figure (T7-keyline-walk). Continue after a lost run is a dead control (T7-title-pages). Both are the shell's.", worst: 2, ask: ["T7-keyline-walk", "T7-title-pages"], band: "" },
+      { what: "pnpm gfx is red on 10 plants that need a pending choice (T7-plants-no-choice). gfx:input play.spec fails at the OFF step (T7-play-off-still), then on T7-play-loses-first. Both as before.", worst: 2, ask: ["T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first"], band: "" },
+      { what: "Three foes overlap tail to head by up to 15% of a place (the integrator's spread).", worst: 1, ask: [], band: "" },
+      { what: "The Hall's lantern stands behind a foe's intent. On the Fell, tall foes' heads cross the horizon.", worst: 1, ask: [], band: "" },
+      { what: "With four foes at 1024x768 and an after tag, a status line can wrap to a third line below its plate. This happens only when an arrival joins a pack of three.", worst: 1, ask: [], band: "" },
+      { what: "The drag ghost leaves the pointer on a resize (T7-drag-resize). The settings button has no tooltip (T7-settings-tip).", worst: 1, ask: ["T7-drag-resize", "T7-settings-tip"], band: "" },
+    ];
+    const { s } = await gate(r1, { filed: asks, band: 11 });
+    const st = s.stages[ID]!;
+    expect([st.role, st.why]).toEqual(["look-fix", `3 defects still open: ${r1[5]!.what}; ${r1[6]!.what}; ${r1[7]!.what}`]);
+    expect(st.listed.defects).toHaveLength(5);
+  });
+
+  it("round 3's items: an item on asks answered since goes round, as stage work the lane can do now", async () => {
+    const asks: Filed = [{ id: "T7-plants-no-choice", status: "closed" }, { id: "T7-play-off-still", status: "closed" }];
+    const r3 = [
+      { what: "art.screens (band): 13 of 20 composed screens out, round 2's 11 plus the Fell at 1024 (12.6% edges over 12.1%, from the wave's waiting figure now drawn at the rim) and the Salt at 2560 (10.8% over 10.7%); the band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "pnpm gfx red on 10 plants that need a pending choice, and gfx:input's play.spec at the OFF step: both answered on the trunk by HG (T7-plants-no-choice, T7-play-off-still), which this lane has not taken.", worst: 2, ask: ["T7-plants-no-choice", "T7-play-off-still"], band: "" },
+      { what: "The lost ending is one line with one button (first-timer F10).", worst: 1, ask: [], band: "" },
+    ];
+    const { s } = await gate(r3, { filed: asks, band: 13 });
+    expect(s.stages[ID]!.why).toBe(`2 defects still open: ${r3[1]!.what}; ${r3[2]!.what}`);
+  });
+
+  it("round 2's gate: art.screens and the asks no longer open the look round; the lane's own two do", async () => {
+    const asks = ALL_OPEN(["T7-plants-no-choice", "T7-play-off-still", "T7-play-flash-seed", "T7-tip-nested", "T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-drag-resize", "T7-settings-tip", "T7-title-pages", "T7-off-pace", "T7-shell-words"]);
+    const r2 = [
+      { what: "art.screens (band) out on 11 of 20 composed screens: the Salt at 1024-1920 and the Hall at 6 blocks at 1024 and 1280 over the busy line; the Hall at 8 blocks under its hues at every size. The band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "pnpm gfx red only on 10 plants needing a pending choice (T7-plants-no-choice); gfx:input red on play.spec at OFF (T7-play-off-still) and, on some seeds, at the motion step's flash (T7-play-flash-seed). Harness asks.", worst: 2, ask: ["T7-plants-no-choice", "T7-play-off-still", "T7-play-flash-seed"], band: "" },
+      { what: "Nothing on screen marks the act seam when Act 1 ends (first-timer F4): not built here, as the seams' panels are the story's and a panel over act 2 and 3 fights would cover the encounter frames and play.spec.", worst: 2, ask: [], band: "" },
+      { what: "A card's tooltip is lost after its rarity corner is hovered (screen 3): the shell's Tip.tsx, ask T7-tip-nested.", worst: 2, ask: ["T7-tip-nested"], band: "" },
+      { what: "Round 1's shell asks still on screen: T7-glyph-break, T7-card-text-fill, T7-keyline-walk, T7-drag-resize, T7-settings-tip, T7-title-pages.", worst: 2, ask: ["T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-drag-resize", "T7-settings-tip", "T7-title-pages"], band: "" },
+      // "Small things: ..." held two own defects and two asks: four items under the duty.
+      { what: "A told wolf that shies shows 'Loses its move' two turns running with no why.", worst: 1, ask: [], band: "" },
+      { what: "The Great Tor's fight opens with 'Something stirs out in the dark' before any card.", worst: 1, ask: [], band: "" },
+      { what: "OFF's pace.", worst: 1, ask: ["T7-off-pace"], band: "" },
+      { what: "Rarity words and 'ELSEWHERE'.", worst: 1, ask: ["T7-shell-words"], band: "" },
+    ];
+    const { s } = await gate(r2, { filed: asks, band: 11, look: 0 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.role, st.loop.look, st.loop.band]).toEqual([2, "look-fix", 1, 0]);
+    expect(st.why).toBe(`3 defects still open: ${r2[2]!.what}; ${r2[5]!.what}; ${r2[6]!.what}`);
+    expect(st.why).not.toMatch(/art\.screens/);
+    expect(st.listed.defects).toHaveLength(5);
+  });
+
+  it("round 4's gate: the band item leaves the look round; with only the band and an ask left, the band round opens", async () => {
+    const r4 = [
+      { what: "The cold read asks no line: claude-opus, codex and claude-haiku each pass the long-speech plant made of the game's intro narration, so one reader is seated of the two that must decide, and words.cold-read-list reads examined 0 (twice, the second with --recalibrate).", worst: 2, ask: ["T7-cold-read-seat"], band: "" },
+      { what: "art.screens (band) is out on 14 of 20 composed screens (round 3: 13). The figure band is over at 1024 on the Fell, the Hall and the Salt, and Hall-8 holds too few hues; the shell's dashed unread stamp adds a little. This is the band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "The last foe's walk to the centre ends after the page reports rest (looker-screen 5): the layout centres the foes still standing, so once a felled foe leaves the page the one left walks. Keeping places would strand a lone foe off-centre, and re-centring during the replay drops the falling figure's place mid-going; it needs a measured design.", worst: 1, ask: [], band: "" },
+    ];
+    const asks = ALL_OPEN(["T7-cold-read-seat"]);
+    const { s } = await gate(r4, { filed: asks, band: 14, look: 1 });
+    expect([s.stages[ID]!.role, s.stages[ID]!.why]).toEqual(["look-fix", `1 defect still open: ${r4[2]!.what}`]);
+    const without = await gate([r4[0]!, r4[1]!], { filed: asks, band: 14, look: 1 });
+    const st = without.s.stages[ID]!;
+    expect([st.round, st.role, st.loop.look, st.loop.band]).toEqual([2, "band", 1, 1]);
+    expect(st.why).toBe(`bands open: art.screens 14 out (the fixer: ${r4[1]!.what})`);
+    expect(st.listed.defects).toEqual([`${r4[0]!.what} (waits on ask T7-cold-read-seat)`]);
+  });
+
+  it("the HH check's misreads, now by the fields: two waiting defects joined by ';' wait, an own defect naming an ask in passing goes round", () => {
+    const filed = ALL_OPEN(["T7-keyline-walk", "T7-title-pages", "T7-off-pace"]);
+    const items = parseResult({ open: [
+      { what: "A dark double during a walk; Continue after a loss: `T7-keyline-walk`, `T7-title-pages`.", worst: 2, ask: ["T7-keyline-walk", "T7-title-pages"], band: "" },
+      { what: "The game's fire still holds 200 ms at OFF in its client's beats, ... (the shell's part was `T7-off-pace`).", worst: 2, ask: [], band: "" },
+    ] }).open;
+    const p = placeOpen(items, filed, { bands: [] }, {});
+    expect(p.waiting.map((d) => d.asks)).toEqual([["T7-keyline-walk", "T7-title-pages"]]);
+    expect(p.defects.map((d) => d.what)).toEqual([items[1]!.what]);
   });
 });

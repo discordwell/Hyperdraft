@@ -87,7 +87,8 @@ function writeJson(store: KeyValueStore | null, key: string, v: unknown): void {
 const sameChunk = (a: RecordChunk, b: RecordChunk) => a.runId === b.runId && a.chunk === b.chunk;
 
 export class RunLogBox {
-  readonly commit: string | null;
+  /** The build's commit: the page names it once the file beside it answers (main.tsx), before any run starts. */
+  commit: string | null;
   readonly now: () => number;
   private readonly storage: KeyValueStore | null;
   private readonly url: string | null;

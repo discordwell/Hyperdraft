@@ -45,6 +45,21 @@ export function HpNumbers(props: { readonly figure: FigureId; readonly hp: numbe
 }
 
 /** Block's shield with its number on it, at the bar's left (ui-v2 D6). */
+/** How wide the shield's number may run, in units of the plate's `u`: its body narrowed where the digits' feet stand. */
+const SHIELD_ROOM = 18;
+/** A digit's width in a display face, as a share of its size: the widest of the faces the games draw (delve's). */
+const DIGIT_EM = 0.62;
+
+/**
+ * The shield's number's size, by its digits: 19 for one, and for more as large as the shield holds them (14.5 for two,
+ * 9.7 for three, by `u`). Regression (ask T7-shield-digits, the second game's slice, 2026-12-09): it was 19 whatever
+ * its digits, so a Guard of 10 stood past the shield's edges in delve's face, and 100 in any.
+ */
+export function shieldFontSize(n: number, u: number): number {
+  const digits = String(Math.abs(Math.round(n))).length;
+  return u * Math.min(19, SHIELD_ROOM / (digits * DIGIT_EM));
+}
+
 export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords }) {
   const tip = useTip(props.tip);
   const s = 28 * props.u;
@@ -53,7 +68,7 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
       <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>
-      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
+      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: shieldFontSize(props.n, props.u), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
         {props.n}
       </span>
     </span>

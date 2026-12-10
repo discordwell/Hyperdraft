@@ -4,4 +4,4 @@
 
 import { storyCheck } from "./run.ts";
 
-export default storyCheck("seams", { rows: ["B5.14-seams"], stages: ["T2", "A4", "F1"], plants: ["story.fight-after-boss"] });
+export default storyCheck("seams", { rows: ["B5.14-seams"], stages: ["T2", "A4", "F1"], plants: ["story.fight-after-boss", "story.act-ends-bare"] });
