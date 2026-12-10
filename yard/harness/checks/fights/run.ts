@@ -76,7 +76,7 @@ async function jobs<K extends "caseHarvest" | "asks" | "answers">(kind: K, input
 export async function recordedBoards(game: Game, m: Manifest, root: string): Promise<{ readonly boards: CaseBoard[]; readonly said: string[] }> {
   const { clientOf } = await import("../../../packages/core/node/manifest.ts");
   if (clientOf(m)?.kind !== "shell") return { boards: [], said: [] };
-  const { humanRunFolders } = await import("../../cmd/owner-runs.ts");
+  const { humanRunFolders, shown } = await import("../../cmd/owner-runs.ts");
   const { splitRuns } = await import("../../../packages/shell/node/runs.ts");
   const { loadShellClient } = await import("../../../packages/shell/node/load.ts");
   const { legalActions, step } = await import("../../../packages/core/src/index.ts");
@@ -89,7 +89,8 @@ export async function recordedBoards(game: Game, m: Manifest, root: string): Pro
   const caseOf = (s: GameState): string | null => (s.screen.screen === "encounter" ? s.screen.enc.caseId : null);
   const boards: CaseBoard[] = [];
   const said: string[] = [];
-  for (const { file, log } of logs) {
+  for (const { file: path, log } of logs) {
+    const file = shown(root, path);
     const setup = log.header.setup as unknown as { seed: number; difficulty: "regular" | "hard"; tuning?: string; profile?: unknown };
     let state: unknown;
     try {
