@@ -47,3 +47,7 @@ Progress, appended as I go. Continue from here if this file exists.
   art-runs/yard-noir/review/b-quiet/img/screen_*.jpg, LFS pointers in this worktree; git lfs pull of those 7; rerun
   ok 38 of 38 in 323 s (fast 4066 | 22 skipped).
 - text digest: base = git archive of 8ebb1e85b + own install ($S/hi/base); head shards running.
+- text digest 8ebb1e85b vs head: 101 of 101 lines the same (1063010 skipped on both).
+- again at the head: stage 49, lanes-run 15, machine 42, dry run 28, shell 253.
+- scratch worktree hi/lane + branch hicheck/lane-scratch, hi/base, hi/runs removed 01:43 UTC.
+- report written: notes/harness-HI-a.md.
