@@ -17,7 +17,7 @@ game, and proves the measures on both games as they stand. The harness names no 
   opening hands hold no answer and lose a tenth of the hero's health or more), Maren (every hand: her spear reaches past
   walls and no starter card stops it) and the Heat-Hungry (85%). In the Noon Hall the first turn costs a lot with an
   answer too (the Kept Rooms 25% of health, Two Cage-Tenders 27%), which agrees with the owner's runs: 189 of his 249
-  health lost in the Hall came on a first turn (notes/delve-balance/hidden.md).
+  health lost in the Hall came on a first turn (the balance read, branch yard-delve-balance, yard/notes/delve-balance/hidden.md).
 - **The second game's elites pay nothing a player sees.** Each pays one card choice, as a plain fight does; its gold
   buys nothing (the game has no shop), and its rarer odds (0.45 rares expected against 0.15) are not something a player
   sees. All three fail `fights.harder-pays`. The first game's nine elites each out-pay every plain fight of their act
