@@ -1496,6 +1496,83 @@ The maintainer's reading:
   called the text intro fine two messages earlier; this is the wish behind
   that). They are painted while the image plan lasts.
 
+### 5.25 The owner: the second game should be more of a block world (2026-12-10)
+
+Sent while 5.24 was being acted on:
+
+> Also I kind of thought this would be more like Minecraft. Maybe we should
+> have the characters look like the visual voxel style. I don't know what the
+> best way to do that would be. You have to render them in Blender or
+> something. It's like a decent roguelike. I just expected more Minecraft
+> reference and less like, "Oh you're underground and chasing down the sun."
+
+The maintainer's reading:
+
+- **The mechanic stands** ("a decent roguelike"); the theme and the look are
+  redone. The game he expected is the block-world sandbox itself: gather,
+  mine, craft, build, last the night, go deeper for better ore. The folk tale
+  of a buried sun goes, or shrinks to a line.
+- **The figures and the world are voxel-built**: models made of cubes,
+  rendered to pictures (Blender is on the machine), not painted. This also
+  frees the game's art from the image plan that may end on 2026-12-12.
+- **I had read the theme too far the other way.** The run's earlier rule
+  (late note LN9) forbade any creature built from boxes and the words blocky
+  and voxel, as one game's signature. A voxel look is a kind of game, not one
+  game's property, and that rule is withdrawn.
+- **The line that stays.** Nothing is taken that belongs to Minecraft itself:
+  its name, its creatures and characters (no creeper, no Steve), its
+  textures, its interface's look, its music, its place and item names where
+  they are its own. The game is unmistakably of its kind and is its own game:
+  its own creatures, names and blocks. He was told this line plainly.
+- **How it is done.** Through the harness: the run steps back to the story
+  stage and the style stage with these words, and the stages after them go
+  round again on what changed, keeping the mechanic. The harness lacked two
+  things, which are built first: a way for the owner's words at a stop to
+  send a run back to a named stage, and an art route that builds pictures
+  from models and renders them.
+- **The step and one beyond (5.16).** The style stage's treatments are his
+  asked step (voxel figures on the present world) and one beyond (the whole
+  screen voxel-built: ground, course, cards' pictures), both shown.
+
+### 5.26 The owner asks for a third game: the Beast (2026-12-10)
+
+> okay you know what? Here's a new design for the next roguelike. The premise
+> is that you are the Beast, a reference to Mr. Beast. You are an SCP. You
+> live to put things into cages Because like half of his videos are about
+> "you know what happens if I lock this guy in a cage for 100 days.". SCPs
+> are breaching. You're breaching too but you know what's more important than
+> escaping? Locking up all the other SCPs and the Foundation. Just lock
+> everything into containment. That's your goal.  It is basically just
+> MrBeast meets SCP and I want you to make a roguelike based on that. All of
+> your abilities should be like YouTube MrBeast references shit. Maybe not
+> all of them but you can definitely do that.
+
+And a minute later:
+
+> Obviously this is going to be a lighter note tonally. This one is going to
+> be comedic. It's like comedy meets horror so play with the sort of tonal
+> dissonance of it.
+
+The maintainer's reading:
+
+- **A third game, started through the harness** (id `beast`; its run is
+  `yard/runs/beast/`, and intake holds his words as rows). The second game is
+  not dropped: its rework (5.24, 5.25) goes on beside it.
+- **The premise, the goal and the tone are instructions**; "all of your
+  abilities" is a guideline he loosened himself.
+- **A send-up, not a likeness.** The Beast is a parody of a kind of video and
+  its best-known maker: the game does not use the real man's name, face,
+  voice, logo, channel art or brands, and puts no words in his mouth as his.
+  The jokes are about the formats (last to leave wins; a hundred days in a
+  box; a prize nobody asked for; counting very high), which are anyone's.
+- **SCP material is used under its licence** (the SCP Wiki's Creative Commons
+  Attribution-ShareAlike 3.0): what the game takes from it is credited to its
+  authors and what the game derives from it is shared alike; an entry whose
+  picture or likeness is not under that licence is not used. The research
+  stage settles which entries.
+- **The goal is to cage, not to kill**, which the mechanic stage should take
+  as its starting point.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
