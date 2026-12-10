@@ -61,3 +61,6 @@ Branch yard-wb-3, cut from yard-words-build at 4dace6558. Units: W7 (the board),
   the scene paintings exist); the board's specs quoting W1's old words (band, chips, choices, scry, table) follow the
   table. Left red, others': her-mark's office tooltip (W4), hub's notebook passages (W4), run-screens' case file (W5),
   cutscene's line (seams), seams' wiki link (no wiki built here).
+- pnpm gfx again after the catalog fix: 40 failing pictures (was 50: the unknown bust keys gone), none in what W7 to W10
+  draw; facts 361 frames at 5 sizes, 0 mismatches, 22 of 22 plants; the drawn suite's ending spec followed W10 (no Strand
+  line on a new profile) and the front page's words, then 4 of 4 in acts.spec.
