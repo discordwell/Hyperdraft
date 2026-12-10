@@ -42,8 +42,12 @@ function usesOf(map: Record<string, Uses>, card: string): Uses {
   return (map[card] ??= { drawn: 0, played: 0, spent: 0 });
 }
 
-/** Plays `state`, on the encounter screen, to the fight's end, counting what each card did and the damage dealt by turn. */
-export function playOut(game: Game, start: GameState, bot: Bot): FightOut {
+/**
+ * Plays `state`, on the encounter screen, to the fight's end, counting what each card did and the damage dealt by turn.
+ * With `turns`, it stops as turn `turns + 1` starts: the fight is read to the end of that turn.
+ */
+export function playOut(game: Game, start: GameState, bot: Bot, turns_?: number): FightOut {
+  const limit = turns_ ?? Infinity;
   let state = start;
   bot.reset();
   const hpIn = state.run.hp;
@@ -80,7 +84,7 @@ export function playOut(game: Game, start: GameState, bot: Bot): FightOut {
       if (card !== undefined) usesOf(used, card).drawn++;
     }
   }
-  for (let i = 0; i < FIGHT_CAP && state.screen.screen === "encounter"; i++) {
+  for (let i = 0; i < FIGHT_CAP && state.screen.screen === "encounter" && turns <= limit; i++) {
     const obs = observe(game, state);
     const key = bot.decide(obs, publicModel(game, state)).key;
     const legal = legalAction(game, state, key);
@@ -93,12 +97,14 @@ export function playOut(game: Game, start: GameState, bot: Bot): FightOut {
     read(events);
     state = r.state;
   }
+  if (state.screen.screen === "encounter" && turns > limit)
+    return { won: false, stopped: true, hpLeft: state.run.hp, hpLost: hpIn - state.run.hp, turns: limit, uses: used, dealt: Array.from(dealt, (d) => d ?? 0).slice(0, limit) };
   const won = state.screen.screen !== "encounter" && state.run.lastEncounter?.result === "victory";
   return { won, hpLeft: won ? hpLeft : 0, hpLost: hpIn - (won ? hpLeft : 0), turns, uses: used, dealt: Array.from(dealt, (d) => d ?? 0) };
 }
 
 export function playFight(game: Game, bot: Bot, build: Build, fight: Fight, seed: number): FightOut {
-  return playOut(game, fightStart(game, build, fight, seed), bot);
+  return playOut(game, fightStart(game, build, fight, seed), bot, fight.turns);
 }
 
 /** A fight's value: the HP left, or minus `death` for a loss. */

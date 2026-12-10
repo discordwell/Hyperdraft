@@ -1,0 +1,21 @@
+# T1 r2 p0 integrator: notes
+
+- Read worker.md, the brief, late-notes (LN6..LN12 at start), gap-briefs plan, unit-1-confirm report, verdicts/T1.json, the gap-briefs and confirm notes.
+- Lane: the words lane, `yard-trunk-lanes/words` (pnpm yard stage where T1 --game beast).
+- Lane head bd7f4c159 (yard/beast/T1), clean; no yard/packages/shell/node_modules there. Trunk add76bcef.
+- The unit `confirm` wrote nothing, so its checkpoint has no path to commit. No commit made.
+- Tools' tests at bd7f4c159 (-B): tools 29 OK, entries 31 OK, references 28 OK.
+- tags.py --map beast over research.md + 8 readers: exit 0. Counted with the library (scratch count_tags.py): 1,378 blocks, 0 untagged, 0 tails, 1,436 citations, 0 unresolved (research.md 208/143; readers 1,170/1,293).
+- belongs lint 7 files 263 rows exit 0; check research.md --section 4.4 exit 0. references.json: 41 refs, 243 pictures, failed [], method 6fb7d8d6992a.
+- Started pnpm game --game beast --workers 3 in the lane (log in scratch t1r2/game-lane.log).
+- Late notes re-read: LN6..LN12, no new rows.
+- entries.json: 107 entries, 18 usable, 69 unsettled, 20 not used (research.md 3.x line 151 agrees; r1 integrator's 29/58 was before the fixer's unread-pictures fix).
+- To test whether the install alone clears the loop: a scratch clone of the lane at bd7f4c159 (git clone --shared, sparse yard + docs/yard, outside the repo), `pnpm install --frozen-lockfile --offline` there (76 packages, store only). Lane itself untouched. Will run pnpm game --game beast --workers 3 there after the lane run ends.
+- No open ask addressed to words.
+- Lane loop (pnpm game --game beast --workers 3, at bd7f4c159): 11 of 35 FAILED in 124.9 s, wiki not run. Same 11 steps as r1: tsc packages/shell, harness/scaffold/client, tools/play-server, tools/art/check, loops, tsconfig.test.json, harness; play-server tests; screen check tests; harness tests; fast tests (facts-frames, facts-plants: @playwright/test; runlog-read: @yard/protocol). Every error is a missing shell package or follows from one.
+- Lane still clean after the loop. Started the same loop in the scratch copy with the packages installed.
+- Late notes re-read: LN6..LN12, no new rows.
+- Scratch copy loop (same tree bd7f4c159, packages installed offline from the lockfile): pnpm game: ok in 139.2 s, 34 steps ok, wiki not run, 0 failed. Harness tests 263/263, screen 179/179, fast 4,071 passed. So installing the lane's packages is the only thing between the lane and a passing loop.
+- Scratch clone removed; logs kept (t1r2/game-lane.log, t1r2/game-copy.log). Lane clean at bd7f4c159; no commit (the unit added no path).
+- Writing the report next.
+- Report written: run/results/T1/r2/p0/integrator.md. Late notes at last read: LN6..LN12, no new rows. No commit (nothing to add); lane clean at bd7f4c159.

@@ -1,0 +1,389 @@
+{
+ "unit": "capture",
+ "written": "2026-12-10",
+ "rows": [
+  {
+   "id": "capture-1",
+   "name": "Weaken a wild creature, throw a ball at it, watch the ball shake before it holds or breaks; a party of six",
+   "kind": "mechanic",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [],
+   "instead": "a cage made in the fight from the player's own cards, whose hold is shown as the cage's own beat",
+   "why": "The series' defining catch: odds rise as the target weakens, the ball shakes before it breaks free, and the party holds six [read: capture R1, R2]."
+  },
+  {
+   "id": "capture-2",
+   "name": "Catching a creature by throwing an item at it in an open game world",
+   "kind": "mechanic",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [],
+   "instead": "a cage played as a card in a turn-based fight",
+   "why": "Nintendo and The Pokémon Company sued Palworld's maker over patents on a mechanic like catching Pokémon in a virtual field, and the maker patched its game [read: capture R3]."
+  },
+  {
+   "id": "capture-3",
+   "name": "Throw a sphere at a creature in an open world; caught creatures fight or work at the player's base",
+   "kind": "mechanic",
+   "owner": "a video game (Palworld)",
+   "match": [],
+   "instead": "caught things that serve the Beast in the fight or the run, without a thrown sphere or a base of workers",
+   "why": "Palworld's defining loop [read: capture R3, R4]."
+  },
+  {
+   "id": "capture-4",
+   "name": "Record a weakened monster to a tape during a turn that protects it, then transform into it",
+   "kind": "mechanic",
+   "owner": "a video game (Cassette Beasts)",
+   "match": [],
+   "instead": "a cage attempt that spends a turn and a resource, without tapes or transformation",
+   "why": "Cassette Beasts' defining catch [read: capture R5, R6]."
+  },
+  {
+   "id": "capture-5",
+   "name": "Weaken a monster, trap it, then tranquilize it; one trap on the field",
+   "kind": "mechanic",
+   "owner": "a video game series (Monster Hunter)",
+   "match": [],
+   "instead": "a hold that needs the target weakened first, without the trap-then-sedative order",
+   "why": "Monster Hunter's capture [read: capture R8, R9]."
+  },
+  {
+   "id": "capture-6",
+   "name": "Stun a ghost with a light, then a vacuum tug-of-war that drains its hit points",
+   "kind": "mechanic",
+   "owner": "a video game series (Luigi's Mansion), Nintendo",
+   "match": [],
+   "instead": "a hold whose strength reads as time, without a light-then-vacuum order",
+   "why": "Luigi's Mansion's defining catch [read: capture R12, R13]."
+  },
+  {
+   "id": "capture-7",
+   "name": "Wear a ghost down with a beam, then wrangle it into a ghost trap; a ghost's rifts as its lives",
+   "kind": "mechanic",
+   "owner": "a film and video game series (Ghostbusters)",
+   "match": [],
+   "instead": "escape routes the player closes before a hold counts, without beams, traps or rifts",
+   "why": "The Video Game's capture and Spirits Unleashed's respawn rule [read: capture R14, R15]."
+  },
+  {
+   "id": "capture-8",
+   "name": "Act until a monster can be spared, from a menu of fight, act, item and spare",
+   "kind": "mechanic",
+   "owner": "a video game (Undertale)",
+   "match": [],
+   "instead": "an enemy-specific condition that opens the cage, without a spare command",
+   "why": "Undertale's defining non-kill ending [read: capture R16]."
+  },
+  {
+   "id": "capture-9",
+   "name": "Negotiate with a demon by its personality, pay its demands, then fuse demons into new ones",
+   "kind": "mechanic",
+   "owner": "a video game series (Shin Megami Tensei)",
+   "match": [],
+   "instead": "a cage with a price the player can refuse, without talk menus or fusion",
+   "why": "The series' negotiation and fusion [read: capture R17, R18]."
+  },
+  {
+   "id": "capture-10",
+   "name": "Aberrant catch packed into a shaped hold, with dread rising at night",
+   "kind": "mechanic",
+   "owner": "a video game (Dredge)",
+   "match": [],
+   "instead": "a limited cage space, without a shaped grid of fish",
+   "why": "Dredge's loop [read: capture R19, R20]."
+  },
+  {
+   "id": "capture-11",
+   "name": "Work types on contained entities, a counter per entity, meltdown timers, breach and suppression",
+   "kind": "mechanic",
+   "owner": "a video game (Lobotomy Corporation)",
+   "match": [],
+   "instead": "caged things that pay and can breach, without work types, per-entity counters of that kind or meltdown timers",
+   "why": "Lobotomy Corporation's management loop [read: capture R21, R22, R23]; its names are the genre unit's."
+  },
+  {
+   "id": "capture-12",
+   "name": "A beaten guest becomes a book, burned for pages; invitations are paid in books",
+   "kind": "mechanic",
+   "owner": "a video game (Library of Ruina)",
+   "match": [],
+   "instead": "a caught thing that becomes something the Beast uses, not a book burned for pages",
+   "why": "Library of Ruina's loop [read: capture R24, R25]."
+  },
+  {
+   "id": "capture-13",
+   "name": "Rescue and indoctrinate followers who need upkeep and can dissent, steal and run",
+   "kind": "mechanic",
+   "owner": "a video game (Cult of the Lamb)",
+   "match": [],
+   "instead": "caged things that need upkeep and can break out, not followers of a cult",
+   "why": "Cult of the Lamb's base loop [read: capture R26, R27, R28]."
+  },
+  {
+   "id": "capture-14",
+   "name": "A camera that turns a beaten being into a card",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "a cage, not a camera, if a caught thing becomes a card",
+   "why": "Inscryption's death cards [read: capture R29]."
+  },
+  {
+   "id": "capture-15",
+   "name": "Exile a permanent until the card that took it leaves play",
+   "kind": "mechanic",
+   "owner": "a card game (Magic: The Gathering), Wizards of the Coast",
+   "match": [],
+   "instead": "a cage on the board that frees its prisoner when broken, in beast's own words",
+   "why": "Magic's imprison pattern, 150 cards [counted: capture R30]; the pattern is common, its wording is Magic's [judged]."
+  },
+  {
+   "id": "capture-16",
+   "name": "Dormant minions that are imprisoned and wake after a count of turns",
+   "kind": "mechanic",
+   "owner": "a card game (Hearthstone), Blizzard Entertainment",
+   "match": [],
+   "instead": "a hold for a set count, in beast's own words",
+   "why": "Hearthstone's Dormant [read: capture R31]."
+  },
+  {
+   "id": "capture-17",
+   "name": "Cubes that break out into every neighbour past a threshold; cure all to win",
+   "kind": "mechanic",
+   "owner": "a board game (Pandemic)",
+   "match": [],
+   "instead": "a breach that spreads, without cubes, cities or cures",
+   "why": "Pandemic's outbreak chain [read: capture R33, R34]."
+  },
+  {
+   "id": "capture-18",
+   "name": "Seal gates with clues against a doom track that wakes an Ancient One",
+   "kind": "mechanic",
+   "owner": "a board game (Arkham Horror) and its family (Eldritch Horror)",
+   "match": [],
+   "instead": "a breach clock and seals that stop a place breaching again, in beast's own terms",
+   "why": "Arkham Horror's gates and doom [read: capture R35, R36, R37]."
+  },
+  {
+   "id": "capture-19",
+   "name": "A task to finish before each monster can be defeated, each with its own defeat verb",
+   "kind": "mechanic",
+   "owner": "a board game (Horrified), Ravensburger",
+   "match": [],
+   "instead": "an enemy-specific condition before the cage closes",
+   "why": "Horrified's monster mats [read: capture R38, R39]."
+  },
+  {
+   "id": "capture-20",
+   "name": "Exorcise ghosts by rolling dice that match their colour; haunted village tiles lose the game",
+   "kind": "mechanic",
+   "owner": "a board game (Ghost Stories)",
+   "match": [],
+   "instead": "a cage roll that must match the target, without coloured dice or a village",
+   "why": "Ghost Stories' exorcism [read: capture R40]."
+  },
+  {
+   "id": "capture-21",
+   "name": "A turn of energy spent on cards against the enemies' shown intents",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a turn whose main decision is about the cage, not energy against intents",
+   "why": "The standing check against the reference game's turn [read: docs/yard/delve/research/deckbuilders.md §1]."
+  },
+  {
+   "id": "capture-22",
+   "name": "Poké Ball, Master Ball, Ultra Ball",
+   "kind": "name",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [
+    "poke ball",
+    "pokeball",
+    "master ball",
+    "ultra ball"
+   ],
+   "instead": "the Beast's cage",
+   "why": "The series' capture items [read: capture R1, R2]."
+  },
+  {
+   "id": "capture-23",
+   "name": "Pokémon and Pokédex",
+   "kind": "brand",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [
+    "pokemon",
+    "pokedex"
+   ],
+   "instead": "",
+   "why": "The series' name and its catalogue of caught species [read: capture R2]."
+  },
+  {
+   "id": "capture-24",
+   "name": "Gotta catch 'em all",
+   "kind": "phrase",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [
+    "gotta catch em all",
+    "gotta catch them all"
+   ],
+   "instead": "",
+   "why": "The series' English slogan [read: capture R41]."
+  },
+  {
+   "id": "capture-25",
+   "name": "Pal Sphere",
+   "kind": "name",
+   "owner": "a video game (Palworld)",
+   "match": [
+    "pal sphere",
+    "pal spheres"
+   ],
+   "instead": "the Beast's cage",
+   "why": "Palworld's capture item [read: capture R3]."
+  },
+  {
+   "id": "capture-26",
+   "name": "Cassette Beasts",
+   "kind": "name",
+   "owner": "a video game (Cassette Beasts)",
+   "match": [
+    "cassette beasts",
+    "cassette beast"
+   ],
+   "instead": "",
+   "why": "The game's title, close to the hero's word [read: capture R6] [judged]."
+  },
+  {
+   "id": "capture-27",
+   "name": "Tranq Bomb",
+   "kind": "name",
+   "owner": "a video game series (Monster Hunter)",
+   "match": [
+    "tranq bomb",
+    "tranq bombs"
+   ],
+   "instead": "",
+   "why": "Monster Hunter's capture item [read: capture R8]."
+  },
+  {
+   "id": "capture-28",
+   "name": "Poltergust, Strobulb, Game Boy Horror",
+   "kind": "name",
+   "owner": "a video game series (Luigi's Mansion), Nintendo",
+   "match": [
+    "poltergust",
+    "strobulb",
+    "game boy horror"
+   ],
+   "instead": "the Beast's own gear",
+   "why": "The series' ghost-catching tools [read: capture R12, R13]."
+  },
+  {
+   "id": "capture-29",
+   "name": "Professor E. Gadd",
+   "kind": "character",
+   "owner": "a video game series (Luigi's Mansion), Nintendo",
+   "match": [
+    "e gadd",
+    "elvin gadd"
+   ],
+   "instead": "",
+   "why": "The inventor of the series' ghost-catching tools [read: capture R12, R13]."
+  },
+  {
+   "id": "capture-30",
+   "name": "Ghostbusters, Proton Pack, PKE Meter",
+   "kind": "brand",
+   "owner": "a film and video game series (Ghostbusters)",
+   "match": [
+    "ghostbusters",
+    "ghost busters",
+    "proton pack",
+    "pke meter"
+   ],
+   "instead": "",
+   "why": "The series' name and gear [read: capture R14, R15]."
+  },
+  {
+   "id": "capture-31",
+   "name": "The fight, act, item and spare command menu",
+   "kind": "interface",
+   "owner": "a video game (Undertale)",
+   "match": [
+    "fight act item mercy"
+   ],
+   "look": "a row of four commands under the battle box, the last one sparing the enemy",
+   "instead": "the shell's own action bar",
+   "why": "Undertale's battle menu [read: capture R16]; the button word 'mercy' is my reading [judged]."
+  },
+  {
+   "id": "capture-32",
+   "name": "Demon Compendium",
+   "kind": "name",
+   "owner": "a video game series (Shin Megami Tensei)",
+   "match": [
+    "demon compendium"
+   ],
+   "instead": "",
+   "why": "The series' record of recruited demons [read: capture R17]."
+  },
+  {
+   "id": "capture-33",
+   "name": "Key Page",
+   "kind": "name",
+   "owner": "a video game (Library of Ruina)",
+   "match": [
+    "key page",
+    "key pages"
+   ],
+   "instead": "",
+   "why": "Library of Ruina's armour pages from burned books [read: capture R24]."
+  },
+  {
+   "id": "capture-34",
+   "name": "The One Who Waits",
+   "kind": "character",
+   "owner": "a video game (Cult of the Lamb)",
+   "match": [
+    "the one who waits"
+   ],
+   "instead": "",
+   "why": "Cult of the Lamb's deity [read: capture R26]."
+  },
+  {
+   "id": "capture-35",
+   "name": "Oblivion Ring, Banisher Priest",
+   "kind": "name",
+   "owner": "a card game (Magic: The Gathering), Wizards of the Coast",
+   "match": [
+    "oblivion ring",
+    "banisher priest"
+   ],
+   "instead": "",
+   "why": "Magic's best-known imprison cards [read: capture R30]."
+  },
+  {
+   "id": "capture-36",
+   "name": "Elder Sign",
+   "kind": "name",
+   "owner": "a board game (Arkham Horror) and its family (Eldritch Horror)",
+   "match": [
+    "elder sign",
+    "elder signs"
+   ],
+   "instead": "",
+   "why": "Arkham Horror's sealing item and a spin-off's title [read: capture R35]."
+  },
+  {
+   "id": "capture-37",
+   "name": "Universal Monsters",
+   "kind": "brand",
+   "owner": "a film studio's monster brand (Universal Monsters)",
+   "match": [
+    "universal monsters"
+   ],
+   "instead": "",
+   "why": "Horrified's licence: the classic Universal movie monsters [read: capture R39]."
+  }
+ ]
+}

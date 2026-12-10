@@ -1,0 +1,106 @@
+// What a fight pays, by the rewards as data (BRIEF 5.24, the owner: "It's cool that you have some fights that are harder
+// than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get
+// something for it."). Read from the content alone, as closing a case pays it (core run/rewards.ts `closeCase`): the
+// gold of its tier, an elite's relic choice, a boss's, its card choice at its tier's odds, and what its close effect
+// gives (a `reward` grant, a named thing it sets). A pay is **seen** when a player meets it on the reward screen or
+// spends it: a relic, a card choice, a take of rares, a named thing, gold where the run has somewhere to spend gold. A
+// rarer card offer is **odds**: three cards are offered either way, and a rare among them now and then is not
+// something a player can see a fight pay. What a module pays in its own code (a fight's ore) is not data here.
+
+import type { ActNo, CaseDef, CaseTier, Effect, Game } from "@yard/core";
+import { wordsOf } from "@yard/core";
+
+export type Pay = {
+  /** Gold the fight pays, and whether the run has anywhere to spend it (a shop day). */
+  readonly gold: number;
+  readonly goldSpent: boolean;
+  /** Relic choices it opens, and relics it gives outright. */
+  readonly relics: number;
+  /** Card choices it opens, its takes among them. */
+  readonly cards: number;
+  /** Of those, takes: a card choice of rares (or a power first). */
+  readonly takes: number;
+  /** Named things it sets as it closes (a game's flag with a name), by name. */
+  readonly things: readonly string[];
+  /** Rares expected among its card choices' cards, at its tier's odds: odds, not seen. */
+  readonly rares: number;
+};
+
+export type FightPay = { readonly case: string; readonly name: string; readonly act: ActNo; readonly tier: CaseTier; readonly pay: Pay };
+
+/** The seen parts of a pay, each a count, by name: what a sentence compares. */
+export function seen(p: Pay): Readonly<Record<string, number>> {
+  return { "spendable gold": p.goldSpent ? p.gold : 0, "relic choices": p.relics, "card choices": p.cards, takes: p.takes, "named things": p.things.length };
+}
+
+/** Whether the run has anywhere to spend gold: a shop day with something in its stock. */
+export function goldSpendable(game: Game): boolean {
+  const e = game.content.economy;
+  return e.offDutyPerAct > 0 && (e.fence.cards > 0 || e.fence.relics > 0);
+}
+
+/** The ops of an effect, `if` branches included (a close that may give is read as giving). */
+function opsOf(effect: Effect): Effect {
+  return effect.flatMap((op) => (op.op === "if" ? [...opsOf(op.then), ...opsOf(op.else)] : [op]));
+}
+
+const lastAct = (game: Game): number => game.content.acts.length;
+
+/** What closing a case pays, by its tier and its close effect. The last act's boss pays nothing: the run is won. */
+export function payOf(game: Game, c: CaseDef): Pay {
+  const e = game.content.economy;
+  if (c.tier === "boss" && c.act === lastAct(game)) return { gold: 0, goldSpent: false, relics: 0, cards: 0, takes: 0, things: [], rares: 0 };
+  let gold = e.gold[c.tier];
+  let relics = c.tier === "elite" && e.eliteRelicOffer > 0 ? 1 : c.tier === "boss" ? 1 : 0;
+  let cards = 1;
+  let takes = 0;
+  let rares = (e.offerSize * (c.tier === "normal" ? e.offerOdds.normal.rare : e.offerOdds.elite.rare)) / 10_000;
+  const things: string[] = [];
+  for (const op of opsOf(c.onClose)) {
+    if (op.op === "reward") {
+      const g = op.grant;
+      if (g.grant === "gold") gold += g.amount;
+      else if (g.grant === "relic") relics++;
+      else if (g.tier === "rare" || g.tier === "power") {
+        // An elite's own card reward joins its take (rules 100, 43): one choice, of rares, where there were two.
+        takes++;
+        rares += e.offerSize;
+        if (c.tier !== "elite" || takes > 1) cards++;
+      } else cards++;
+    } else if (op.op === "setFlag") {
+      const name = game.content.flags[op.flag]?.name;
+      if (name !== undefined) things.push(name);
+    }
+  }
+  // A boss of an act before the last also offers rares (rule 101).
+  if (c.tier === "boss") rares = e.offerSize;
+  return { gold, goldSpent: goldSpendable(game), relics, cards, takes, things, rares: Math.round(rares * 100) / 100 };
+}
+
+/** Every fight's pay, act by act. */
+export function fightPays(game: Game): FightPay[] {
+  return Object.values(game.content.cases)
+    .map((c) => ({ case: c.id, name: c.name, act: c.act, tier: c.tier, pay: payOf(game, c) }))
+    .sort((a, b) => a.act - b.act || a.case.localeCompare(b.case));
+}
+
+/** How a harder fight's pay stands against one plain fight's: what it pays more of and less of, by the seen parts. */
+export type PayGap = { readonly plain: string; readonly more: readonly string[]; readonly less: readonly string[] };
+
+export function payGap(hard: Pay, plain: FightPay): PayGap {
+  const h = seen(hard);
+  const p = seen(plain.pay);
+  return { plain: plain.case, more: Object.keys(h).filter((k) => h[k]! > p[k]!), less: Object.keys(h).filter((k) => h[k]! < p[k]!) };
+}
+
+/**
+ * The words a page could draw a pay's seen parts by: the spendable gold's number, each named thing's name, the game's
+ * word for a power where it pays a take. A relic and a card choice have no word of the game's to look for.
+ */
+export function payWords(game: Game, p: Pay): string[] {
+  const out: string[] = [];
+  if (p.goldSpent && p.gold > 0) out.push(String(p.gold));
+  for (const t of p.things) out.push(t.split(",")[0]!.trim());
+  if (p.takes > 0) out.push(wordsOf(game).power);
+  return out;
+}

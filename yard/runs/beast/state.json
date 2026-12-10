@@ -41,7 +41,7 @@
       }
     },
     "T1": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "gap-briefs",
@@ -51,9 +51,9 @@
       ],
       "run": "wf_8ee28f1a-fe3",
       "started": "2026-12-10T05:52:42.025Z",
-      "progress": "2026-12-10T05:52:42.025Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-10T06:37:24.394Z",
+      "merged": "e17498e13bc29ec63e72eb287ff26ae9cff65b8d",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -95,7 +95,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
