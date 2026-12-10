@@ -121,7 +121,7 @@ export function mustFollow(game: Game, state: GameState): { readonly lead: LeadI
   const run = state.run;
   const eco = game.content.economy;
   for (const l of run.leads) {
-    const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game) ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
+    const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game, run) ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
     if (rule !== null && followActions(game, run, l.lead).length > 0) return { lead: l.lead, rule };
   }
   return null;

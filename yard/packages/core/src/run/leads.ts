@@ -125,13 +125,21 @@ export function eliteDays(game: Game, run: RunState): number[] {
 }
 
 /**
- * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, and never later than the day
- * before the midpoint must be (rule 120), since a day takes one lead. With both due on one day the elite was forced and
- * the midpoint dropped unfought (T5 r1, ask T5-must-follow).
+ * The act's last day a lead can be followed: daysPerAct - 1, or daysPerAct - 2 in an act with a late case (rules 107,
+ * 120, 132): the day before the boss's, or before the late case's.
  */
-export function firstEliteBy(game: Game): number {
-  const eco = game.content.economy;
-  return Math.min(eco.hard.firstEliteBy, eco.daysPerAct - 2);
+export function lastFreeDay(game: Game, run: RunState): number {
+  const days = game.content.economy.daysPerAct;
+  return actDef(game, run).lateCase === undefined ? days - 1 : days - 2;
+}
+
+/**
+ * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, and never later than the day
+ * before the midpoint must be (rule 120, lastFreeDay), since a day takes one lead. With both due on one day the elite
+ * was forced and the midpoint dropped unfought (T5 r1, ask T5-must-follow).
+ */
+export function firstEliteBy(game: Game, run: RunState): number {
+  return Math.min(game.content.economy.hard.firstEliteBy, lastFreeDay(game, run) - 1);
 }
 
 export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
@@ -255,7 +263,7 @@ function consequenceCold(game: Game, run: RunState, cold: Extract<ColdOutcome, {
 /** The last day a lead arriving on `day` is open: its lifespan (rule 131), or the day it must be followed by (rules 120, 132). */
 function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): number {
   if (isMidpoint(game, run, lead.id)) return game.content.economy.daysPerAct - 1;
-  if (isForcedElite(game, run, lead.id)) return firstEliteBy(game);
+  if (isForcedElite(game, run, lead.id)) return firstEliteBy(game, run);
   return day + leadLifespan(game, run, lead) - 1;
 }
 

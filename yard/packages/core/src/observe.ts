@@ -162,6 +162,9 @@ export type TellView = {
   readonly at: Mark | null;
 };
 
+/** Rule 188: a trait an enemy carries, drawn where statuses sit, with no count; `says` is its tooltip. */
+export type TraitView = { readonly id: string; readonly name: string; readonly says: string };
+
 export type EnemyView = {
   readonly uid: EnemyUid;
   readonly enemy: EnemyId;
@@ -189,6 +192,8 @@ export type EnemyView = {
    * end of the coming enemy turn. The screen says so on its Exposed: it lasts through your next turn.
    */
   readonly exposedFresh: boolean;
+  /** Rule 188: its kind's traits, from turn 1; absent with none. */
+  readonly traits?: readonly TraitView[];
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -249,10 +254,10 @@ export type StageView = {
   readonly place: Place;
   /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened since. */
   readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
-  /** Rule 184: the bystanders, with the name their hover shows. */
+  /** Rule 184: the bystanders, with the name their hover shows; one whose `until` step has filled has left. */
   readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark; readonly figure?: string }[];
   readonly waiting: readonly WaitingView[];
-  /** Rule 175's opening line or the open beat's line, until your next action. */
+  /** Rule 175's opening line, the open beat's line or the line of the step that just filled, until your next action. */
   readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
 };
 

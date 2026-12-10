@@ -71,6 +71,10 @@ export type PartView =
   | { readonly part: "drinks"; readonly n: number }
   /** Rule 60: boxes it fills on the rival's meter. */
   | { readonly part: "advance"; readonly n: number }
+  /** A Scene's damage to the enemies of one kind it names (rule 60's water), before Block. */
+  | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number }
+  /** Rule 60: boxes a Scene takes off the rival's meter. */
+  | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
   | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -128,8 +132,10 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
         return { ...p, count: 0 };
       case "drinks":
       case "advance":
+      case "drain":
         return { ...p, n: 0 };
       case "heal":
+      case "harm":
         return { ...p, amount: 0 };
       default:
         return p;

@@ -1201,8 +1201,8 @@ describe("HG 3: the run layer a module relies on", () => {
   it("Hard's first elite is due no later than the day before the midpoint must be, whatever the economy says (rule 132)", () => {
     const eco = fixture.content.economy;
     expect(eco.hard.firstEliteBy).toBeGreaterThan(eco.daysPerAct - 2);
-    expect(firstEliteBy(fixture)).toBe(eco.daysPerAct - 2);
     const s = boardOn(eco.daysPerAct - 2, [ACT.midpoint, ACT.elites[0]!]);
+    expect(firstEliteBy(fixture, s.run)).toBe(eco.daysPerAct - 2);
     expect(mustFollow(fixture, s)).toEqual({ lead: ACT.elites[0], rule: 132 });
   });
 
