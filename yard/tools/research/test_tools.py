@@ -770,5 +770,66 @@ class Titles(unittest.TestCase):
         self.assertEqual((r.returncode, json.loads(r.stdout)), (0, {"titles": None, "items": 0, "hits": []}))
 
 
+PAGE = """<!DOCTYPE html><html><head><title>Series I - Fixture Wiki</title></head><body>
+<div id="side-bar"><ul><li><a href="/home">Home Page</a></li></ul></div>
+<ul>
+<li><a href="/xq-303">XQ-303</a> - The Doorman</li>
+<li><a href="/xq-099">XQ-099</a> &#8211; Ninety-<em>Nine</em> Bottles</li>
+<li><a href="/xq-100">XQ-100</a> - "A Shy One"</li>
+<li><a href="/xq-303">XQ-303</a> - The Doorman</li>
+<li><a href="/xq-101">XQ-101</a> - &#9679;&#9679;&#9679;</li>
+</ul></body></html>
+"""
+
+
+class Fill(unittest.TestCase):
+    """Ask T2-titles-list (the third game's story stage, 2026-12-10): a game's research kept no list of titles, so its
+    names were held to none, and a title the game drew on was caught only by hand. `fill` makes the list from the pages
+    the research stage saved, saying where and when they were read."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.f = Folder(self.tmp.name)
+        self.pages = Path(self.tmp.name) / "saved"
+        self.pages.mkdir()
+        (self.pages / "series-1.html").write_text(PAGE, encoding="utf-8")
+        (self.pages / "jokes.txt").write_text("Jokes\nXQ-001-J \u2014 Ninety-Nine Bottles\nnot a title line\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def fill(self, *extra: str) -> subprocess.CompletedProcess:
+        return self.f.titles("fill", "--list", "fixture-entries", "--site", "the fixture wiki", "--read", "2026-12-10", str(self.pages / "series-1.html"), str(self.pages / "jokes.txt"), *extra)
+
+    def test_a_list_from_the_saved_pages_says_where_and_when_read_and_lints(self) -> None:
+        r = self.fill()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"list": "fixture-entries", "pages": 2, "titles": 4, "file": "titles/fixture-entries.json"})
+        data = json.loads((self.f.root / "titles/fixture-entries.json").read_text())
+        self.assertEqual(data["from"], "the fixture wiki, the pages Series I - Fixture Wiki, jokes")
+        self.assertEqual(data["read"], "2026-12-10")
+        self.assertEqual(data["titles"], [
+            {"title": "The Doorman", "of": "XQ-303"},
+            {"title": "Ninety-Nine Bottles", "of": "XQ-099"},
+            {"title": "A Shy One", "of": "XQ-100"},
+            {"title": "Ninety-Nine Bottles", "of": "XQ-001-J"},
+        ])
+        self.assertEqual(self.f.titles("lint").returncode, 0)
+        said = self.f.titles("check", "the doorman")
+        self.assertEqual((said.returncode, said.stdout.strip()), (1, 'the command line: the doorman is the title "The Doorman" (XQ-303; the fixture wiki, the pages Series I - Fixture Wiki, jokes, read 2026-12-10)'))
+
+    def test_a_second_run_on_the_same_pages_writes_the_same_file(self) -> None:
+        self.fill()
+        first = (self.f.root / "titles/fixture-entries.json").read_bytes()
+        self.assertEqual(self.fill().returncode, 0)
+        self.assertEqual((self.f.root / "titles/fixture-entries.json").read_bytes(), first)
+
+    def test_fill_refuses_an_address_for_the_site_a_date_that_is_none_and_a_missing_page(self) -> None:
+        self.assertEqual(self.f.titles("fill", "--list", "x", "--site", "https://example.org", "--read", "2026-12-10", str(self.pages / "jokes.txt")).returncode, 2)
+        self.assertEqual(self.f.titles("fill", "--list", "x", "--site", "the fixture wiki", "--read", "10 Dec", str(self.pages / "jokes.txt")).returncode, 2)
+        self.assertEqual(self.f.titles("fill", "--list", "x", "--site", "the fixture wiki", "--read", "2026-12-10", str(self.pages / "gone.html")).returncode, 2)
+        self.assertFalse((self.f.root / "titles").exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

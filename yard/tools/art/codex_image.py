@@ -6,7 +6,9 @@
   codex_image.py matte IN.png OUT.png [--key auto|#rrggbb] [--tol N] [--holes N] [--contract 1]
 
 gen runs one `codex local exec` session that calls the image tool once, moves the
-PNG to --out, and writes provenance to <out>.json. It exits 2 when no image was
+PNG to --out, and writes provenance to <out>.json, every path in it from the
+repository's root and the home folder as ~ (paths.py), since the repository is
+public. It exits 2 when no image was
 made, and 3 when the tool did not get the references, the transparency flag or the
 prompt (whitespace aside) that the call asked for.
 
@@ -20,6 +22,12 @@ gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
 <tmp>/yard-codex-image.lock) while they run, so one batch runs at a time on the
 owner's plan, three images at once at most, whichever run or lane starts it. A
 second one waits, and says so; with --no-wait it exits 4 instead.
+
+Each session runs in a process group of its own. Stopped (SIGTERM or SIGINT),
+gen and batch stop the sessions they started and nothing else, release the lock,
+print {"stopped_by", "sessions_stopped", "lock"} and exit 128 + the signal. A run
+that finds image sessions it did not start (a run killed outright leaves its own)
+says so and leaves them.
 
 matte writes an RGBA PNG and prints QC numbers as JSON. It needs Pillow. An image
 with real alpha (5% or more fully clear) keeps it: alpha under 16 becomes 0 and
@@ -37,6 +45,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -47,7 +56,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-CODEX_HOME = Path.home() / ".codex"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import shown  # noqa: E402
+
+CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
 INSTRUCTION = """Make exactly one image with the built-in image generation tool, then stop.
 
 Call the image generation tool exactly once, with exactly these arguments (JSON). Pass every value verbatim: do not reword, shorten or extend the prompt, and do not add or drop reference paths.
@@ -95,7 +107,9 @@ def find_rollout(workdir, since):
 
 def read_rollout(path):
     gens, call_at, last_msg, has_tool = {}, None, "", False
-    for line in path.open():
+    with path.open() as fh:
+        lines = fh.readlines()
+    for line in lines:
         if "image_gen__imagegen(" in line:  # the tool's declaration, absent off the local route
             has_tool = True
         rec = json.loads(line)
@@ -115,7 +129,7 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     refs = [Path(r).resolve() for r in refs]
     for r in refs:
         if not r.is_file():
-            raise GenError(3, f"reference not found: {r}")
+            raise GenError(3, f"reference not found: {shown(r)}")
     want_refs = sorted((str(r), sha256(r)) for r in refs)
     args = {"prompt": prompt, "transparent_background": bool(transparent)}
     if refs:
@@ -124,46 +138,53 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     cmd = ["codex", "local", "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", work,
            INSTRUCTION.format(args=json.dumps(args, ensure_ascii=False, indent=1))]
     t0 = time.time()
+    proc = start_session(cmd)
     try:
-        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
-        tail = (proc.stdout + proc.stderr)[-800:]
+        stdout, stderr = proc.communicate(timeout=timeout)
+        tail = (stdout + stderr)[-800:]
     except subprocess.TimeoutExpired:
-        proc, tail = None, f"timed out after {timeout}s"
+        stop_group(proc)
+        proc.communicate()
+        tail = f"timed out after {timeout}s"
+    finally:
+        end_session(proc)
+    if STOPPING.is_set():
+        raise GenError(5, "the run was stopped")
     wall = time.time() - t0
     rollout = find_rollout(work, t0)
     shutil.rmtree(work, ignore_errors=True)
     if rollout is None:
-        raise GenError(2, f"no Codex rollout found (exit {proc and proc.returncode}): {tail}")
+        raise GenError(2, f"no Codex rollout found (exit {proc.returncode}): {tail}")
     gens, call_at, last_msg, has_tool = read_rollout(rollout)
     done = [(g, t) for g, t in gens if g.get("status") == "completed" and not g.get("failure")]
     if not done:
         why = "the session has no image tool (route not local?)" if not has_tool else (
             gens and gens[-1][0].get("failure") or last_msg or tail)
-        raise GenError(2, f"no image made; {why} [{rollout}]")
+        raise GenError(2, f"no image made; {why} [{shown(rollout)}]")
     if len(gens) != 1:
-        raise GenError(2, f"{len(gens)} image calls, expected exactly 1 [{rollout}]")
+        raise GenError(2, f"{len(gens)} image calls, expected exactly 1 [{shown(rollout)}]")
     gen, gen_at = done[0]
     got_refs = sorted((os.path.realpath(i["path"]), i["sha256"]) for i in gen.get("inputImages") or [])
     if got_refs != [(os.path.realpath(p), s) for p, s in want_refs]:
-        raise GenError(3, f"references did not reach the tool: sent {want_refs}, tool got {got_refs} [{rollout}]")
+        raise GenError(3, f"references did not reach the tool: sent {[(shown(p), d) for p, d in want_refs]}, tool got {[(shown(p), d) for p, d in got_refs]} [{shown(rollout)}]")
     if bool(gen.get("transparentBackground")) != bool(transparent):
         raise GenError(3, f"transparent_background sent {transparent}, tool got {gen.get('transparentBackground')}")
     if " ".join((gen.get("revisedPrompt") or "").split()) != " ".join(prompt.split()):
-        raise GenError(3, f"Codex changed the prompt; the tool got: {gen.get('revisedPrompt')!r} [{rollout}]")
+        raise GenError(3, f"Codex changed the prompt; the tool got: {gen.get('revisedPrompt')!r} [{shown(rollout)}]")
     saved = Path(gen["savedPath"])
     digest = hashlib.sha256(base64.b64decode(gen["result"])).hexdigest()
     if sha256(saved) != digest:
-        raise GenError(2, f"{saved} does not match the image in the rollout")
+        raise GenError(2, f"{shown(saved)} does not match the image in the rollout")
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".part")
     shutil.move(str(saved), tmp)
     os.replace(tmp, out)
     w, h, mode = png_info(out)
     meta = {
-        "out": str(out), "prompt": prompt, "transparent": bool(transparent),
-        "refs": [{"path": p, "sha256": s} for p, s in want_refs],
+        "out": shown(out), "prompt": prompt, "transparent": bool(transparent),
+        "refs": [{"path": shown(p), "sha256": s} for p, s in want_refs],
         "width": w, "height": h, "mode": mode, "sha256": digest,
-        "generation_id": gen.get("generationId"), "session_rollout": str(rollout), "raw_saved_path": str(saved),
+        "generation_id": gen.get("generationId"), "session_rollout": shown(rollout), "raw_saved_path": shown(saved),
         "wall_seconds": round(wall, 1),
         "tool_seconds": round(gen_at - call_at, 1) if call_at else None,
     }
@@ -173,10 +194,145 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
 
 LOCK_BUSY = 4
 
+# ---- the sessions a run starts ---------------------------------------------
+# Each Codex session runs in a process group of its own, and the run keeps its process (ask T6-batch-orphans: a batch
+# stopped with SIGTERM left its three sessions running with no parent, outside the image lock, beside the next batch's
+# three). A run that is stopped (SIGTERM, SIGINT) stops the groups it started and nothing else, releases the lock, and
+# says what it stopped. The sessions it runs are recorded beside the lock, so the next run knows a session that is not
+# its own (one left by a run killed outright) and leaves it, saying so.
+
+STOPPING = threading.Event()
+_LIVE = {}
+# Reentrant: the stop runs in the main thread, which may hold it while it starts a session.
+_LIVE_LOCK = threading.RLock()
+_HELD = {"lock": None, "handlers": {}}
+
+
+def _record_path():
+    return Path(str(lock_path()) + ".sessions.json")
+
+
+def _write_record():
+    """The sessions this run has running, beside the lock: {"run": pid, "sessions": [pid, ...]}."""
+    try:
+        _record_path().write_text(json.dumps({"run": os.getpid(), "sessions": sorted(_LIVE)}) + "\n")
+    except OSError:
+        pass
+
+
+def start_session(cmd):
+    """Starts one session in a process group of its own and keeps it; none once the run is being stopped."""
+    with _LIVE_LOCK:
+        if STOPPING.is_set():
+            raise GenError(5, "the run was stopped")
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        _LIVE[proc.pid] = proc
+        _write_record()
+    return proc
+
+
+def end_session(proc):
+    with _LIVE_LOCK:
+        _LIVE.pop(proc.pid, None)
+        _write_record()
+
+
+def stop_group(proc, grace=5.0):
+    """Stops one session's process group: SIGTERM, then SIGKILL after `grace` seconds. Its group is its own pid."""
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            return
+        try:
+            proc.wait(timeout=grace)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
+def _alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def foreign_sessions():
+    """Sessions this run did not start that are running: those a record beside the lock names, and every `codex`
+    process whose folder is an image session's (codex-image-*). Read only: they are reported, never stopped."""
+    found = set()
+    try:
+        rec = json.loads(_record_path().read_text())
+        if rec.get("run") != os.getpid():
+            found.update(p for p in rec.get("sessions", []) if isinstance(p, int) and _alive(p))
+    except (OSError, ValueError):
+        pass
+    try:
+        listing = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        listing = ""
+    for line in listing.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        words = command.split()
+        if pid.isdigit() and int(pid) not in _LIVE and "exec" in words and any(Path(w).name == "codex" for w in words) and any(Path(w).name.startswith("codex-image-") for w in words):
+            found.add(int(pid))
+    return sorted(found)
+
+
+def _stop_run(signum, _frame):
+    """A stopped run: stop the groups it started, release the lock, say what it stopped, exit 128 + the signal."""
+    STOPPING.set()
+    with _LIVE_LOCK:
+        procs = list(_LIVE.values())
+    for p in procs:
+        stop_group(p)
+    with _LIVE_LOCK:
+        _LIVE.clear()
+        _write_record()
+    if _HELD["lock"] is not None:
+        _HELD["lock"].close()
+        _HELD["lock"] = None
+    name = signal.Signals(signum).name
+    print(json.dumps({"stopped_by": name, "sessions_stopped": sorted(p.pid for p in procs), "lock": "released"}), flush=True)
+    sys.stderr.flush()
+    os._exit(128 + signum)
+
+
+def guard_run(lock):
+    """Holds `lock` for this run and stops what it starts on SIGTERM and SIGINT; says which sessions it leaves."""
+    _HELD["lock"] = lock
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            _HELD["handlers"][sig] = signal.signal(sig, _stop_run)
+    others = foreign_sessions()
+    if others:
+        print(f"codex_image: {len(others)} image {'session' if len(others) == 1 else 'sessions'} this run did not start "
+              f"{'is' if len(others) == 1 else 'are'} running (pid {', '.join(map(str, others))}); it leaves them as they are",
+              file=sys.stderr, flush=True)
+    return others
+
+
+def release_run():
+    """Releases the lock and puts back the signal handlers the run found."""
+    if _HELD["lock"] is not None:
+        _HELD["lock"].close()
+        _HELD["lock"] = None
+    for sig, handler in _HELD["handlers"].items():
+        signal.signal(sig, handler)
+    _HELD["handlers"] = {}
+
+
+def lock_path():
+    return Path(os.environ.get("YARD_IMAGE_LOCK") or Path(tempfile.gettempdir()) / "yard-codex-image.lock")
+
 
 def image_lock(wait=True):
     """The machine's image lock, held until the returned file is closed; None when it is busy and wait is False."""
-    path = Path(os.environ.get("YARD_IMAGE_LOCK") or Path(tempfile.gettempdir()) / "yard-codex-image.lock")
+    path = lock_path()
     fh = open(path, "a+")
     try:
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -201,13 +357,14 @@ def cmd_gen(a):
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
         return LOCK_BUSY
+    guard_run(lock)
     try:
         meta = generate(prompt, a.out, a.ref, a.transparent, a.timeout)
     except GenError as e:
         print(f"codex_image: {e}", file=sys.stderr)
         return e.code
     finally:
-        lock.close()
+        release_run()
     print(json.dumps({k: meta[k] for k in ("out", "mode", "width", "height", "wall_seconds", "tool_seconds")}))
     return 0
 
@@ -219,22 +376,23 @@ def cmd_batch(a):
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
         return LOCK_BUSY
+    guard_run(lock)
     gate = threading.Lock()
     state = {"in_a_row": 0, "stopped": None}
 
     def run(job):
         out = base / job["out"]
         if out.exists():
-            return {"out": str(out), "status": "skipped"}
+            return {"out": shown(out), "status": "skipped"}
         if state["stopped"] is not None:
-            return {"out": str(out), "status": "not started"}
+            return {"out": shown(out), "status": "not started"}
         try:
             meta = generate(job["prompt"], out, [base / r for r in job.get("refs", [])],
                             job.get("transparent", False), a.timeout)
-            res = {"out": str(out), "status": "ok", "mode": meta["mode"], "wall_seconds": meta["wall_seconds"],
+            res = {"out": shown(out), "status": "ok", "mode": meta["mode"], "wall_seconds": meta["wall_seconds"],
                    "tool_seconds": meta["tool_seconds"]}
         except Exception as e:  # one bad job must not stop the batch
-            res = {"out": str(out), "status": "failed", "code": getattr(e, "code", 1), "error": str(e)}
+            res = {"out": shown(out), "status": "failed", "code": getattr(e, "code", 1), "error": str(e)}
         with gate:
             state["in_a_row"] = state["in_a_row"] + 1 if res["status"] == "failed" else 0
             if a.stop_after > 0 and state["in_a_row"] >= a.stop_after and state["stopped"] is None:
@@ -246,7 +404,7 @@ def cmd_batch(a):
         with ThreadPoolExecutor(max_workers=a.j) as pool:
             results = list(pool.map(run, jobs))
     finally:
-        lock.close()
+        release_run()
     failed = sum(r["status"] == "failed" for r in results)
     not_started = sum(r["status"] == "not started" for r in results)
     summary = {"jobs": len(results), "failed": failed, "skipped": sum(r["status"] == "skipped" for r in results)}

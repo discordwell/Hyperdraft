@@ -1,7 +1,8 @@
 // `pnpm wiki:manual`: writes the manual, one Markdown file, to
 // packages/wiki/dist/manual.md (or --out FILE), from the same model as the
 // site. It runs no checks; `pnpm wiki:build` checks what the manual quotes. `--game ID` names the game (default
-// four-dollars), whose wiki module its manifest names; one with no wiki is refused (which-game.ts).
+// four-dollars), whose wiki module its manifest names; one whose manifest names none is built from its pack alone
+// (which-game.ts).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -17,7 +18,7 @@ const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist/manual.md", import.meta.url));
 
 const source = game.source();
-const model = buildModel(source, loadRules(game.rules), source.examples, loadNoExample(game.noExample));
+const model = buildModel(source, typeof game.rules === "string" ? loadRules(game.rules) : game.rules, source.examples, game.noExample === null ? new Map() : loadNoExample(game.noExample));
 const manual = buildManual(model);
 const md = manualMarkdown(manual);
 mkdirSync(dirname(out), { recursive: true });

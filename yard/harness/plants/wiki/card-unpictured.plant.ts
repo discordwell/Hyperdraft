@@ -15,6 +15,8 @@ export function smallWiki(whole: boolean): BuiltWiki {
     ["enemies/sentry.html", page("Sentry", '<img data-art="enemy/sentry" alt="">')],
   ]);
   if (whole) files.set("cards/index.html", page("Cards", CARDS.map((c) => `<a href="${c}.html">${c}</a>`).join("")));
+  // The front page's "how this game differs" (wiki.pages, HO-B), whole or not: the plant is the pictures' alone.
+  files.set("differ.html", page("How this game differs", '<section class="diff" id="d-reach"><h3>Reach</h3><p>A hit passes walls.</p></section>'));
   return { files, checks: [{ id: "links", title: "Every link points to a page that exists", ok: true, summary: "4 links", details: [] }] };
 }
 

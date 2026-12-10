@@ -12,6 +12,7 @@ import type { GameArt } from "../src/art.ts";
 import { caseFacts } from "../src/cases.ts";
 import { checkSentence } from "../src/examples.ts";
 import { buildManual } from "../src/manual.ts";
+import { ownOf } from "../src/pack.ts";
 import { buildModel } from "../src/model.ts";
 import { buildPages } from "../src/site/pages.ts";
 
@@ -21,7 +22,7 @@ const art = { glyphs: {}, partGlyph: blank, glyphWords: () => null, card: blank,
 
 /** Every page of the wiki built for `game` with no wiki data of its own, as one string. */
 function site(game: Game): string {
-  const model = buildModel({ game, wiki, art }, { source: "", sections: [], rules: [] }, []);
+  const model = buildModel({ game, wiki, art, own: ownOf(game) }, { source: "", sections: [], rules: [] }, []);
   const pages = buildPages(model, buildManual(model)) as unknown as { readonly files?: ReadonlyMap<string, string> } & Record<string, unknown>;
   const files = pages.files instanceof Map ? [...pages.files.values()] : Object.values(pages).filter((v): v is string => typeof v === "string");
   return files.join("\n");

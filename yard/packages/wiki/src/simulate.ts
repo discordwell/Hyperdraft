@@ -64,7 +64,11 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
   };
 }
 
-/** The game the simulator plays: the content plus arenas, with room for long fights. */
+/**
+ * The game the simulator plays: the content plus arenas, with room for long fights, under the game's own statuses and
+ * words (a game whose statuses are not the classic four, the second game's Rise, played a status the sim's game did not
+ * state when only its content and rules were kept).
+ */
 function simGame(game: Game): { game: Game; cases: CaseId[] } {
   const content = game.content;
   const reached = new Set<EnemyId>();
@@ -75,7 +79,7 @@ function simGame(game: Game): { game: Game; cases: CaseId[] } {
   const cases = { ...content.cases };
   for (const a of arenas) cases[a.id] = a;
   const simContent: Content = { ...content, cases, economy: { ...content.economy, maxHp: SIM_HP } };
-  return { game: { content: simContent, rules: game.rules }, cases: Object.keys(cases) as CaseId[] };
+  return { game: { ...game, content: simContent }, cases: Object.keys(cases) as CaseId[] };
 }
 
 /** One fight's tracks as they are recorded: each enemy's by uid, and the Scene's. */
