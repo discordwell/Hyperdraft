@@ -412,6 +412,6 @@ India, Russia and the United States only, so no office of the EU network shows s
 | R18 | this repository | yard/packages/wiki/src/site/pages.ts and html.ts | 2026-12-10, the lane's tree | the wiki's pages and page frame |
 | R19 | this repository | src/cards/scp/foundation.py | 2026-12-10, `git show HEAD` | the house SCP game's entry numbers |
 | R20 | this repository | the whole tree at the lane's head | 2026-12-10, `git ls-tree` and `git grep` | no licence file; no SCP credit |
-| R21 | the SCP Wiki | the 101 pages of `entries/seed.json`, read by `entries/entries.py` | 2026-12-10, page and the wiki's history, source and list modules (API); Crom (API) | `entries/entries.json` |
+| R21 | the SCP Wiki | the pages of `entries/seed.json` (102 at the unit's finish, 107 after the join), read by `entries/entries.py` | 2026-12-10, page and the wiki's history, source and list modules (API); Crom (API) | `entries/entries.json` |
 | R22 | the European Union Intellectual Property Network | TMview, trade mark search: names containing "SCP Foundation", all offices | 2026-12-10, browser (its API answered with a bot check) | marks in China, India, Russia and the United States |
 | R23 | the SCP Wiki | Bright Works Message, the staff's notice that pages scp-1004 and scp-963 now show | 2026-12-10, page | the deleted entries and why |
