@@ -199,6 +199,15 @@ class Rule(unittest.TestCase):
         self.cache.put("scp-3008", page_html("SCP-3008", "", licence_box("SCP-3008", "Mortos", [])), NEW)
         self.assertEqual(self.build([{"page": "scp-3008", "named_by": ["licence"]}])["scp-3008"]["use"], "not used")
 
+    def test_a_page_the_staff_replaced_with_a_notice_is_not_used(self) -> None:
+        # Regression (T1 integrator, 2026-12-10): scp-321 and scp-590 open the staff's removal notice, whose free text
+        # and empty picture list came back "usable" when no seed line marked them.
+        self.cache.put("scp-9010", page_html("Bright Works Message", "<p>These works were removed.</p>",
+                                             licence_box("Bright Works Message", "Staff", []), ("staff",)), NEW)
+        e = self.build([{"page": "scp-9010", "named_by": ["genre"]}])["scp-9010"]
+        self.assertEqual(e["use"], "not used")
+        self.assertIn("deleted", e["why"])
+
     def test_sources_are_named_never_addressed(self) -> None:
         name = E.source_name('<a href="https://commons.wikimedia.org/wiki/File:Wasps_1.svg">Wikimedia Commons</a>')
         self.assertEqual(name, "Wikimedia Commons, File:Wasps 1.svg")
@@ -249,7 +258,8 @@ class Data(unittest.TestCase):
         for e in self.doc["entries"]:
             read = "not read" not in e["read"]
             like = E.LIKENESS.get(e["page"])
-            use, _ = E.decide(self.seed[e["page"]], read, e["text"], e["pictures"], like[0] if like else None, False)
+            use, _ = E.decide(self.seed[e["page"]], read, e["text"], e["pictures"], like[0] if like else None, False,
+                              E.REMOVED.get(e["id"]))
             self.assertEqual(use, e["use"], e["page"])
 
     def test_no_address(self) -> None:

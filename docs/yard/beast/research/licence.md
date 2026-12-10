@@ -205,6 +205,11 @@ overlaps included]:
   `entries.json`]. Only SCP-096 of the fifteen is usable [counted: `entries.json`].
 - **What the game may take today** [inferred: from the table below]: SCP-096, 169, 2052, 2451, 2776, 2998, 3001,
   5000, 5031, 426, 2317, 2000 and 294; the object-classes and clearance-levels guides; and 13 group hubs.
+- **The join's five.** The integrator added the five entries `genre.md` names that the seed lacked, by `entries.py
+  add`: SCP-079 is usable; SCP-2006 is not used (a picture used with permission); SCP-173-J is not used (it copies
+  SCP-173 and so its sculpture's look); SCP-321 and SCP-590 are not used (their pages hold the staff's notice, now
+  caught by `entries.py` itself) [counted: `entries/entries.json`, 107 entries: 29 usable, 58 unsettled, 20 not
+  used].
 
 The object entries and guides, one row an entry [counted: `entries/entries.json`, built 2026-12-10; authors as the
 page's licence box or Crom credits them, R13]:

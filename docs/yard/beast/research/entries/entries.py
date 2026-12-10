@@ -86,6 +86,17 @@ LIKENESS: dict[str, tuple[str, str]] = {
                  "and words are not under the licence (LN12 (1), (4))", "R9"),
     "scp-3008": ("a real furniture retailer, named in the text as what the store is; a trade mark, not under the "
                  "licence (LN12 (1): no real company names)", "R8"),
+    # The joke entry copies SCP-173's text and adds face paint: its look is the same sculpture (T1 integrator).
+    "scp-173-j": ("SCP-173's sculpture, Untitled 2004 by Izumi Kato, whose text it copies word for word; the wiki "
+                  "asks that the sculpture's likeness not be used commercially", "R2, R7"),
+}
+
+# A page the wiki's staff replaced with a notice: its old address now opens the notice, which a fetch reads as if it
+# were the entry, with the notice's own free text and no pictures. Title of the notice -> (why, the licence.md id).
+REMOVED: dict[str, tuple[str, str]] = {
+    "Bright Works Message": ("the wiki's staff deleted it with the rest of its author's works after banning the author "
+                             "for sexual misconduct, minors among those harmed (2022); its page now holds the staff's "
+                             "notice", "R23"),
 }
 
 PICTURE = re.compile(r"\.(png|jpe?g|gif|webp|svg|bmp|tiff?)$", re.I)
@@ -577,12 +588,15 @@ def pictures_of(page: str, article: str, box: str, rows: list[dict] | None, sour
 
 
 def decide(seed: dict, read: bool, text: str | None, pictures: list[dict], likeness: str | None,
-           likeness_free: bool) -> tuple[str, str]:
-    """(use, why) by the rule. The seed can only make an entry not used."""
+           likeness_free: bool, removed: tuple[str, str] | None = None) -> tuple[str, str]:
+    """(use, why) by the rule. The seed can only make an entry not used. `removed` is REMOVED's row when the page
+    read is the staff's notice in place of the entry."""
     if seed.get("use") not in (None, "not used"):
         raise ValueError(f"{seed['page']}: the seed may mark an entry only 'not used', not {seed['use']!r}")
     if seed.get("use") == "not used":
         return "not used", f"{seed.get('why') or '[judged] the seed marks it not used'}"
+    if removed:
+        return "not used", f"[read: licence {removed[1]}] {removed[0]}"
     if not read:
         return "unsettled", "[counted: the page was not read]"
     bad = [p for p in pictures if p["free"] == "not free"]
@@ -614,7 +628,8 @@ def entry(cache: Path, seed: dict, when: str) -> dict:
     sources = {rid: read_cached(cache, "sources", f"{rid}.txt") or "" for rid in revisions_to_read(rows)}
     pictures = pictures_of(page, article, box, rows, sources) if read else []
     like = LIKENESS.get(page)
-    use, why = decide(seed, read, text, pictures, like[0] if like else None, False)
+    use, why = decide(seed, read, text, pictures, like[0] if like else None, False,
+                      REMOVED.get(page_title(raw)) if raw else None)
     title = series_title(cache, page) or (page_title(raw) if raw else "")
     tags = page_tags(raw) if raw else []
     rating = page_rating(raw) if raw else crom_rating

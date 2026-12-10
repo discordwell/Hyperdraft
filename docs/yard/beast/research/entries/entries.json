@@ -9850,6 +9850,109 @@
     "licence"
    ],
    "rating": 826
+  },
+  {
+   "page": "scp-079",
+   "id": "SCP-079",
+   "title": "Old AI",
+   "kind": "object",
+   "authors": [
+    "Unknown author"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [],
+   "likeness": null,
+   "use": "usable",
+   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "read": "the SCP Wiki, page scp-079, licensing box, revision history and Crom attributions, 2026-12-10",
+   "named_by": [
+    "genre"
+   ],
+   "rating": 2070
+  },
+  {
+   "page": "scp-173-j",
+   "id": "SCP-173-J",
+   "title": "The Original \"The Sculpture\"",
+   "kind": "joke",
+   "authors": [
+    "Silberescher"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [],
+   "likeness": "SCP-173's sculpture, Untitled 2004 by Izumi Kato, whose text it copies word for word; the wiki asks that the sculpture's likeness not be used commercially [read: licence.md R2, R7]",
+   "use": "not used",
+   "why": "[read: licence.md] built on SCP-173's sculpture, Untitled 2004 by Izumi Kato, whose text it copies word for word; the wiki asks that the sculpture's likeness not be used commercially",
+   "read": "the SCP Wiki, page scp-173-j, licensing box, revision history and Crom attributions, 2026-12-10",
+   "named_by": [
+    "genre"
+   ],
+   "rating": 862
+  },
+  {
+   "page": "scp-2006",
+   "id": "SCP-2006",
+   "title": "Too Spooky",
+   "kind": "object",
+   "authors": [
+    "weizhong"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [
+    {
+     "file": "SCP Ro-Man.jpg",
+     "by": "Phil Tucker",
+     "licence": "Copyrighted (Used with permission)",
+     "from": "Wikipedia, Robot Monster",
+     "free": "not free"
+    }
+   ],
+   "likeness": null,
+   "use": "not used",
+   "why": "[read: the page's record] SCP Ro-Man.jpg: Copyrighted (Used with permission) (not free)",
+   "read": "the SCP Wiki, page scp-2006, licensing box, revision history and Crom attributions, 2026-12-10",
+   "named_by": [
+    "genre"
+   ],
+   "rating": 2284
+  },
+  {
+   "page": "scp-321",
+   "id": "Bright Works Message",
+   "title": "N/A",
+   "kind": "guide",
+   "authors": [
+    "Staff"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [],
+   "likeness": null,
+   "use": "not used",
+   "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "read": "the SCP Wiki, page scp-321, licensing box, revision history and Crom attributions, 2026-12-10",
+   "named_by": [
+    "genre"
+   ],
+   "rating": null
+  },
+  {
+   "page": "scp-590",
+   "id": "Bright Works Message",
+   "title": "N/A",
+   "kind": "guide",
+   "authors": [
+    "Staff"
+   ],
+   "text": "CC BY-SA 3.0",
+   "pictures": [],
+   "likeness": null,
+   "use": "not used",
+   "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "read": "the SCP Wiki, page scp-590, licensing box, revision history and Crom attributions, 2026-12-10",
+   "named_by": [
+    "genre"
+   ],
+   "rating": null
   }
  ]
 }
