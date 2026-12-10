@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-09T22:44:48.707Z",
+  "at": "2026-12-10T01:41:20.154Z",
   "machine": {
-    "mechanicsHash": "e0b51cfb3c7956ef",
+    "mechanicsHash": "aaee1bafa0ae3043",
     "contentHash": "bcb6d3d98d2a7de2",
-    "commit": "2e351b611626",
-    "load": 8.1
+    "commit": "3842eef273dc",
+    "load": 19.35
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -94,16 +94,16 @@
       "check": "art.screens",
       "state": "fail",
       "examined": 20,
-      "value": 3.55,
+      "value": 3.56,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [
         {
@@ -116,21 +116,28 @@
         {
           "code": "art.screens",
           "path": "hall-6-1024x768.png",
-          "message": "figure band 14.6% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 14.5% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "hall-6-1280x720.png",
-          "message": "figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide",
+          "message": "figure band 12.9% edges, over the accepted screens' 11.4% at 1280 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "hall-6-1440x900.png",
-          "message": "figure band 11.5% edges, over the accepted screens' 11.2% at 1440 wide",
+          "message": "figure band 11.9% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "hall-6-1920x1080.png",
+          "message": "figure band 10.6% edges, over the accepted screens' 10.5% at 1920 wide",
           "row": "L57",
           "fix": null
         },
@@ -144,21 +151,21 @@
         {
           "code": "art.screens",
           "path": "hall-8-1280x720.png",
-          "message": "holds 3.55 hues, under the accepted screens' least 3.83",
+          "message": "holds 3.56 hues, under the accepted screens' least 3.83",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "hall-8-1440x900.png",
-          "message": "holds 3.68 hues, under the accepted screens' least 3.83",
+          "message": "holds 3.69 hues, under the accepted screens' least 3.83",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "hall-8-1920x1080.png",
-          "message": "holds 3.69 hues, under the accepted screens' least 3.83",
+          "message": "holds 3.68 hues, under the accepted screens' least 3.83",
           "row": "L57",
           "fix": null
         },
@@ -172,125 +179,125 @@
         {
           "code": "art.screens",
           "path": "salt-1024x768.png",
-          "message": "figure band 14.8% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 14.9% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "salt-1280x720.png",
-          "message": "figure band 13.1% edges, over the accepted screens' 11.4% at 1280 wide",
+          "message": "figure band 13.4% edges, over the accepted screens' 11.4% at 1280 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "salt-1440x900.png",
-          "message": "figure band 12.2% edges, over the accepted screens' 11.2% at 1440 wide",
+          "message": "figure band 12.6% edges, over the accepted screens' 11.2% at 1440 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "salt-1920x1080.png",
-          "message": "figure band 11.1% edges, over the accepted screens' 10.5% at 1920 wide",
+          "message": "figure band 11.5% edges, over the accepted screens' 10.5% at 1920 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "salt-2560x1440.png",
-          "message": "figure band 11.0% edges, over the accepted screens' 10.7% at 2560 wide",
+          "message": "figure band 11.4% edges, over the accepted screens' 10.7% at 2560 wide",
           "row": "L57",
           "fix": null
         }
       ],
-      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 14 of 20 out: fail\n  fell-1024x768.png: 4.30 hues, figure band 13.0% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.40 hues, figure band 11.3% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.39 hues, figure band 10.6% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.51 hues, figure band 9.7% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.50 hues, figure band 9.9% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.17 hues, figure band 14.6% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.08 hues, figure band 12.6% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.29 hues, figure band 11.5% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.30 hues, figure band 10.3% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.30 hues, figure band 10.3% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 3.79 hues, figure band 7.9% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 3.55 hues, figure band 7.4% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 3.68 hues, figure band 6.6% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 3.69 hues, figure band 6.1% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 3.67 hues, figure band 6.0% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 5.04 hues, figure band 14.8% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 4.99 hues, figure band 13.1% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.07 hues, figure band 12.2% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.13 hues, figure band 11.1% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.12 hues, figure band 11.0% at 2560 wide (line 10.7%)"
+      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 15 of 20 out: fail\n  fell-1024x768.png: 4.31 hues, figure band 13.0% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.38 hues, figure band 11.4% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.40 hues, figure band 10.9% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.52 hues, figure band 9.9% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.51 hues, figure band 10.1% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.17 hues, figure band 14.5% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.07 hues, figure band 12.9% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.28 hues, figure band 11.9% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.30 hues, figure band 10.6% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.27 hues, figure band 10.5% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 3.79 hues, figure band 7.9% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 3.56 hues, figure band 7.3% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 3.69 hues, figure band 6.6% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 3.68 hues, figure band 6.0% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 3.67 hues, figure band 6.0% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 4.96 hues, figure band 14.9% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 4.97 hues, figure band 13.4% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.04 hues, figure band 12.6% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.11 hues, figure band 11.5% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.07 hues, figure band 11.4% at 2560 wide (line 10.7%)"
     },
     {
       "check": "screen.clipping",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Cairn # +# →→ (5), text:Drive Home # # +#← (5), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Cairn # +# →→ (5), text:Drive Home # # +#← (5), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
     },
     {
       "check": "screen.covered",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "entries": [],
-      "evidence": "250 pages, client build 28ddce25fe3c, walker 5ff0a7448fd2; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "260 pages, client build f5951c0a8635, walker 1b22157e7936; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.glyphs",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; 395 intent chips and 60 status chips read"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; 415 intent chips and 60 status chips read"
     },
     {
       "check": "screen.hand-veiled",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; 0 cards in reach read under a pending choice; 1185 cards in reach read on a play turn, the least shown 1"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; 0 cards in reach read under a pending choice; 1185 cards in reach read on a play turn, the least shown 1"
     },
     {
       "check": "screen.pending-choice",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (205)"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (215)"
     },
     {
       "check": "screen.resize-sweep",
@@ -301,98 +308,98 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "6 screens, 2708 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-09T22:38:22.591Z, client build 28ddce25fe3c; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "6 screens, 2712 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-10T01:41:19.484Z, client build f5951c0a8635; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.text-contrast",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; the faintest text 7.47:1 (\"NEW RUN\", title @1024x768) against a floor of 2.5:1; 222 of 8893 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; the faintest text 7.47:1 (\"NEW RUN\", title @1024x768) against a floor of 2.5:1; 285 of 9369 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; the smallest text by size: 1024x768 9.97 px (floor 8), 1280x720 10.18 px (floor 7.5), 1440x900 10.92 px (floor 8), 1920x1080 13.11 px (floor 9.5), 2560x1440 17.48 px (floor 13)"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; the smallest text by size: 1024x768 9.97 px (floor 8), 1280x720 10.16 px (floor 7.5), 1440x900 10.84 px (floor 8), 1920x1080 13 px (floor 9.5), 2560x1440 17.34 px (floor 13)"
     },
     {
       "check": "screen.truth",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; 250 pages: 565 figures and 485 controls with an action held to the state; 0 pages whose facts say nothing of the state"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; 260 pages: 595 figures and 495 controls with an action held to the state; 0 pages whose facts say nothing of the state"
     },
     {
       "check": "screen.words-at-rest",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "entries": [],
-      "evidence": "250 pages, client build 28ddce25fe3c, walker 5ff0a7448fd2; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "260 pages, client build f5951c0a8635, walker 1b22157e7936; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
       "state": "pass",
-      "examined": 250,
+      "examined": 260,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
       "faults": [],
-      "evidence": "250 pages (50 frames at 5 sizes), client build 28ddce25fe3c, walker 5ff0a7448fd2; no fault; 195 fight pages, the most words at rest 20 against 30"
+      "evidence": "260 pages (52 frames at 5 sizes), client build f5951c0a8635, walker 1b22157e7936; no fault; 195 fight pages, the most words at rest 20 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -403,12 +410,12 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "e0b51cfb3c7956ef",
+        "mechanicsHash": "aaee1bafa0ae3043",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "2e351b611626",
-        "load": 8.1
+        "commit": "3842eef273dc",
+        "load": 19.35
       },
-      "evidence": "1 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game delve --question words)",
+      "evidence": "0 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game delve --question words); not read: the game's period and trade: no voice page at docs/yard/delve/words/VOICE.md, so no reader is told them and the game's own words are held to no list of them",
       "faults": [
         {
           "code": "verdict.under-least",
