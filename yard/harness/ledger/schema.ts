@@ -26,6 +26,14 @@ export type LedgerRow = {
   readonly mark: Mark;
   readonly binding: "kept" | "loose";
   readonly scope: "every-game" | `game:${string}`;
+  /**
+   * Why a row of one game is that game's alone and no lesson for the next: its theme, its world, its own content or
+   * numbers, a verdict on its build. What the owner says while one game is built is a lesson for every game unless its
+   * row says why it is not (BRIEF 5.27, row LN20): `yard ledger check` fails a game's row with none, and an every-game
+   * row has none. Where a game's fact and the lesson differ, the fact is the game's row with its reason and the lesson is
+   * an every-game row of its own.
+   */
+  readonly alone?: string;
   readonly holder: Holder;
   readonly proposed: readonly string[]; // every † number in the row, as written
   /** Where two readings stand: the other one, and what it would change. The marks page lists these rows first. */
@@ -56,7 +64,17 @@ export const STOP_PARTS = ["Play", "The grade", "Changes", "Read as", "Decided i
 export const THEN = /^(check:(gate|band|advisory):[a-z0-9]+(\.[a-z0-9-]+)+|default:.+|edge:[A-Z]\d>[A-Z]\d|brief:.+ \| observation:.+)$/;
 
 const ROW_FIELDS = ["id", "date", "quote", "rule", "mark", "binding", "scope", "holder", "proposed"] as const;
-const OPTIONAL_FIELDS = ["otherReading"] as const;
+const OPTIONAL_FIELDS = ["otherReading", "alone"] as const;
+
+/** What a game's row with no reason is told, wherever it is refused: the ledger check, intake, `yard note`. */
+export const NO_REASON = "a row of one game says why it is that game's alone (`alone`: its theme, its world, its own content or numbers, a verdict on its build); else it is every game's lesson (BRIEF 5.27)";
+
+/** Why a row's scope and its reason disagree, or null. The ledger check, intake and `yard note` all ask it. */
+export function scopeFault(row: { readonly scope: string; readonly alone?: string | undefined }): string | null {
+  const reason = row.alone?.trim() ?? "";
+  if (row.scope === "every-game") return row.alone === undefined ? null : "an every-game row is no game's alone: it has no `alone`";
+  return reason === "" ? NO_REASON : null;
+}
 
 const isString = (v: unknown): v is string => typeof v === "string";
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -95,6 +113,10 @@ export function parseRows(raw: unknown): { readonly rows: readonly LedgerRow[]; 
     if (scope !== "every-game" && !(isString(scope) && /^game:[a-z0-9-]+$/.test(scope))) fail(at, `scope '${String(scope)}' is not every-game or game:<id>`);
     if (!Array.isArray(proposed) || !proposed.every((p) => isString(p) && p.endsWith("†"))) fail(at, "proposed is not a list of † numbers as written");
     if ("otherReading" in r && !(isString(r["otherReading"]) && r["otherReading"].trim().length > 0)) fail(at, "otherReading is empty");
+    // A reason that is not a string, or a reason on an every-game row, does not read. A game's row with no reason reads,
+    // so the briefs still carry it, and the ledger check fails it (check.ts).
+    if ("alone" in r && !isString(r["alone"])) fail(at, "alone is not a string");
+    else if ("alone" in r && scope === "every-game") fail(at, "an every-game row is no game's alone: it has no `alone`");
     holderFaults(holder).forEach((m) => fail(at, m));
     if (faults.length === before) rows.push(r as unknown as LedgerRow);
   }

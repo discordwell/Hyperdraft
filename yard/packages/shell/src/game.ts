@@ -7,9 +7,9 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
 
-export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, PageKind, Point, Rect, Size, StageProbe };
+export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, Size, StageProbe };
 
 export * from "./engine.ts";
 import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
@@ -271,6 +271,13 @@ export type RunLayer<P> = {
   readonly passed: readonly P[];
   /** The places that may be taken now, each by its legal action, in the order they are drawn. */
   readonly open: readonly { readonly key: ActionKey; readonly place: P }[];
+  /**
+   * The act's map, for a run travelled on a map of branching paths (page.ts `MapFacts`): every stop with its kind, every
+   * path, and where the player stands. The page's facts carry it, and the run view draws each stop and path with the
+   * page contract's attributes (`ATTR.stop`, `ATTR.stopKind`, `ATTR.path`), as the shell's `RunMap` does. Absent for a
+   * run with no such map.
+   */
+  readonly map?: MapFacts;
 };
 
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
