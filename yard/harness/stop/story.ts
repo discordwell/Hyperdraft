@@ -195,7 +195,8 @@ export function toldOf(m: Pick<Manifest, "title" | "hook">, bible: BibleLike, ow
   };
   const scene = (s: Scene, also: string | null): string[] => {
     const notes = [also, s.hard === true ? "on Hard" : null, !isSpine(s.slot) ? "if you take it" : null, s.follows !== undefined && titleOf.has(s.follows) ? `after ${titleOf.get(s.follows)}` : null].filter((x): x is string => x !== null);
-    const said = linesOf(s);
+    // A line with no words (a scene that closes on a picture) is no line of the telling.
+    const said = linesOf(s).filter((l) => l.text.trim() !== "");
     return ["", `${s.title}${notes.length ? ` (${notes.join("; ")})` : ""}`, ...(said.length ? said.map(line) : ["  No line: its pictures tell it."])];
   };
   const acts = [...new Set(scenes.map((s) => s.act))].sort((a, b) => a - b);
