@@ -1,0 +1,667 @@
+// The balance read after the owner plays (BRIEF 5.23, 5.24; row B5.23-balance-read): his recorded runs of a game the
+// shell draws, each replayed through the game's own engine, read for the maintainer and for him in plain words and few
+// numbers. A reading, never a gate. It says:
+//
+//   - how far each run got and where it ended;
+//   - which cards and which choices between fights he took most, and which he never took though they were offered;
+//   - which one line of play did most of his damage, and what share (5.24: "It just kind of happens. You just put it at
+//     the end" was one card dealing most of it);
+//   - how much of each fight's foes' moves were hidden when he ended his turn, and whether he lifted one (5.23: hiding
+//     is worth its annoyance only if he has an answer and uses it);
+//   - how his runs sit against the reference player's on the same starts: the reference plays from each run's own start,
+//     taken from the record (its seed, difficulty, variant and profile), so it meets the same draws;
+//   - what in it departs from the targets (harness/targets.ts), each against its line, with what it rests on.
+//
+// A run whose build this tree cannot replay (its content or schema moved since) is said so, with what its record says
+// of itself, and nothing else is read from it: never a guess.
+//
+// Where the runs are: the play server's default folder (tools/play-server/serve.ts DEFAULT_LOGS), `playtests/runlogs`,
+// and the folders `yard owner-runs` reads (`humanRunFolders`). A run in two folders counts once, as its longest record.
+// `pnpm yard balance` prints it; the stop page draws it (stop/read.ts, page.ts "Your play").
+//
+// Damage is credited as the engine's log says it: a hit inside a card's play is that card's; a hit after a module's
+// event about a card (its `about`, else the card its own words name: the second game's "Block 4: Pick fires") is that
+// card's; a hit inside a relic's or a held card's trigger is that relic's or card's; a status's tick is the status's.
+
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { CardUid, CaseTier, Game, GameState, LegalAction } from "../../packages/core/src/index.ts";
+import type { Manifest } from "../../packages/core/src/manifest.ts";
+import type { RunLog } from "../../packages/protocol/src/index.ts";
+import { LIMITS, TARGETS } from "../targets.ts";
+
+export type Result = "won" | "lost" | "abandoned" | "unfinished";
+
+/** One fight as a run met it. */
+export type FightRead = {
+  readonly name: string;
+  readonly tier: CaseTier | null;
+  readonly act: number;
+  readonly result: "won" | "lost" | "left";
+  readonly turns: number;
+  readonly maxHp: number;
+  readonly hpIn: number;
+  readonly hpOut: number;
+  /** Health the fight's first foe turn took; null when no foe turn came. */
+  readonly firstFoeTurn: number | null;
+  /** His turn ends in the fight, and those he made with a foe's move hidden. */
+  readonly ends: number;
+  readonly blind: number;
+  /** Steps of his after which a foe's move hidden before it was shown, the foe still in the fight. */
+  readonly lifted: number;
+};
+
+/** A card or relic as a run offered it (a reward, the shop) and took it. */
+export type Pick = { readonly kind: "card" | "relic"; readonly name: string; readonly offered: number; readonly taken: number };
+
+/** A choice between fights, in the game's words where it has some: offered at how many decisions, taken how often. */
+export type Choice = { readonly what: string; readonly offered: number; readonly taken: number };
+
+/** Where a run ended: its result, its act, the fight it ended in or last fought, and the fights it won. */
+export type Reach = { readonly result: Result; readonly act: number; readonly fight: string | null; readonly won: number };
+
+/** The reference player's line from a run's own start, or why there is none. */
+export type RefLine = { readonly reach: Reach } | { readonly why: string };
+
+export type RunRead = {
+  readonly run: string;
+  readonly file: string;
+  readonly startedAt: string | null;
+  readonly build: string | null;
+  readonly difficulty: string;
+  readonly variant: string | null;
+  readonly seed: number;
+  readonly reach: Reach;
+  readonly fights: readonly FightRead[];
+  readonly picks: readonly Pick[];
+  readonly choices: readonly Choice[];
+  /** Damage dealt to foes, by what dealt it, the most first. */
+  readonly damage: readonly { readonly source: string; readonly amount: number }[];
+  /**
+   * The steps that lifted a hidden move: how many, how many of them felled a foe (the order of play), and each card in
+   * play in the others, with how many of those it was in and how many of all his turn ends, so a card in every turn is
+   * not taken for the answer.
+   */
+  readonly lifts: Lifts;
+  readonly reference: RefLine;
+};
+
+export type Lifts = { readonly steps: number; readonly fell: number; readonly ends: number; readonly cards: readonly { readonly name: string; readonly lifts: number; readonly ends: number }[] };
+
+/** A record this tree cannot replay: its file and build, why, and what the record says of itself. */
+export type Refused = { readonly run: string; readonly file: string; readonly build: string | null; readonly reason: string; readonly says: string };
+
+/** A target his runs depart from: its id, and in a sentence his reading, what it rests on and the target's line. */
+export type Departure = { readonly target: string; readonly says: string };
+
+export type BalanceRead = {
+  readonly game: string;
+  readonly title: string;
+  readonly runs: readonly RunRead[];
+  readonly refused: readonly Refused[];
+  /** Who the reference is, in words; null when it did not play. */
+  readonly reference: string | null;
+  readonly departures: readonly Departure[];
+  /** The folders read, as shown. */
+  readonly folders: readonly string[];
+};
+
+// ---- reading one run ---------------------------------------------------------------------------------------------------
+
+type Ev = { readonly e: string; readonly [k: string]: unknown };
+type Entry = Ev | { readonly block: string; readonly label?: string; readonly children: readonly Entry[] };
+const isBlock = (x: Entry): x is { readonly block: string; readonly children: readonly Entry[] } => "children" in x;
+
+const TIER_WORDS: Readonly<Record<CaseTier, string>> = { normal: "an ordinary fight", elite: "a harder fight", boss: "the act's last fight" };
+const OFF_DUTY: Readonly<Record<string, string>> = { rest: "rest", study: "study", fence: "the shop" };
+
+/** Escapes a name for a pattern. */
+const re = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The card a module's words name: the longest card name standing as words in them, or null. */
+function namedIn(words: string, names: readonly string[]): string | null {
+  for (const n of names) if (new RegExp(`(^|[^A-Za-z])${re(n)}([^A-Za-z]|$)`).test(words)) return n;
+  return null;
+}
+
+/** Everything a run of the game is read with: its pack, its card names longest first, and the engine's core state. */
+export type Reader = {
+  readonly game: Game;
+  readonly inner: (s: unknown) => GameState;
+  readonly name: (s: unknown, key: string) => string;
+};
+
+/** A step's log walked for its damage by source, the cards played or fired in it, and its foe turns' loss to the hero. */
+function walkStep(game: Game, before: GameState, log: readonly Entry[], names: readonly string[], onDamage: (source: string, n: number) => void): { readonly sources: ReadonlySet<string>; readonly foeTurns: readonly number[]; readonly endsTurn: boolean; readonly endedOn: number | null; readonly fell: boolean } {
+  const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
+  const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
+  const cardName = (uid: unknown): string => cards[before.run.deck[uid as CardUid]?.card ?? ""]?.name ?? "a card";
+  const sources = new Set<string>();
+  const foeTurns: number[] = [];
+  let endsTurn = false;
+  let endedOn: number | null = null;
+  let fell = false;
+  const walk = (entries: readonly Entry[], from: string, foeTurn: { n: number } | null): void => {
+    let cur = from;
+    for (const x of entries) {
+      if (isBlock(x)) {
+        let src = cur;
+        if (x.block === "play") {
+          const moved = x.children.find((y) => !isBlock(y) && y.e === "cardMoved" && y["from"] === "hand" && y["to"] === "resolving") as Ev | undefined;
+          if (moved !== undefined) src = cardName(moved["card"]);
+          sources.add(src);
+        }
+        if (x.block === "endTurn") endsTurn = true;
+        if (x.block === "enemyTurn") {
+          const t = { n: 0 };
+          walk(x.children, src, t);
+          foeTurns.push(t.n);
+          continue;
+        }
+        walk(x.children, src, foeTurn);
+        continue;
+      }
+      if (x.e === "triggered") {
+        const by = x["by"] as { readonly src: string; readonly relic?: string; readonly card?: number };
+        cur = by.src === "relic" ? (relics[by.relic ?? ""]?.name ?? "a relic") : by.src === "habit" ? cardName(by.card) : "a foe's own act";
+      } else if (x.e === "mech") {
+        const about = x["about"] as { readonly card?: number } | undefined;
+        const named = about?.card !== undefined ? cardName(about.card) : typeof x["told"] === "string" ? namedIn(x["told"], names) : null;
+        if (named !== null) {
+          cur = named;
+          sources.add(named);
+        }
+      } else if (x.e === "defeated") {
+        fell = true;
+      } else if (x.e === "encounterEnded") {
+        endedOn = x["turn"] as number;
+      } else if (x.e === "hp") {
+        const unit = x["unit"] as { readonly unit: string };
+        const delta = x["delta"] as number;
+        if (unit.unit === "enemy" && delta < 0) onDamage(x["cause"] === "bleeding" ? "Bleeding" : cur, -delta);
+        if (unit.unit === "player" && delta < 0 && foeTurn !== null) foeTurn.n += -delta;
+      }
+    }
+  };
+  walk(log, "something the log does not name", null);
+  return { sources, foeTurns, endsTurn, endedOn, fell };
+}
+
+/** The cases a legal action follows or travels to, and its words as a choice between fights; null for one that is no choice. */
+function choiceWords(game: Game, s: GameState, l: LegalAction, name: () => string): string | null {
+  const a = l.action;
+  const tier = (c: string | null | undefined): string | null => (c == null ? null : (TIER_WORDS[game.content.cases[c as keyof typeof game.content.cases]?.tier ?? "normal"] ?? null));
+  switch (a.t) {
+    case "follow": {
+      const lead = game.content.leads[a.lead];
+      if (lead === undefined) return "a lead";
+      const t = lead.target;
+      return tier(t.kind === "case" ? t.case : (t.routes[a.route ?? 0]?.case ?? null)) ?? "a lead";
+    }
+    case "travel": {
+      const stop = s.run.map?.stops.find((x) => x.id === a.stop);
+      const word = stop === undefined ? null : game.content.map?.kinds[stop.kind]?.word;
+      return word ?? (stop?.case == null ? "a stop" : tier(stop.case));
+    }
+    case "offDuty":
+      return OFF_DUTY[a.what] ?? a.what;
+    case "skipCard":
+      return "skip the card";
+    case "upgrade":
+      return "upgrade a card";
+    case "removeCard":
+      return "remove a card";
+    case "mech": {
+      // A module's act between fights, by the first word of its name in the game's words ("Forge Pick to bluesilver").
+      const first = name().split(/[\s,]/)[0];
+      return first === undefined || first === "" ? "the module's act" : first;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Reads one replayed run: call `step` for each step in order, then `done`. */
+export function runReader(r: Reader, start: GameState) {
+  const game0 = r.game;
+  const names = Object.values(game0.content.cards as Readonly<Record<string, { readonly name: string }>>).map((c) => c.name).sort((a, b) => b.length - a.length);
+  const fights: FightRead[] = [];
+  type Open = { name: string; tier: CaseTier | null; act: number; maxHp: number; hpIn: number; turns: number; first: number | null; ends: number; blind: number; lifted: number };
+  let open = null as Open | null;
+  const picks = new Map<string, { kind: "card" | "relic"; name: string; offered: number; taken: number }>();
+  const choices = new Map<string, { offered: number; taken: number }>();
+  const damage = new Map<string, number>();
+  const lifts = { steps: 0, fell: 0, ends: 0 };
+  const liftCards = new Map<string, { lifts: number; ends: number }>();
+  let won = 0;
+  let last: string | null = null;
+  const caseOf = (s: GameState): string | null => (s.screen.screen === "encounter" ? s.screen.enc.caseId : null);
+  const openFight = (s: GameState): void => {
+    const c = caseOf(s)!;
+    const def = s.screen.screen === "encounter" ? gameOf(s).content.cases[c as keyof Game["content"]["cases"]] : undefined;
+    open = { name: def?.name ?? c, tier: def?.tier ?? null, act: s.run.act, maxHp: s.run.maxHp, hpIn: s.run.hp, turns: 0, first: null, ends: 0, blind: 0, lifted: 0 };
+    last = open.name;
+  };
+  const gameOf = (s: GameState): Game => gameForRunOf(game0, s);
+  if (caseOf(start) !== null) openFight(start);
+  const hiddenOf = (game: Game, s: GameState): ReadonlyMap<number, boolean> => {
+    const o = observeOf(game, s);
+    if (o.screen.view !== "encounter") return new Map();
+    return new Map(o.screen.enemies.filter((e) => e.intent !== null || e.intentHidden === true).map((e) => [e.uid as number, e.intentHidden === true]));
+  };
+  return {
+    step(entry: { readonly key: string }, beforeOuter: unknown, afterOuter: unknown, log: readonly unknown[]): void {
+      const before = r.inner(beforeOuter);
+      const after = r.inner(afterOuter);
+      const game = gameOf(before);
+      if (before.screen.screen !== "encounter") {
+        const legal = legalOf(game, before);
+        const taken = legal.find((l) => l.key === entry.key);
+        const seen = new Set<string>();
+        for (const l of legal) {
+          if (l.action.t === "takeCard" || l.action.t === "buyCard") {
+            const n = (game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>)[l.action.card]?.name ?? l.action.card;
+            const p = picks.get(`card:${n}`) ?? { kind: "card" as const, name: n, offered: 0, taken: 0 };
+            p.offered++;
+            if (l === taken) p.taken++;
+            picks.set(`card:${n}`, p);
+            continue;
+          }
+          if (l.action.t === "takeRelic" || l.action.t === "buyRelic") {
+            const n = (game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>)[l.action.relic]?.name ?? l.action.relic;
+            const p = picks.get(`relic:${n}`) ?? { kind: "relic" as const, name: n, offered: 0, taken: 0 };
+            p.offered++;
+            if (l === taken) p.taken++;
+            picks.set(`relic:${n}`, p);
+            continue;
+          }
+          const w = choiceWords(game, before, l, () => r.name(beforeOuter, l.key));
+          if (w === null) continue;
+          const c = choices.get(w) ?? { offered: 0, taken: 0 };
+          if (!seen.has(w)) c.offered++;
+          seen.add(w);
+          if (l === taken) c.taken++;
+          choices.set(w, c);
+        }
+      }
+      const walked = walkStep(game, before, log as readonly Entry[], names, (source, n) => damage.set(source, (damage.get(source) ?? 0) + n));
+      const f = open;
+      if (f !== null && caseOf(before) !== null) {
+        if (walked.endsTurn) {
+          const hidden = hiddenOf(game, before);
+          f.ends++;
+          lifts.ends++;
+          for (const c of walked.sources) liftCards.set(c, { lifts: liftCards.get(c)?.lifts ?? 0, ends: (liftCards.get(c)?.ends ?? 0) + 1 });
+          if ([...hidden.values()].some((h) => h)) f.blind++;
+        }
+        if (f.first === null && walked.foeTurns.length > 0) f.first = walked.foeTurns[0]!;
+        if (walked.endedOn !== null) f.turns = walked.endedOn;
+        if (caseOf(after) === caseOf(before)) {
+          const was = hiddenOf(game, before);
+          const now = hiddenOf(game, after);
+          if ([...was].some(([uid, h]) => h && now.get(uid) === false)) {
+            f.lifted++;
+            lifts.steps++;
+            if (walked.fell) lifts.fell++;
+            else for (const c of walked.sources) liftCards.set(c, { lifts: (liftCards.get(c)?.lifts ?? 0) + 1, ends: liftCards.get(c)?.ends ?? 0 });
+          }
+        }
+      }
+      // A fight ends when its screen leaves it; another begins when a screen enters one.
+      if (f !== null && caseOf(before) !== null && caseOf(after) !== caseOf(before)) {
+        const lost = after.screen.screen === "over" && after.screen.result === "lost";
+        fights.push({ name: f.name, tier: f.tier, act: f.act, result: lost ? "lost" : "won", turns: Math.max(1, f.turns || f.ends), maxHp: f.maxHp, hpIn: f.hpIn, hpOut: after.run.hp, firstFoeTurn: f.first, ends: f.ends, blind: f.blind, lifted: f.lifted });
+        if (!lost) won++;
+        open = null;
+      }
+      if (caseOf(after) !== null && caseOf(after) !== caseOf(before)) openFight(after);
+    },
+    done(final: unknown, result: Result): Omit<RunRead, "run" | "file" | "startedAt" | "build" | "difficulty" | "variant" | "seed" | "reference"> {
+      const s = r.inner(final);
+      const f = open;
+      if (f !== null) fights.push({ name: f.name, tier: f.tier, act: f.act, result: "left", turns: Math.max(1, f.turns), maxHp: f.maxHp, hpIn: f.hpIn, hpOut: s.run.hp, firstFoeTurn: f.first, ends: f.ends, blind: f.blind, lifted: f.lifted });
+      return {
+        reach: { result, act: s.run.act, fight: last, won },
+        fights,
+        picks: [...picks.values()].sort((a, b) => b.taken - a.taken || b.offered - a.offered || a.name.localeCompare(b.name)),
+        choices: [...choices].map(([what, c]) => ({ what, ...c })).sort((a, b) => b.taken - a.taken || b.offered - a.offered),
+        damage: [...damage].map(([source, amount]) => ({ source, amount })).sort((a, b) => b.amount - a.amount),
+        lifts: { ...lifts, cards: [...liftCards].filter(([, c]) => c.lifts > 0).map(([name, c]) => ({ name, ...c })).sort((a, b) => b.lifts - a.lifts) },
+      };
+    },
+  };
+}
+
+// The core's own readers, bound once (balance.ts is imported by the stop page, which must not load the core eagerly).
+let observeOf: (game: Game, s: GameState) => import("../../packages/core/src/index.ts").Observation;
+let legalOf: (game: Game, s: GameState) => readonly LegalAction[];
+let gameForRunOf: (game: Game, s: GameState) => Game;
+async function bindCore(): Promise<void> {
+  const core = await import("../../packages/core/src/index.ts");
+  observeOf = core.observe;
+  legalOf = core.legalActions;
+  gameForRunOf = (g, s) => core.gameForRun(g, s.run);
+}
+
+// ---- the reference player ----------------------------------------------------------------------------------------------
+
+/** The reference player's run from a core state to its end: where it ended. */
+export async function referenceReach(game: Game, start: GameState, make: () => import("../../packages/sim/src/index.ts").Bot, cap = 20_000): Promise<Reach> {
+  const core = await import("../../packages/core/src/index.ts");
+  const { publicModel } = await import("../../packages/sim/src/model.ts");
+  const b = make();
+  b.reset();
+  let s = start;
+  let won = 0;
+  let last: string | null = s.screen.screen === "encounter" ? (game.content.cases[s.screen.enc.caseId]?.name ?? null) : null;
+  for (let i = 0; i < cap && s.screen.screen !== "over"; i++) {
+    const g = core.gameForRun(game, s.run);
+    const d = b.decide(core.observe(g, s), publicModel(g, s));
+    const legal = core.legalAction(g, s, d.key);
+    if (legal === null) throw new Error(`the reference chose ${d.key}, which is not legal`);
+    const r = core.step(g, s, legal.action, { events: false });
+    if (!r.ok) throw new Error(`the reference's ${d.key} was refused`);
+    const was = s.screen.screen === "encounter" ? s.screen.enc.caseId : null;
+    const now = r.state.screen.screen === "encounter" ? r.state.screen.enc.caseId : null;
+    if (was !== null && now !== was && !(r.state.screen.screen === "over" && r.state.screen.result === "lost")) won++;
+    if (now !== null && now !== was) last = game.content.cases[now]?.name ?? now;
+    s = r.state;
+  }
+  const result: Result = s.screen.screen === "over" ? s.screen.result : "unfinished";
+  return { result, act: s.run.act, fight: last, won };
+}
+
+// ---- the runs on disk --------------------------------------------------------------------------------------------------
+
+/** Where a person's runs are: the play server's default folder, `playtests/runlogs`, and the folders `yard owner-runs` reads. */
+export async function balanceFolders(yard: string): Promise<string[]> {
+  const { humanRunFolders } = await import("../cmd/owner-runs.ts");
+  const { DEFAULT_LOGS } = await import("../../tools/play-server/serve.ts");
+  return [...new Set([...humanRunFolders(yard), join(yard, "playtests", "runlogs"), DEFAULT_LOGS])];
+}
+
+/** How far a reach got, to compare two: a won run first, then the act, then fights won. */
+const depth = (r: Reach): number => (r.result === "won" ? 1e6 : r.act * 1000 + r.won);
+
+export type BalanceOptions = {
+  readonly manifest: Manifest;
+  readonly folders: readonly string[];
+  /** How a path is printed (relative, never an account's home). */
+  readonly shown: (file: string) => string;
+  /** Only runs started at or after this time (ISO); null: every run. */
+  readonly since?: string | null;
+  /** Play the reference from each run's start (default true). */
+  readonly reference?: boolean;
+  readonly commit?: string | null;
+};
+
+/** Every person's run of the game in the folders, replayed and read, newest first; or null for a game the shell does not draw. */
+export async function readBalance(o: BalanceOptions): Promise<BalanceRead | null> {
+  const { clientOf, packUrl } = await import("../../packages/core/node/manifest.ts");
+  const m = o.manifest;
+  if (clientOf(m)?.kind !== "shell") return null;
+  await bindCore();
+  const { splitRuns } = await import("../../packages/shell/node/runs.ts");
+  const { loadShellClient } = await import("../../packages/shell/node/load.ts");
+  const { replayShellRun } = await import("../../packages/shell/node/replay.ts");
+  const { refusalText } = await import("../../packages/protocol/src/index.ts");
+  const sim = await import("../../packages/sim/src/index.ts");
+  const dirs = o.folders.filter((d) => existsSync(d) && statSync(d).isDirectory());
+  const logs = splitRuns(dirs, m.id).shell.filter((l) => sim.isHuman(l.log) && (o.since == null || (l.log.header.startedAt ?? "") >= o.since));
+  // A run in two folders counts once, as its longest record.
+  const byId = new Map<string, { file: string; log: RunLog }>();
+  for (const l of logs) {
+    const had = byId.get(l.log.header.runId);
+    if (had === undefined || had.log.actions.length < l.log.actions.length) byId.set(l.log.header.runId, l);
+  }
+  const found = [...byId.values()].sort((a, b) => (b.log.header.startedAt ?? "").localeCompare(a.log.header.startedAt ?? ""));
+  const title = m.title;
+  if (found.length === 0) return { game: m.id, title, runs: [], refused: [], reference: null, departures: [], folders: dirs.map(o.shown) };
+  const client = await loadShellClient(m);
+  const e = client.engine;
+  const game = ((await import(packUrl(m))) as Readonly<Record<string, Game>>)[m.pack.export]!;
+  const inner = (s: unknown): GameState => (e.pack === undefined ? s : e.pack.state(s as never)) as GameState;
+  const reader: Reader = { game, inner, name: (s, key) => e.name(e.observe(s as never), key as never) };
+  const playRef = o.reference !== false;
+  const { strongOf } = await import("../checks/fights/run.ts");
+  const ref = playRef ? await strongOf(m) : null;
+  const runs: RunRead[] = [];
+  const refused: Refused[] = [];
+  for (const { file, log } of found) {
+    const h = log.header;
+    const setup = h.setup as unknown as { readonly seed?: number; readonly difficulty?: string; readonly tuning?: string };
+    const variant = typeof setup.tuning === "string" ? setup.tuning : null;
+    let reading: ReturnType<typeof runReader> | null = null;
+    let first = true;
+    const r = replayShellRun(client, log, o.commit ?? null, (st) => {
+      if (first) {
+        reading = runReader(reader, inner(st.before));
+        first = false;
+      }
+      reading!.step(st.entry, st.before, st.after, st.log as readonly unknown[]);
+    });
+    if (!r.ok) {
+      const says = log.footer === null ? `its record stops after ${log.actions.length} actions, with no end` : `its record says it was ${log.footer.summary.result} after ${log.actions.length} actions`;
+      refused.push({ run: h.runId, file: o.shown(file), build: h.build.commit, reason: refusalText(r.refusal), says });
+      continue;
+    }
+    const rd = (reading as ReturnType<typeof runReader> | null) ?? runReader(reader, inner(r.run.start));
+    const read = rd.done(r.run.final, r.run.result);
+    let reference: RefLine = { why: "not played" };
+    if (ref !== null)
+      try {
+        reference = { reach: await referenceReach(game, inner(r.run.start), () => sim.makeBot(game, ref.spec)) };
+      } catch (x) {
+        reference = { why: x instanceof Error ? x.message : String(x) };
+      }
+    runs.push({ run: h.runId, file: o.shown(file), startedAt: h.startedAt, build: h.build.commit, difficulty: String(setup.difficulty ?? "?"), variant, seed: Number(setup.seed ?? 0), ...read, reference });
+  }
+  return { game: m.id, title, runs, refused, reference: ref === null ? null : ref.name, departures: departuresOf(runs), folders: dirs.map(o.shown) };
+}
+
+// ---- the targets -------------------------------------------------------------------------------------------------------
+
+const pct = (x: number): string => `${Math.round(100 * x)}%`;
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? Number.NaN : s.length % 2 === 1 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
+const quantile = (xs: readonly number[], q: number): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? Number.NaN : s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
+};
+
+/** What in his runs departs from the targets it can be read against, each in a sentence that gives the line. */
+export function departuresOf(runs: readonly RunRead[]): Departure[] {
+  const out: Departure[] = [];
+  const t = TARGETS as unknown as Readonly<Record<string, { readonly line: string; readonly value: number | readonly [number, number] | null }>>;
+  const add = (target: string, says: string) => out.push({ target, says: `${says}; the target: ${t[target]!.line}.` });
+  const fights = runs.flatMap((r) => r.fights);
+  const ordinary = fights.filter((f) => f.tier === "normal" && f.result !== "left");
+  // The first foe turn: a fight is listed where a share of its opening hands lose a share of the hero's health to it.
+  const health = LIMITS["fights.first-turn-health"].value;
+  const hands = LIMITS["fights.first-turn-hands"].value;
+  const met = fights.filter((f) => f.firstFoeTurn !== null);
+  const byFight = new Map<string, { met: number; rough: number }>();
+  for (const f of met) {
+    const q = byFight.get(f.name) ?? { met: 0, rough: 0 };
+    q.met++;
+    if (f.firstFoeTurn! / f.maxHp > health) q.rough++;
+    byFight.set(f.name, q);
+  }
+  const listed = [...byFight].filter(([, q]) => q.rough > 0 && q.rough / q.met >= hands).sort((a, b) => b[1].rough - a[1].rough || b[1].met - a[1].met);
+  if (listed.length > 0) {
+    const rough = [...byFight.values()].reduce((a, q) => a + q.rough, 0);
+    out.push({ target: "fights.first-turn-health", says: `The first foe turn took more than ${pct(health)} of your health in ${rough} of your ${met.length} fights, most at ${listed.slice(0, 3).map(([name, q]) => `${name} (${q.rough} of ${q.met})`).join(", ")}${listed.length > 3 ? ` and ${listed.length - 3} more` : ""}; the first-turn check lists a fight where ${pct(hands)} of its opening hands lose that much.` });
+  }
+  if (ordinary.length > 0) {
+    const one = ordinary.filter((f) => f.result === "won" && f.turns <= 1).length;
+    if ((100 * one) / ordinary.length > (t["pace.one-turn-closes"]!.value as number)) add("pace.one-turn-closes", `You closed ${one} of your ${ordinary.length} ordinary fights in one turn`);
+    const [lo] = t["pace.median-turns"]!.value as readonly [number, number];
+    for (const act of [...new Set(ordinary.map((f) => f.act))].sort()) {
+      const here = ordinary.filter((f) => f.act === act);
+      const m = median(here.map((f) => f.turns));
+      if (m < (act === 1 ? lo : lo + 1) - 1) add("pace.median-turns", `Your ${here.length} ordinary fights in Act ${act} took ${m} turns at the median`);
+    }
+    const cost = ordinary.map((f) => Math.max(0, f.hpIn - f.hpOut) / f.maxHp);
+    const clean = cost.filter((c) => c === 0).length / cost.length;
+    const [cLo, cHi] = t["fights.clean-share"]!.value as readonly [number, number];
+    if (100 * clean < cLo || 100 * clean > cHi) add("fights.clean-share", `${pct(clean)} of your ${cost.length} ordinary fights cost no health`);
+    const p90 = quantile(cost, 0.9);
+    if (100 * p90 < (t["fights.p90-cost"]!.value as number)) add("fights.p90-cost", `The dearest tenth of your ordinary fights cost ${pct(p90)} of your health or less`);
+    const healthy = ordinary.filter((f) => f.hpIn / f.maxHp > 0.6);
+    const died = healthy.filter((f) => f.result === "lost");
+    if (died.length > 0 && (100 * died.length) / healthy.length > (t["fights.healthy-run-death"]!.value as number)) add("fights.healthy-run-death", `You lost ${died.map((f) => f.name).join(" and ")}, ${died.length === 1 ? "an ordinary fight" : "ordinary fights"} entered above 60% health: ${died.length} of ${healthy.length} such fights`);
+  }
+  const hard = runs.filter((r) => r.difficulty === "hard" && "reach" in r.reference);
+  if (hard.length > 0) {
+    const won = hard.filter((r) => "reach" in r.reference && r.reference.reach.result === "won").length;
+    if ((100 * won) / hard.length < (t["hard.beatable"]!.value as number)) add("hard.beatable", `The reference player won ${won === 0 ? "none" : count(won)} of the ${count(hard.length)} starts of your runs on Hard${hard.length < 10 ? ", too few starts to measure and read as a sign" : ""}`);
+  }
+  return out;
+}
+
+// ---- in words ----------------------------------------------------------------------------------------------------------
+
+const when = (iso: string | null): string => (iso === null ? "at a time not recorded" : `${iso.slice(0, 10)} ${iso.slice(11, 16)}`);
+const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const count = (n: number): string => NUMBER[n] ?? String(n);
+
+/** Where a run ended, in words. */
+export function reachWords(r: Reach): string {
+  const at = r.fight === null ? "" : ` at ${r.fight}`;
+  switch (r.result) {
+    case "won":
+      return "won";
+    case "lost":
+      return `lost in Act ${r.act}${at}, after ${count(r.won)} fight${r.won === 1 ? "" : "s"} won`;
+    default:
+      return `stopped in Act ${r.act}${at}, after ${count(r.won)} fight${r.won === 1 ? "" : "s"} won`;
+  }
+}
+
+/** The parts of the read in plain words, each a heading and its lines: what the page and the command both print. */
+export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { readonly title: string; readonly lines: readonly string[] }[] {
+  const parts: { title: string; lines: string[] }[] = [];
+  const n = b.runs.length;
+  if (n === 0 && b.refused.length === 0) return [{ title: "Your play", lines: [`No run of yours of ${b.title} is recorded yet. Once you play its build, your runs are read here.`] }];
+  const id = (x: string): string => (o.ids ? ` (${x})` : "");
+  parts.push({
+    title: "How far each run got",
+    lines: [
+      ...b.runs.map((r, i) => `Run ${n - i}, ${when(r.startedAt)}, ${r.difficulty === "hard" ? "Hard" : "Regular"}: ${reachWords(r.reach)}.${id(r.run)}`),
+      ...b.refused.map((x) => `A run of an older build, which this build cannot replay, is not read: ${x.says}.${o.ids ? ` (${x.run}, build ${x.build ?? "unknown"}: ${x.reason})` : ""}`),
+    ],
+  });
+  if (n === 0) return parts;
+  const picks = new Map<string, { offered: number; taken: number; runs: number }>();
+  for (const r of b.runs)
+    for (const p of r.picks.filter((x) => x.kind === "card")) {
+      const q = picks.get(p.name) ?? { offered: 0, taken: 0, runs: 0 };
+      q.offered += p.offered;
+      q.taken += p.taken;
+      if (p.taken > 0) q.runs++;
+      picks.set(p.name, q);
+    }
+  const most = [...picks].filter(([, p]) => p.taken > 0).sort((a, b) => b[1].runs - a[1].runs || b[1].taken - a[1].taken).slice(0, 3);
+  const never = [...picks].filter(([, p]) => p.taken === 0 && p.offered >= 2).sort((a, b) => b[1].offered - a[1].offered).slice(0, 4);
+  const choices = new Map<string, { offered: number; taken: number }>();
+  for (const r of b.runs)
+    for (const c of r.choices) {
+      const q = choices.get(c.what) ?? { offered: 0, taken: 0 };
+      q.offered += c.offered;
+      q.taken += c.taken;
+      choices.set(c.what, q);
+    }
+  const cMost = [...choices].filter(([, c]) => c.taken > 0).sort((a, b) => b[1].taken - a[1].taken).slice(0, 5);
+  const cNever = [...choices].filter(([, c]) => c.taken === 0 && c.offered > 0);
+  parts.push({
+    title: "What you took",
+    lines: [
+      most.length === 0 ? "You took no card." : `Cards you took most: ${most.map(([name, p]) => `${name} (in ${count(p.runs)} of ${count(n)} runs)`).join(", ")}.`,
+      ...(never.length === 0 ? [] : [`Cards offered and never taken: ${never.map(([name, p]) => `${name} (offered ${p.offered} times)`).join(", ")}.`]),
+      ...(cMost.length === 0 ? [] : [`Between fights you chose: ${cMost.map(([w, c]) => `${w} ${c.taken} of the ${c.offered} times it was offered`).join("; ")}.`]),
+      ...(cNever.length === 0 ? [] : [`Never chosen, though offered: ${cNever.map(([w, c]) => `${w} (${c.offered} times)`).join(", ")}.`]),
+    ],
+  });
+  const dmg = new Map<string, number>();
+  for (const r of b.runs) for (const d of r.damage) dmg.set(d.source, (dmg.get(d.source) ?? 0) + d.amount);
+  const total = [...dmg.values()].reduce((a, x) => a + x, 0);
+  if (total > 0) {
+    const [top, second] = [...dmg].sort((a, x) => x[1] - a[1]);
+    const each = b.runs.filter((r) => r.damage.length > 0).map((r) => {
+      const all = r.damage.reduce((a, d) => a + d.amount, 0);
+      const mine = r.damage.find((d) => d.source === top![0])?.amount ?? 0;
+      return { r, share: all === 0 ? 0 : mine / all };
+    });
+    const peak = [...each].sort((a, x) => x.share - a.share)[0]!;
+    parts.push({
+      title: "Where your damage came from",
+      lines: [
+        `${top![0]} dealt ${pct(top![1] / total)} of all your damage${n > 1 ? `, and ${pct(peak.share)} in run ${n - b.runs.indexOf(peak.r)}` : ""}.${second === undefined ? "" : ` The next was ${second[0]}, ${pct(second[1] / total)}.`}`,
+      ],
+    });
+  }
+  const all = b.runs.flatMap((r) => r.fights);
+  const ends = all.reduce((a, f) => a + f.ends, 0);
+  const blind = all.reduce((a, f) => a + f.blind, 0);
+  const lifted = all.reduce((a, f) => a + f.lifted, 0);
+  if (ends > 0) {
+    const byFight = new Map<string, { ends: number; blind: number }>();
+    for (const f of all) {
+      const q = byFight.get(f.name) ?? { ends: 0, blind: 0 };
+      q.ends += f.ends;
+      q.blind += f.blind;
+      byFight.set(f.name, q);
+    }
+    const darkest = [...byFight].filter(([, q]) => q.ends >= 2 && q.blind / q.ends >= 0.5).sort((a, x) => x[1].blind / x[1].ends - a[1].blind / a[1].ends || x[1].ends - a[1].ends).slice(0, 3);
+    const lifter = answerOf(b.runs);
+    const fell = b.runs.reduce((a, r) => a + r.lifts.fell, 0);
+    parts.push({
+      title: "Moves hidden from you",
+      lines: [
+        blind === 0 ? "Every foe's move was shown each time you ended your turn." : `A foe's move was hidden when you ended ${pct(blind / ends)} of your turns (${blind} of ${ends}).${darkest.length === 0 ? "" : ` Most in ${darkest.map(([name, q]) => `${name} (${pct(q.blind / q.ends)})`).join(", ")}.`}`,
+        ...(blind === 0 ? [] : [lifted === 0 ? "You never lifted a hidden move: no step of yours showed one that was hidden before it." : `A step of yours showed a move hidden before it ${lifted} time${lifted === 1 ? "" : "s"}: ${fell === lifted ? "each time as a foe fell (the order of play)" : `${fell} of them as a foe fell (the order of play)`}${lifter === null ? "" : `, and ${lifter.lifts} of the others with ${lifter.name} in play, which was in play at ${pct(lifter.ends / lifter.of)} of all your turn ends`}.`]),
+      ],
+    });
+  }
+  const refRuns = b.runs.filter((r) => "reach" in r.reference);
+  if (refRuns.length > 0) {
+    const further = refRuns.filter((r) => depth(r.reach) > depth((r.reference as { reach: Reach }).reach)).length;
+    const same = refRuns.filter((r) => depth(r.reach) === depth((r.reference as { reach: Reach }).reach)).length;
+    const refWon = refRuns.filter((r) => (r.reference as { reach: Reach }).reach.result === "won").length;
+    parts.push({
+      title: "Against the reference player, on your own starts",
+      lines: [
+        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the harness's reference player won ${refWon === 0 ? "none" : count(refWon)}; you went further on ${count(further)}${same > 0 ? `, as far on ${count(same)}` : ""} and less far on ${count(refRuns.length - further - same)}.${id(b.reference ?? "")}`,
+        ...refRuns.map((r) => `Run ${n - b.runs.indexOf(r)}: you ${reachWords(r.reach)}; the reference ${reachWords((r.reference as { reach: Reach }).reach)}.`),
+      ],
+    });
+  }
+  parts.push({
+    title: "Where it departs from the targets",
+    lines: b.departures.length === 0 ? ["Nothing read here departs from a target."] : b.departures.map((d) => `${d.says}${id(d.target)}`),
+  });
+  return parts;
+}
+
+/**
+ * The card most tied to lifting a hidden move where no foe fell: in at least half of two or more such steps, and in them
+ * at least half again as often as in his turns at large; null when none is (a card in every turn is no answer).
+ */
+function answerOf(runs: readonly RunRead[]): { readonly name: string; readonly lifts: number; readonly ends: number; readonly of: number } | null {
+  const steps = runs.reduce((a, r) => a + r.lifts.steps - r.lifts.fell, 0);
+  const ends = runs.reduce((a, r) => a + r.lifts.ends, 0);
+  if (steps < 2 || ends === 0) return null;
+  const by = new Map<string, { lifts: number; ends: number }>();
+  for (const r of runs) for (const c of r.lifts.cards) by.set(c.name, { lifts: (by.get(c.name)?.lifts ?? 0) + c.lifts, ends: (by.get(c.name)?.ends ?? 0) + c.ends });
+  const tied = [...by].filter(([, c]) => 2 * c.lifts >= steps && c.lifts / steps >= 1.5 * (c.ends / ends)).sort((a, x) => x[1].lifts - a[1].lifts)[0];
+  return tied === undefined ? null : { name: tied[0], lifts: tied[1].lifts, ends: tied[1].ends, of: ends };
+}
+
+/** The read as the command prints it: each part under its heading, with the maintainer's ids. */
+export function balanceText(b: BalanceRead): string {
+  const head = `The balance read of ${b.title}: ${b.runs.length} run${b.runs.length === 1 ? "" : "s"} of yours read${b.refused.length > 0 ? `, ${b.refused.length} of an older build not read` : ""}. A reading, not a gate.`;
+  const body = balanceParts(b, { ids: true }).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
+  return [head, ...body, `\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`].join("\n");
+}
