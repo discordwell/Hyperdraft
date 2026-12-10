@@ -665,6 +665,15 @@ class Entries(unittest.TestCase):
         ])
         self.assertEqual([l.split(": ")[0].rsplit(":", 1)[1] for l in r.stdout.splitlines()], ["2", "2", "3", "3"])
 
+    def test_an_entry_written_with_a_space_or_a_dash_is_the_same_entry(self) -> None:
+        # The HL check (2026-12-10): "SCP 096" and "SCP–096" (an en dash) named an unsettled entry and passed, where
+        # "SCP-096" failed. A suffix is still read after a hyphen only, so a dash before a word takes no suffix.
+        bible = self.f.write("bible.md", "XQ 173 waits.\nXQ\u2013173 too.\nXQ\u2011173 too.\nXQ\u00a0173 too.\nXQ 49 is free.\nXQ\u2014173\u2014a shy one.\n")
+        r = self.f.entries(str(bible))
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(kinds(r), [f"{name}: unsettled: [read: the record] one picture unknown" for name in ("XQ 173", "XQ\u2013173", "XQ\u2011173", "XQ\u00a0173", "XQ\u2014173")])
+        self.assertEqual([l.split(": ")[0].rsplit(":", 1)[1] for l in r.stdout.splitlines()], ["1", "2", "3", "4", "6"])
+
     def test_items_are_read_as_the_harness_gives_them(self) -> None:
         items = self.f.write("items.json", json.dumps([{"where": "bible/story.ts:4", "text": "the vault holds XQ-173"}, {"where": "x", "text": "XQ-49"}]))
         r = self.f.entries("--items", str(items), "--json")

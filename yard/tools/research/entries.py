@@ -14,7 +14,8 @@ not asked (exit 0, and --json says so).
 An entry is named in text by its number. An entry whose `id`, or `page` (its name at its source), has the form
 PREFIX-NUMBER or PREFIX-NUMBER-SUFFIX ("XQ-049", "xq-173-j") makes every PREFIX-<digits> in a text a name of an
 entry, so an entry the file lacks is found too; the number is read as a number ("XQ-49", "XQ-049" and "xq-0049" are
-one entry). Entries known by no such form are not searched.
+one entry), and joined to the prefix by any hyphen or dash or by a space ("XQ 49" and "XQ–49" are XQ-49 too).
+Entries known by no such form are not searched.
 
 Prints   <file>:<line>: <the name as written>: not in the entries file
          <file>:<line>: <the name as written>: <use>: <why>
@@ -74,7 +75,9 @@ class Entries:
                     prefixes.add(m.group(1).upper())
                     self.by_key.setdefault(key(m.group(1), m.group(2), m.group(3)), Entry(e["id"], e["use"], str(e.get("why", ""))))
         names = "|".join(re.escape(p) for p in sorted(prefixes, key=len, reverse=True))
-        self.pattern = re.compile(rf"(?<![A-Za-z0-9])({names})-(\d+)(?:-([A-Za-z]+))?(?![A-Za-z0-9])", re.I) if names else None
+        # The prefix and the number may be joined by any hyphen or dash, or a space ("XQ 173" and "XQ–173" are XQ-173:
+        # the HL check, 2026-12-10). A suffix follows a hyphen only, so a dash before a word is not read as one.
+        self.pattern = re.compile(rf"(?<![A-Za-z0-9])({names})(?:[-\u2010-\u2015\u2212]|\s+)(\d+)(?:[-\u2010\u2011]([A-Za-z]+))?(?![A-Za-z0-9])", re.I) if names else None
 
     def named(self, text: str) -> list[tuple[int, str, Entry | None]]:
         """(offset, the name as written, its entry or None) for every name in the text."""
