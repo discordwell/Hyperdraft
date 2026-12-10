@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -60,7 +60,7 @@ export function MapButton(props: { readonly send: Props["send"] }) {
 }
 
 /** A page's body under the bar: the whole page under it, or the frame's window. */
-function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null }) {
+function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
   const w = props.window ?? null;
   return (
     <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
@@ -70,7 +70,7 @@ function Body(props: { readonly region: string; readonly children: ReactNode; re
 }
 
 /** The frame's window for a page of the run, or null with no dress. */
-const windowOf = (props: Dressed): ReturnType<Dress["frame"]["window"]> | null => (props.dress === null ? null : props.dress.frame.window(props.box));
+const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
 
 /** Every legal action the page draws no card for, as a button with its name. */
 function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {

@@ -17,7 +17,7 @@ import sceneNoLine from "../../../harness/plants/art/scene-no-line.plant.ts";
 import screensCheck from "../../../harness/checks/art/screens.check.ts";
 import { readBatch } from "./batch.ts";
 import { artCheck, defaultParts, referencesFor } from "./check.ts";
-import { recordScreens, recordStyleScenes, withAccepted, withStyleScenes } from "./record.ts";
+import { firstGameScenes, recordScreens, recordStyleScenes, withAccepted, withStyleScenes } from "./record.ts";
 import { ReferencesError, parseReferences, referencesText } from "./references.ts";
 import type { References, ScreenAnchors, StyleScenes } from "./rules.ts";
 import { NO_SCENE_LINE, scenes } from "./rules.ts";
@@ -43,6 +43,12 @@ describe("the first game's accepted scenes", () => {
     expect(busy.edgeBandAt["2560"]).toBeCloseTo(0.2777, 3);
     expect(busy.edgeBandAt["1024"]!).toBeGreaterThan(FIRST.accepted!.screens!.edgeBandAt["1024"]!);
     expect(own.hues).toBeCloseTo(1.76, 2);
+  });
+
+  it("are carried, unmeasured, into a game that has none of its own (record.ts --carry-scenes)", () => {
+    const carried = firstGameScenes();
+    expect([carried.edgeBandAt, carried.files, carried.method]).toEqual([FIRST.accepted!.scenes!.edgeBandAt, FIRST.accepted!.scenes!.files, FIRST.accepted!.scenes!.method]);
+    expect(carried.what).toMatch(/^carried from the first game's references/);
   });
 });
 

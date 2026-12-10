@@ -29,7 +29,9 @@
 // `node tools/art/check/record.ts --scenes <file or folder> [...] [--widths W,W] --into <file> --what <words>` records the
 // scenes the owner accepted into the accepted block (`accepted.scenes`: a scene's own busy line, ask T6-scene-line), as
 // `--screens` does for screens; `--style-scenes <file or folder> [...] --into <file> --what <words>` the picked style's
-// own kept scenes and the least hues they hold (`picked.scenes`).
+// own kept scenes and the least hues they hold (`picked.scenes`). `--carry-scenes --into <file>` carries the first
+// game's accepted scenes, as recorded in `references/four-dollars.json`, into a game that has none of its own yet,
+// measuring nothing (a lane's checkout need not hold the first game's art).
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -229,6 +231,14 @@ export function recordStyleScenes(files: readonly string[], what: string, worker
   return { what, method: screenMethod(), files: read, hues: Math.min(...read.map((r) => r.hues)) };
 }
 
+/** The first game's accepted scenes as its references record them, for a game that carries them until the owner accepts its own. */
+export function firstGameScenes(): ScreenAnchors {
+  const first = parseReferences(JSON.parse(readFileSync(referencesPath("four-dollars.json"), "utf8")), "references/four-dollars.json");
+  const scenes = first.accepted?.scenes;
+  if (scenes === undefined) throw new Error("references/four-dollars.json records no accepted scenes: record them with --scenes from the first game's art run");
+  return { ...scenes, what: `carried from the first game's references until the owner accepts a scene of this game: ${scenes.what}` };
+}
+
 /** The references with the picked style's own scenes set. A file with no picked style is refused. */
 export function withStyleScenes(refs: References, scenes: StyleScenes, shown: string): References {
   if (refs.picked === null) throw new Error(`${shown} records no picked style: the style stage records its pick (its cast's floor) first`);
@@ -270,6 +280,7 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
       "style-screens": { type: "string", multiple: true },
       scenes: { type: "string", multiple: true },
       "style-scenes": { type: "string", multiple: true },
+      "carry-scenes": { type: "boolean" },
       outline: { type: "string" },
       into: { type: "string" },
       widths: { type: "string" },
@@ -286,6 +297,18 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
     const screens = recordStyleScreens(values["style-screens"].map(given), values.what, Number(values.workers));
     writeFileSync(into, referencesText(withStyleScreens(refs, screens, values.into)));
     console.log(`wrote ${values.into} picked.screens: ${screens.files.length} screens, strong colour at least ${(screens.strong * 100).toFixed(1)}%`);
+    process.exit(0);
+  }
+  if (values["carry-scenes"] === true) {
+    if (values.into === undefined) {
+      console.error("usage: node tools/art/check/record.ts --carry-scenes --into <references file>");
+      process.exit(2);
+    }
+    const into = given(values.into);
+    const refs = parseReferences(JSON.parse(readFileSync(into, "utf8")), values.into);
+    const scenes = firstGameScenes();
+    writeFileSync(into, referencesText(withAccepted(refs, { scenes }, values.into)));
+    console.log(`wrote ${values.into} accepted.scenes, carried from the first game: ${scenes.files.length} scenes, figure band at most ${Object.entries(scenes.edgeBandAt).map(([w, x]) => `${(x * 100).toFixed(2)}% at ${w}`).join(", ")}`);
     process.exit(0);
   }
   if (values["style-scenes"] !== undefined) {
