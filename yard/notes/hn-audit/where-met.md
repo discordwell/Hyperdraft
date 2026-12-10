@@ -63,8 +63,8 @@ Counts: told 75, told in prose; its check waits 13, held in code 29, waits 5, no
 | 55 | **codebase-as-should-be** (told) | none | `L2`: a carried line in the briefs of T4 A1 A2 A3 A4 F1 |
 | 56 | **quality-over-tokens** (held in code) | none | `L3`: the default at harness/run/bill.ts |
 | 57 | **harness-is-product** (held in code) | none | `L4`: the default at harness/scaffold/scaffold.ts |
-| 58 | **read-reference-games** (told) | none | `L5`: check parity.screen-list (gate), named in the briefs of T2 G2 |
-| 59 | **reference-for-reasons** (told) | none | `L80`: check research.tags (gate), named in the briefs of T1 T2 G2 |
+| 58 | **read-reference-games** (told) | none | `L5`: a carried line in the briefs of T1 T2 T3 G2 (its check later: R1) |
+| 59 | **reference-for-reasons** (told) | none | `L80`: a carried line in the briefs of T1 T2 T3 A6 G2 F3 (its check later: R1) |
 | 60 | **evals-decide** (held in code) | none | `L10`: the default at harness/run/state.ts |
 | 61 | **stage-order** (told) | none | `L32`: the edge T1>T2, named in the briefs of T1 T2; `L13-story`: the edge T2>T3, named in the briefs of T2 T3; `L13-style`: the edge T6>T3, named in the briefs of T6 T3; `L17`: the edge T3>T4, named in the briefs of T3 T4; `L11`: the edge T5>A1, named in the briefs of T5 A1; `L92`: the edge A4>A6, named in the briefs of A4 A6; `L36`: the edge A4>G3, named in the briefs of A4 G3 |
 | 62 | **one-game-then-motion** (held in code) | none | `L12`: the default at harness/cmd/new.ts; `LN1` stays delve's (the second game's start; the lesson for every game is L12, one game made and then the motion) |

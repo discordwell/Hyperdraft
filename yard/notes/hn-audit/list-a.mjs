@@ -128,8 +128,10 @@ const REBIND = {
   L54: { holder: { kind: "pending", unit: "X5", then: "check:gate:wiki.pages" } },
   L7: { holder: pendingBrief("Z2", "Health carries between fights, and one unlucky ordinary fight does not end a healthy run.", "balance.healthy-run-death (Z2), once built, lists the runs a healthy start lost to one ordinary fight") },
   "B5.14-rarity-guidelines": { holder: pendingBrief("D1", "Rarity rules are guidelines: a rare that is simply always welcome, not build-defining, is a good rare.", "content.rarity-identity (D1), once built, lists each rare with its shape") },
-  L5: { holder: { kind: "check", id: "parity.screen-list" } },
-  L80: { holder: { kind: "check", id: "research.tags" } },
+  // L5 and L80 stay brief lines: parity.screen-list (T2, G2) and research.tags (T1) read them, but the mechanic and the
+  // tuning stages decide by them too, and a check holder would take them from those briefs. T1 prints L80 by its check.
+  L5: { holder: pendingBrief("R1", "Read the reference game first and other deckbuilders too; one card pool is enough.", "the parity table's lines, each marked present or absent with its reason at T2 and G2") },
+  L80: { holder: pendingBrief("R1", "A reference game is read for its reasons; a brief cites the reason and not the number.", "parity lines marked absent with a reason") },
   L9: { holder: { kind: "check", id: "mechanic.contract" } },
   L33: { holder: brief("A player's strategy has a run layer, a turn layer and notes on each enemy.", "strategy.json holds a note for every boss and elite on what beats it") },
   L133: { holder: brief("Snowballing is the genre and stays.", "the share of the reference's wins on Hard that went off") },
@@ -282,6 +284,8 @@ const CARRY_SET = {
   L23: ["T2", "A4", "A6"],
   L28: ["T3", "A3"],
   L33: ["A5", "F2"],
+  L5: ["T1", "T3"],
+  L80: ["T3", "A6", "F3"],
   "B5.14-rarity-guidelines": ["A3"],
   "B5.15-shuffle-marks": ["G2"],
   "B5.14-office": ["T2", "T3", "A4"],
@@ -302,8 +306,8 @@ const CARRY_SET = {
   LN21: ["T2", "T6", "T7"],
   LN23: ["T6", "T7", "G2", "G4"],
 };
-/** No longer held by a brief line: a check or a default holds them now (head.md says P7 in every brief). */
-const CARRY_DROP = ["L5", "L80", "L139", "P7"];
+/** No longer held by a brief line: a default holds them now (head.md says P7 in every brief; cast.ts casts L139). */
+const CARRY_DROP = ["L139", "P7"];
 
 // ---- apply ---------------------------------------------------------------------------------------------------------
 const rows = JSON.parse(readFileSync(ROWS, "utf8"));
