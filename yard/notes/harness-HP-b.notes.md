@@ -61,3 +61,13 @@ Unit: the shell's frame and the art check's scenes. Branch yard-hp-b. Scratch: y
   are bare pictures at 1672 wide, which no line holds (a scene is composed at the widths a game ships).
 - Fixed on the way (my own): the no-game lint caught the fixture's id in dress.spec.ts' comment; intro.spec on the
   fixture failed: a caption's speaker and line must be their own runs (data-intro-by, story words).
+
+## 2026-12-10 merge and the loops
+- Merged origin/yard-trunk (fa5290f09): only rows.json met; kept the trunk's rows and appended L61-dress (JSON round
+  trip, 14 lines added against the trunk's file); ledger check ok.
+- Loops before the merge (scratch loops/): stub gfx 0, gfx:input 0; stub-map gfx 0; stub-frame failed on my own two
+  (the no-game lint on a comment, intro.spec on the caption's runs), both fixed, to rerun.
+- After the merge the second game's client throws rendering a fight of its own new pack (games/delve/client/table.tsx
+  faceLine: an op its opLine does not know, T4 r3's pack ahead of its T6/T7 client): the digest fails the same at the
+  trunk (base2) and here. Its loops are run on a copy of this branch before the merge (scratch pre/, its art from the
+  graphics lane's checkout, read only). Digest after the merge: stub 117, stub-map 117, bench 102: 0 differ.
