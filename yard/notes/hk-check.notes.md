@@ -24,3 +24,11 @@ Started 2026-12-09 (local). Branch yard-hk-a; base 43a6fca0a (holds trunk 9bd537
 - [x] caught running in the same lane (T7 caught, back to T6): lanes-run test added; back now names a file outside the stage's paths (fails without). T6 waits on lane.dirty until the file goes, then takes the parked lane; trunk holds T7's caught work.
   - test artifact found: a held run's id reused across rounds is read by advance as a launch recorded twice; held ids now carry the round
 - open (not fixed, too big for the checker): the runner's own step back (T4/T5/A1 to T3) reopens a following round not yet run as "rerun": it loses the Sent back section (HK-A listed the general case)
+- [x] 2. cold subject: gloomwing (cave bat-thing) written from the format heads; three tries (first spread went edge-on, a stick: a wing spread sideways is seen edge-on from this camera; second rabbit-like ears; third reads). Art check on it: built pass, busyness reads nothing (no plate) as for any batch without one; with the example's plate: PASS.
+  - my own three plants on the bat: loose tail below feet (3 poses faulted 30-90 px), hit = idle (0.1%), mothling recolour (100%, 0.74): each caught
+  - probe p4: a wing NOT marked loose dropped below the feet: the footing stands the figure on its wings, feet float, check passes. Gap, not fixed (needs rest-vs-pose footing); reported.
+  - 96 px sheets in hkc/all: miner reads in every pose (walks only by legs); prowler reads; boss reads by arms; gloomwing reads by eyes and wing panel, dark on dark.
+  - BRIEF 5.25 read: miner = cube head + pick + teal top over blue: near Steve's colours; boss = grey stone + green moss + glowing seams: near the iron golem / warden; gloomwing (mine) = blue-violet + green glowing eyes + membranes: near the phantom's colours. Prowler: its own. No textures, no interface taken.
+  - same bytes twice (bat: raw png and final webp identical)
+  - built against delve's own catalog and finals table (scratch dirs): 10 rendered, 94 listed not modelled, no error
+- [x] 3. cast of 30 x 4 = 120 pictures from nothing, M4 Max 16 cores, load 10-15: 192 s total; render 62 s (one Node thread, ~0.5 s a picture); finals ~130 s (2 jobs); peak RSS 1.3 GB; a rebuild with nothing changed still 140 s (finals laid out again whole; load 28)
