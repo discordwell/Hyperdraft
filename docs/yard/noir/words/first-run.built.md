@@ -1,7 +1,8 @@
 # A first run as the built game shows it, from the title to the end of the first act
 
 The run of `first-run.new.md`, screen by screen under the same numbers, as the built game draws it on branch
-`yard-words-build` (the words build's join, 2026-12-09). Each screen gives what is on it, then its words exactly as
+`yard-words-build` (the words build's join, 2026-12-09; walked again on the fixed build, 2026-12-10, and brought
+current: the map's SHOP, Tuesday's close, the Ragman's arrival with Dot). Each screen gives what is on it, then its words exactly as
 shown. Words set on a picture are in its line, between « and ». A screen the game no longer shows keeps its number and
 says what took its place. Where the built screen differs from `first-run.new.md` or from `owner-lines.md`, the
 difference is under the screen as **Differs:**, with why; the whole list is at the end.
@@ -233,7 +234,7 @@ boss's day starred. On this first visit each district's name shows on it.*
 >
 > Crown Hill
 >
-> The Pawnshop
+> Shop
 >
 > THE OFFICE
 
@@ -326,7 +327,7 @@ the neighbor shouting up.*
 
 *The map as before; the Fire Bell's pin on its last day.*
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 **Differs:** the district names still show (the walker opens each map on a fresh client profile, so each is a first
 visit); a player who has seen the map once sees them only under the pointer.
@@ -444,7 +445,7 @@ pot and the open notebook, the clock at two.*
 
 ## 44. The map
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 45. A lead's card: The Jungle Under the Viaduct
 
@@ -498,11 +499,10 @@ him on the card (45). The optional step's note («This one is optional. It pays 
 under the picks the newspaper clipping with a young sergeant's photograph, its headline set «SERGEANT SLOANE TESTIFIES
 AGAINST CAPTAIN»; Old Tuesday's portrait beside his words.*
 
-> She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.
+> The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.
 
-**Differs:** owner-lines.md gives Tuesday «The Ragman taught her that. And she drew a mark on my pillar that ain't one of
-ours.», Act 1's plan line (story v3 C1). The game still holds the built line, the table's for its built key; the plan
-line is the story build's to put in (`plan:` entries are skipped by apply.ts).
+Tuesday's close as owner-lines.md sent it, Act 1's plan line, built by the fix (2026-12-10): «that» is the tin of picks in
+front of him, the clipping under them.
 
 ## 51. The walk home
 
@@ -525,7 +525,7 @@ behind frosted glass with no paper in it, so no masthead is set (W11's call; the
 
 ## 54. The map
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 55. A lead's card: Big Sal's Back Office
 
@@ -604,7 +604,7 @@ Big Sal's portrait beside his words; under a thin rule a newsstand's pin and the
 
 ## 64. The map
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 65. A lead's card: The Cook Won't Go Down
 
@@ -679,7 +679,7 @@ name, no words).
 
 *A red string joins the two pins that lead to one case.*
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 75. A lead's card: Twelve Dollars and a Watch
 
@@ -757,7 +757,7 @@ sign; beside the glass, on a slip of paper, his face beside his one line, the on
 
 ## 85. The map
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 86. A lead's card: The School on Cable Street
 
@@ -859,7 +859,7 @@ window.*
 
 ## 100. The map
 
-> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · The Pawnshop · THE OFFICE
+> The Flats · The Narrows · Lantern Row · The Cut · Crown Hill · Shop · THE OFFICE
 
 ## 101. A lead's card: Chalk on the Water Tower
 
@@ -915,17 +915,22 @@ Packard's pin and its name.*
 
 ## 109. The fight: The Ragman's Loft
 
-*The loft by the bank vault door, coats on the rail; three debtors and a sewer rat at the right; the case's steps.*
+*The loft by the bank vault door, coats on the rail; three debtors and a sewer rat at the right; the case's steps. In
+the dark at the back left the Ragman waits for the noise to bring him down, and beside him Dot stands behind her bars
+(`person/dot_vault`), her name under her the first time; his line in a bubble with his face, as the fight opens.*
 
+> Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
+>
+> Dot Pruitt
+>
 > The vault door
 >
 > Duck · Case File · Hangover · Sweet Talk · Shot of Rye
 >
 > END TURN
 
-**Differs:** owner-lines.md opens the fight on the Ragman's «Come about a debt, Mr. Sloane? You know this one. You
-witnessed it, at my stove.» with Dot behind the vault's bars: both are Act 1's plan (new), for the story build; Dot
-behind bars is painted (`person/dot_vault`) and not staged (open, W13).
+The Ragman's arrival and Dot behind bars, as owner-lines.md sent them (Act 1's plan), built by the fix (2026-12-10). He
+speaks from where he waits at the back, not from a ladder: the vault's plate paints none.
 
 ## 110. The fight, later turns
 
@@ -988,8 +993,6 @@ words.*
   the dimmed place.
 - **27, the neighbor.** Smoke and drawn arcs stand for her; she is not painted at the window.
 - **39, Study.** DAY TAKEN and DONE, not BACK.
-- **50, Tuesday's close.** The built line; owner-lines.md's «The Ragman taught her that.» is Act 1's plan, the story
-  build's to put in.
 - **52, the masthead.** Not set: the cobbler is blurred behind frosted glass with no paper painted.
 - **55, Sal's card in the corner.** Its words are set but thumbnail-sized there; the card opens large in the office.
 - **67, Mrs. Daly.** Painted, not staged.
@@ -997,7 +1000,8 @@ words.*
 - **84, the boy's line.** owner-lines.md's day 9 line, shown at the glass.
 - **106 and 107, the boss's day.** The water tower's close plays as a beat before the boss's fight, with its follow-up's
   pin; no walk home.
-- **109, the Ragman's opening and Dot behind bars.** Act 1's plan (new) and a painted figure not staged.
+- **109, the Ragman's opening.** He speaks from where he waits in the dark at the back of the vault; the plate paints
+  no ladder.
 - **113a, the closing cutscene.** first-run.new.md goes from the Ragman's close to the act card; the built game plays
   Act 1's closing panels and the heal between (rule 186), Augie's one line beside his portrait (owner-lines.md, the end
   of Act 1).

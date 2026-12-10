@@ -317,5 +317,42 @@ Worst first, as the lookers ranked what they found.
   panel hides the spend hint.
 - **A pin's dots and its card's.** The pin draws at most 6 days and the card all of them, so the Jungle's pin showed 6
   and its card 8 (`CityMap.tsx` PinTag). The Cigar Box's 5 against 4 was not reproduced.
-- **The day-12 staging** was placed by eye on three plates: the vault's dark corner, the cage's wire and the pigeon
-  loft. The loops photograph each; how it reads at play size is the owner's first look at it.
+- **The day-12 staging** was placed by eye on three plates: Dot in the vault's left corner beside the waiting Ragman,
+  behind the cage's wire, in the last pigeon loft. The graphics loop's face checks pass on every boss frame and the
+  three first frames were looked at; in the cage's reverse shot Augie works the wire where she stood, so she is not
+  drawn there. How it reads at play size is the owner's first look at it.
+
+### The loops at the fix's head
+
+Every step on 2 workers, one browser at a time, ports 4831 (the graphics loop's), 4927 and 4318's override.
+
+- **`pnpm typecheck`:** 27 projects clean.
+- **The table:** `census.ts --check`, `census.ts sections --check`, `join.ts --check` and `apply.ts --check` pass; a
+  second `rekey.ts --dry-run` plans nothing. 2,219 entries, 2,908 census rows. The words tools' tests: 72 pass.
+- **Frames and the trace,** recorded again for the content the fix changed (Dot staged, the Ragman's line, the desk
+  sergeant and the brakeman in their pictures, the vault's room named): `pnpm game:frames` 2,138 s; `trace.ts --write`
+  544.7 s. Against the join's record, 100 of 101 digests move and, the digest set aside, every line is the same: each
+  item's outcome, act, day and action count. The text digest's sample: its behaviour parts the same.
+- **`pnpm game --workers 2`:** 37 of 38 steps. The red one is the story check tests (W12's harness stage), as at the
+  join.
+- **`pnpm gfx --workers 2`:** the client's typecheck, unit tests and build pass. Frames: 357, 756 pictures, 33 failing,
+  every one a class the join's 33 had (fight staging, words at rest in two fights, the case file at 120 words). Facts:
+  1,785 pages, 0 mismatches, 22 of 22 plants. Drawn passes.
+- **`pnpm gfx:input --workers 2`:** the resize sweep stops on the scry panel's jump at 1295 wide, as at the join. The
+  input specs by themselves: 237 passed, 4 skipped, 3 failed, each the fix's own and fixed (a tile's tooltip, Act 1's
+  card on a second run, the glass arrival over the door's middle at 930 x 818); those files and the new ones again,
+  55 of 55. New: `words-fix.spec.ts` (the log's ✕ and a press outside it, the shop's quote at two sizes, the notes off
+  the band's tiles at two sizes) and the arrivals in `hub.spec.ts`.
+- **The played Act 1** (`e2e/act1.spec.ts`, "a won Act 1 run, every action clicked"): passes, seed 10, 461 actions,
+  10.3 min.
+
+### The build to play
+
+`art-runs/yard-noir/review/play-build-words` in the main checkout, rebuilt at 6e095002c as the join's section says
+(the wiki, 360 pages; the client with `final/B-frozen-words3`, 653 real pictures, 0 stand-ins). `BUILT-FROM.txt` holds
+the commit, the art and the save format: schema 13, content 6635ece7facb87e8. A save from the join's build is from
+other content and starts a new run.
+
+`first-run.built.md` was walked again on this build (the walker's 95 screens and the seam): the map's SHOP, Tuesday's
+close, and the boss's first frame with the Ragman's line and Dot are brought current; every other screen reads as it
+did. `owner-lines.md` shows what the game now says on the owner's route and lists the lines other runs meet.

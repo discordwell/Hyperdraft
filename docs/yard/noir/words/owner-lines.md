@@ -190,7 +190,7 @@ You were sent: "Two in the morning, a Packard pulls up, city plates. Fella in a 
 
 ## Day 12: the Ragman
 
-**The Ragman**, as the fight opens, up at the back of the vault in the dark where he waits until the noise brings him down; Dot behind her bars beside the vault door (new):
+**The Ragman**, as the fight opens, in the dark at the back of the vault where he waits until the noise brings him down; Dot behind her bars in the corner beside him (new):
 
 > Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
 
