@@ -1,0 +1,29 @@
+# Harness unit HM-A: notes
+
+Progress log. Continue from the last entry.
+
+- 2026-12-10: started. Base 8fa4e2294 (yard-hm-a). Reading lanes.ts, stage.ts, state.ts, scaffold/lanes.ts, cmd.
+- Baseline (TMPDIR=yard-hm-scratch/a/tmp): harness 310 pass; stage 52 pass; lanes-run 24 pass; briefs 71/74: two
+  fail only because the temp folder is under home (the brief writes worker.md home-relative, the tests compare raw),
+  and `names the ledger rows bound to its stage` fails at base: it holds four-dollars' briefs to every row, game:beast's
+  LN12 rows included. Both are brief/test fixes (mine).
+- Live (read only): <common>/yard/lanes.json has the shared four in `worktrees`; lanes/gameplay.json held by beast T2,
+  graphics by delve T6, words free (last beast T1), harness none. Lanes are sparse; graphics holds art-runs/yard-delve.
+  du: gameplay 629M (466M modules), graphics 1.7G (374M modules + 62M client modules, 473M art run, 272M loops cache,
+  45M client dist), words 495M (334M modules), harness 313M (248M modules).
+
+## Plan
+
+1. Lanes keyed by (game, kind). Record `<common>/yard/lanes/<game>/<kind>.json` IS the lane: its worktree path and
+   what holds it; written only by that game's runner. lanes.json keeps the machine's settings and `folder`, where a
+   game's lanes are made: `<folder>/<game>/<kind>`, sparse, at the stage start that first needs it, installed.
+   Spares: `<common>/yard/spare/<kind>.json`, worktrees no game holds (the shared four that were free), taken by the
+   first game that needs a lane. Legacy (lanes.json `worktrees`, lanes/<kind>.json) is read in memory; any write adopts
+   first; `pnpm yard stage lanes --adopt [--dry]` is the one-time command. A lanes lock (sync) for adopt, claim, make.
+   The trunk lock stays the one trunk serialiser.
+2. Seat scratch: `<folder>/<game>/scratch/<stage>/r<round>/p<part>/<seat>`, named by head.md's {{scratch}}, made by
+   writeBriefs. Fallback without lanes: tmpdir/yard-scratch/<game>.
+3. `yard check` with no --runs, run in a lane, writes its verdicts to `<folder>/<game>/scratch/checks`, reading runs as
+   before.
+4. RunState.back (live send-back), set by sendBack, cleared when every stage it moved is done; derived from the
+   journal for a state written before it. backSection reads it; reopen/stepBack keep a following stage following.
