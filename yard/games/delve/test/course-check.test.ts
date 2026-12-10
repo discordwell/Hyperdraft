@@ -86,6 +86,14 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("pick", null), "card", "is missing")).toBeDefined();
   });
 
+  // T3 round 4 (promise 25): Drive Home's count is the things standing (`hitStanding`). Its old op, a size again for each
+  // fire before it, is gone; a card that still names it would fire as nothing the rules say.
+  it("break: a card with Drive Home's old op `follow` (the fires before it), caught by course.check as an op it does not know", () => {
+    const old = { ...json(KINDS.drive.course), ops: [{ op: "follow", who: "front", size: { m: 1, plus: 0 } }] };
+    expect(found(withCard("drive", old), "card", "op the course does not know: follow")).toBeDefined();
+    expect(found(withCard("drive", json(KINDS.drive.course)), "card", "")).toBeUndefined();
+  });
+
   it("a foe's hit word the course does not read, and a foe that does not say whether it is a night thing", () => {
     const burning = withFoe("wolf", (d) => ({ ...d, pattern: { ...d.pattern, actions: [{ ...d.pattern.actions[0], effect: [{ op: "attack", amount: 7, times: 1, flags: ["burn"] }] }] } }));
     expect(found(burning, "foe", "hit word burn")).toBeDefined();
@@ -97,7 +105,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCase("wolf", { place: "fell", litWhen: "fx_dew" }), "case", "not one the content states")).toBeDefined();
   });
 
-  it("the tuning: a course past the cap, and the Salt's Ravenous with no status to give", () => {
+  it("the tuning: a course past the cap, and the caves' Ravenous with no status to give", () => {
     expect(found(withTuning({ lengths: [4, 5, 9] }), "tuning", "from 1 block to the cap")).toBeDefined();
     expect(found({ ...fixture, statuses: fixture.statuses!.filter((d) => d.id !== "ravenous") }, "tuning", "no status ravenous")).toBeDefined();
   });

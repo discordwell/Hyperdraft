@@ -52,7 +52,7 @@ export function coursePort(es: EncSim): WorkPort {
       return e === null ? 0 : snapsOf(es.game, e.enemy);
     },
     // A snap is its number and no more (rule course.snaps): no attacker, so the foe's Rise does not add to it (T5 r3
-    // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the Fell's dark (R5).
+    // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the meadow's dark (R5).
     snap: (foe, amount) => {
       if (amount <= 0) return;
       emitAbout(es, "snapped", amount, { foe });
