@@ -74,6 +74,12 @@ export type Words = {
    */
   readonly junkRefused?: string;
   /**
+   * Whether the log's act line names the act after its number ("ACT TWO: BLACK WATER."): absent or true, it does; false,
+   * the number alone ("ACT TWO."), for a game whose act cards show the number only (Her Mark's words table cuts the acts'
+   * names; the words build's lookers, 2026-12-09, found "ACT TWO: BLACK WATER." in the log).
+   */
+  readonly actNames?: boolean;
+  /**
    * How a foe's acts lead their lines in the narration (HG; ask T5-chassis-text 2): "kind", the first game's, by its kind
    * ("Goon: you take 5.", and a line that names the foe keeps the lead, "Goon: Goon 2 has 2 Grit."); "name", the
    * chassis's, by the name the screen gives it ("Starving Wolf 3: you take 8."), and a line that names it is not led

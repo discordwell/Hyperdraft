@@ -20763,7 +20763,7 @@
   },
   {
    "key": "yard/packages/protocol/src/narrate.ts:491",
-   "text": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
+   "text": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
    "words": 3,
    "kind": "log line",
    "screen": "the log (L) and the notebook",

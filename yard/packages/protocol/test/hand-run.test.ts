@@ -61,10 +61,12 @@ describe("the seed 1 run, replayed", () => {
       "[panel.a1.lighter] I signed the Ragman's papers for two years and never read one.",
       "[panel.a1.hill]",
     ]);
-    const card = narration.indexOf("ACT TWO: BLACK WATER.");
+    // The act's number alone: the words table cuts its name, and the log no longer prints it (the words build's lookers,
+    // 2026-12-09, found "ACT TWO: BLACK WATER." there).
+    const card = narration.indexOf("ACT TWO.");
     expect(card).toBeGreaterThan(at);
     expect(narration.slice(card, card + 4)).toEqual([
-      "ACT TWO: BLACK WATER.",
+      "ACT TWO.",
       "[panel.a2.home] Ida Pruitt: “Keep it, Mr. Sloane. I won't have it in the house.”",
       "[panel.a2.office] Dot Pruitt: “Half the miners at Number Nine signed one of these, mister. They're still paying on them.”",
       "[panel.a2.pithead]",

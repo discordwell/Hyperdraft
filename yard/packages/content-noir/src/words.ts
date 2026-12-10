@@ -56,6 +56,9 @@ export const noirWords: Words = {
   dayOff: "day off",
   daysOff: "days off",
   dayOffName: { rest: "Rest", study: "Study", fence: "Shop" },
+  // The act card shows the act's number alone, and the words table cuts the acts' names (BUILD-WORDS W3), so the log's
+  // act line does too.
+  actNames: false,
   dayOffAction: { rest: "rest", study: "study", fence: "shop" },
   finishUpgrades: "finish studying",
   leaveShop: "leave the shop",

@@ -488,7 +488,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
-        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.`);
+        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
         for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
         break;
       case "ending":
