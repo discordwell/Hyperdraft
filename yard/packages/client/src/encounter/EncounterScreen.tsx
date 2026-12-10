@@ -18,6 +18,7 @@ import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
+import { FirstFightDemo } from "./Demo.tsx";
 import { dragOf, parkedAt } from "./drag.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
@@ -120,6 +121,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
+      <FirstFightDemo m={m} reduced={reducedMotion} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />

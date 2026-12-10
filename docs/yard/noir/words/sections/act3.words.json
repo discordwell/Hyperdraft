@@ -1,7 +1,7 @@
 {
  "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
  "section": "act3",
- "rows": 424,
+ "rows": 423,
  "words": {
   "before": 3724,
   "after": 1350
@@ -2360,19 +2360,13 @@
    "why": "no heading: Strand's face and his line are the scene (VOICE: Room 9, pictures and at most one line)"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:30:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:33",
    "old": "'The chandeliers went out.' Last time you said the band stopped.",
    "new": "A man walked into a mirror? Tell it again, and leave the mirror out.",
    "why": "Strand on a first death in Act 3, which has always passed the Ball; he wants a telling he can file (STORY.md 4); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:33",
-   "old": "Where It Says Witness",
-   "new": null,
-   "why": "no heading"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:33:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:36",
    "old": "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'",
    "new": "Sign it where it says witness.",
    "why": "Strand holding out the pen; 'Mr. Sloane' kept for his first line (cold2/act3.r2.md: the vocative)"
@@ -2384,7 +2378,7 @@
    "why": "no heading"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:34:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:37",
    "old": "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.",
    "new": "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.",
    "why": "Strand, the toe tag on the table (VOICE 1); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)"
@@ -2396,7 +2390,7 @@
    "why": "no heading"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:35:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:38",
    "old": "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.",
    "new": "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.",
    "why": "Strand's first line to a profile: the frame in his mouth; 'what you signed' leaned on the black line, which is cut, and 'an alley on Tar Street' was wrong for most deaths"
@@ -2408,13 +2402,13 @@
    "why": "cut: the read-back with no case to name; a lost run always has its last case, and with none the panel has no line (VOICE: Room 9, often none); shown beside the case's line, it read as Strand saying it twice (the cold read (cold2/act3.r1.md))"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:49",
+   "key": "yard/packages/client/src/run/Room9.tsx:51",
    "old": "You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time.",
    "new": "Your statement stops here. Take it from the top, slower this time.",
    "why": "Strand reading the statement's last page: the case's name dropped mid-sentence read as a form's blank (cold2/act3.r2.md); the summary screen marks the case that ended the run, and this line now reads with or without one"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:121",
+   "key": "yard/packages/client/src/run/Room9.tsx:127",
    "old": "ROOM 9, FOURTH PRECINCT",
    "new": "ROOM 9, FOURTH PRECINCT",
    "why": "the place, on the panel's corner: the precinct named on Ida's paper in intro panel 4"

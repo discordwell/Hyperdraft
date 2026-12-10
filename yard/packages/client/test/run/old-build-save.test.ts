@@ -34,7 +34,7 @@ describe("a save from the build before Her Mark", () => {
   it("refuses the run as another build's and keeps the profile, its intro read as the first", () => {
     const load = readSave(slot(), noir);
     expect(load.kind).toBe("stale");
-    expect(load.kind === "stale" && load.profile).toEqual({ runsPlayed: 3, coldOpensSeen: ["somebodys_been_in_her_room"], deaths: [{ act: 2 }], room9Seen: ["from-the-top", "another-dollar"], introSeen: 1, taught: [] });
+    expect(load.kind === "stale" && load.profile).toEqual({ runsPlayed: 3, coldOpensSeen: ["somebodys_been_in_her_room"], deaths: [{ act: 2 }], room9Seen: ["from-the-top", "another-dollar"], introSeen: 1, taught: [], named: [] });
   });
 
   it("opens on the title with no run to continue, then plays the new intro once and Where It Says Witness after a loss", async () => {

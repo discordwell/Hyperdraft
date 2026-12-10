@@ -351,7 +351,6 @@ export function walkNames(ctx: Ctx): void {
   }
   for (const [id, d] of Object.entries(noirCity.districts)) {
     row({ key: `noirCity.districts[${id}].name`, text: d.name, kind: "map", screen: "the map and a district's page, its name", who: null, when: "on the map", picture: ctx.pics.of(d.plate), act: null });
-    row({ key: `noirCity.districts[${id}].tag`, text: d.tag, kind: "map", screen: "a district's page, under its name", who: "Augie (narration)", when: "on a district's page", picture: ctx.pics.of(d.plate), act: null });
     if (d.owner !== null) row({ key: `noirCity.districts[${id}].owner`, text: d.owner, kind: "map", screen: "a district's page", who: null, when: "on a district's page", picture: ctx.pics.of(d.plate), act: null });
   }
   for (const [id, b] of Object.entries(noirCity.buildings)) row({ key: `noirCity.buildings[${id}].name`, text: b.name, kind: "map", screen: "the map, a building's sign", who: null, when: "on the map", picture: ctx.pics.of(b.scene), act: null });

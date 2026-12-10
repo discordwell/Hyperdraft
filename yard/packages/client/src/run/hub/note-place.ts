@@ -15,6 +15,10 @@ export const KEEP_CLEAR = [
   ".hot-label",
   "[data-pin]",
   "[data-pin-tag]",
+  // The map's signs and the district names it shows (the words build's look, 2026-12-09: the map's first note stood over
+  // the pawnshop's sign and the office's boot).
+  ".building .sign",
+  '[data-district-name][data-shown="true"]',
   "[data-band]",
   "[data-enemy-uid]",
   '[data-region="player-plate"]',

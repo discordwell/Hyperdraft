@@ -145,7 +145,7 @@ export const bagMan: CaseDef = {
   opening: null,
   people: [],
   enemies: [cast(PRECINCT_DICK, BAG_MAN_NAME), slot(BOOTLEGGER), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([cast(BOUNCER, "the night man"), slot(GOON), later(COYLE_ASKING, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
+  waves: [dunnesTorpedo, wave([slot(BOUNCER), slot(GOON), later(COYLE_ASKING, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(
     step("which_bag", "Find the right bag", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),

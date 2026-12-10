@@ -60,7 +60,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M8.2 9.9v3.2M12.8 8.7v4.2M17.4 9.6v3.6M5.4 15.2c2.4-.4 5.4-.4 8.2.3" ${CUT(1.5)}/>`,
     name: "Punch",
     title: "Punch {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   knife: {
     family: "attack",
@@ -70,7 +70,7 @@ export const SYMBOLS = {
     svg: `<g transform="rotate(-45 12 12)"><rect x="-1" y="10" width="8.6" height="4" rx="1.6"/><path d="M8.6 9h8.8c3.2 0 6 1.2 7.4 3-2 2-6 3.2-10.6 3.2H8.6Z"/><path d="M8.1 9.4v5.4" ${CUT(1.2)}/></g>`,
     name: "Blade",
     title: "Blade {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   club: {
     family: "attack",
@@ -80,7 +80,7 @@ export const SYMBOLS = {
     svg: `<g transform="rotate(45 12 12)"><path d="M2.2 7.8h8.8L16 10.6v2.8L11 16.2H2.2a4.2 4.2 0 0 1 0-8.4Z"/><path d="M15.6 10.7h6.4v2.6h-6.4Z"/><circle cx="23" cy="12" r="1.9"/></g>`,
     name: "Club",
     title: "Club {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   hook: {
     family: "attack",
@@ -88,7 +88,7 @@ export const SYMBOLS = {
     svg: `<circle cx="14.4" cy="4.4" r="2.6" ${S} stroke-width="2.2"/><path d="M14.4 7v7.6a5.2 5.2 0 0 1-10.4 0V12.4" ${S} stroke-width="3.2"/><path d="M1.6 13.2 4 7.6l2.4 5.6Z"/>`,
     name: "Hook",
     title: "Hook {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   bite: {
     family: "attack",
@@ -96,14 +96,14 @@ export const SYMBOLS = {
     svg: `<path d="M2.4 5.4C6.6 2 17.4 2 21.6 5.4V8.2h-3.4l-1.6 5.2-1.6-5.2H9l-1.6 5.2-1.6-5.2H2.4Z"/><path d="M2.4 18.6c4.2 3.4 15 3.4 19.2 0v-2.8h-3.2l-1.1 3.4-1.1-3.4H7.8l-1.1 3.4-1.1-3.4H2.4Z"/>`,
     name: "Bite",
     title: "Bite {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   bottle: {
     family: "attack",
     svg: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
     name: "Bottle",
     title: "Bottle {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   gun: {
     family: "attack",
@@ -111,7 +111,7 @@ export const SYMBOLS = {
     svg: `<path d="M1 12c1.4-2.8 4-4.2 7.6-4.2v8.4C5 16.2 2.4 14.8 1 12Z"/><rect x="9.6" y="7.8" width="6" height="8.4" rx=".4"/><rect x="16.4" y="6.8" width="1.8" height="10.4" rx=".4"/><path d="M19.6 8.6h3.4M19.6 12h4M19.6 15.4h3.4" ${S} stroke-width="1.5"/>`,
     name: "Shot",
     title: "Shot {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   flame: {
     family: "room",
@@ -142,7 +142,7 @@ export const SYMBOLS = {
     svg: `<path d="M2 22.4C6.4 15.6 10.4 10.6 17.4 5.2" ${S} stroke-width="2.8"/><path d="M17.4 5.2l3.4-3M17.4 5.2l4.4-.6M17.4 5.2l3.2 3M7.4 22.4c2.6-3.6 6.4-6.8 12.2-8.6" ${S} stroke-width="2"/><path d="M19.6 13.8l3-1.8M19.6 13.8l2.8 1.4" ${S} stroke-width="1.6"/>`,
     name: "Reach",
     title: "Reach {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   // --- a body's own state: Block (rule 78: not a status) and the four statuses
   shield: {
@@ -507,7 +507,7 @@ export const SYMBOLS = {
     svg: `<path d="M5.6 1.6h4.8l3 6.2-3.2 2.4Z"/><path d="M18.4 1.6h-4.8l-1.3 2.7 1.7 3.6Z"/><circle cx="12" cy="15.4" r="7.2"/><path d="M12 10.9l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z" fill="var(--cut)"/>`,
     name: "A relic",
     title: "A relic",
-    line: "The case pays a relic as well.",
+    line: "",
   },
   vanish: {
     family: "run",
@@ -571,7 +571,7 @@ export const SYMBOLS = {
     svg: `<path d="M4.6 2.4h10.2l4.6 4.6v14.6H4.6Z"/><path d="M8 10h8M8 13.4h8M8 16.8h5.6" ${CUT(1.5)}/>`,
     name: "Log",
     title: "Log",
-    line: "Everything that happened, day by day.",
+    line: "",
   },
   boot: { family: "symbol", svg: card("boot"), name: "Boot", title: "Boot", line: "Brute strength." },
   lens: { family: "symbol", svg: card("lens"), name: "Lens", title: "Lens", line: "Looking." },

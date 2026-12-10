@@ -1,8 +1,8 @@
 // The client's words for the new hook (story v3, BUILD.md S2). The owner, 2026-12-08 (BRIEF 5.14, 5.17): the old hook
 // "just doesn't fit" and was still on the title, the first line of every run, the office and the ending. The game is
-// Her Mark: the title, the epigraph, the run's first fight with its name over it and no card (BUILD-WORDS W3), Ida's
-// paper on the blotter in Acts 1 and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP after
-// a loss.
+// Her Mark: the title, the new-run screen, the run's first fight with its name over it and no card (BUILD-WORDS W3),
+// Ida's paper on the blotter in Acts 1 and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP
+// after a loss.
 
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -16,6 +16,7 @@ import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
 import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
 import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
@@ -41,11 +42,15 @@ describe("Her Mark on the client", () => {
     expect(title).toContain("Harrow, 1931");
   });
 
-  it("opens a new run on the epigraph's carbon copy", async () => {
+  // The words build (BUILD-WORDS W10, 2026-12-09): the new-run screen has no heading and no quotation, and none of the
+  // lines the table cut; what a run starts with is three symbols and their numbers.
+  it("opens a new run on its choices, with no heading and no quotation", async () => {
     await assets();
     const { store } = testStore();
     store.openNewRun();
-    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+    const text = plain(render(store));
+    for (const w of ["REGULAR", "HARD", "BACK"]) expect(text).toContain(w);
+    for (const cut of ["NEW RUN", "smelled", "A death starts the whole run again.", "What you start with.", "The starting deck."]) expect(text).not.toContain(cut);
   });
 
   // The owner's report (2026-12-09, BRIEF 5.21): the run's first card read him "Read me this carbon. Bring my Dot
@@ -102,7 +107,7 @@ describe("Her Mark on the client", () => {
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
     const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
-    expect(pen).toEqual(expect.objectContaining({ title: "Where It Says Witness", line: "Sign it where it says witness." }));
+    expect(pen).toEqual(expect.objectContaining({ line: "Sign it where it says witness.", thing: "statement" }));
     // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
     const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
     expect(room9Scene(saw)?.id).toBe("strands-pen");
@@ -127,9 +132,9 @@ describe("Her Mark on the client", () => {
   });
 
   // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
-  // run opens on the epigraph, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF 5.19), so
-  // no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
-  it("goes AGAIN, FROM THE TOP to the new-run screen and its epigraph", async () => {
+  // run opens on the new-run screen, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF
+  // 5.19), so no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
+  it("goes AGAIN, FROM THE TOP to the new-run screen", async () => {
     await assets();
     const { store } = testStore();
     store.newRun("hard", { seed: 3 });
@@ -137,7 +142,7 @@ describe("Her Mark on the client", () => {
     store.fromTheTop(null);
     expect(store.getSnapshot().screen).toBe("newRun");
     expect(store.getSnapshot().variant).toBeNull();
-    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+    expect(plain(render(store))).toContain("REGULAR");
     store.newRun("hard");
     expect(store.getSnapshot().obs!.run.tuning).toBeNull();
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
@@ -177,6 +182,29 @@ describe("Her Mark on the client", () => {
     expect(plain(markup)).toContain("I swore to what I'd witnessed, and the court threw out every debt in his books.");
     expect(plain(markup)).not.toContain("“I swore");
     expect(plain(markup)).not.toMatch(/AUGIE/);
+  });
+
+  // The words build (BUILD-WORDS W10, 2026-12-09): the summary has no seed, no COPY and no CASE CLOSED stamp; Strand
+  // closes a won run only on a profile that has lost one, beside his portrait squaring the statement, with no name.
+  it("closes a won run with Strand's line only for a profile that has lost, and shows no seed, COPY or stamp", async () => {
+    await assets();
+    const won = gameFrames().find((f) => f.tags.includes("screen:won"));
+    expect(won, "a won frame").toBeDefined();
+    const summary = (deaths: readonly { readonly act: 1 | 2 | 3 }[]): string => {
+      const { store } = testStore();
+      store.load(new Session(noir, structuredClone(won!.save), { mode: "fixture", store: null, profile: { ...NEW_CLIENT_PROFILE, deaths } }));
+      store.timeline.finish();
+      const screen = store.getSnapshot().obs!.screen;
+      store.showEnding(screen.view === "over" ? screen.ending.length : 0);
+      return render(store);
+    };
+    const lost = summary([{ act: 1 }]);
+    expect(tagsWith(lost, { "data-region": "strand" })).toHaveLength(1);
+    expect(lost).toContain('data-portrait="strand_statement"');
+    expect(plain(lost)).toContain("That'll do, Mr. Sloane. We'll keep this one.");
+    const fresh = summary([]);
+    expect(tagsWith(fresh, { "data-region": "strand" })).toHaveLength(0);
+    for (const m of [lost, fresh]) for (const cut of ["LT. ABEL STRAND", "SEED", "COPY", "CASE CLOSED"]) expect(plain(m)).not.toContain(cut);
   });
 
   // The words table (2026-12-09): the blotter's paper is "Ida's paper" in every act it lies there, never a carbon.

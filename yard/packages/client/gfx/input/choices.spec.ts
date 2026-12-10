@@ -54,7 +54,7 @@ test("a scry keeps the hand drawn and unplayable, says what it is, and is answer
 
   // It says what it is, and END TURN says why it waits.
   await expect(page.locator("[data-choice-prompt=scryPlace]")).toContainText("SCRY");
-  await expect(page.locator("[data-choice-prompt=scryPlace] [data-choice-line]")).toHaveText("Drag to order: 1 is drawn next.");
+  await expect(page.locator("[data-choice-prompt=scryPlace] [data-choice-line]")).toHaveText("The top of your draw pile. Drag to order: 1 is drawn next.");
   expect(await endTurnTip(page)).toContain("Finish the choice first.");
 
   // All three revealed cards at once; DONE keeps them as shown, in the order revealed, and Snoop then draws the first.
@@ -72,7 +72,7 @@ test("a card put on top is chosen by its ON TOP button, and Exhausting ends at D
   let errors = await open(page, { example: "client-topdeck", at: "end" });
   let o = await observation(page);
   expect(o.screen.pending).toEqual(expect.objectContaining({ choice: "topdeck", remaining: 2 }));
-  await expect(page.locator("[data-choice-prompt=topdeck]")).toContainText("You draw them next, the last one first.");
+  await expect(page.locator("[data-choice-prompt=topdeck]")).toContainText("You draw them next: the last one you put there comes first.");
   expect(await endTurnTip(page)).toContain("Finish the choice first.");
   await page.locator("[data-hand-uid] button").filter({ hasText: "ON TOP" }).first().click();
   await waitIdle(page);

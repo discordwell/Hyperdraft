@@ -364,46 +364,21 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(col(log, "incoming")).toEqual([3, 13, 7]);
   });
 
-  it("Debtors wear the face of June Lacey, Leon Hatch, Fritz Haller or Stanley Kowalczyk, whomever this run met, else 'a yard man'", () => {
-    const faces = (closed: CaseId[], seeds = 400) => {
-      const count: Record<string, number> = {};
-      for (let n = 1; n <= seeds; n++) {
+  // The words build (BUILD-WORDS W7, 2026-12-09; first-run.new.md 109): the Debtors wear strangers' faces and the plate
+  // shows the kind's name, so no Debtor carries a name, whomever the run met. Rule 146's roll, and its "a person is one
+  // person", stay held on the core's own cases (core cast-129.test.ts).
+  it("Debtors carry no name, whomever this run met: each one is a Debtor", () => {
+    for (const closed of [[], [NIGHT_COURT], [NIGHT_COURT, ANCHOR], [CABLE_STREET_SCHOOL]] as CaseId[][]) {
+      let seen = 0;
+      for (let n = 1; n <= 20; n++) {
         const s = endTurn(begin(THE_LEDGER_CAGE, { seed: n * 7919 + 13, closed }));
-        // The starting Debtor and the one Open the Ledger brought each roll their own face.
-        for (const e of enc(s).enemies.filter((x) => x.enemy === DEBTOR)) count[e.cast ?? "none"] = (count[e.cast ?? "none"] ?? 0) + 1;
+        for (const e of enc(s).enemies.filter((x) => x.enemy === DEBTOR)) {
+          seen++;
+          expect(e.cast, closed.join(" ")).toBeNull();
+        }
       }
-      return count;
-    };
-    expect(faces([], 20)).toEqual({ "a yard man": 40 });
-    const court = faces([NIGHT_COURT]);
-    expect(Object.keys(court).sort()).toEqual(["June Lacey", "Leon Hatch"]);
-    expect(Math.abs(court["June Lacey"]! / 800 - 1 / 2)).toBeLessThanOrEqual(0.05);
-    const both = faces([NIGHT_COURT, ANCHOR]);
-    expect(Object.keys(both).sort()).toEqual(["Fritz Haller", "June Lacey", "Leon Hatch"]);
-    for (const name of ["Fritz Haller", "June Lacey", "Leon Hatch"]) expect(Math.abs(both[name]! / 800 - 1 / 3)).toBeLessThanOrEqual(0.05);
-    // A person is one person (rule 146; screen M3, 2026-12-04): with only Stanley met, the second Debtor, brought while
-    // he stands, is a yard man, not a second Stanley.
-    expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 20, "a yard man": 20 });
-  });
-
-  // Regression (tune-midcheck, 2026-12-06): rule 146 checked only the Debtors standing, so Leon Hatch, beaten twice in
-  // Sorkin's Vault, came in a third time. A name the encounter has shown, defeated or fled, is not rolled again.
-  it("a Debtor defeated in this encounter does not come back under the same name", () => {
-    let repeats = 0;
-    let rolled = 0;
-    for (let n = 1; n <= 60; n++) {
-      const s = begin(THE_LEDGER_CAGE, { seed: n * 7919 + 13, closed: [NIGHT_COURT] });
-      const e = enc(s);
-      const first = e.enemies.find((x) => x.enemy === DEBTOR)!;
-      e.enemies.splice(e.enemies.indexOf(first), 1);
-      e.defeated.push({ enemy: first.enemy, cast: first.cast });
-      for (const later of enc(endTurn(s)).enemies.filter((x) => x.enemy === DEBTOR)) {
-        rolled++;
-        if (later.cast === first.cast) repeats++;
-      }
+      expect(seen).toBeGreaterThan(20);
     }
-    expect(rolled).toBeGreaterThan(30);
-    expect(repeats).toBe(0);
   });
 
   it("rule 107: the boss case is the Roofs with ragman_warned, else The Ragman's Vault with sorkin_tickets, else the Ledger Cage", () => {

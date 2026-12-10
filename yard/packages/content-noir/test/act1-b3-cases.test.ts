@@ -138,10 +138,9 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
 });
 
 describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () => {
-  // Rule 146: the Debtors wear the faces of people the run met; a person is one person. Regression (screen M3,
-  // 2026-12-04): with Night Court closed the vault opened on two Debtors both shown as June Lacey, each rolling its own
-  // name with no regard to the others.
-  it("shows no one person on two Debtors at once: with Night Court closed, June Lacey, Leon Hatch and a yard man", () => {
+  // Rule 146 (screen M3, 2026-12-04) had the Debtors wear the names of people the run met, and once showed two June Laceys.
+  // The words build (BUILD-WORDS W7, 2026-12-09) took the names off: the vault's three are Debtors, strangers' faces.
+  it("opens on three Debtors with no name among them, even with Night Court closed", () => {
     const run = initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 70, gold: 99, relics: [], flags: [] });
     run.closed = [caseId("night_court")];
     for (const sd of [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -149,7 +148,7 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
       const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: r, screen: { screen: "board" } };
       startEncounter({ game: noir, state, log: createLog(false) }, { caseId: caseId("sorkins_vault"), soured: false, street: null });
       const casts = (observe(noir, state).screen as EncounterView).enemies.filter((e) => e.enemy === "debtor").map((e) => e.cast);
-      expect([...casts].sort(), `seed ${sd}`).toEqual(["June Lacey", "Leon Hatch", "a yard man"]);
+      expect(casts, `seed ${sd}`).toEqual([null, null, null]);
     }
   });
 

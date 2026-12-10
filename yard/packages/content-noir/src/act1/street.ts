@@ -25,7 +25,7 @@ import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, later, player,
 import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
 import { E } from "./cases.ts";
 import { GOON, MUGGER, RAGPICKER, YARD_BULL } from "./enemies.ts";
-import { DEBTOR, DEBTOR_FACES } from "./boss.ts";
+import { DEBTOR } from "./boss.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -278,7 +278,7 @@ export const ragmansCart: CaseDef = {
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 the picker's partner is at the cart and another comes with the bull;
   // from day 9 a second bull comes on turn 2. The bull brings a dock thief, so the last wave is more than the first
   // (ruling 25); a second picker would make the coat's Defeat way name two (lint 15).
-  enemies: [slot(E.ragpicker), { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }, later(WORD_OUT, GOON)],
+  enemies: [slot(E.ragpicker), slot(DEBTOR), later(WORD_OUT, GOON)],
   waves: [
     wave([later(RAGMAN_PAYING, YARD_BULL)], 2),
     wave([cast(E.yardBull, "the yard bull"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 }),

@@ -15,7 +15,7 @@
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
+import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
@@ -27,6 +27,8 @@ import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
+import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
+import { CAST } from "../assets/cast.ts";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -260,13 +262,32 @@ export function useCardWords(lead: LeadId, act: number): CardWords {
  * Who brought the lead, in the picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it (Big Sal's
  * calling card). W9 sets their name under it the first time a profile meets them.
  */
-function Corner(props: { readonly art: string; readonly act: number }) {
+function Corner(props: { readonly art: string; readonly act: number; readonly content: Content }) {
   const bust = props.art.startsWith("bust/");
+  const who = bust ? props.art.slice("bust/".length) : null;
+  const name = who === null ? null : personName(props.content, who);
+  const named = useNamedOnce(who !== null && name !== null && isProperName(name) ? who : null);
   return (
-    <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true">
-      <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+    <span className="lead-corner-at" data-thing={bust ? undefined : "true"}>
+      <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true">
+        <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+      </span>
+      {/* Its name under it the first time a profile meets them (W9). */}
+      {named && who !== null && name !== null && <NameLabel who={who} name={name} size={14} />}
     </span>
   );
+}
+
+/**
+ * A face's name as the game gives it (BUILD-WORDS W9): a person's, else an enemy's of the same id (Big Sal, the
+ * Peacoat), else the cast name a plate gives that face (Fritz Haller); null for a face the game names nowhere.
+ */
+function personName(content: Content, id: string): string | null {
+  const person = content.people[id as PersonId];
+  if (person !== undefined) return person.name;
+  const enemy = content.enemies[id as EnemyId];
+  if (enemy !== undefined) return enemy.name;
+  return Object.entries(CAST).find(([, p]) => p === id)?.[0] ?? null;
 }
 
 export function LeadCard(props: LeadCardProps) {
@@ -306,7 +327,7 @@ export function LeadCard(props: LeadCardProps) {
                 </span>
               ))
             )}
-            {corner !== null && <Corner art={corner} act={act} />}
+            {corner !== null && <Corner art={corner} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
           </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>

@@ -80,8 +80,10 @@ export const RUN_CSS = `
 .lead-body[data-soured="true"] { clip-path: var(--torn-edge); padding-bottom: 20px; }
 .lead-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 /* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
-.lead-corner { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); z-index: 1; }
-.lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; width: 46%; max-width: 110px; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
+.lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
+.lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+.lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
+.lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
 .lead-marks { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; z-index: 1; }
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }

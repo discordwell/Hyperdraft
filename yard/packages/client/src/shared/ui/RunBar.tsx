@@ -1,10 +1,12 @@
-// The run bar on every screen (SPEC §4.2 `RunView`): the act and its name (the
-// name not on the encounter screen), the day strip, HARD, HP (except on the
-// encounter screen, where the player plate owns it), gold, the relic shelf, the
-// deck, the Casebook, the Log and the menu, each a glyph and its number with its
-// words in a tooltip (screen R4, 2026-12-05: "DAY", "HP", "GOLD", "DECK",
-// "CASEBOOK" and "LOG" were six of every run screen's words). Numbers that
-// animate come from the presented View.
+// The run bar on every screen (SPEC §4.2 `RunView`): the day strip, HP (except
+// on the encounter screen, where the player plate owns it), gold, the relic
+// shelf, the deck, the Casebook, the Log and the menu, each a glyph and its
+// number with its words in a tooltip (screen R4, 2026-12-05: "DAY", "HP",
+// "GOLD", "DECK", "CASEBOOK" and "LOG" were six of every run screen's words).
+// The words build (BUILD-WORDS W10, 2026-12-09; first-run.new.md screen 11): no
+// act and no HARD, since the act card names the act and the new-run screen the
+// difficulty; a glyph whose title says what it is has no line under it. Numbers
+// that animate come from the presented View.
 
 import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
@@ -135,7 +137,6 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   if (obs === null) return null;
   const run = obs.run;
   const view = props.obs === undefined ? snap.view : null;
-  const actName = store.game.content.acts.find((a) => a.act === run.act)?.name ?? "";
   // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it.
   const bar = { minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
   const hp = view?.hp ?? run.hp;
@@ -143,15 +144,12 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   const deck = view?.deck.length ?? run.deck.length;
   return (
     <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
-      <span title={props.fight === true ? actName : undefined} style={{ flex: "none", whiteSpace: "nowrap" }}>
-        ACT {run.act}
-        {props.fight !== true && <span className="spot"> {actName.toUpperCase()}</span>}
-      </span>
-      {run.difficulty === "hard" && <span data-hard="true">HARD</span>}
+      {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
+          the difficulty the player chose. */}
       <VariantMark fight={props.fight === true} />
       <Days day={run.day} />
-      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} data={{ hp }} />}
-      <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent at the Fence." }} data={{ gold }} />
+      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
+      <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />
       <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
         {run.relics.map((r) => (
           <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
@@ -160,9 +158,9 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
         ))}
       </button>
       <span style={{ flex: 1 }} />
-      <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
+      <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
       <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />
-      <BarPart sym="log" label="Log" tip={{ title: "Log", line: "Everything that happened, day by day." }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
+      <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <button type="button" style={bar} onClick={() => store.openDrawer("settings")} aria-label="Menu">
         ≡
       </button>

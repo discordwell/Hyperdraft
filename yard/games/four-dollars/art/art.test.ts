@@ -26,7 +26,8 @@ import { packetPath as packetOf, readAmendments, readSubjects } from "../../../t
 import type { Amendments, ArtPaths, Job, Subjects } from "../../../tools/art/jobs.ts";
 import { buildArtCatalog } from "../../../tools/art/jobs.ts";
 import { BYSTANDER, THING, THING_FRAME } from "../../../tools/art/people.ts";
-import { DEBTOR_FACES } from "../../../packages/content-noir/src/act1/boss.ts";
+/** The manifest's group of strangers' figures for the Debtor (client resolve.ts STRANGERS). */
+const STRANGERS = "a yard man";
 import { DUTY_BACKGROUND, enemyPose, noirTables, storyPath } from "./tables.ts";
 import { DEBTOR_FIGURES, DEBTOR_LINE } from "./debtors.ts";
 import type { StyleId as SkinId } from "./packets.ts";
@@ -635,14 +636,16 @@ describe("top-up 3 (2026-12-05): the detective facing left and watching, the Deb
     }
   });
 
-  it("paints a figure for every name the Debtor is cast as, and for its fallback as many as can stand at once, no two alike", () => {
+  // The words build (BUILD-WORDS W7, 2026-12-09): content casts no Debtor, and the client draws a nameless Debtor as one of
+  // the strangers ("a yard man"), each standing one his own, so as many strangers are painted as Debtors can stand at once.
+  it("paints as many strangers as Debtors can stand at once, and a figure for every name it was cast as, no two alike", () => {
     const figures = Object.entries(DEBTOR_FIGURES);
-    const names = DEBTOR_FACES.cast === "fromClosed" ? [...DEBTOR_FACES.choices.map((c) => c.name), DEBTOR_FACES.fallback] : [];
-    expect(new Set(figures.map(([, f]) => f.cast))).toEqual(new Set(names));
-    // Core never shows a name twice among standing enemies (engine/encounter.ts castName), so a name needs one figure;
-    // the fallback repeats, and the written cases stand three Debtors at once (Open the Ledger up to 3, Sorkin's Vault).
+    const debtorSlots = Object.values(content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).filter((s) => s.enemy === "debtor");
+    expect(debtorSlots.length).toBeGreaterThan(0);
+    for (const s of debtorSlots) expect(s.cast).toBeNull();
     const slots = Math.max(...Object.values(content.cases).map((c) => c.enemies.filter((s) => s.enemy === "debtor").length));
-    for (const name of names) expect(figures.filter(([, f]) => f.cast === name).length, name).toBe(name === (DEBTOR_FACES.cast === "fromClosed" ? DEBTOR_FACES.fallback : "") ? Math.max(3, slots) : 1);
+    expect(figures.filter(([, f]) => f.cast === STRANGERS).length).toBeGreaterThanOrEqual(Math.max(3, slots));
+    for (const name of ["June Lacey", "Leon Hatch", "Fritz Haller", "Stanley Kowalczyk"]) expect(figures.filter(([, f]) => f.cast === name).length, name).toBe(1);
     expect(new Set(figures.map(([, f]) => f.look)).size).toBe(figures.length);
     // A named woman is drawn as a woman, and there are men and a woman.
     expect(DEBTOR_FIGURES["debtor_june"]!.look).toMatch(/\byoung woman\b/);

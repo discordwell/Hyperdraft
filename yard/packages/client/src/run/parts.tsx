@@ -37,7 +37,7 @@ export function Fact(props: {
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const size = props.size ?? 20;
   return (
-    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`}>
       <Sym name={props.sym} size={size} />
       {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
       {props.children}

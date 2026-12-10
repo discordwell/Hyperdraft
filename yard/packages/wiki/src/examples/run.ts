@@ -292,7 +292,8 @@ export const boss: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
+    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),

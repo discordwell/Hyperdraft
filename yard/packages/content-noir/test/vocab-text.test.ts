@@ -310,10 +310,9 @@ describe('"carbon", in no string a player reads', () => {
    *  lands takes its strings off this list: the last test below fails while the list names a string the game no longer
    *  shows, so a line put back after its unit landed is caught. */
   // W1 landed (the words build, 2026-12-09): its three strings are the table's now and none says the word. W3 and W4
-  // landed (2026-12-09): Act 1's call went with the case card, and the office's caption with the caption.
-  const WAITING: ReadonlyMap<string, string> = new Map([
-    ["The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.", "W10"],
-  ]);
+  // landed (2026-12-09): Act 1's call went with the case card, and the office's caption with the caption. W10 landed
+  // (2026-12-09): the new-run screen's quotation is cut. No built string says it now.
+  const WAITING: ReadonlyMap<string, string> = new Map<string, string>([]);
   const content = (): { readonly path: string; readonly text: string }[] => {
     const out: { path: string; text: string }[] = [];
     const seen = new Set<unknown>();

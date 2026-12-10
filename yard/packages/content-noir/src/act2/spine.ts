@@ -41,7 +41,7 @@ export const lastCallAtTheGildedBell: CaseDef = {
   enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
   waves: [
     wave([slot(FLATFOOT)], 2, undefined, { via: FRONT_DOOR }),
-    wave([slot(FLATFOOT), { enemy: TORPEDO, cast: { cast: "fixed", name: "Coyle's man" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
+    wave([slot(FLATFOOT), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
   ],
   scene: { name: "The Gilded Bell", pattern: null },
   // In order: she has to talk before she can run, and he leaves after her.
@@ -153,7 +153,7 @@ export const sluiceGateNine: CaseDef = {
   opening: { who: { by: "enemy", enemy: DUNNE }, says: "Come on in, Mr. Sloane. The water's fine." },
   people: [],
   enemies: [slot(DUNNE), slot(SANDHOG)],
-  waves: [wave([{ enemy: TORPEDO, cast: { cast: "fixed", name: "Coyle's gun" }, ownStep: null }, slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK })],
+  waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK })],
   scene: { name: "Black Water", pattern: cycle([], [flood], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: flood, to: draining }]), at: { x: 0.5, lift: 0.02 } },
   beats: [
     together(

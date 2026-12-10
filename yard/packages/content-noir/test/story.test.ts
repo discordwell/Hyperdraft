@@ -454,9 +454,9 @@ describe("flags (rules 5 and 6 of section 11.2)", () => {
       ...story.cases.flatMap((c: CaseStory) => [...reads(caseAct(c.case), c.case, c.swap), ...reads(caseAct(c.case), c.case, c.picture?.when)]),
       ...story.daysOff.flatMap((d) => [...reads(d.act, `${d.kind}${d.act}`, d.lineWhen), ...reads(d.act, `${d.kind}${d.act}`, d.pictureWhen)]),
     ];
-    // Fewer since the words build: a lead's adds went with its office passage (BUILD-WORDS W4), a case's with its close's
+    // Ten since the words build: a lead's adds went with its office passage (BUILD-WORDS W4), a case's with its close's
     // words (W6); a close's found thing and a day off's picture read their flags instead.
-    expect(all.length).toBeGreaterThan(10);
+    expect(all.length).toBeGreaterThanOrEqual(10);
     const bad = all.filter(({ act, c }) => !(c.flag in content.flags) || (setIn.get(c.flag) ?? 9) > act).map(({ key, c }) => `${key}: ${c.flag}`);
     expect(bad).toEqual([]);
   });

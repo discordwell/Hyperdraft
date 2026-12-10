@@ -8,7 +8,7 @@ import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
-import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
+import { DEBTOR, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
 export { NIGHT_COURT };
 export const SOMEBODYS_BEEN_IN_HER_ROOM = caseId("somebodys_been_in_her_room");
@@ -217,7 +217,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
 // The boss (day 12): the Ragman's Loft, three cases chosen by flags.
 
 /** The Ragman hides behind a Debtor wearing a face this run met; his Open the Ledger brings the second. */
-const debtor: EnemySlot = { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null };
+const debtor: EnemySlot = { enemy: DEBTOR, cast: null, ownStep: null };
 const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
 /**
  * The loft's ledger charges interest. teeth (2026-12-06, BRIEF 5.10: "games are meant to feel like you're breaking the

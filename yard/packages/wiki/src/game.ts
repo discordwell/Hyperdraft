@@ -57,21 +57,18 @@ const PAINTED_AT: Readonly<Record<string, readonly [number, number]>> = { trappe
 const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY)]);
 
 /**
- * The enemy that wears the cast figures in a fight, one per person it is shown as (the client's catalog draws the
- * Debtor so: cast.ts CAST_FIGURES), and the name each figure shows: a person's from the cast table, or "a yard man".
+ * The enemy drawn as people in a fight (the client's catalog draws the Debtor so: cast.ts CAST_FIGURES). Content casts no
+ * Debtor since the words build (BUILD-WORDS W7, 2026-12-09): each is drawn as one of the strangers, the yard men, and is
+ * named by its kind, so its page shows those figures, each a Debtor.
  */
 const CAST_FIGURE_ENEMY = "debtor";
-function castFigureLabel(fig: string): string {
-  const person = fig.replace(/^debtor_/, "");
-  const name = Object.entries(CAST).find(([, who]) => who === person)?.[0];
-  return name ?? "A yard man";
-}
 
 function enemyLook(id: EnemyId): EnemyLook {
   const shade = SHADE[id] ?? null;
   if (id === CAST_FIGURE_ENEMY) {
-    const figures = [...CAST_FIGURES].sort((x, y) => Number(x.includes("yard_man")) - Number(y.includes("yard_man"))).map((f) => ({ art: `char/${f}/idle`, label: castFigureLabel(f) }));
-    return { art: `char/${CAST_FIGURES.find((f) => f.includes("yard_man"))}/idle`, figures, sharesWith: null, shade };
+    const strangers = CAST_FIGURES.filter((f) => f.includes("yard_man"));
+    const figures = strangers.map((f) => ({ art: `char/${f}/idle`, label: "Debtor" }));
+    return { art: `char/${strangers[0]}/idle`, figures, sharesWith: null, shade };
   }
   // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55) painted the Runner and the Debtor their own figures, so
   // no enemy is drawn with another's now; the client's DERIVED_ENEMY is only its fallback for an art set without them.

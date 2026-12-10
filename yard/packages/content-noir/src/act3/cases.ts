@@ -42,7 +42,7 @@ export const manInTheRain: CaseDef = {
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
   people: [{ who: TUESDAY, at: 0.03 }],
-  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), aimed(USHER, "say_his_name", "the League's usher"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), aimed(USHER, "say_his_name"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [tenantOut, wave([cast(USHER, "the hearse man"), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
@@ -76,7 +76,7 @@ export const lamplightersRound: CaseDef = {
   // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
   // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
   // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), cast(USHER, "the gentleman's man"), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
@@ -132,7 +132,7 @@ export const ashworthsMirrors: CaseDef = {
   // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2
   // wave is Ashworth's own entrance): the first three turns stay in lint 8's band (they fell to 11.3 of 16). The
   // whole-run tune measures it.
-  enemies: [cast(LAMPLIGHTER, "the Hill's lamplighter"), slot(LAMPLIGHTER), cast(MASKED_GUEST, "the League's brother")],
+  enemies: [slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST)],
   waves: [wave([slot(ASHWORTH)], 2, undefined, { waits: { x: 0.5, lift: 0.12 } }), wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.elite)],
   scene: { name: "Crown Hill", pattern: null },
   beats: [

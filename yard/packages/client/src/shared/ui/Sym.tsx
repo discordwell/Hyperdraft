@@ -156,10 +156,16 @@ function Strike() {
 }
 
 /** A status chip under a body (ui-v2 D6): `hurt` for one bad for its owner, `help` for one good for it. */
+// The chip stands 30u high, so its number's box (League Gothic's, 1.19 em of its 21u) sits inside the rims. Regression
+// (the harness's contrast check, yard/notes/harness-HF-check.md, 2026-12-09): at 27u the number's box overlapped the
+// top and bottom rims, so the grit chip's yellow rim stood behind its cream number, and the number read 2.37:1 and
+// 2.43:1 against what is behind it at 1024 by 768, under the floor of 2.5.
+export const STATUS_CHIP_H = 30;
+
 export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help" | "board"; readonly label: string; readonly scale?: number; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const u = props.scale ?? 1;
   return (
-    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}) }}>
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: STATUS_CHIP_H * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}) }}>
       <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
       {props.children}

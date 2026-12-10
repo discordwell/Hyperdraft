@@ -46,9 +46,9 @@ export const theCivicImprovementBall: CaseDef = {
   // or the late mayor's.
   opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Ambrose Hale gave his whole life to this city." },
   people: [{ who: HALE, at: { x: 0.5, lift: 0.08 } }],
-  enemies: [aimed(USHER, "out_of_the_ballroom", "the house usher"), cast(LAMPLIGHTER, "a footman")],
+  enemies: [aimed(USHER, "out_of_the_ballroom"), cast(LAMPLIGHTER, "a footman")],
   waves: [
-    wave([slot(GUEST_FROM_BELOW), cast(MASKED_GUEST, "a guest who doesn't run")], null, undefined, { via: MIRROR }),
+    wave([slot(GUEST_FROM_BELOW), slot(MASKED_GUEST)], null, undefined, { via: MIRROR }),
     wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST)], LAST_WAVE_TURN.normal, undefined, { via: SERVICE_DOOR }),
   ],
   scene: { name: "The Band", pattern: null },

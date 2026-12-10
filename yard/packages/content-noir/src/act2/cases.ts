@@ -77,7 +77,7 @@ export const steward: CaseDef = {
   waves: [
     dunnesTorpedo,
     // Lint 8 (a wave on its own): the shift boss is a Sandhog, not section 8's Goon, whose Grab under a Spray shows 34.
-    wave([cast(SANDHOG, "the gang boss"), cast(TORPEDO, "Dunne's gunman"), later(COYLE_ASKING, PICKET_CAPTAIN)], LAST_WAVE_TURN.normal, undefined, { via: TRENCH_LADDER }),
+    wave([cast(SANDHOG, "the gang boss"), slot(TORPEDO), later(COYLE_ASKING, PICKET_CAPTAIN)], LAST_WAVE_TURN.normal, undefined, { via: TRENCH_LADDER }),
   ],
   scene: { name: "The Cut", pattern: null },
   // Together, then in order: the office and the men are two jobs in one yard; the survey is inside the office.
@@ -110,7 +110,7 @@ export const rosaHearsThings: CaseDef = {
   people: [{ who: ROSA, at: 0.06 }],
   enemies: [aimed(BOUNCER, "read_his_tell"), aimed(BOOKKEEPER, "the_payroll_figure"), cast(PRECINCT_DICK, "the sergeant"), later(COYLE_ASKING, BOOTLEGGER)],
   // Lint 8 (a wave on its own): Coyle's boys are a Torpedo and a Bootlegger; two Torpedoes spraying show 32.
-  waves: [dunnesTorpedo, wave([slot(TORPEDO), cast(BOOTLEGGER, "Coyle's bagman"), later(COYLE_ASKING, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
+  waves: [dunnesTorpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(COYLE_ASKING, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
   scene: {
     name: "Rosa's Back Room",
     pattern: cycle([], [action("a_round_from_rosa", "A Round", [{ op: "addCard", card: SHOT_OF_RYE, upgraded: false, temporary: true }]), action("wipes_the_bar", "Wipes the Bar", [])]),

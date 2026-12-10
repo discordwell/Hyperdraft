@@ -166,12 +166,9 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   const eco = content.economy;
   push({
     title: "The new-run screen",
-    what: `The same picture; the panel now holds a quotation, three symbols with numbers (a heart ${eco.maxHp}, a coin ${eco.startGold}, a deck ${content.starterDeck.length}), two buttons for the difficulty, a link marked with a question mark, and BACK.`,
+    // The words build (BUILD-WORDS W10, 2026-12-09): no heading and no quotation; the record notice on a profile's first run.
+    what: `The same picture; the panel holds three symbols with numbers (a heart ${eco.maxHp}, a coin ${eco.startGold}, a deck ${content.starterDeck.length}), two buttons for the difficulty, a link marked with a question mark, and BACK.`,
     words: [
-      ui(ctx, "shared/theme/skin-a.ts", "HYPERDRAFT YARD"),
-      ui(ctx, "run/NewRun.tsx", "NEW RUN"),
-      { ...ui(ctx, "run/NewRun.tsx", rows.find((r) => r.key.startsWith("yard/packages/client/src/run/NewRun.tsx:") && r.text.startsWith("The Flats smell"))!.text), cls: "story", who: "Augie (narration)" },
-      ui(ctx, "run/NewRun.tsx", "A death starts the whole run again."),
       ui(ctx, "run/NewRun.tsx", "REGULAR"),
       ui(ctx, "run/NewRun.tsx", "HARD"),
       { text: rows.find((r) => r.key.startsWith("yard/packages/protocol/src/runlog/words.ts:11"))!.text, kind: "notice", cls: "screen", who: null, key: rows.find((r) => r.key.startsWith("yard/packages/protocol/src/runlog/words.ts:11"))!.key },
@@ -295,7 +292,9 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   push({
     title: "The summary",
     what: "The run's days as a list of small pictures at the right; at the left the verdict, Strand's line and the buttons.",
-    words: [ui(ctx, "run/Over.tsx", "CASE CLOSED"), ui(ctx, "run/Over.tsx", "The run is won."), story("“One telling, Mr. Sloane. This is the one we'll keep.”", "won screen", "Lt. Strand", rows.find((r) => r.key.startsWith("yard/packages/client/src/run/Over.tsx:") && r.text.endsWith("This is the one we'll keep."))?.key), ui(ctx, "run/Over.tsx", "LT. ABEL STRAND"), { text: `SEED ${SEED}`, kind: "label", cls: "screen", who: null }, ui(ctx, "run/Over.tsx", "COPY"), ui(ctx, "run/Over.tsx", "NEW RUN"), ui(ctx, "run/Over.tsx", "TITLE")],
+    // The words build (BUILD-WORDS W10, 2026-12-09): no stamp, no seed and no COPY; Strand's line only on a profile that has
+    // lost a run, which this route's new profile has not.
+    words: [...uiUnlessCut(ctx, ["run/Over.tsx"], "CASE CLOSED"), ui(ctx, "run/Over.tsx", "The run is won."), ...uiUnlessCut(ctx, ["run/Over.tsx"], "LT. ABEL STRAND"), ...uiUnlessCut(ctx, ["run/Over.tsx"], "COPY"), ui(ctx, "run/Over.tsx", "NEW RUN"), ui(ctx, "run/Over.tsx", "TITLE")],
   });
   if (tenMinutes === -1 || act1End === -1) throw new Error("route: the run did not pass its marks");
   return { seed: SEED, difficulty: "hard", choices, screens, tenMinutes, act1: act1End };
@@ -391,8 +390,7 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
   // The fight at its first turn: the run bar, the line, the open steps, the enemies, the hand, END TURN.
   const open = enc.beats.find((b) => b.state === "open");
   const words: Shown[] = [
-    { text: `ACT ${act}`, kind: "label", cls: "screen", who: null },
-    ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
+    // The run bar shows no act and no HARD since the words build (BUILD-WORDS W10, 2026-12-09).
     ...(enc.stage.line !== null ? [story(enc.stage.line.says, "case line", enc.stage.line.name, keyOf(ctx, enc.stage.line.says, inCase))] : []),
     ...(open?.steps ?? []).map((s) => name(s.name, "step name", `content.cases[${def.id}].beats[${enc.beats.indexOf(open!)}].steps[${s.key}].name`)),
     ...uniq(enc.enemies.map((e) => e.cast ?? e.name)).map((n) => named(n, "enemy name")),
@@ -476,15 +474,15 @@ function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: s
     title: `The office, day ${obs.run.day}`,
     what: `${ctx.pics.of("office/base")}; in the window, ${ctx.pics.of(city.office.window)}; each thing names itself only under the pointer, and a day off shut today shows a padlock${restOpen || studyOpen ? "" : " on the cot and the desk lamp"}.`,
     words: [
-      { text: `ACT ${act} ${ctx.game.content.acts.find((a) => a.act === act)!.name.toUpperCase()}`, kind: "label", cls: "screen", who: null },
-      ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
+      // The run bar shows no act and no HARD since the words build (BUILD-WORDS W10, 2026-12-09).
       ...(onlyWalk ? [ui(ctx, "run/hub/Office.tsx", "GO OUT")] : []),
       { text: `${obs.run.day}`, kind: "label", cls: "screen", who: null },
       ui(ctx, "run/hub/Office.tsx", "A. SLOANE"),
       ui(ctx, "run/hub/Office.tsx", "INQUIRIES"),
       ...once("office"),
       ...(onlyWalk ? once("beat") : []),
-      ...(restOpen || studyOpen ? once("day-off") : once("day-off-closed")),
+      // A closed day off has no note since the words build (BUILD-WORDS W10, 2026-12-09): its padlock says why.
+      ...(restOpen || studyOpen ? once("day-off") : []),
     ],
   });
 }
