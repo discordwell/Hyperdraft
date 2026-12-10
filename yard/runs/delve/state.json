@@ -157,25 +157,25 @@
       }
     },
     "T3": {
-      "status": "gating",
-      "round": 3,
+      "status": "ready",
+      "round": 4,
       "part": 0,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48); his words keep its result",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.)",
       "work": [
         "several"
       ],
-      "run": "wf_a16351cd-52c",
-      "started": "2026-12-10T10:30:32.094Z",
-      "progress": "2026-12-10T12:26:27.665Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T12:26:56.329Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -184,7 +184,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T10:30:32.094Z",
         "cost": null
       },
       "listed": {

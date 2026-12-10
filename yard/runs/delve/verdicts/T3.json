@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-10T12:26:30.241Z",
+  "at": "2026-12-10T12:26:57.811Z",
   "machine": {
     "mechanicsHash": "ca8154b4af322a2c",
     "contentHash": "bcb6d3d98d2a7de2",
     "commit": "67f3f5eb065b",
-    "load": 10.02
+    "load": 9.81
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -74,8 +74,38 @@
       "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "ca8154b4af322a2c",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "67f3f5eb065b",
+        "load": 9.81
+      },
+      "evidence": "judged by the session, by hand: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.",
+      "faults": [
+        {
+          "code": "session.judged",
+          "path": "judged/T3.r3.json",
+          "message": "the session judged the gate failed: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.",
+          "row": null,
+          "fix": null
+        }
+      ]
+    }
+  ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "session.judged"
+  ]
 }
