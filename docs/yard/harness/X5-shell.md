@@ -168,6 +168,19 @@ A game without a frame or dress is drawn as before, markup for markup: the templ
 (`DRESS = null`), and `viewsOf(dress)` gives a game's pages dressed. A control drawn outside the dress that takes no
 action is not caught by these checks: the dress is what a game declares.
 
+**Grown for the third game's map and hand (HR-B, 2026-12-10).** Each part is the shell's or the template's, and each is
+shown on a fixture: `games/stub-plan` is the map fixture's settled plan (`games/stub-map/content/plan.ts`: scenes by
+row, a prize stop, hard fights that leave a flag the last fight reads) drawn by the client template itself.
+
+| What | Whose | How |
+|---|---|---|
+| A scene the run plays as it comes to a row of its map | the template, with the shell's `ScenePanel` (ui/Frame.tsx) | `Views.over` while the observation holds `run.map.scenes`: one picture at a time in the frame's window (or the page under the bar), its lines by who says them, CONTINUE; the slice counts the pictures gone on from and every step starts again; the page under any panel is inert. `FactsTable.scenes` states them (page.ts `SceneFacts`); `screen.scene-shown` (row B5.14-scene-shown) fails a stated scene not drawn and a game whose content declares scenes and records no page that plays one |
+| What a route left behind | the shell's `RunMap`, the template's `behind.ts` | `MapStopFacts.left` on a stop walked past whose case set a flag a fight reads, `.waits` (a count) on the act's last fight, from the map's `been`, the case's name and the run's flags; drawn beside the stop (`data-stop-mark`, `data-mark-of`, `data-mark-n`) in the game's glyphs (`RunMap.marks`), never faded with it; the count stands in the run bar (`left-behind`). `screen.map-shows-ahead` reads the marks, and the game's content against the declared map |
+| A relic offered and held | the shell's `ThingOffer`, `ThingHeld` (ui/Offer.tsx) | its picture (`relic/<id>`), its name and what it does, the button that takes it, LEAVE beside; held relics stand in both run bars |
+| A hand larger than a row of whole cards | the shell's `handRow` (ui/hand.ts), Card `spine` | past what stands side by side the row fans: every card but the last by its spine (cost and glyph, no word), at least `SPINE_LEAST` wide, the cards narrower only past what the row holds (eighteen at 1024 by 768 in the template); the whole face over the row while pointed at, focused or picked (the template's peek); a first touch on a spine picks the card, a second plays it. The gesture driver presses a control where it is seen (gfx/drive.ts `seenPoint`) |
+| A stage too small to read | the walker, `screen.figure-size` | the walker records the stage's figures' drawn heights (`PageRead.stage`); the tallest on a fight stands at least half the art check's figure band (rows 430 to 880 of 1080), 20.8% of the screen (row L57-figure-size) |
+| A filled dress | the template's `clientWith(dress)` | a game that fills `DRESS` gets its pages dressed and its window handed to the shell (`GameClient.frame`) |
+
 ## 3. What T7 of a game does
 
 The recipe a game's graphics stage follows once X5 has landed:

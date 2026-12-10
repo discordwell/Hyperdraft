@@ -13,11 +13,10 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import type { DressItem, Drawn, Frame, GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import template from "../../../harness/scaffold/client/index.tsx";
+import { clientWith } from "../../../harness/scaffold/client/index.tsx";
 import type { Dress } from "../../../harness/scaffold/client/dress.tsx";
 import type { Model, Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
-import { viewsOf } from "../../../harness/scaffold/client/views.tsx";
 import { game } from "../../../harness/scaffold/content/index.ts";
 import { FACE, skins } from "./skin.tsx";
 
@@ -87,14 +86,15 @@ const over: Dress = {
 const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("dress");
 const dress = asked === "over" ? over : loud;
 
+// The template dressed (its views in the window, the window handed to the shell), with the dress's own skin, glyphs,
+// face and count.
+const dressed = clientWith(dress);
 const client: GameClient<Shape> = {
-  ...template,
+  ...dressed,
   skin: skins,
-  glyphs: { ...template.glyphs, ...GLYPHS },
-  art: { ...template.art, standIn: (key) => (key === "face/host" ? hostFace : template.art.standIn(key)) },
-  views: viewsOf(dress),
-  facts: { ...template.facts, truth: (o) => ({ ...template.facts.truth(o), relics: o.run.relics.length }) },
-  frame,
+  glyphs: { ...dressed.glyphs, ...GLYPHS },
+  art: { ...dressed.art, standIn: (key) => (key === "face/host" ? hostFace : dressed.art.standIn(key)) },
+  facts: { ...dressed.facts, truth: (o) => ({ ...dressed.facts.truth(o), relics: o.run.relics.length }) },
 };
 
 export default defineGame<Shape>(client);

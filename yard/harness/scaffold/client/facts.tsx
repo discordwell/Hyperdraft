@@ -19,8 +19,6 @@ import { HERO, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
-/** `aim:<uid>`: a frame of a fight with that card picked up, as a first touch on a fanned card picks it. */
-const AIM_TAG = "aim";
 
 /** An intent's part as the state holds it, by the glyph the screen draws it with (table.tsx chipOf). */
 function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
@@ -214,14 +212,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
         // The act's map opened over a fight, as it opens from any page of a run on a map.
         if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
-        // A hand of fifteen, fanned (ask T3-hand-fan: a hand of half the deck), at rest and with a card picked, whose
-        // whole face stands over the row.
-        if (enemies === 1) {
-          const big = withHand(s, 15);
-          push("fight-hand-15", big);
-          const third = big.screen.screen === "encounter" ? big.screen.enc.piles.hand[2]?.uid : undefined;
-          if (third !== undefined) push("fight-hand-15-picked", big, [`${AIM_TAG}:${third}`]);
-        }
+        // A hand of fifteen, fanned (ask T3-hand-fan: a hand of half the deck); its cards shown whole when pointed at,
+        // focused or touched are the input specs' (packages/shell/gfx/input/hand.spec.ts).
+        if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           // Statuses under the figures: the classic four, on the hero and on each enemy.
           push("fight-statuses", withEncounter(s, (enc) => {
@@ -289,12 +282,10 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
-  // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays; `aim:<uid>` picks a card up.
+  // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays.
   place: (tags, send) => {
     const rest = tags.find((t) => t.startsWith("rest:"));
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(5)) } });
-    const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
-    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
     const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
   },

@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { GameClient, GameShape } from "../src/game.ts";
+import type { Frame, GameClient, GameShape } from "../src/game.ts";
 import type { Model, Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { StoreContext } from "../src/app/context.tsx";
 import { Store } from "../src/app/store.ts";
@@ -123,5 +123,22 @@ describe("a relic offered, a prize's or a harder fight's", () => {
     const html = draw(store, { ...base, obs: held, shown: held }, template.views.fight as never);
     expect(html).toMatch(/data-tip="Tin Cup"[^>]*aria-label="Tin Cup"|aria-label="Tin Cup"[^>]*data-tip="Tin Cup"/);
     expect(html).toContain('data-held="relic/cup"');
+  });
+});
+
+describe("a game that fills the template's dress", () => {
+  // Found building a client from the template by the slice stage's recipe (HR-B, 2026-12-10): a copy that filled DRESS
+  // in its dress.tsx, as the recipe says, got dressed pages and no frame: index.tsx never handed the window to the
+  // shell, so no page was drawn round it, the stage was not clipped to it and the introduction stood outside it.
+  it("hands its window to the shell with its dressed pages", async () => {
+    // Typed here: the template's own project resolves its React, the shell's does not reach it.
+    type Dressing = { readonly frame: Frame; bar(o: never): { readonly items: readonly never[] } };
+    const { clientWith } = (await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/index.tsx"))) as { readonly clientWith: (dress: Dressing | null) => GameClient<Shape> };
+    const dress = { frame: { window: () => ({ x: 8, y: 64, w: 1000, h: 700 }), radius: 14 }, bar: () => ({ items: [] }) };
+    const dressed = clientWith(dress);
+    expect(dressed.frame).toBe(dress.frame);
+    expect(dressed.views).not.toBe(template.views);
+    expect(clientWith(null).frame).toBeUndefined();
+    expect(template.frame).toBeUndefined();
   });
 });

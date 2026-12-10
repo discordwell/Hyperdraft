@@ -1,7 +1,7 @@
 {
   "id": "stub-plan",
   "title": "Stub on a planned map",
-  "hook": "The map fixture's settled plan.",
+  "hook": "A planned map, with scenes on the way.",
   "pack": {
     "module": "yard/games/stub-map/content/plan.ts",
     "export": "game"
