@@ -1,0 +1,348 @@
+{
+  "unit": "house",
+  "written": "2026-12-10",
+  "rows": [
+    {
+      "id": "house-1",
+      "name": "Her Mark (the first game's title) and Four Dollars (its working title and id)",
+      "kind": "name",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": [],
+      "instead": "beast's own title",
+      "why": "Both titles are common phrases, so a reader checks them, not a text match [judged]; the title and id are the first game's [read: binds R12]."
+    },
+    {
+      "id": "house-2",
+      "name": "Augie Sloane, the ex-cop detective",
+      "kind": "character",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["augie sloane", "augie"],
+      "instead": "beast's own hero, the Beast",
+      "why": "The first game's player character [read: binds R11 §4]."
+    },
+    {
+      "id": "house-3",
+      "name": "Dot Pruitt and Ida Pruitt, the girl sold on account and her mother",
+      "kind": "character",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["dot pruitt", "ida pruitt"],
+      "instead": "beast's own cast",
+      "why": "The first game's recurring cast and its hook [read: binds R11 §2, §4]."
+    },
+    {
+      "id": "house-4",
+      "name": "Alderman Corwin Ashworth, the villain in gray gloves",
+      "kind": "character",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["corwin ashworth", "ashworth", "gray gloves", "grey gloves"],
+      "instead": "beast's own villain and his own sign",
+      "why": "The first game's villain behind its three acts, and the gloves that mark him [read: binds R11 §2.3, §4]."
+    },
+    {
+      "id": "house-5",
+      "name": "Silas Fenn, the Ragman, and Mayor Ambrose Hale, the first two bosses",
+      "kind": "character",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["silas fenn", "ambrose hale", "mayor hale"],
+      "instead": "beast's own bosses",
+      "why": "Act 1's and Act 2's bosses [read: binds R11 §4]. \"The Ragman\" alone is an old trade's name, so it has no match string [judged]."
+    },
+    {
+      "id": "house-6",
+      "name": "Harrow, the city, 1931",
+      "kind": "place",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["harrow"],
+      "instead": "beast's own place",
+      "why": "The first game's city [read: binds R12]."
+    },
+    {
+      "id": "house-7",
+      "name": "The Ledger Cage: Dot kept in the Ragman's wire cage in his loft",
+      "kind": "place",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": ["ledger cage"],
+      "instead": "beast's cages, which the hero fills rather than a villain",
+      "why": "A cage that holds the hero's charge is the first game's Act 1 boss room [read: binds R11 §5.1, §6.1]."
+    },
+    {
+      "id": "house-8",
+      "name": "The Fence and Study as the shop and the upgrade",
+      "kind": "name",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": [],
+      "instead": "beast's own words for the shop and the upgrade",
+      "why": "The first game's names for two chassis services [read: binds R8]. Both are plain words, so a reader checks them [judged]."
+    },
+    {
+      "id": "house-9",
+      "name": "Grit, Exposed, Shaken and Bleeding as a set of status names",
+      "kind": "name",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": [],
+      "instead": "beast's own status table, stated in its pack",
+      "why": "The first game's four names are core's classic table, which beast's scaffold pack plays today [read: binds R24, R23]. Each is a plain word, so a reader checks the set [judged]."
+    },
+    {
+      "id": "house-10",
+      "name": "Cards spent for symbols that fill a case's steps in order (play or spend, Hunch, the Floor, Paired)",
+      "kind": "mechanic",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": [],
+      "instead": "beast's own defining mechanic",
+      "why": "The first game's defining mechanic, the case track [read: binds R8 §2b, §4]."
+    },
+    {
+      "id": "house-11",
+      "name": "Drunk: a drink now, its cost paid on a later turn, refused at the cap",
+      "kind": "mechanic",
+      "owner": "a YARD game: Her Mark, the first game (id four-dollars)",
+      "match": [],
+      "instead": "beast's own risk module, if any",
+      "why": "The first game's risk module [read: binds R8 §2a L62, §4; binds R10]."
+    },
+    {
+      "id": "house-12",
+      "name": "The Buried Sun (the second game's title)",
+      "kind": "name",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["buried sun"],
+      "instead": "beast's own title",
+      "why": "The second game's title and hook [read: binds R13]."
+    },
+    {
+      "id": "house-13",
+      "name": "Wren, the hero who digs the sun back up",
+      "kind": "character",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": [],
+      "instead": "the Beast",
+      "why": "The second game's player character [read: binds R14]. \"Wren\" is also a bird, so a reader checks it [judged]."
+    },
+    {
+      "id": "house-14",
+      "name": "Aldous Stowe, the villain who walls the sun in",
+      "kind": "character",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["aldous stowe", "stowe"],
+      "instead": "beast's own villain",
+      "why": "The second game's villain and last boss [read: binds R14]."
+    },
+    {
+      "id": "house-15",
+      "name": "The second game's recurring cast: Amos Brack the winder, Pip Brack, Agnes Keld the smith, Gideon Marl the surveyor, and Hester, Tansy and Maren",
+      "kind": "character",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["amos brack", "pip brack", "agnes keld", "gideon marl"],
+      "instead": "beast's own cast",
+      "why": "The second game's cast [read: binds R14]. Hester, Tansy and Maren are common names, so a reader checks them [judged]."
+    },
+    {
+      "id": "house-16",
+      "name": "The Great Tor and the second game's foes: Salt-Eel, Starving Wolf, Woken Bear, Risen Stone, Road-Crawler, Coiled Shell-Beast, Heat-Hungry, Noonman, Stair Watch, the Thaw",
+      "kind": "creature",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["great tor", "salt eel", "starving wolf", "woken bear", "risen stone", "road crawler", "coiled shell beast", "heat hungry", "noonman"],
+      "instead": "beast's own creatures",
+      "why": "The second game's foes [read: binds R16]."
+    },
+    {
+      "id": "house-17",
+      "name": "Cage-Tender, and The Cage: Stowe's made things that wall the sun in, and the act 3 room where the sun looks out through bars",
+      "kind": "creature",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["cage tender"],
+      "instead": "beast's own keepers and cages, named for beast",
+      "why": "The second game's villain cages the light, and its foe that tends the cage is spent [read: binds R14, R16]."
+    },
+    {
+      "id": "house-18",
+      "name": "The Fell, the Salt, the Noon Hall, and the Hanging House on its chain",
+      "kind": "place",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["noon hall", "hanging house"],
+      "instead": "beast's own places",
+      "why": "The second game's three places and its home [read: binds R14, R15]. \"The Fell\" and \"the Salt\" are plain words, so a reader checks them [judged]."
+    },
+    {
+      "id": "house-19",
+      "name": "The second game's materials and built things: bluesilver, roots-metal, Lampstone, Cairn, Drystone Wall, the pieces of the morning",
+      "kind": "name",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": ["bluesilver", "roots metal", "lampstone", "drystone wall", "piece of the morning"],
+      "instead": "beast's own materials and things",
+      "why": "The second game's tiers, built things and collectible [read: binds R16, R15]."
+    },
+    {
+      "id": "house-20",
+      "name": "The course: cards laid on a row of blocks, fired left to right at the Work, a card's width its only cost",
+      "kind": "mechanic",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": [],
+      "instead": "beast's own defining mechanic; a row of cage slots fired in order is this one renamed",
+      "why": "The second game's defining module [read: binds R15 promises 1, 2, 5]."
+    },
+    {
+      "id": "house-21",
+      "name": "Noise: a Work's sound told now, an arrival around a turn later that acts a turn after it comes",
+      "kind": "mechanic",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": [],
+      "instead": "beast's own risk module, if any",
+      "why": "The second game's risk module [read: binds R15 promises 8 to 11]."
+    },
+    {
+      "id": "house-22",
+      "name": "Walls that take hits before the hero, and the forge that raises a card a tier for ore",
+      "kind": "mechanic",
+      "owner": "a YARD game: The Buried Sun, the second game (id delve)",
+      "match": [],
+      "instead": "beast's own structures and its own raise between fights",
+      "why": "Two of the second game's growth systems [read: binds R15 promises 6, 18, 23]."
+    },
+    {
+      "id": "house-23",
+      "name": "SECURE / CONTAIN / SUBVERT (the house SCP game's working title)",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["secure contain subvert"],
+      "instead": "beast's own title; reuse of the house game's names is a choice the owner makes, never a default",
+      "why": "The house game's working title, a play on the wiki's motto that the house rules give as the Foundation's fantasy [read: binds R17 §1]."
+    },
+    {
+      "id": "house-24",
+      "name": "Worldspine Wurm (SCP-FBN-9000)",
+      "kind": "creature",
+      "owner": "this repository's SCP card game",
+      "match": ["worldspine wurm", "worldspine"],
+      "instead": "beast's own entry; reuse is a choice the owner makes, never a default",
+      "why": "A Keter anomaly the house game invented [read: binds R18]."
+    },
+    {
+      "id": "house-25",
+      "name": "Sentient Lockbox, the house game's title for SCP-2451",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["sentient lockbox"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "The house game's own title beside a wiki entry number [read: binds R18]."
+    },
+    {
+      "id": "house-26",
+      "name": "Containment Leviathan, the house game's title for SCP-169",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["containment leviathan"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "The house game's own title beside a wiki entry number [read: binds R18]."
+    },
+    {
+      "id": "house-27",
+      "name": "Reliquary of Bad Ideas, the house game's title for SCP-2998",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["reliquary of bad ideas"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "A trap card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-28",
+      "name": "Honeypot Cell, the house game's title for SCP-4011",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["honeypot cell"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "A trap card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-29",
+      "name": "Cerebral Relay, the house game's title for SCP-2052",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["cerebral relay"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "A trap card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-30",
+      "name": "Memetic Archive, the house game's title for SCP-2776",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["memetic archive"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "An anomaly card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-31",
+      "name": "Keter Horror, the house game's title for SCP-3199",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["keter horror"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "An anomaly card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-32",
+      "name": "Euclid Subject, the house game's title for SCP-1004",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["euclid subject"],
+      "instead": "beast's own name; reuse is a choice the owner makes, never a default",
+      "why": "An anomaly card's title in the house game [read: binds R18]."
+    },
+    {
+      "id": "house-33",
+      "name": "Black Queen Cell and Black Lodge Cell, the house game's Insurgency identities",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["black queen cell", "black lodge cell"],
+      "instead": "beast's own groups; reuse is a choice the owner makes, never a default",
+      "why": "Two of the house game's identities [read: binds R18; binds R17 §9]."
+    },
+    {
+      "id": "house-34",
+      "name": "The house game's deck names: Black-File Bait, Black-Site Interrogation, Reliquary Recontainment, Dr. Light's Special",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["black file bait", "black site interrogation", "reliquary recontainment", "dr light s special"],
+      "instead": "beast's own names; reuse is a choice the owner makes, never a default",
+      "why": "Starter decks the house game names [read: binds R17 §9, R18]. One more deck is named with a person's handle and is left off this list [judged]."
+    },
+    {
+      "id": "house-35",
+      "name": "Containment Recovery, the house game's re-secure card",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["containment recovery"],
+      "instead": "beast's own words for putting a loose thing back; reuse is a choice the owner makes, never a default",
+      "why": "The engine card of the house game's grind deck [read: binds R17 §9]."
+    },
+    {
+      "id": "house-36",
+      "name": "Total Breach, the house game's shared breach clock",
+      "kind": "name",
+      "owner": "this repository's SCP card game",
+      "match": ["total breach"],
+      "instead": "beast's own word for how loose the site is; reuse is a choice the owner makes, never a default",
+      "why": "The house game's named counter, whose catastrophe wins for the Insurgency [read: binds R17 §7, R19]."
+    },
+    {
+      "id": "house-37",
+      "name": "Advance a hidden anomaly in the open to lock it: a public token count as the telegraph, its class as a stat line (Safe, Euclid, Keter as threshold and value)",
+      "kind": "mechanic",
+      "owner": "this repository's SCP card game",
+      "match": [],
+      "instead": "beast's own way to cage; reuse is a choice the owner makes, never a default",
+      "why": "The house game's central tension [read: binds R17 §4, §6]."
+    },
+    {
+      "id": "house-38",
+      "name": "Infiltration: a run through face-down layers that the defender may switch on, broken by a matching breaker",
+      "kind": "mechanic",
+      "owner": "this repository's SCP card game",
+      "match": [],
+      "instead": "beast's own fight; reuse is a choice the owner makes, never a default",
+      "why": "The house game's conflict loop, modelled on a living card game's runs [read: binds R17 §5]."
+    }
+  ]
+}
