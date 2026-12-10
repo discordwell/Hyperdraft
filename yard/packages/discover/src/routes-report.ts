@@ -22,6 +22,8 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   out.push(`## In short`, "");
   out.push(`- Separate arranged routes that clear the line: ${j.separate}.`);
   out.push(`- Self-starting: ${names(j.selfStarting)}.`);
+  const near = j.scalers.filter((v) => v.near);
+  if (near.length > 0) out.push(`- At the line (under it, but its interval reaches it alone or among filler): ${names(near.map((v) => v.id))}.`);
   if (j.largest !== null) out.push(`- The largest share of ${m.runs?.player ?? "the strongest player"}'s read decks one route holds: ${j.largest.route.split(" + ").map(name).join(" + ")}, ${pct(j.largest.share)}.`);
   if (j.unshared !== null) out.push(`- No share of wins is read: ${j.unshared}.`);
   if (j.sameness !== null) out.push(`- Two read decks' added cards alike (over half the same): ${pct(j.sameness.alike)} of ${j.sameness.pairs} pairs; mean likeness ${f2(j.sameness.mean)}.`);
@@ -31,7 +33,7 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   for (const v of j.scalers) {
     const x = m.reads.find((r) => r.scaler.id === v.id)!;
     out.push(
-      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict} | ${f2(v.growth.alone)} | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
+      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict}${v.near ? " (at the line)" : ""} | ${f2(v.growth.alone)} [${f2(x.alone.lo)}, ${f2(x.alone.hi)}] | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} [${f2(x.filler.with.lo)}, ${f2(x.filler.with.hi)}] | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
     );
   }
   out.push("", "Each verdict's reason:", "");

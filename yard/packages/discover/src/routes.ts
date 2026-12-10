@@ -168,6 +168,8 @@ export type ScalerVerdict = {
   readonly growth: { readonly alone: number; readonly partners: number; readonly filler: number; readonly without: number };
   /** The self-starting scaler whose route it rides, where it rides one. */
   readonly rides: string | null;
+  /** Not self-starting by its readings, but alone or among filler its interval reaches the line: read it again on more fights. */
+  readonly near: boolean;
   readonly why: string;
 };
 
@@ -207,7 +209,8 @@ export function verdictOf(x: ScalerRead, line: number): ScalerVerdict {
   const fromFiller = lift(x.filler.with, x.filler.without);
   const share = fromPartners > 0 ? Math.max(0, fromFiller) / fromPartners : fromFiller > 0 ? 1 : 0;
   const growth = { alone: x.alone.growth, partners: x.partners.with.growth, filler: x.filler.with.growth, without: x.partners.without.growth };
-  const base = { id: x.scaler.id, reads: x.scaler.reads, partners: x.partners.cards, filler: share, growth, rides: null };
+  const near = x.alone.growth < line && x.filler.with.growth < line && (x.alone.hi >= line || x.filler.with.hi >= line);
+  const base = { id: x.scaler.id, reads: x.scaler.reads, partners: x.partners.cards, filler: share, growth, rides: null, near };
   const f = (n: number) => n.toFixed(2);
   if (clears(x.alone, line) || clears(x.filler.with, line))
     return { ...base, verdict: "self-starting", why: `clears the line with nothing arranged: alone ${f(growth.alone)}, among filler ${f(growth.filler)}, against ${f(line)}` };

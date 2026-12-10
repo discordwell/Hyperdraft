@@ -94,11 +94,15 @@ describe("the judgement", () => {
     // No route of its own, but it lifts a self-starting scaler: it rides that one.
     const v = verdictOf(read("a", [], { alone: 1, filler: 1, partners: 1, without: 1 }, { id: "t", growth: 6, gain: 20, lo: 5 }), LINE);
     expect(v).toMatchObject({ verdict: "rides", rides: "t" });
+    // Under the line by its reading, but its interval reaches it: at the line, read again on more fights.
+    const close = read("a", ["p"], { alone: 2.4, filler: 1, partners: 4, without: 1 });
+    expect(verdictOf({ ...close, alone: { ...close.alone, hi: 2.6 } }, LINE)).toMatchObject({ verdict: "arranged", near: true });
+    expect(verdictOf(close, LINE).near).toBe(false);
   });
 
   it("merges routes that need the same partners, or where one feeds the other, and folds a rider into the route it rides", () => {
     const v = (id: string, verdict: "self-starting" | "arranged" | "rides" | "dead", partners: string[], rides: string | null = null) =>
-      ({ id, reads: [], verdict, partners, filler: 0, growth: { alone: 0, partners: 0, filler: 0, without: 0 }, rides, why: "" }) as const;
+      ({ id, reads: [], verdict, partners, filler: 0, growth: { alone: 0, partners: 0, filler: 0, without: 0 }, rides, near: false, why: "" }) as const;
     const routes = routesOf([v("a", "arranged", ["p", "q"]), v("b", "arranged", ["p", "q"]), v("c", "arranged", ["z"]), v("t", "self-starting", ["d"]), v("d", "rides", [], "t"), v("e", "dead", [])]);
     expect(routes.map((x) => x.scalers)).toEqual([["a", "b"], ["c"], ["d", "t"]]);
     // One shared partner of three is not "the same partners".
