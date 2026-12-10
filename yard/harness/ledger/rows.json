@@ -412,10 +412,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.promise-examples",
-      "told": "Using deck manipulation twice is better than using it once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -664,10 +662,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints",
-      "told": "Death restarts the whole run."
+      "kind": "default",
+      "path": "packages/core/src/engine/encounter.ts",
+      "example": "a fight lost ends the run on the screen over (rule 99), and the next run starts from its seed at the first act; the core keeps no checkpoint and no game declares one"
     },
     "proposed": []
   },
