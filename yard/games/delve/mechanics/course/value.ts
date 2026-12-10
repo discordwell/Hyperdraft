@@ -2,12 +2,17 @@
 // as docs/yard/harness/X4-contract.md says, from the game's own rules and never fitted to a win rate: the ore dug
 // at what the forge turns it into, and what stands at what it yields past the leaf, less the blocks it holds. Nothing
 // the leaf already counts: a wall's health against the coming hit is in the leaf's HP after the foes' turn. Checked by
-// behaviour (test/course.test.ts), never by a win rate. Owned by the T4 unit "course".
+// behaviour (test/value.test.ts), never by a win rate. Owned by the T4 unit "value" (round 3).
+//
+// Two sizes of the player, not rules (synthesis 6.1, 16.1 item 5; LN64): round 3's mend, which caps what stands so a
+// row that hits harder never lowers the leaf, and round 4's term for Drive Home's count, which pays for a thing built
+// that a later Drive Home will count.
 
 import type { EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseOp, CourseState, CourseTuning, Place, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
+import { risingTimes, standingCount } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { magnitudeAt, sizeAt } from "./tiers.ts";
 
@@ -18,12 +23,36 @@ const FIGHTS_AN_ACT = 7;
 const TURNS_A_FIGHT = 4;
 /** The most turns ahead what stands is priced over (the simulation's leaf: six). */
 const HORIZON = 6;
-/** The share of a foe's hits Wren's Guard would have met, which the Fell's dark sends past it (the simulation's `RACE`). */
+/** The share of a foe's hits Wren's Guard would have met, which the meadow's dark sends past it (the simulation's `RACE`). */
 const GUARDED = 0.5;
-/** What a light is worth where it shows intents and does no more (the Noon Hall): a share of the foes' hits (the simulation's leaf). */
+/** What a light is worth where it shows intents and does no more (the Old Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
 
-/** The tier a place's own cards fire at as the act opens: slate on the Fell, bluesilver in the Salt, salt-iron in the Hall. */
+/**
+ * Round 3's mend (synthesis 6.1, 13.12; `synthesis/r3/probe.patch` `standCap`): what stands, with the term below, is
+ * worth at most this share of the foes' health at the leaf's price. A hit then lowers the cap by less than the leaf
+ * gains for it, so a row that hits harder never pays less (the balance read's finding 9: behind a strong wall the
+ * searching player laid nothing, an empty row valued above a row that hit).
+ */
+export const STAND_CAP = 0.5;
+
+/**
+ * Round 4's term for Drive Home's count, at a quarter weight (synthesis 6.1, 13.13; `synthesis/r4/probe.patch`
+ * `driveLeaf`): each thing standing is worth what it adds to a Drive Home's hits (standing.ts `risingAdds`: the first
+ * nothing, the second 2M, the third 3M), over the turns the fight has left, at the share of turns the deck draws one.
+ * At a half and at the whole the meadow's first minute and the shipped players' Act 1 fell (13.13).
+ */
+export const DRIVE_TERM = 0.25;
+
+/** The leaf's two sizes. The module's are `LEAF`; a planted copy (a break's test) sets them otherwise. */
+export type Leaf = {
+  /** `STAND_CAP`; `Infinity` is no cap (the leaf as round 2 built it). */
+  readonly standCap: number;
+  readonly driveTerm: number;
+};
+export const LEAF: Leaf = { standCap: STAND_CAP, driveTerm: DRIVE_TERM };
+
+/** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
 const placeTier = (place: Place): number => placeIndex(place) + 1;
 
 /**
@@ -82,7 +111,7 @@ function opYield(op: CourseOp, n: number, tier: number, c: CourseState, t: Cours
     case "hit":
       return FOE_HP * sizeAt(t, op.size, tier) * targets(op.who, b);
     // No card that stands holds it; valued as one plain hit if one did.
-    case "follow":
+    case "hitStanding":
       return FOE_HP * sizeAt(t, op.size, tier) * targets(op.who, b);
     case "hitPer":
       return FOE_HP * op.per * (op.count === "own" ? n : c.dug + c.loose) * targets(op.who, b);
@@ -122,16 +151,29 @@ function workYield(es: EncSim, c: CourseState, t: CourseTuning, b: Board, thing:
 }
 
 /**
+ * The share of turns the deck draws a Drive Home: its copies times the hand over the cards that cycle (the deck less
+ * what is built, which waits in the exhausted pile while it stands), at most 1.
+ */
+function driveShare(es: EncSim, c: CourseState, t: CourseTuning): number {
+  const deck = Object.values(es.run.deck);
+  const drives = deck.filter((d) => cardData(es.game, d.card)?.ops.some((o) => o.op === "hitStanding") === true).length;
+  if (drives === 0) return 0;
+  const cycle = Math.max(1, deck.length - c.built.length);
+  const hand = t.draw === "over" ? c.len + t.drawOver : t.drawFixed;
+  return Math.min(1, (drives * hand) / cycle);
+}
+
+/**
  * The course's `value`: its state in this fight in HP at a search's leaf. Reads, and writes nothing. `oreShare` prices
  * the ore paid at that share of what the forge makes of it: 1 in the module; fork dig-price's policies are players
- * that price it otherwise (players/forks.ts), the rules unchanged.
+ * that price it otherwise (players/forks.ts), the rules unchanged. `leaf` is the module's `LEAF` but in a break's test.
  */
-export function courseValue(es: EncSim, c: CourseState, oreShare = 1): number {
+export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
   const t = courseTuning(es.game);
   const ore = orePrice(es.game, es.run, c.place, t);
-  let v = oreShare * ore * orePaid(c, t);
+  const paid = oreShare * ore * orePaid(c, t);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
-  if (es.enc.outcome !== null || es.enc.enemies.length === 0 || c.built.length === 0) return v;
+  if (es.enc.outcome !== null || es.enc.enemies.length === 0 || c.built.length === 0) return paid;
   const front = frontOf(es);
   let threat = 0;
   let behind = 0;
@@ -156,6 +198,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1): number {
   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
   const whole = Math.floor(horizon);
   const part = horizon - whole;
+  let stands = 0;
   let lightCounted = c.litAlways;
   for (const thing of c.built) {
     const data = cardData(es.game, thing.card);
@@ -163,9 +206,14 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1): number {
     // Each later Work k: a spike's number is n + k x grows by then.
     for (let k = 1; k <= whole + 1; k++) {
       const share = k <= whole ? 1 : part;
-      if (share > 0) v += share * workYield(es, c, t, b, thing, thing.n + k * grows, lightCounted);
+      if (share > 0) stands += share * workYield(es, c, t, b, thing, thing.n + k * grows, lightCounted);
     }
     if (data?.ops.some((o) => o.op === "light") === true) lightCounted = true;
   }
-  return v;
+  // The term: what the things standing add to a Drive Home's hits over Drive Home alone (the sum of `risingAdds` over
+  // them), each turn the fight has left that the deck draws one.
+  const adds = risingTimes(standingCount(c)) - risingTimes(0);
+  if (leaf.driveTerm > 0 && adds > 0) stands += horizon * leaf.driveTerm * driveShare(es, c, t) * FOE_HP * adds * m;
+  // The mend: what stands is worth at most a share of the foes' health.
+  return paid + Math.min(stands, leaf.standCap * FOE_HP * foeHp);
 }
