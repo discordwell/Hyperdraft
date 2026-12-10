@@ -410,7 +410,7 @@ function speakersOf(t: StoryHead["told"]): StopData["maintainer"] {
 function maintainerOf(play: StopData["yourPlay"]): StopData["maintainer"] {
   if ("missing" in play) return [];
   const lines = [
-    ...play.runs.map((r) => `${r.run}: ${r.file}, build ${r.build ?? "unknown"}, seed ${r.seed}${r.variant === null ? "" : `, variant ${r.variant}`}.`),
+    ...play.runs.map((r) => `${r.run}: ${r.file}, build ${r.build ?? "unknown"}${r.readOn === null ? "" : ", read on that build (this one cannot replay it)"}, seed ${r.seed}${r.variant === null ? "" : `, variant ${r.variant}`}.`),
     ...play.refused.map((r) => `${r.run} not replayed: ${r.file}, build ${r.build ?? "unknown"}: ${r.reason}.`),
     ...play.departures.map((d) => `${d.target}: ${d.says}`),
     ...(play.reference === null ? [] : [`The reference player: the ladder's rung ${play.reference}.`]),

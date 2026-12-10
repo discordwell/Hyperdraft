@@ -4,7 +4,8 @@
 // reference player on the same start, and a record of an older build said so, with what the record says, never read.
 // The stop page draws it under "Your play", and its ids in the maintainer's part.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -149,6 +150,34 @@ describe("the balance read of a scratch game", () => {
   }, 300_000);
 });
 
+describe("a run this build cannot replay", () => {
+  // A run recorded on the committed head's stub, read by a tree whose stub is another pack (the Blindfold's): this build
+  // refuses it, and it is read on the build that wrote it, a scratch copy of that commit, removed after.
+  const dir = mkdtempSync(join(tmpdir(), "yard-balance-onbuild-"));
+  const scratch = mkdtempSync(join(tmpdir(), "yard-balance-copies-"));
+  afterAll(() => [dir, scratch].forEach((d) => rmSync(d, { recursive: true, force: true })));
+  it("is read on the build that wrote it, and said so to the maintainer", async () => {
+    const head = spawnSync("git", ["rev-parse", "--short=8", "HEAD"], { cwd: import.meta.dirname, encoding: "utf8" }).stdout.trim();
+    const text = (await record(manifestOf("plain"), { seed: 31, startedAt: "2026-12-10T14:00:00.000Z", take: false, n: 5 })).replace('"commit":null', `"commit":"${head}"`);
+    writeFileSync(join(dir, "r-balance-000005.jsonl"), text);
+    const b = (await readBalance({ manifest: manifestOf("blind"), folders: [dir], shown, commit: null, reference: false, scratch }))!;
+    expect(b.refused).toEqual([]);
+    expect(b.runs.map((r) => [r.run, r.readOn])).toEqual([["r-balance-000005", head]]);
+    expect(b.runs[0]!.damage.map((d) => d.source)).toEqual(["Scaffold Strike"]);
+    expect(balanceText(b)).toContain(`(r-balance-000005, read on its own build ${head})`);
+    expect(readdirSync(scratch)).toEqual([]);
+  }, 300_000);
+
+  it("is said so, with what its record says, when no build of it can be made", async () => {
+    const text = (await record(manifestOf("plain"), { seed: 32, startedAt: "2026-12-10T15:00:00.000Z", take: false, n: 6 })).replace('"commit":null', '"commit":"0123456789ab"');
+    writeFileSync(join(dir, "r-balance-000006.jsonl"), text);
+    const b = (await readBalance({ manifest: manifestOf("blind"), folders: [dir], shown, commit: null, reference: false, scratch }))!;
+    const x = b.refused.find((r) => r.run === "r-balance-000006")!;
+    expect(x.reason).toMatch(/; on its own build: its build's commit 0123456789ab cannot be found in this repository$/);
+    expect(x.says).toMatch(/^its record says it was (won|lost|abandoned) after \d+ actions$/);
+  }, 300_000);
+});
+
 describe("damage credited by the log", () => {
   const before = { run: { deck: { 7: { card: "drive" }, 8: { card: "pick" } } } } as never;
   const game = { content: { cards: { drive: { name: "Drive Home" }, pick: { name: "Pick" } }, relics: {} } } as never;
@@ -177,7 +206,7 @@ describe("damage credited by the log", () => {
 });
 
 describe("the words for a lifted move", () => {
-  const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" } });
+  const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" }, readOn: null });
   const words = (r: RunRead): string => balanceParts({ game: "g", title: "G", runs: [r], refused: [], reference: null, departures: [], folders: [] }, { ids: false }).find((p) => p.title === "Moves hidden from you")!.lines[1]!;
   it("names a card tied to the lifts where no foe fell, never one in every turn", () => {
     expect(words(run({ steps: 4, fell: 1, ends: 10, cards: [{ name: "Lantern", lifts: 3, ends: 3 }, { name: "Strike", lifts: 3, ends: 10 }] }))).toBe("A step of yours showed a move hidden before it 4 times: 1 of them as a foe fell (the order of play), and 3 of the others with Lantern in play, which was in play at 30% of all your turn ends.");

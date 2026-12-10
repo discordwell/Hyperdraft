@@ -144,27 +144,49 @@ export function readOnBuild(o: OnBuildOptions): Promise<OnBuild> {
   return runOnBuild(o, ownerRunsReader(o));
 }
 
-/** Runs `reader` on `files` on `commit`'s build in a scratch copy of it, which is removed after, whatever happens. */
-export async function runOnBuild<T extends { readonly file: string }>(o: OnBuildOptions, reader: BuildReader<T>): Promise<OnBuildOf<T>> {
-  if (gitTry(o.repo, ["cat-file", "-e", `${o.commit}^{commit}`]).code !== 0) return refuseAll(o, `its build's commit ${o.commit} cannot be found in this repository`);
+/** A scratch copy of a commit's yard folder, its packages linked; `remove` deletes it. */
+export type BuildCopy = { readonly root: string; readonly yard: string; remove(): void };
+
+/**
+ * A scratch copy of `commit`'s yard folder, its packages linked to each other and to the live yard folder's modules,
+ * or why there is none: a commit this repository does not hold, a copy the disk plan's floor does not leave room for, a
+ * copy that cannot be made. The caller removes it.
+ */
+export function copyBuild(o: Pick<OnBuildOptions, "repo" | "commit" | "yard" | "scratch" | "volume" | "floor">): BuildCopy | { readonly why: string } {
+  if (gitTry(o.repo, ["cat-file", "-e", `${o.commit}^{commit}`]).code !== 0) return { why: `its build's commit ${o.commit} cannot be found in this repository` };
   const bytes = copyBytes(o.repo, o.commit);
   const base = o.scratch ?? tmpdir();
   mkdirSync(base, { recursive: true });
   const fit = fits(o.volume ?? realVolume(base), bytes, `a scratch copy of ${o.commit}`, o.floor ?? floorBytes());
-  if (!fit.ok) return refuseAll(o, `not read on its build: ${fit.lines.join("; ")}`);
+  if (!fit.ok) return { why: `not read on its build: ${fit.lines.join("; ")}` };
   const root = mkdtempSync(join(base, `yard-build-${o.commit.slice(0, 12)}-`));
+  const remove = () => rmSync(root, { recursive: true, force: true });
+  const tar = join(root, "build.tar");
+  const pathspecs = ["yard", ...LEFT_OUT.map((p) => `:(exclude)${p}`)];
+  // The art store's filters are turned off: a picture stays the small pointer git holds, and nothing is fetched.
+  const a = spawnSync("git", ["-c", "filter.lfs.smudge=", "-c", "filter.lfs.process=", "-c", "filter.lfs.required=false", "archive", "--format=tar", "-o", tar, o.commit, "--", ...pathspecs], { cwd: o.repo, env: GIT_ENV(), encoding: "utf8" });
+  if (a.status !== 0) {
+    remove();
+    return { why: `its build's commit ${o.commit} could not be copied out: ${(a.stderr ?? "").trim().split("\n").pop()}` };
+  }
+  const x = spawnSync("tar", ["-xf", tar, "-C", root], { encoding: "utf8" });
+  rmSync(tar, { force: true });
+  if (x.status !== 0) {
+    remove();
+    return { why: `the copy of ${o.commit} could not be unpacked: ${(x.stderr ?? "").trim().split("\n").pop()}` };
+  }
+  const copy = join(root, "yard");
+  linkModules(copy, o.yard);
+  return { root, yard: copy, remove };
+}
+
+/** Runs `reader` on `files` on `commit`'s build in a scratch copy of it, which is removed after, whatever happens. */
+export async function runOnBuild<T extends { readonly file: string }>(o: OnBuildOptions, reader: BuildReader<T>): Promise<OnBuildOf<T>> {
+  const made = copyBuild(o);
+  if ("why" in made) return refuseAll(o, made.why);
+  const { root, yard: copy } = made;
   try {
-    const tar = join(root, "build.tar");
-    const pathspecs = ["yard", ...LEFT_OUT.map((p) => `:(exclude)${p}`)];
-    // The art store's filters are turned off: a picture stays the small pointer git holds, and nothing is fetched.
-    const a = spawnSync("git", ["-c", "filter.lfs.smudge=", "-c", "filter.lfs.process=", "-c", "filter.lfs.required=false", "archive", "--format=tar", "-o", tar, o.commit, "--", ...pathspecs], { cwd: o.repo, env: GIT_ENV(), encoding: "utf8" });
-    if (a.status !== 0) return refuseAll(o, `its build's commit ${o.commit} could not be copied out: ${(a.stderr ?? "").trim().split("\n").pop()}`);
-    const x = spawnSync("tar", ["-xf", tar, "-C", root], { encoding: "utf8" });
-    rmSync(tar, { force: true });
-    if (x.status !== 0) return refuseAll(o, `the copy of ${o.commit} could not be unpacked: ${(x.stderr ?? "").trim().split("\n").pop()}`);
-    const copy = join(root, "yard");
     if (!existsSync(join(copy, reader.needs))) return refuseAll(o, `its build, ${o.commit}, is older than ${reader.name}, so nothing there can read it`);
-    linkModules(copy, o.yard);
     const given = join(root, "runs-given");
     mkdirSync(given);
     const named = new Map<string, string>();
@@ -195,6 +217,6 @@ export async function runOnBuild<T extends { readonly file: string }>(o: OnBuild
       .map((f) => ({ file: o.shown(f), reason: `its build, ${o.commit}, refused it too${why(f) === null ? ", and its report does not say why" : `: ${why(f)}`}` }));
     return { commit: o.commit, read, refused, text };
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    made.remove();
   }
 }
