@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -394,7 +394,7 @@ export function mapLines(m: MapView): string[] {
   const says = new Map<string, Set<string>>();
   for (const s of m.stops) if (s.says !== "" && s.been === undefined) says.set(s.kind, (says.get(s.kind) ?? new Set()).add(s.says));
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([k, v]) => `${m.kinds[k] ?? k}, ${[...v].join(" or ")}`).join("; ")}.`);
-  if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds["unknown"] ?? "unknown").toLowerCase()} until reached.`);
+  if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
   return lines;
 }
 

@@ -28,12 +28,12 @@ import { caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
 import { bossCase } from "./days.ts";
-import { openStudy, rest, restHealOf } from "./off-duty.ts";
+import { openStudy, rest } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
 import { economyValue } from "./economy.ts";
-import { idivCeil } from "../math.ts";
+import { idivCeil, mulBps } from "../math.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -389,7 +389,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
       return { says: rewardText(game, run, c, false), pays: rewardOf(game, run, c, false) };
     }
     case "rest":
-      return { says: `heal ${Math.max(0, Math.min(run.maxHp, restHealOf(game, { ...run, hp: 0 })))} at most` };
+      // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
+      return { says: `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most` };
     case "study":
       return { says: `make ${economyValue(game, run, "studyUpgrades")} cards better` };
     case "fence":
