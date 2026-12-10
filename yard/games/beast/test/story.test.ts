@@ -125,10 +125,19 @@ describe("a way out", () => {
       ["a1-drains", /\bcount/i],
       ["a2-overtime", /\bprize/i],
       ["a2-lab", /\b(bed|nicer)\b/i],
-      ["a2-white-room", /\b(hundredth|wait with)\b/i],
+      // Round 3's referee left this one open: "It still has one day to go." is false for a run that took the step.
+      ["a2-white-room", /\b(hundredth|wait with|one day to go)\b/i],
     ];
     for (const [key] of deeds) expect(story.scenes.find((s) => s.key === key)?.optional, key).toBeDefined();
     expect(deeds.filter(([key, deed]) => deed.test(closeOf(key))).map(([key]) => `${key}: ${closeOf(key)}`)).toEqual([]);
+  });
+
+  // Round 3's referee, open: a close said every one of the lab's things had a cell, and its follow-up then found one that
+  // got away. A piece another piece follows never says it caught them all.
+  it("claims no clean sweep where a follow-up finds one more", () => {
+    const followed = new Set(story.scenes.flatMap((s) => (s.follows === undefined ? [] : [s.follows])));
+    const wrong = [...followed].filter((key) => /\b(every one of them|all of them|every last)\b/i.test(closeOf(key)));
+    expect(wrong.map((key) => `${key}: ${closeOf(key)}`)).toEqual([]);
   });
 
   // Finding 3: every cell is on his own block, at the bottom (synthesis 5.1). A catch made upstairs waits in a cage, so
@@ -136,5 +145,68 @@ describe("a way out", () => {
   it("puts no cell in sight of the gate", () => {
     const wrong = story.scenes.flatMap((s) => (s.close ? [s.close.text] : [])).filter((t) => /\bcells?\b/i.test(t) && /\bgate\b/i.test(t));
     expect(wrong).toEqual([]);
+  });
+});
+
+// Round 4 (LN18, LN19): the Beast hosts the video and tells the run, so no line is the narrator's, and the things that
+// are afraid of him are met on every run.
+describe("the host", () => {
+  const all = story.scenes.flatMap((s) => [...linesOf(s), ...(s.optional?.lines ?? [])]);
+
+  it("tells every line that is nobody else's", () => {
+    expect(all.filter((l) => l.by === "narrator").map((l) => l.text)).toEqual([]);
+  });
+
+  it("gives every other line to a person of the cast", () => {
+    const cast = new Set(story.cast.map((p) => p.id));
+    const wrong = all.filter((l) => !cast.has(l.by));
+    expect(wrong.map((l) => `${l.by}: ${l.text}`)).toEqual([]);
+  });
+});
+
+describe("the fear", () => {
+  const spine = story.scenes.filter((s) => s.group === undefined && ["intro", "call", "office", "midpoint", "late", "boss", "cutscene", "ending"].includes(s.slot));
+  const runner = story.cast.find((p) => p.role === "recurring" && p.fear !== undefined && /\bBeast\b/.test(p.fear));
+
+  it("has one thing that runs from him in every act, on scenes every run sees", () => {
+    expect(runner).toBeDefined();
+    const acts = new Set(spine.filter((s) => linesOf(s).some((l) => l.by === runner!.id)).map((s) => s.act));
+    expect([...acts].sort()).toEqual([1, 2, 3]);
+  });
+
+  // The Counting Man is caged at Act 1's end, not gone: it speaks again, so the cast must not mark it gone.
+  it("lets the first boss ask after him later", () => {
+    const boss = story.cast.find((p) => p.id === story.spine.bosses[0]!.boss)!;
+    expect(boss.gone).toBeUndefined();
+    expect(story.scenes.some((s) => s.act > 1 && linesOf(s).some((l) => l.by === boss.id))).toBe(true);
+  });
+});
+
+// LN21, LN22: the run is travelled on a plan whose rows are the bible's days. Every path runs through the middle room
+// and the last guard post, so those two rows hold a spine scene in every act and no pool piece.
+describe("the plan's rows", () => {
+  const acts = [...new Set(story.scenes.map((s) => s.act))];
+
+  it("puts the midpoint on row 6 and the late scene on row 10 in every act", () => {
+    for (const act of acts) {
+      expect(story.scenes.find((s) => s.act === act && s.slot === "midpoint")?.day, `act ${act} midpoint`).toBe(6);
+      expect(story.scenes.find((s) => s.act === act && s.slot === "late")?.day, `act ${act} late`).toBe(10);
+      expect(story.scenes.find((s) => s.act === act && s.slot === "boss")?.day, `act ${act} boss`).toBe(12);
+    }
+  });
+
+  it("keeps every pool piece on rows 2 to 9, where the paths branch", () => {
+    const wrong = story.scenes.filter((s) => ["pool", "follow-up", "elite", "street"].includes(s.slot) && (s.day < 2 || s.day > 9));
+    expect(wrong.map((s) => `${s.key}: row ${s.day}`)).toEqual([]);
+  });
+
+  // More hard fights than one way can take, so which to leave is a choice on every floor (6.2).
+  it("gives every act at least three hard fights", () => {
+    for (const act of acts) expect(story.scenes.filter((s) => s.act === act && s.slot === "elite").length, `act ${act}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("says the plan's kinds in plain words of the game's own", () => {
+    const key = (story.strings ?? []).filter((s) => s.path.startsWith("plan/key/")).map((s) => s.text);
+    expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Stores", "Rest", "Shop", "Boss"]);
   });
 });

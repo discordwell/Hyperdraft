@@ -316,8 +316,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "screen.map-shows-ahead"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -842,8 +843,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "wiki.pages"
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.pages"
     },
     "proposed": []
   },
@@ -1605,8 +1607,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "wiki.pages"
+      "kind": "pending",
+      "unit": "X5",
+      "then": "check:gate:wiki.pages"
     },
     "proposed": []
   },
@@ -1704,7 +1707,7 @@
     "id": "L110",
     "date": "2026-12-06",
     "quote": "you go back to your office between cases and then you see a map of the city ... The town should have some character ... click on specific buildings for the upgrade, rest, and shop options. And then a shop screen obviously.",
-    "rule": "Between fights the player is in a place with character, its services are places in it, and the shop is a scene.",
+    "rule": "Between fights the player is in a place: a home, a map with character, services as places, and a shop scene.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
@@ -2817,14 +2820,14 @@
     "id": "B5.14-office",
     "date": "2026-12-06",
     "quote": "both the study and the rest should be in your office because you're going to the office. / We should just have it consistently be there.",
-    "rule": "Between-fight services are scarce actions the player times, offered the same way in every act.",
+    "rule": "Between-fight services are scarce actions the player times, at one home that is the same place in every act.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "harness",
-      "then": "brief:Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, and offered the same way in every act: at one home, or as stops of the act's map. | observation:content.services-at-home, once written, lists each act's services and where they are"
+      "then": "brief:Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, at one home that is the same place in every act. | observation:content.services-at-home, once written, lists each act's services and where they are"
     },
     "proposed": [],
     "otherReading": "Loose, because the sentence starts \"I think\". Nothing built changes."
@@ -3420,8 +3423,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "screen.map-shows-ahead"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -3691,6 +3695,21 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T3's referee and the session at T3's gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN25",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The story's sentence that like-and-subscribe is in the Beast's mouth only (story 5.4) does not bind the style: by LN17 the screen's own dress may joke too (the thumbs-up, the bell, the view count, the play button's label), while every control still says plainly what it does (LN24).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles one sentence of this game's story against this game's rows LN17 and LN24",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee and the stop-1 reader"
     },
     "proposed": []
   }
