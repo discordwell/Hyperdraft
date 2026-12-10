@@ -465,7 +465,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.step(e.step)} is filled.`);
         // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
         if (e.line !== undefined) lines.push(said(e.line, before, after, w));
-        if (e.leaves !== undefined) lines.push(`${leaving(e.leaves, before)} ${e.leaves.length === 1 ? "leaves" : "leave"} the picture.`);
+        // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
+        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before)}.`);
         break;
       }
       case "rewritten":
