@@ -2,7 +2,8 @@
 // (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the hand
 // along the bottom, the energy, the piles and END TURN. A card with one way to play it is a button that plays it; a
 // card with a target is picked up, then its target's plate plays it, or it is dragged onto the target. Words at rest
-// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips.
+// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A game with dress (dress.tsx) stands the
+// fight in its window, dresses the bar, says its line over the stage and draws END TURN beside its own drawing.
 
 import type { PointerEvent } from "react";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -15,11 +16,14 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
-import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import type { Layout } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -60,8 +64,15 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-export function Fight(props: Props) {
+/** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
+export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
+  if (dress === null) return null;
+  return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+}
+
+export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
+  const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -69,7 +80,8 @@ export function Fight(props: Props) {
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -107,6 +119,7 @@ export function Fight(props: Props) {
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar) }}
+        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
           <>
@@ -132,14 +145,22 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+      {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
+      <div
+        data-region="band"
+        style={
+          dress === null
+            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
+            : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
+        }
+      >
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
           {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>
-        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h }}>
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h }}>
           {l.slots(held.hand.length).map((r, i) => {
             const h = held.hand[i];
             const style = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
@@ -174,7 +195,15 @@ export function Fight(props: Props) {
             </ActionButton>
           ) : (
             <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              END TURN
+              {dress?.endTurn === undefined ? (
+                "END TURN"
+              ) : (
+                // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
+                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+                  {dress.endTurn}
+                  <span>END TURN</span>
+                </span>
+              )}
             </ActionButton>
           )}
         </div>

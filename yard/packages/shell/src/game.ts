@@ -884,14 +884,14 @@ export type GameClient<G extends GameShape> = {
 /**
  * One item of dress on the run bar (ui/RunBar.tsx `DressBar`): a glyph, a number and one short word ("214 watching"),
  * neither a resource nor a control. Its word is drawn at rest and counts toward the page's words at rest. Its number is
- * the engine's where it counts something in the run's state (`valueOf`, page.ts `data-value-of`, held to `truth`), and
- * a joke's own where it counts nothing.
+ * the engine's where it counts something in the run's state (`field`: the engine's field it shows, page.ts
+ * `data-value-of`, held to `FactsTable.truth`), and a joke's own where it counts nothing.
  */
 export type DressItem = {
   readonly glyph: string;
   readonly n: number;
   readonly word: string;
-  readonly valueOf?: string;
+  readonly field?: string;
 };
 
 /**

@@ -84,11 +84,11 @@ function Face(props: { readonly artKey: string; readonly size: number }) {
  * word never joins the bar's other words into a block of five; no tooltip, no focus, nothing to press.
  */
 export function DressMark(props: { readonly item: DressItem }) {
-  const { glyph, n, word, valueOf } = props.item;
+  const { glyph, n, word, field } = props.item;
   return (
     <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none" }}>
       <Glyph name={glyph} size={18} />
-      <span data-value-of={valueOf}>{n}</span>
+      <span data-value-of={field}>{n}</span>
       <span>{word}</span>
     </span>
   );
