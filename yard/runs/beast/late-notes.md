@@ -57,3 +57,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - quote: Obviously this is going to be a lighter note tonally. This one is going to be comedic. It's like comedy meets horror so play with the sort of tonal dissonance of it.
 - mark: instruction, kept
 - placed: T2
+
+## LN12
+
+- at: 2026-12-10T03:06:47.828Z
+- by: maintainer
+- rule: The lines this game is built within (BRIEF 5.26). (1) A send-up, not a likeness: the Beast is a parody of a kind of video and its best-known maker. The game does not use the real man's name, face, voice, logo, channel art or brands (no real product or company names), and puts no words in his mouth as his; the jokes are about the formats (last to leave wins; a hundred days in a box; a prize nobody asked for; counting very high; giving a stranger something absurd), which are anyone's. The research names what belongs to the real man and his companies, as a list every later stage checks names, pictures and sounds against. (2) SCP material is used under the SCP Wiki's licence (Creative Commons Attribution-ShareAlike 3.0): what the game takes is credited to its authors by entry, what the game derives from it is shared alike (say what that means for this repository's text and pictures and where the credits page lives), and an entry whose picture or likeness is not under that licence is not used (the research finds which: the best-known such case is the first statue entry's photograph). Prefer entries the game invents in the manner of the Wiki, and a small number of well-known ones with their credits. (3) The goal is to cage, not to kill: the mechanic stage starts from that. (4) Horror is the place and the things in it; comedy is how the Beast sees them; nothing real is mocked for what it is (no real people, groups or tragedies as targets).
+- mark: instruction, kept
+- placed: T3

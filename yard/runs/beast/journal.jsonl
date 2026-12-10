@@ -6,3 +6,10 @@
 {"at":"2026-12-10T03:01:07.844Z","key":"note|LN10","event":"note","row":"LN10","by":"owner","what":"appended to late-notes.md","placed":"T1"}
 {"at":"2026-12-10T03:01:07.844Z","key":"note|LN11","event":"note","row":"LN11","by":"owner","what":"appended to late-notes.md","placed":"T2"}
 {"at":"2026-12-10T03:01:07.844Z","key":"intake|2026-12-10T03:01:07.844Z","event":"note","what":"intake","rows":["LN6","LN7","LN8","LN9","LN10","LN11"],"fixes":[]}
+{"at":"2026-12-10T03:06:47.828Z","key":"note|LN12","event":"note","row":"LN12","by":"maintainer","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:06:48.459Z","key":"note-placed|LN12|T2","event":"note","row":"LN12","what":"placed","placed":"T2"}
+{"at":"2026-12-10T03:06:49.054Z","key":"note-placed|LN12|T6","event":"note","row":"LN12","what":"placed","placed":"T6"}
+{"at":"2026-12-10T03:06:49.655Z","key":"note-placed|LN12|T3","event":"note","row":"LN12","what":"placed","placed":"T3"}
+{"at":"2026-12-10T03:06:50.423Z","key":"result|T0|r1|p0","event":"result","stage":"T0","round":1,"part":0,"work":"session","result":"results/T0/r1/p0.json"}
+{"at":"2026-12-10T03:06:50.423Z","key":"hours|T0|r1|p0","event":"agent-hours","stage":"T0","round":1,"hours":0,"from":"the result"}
+{"at":"2026-12-10T03:06:50.423Z","key":"judge|T0|r1","event":"gate","stage":"T0","round":1,"waits":"the session's judgment","gate":"selftest at data level; the scaffold's pack passes pnpm game; the disk plan fits; a test picture is an LFS pointer; the theme read against every-game rows"}
