@@ -92,7 +92,38 @@ with their face beside it. This builder put the lead card, the close and the rew
 
 ## Looked at
 
-(filled in below as the checks ran)
+In the built client with the real art (final/B), served on port 4861. A scratch player played Act 1 headless with the
+expert bot, choosing leads by a list; the browser replayed its keys and photographed every lead card over the map, each
+reward and each close. Runs: regular seed 1 at 1440 x 900 (a new profile: the landlady's hand-on, Big Sal, the jungle
+with Tuesday's marks, the split letter, the Anchor, Twelve Dollars, the Roofs); Hard seed 3 at 1440 x 900 (the chalk
+card, the Packard, No Name, the school, Big Sal handing on Ninth Street); Hard seed 3 at 1024 x 768 (the same, and the
+Ashworth study); the case file at 1024 x 768 on days 7 and 9. What a newcomer would see, screen by screen:
+
+- **The map's card.** A face looks out of the picture's corner, and the line beside it reads as that person talking:
+  the landlady's «Here's one for nothing.» before Sorkin's line, the road kid's «Old Tuesday sent me.», Sal's boy's
+  «Want a tip? Costs a dollar.», Mrs. Kowalczyk on the school. The Packard and Big Sal's cards are a picture and a title
+  only; Big Sal's corner is his calling card, blank until W11 prints it, so it reads as an empty card. From day 5 the
+  red marks sit in the picture's top right; two of them on day 9 look alike, and each says its own sentence under the
+  pointer.
+- **The close.** The found thing fills the screen above one line and a face: Dot's timetable with the line underlined,
+  Lottie on the sill, the bedroll and Tuesday at his pillar, the ledger page (blank where Ida's row will be set), the
+  crates and the drowned man, Stanley and Augie on the trolley with two speeches, the Ragman laughing with Dot by the
+  cage. The study has no words at all. A lead handed on, or told, sits under the rule as a round pin and its name.
+- **The receipt.** Big Sal's, the Peacoat's and the Professor's faces head it; no heading over the cards. At 1024 x
+  768 the receipt is a strip with the face at its left.
+- **The Casebook.** Each lead's title, then its line beside the same small face.
+
+A new profile and a profile that has seen them once (the same run's first three days twice, saved between): the lead
+cards, the closes, the receipts and the Casebook are pixel for pixel the same; the only change is the map's pencil note
+(«Leads ringed in red are harder and pay a relic.», W8's), shown on the new profile only. None of these screens reads
+the profile.
+
+Fixed after looking: the handed lead's pin was an inline span, so a whole figure stood beside its name; the Casebook's
+lines had no face; the map's card squeezed its picture to a strip under a lead-in; the Casebook's tooltip promised
+«in full»; a follow-up (the Packard after the water tower) showed nothing on the close.
+
+Not this unit's, seen on the way: the run bar's act name and HARD (W10), the day-off close shows the office dimmed with
+no picture yet (W4), the walk home's OFFICE sign (W4), and struck-through news lines over the map (W8).
 
 ## Checks
 
