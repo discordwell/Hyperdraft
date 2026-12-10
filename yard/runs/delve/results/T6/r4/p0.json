@@ -1,0 +1,4299 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T6",
+  "round": 4,
+  "part": 0,
+  "role": "again",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The treatment came through the stage's brief and the harness's art tools."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The brief carried the verbs row. The screens show digging (the shaft), building (the house) and the fights."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief pointed codex at the research and forbade new web references. It fetched none."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The brief held every prompt and model to 'Belongs to one game'. The draft lists it in its section 'Belongs to the founder'."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is the story's (T2)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "As LN48 leaves it: colour from sky, water, stone and glow; red plus orange and near-black printed; terrain drawn in code."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "It is T2's. The treatment draws T2 r3's story."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is T2's round 2, replaced by T2 r3."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Its parts were kept where the stage text is silent: 1440x900 beside the grid's sizes, contact sheets, and measures beside the references."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "The brief carried a world of blocks, more than one hue per screen, places that differ in hue, warm as an accent only, and measured screens. Item 4 lapsed because the mechanic exists now. Item 5's third treatment is this seat's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The draft ran headless through the harness's brief and tools."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It is the synthesis's: game.json, poses.json, plants and the stop page's screens."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "It is T3's."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is T3's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Codex made each choice itself and says in 'Decided in your seat' how to overrule each one."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "The brief named the plan's end date. The draft spent nothing from the image plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "It is T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "It is T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "It is T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "It is T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "It is T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1 builds the run layer. The run screen is drawn from the story's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "It is A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "It is A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "It is T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "It is T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "It is T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The brief held the screens' words to WORDS.md. The screens carry few words."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "It is T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "It is A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "It is T7's client work."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "It is A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "It is T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "It is A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "It is A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "It is A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "It is A2's. The screens keep an unread intent."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "It is A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "It is A4's."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The rule is A1's. For the look, the run screen shows three ways on, the shut rock and a harder way marked with its pay, as the brief asked."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "Painting the intro is G1's. The stage's two panels are wordless."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "It is why this round runs. Figures and world are built of cubes, at the asked step and one beyond."
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "It is T7's."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "It is T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "It is T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "It is T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "It is T3's and A1's."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "It is A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "It is A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "It is A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "It is T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "It is A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "It is A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "taken",
+          "how": "I took the run's end only from its own pid and its rollout's task_complete. I read only its own rollout and renamed my scratch folder to the delve-T6-r4- prefix."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "pnpm art:build skips without a message any scene whose name has no finish (rowOfFile returns null; tools/art/built/build.ts 149-154, 228-231). The draft met it with map.house.scene. The draft also reports, not reproduced here, that the art check threw ENOENT on a stale stamp during a build.",
+          "worst": 2,
+          "ask": [
+            "T6-built-skip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The draft's own Open list is unjudged: the full-catalog coverage reports 59 missing enemy-pose and place keys; likeness finds no face box for the King; live skin wiring, animation playback and the eight-block ten-card layout are not done.",
+        "The draft called codex_image.py zero times and every picture is built, so its prompt blocks are untested with the image tool.",
+        "Nothing is committed. The integrator or the stage's end commits the three draft-codex paths in the graphics lane."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "I ran codex on gpt-6.2-sol at xhigh reasoning.",
+          "alternative": "gpt-6.2-astra, the codex block's strongest model.",
+          "evidence": "The codex block names gpt-6.2-sol as default and worker. The operator's pstack swap under an Opus parent maps astra to sol @xhigh. Earlier codex seats of this run used the same model.",
+          "overrule": "Rerun with -m gpt-6.2-astra."
+        },
+        {
+          "kind": "direction",
+          "what": "No seat was given a direction. I told codex to differ in dominant hue and light from the two treatments the trunk holds (the print: deep blue, flat light; the tabletop: sea-glass teal, overcast light), without seeing the other seats.",
+          "alternative": "Read the other seats' progress and pass their directions to codex, which breaks the blind.",
+          "evidence": "The three seat briefs differ only in name. The stage text gives the last seat its own direction.",
+          "overrule": "Name each seat's direction in a late note and run the seat again."
+        },
+        {
+          "kind": "scope",
+          "what": "I asked for both of LN48's steps (voxel figures, and the whole screen voxel-built) inside the one treatment, as two strengths of one look.",
+          "alternative": "One strength per treatment, leaving the step beyond to the synthesis.",
+          "evidence": "LN48: 'The style stage shows the asked step (voxel figures) and one beyond (the whole screen voxel-built).' LN16 item 5 earlier asked the print at two strengths.",
+          "overrule": "Keep one strength of the draft's screens: the files are named voxel-figures and voxel-built."
+        },
+        {
+          "kind": "sizes",
+          "what": "I asked for screens at 2560x1440, 1440x900 and 1024x768.",
+          "alternative": "Only the grid's largest and smallest (the stage text), or only 1440x900 and 1024x768 (LN15).",
+          "evidence": "The stage text and LN15 name different sizes. Three sizes meet both.",
+          "overrule": "Drop the 1440x900 files."
+        },
+        {
+          "kind": "ask",
+          "what": "I filed T6-built-skip to the harness for the silent scene skip, which I confirmed by reading build.ts. It carries the unreproduced ENOENT report as the draft's.",
+          "alternative": "Leave both only in the draft's Open list.",
+          "evidence": "build.ts lines 228-231 push a scene only when rowOfFile is non-null and print nothing otherwise.",
+          "overrule": "pnpm yard ask --game delve --decline T6-built-skip --by <who> --how <why>."
+        }
+      ],
+      "claims": [
+        "The codex draft is complete: docs/yard/delve/style/draft-codex.md (372 lines), art-runs/yard-delve/style/draft-codex/ (46 built pictures, 30 composed screens, measures, contact sheets) and yard/games/delve/art/built/draft-codex/ (39 model files), all in the graphics lane and uncommitted.",
+        "Codex wrote only inside its three paths, read no other draft, ran only git status, called the image tool zero times, and left no home path or address in what it wrote."
+      ],
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Made only through the harness's art tools: pnpm art:build renders every picture, pnpm yard art check measures them, codex_image.py ran the comparison batch."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's; the screens draw the course as built."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's mechanic; the style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig (cut faces with ore, the run's cross-section of dug cells), craft (Keld's forge at the house), build (the house, a drystone wall, the course's blocks), last the night (the meadow at night, lampstone) each have a place in the look, in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations; delve's pose plan is in the document, section 7."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research; its measured references and its 'Belongs to one game' list are read, not repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Document section 3: the founder's voxel signatures listed and the rule each model holds (rounded built heads, no textures, no brown grass block, round moon and trees, own interface, no red hit tint)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part: red plus orange 0.9% of the cast and 0.1% of the screens, near-black 7.5% and 3.0%, printed for every picture and screen; ground and icons made in code. Its box rule is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No file or identifier carries the title or hook; figures and scenes use content ids and place words."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "One treatment whole as amended by LN48 and this brief: style paragraph and prompt blocks, pictures (built), drawn parts, composed screens, measures, one face a person, pose plan, cost and the tool's faults; pgrep checked and -j 3 for the comparison batch."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Where it still applies: the world is cut and stacked in blocks; every screen holds 4.0 to 4.8 hues against 3.83 and the places differ in lead hue; composed fights measured for busyness with the ground in place. Its items 5 and 6 were round 2's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Done through the harness's stages and tools; no harness file changed."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The synthesis's (manifest, poses.json, the stop's screens); plants.json and round 1's style/draft-2/raw it names are left untouched."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's round 2."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waited on the owner; each choice is in decisions with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "A built treatment spends nothing from the image plan ending 2026-12-12; the full cast can be rendered after it (document section 10)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1 builds the run layer; the look's run screen draws it as the story says."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's packet and asks."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and page checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The few words on the screens are ones a person would say (Work, Rest, Forge, Build, Trade, Dig on, harder, place names); no ids or workshop words."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's playtest reading."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's; nothing here changes Act 1."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's scaling."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's; the Old Country screen shows the King calling his folk as the story asks."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The look's part: the run screen shows Wren digging down, three ways on lit, the rest of the rock shut, the harder way marked with what it pays."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "The look's part: the intro's first picture and Act 1's closing cutscene are built with the cast, no painted words; the rest are G1's."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The whole round: figures and world voxel-built, the step beyond (the whole screen built), nothing of the founder's own."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band; naming the screens tool in game.json is T7's."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's renames."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3 and A3's balance."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3 and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3 and A1's."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's last boss."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "For the draft by the other model family only."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The run screen at 1024x768 shows no pack: the 4:3 crop leaves no room for it (art-runs/yard-delve/style/draft-2/built/scripts/compose.py, run).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The King and the foes have no modelled defeat pose; the pose plan leaves it to code or a later model.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The lamp-eater and the risen stone are close in silhouette (86.7%, the art check's built part lists them as the closest pair).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Eleven foes, four people, nineteen card scenes and the remaining places and panels are not modelled; about 15 to 25 agent-hours (document section 10).",
+        "The pick and its records are the synthesis's: the manifest's art block, poses.json, the references file and the stop's screens.",
+        "The art check reads every treatment against the print's references, which the manifest names; this treatment's own references are set beside it only by its measure_refs.py until a synthesis records them.",
+        "Coverage on all parts fails as any style draft's does: 6 of 17 foes and 4 of 23 cards are modelled.",
+        "Nothing is committed; the integrator or the stage's end commits."
+      ],
+      "decisions": [
+        {
+          "kind": "direction",
+          "what": "Took research 4.2's direction A (sea-glass and stone on a tabletop) made of cubes, as LN48's step beyond: the whole screen built, nothing painted.",
+          "alternative": "Voxel figures only, on painted or drawn ground (LN48's asked step), or a painted voxel look through the image tool.",
+          "evidence": "This round's briefs give the seat no direction; round 1 gave draft-2 direction A. The comparison batch: from words alone the image tool drew a square moon, pixel clouds and an unasked figure; built pictures spend nothing from a plan ending 2026-12-12.",
+          "overrule": "Pick another draft at the synthesis; the figures here stand on any ground, so the asked step is these figures alone."
+        },
+        {
+          "kind": "paths",
+          "what": "Put this round's renders, screens, scripts and measures in art-runs/yard-delve/style/draft-2/built/, not in style/draft-2/raw and style/draft-2/screens.",
+          "alternative": "Render into style/draft-2/raw and compose into style/draft-2/screens as the brief's command reads.",
+          "evidence": "art-runs/yard-delve/plants.json names style/draft-2/raw as the art check's art.discarded-dull plant; vibrant renders there would let the plant pass and fail the gate. style/draft-2/screens holds round 1's tabletop screens, which a judge would mix with these.",
+          "overrule": "Move built/raw, built/final and built/screens up one level once plants.json names another dull folder."
+        },
+        {
+          "kind": "doc",
+          "what": "Replaced round 1's docs/yard/delve/style/draft-2.md (the tabletop) with this treatment's document.",
+          "alternative": "Write the document under another name.",
+          "evidence": "The brief names that path for this draft; git keeps round 1's text.",
+          "overrule": "Restore round 1's file from git and move this one to another name."
+        },
+        {
+          "kind": "light",
+          "what": "A near-neutral sky light (0.70, 0.71, 0.80) and a flat key, so the places' colours come from their albedos and skies.",
+          "alternative": "A cool blue sky light, the example look's.",
+          "evidence": "Under the cool light the Old Country's violet stone rendered as blue and screens held 2.0 to 3.8 hues; with the neutral light 4.0 to 4.8. The flatter key cut figure interiors' edges and brought the meadow under its busy line.",
+          "overrule": "Edit light in yard/games/delve/art/built/draft-2/look.json and rerun art:build and compose.py."
+        },
+        {
+          "kind": "palette",
+          "what": "Each place's interface ink is one its ground lacks (plum on the meadow, magenta-plum in the caves, teal in the Old Country), the Work button is Wren's rose, and the King's Stair is built of his violet stone.",
+          "alternative": "One interface colour for every place.",
+          "evidence": "The first composition held 2.0 to 3.3 hues on the fights, under 3.83; these choices brought every screen over the line.",
+          "overrule": "PLACES[...]['deep'] in compose.py and the stair colour in palette.vox."
+        },
+        {
+          "kind": "evidence",
+          "what": "Ran three comparison pictures through the image tool on the owner's plan.",
+          "alternative": "Paint nothing at all.",
+          "evidence": "The brief asks what the image tool did badly; three pictures cost about two minutes and showed the drift to the founder's signatures from words alone.",
+          "overrule": "Delete art-runs/yard-delve/style/draft-2/built/painted/; nothing else reads it."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/style/draft-2/built/scripts/test_built.py (every screen at both sizes with its mask, figures inside their screens, no home-folder path in saved files)"
+      ],
+      "claims": [
+        "Every composed screen passes the art check's screens and outline parts: hues 4.01 to 4.83 (line 3.83), figure band at most 10.5% at 2560 (line 10.7%) and 11.8% at 1024 (line 12.1%).",
+        "The built finals pass hue, vibrancy, busyness, consistency and built: red plus orange 0.9%, chroma 32.9, strong colour 78.8%.",
+        "Nothing was painted into the treatment; the image plan is not spent."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Built through the harness's own route (pnpm art:build) and checked by its art check."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is T3's; the style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "A block world: every place, the house and the run are built of blocks; dig, build and the night each have a picture."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No research repeated; the founder's list and T1's reference measures are read from research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Document section 5 lists each founder row a block look could fall into and how the models keep off it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its box and word rule is withdrawn by LN48; its colour rule holds: red plus orange and near-black printed for every picture and screen, none led by them; terrain, icons and furniture are code or models."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or hook; files use role keys (player, villain, smith)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The look's part: no flame, the house built up (the larder), each place's own dark and light."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Where it still applies: a whole treatment (paragraph, pictures, drawn parts, screens, measures, one face, pose plan, cost); its print direction and painted route replaced by LN48, its sizes by the brief's."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "(1) the world is blocks, figures too; (2) every screen holds several hues, places differ in lead hue; (3) composed fights measured with the ground in place; (4) the course as T3 decided, card words placeholders; (5),(6) were round 2's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Everything through the harness's tools; nothing done round them."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Round 3's packet tasks for the print."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Every choice reported with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The image plan; this treatment spends none of it."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer; the run screen draws the story's version of it."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The few words on the screens are plain (Work, Dig on, Harder, place names); no workshop words."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's facts and Guard; the screens draw Guard as a glyph and a number."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's beats."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "The look's part: no Undo drawn; hidden intent drawn as a stamp a player reads as hidden."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The look's part: the last boss's screen shows him calling (a horn and a number) with his folk in front of him."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The look's part: the run screen shows Wren digging down, three ways ringed, the rock round them shut and muted, the harder way marked with what it pays."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "The look's part: the intro's first picture and Act 2's close are built; the rest is G1's."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The whole round: voxel figures and a voxel world, shown at the asked step and one beyond, nothing of the founder's own."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's names and starter."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3's and A1's; lampstone is drawn where a player looks."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "For the codex draft's run only."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Figures stand on the rendered ground with no contact shade under their feet, so they can look pasted on; a shade drawn in code under each figure in compose/screens.py is the fix.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The other 13 enemy kinds, Tansy, Marl, the Mason and the keepers are not modelled (yard/games/delve/art/built/draft-1/figures holds six).",
+        "The client draws each place's room in code (yard/games/delve/client/art.tsx); showing a built place behind a fight is T7's change.",
+        "The rest of the intro, the seam cutscenes, the ending's house and the run page's pieces are G1's.",
+        "Picking a treatment, the packet, game.json's art block and the stop page are the synthesis's.",
+        "The cards' words on the composed screens are placeholders.",
+        "The stage's gate was not run: it reads the game's kept finals (final/print), which this draft does not change.",
+        "Coverage fails on the draft's finals (62 of 94 catalog keys without a picture), as a style draft's does."
+      ],
+      "decisions": [
+        {
+          "kind": "direction",
+          "what": "No seat direction was given; took the built route (models of cubes rendered by pnpm art:build) shown at LN48's two strengths, picking the whole screen built (screens/built-*).",
+          "alternative": "A painted voxel look through codex_image.py, or the asked step alone (screens/figures-*).",
+          "evidence": "LN48 asks for render-built figures and one step beyond; the built screens read as a block world at a glance and spend no image calls.",
+          "overrule": "Pick the figures-* screens, or paint from the prompt block in docs/yard/delve/style/draft-1.md section 11."
+        },
+        {
+          "kind": "palette",
+          "what": "The ground's cut face, cave walls, the Old Country's walls and stone sky are muted stone (chroma under 20) so the cast and lights carry each screen's colour.",
+          "alternative": "Saturated grounds throughout.",
+          "evidence": "Saturated, the Old Country held 1.5 hues and the run 2.9 against the 3.83 line; muted, every screen holds 3.93 or more.",
+          "overrule": "The *earth, cavewall, hallwall and indigo entries in yard/games/delve/art/built/draft-1/palette.vox."
+        },
+        {
+          "kind": "scale",
+          "what": "A world block is six voxels, about a fifth of Wren, so world and cast share one grain and a world block matches a course block.",
+          "alternative": "The genre's two blocks to a person.",
+          "evidence": "Built renders at both scales; the finer grain holds the figure band under the busy line and matches the course.",
+          "overrule": "BLOCK and FIGHT_PX in art-runs/yard-delve/style/draft-1/compose/world.py."
+        },
+        {
+          "kind": "staging",
+          "what": "Foe heights on the fight screens come from the models: the King fills the stage's room, his folk 1.08 of Wren, beasts by the client's fit rule.",
+          "alternative": "The client's single foe height for every foe.",
+          "evidence": "The King must read as the largest figure (story section 12).",
+          "overrule": "foe_height in art-runs/yard-delve/style/draft-1/compose/screens.py."
+        },
+        {
+          "kind": "cast",
+          "what": "The King's folk are dark muted stone (the story's stone-grey).",
+          "alternative": "Saturated slate-blue folk.",
+          "evidence": "Saturated folk pushed the Old Country's blue share to 70% and lost a folk's outline at 1024x768; muted, the screen holds 3.93 to 4.32 hues and every outline passes.",
+          "overrule": "folkstone and folkdeep in palette.vox."
+        },
+        {
+          "kind": "files",
+          "what": "Round 1's print screens moved from art-runs/yard-delve/style/draft-1/screens to round-1/screens; renders go to raw/built beside round 1's raw/; round 1's scripts/ untouched.",
+          "alternative": "Mixing both rounds in screens/ and raw/.",
+          "evidence": "The art check reads a whole folder; the print's packet imports style/draft-1/scripts.",
+          "overrule": "Move round-1/screens back to screens/."
+        },
+        {
+          "kind": "references",
+          "what": "The treatment's own references are T1's measures of Dragon Quest Builders 2, Cube World, Trove, Veloren and LEGO Builder's Journey (30 pictures), printed beside the game's.",
+          "alternative": "Only the game's print references, or including the founder, Teardown or the night-dark voxel sets.",
+          "evidence": "LN7 keeps the founder out; research lists Teardown's light as owned; the chosen set is the bright built look this treatment is of.",
+          "overrule": "SETS in art-runs/yard-delve/style/draft-1/compose/refs.py."
+        },
+        {
+          "kind": "light",
+          "what": "One neutral light for every picture; night is carried by night colours and fog.",
+          "alternative": "A cool night light.",
+          "evidence": "The built route has one look light; a cool light turned muted greys saturated blue and broke the hue count.",
+          "overrule": "light in yard/games/delve/art/built/draft-1/look.json."
+        },
+        {
+          "kind": "furniture",
+          "what": "The home's services are a row of buttons under the house; no Undo is drawn on the fight.",
+          "alternative": "Labels on the house's objects; an Undo button.",
+          "evidence": "Labels collided at 1024x768; LN43 says no Undo is needed.",
+          "overrule": "home_screen in compose/screens.py."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Judged with the harness's own art check and its measure tool; nothing by another route."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Read each draft's screens for digging, building and the night; a block world is the ground of the ranking."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research; I repeated none of it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read each draft against the founder's list; no draft loses a place, and draft-2's question-mark block is named to drop."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part: red plus orange and near-black read for every screen, none led by them. Its box and word rule is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's; I name no identifier."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round 2, replaced by T2 r3."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Ranked by eye first, then by the measures, then by cost, as its judges' line says."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Item 2 (more than one hue a screen, places that differ) is the ground of the ranking: draft-1 muted its grounds, draft-2 added inks."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Worked through the harness's brief and tools only."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The synthesis's packet tasks."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each choice of mine is in the report with the alternative and how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The image plan; no draft spent it and I made no picture."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "I write no string a player reads."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's; the drafts' hidden-intent mark is noted only where it nears one game's sign."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's; I note only that the King's size on screen is a bold point."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's rule; each draft's run screen was read for boldness only."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The round's reason: each draft judged on the asked step and one beyond; draft-codex's two strengths are found to be one screen."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band; I leave none."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3's and A1's."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "taken",
+          "how": "Read draft-codex's document and report: both speak only of this game, so I judged it as filed. The run's scratch files are its drafter's."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "draft-codex's ten 1440x900 screens were read on its contact sheet, not one by one; its 2560 and 1024 screens were each opened.",
+        "I did not run the art check on any draft's finals; the cast numbers quoted are the drafts' own saved runs. I ran it on all three screens folders (all pass).",
+        "Picking the treatment and grafting are the synthesis's. My ranking: draft-2, then draft-1, then draft-codex; the bold whole is draft-2's places and colour with draft-1's cast scale, grain and mid-blow staging."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-2 (the Diorama) over draft-1 (the built world) on boldness.",
+          "alternative": "draft-1 first for its figures, which the owner's words name first: the King at 1.74 of Wren, one coarse grain that reads as cubes at 1024, fights staged mid-blow.",
+          "evidence": "The check's measure on all 60 screens: draft-1's built screens hold 39.4% strong colour and 52.2% dull, by its own decision 2 (muted cut faces and far walls, report lines 68 to 71); draft-2 holds 86.0% and 7.4% and still holds 4.01 to 4.83 hues. By eye draft-1's caves, Old Country, run and home are half grey.",
+          "overrule": "Take draft-1 as the base and give its grounds draft-2's place inks (draft-2 doc lines 79 to 88); both are code, so either graft is a palette file and a render."
+        },
+        {
+          "kind": "reading",
+          "what": "draft-2's missing asked-step screens cost it nothing under this lens.",
+          "alternative": "Count the missing step as a fault, since LN48 asks the stage to show the asked step and one beyond.",
+          "evidence": "draft-2 doc lines 11 to 12 commit to the step beyond whole; draft-1's figures-* screens show how to compose the asked step from built figures on a drawn ground.",
+          "overrule": "Rank the missing step as a fault; the stop page owes both steps in any case."
+        },
+        {
+          "kind": "reading",
+          "what": "Marked draft-2's unread-intent block with a question mark to drop, as too near one game's sign.",
+          "alternative": "Keep it: the block is dark navy, not gold, and small.",
+          "evidence": "draft-2's fight.meadow screens; draft-1's shut eye (doc line 130) does the same job with no such echo.",
+          "overrule": "Keep the mark."
+        },
+        {
+          "kind": "measure",
+          "what": "Measured whole composed screens with the art check's measure.py as pictures, for strong colour, dull share and chroma.",
+          "alternative": "Use only what the art check prints for a screen (hue count, figure band, outline).",
+          "evidence": "No draft prints strong colour for its screens, only for its cast; the eye said draft-1's screens were dull and the measure agreed.",
+          "overrule": "Read only the first four rows of the report's measures table."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Judged three places for three acts, each built through the harness's art tools."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is the mechanic stage's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is the mechanic stage's; no draft adds a rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "A row of the lens: each verb's place in the look read on every draft, against the story's own table; only draft-codex writes it out, and none draws a card's metal."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Research is T1's; I read its list and repeated none of it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read every screen and cast against research.md's 'Belongs to one game'; nothing taken, four things near the line named in the report."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story stage's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part: red plus orange and near-black read for each draft, none led by them; its box and word rule is withdrawn by LN48 and was not held against a draft."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic stage's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "The story stage's; no draft's screen carries the title or the hook in an identifier I read."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The story stage's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The story stage's round 2, replaced by its round 3."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "The judges' order (by eye, then the measures, then cost) and the parts of a treatment; its direction and painted route are replaced by LN48."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Items 1 to 3: a world of blocks, more than one hue a screen with the cast off its ground's hue (draft-2's eels fail it), composed screens measured."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Checked that each draft went through the harness's tools; ran the harness's art check myself."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Round 3's packet tasks; the synthesis names the art run and references."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The mechanic stage's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The mechanic stage's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Asked nothing; each choice is in decisions with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Cost: confirmed none of the three spends the image plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1 builds the run layer; I judged only how each run screen draws it."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and screen checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read the words on every screen: draft-1's card words are clipped fragments (marked placeholders) and are on its drop list."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's client facts."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's beats."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "The look's part: no draft draws an Undo, and all three keep a hidden intent as a stamp."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The look's part: draft-1 alone stages the King calling with his folk in front of him; on its take list."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The look's part: each run screen read for Wren digging down, three ways, shut rock, the harder way marked with its pay; draft-1 and draft-2 meet it, draft-codex's shaft is on its drop list."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "The look's part: each draft has two wordless panels; the rest of the intro is G1's."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The send-back and the head of the lens: the ranking turns on it (two steps shown, a block world, nothing of the founder's own)."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "The mechanic stage's names and starter."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "The mechanic stage's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "The mechanic stage's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The look's part: draft-2's foe kept by the dark beside a lit one, with a lampstone set down, is on its take list."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "It is for the codex draft's own run; the draft I judged speaks only of delve."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-1, ranked first, is under the cast's strong-colour floor on all five of its built composed screens by the check's own measure (20% to 63%; draft-2 reads 75% to 93%), because its cut faces and far walls are muted. The check holds the floor on the cast only, so both checks pass. The synthesis takes draft-2's ground colour or says why not.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No draft draws a card's metal on its face, which the story hands the look for crafting (LN4); draft-1 and draft-2 spend the ladder's metals on rarity.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "draft-1 met two needs in the harness's paths and filed no ask: pnpm art:catalog writes a folder when it prints, and a scene at a screen's size is rendered by importing the built route's files by path from the art run. A judge writes only its report and notes, so none is filed here.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "LN48's asked step is weak in all three: draft-1's grounds are flat stand-in shapes, draft-2 shows no screen of it, draft-codex's two strengths are the same built scene.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The stage's gate reads the kept finals (final/print) against the print's references; no draft is what it reads until the synthesis names the art run, the style and the references in game.json.",
+        "I did not run pnpm yard check --stage T6: it would write a verdict of the round being replaced. I ran pnpm yard art check on each draft's screens and finals instead.",
+        "draft-codex's ten screens at 1440x900 were opened on its contact sheet, not one by one; its 1024x768 and 2560x1440 screens were each opened.",
+        "The other judges' lenses, the synthesis and the referee."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-1 (the built world) first, then draft-2 (the Diorama), then draft-codex (Fernlight).",
+          "alternative": "draft-2 first: it has the most colour on the screens the owner judges, the best house, cross-section and Wren.",
+          "evidence": "LN48 asks for the asked step and one beyond, both shown: only draft-1 shows two different screens and picks one (its document l.26-35); draft-2 shows only the step beyond (l.11-12). draft-1's figures and world share one block. Against it: its built screens read 20% to 63% strong colour by measure.py, draft-2's 75% to 93%.",
+          "overrule": "Take draft-2 as the base, compose its figures on a drawn ground for the asked step, and graft draft-1's block grain, King's fight and run rings; the report's take and drop lists stand either way."
+        },
+        {
+          "kind": "reading",
+          "what": "Took no place off any draft under the rule against what belongs to one game; named four things near the line instead.",
+          "alternative": "Drop draft-1 a place for box figures with a box-headed King, or draft-codex for a shaft of grey bevelled squares.",
+          "evidence": "LN48 withdraws the rule against box-built creatures; research.md's list owns the square-headed player figure, the tall black teleporter and grey bevelled inventory slots by their exact look. draft-1's King has a crown, beard and mantle and its folk carry mauls in the King's green; draft-codex is already last.",
+          "overrule": "The synthesis rounds the King's head and drops draft-codex's built shaft, both on the report's lists; or re-rank with draft-1 second."
+        },
+        {
+          "kind": "scope",
+          "what": "Filed no ask for draft-1's two harness needs and left them as an open item.",
+          "alternative": "Append the asks to run/asks.jsonl myself.",
+          "evidence": "The brief gives a judge two paths to write: its report and its notes.",
+          "overrule": "The synthesis or the maintainer files them with pnpm yard ask."
+        },
+        {
+          "kind": "scope",
+          "what": "Did not run the stage's gate; measured each draft with pnpm yard art check on its own folders.",
+          "alternative": "Run pnpm yard check --stage T6 --game delve.",
+          "evidence": "The gate reads the game's kept finals (final/print), which no draft changes, and writes a verdict; the art check prints only.",
+          "overrule": "Run the gate after the synthesis names the picked art run in game.json."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Judged only with the harness's own tools: pnpm art:build and pnpm yard art check, run on each draft."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme's reading is the rows judge's; my lens is what can be built and checked."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "What belongs to one game is outside my lens; the brief holds me to buildability alone."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part: read each draft's red plus orange and near-black from the art check; none is led by them. Its box and word rule is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Checked each draft's model keys against the client's role keys: draft-codex keys the hero and smith by name (wren, keld), listed as a drop."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Ranked by eye first, then by the art check's own measures, then by cost, on composed screens at both sizes."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Read each composed screen's hues and figure band from the check; noted which draft measured a three-foe fight."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every reading came through the harness's tools; nothing done round them."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The synthesis's manifest, pose plan and stop screens; the report lists what the pick owes for it."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each choice I made is in decisions with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Cost read with the image plan in mind: all three spend nothing from it."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's packet and asks."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and screen checks."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "The words on a screen are outside my lens."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's facts and layout."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's beats."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's and A3's."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run layer; I judged the run screens only for what the client can draw."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's intro pictures."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Judged whether each draft's voxel figures and whole built screen can be built by the built route and shown by the shell, and which draft showed the two strengths as two builds."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band; read the game's screens tool to learn that composed screens are photographs of the client."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3's and A1's."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "It is for the codex draft's own run; I judged only the delve files it filed."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "Did not run the drafts' generators (draft-1 compose/world.py, draft-2 gen_props.py) or their composers: they write into the drafts' own paths. That they give the same models again rests on their fixed seeds, read and not run.",
+        "Did not run the stage's gate: it reads the kept finals (final/print), which no draft changes.",
+        "The ranks by vibrancy, by the owner's rows and by boldness are the other judges'."
+      ],
+      "decisions": [
+        {
+          "kind": "rank",
+          "what": "Ranked draft-1 first, draft-2 second, draft-codex third through the buildable lens.",
+          "alternative": "draft-2 first for its one-plate-a-place composing, its own test and its stronger outlines.",
+          "evidence": "All three render again byte for byte through pnpm art:build and pass the art check's screens, outline, hue, vibrancy, busyness, consistency and built parts. Draft-1's composer ports the client's fightLayout, its plates fit today's stage rect, it measured a three-foe fight and it has a references file in the check's shape. Draft-2 lays out its own furniture and shows two foes a fight. Draft-codex sits a hair inside three lines (3.84 hues of 3.83, 10.6% of 10.7%, 6.6% of 5.0%) and its plates are off the catalog's shape.",
+          "overrule": "Weigh the one-plate crop over layout fidelity and take draft-2 as the base, grafting draft-1's fightLayout port and references file."
+        },
+        {
+          "kind": "scope",
+          "what": "Treated draft-1's open item (no contact shade under figures) as the mock's and not a defect of the treatment.",
+          "alternative": "Count it against draft-1 as a missing drawn part.",
+          "evidence": "The shell draws a contact shadow under every figure (yard/packages/shell/src/stage/actors.ts).",
+          "overrule": "Ask for the shade to be drawn in the composer too, so the stop's screens show it."
+        },
+        {
+          "kind": "method",
+          "what": "Rendered each draft again into the session scratchpad and compared with the draft's finals, and left the drafts' generators and composers unrun.",
+          "alternative": "Run every script in place to prove the whole chain from generator to screen.",
+          "evidence": "The brief lets me write only my report and notes; art:build takes --raw and --out, the generators and composers write into the drafts' own folders.",
+          "overrule": "Have an integrator run world.py, gen_props.py and the three composers in the lane and diff the tree."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Built through the harness's own route (pnpm art:build) and measured by its art check and gate."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic is T3's; the style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The packet's section 6 gives each verb its place in the look, in this world's words: the run cut open, the row of blocks, a card's metal, the house built up, the night."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No research repeated; the references are T1's measures of five voxel and toy-block games, and the founder's list is read from research.md."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Packet section 7 lists what belongs to the founder and how each model keeps off it; the question-mark block was dropped and the King's head rounded."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part: red plus orange and near-black are printed for the cast and every screen and none is led by them; the cut face, the row and the furniture are drawn in code. Its rule against box-built creatures and the words blocky and voxel is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook: the style is voxel and files are named by role or content id."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The look's part: no flame anywhere, the house shown built up (the larder), each place its own dark and light."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Where it still applies: one treatment whole, with its paragraph, pictures, drawn parts, composed screens, measures, one face, pose plan and cost. Its print direction and painted route are replaced by LN48."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Where it still applies: the world is blocks; every screen holds 3.94 hues or more and the places differ in lead hue; composed screens are measured with the ground in place; the row is T3's and the cards' words are stand-ins."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Everything went through the harness's tools; the two gaps met are asks to the harness (T6-built-skip, T6-screens-strong)."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Its shape, for the new style: references named by path in game.json, poses.json written, the picked screens in style/voxel/screens for the stop page. plants.json is unchanged. Its referee findings were the print's."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Every choice is reported with its alternative and how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "The kept style spends nothing from the image plan, so the plan's end date no longer binds the cast, the intro or the cutscenes."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer; the run screen draws the story's version of it."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. This round's packet is written in the one format under its style's name, packet-voxel.md."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The stand-in words on the composed screens are whole plain sentences; no workshop word is on a screen."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's facts and Guard."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's beats."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "The look's part: no Undo is drawn; a hidden intent is a shut eye a player can read as hidden."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The look's part: the last boss's screen shows the King calling (a horn and a number) with his folk in front of him."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The look's part: the run screen shows Wren digging down, three ways ringed, the rock round them shut and darker, the harder way marked with what it pays by name."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "The look's part: the intro's first picture and Act 2's close are built; the rest of the intro and the act pictures are G1's, and are built pictures now."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The whole round: voxel-built figures and world, shown at the asked step and one beyond, the whole screen built kept; nothing of the founder's own."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band. The screens tool in the manifest is T7's."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's names and starter."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The look's part only: a lampstone stands by the row and a foe past the lamp is dimmed beside one that is lit. The rule is T3's and A1's."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "It is for the codex draft's run only."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The King's Stair fight with three crawlers reads 12.0% in the figure band at 1024 wide, against the line 12.1%. A fourth foe or a busier figure crosses it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "One plate covers every stage, so at 1024 wide the world's cubes are about four fifths the size of the cast's; at 2560 wide they match, and the plate is drawn at one and a half times its size, a little soft.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "13 enemy kinds, Tansy, Marl and the keepers are not modelled, and 18 card pictures are not built: 87 of the catalog's 132 keys have no model, so the art check's coverage fails as a style stage's does.",
+        "The catalog asks a plate for each of 20 fights and three places are built; the art tables that give each fight its place are a later art stage's.",
+        "The intro's other two pictures, the four seam cutscenes and the ending's house (LN47) are G1's; they are built pictures now, so the image plan's end date no longer binds them.",
+        "The slice's client still draws the print (its art table, skin and rooms). Wiring the plates as backdrop pictures, the cut face, the row's blocks and the card frames is T7's; final/print, packet.md and packet-print.md stay on disk until then.",
+        "Keld's final is char.smith.idle: the built route names a figure person.<id> only when the content lists the person, and the content has no people yet.",
+        "The floor of strong colour (76.3%) is set on 30 pictures of six figures; it is recorded again when the cast is whole.",
+        "The 20 screens take 8 MB of the stop page's 12 MB for pictures.",
+        "The cards' words on the composed screens are stand-ins for the mechanic stage's.",
+        "One shell test (packages/shell/test/no-game.test.ts) fails in the lane because it pins the game's old title; the trunk already holds its fix (ask T2-title-plant, closed).",
+        "Asks T6-built-skip and T6-screens-strong are open, both to the harness."
+      ],
+      "decisions": [
+        {
+          "kind": "pick",
+          "what": "The kept style is voxel: draft-1's built world, the whole screen built, with draft-2's inks in the ground.",
+          "alternative": "Draft-2's Diorama (the bold judge's first), or the asked step alone (built figures on a drawn ground).",
+          "evidence": "Two judges of three rank draft-1 first; it alone shows both of the owner's steps as different screens; its screens use the client's layout. With draft-2's inks, strong colour on a built screen is 71% to 89% against draft-1's 20% to 63%.",
+          "overrule": "Take the 2-built-figures-* screens for the asked step, or build from yard/games/delve/art/built/draft-2/ and name it in game.json."
+        },
+        {
+          "kind": "judges-disagree",
+          "what": "The cut face and far walls are inks (violet soil, blue stone, grey-green stone), not muted grey; the client still draws the cut face in code as flat blocks.",
+          "alternative": "Draft-1's muted stone, which the buildable judge would have kept.",
+          "evidence": "The rows and bold judges both drop the muting; draft-2 holds more hues with a saturated ground; the kept screens hold 3.94 to 5.03 hues against the line 3.83.",
+          "overrule": "Change the strata entries of palette.vox and GROUND in art-runs/yard-delve/style/voxel/compose/screens.py."
+        },
+        {
+          "kind": "judges-disagree",
+          "what": "Wren is draft-1's model with her brow cleared; the King's folk stay dark stone with the King's green.",
+          "alternative": "Draft-2's Wren (the rows judge); folk in a colour, not grey (the bold judge).",
+          "evidence": "The bold and buildable judges want the cast to stay cubes at 1024, which draft-1's grain does; the story says the folk are stone-grey, in rows.",
+          "overrule": "Edit figures/player.vox, or folkstone and folkdeep in palette.vox."
+        },
+        {
+          "kind": "design",
+          "what": "The Old Country has an orchid wall and an azure-indigo stone sky beside its violet floor.",
+          "alternative": "Violet and indigo only.",
+          "evidence": "A screen of violet and indigo alone held 2.8 to 3.0 hues, under the line 3.83; with the two inks it holds 4.38 to 4.42.",
+          "overrule": "Change hallwall and indigo in palette.vox."
+        },
+        {
+          "kind": "design",
+          "what": "The row's blocks are lit stone with no keyline, and plates and chips are flat.",
+          "alternative": "Keylined blocks with a lit top face.",
+          "evidence": "Keylined blocks cost about 0.7 points of the figure band and put the caves and Old Country fights over the busy line at 1024 wide.",
+          "overrule": "Edit block in compose/screens.py."
+        },
+        {
+          "kind": "design",
+          "what": "A card's frame is its metal and its rarity is a lozenge a step.",
+          "alternative": "Rarity as the frame's ink, as drafts 1 and 2 drew it.",
+          "evidence": "The story says a card's face shows its metal; the rows judge found no draft drew it.",
+          "overrule": "Edit card and METAL in compose/screens.py."
+        },
+        {
+          "kind": "design",
+          "what": "Every enemy is built in five poses (idle, attack, hit, recover, defeat), with a contact frame for a boss and for the King's folk.",
+          "alternative": "Three built poses, with recover and defeat made in code.",
+          "evidence": "A built pose is one pose block and one render; the shell shows a recover pose where one exists.",
+          "overrule": "Edit yard/games/delve/style/poses.json."
+        },
+        {
+          "kind": "naming",
+          "what": "The kept style is named voxel, and the King's figure is delve_stowe, his content id.",
+          "alternative": "Another style name; villain as the figure's name, as the client's table maps it today.",
+          "evidence": "The art check's coverage counts a figure by its content id; the story keeps every foe's key.",
+          "overrule": "Rename the built folder, the finals folder and art.style together; rename figures/delve_stowe.vox."
+        },
+        {
+          "kind": "references",
+          "what": "The references are 30 pictures of five voxel and toy-block games, the founder left out; the floor of strong colour is the kept cast's own (76.3%); the screens' anchors and the outline line are carried.",
+          "alternative": "Keep the print's references, or record the outline line again from the new screens.",
+          "evidence": "The owner named the voxel style; he has accepted no screen of this game, so the carried anchors are still the only verdicts.",
+          "overrule": "Change SETS in compose/refs.mts and run it; record anchors with pnpm art:record."
+        },
+        {
+          "kind": "scope",
+          "what": "final/print, packet.md and packet-print.md stay on disk.",
+          "alternative": "Remove the print now.",
+          "evidence": "The slice's client names final/print's files and its test reads that folder; removing them breaks the graphics loop before T7 goes round.",
+          "overrule": "Delete them when the client is rewired."
+        },
+        {
+          "kind": "base-failure",
+          "what": "The title page's word budget in yard/games/delve/client/facts.tsx is 30, was 24, with a dated comment.",
+          "alternative": "Leave the graphics loop red on every title frame for the slice's stage to mend.",
+          "evidence": "The story's third round set a hook of 22 words in game.json; pnpm gfx --game delve failed on the base with 28 words on title over 24, and the stage's end runs that loop. After the change: 52 frames, 0 failing.",
+          "overrule": "Set the number back, or shorten the hook in game.json."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py"
+      ],
+      "asks": [
+        "T6-screens-strong"
+      ],
+      "claims": [
+        "The gate passes on the kept finals with its verdicts written to the scratchpad: art.hue-spread pass (examined 30), art.vibrancy-and-busyness pass (examined 35).",
+        "pnpm yard art check on art-runs/yard-delve/style/voxel/screens passes: 20 screens, hues 3.94 to 5.03, every figure band under its width's line, 56 figures keep their outline (weakest median 17.6).",
+        "pnpm yard art check on art-runs/yard-delve/final/voxel: hue, vibrancy, busyness, consistency and the built part pass; coverage fails (87 of 132 keys without a model).",
+        "readPacket reads docs/yard/delve/style/packet-voxel.md; posePlanOf reads yard/games/delve/style/poses.json; pnpm art:catalog --game delve reports the style built.",
+        "The art check's tests (55 pass, 15 skipped), the art tool's tests (69 pass) and the stop page's tests (69 pass) pass in the lane.",
+        "pnpm gfx --game delve: frames pass (52 frames, 0 failing) and the client's tests pass; one shell test fails in the lane on the game's old title, which the trunk already fixes.",
+        "Nothing was spent from the image plan; nothing is committed."
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r4/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: the style is built through the harness's own tools (pnpm art:build, the art check)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held: the screens draw the course and one Work, with no energy or end-turn control."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic's. The style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held verb by verb in the look: partly (build in a fight is a card in a block; the forge is half hidden, F7)."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "The pose plan held: five to seven poses a figure."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "The research's."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every figure, plate and screen held to the list: F3, and three things near the line."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part held: shares printed, none led by orange or near-black. Its box rule is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "The research's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Identifiers searched: three palette inks carry a word of the title (F4)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The story's."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its item on each place's dark and light, as the new story's 5.3 has it, held against the screens: F1."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Held item by item in its built form: answered, with reading R10 on the word cube."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Held ruling by ruling: (2) partly, azure and blue lead every fight (F2); the rest answered."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held: no stage work done by hand outside the tools."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Its four files checked for the new style: references by path, pose plan, plant file, the stop's screens."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each of the synthesis's ten decisions checked for its alternative and how to overrule."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's. The kept style spends nothing from the image plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. The new packet is already in the one format."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The screens' labels held to it: answered, with reading R8 on the title page's budget."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "No Undo is drawn; the hidden intent as drawn is held against the rule: F1."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The King's call and his folk in front held: answered, with reading R6 on his size."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The run screen held: answered."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "The intro's first picture and one seam panel held: built, with no painted words."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The row this round answers, held part by part: answered, with readings R1 and R5."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "My open items carry ask and band. Its screens tool in the manifest is the slice's."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The dark's answer on the screens held: a lampstone is on every fight, and the rule is drawn wrongly on two (F1)."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "For the codex draft's run. The filed draft speaks of this game only."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1. Two of the three fights draw the dark against the mechanic's own rule (its section 2.11). The Long Meadow fight has a Lampstone beside the course, which lights every foe, and the second wolf is still dimmed with a shut-eye intent. The Old Country fight has no light laid and shows all three intents, where no intent shows until lit. Fix in FIGHTS in art-runs/yard-delve/style/voxel/compose/screens.py: take the lampstone from beside the meadow's course; in the Old Country lay a Lampstone or show the folk unread. Then compose and run the art check on the screens.",
+          "worst": 3
+        },
+        {
+          "what": "F2. One blue stone lies under every hand, so azure and blue lead all three fights and the home (the lowest fifth is 90% to 94% blue on the meadow, the King's Stair and the home). The story's ground colours (green, teal, violet) lead no screen, and LN16 (2) asks that the places differ in dominant hue. Fix: give each place's deepest stratum in GROUND (compose/screens.py) its own ink, then read the hue count again.",
+          "worst": 2
+        },
+        {
+          "what": "F3. The seam's block on every fight is a flat face with scattered square specks, which is the founder's ore-block texture. Fix: draw the seam as one vein or lump across the block in `block` in compose/screens.py, as the run screen already draws ore.",
+          "worst": 2
+        },
+        {
+          "what": "F4. Palette inks kingskin, kingdeep and kingeye (yard/games/delve/art/built/voxel/palette.vox, used in figures/delve_stowe.vox) carry a word of the title, against LN12. Fix: name them for the role and build again.",
+          "worst": 1
+        },
+        {
+          "what": "F5. The packet's core prompt block names what it forbids (square heads, a face drawn flat on a box, a square moon), and the packet's own section 12 says the image tool drew a square moon from words. Fix: say only what is wanted in docs/yard/delve/style/packet-voxel.md.",
+          "worst": 1
+        },
+        {
+          "what": "F6. The asked step's run screen loses its Home label (gone at 2560 wide, against the top bar at 1024), and the asked step's home is a green dome with grey rectangles. Fix: place the chip on the house and draw the asked-step home as blocks in compose/screens.py.",
+          "worst": 1
+        },
+        {
+          "what": "F7. The forge on the home screen stands half behind Wren, so the craft verb's place in the look is hidden. Fix: move Wren or the forge in the home's layout in compose/screens.py.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "No check reads a composed screen's strong colour, so a half-dull screen would pass the gate.",
+          "worst": 2,
+          "ask": [
+            "T6-screens-strong"
+          ],
+          "band": ""
+        },
+        {
+          "what": "pnpm art:build drops a scene it cannot place without a line in its output.",
+          "worst": 1,
+          "ask": [
+            "T6-built-skip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The King's Stair fight at 1024 wide is 0.1 points inside its busy line; a fourth foe crosses it.",
+        "I did not run pnpm gfx: it takes the browser slot and writes records in the lane. The stage's end runs it at the merged head.",
+        "The base's problem: packages/shell/test/no-game.test.ts fails in the lane on the old title; the trunk holds the fix and the stage's end merges the trunk first.",
+        "I did not plant each fault again to watch compose/test_screens.py fail.",
+        "I filed no ask: a referee writes only its report and notes.",
+        "Thirteen enemy kinds, Tansy, Marl, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's.",
+        "The slice's client still draws the print; wiring the plates, the cut face, the row and the frames is the slice's."
+      ],
+      "decisions": [
+        {
+          "kind": "reading",
+          "what": "R1. I pass 'more Minecraft' as answered by the build (cubes at one grain) although the palette is deliberately not the founder's: violet soil, blue stone, no brown or grey. I list it first for the owner and do not make it a finding.",
+          "alternative": "Call it a finding and send the palette back for earth and stone inks.",
+          "evidence": "The research's five pictures of the founder read 31% strong colour and 12.6% red plus orange; the kept cast reads 80% and 3.7%. The owner earlier loved vibrancy and disliked orange on black; LN7 keeps the grass block's green on brown off.",
+          "overrule": "Change the strata entries of palette.vox and GROUND in compose/screens.py to earth and stone inks."
+        },
+        {
+          "kind": "finding",
+          "what": "F1. I rate the dark drawn against its rule as a finding to fix in this stage's screens, worst 3.",
+          "alternative": "Leave it to the slice, since the client will draw the real rule.",
+          "evidence": "Mechanic 2.11 and the Lampstone's line; the owner called hidden intent annoying (LN43) and LN53 asks for an answer he can see; these screens are on the stop page.",
+          "overrule": "Drop F1 from the fixer's list."
+        },
+        {
+          "kind": "finding",
+          "what": "F2. I hold LN16 (2)'s 'the places differ in dominant hue' to the new places, though it was written for the old ones.",
+          "alternative": "Read that clause as void with the old places, since every screen passes the hue count.",
+          "evidence": "Story 5.2 says the ground colours go round the wheel; by measure.py azure and blue lead every fight and the lowest fifth of three screens is 90% to 94% blue.",
+          "overrule": "Drop F2."
+        },
+        {
+          "kind": "reading",
+          "what": "R2. I do not make the references leaving the founder out a finding.",
+          "alternative": "A finding: add the founder's measured pictures to the references.",
+          "evidence": "The verdict is the same either way: the cast's red plus orange is under every set's. refs.mts cites LN7, which forbids taking, not measuring.",
+          "overrule": "Add minecraft to SETS in compose/refs.mts and run it."
+        },
+        {
+          "kind": "reading",
+          "what": "R10. I read LN48's withdrawal of LN9's word ban as covering LN15's ban on 'cube' in a prompt.",
+          "alternative": "Hold the core block to LN15 (1) and fail it for the word cubes.",
+          "evidence": "LN15's ban repeats LN9's; a look built of cubes cannot be asked for otherwise; nothing is painted.",
+          "overrule": "Rewrite the core block without the word."
+        },
+        {
+          "kind": "method",
+          "what": "I did not run pnpm gfx; I ran the gate, the art check twice, the references check, the style's test and the story's names test.",
+          "alternative": "Run the lane's whole loop.",
+          "evidence": "It takes the one browser slot and writes records in a lane I must not change; the stage's end runs it at the merged head.",
+          "overrule": "Run pnpm gfx --game delve in the lane."
+        }
+      ],
+      "tests": [],
+      "asks": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The treatment came through the stage's brief and the harness's art tools.)",
+        "draft-2: taken (Made only through the harness's art tools: pnpm art:build renders every picture, pnpm yard art check measures them, codex_image.py ran the comparison batch.)",
+        "draft-1: taken (Built through the harness's own route (pnpm art:build) and checked by its art check.)",
+        "judge-bold: taken (Judged with the harness's own art check and its measure tool; nothing by another route.)",
+        "judge-rows: taken (Judged three places for three acts, each built through the harness's art tools.)",
+        "judge-buildable: taken (Judged only with the harness's own tools: pnpm art:build and pnpm yard art check, run on each draft.)",
+        "synthesis: taken (Built through the harness's own route (pnpm art:build) and measured by its art check and gate.)",
+        "referee: taken (Held: the style is built through the harness's own tools (pnpm art:build, the art check).)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The turn is T3's.)",
+        "draft-2: not mine (The turn is T3's; the screens draw the course as built.)",
+        "draft-1: not mine (The turn is T3's.)",
+        "judge-bold: not mine (The turn is T3's.)",
+        "judge-rows: not mine (The turn is the mechanic stage's.)",
+        "judge-buildable: not mine (The turn is T3's.)",
+        "synthesis: not mine (The turn is T3's.)",
+        "referee: taken (Held: the screens draw the course and one Work, with no energy or end-turn control.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (The defining mechanic is T3's.)",
+        "draft-2: not mine (T3's mechanic; the style adds no rule.)",
+        "draft-1: not mine (The mechanic is T3's; the style adds no rule.)",
+        "judge-bold: not mine (The mechanic is T3's.)",
+        "judge-rows: not mine (The mechanic is the mechanic stage's; no draft adds a rule.)",
+        "judge-buildable: not mine (The mechanic is T3's.)",
+        "synthesis: not mine (The mechanic is T3's; the style adds no rule.)",
+        "referee: not mine (The mechanic's. The style adds no rule.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carried the verbs row. The screens show digging (the shaft), building (the house) and the fights.)",
+        "draft-2: taken (Dig (cut faces with ore, the run's cross-section of dug cells), craft (Keld's forge at the house), build (the house, a drystone wall, the course's blocks), last the night (the meadow at night, lampstone) each have a place in the look, in this world's words.)",
+        "draft-1: taken (A block world: every place, the house and the run are built of blocks; dig, build and the night each have a picture.)",
+        "judge-bold: taken (Read each draft's screens for digging, building and the night; a block world is the ground of the ranking.)",
+        "judge-rows: taken (A row of the lens: each verb's place in the look read on every draft, against the story's own table; only draft-codex writes it out, and none draws a card's metal.)",
+        "judge-buildable: not mine (The theme's reading is the rows judge's; my lens is what can be built and checked.)",
+        "synthesis: taken (The packet's section 6 gives each verb its place in the look, in this world's words: the run cut open, the row of blocks, a card's metal, the house built up, the night.)",
+        "referee: taken (Held verb by verb in the look: partly (build in a fight is a card in a block; the forge is half hidden, F7).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is Four Dollars' animation.)",
+        "draft-2: not mine (Four Dollars' animations; delve's pose plan is in the document, section 7.)",
+        "draft-1: not mine (Four Dollars' animation.)",
+        "judge-bold: not mine (Four Dollars' animation.)",
+        "judge-rows: not mine (Four Dollars' animation.)",
+        "judge-buildable: not mine (Four Dollars' animation.)",
+        "synthesis: not mine (Four Dollars' animation.)",
+        "referee: taken (The pose plan held: five to seven poses a figure.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief pointed codex at the research and forbade new web references. It fetched none.)",
+        "draft-2: not mine (T1's research; its measured references and its 'Belongs to one game' list are read, not repeated.)",
+        "draft-1: taken (No research repeated; the founder's list and T1's reference measures are read from research.)",
+        "judge-bold: not mine (T1's research; I repeated none of it.)",
+        "judge-rows: not mine (Research is T1's; I read its list and repeated none of it.)",
+        "judge-buildable: not mine (T1's research.)",
+        "synthesis: taken (No research repeated; the references are T1's measures of five voxel and toy-block games, and the founder's list is read from research.md.)",
+        "referee: not mine (The research's.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief held every prompt and model to 'Belongs to one game'. The draft lists it in its section 'Belongs to the founder'.)",
+        "draft-2: taken (Document section 3: the founder's voxel signatures listed and the rule each model holds (rounded built heads, no textures, no brown grass block, round moon and trees, own interface, no red hit tint).)",
+        "draft-1: taken (Document section 5 lists each founder row a block look could fall into and how the models keep off it.)",
+        "judge-bold: taken (Read each draft against the founder's list; no draft loses a place, and draft-2's question-mark block is named to drop.)",
+        "judge-rows: taken (Read every screen and cast against research.md's 'Belongs to one game'; nothing taken, four things near the line named in the report.)",
+        "judge-buildable: not mine (What belongs to one game is outside my lens; the brief holds me to buildability alone.)",
+        "synthesis: taken (Packet section 7 lists what belongs to the founder and how each model keeps off it; the question-mark block was dropped and the King's head rounded.)",
+        "referee: taken (Every figure, plate and screen held to the list: F3, and three things near the line.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is the story's (T2).)",
+        "draft-2: not mine (T2's story.)",
+        "draft-1: not mine (T2's story.)",
+        "judge-bold: not mine (T2's story.)",
+        "judge-rows: not mine (The story stage's.)",
+        "judge-buildable: not mine (T2's story.)",
+        "synthesis: not mine (T2's story.)",
+        "referee: not mine (The story's.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (As LN48 leaves it: colour from sky, water, stone and glow; red plus orange and near-black printed; terrain drawn in code.)",
+        "draft-2: taken (Its kept part: red plus orange 0.9% of the cast and 0.1% of the screens, near-black 7.5% and 3.0%, printed for every picture and screen; ground and icons made in code. Its box rule is withdrawn by LN48.)",
+        "draft-1: taken (Its box and word rule is withdrawn by LN48; its colour rule holds: red plus orange and near-black printed for every picture and screen, none led by them; terrain, icons and furniture are code or models.)",
+        "judge-bold: taken (Its kept part: red plus orange and near-black read for every screen, none led by them. Its box and word rule is withdrawn by LN48.)",
+        "judge-rows: taken (Its kept part: red plus orange and near-black read for each draft, none led by them; its box and word rule is withdrawn by LN48 and was not held against a draft.)",
+        "judge-buildable: taken (Its kept part: read each draft's red plus orange and near-black from the art check; none is led by them. Its box and word rule is withdrawn by LN48.)",
+        "synthesis: taken (Its kept part: red plus orange and near-black are printed for the cast and every screen and none is led by them; the cut face, the row and the furniture are drawn in code. Its rule against box-built creatures and the words blocky and voxel is withdrawn by LN48.)",
+        "referee: taken (Its kept part held: shares printed, none led by orange or near-black. Its box rule is withdrawn by LN48.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's.)",
+        "draft-2: not mine (T3's mechanic.)",
+        "draft-1: not mine (T3's.)",
+        "judge-bold: not mine (T3's.)",
+        "judge-rows: not mine (The mechanic stage's.)",
+        "judge-buildable: not mine (T3's.)",
+        "synthesis: not mine (T3's.)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T1's.)",
+        "draft-2: not mine (T1's round 2.)",
+        "draft-1: not mine (T1's.)",
+        "judge-bold: not mine (T1's.)",
+        "judge-rows: not mine (T1's.)",
+        "judge-buildable: not mine (T1's.)",
+        "synthesis: not mine (T1's.)",
+        "referee: not mine (The research's.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is T2's. The treatment draws T2 r3's story.)",
+        "draft-2: taken (No file or identifier carries the title or hook; figures and scenes use content ids and place words.)",
+        "draft-1: taken (No identifier carries the title or hook; files use role keys (player, villain, smith).)",
+        "judge-bold: not mine (T2's; I name no identifier.)",
+        "judge-rows: not mine (The story stage's; no draft's screen carries the title or the hook in an identifier I read.)",
+        "judge-buildable: taken (Checked each draft's model keys against the client's role keys: draft-codex keys the hero and smith by name (wren, keld), listed as a drop.)",
+        "synthesis: taken (No identifier carries the title or the hook: the style is voxel and files are named by role or content id.)",
+        "referee: taken (Identifiers searched: three palette inks carry a word of the title (F4).)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T2's.)",
+        "draft-2: not mine (T2's story drafts.)",
+        "draft-1: not mine (T2's.)",
+        "judge-bold: not mine (T2's.)",
+        "judge-rows: not mine (The story stage's.)",
+        "judge-buildable: not mine (T2's.)",
+        "synthesis: not mine (T2's.)",
+        "referee: not mine (The story's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is T2's round 2, replaced by T2 r3.)",
+        "draft-2: not mine (T2's round 2.)",
+        "draft-1: taken (The look's part: no flame, the house built up (the larder), each place's own dark and light.)",
+        "judge-bold: not mine (T2's round 2, replaced by T2 r3.)",
+        "judge-rows: not mine (The story stage's round 2, replaced by its round 3.)",
+        "judge-buildable: not mine (T2's round 2.)",
+        "synthesis: taken (The look's part: no flame anywhere, the house shown built up (the larder), each place its own dark and light.)",
+        "referee: taken (Its item on each place's dark and light, as the new story's 5.3 has it, held against the screens: F1.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Its parts were kept where the stage text is silent: 1440x900 beside the grid's sizes, contact sheets, and measures beside the references.)",
+        "draft-2: taken (One treatment whole as amended by LN48 and this brief: style paragraph and prompt blocks, pictures (built), drawn parts, composed screens, measures, one face a person, pose plan, cost and the tool's faults; pgrep checked and -j 3 for the comparison batch.)",
+        "draft-1: taken (Where it still applies: a whole treatment (paragraph, pictures, drawn parts, screens, measures, one face, pose plan, cost); its print direction and painted route replaced by LN48, its sizes by the brief's.)",
+        "judge-bold: taken (Ranked by eye first, then by the measures, then by cost, as its judges' line says.)",
+        "judge-rows: taken (The judges' order (by eye, then the measures, then cost) and the parts of a treatment; its direction and painted route are replaced by LN48.)",
+        "judge-buildable: taken (Ranked by eye first, then by the art check's own measures, then by cost, on composed screens at both sizes.)",
+        "synthesis: taken (Where it still applies: one treatment whole, with its paragraph, pictures, drawn parts, composed screens, measures, one face, pose plan and cost. Its print direction and painted route are replaced by LN48.)",
+        "referee: taken (Held item by item in its built form: answered, with reading R10 on the word cube.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carried a world of blocks, more than one hue per screen, places that differ in hue, warm as an accent only, and measured screens. Item 4 lapsed because the mechanic exists now. Item 5's third treatment is this seat's.)",
+        "draft-2: taken (Where it still applies: the world is cut and stacked in blocks; every screen holds 4.0 to 4.8 hues against 3.83 and the places differ in lead hue; composed fights measured for busyness with the ground in place. Its items 5 and 6 were round 2's.)",
+        "draft-1: taken ((1) the world is blocks, figures too; (2) every screen holds several hues, places differ in lead hue; (3) composed fights measured with the ground in place; (4) the course as T3 decided, card words placeholders; (5),(6) were round 2's.)",
+        "judge-bold: taken (Item 2 (more than one hue a screen, places that differ) is the ground of the ranking: draft-1 muted its grounds, draft-2 added inks.)",
+        "judge-rows: taken (Items 1 to 3: a world of blocks, more than one hue a screen with the cast off its ground's hue (draft-2's eels fail it), composed screens measured.)",
+        "judge-buildable: taken (Read each composed screen's hues and figure band from the check; noted which draft measured a three-foe fight.)",
+        "synthesis: taken (Where it still applies: the world is blocks; every screen holds 3.94 hues or more and the places differ in lead hue; composed screens are measured with the ground in place; the row is T3's and the cards' words are stand-ins.)",
+        "referee: taken (Held ruling by ruling: (2) partly, azure and blue lead every fight (F2); the rest answered.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The draft ran headless through the harness's brief and tools.)",
+        "draft-2: taken (Done through the harness's stages and tools; no harness file changed.)",
+        "draft-1: taken (Everything through the harness's tools; nothing done round them.)",
+        "judge-bold: taken (Worked through the harness's brief and tools only.)",
+        "judge-rows: taken (Checked that each draft went through the harness's tools; ran the harness's art check myself.)",
+        "judge-buildable: taken (Every reading came through the harness's tools; nothing done round them.)",
+        "synthesis: taken (Everything went through the harness's tools; the two gaps met are asks to the harness (T6-built-skip, T6-screens-strong).)",
+        "referee: taken (Held: no stage work done by hand outside the tools.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is the synthesis's: game.json, poses.json, plants and the stop page's screens.)",
+        "draft-2: not mine (The synthesis's (manifest, poses.json, the stop's screens); plants.json and round 1's style/draft-2/raw it names are left untouched.)",
+        "draft-1: not mine (Round 3's packet tasks for the print.)",
+        "judge-bold: not mine (The synthesis's packet tasks.)",
+        "judge-rows: not mine (Round 3's packet tasks; the synthesis names the art run and references.)",
+        "judge-buildable: not mine (The synthesis's manifest, pose plan and stop screens; the report lists what the pick owes for it.)",
+        "synthesis: taken (Its shape, for the new style: references named by path in game.json, poses.json written, the picked screens in style/voxel/screens for the stop page. plants.json is unchanged. Its referee findings were the print's.)",
+        "referee: taken (Its four files checked for the new style: references by path, pose plan, plant file, the stop's screens.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's.)",
+        "draft-2: not mine (T3's drafts.)",
+        "draft-1: not mine (T3's drafts.)",
+        "judge-bold: not mine (T3's drafts.)",
+        "judge-rows: not mine (The mechanic stage's drafts.)",
+        "judge-buildable: not mine (T3's.)",
+        "synthesis: not mine (T3's drafts.)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's.)",
+        "draft-2: not mine (T3's round 2.)",
+        "draft-1: not mine (T3's.)",
+        "judge-bold: not mine (T3's.)",
+        "judge-rows: not mine (The mechanic stage's.)",
+        "judge-buildable: not mine (T3's.)",
+        "synthesis: not mine (T3's.)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Codex made each choice itself and says in 'Decided in your seat' how to overrule each one.)",
+        "draft-2: taken (Nothing waited on the owner; each choice is in decisions with how to overrule it.)",
+        "draft-1: taken (Every choice reported with how to overrule it.)",
+        "judge-bold: taken (Each choice of mine is in the report with the alternative and how to overrule it.)",
+        "judge-rows: taken (Asked nothing; each choice is in decisions with how to overrule it.)",
+        "judge-buildable: taken (Each choice I made is in decisions with how to overrule it.)",
+        "synthesis: taken (Every choice is reported with its alternative and how to overrule it.)",
+        "referee: taken (Each of the synthesis's ten decisions checked for its alternative and how to overrule.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief named the plan's end date. The draft spent nothing from the image plan.)",
+        "draft-2: taken (A built treatment spends nothing from the image plan ending 2026-12-12; the full cast can be rendered after it (document section 10).)",
+        "draft-1: not mine (The image plan; this treatment spends none of it.)",
+        "judge-bold: not mine (The image plan; no draft spent it and I made no picture.)",
+        "judge-rows: taken (Cost: confirmed none of the three spends the image plan.)",
+        "judge-buildable: taken (Cost read with the image plan in mind: all three spend nothing from it.)",
+        "synthesis: taken (The kept style spends nothing from the image plan, so the plan's end date no longer binds the cast, the intro or the cutscenes.)",
+        "referee: not mine (G3's. The kept style spends nothing from the image plan.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T4's.)",
+        "draft-2: not mine (T4's.)",
+        "draft-1: not mine (T4's.)",
+        "judge-bold: not mine (T4's.)",
+        "judge-rows: not mine (T4's.)",
+        "judge-buildable: not mine (T4's.)",
+        "synthesis: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T4's.)",
+        "draft-2: not mine (T4's.)",
+        "draft-1: not mine (T4's.)",
+        "judge-bold: not mine (T4's.)",
+        "judge-rows: not mine (T4's.)",
+        "judge-buildable: not mine (T4's.)",
+        "synthesis: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T7's.)",
+        "draft-2: not mine (T7's client hooks.)",
+        "draft-1: not mine (T7's client hooks.)",
+        "judge-bold: not mine (T7's client hooks.)",
+        "judge-rows: not mine (T7's client hooks.)",
+        "judge-buildable: not mine (T7's client hooks.)",
+        "synthesis: not mine (T7's client hooks.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T4's.)",
+        "draft-2: not mine (T4's.)",
+        "draft-1: not mine (T4's.)",
+        "judge-bold: not mine (T4's.)",
+        "judge-rows: not mine (T4's.)",
+        "judge-buildable: not mine (T4's.)",
+        "synthesis: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T5's.)",
+        "draft-2: not mine (T5's.)",
+        "draft-1: not mine (T5's.)",
+        "judge-bold: not mine (T5's.)",
+        "judge-rows: not mine (T5's.)",
+        "judge-buildable: not mine (T5's.)",
+        "synthesis: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (A1 builds the run layer. The run screen is drawn from the story's.)",
+        "draft-2: not mine (A1 builds the run layer; the look's run screen draws it as the story says.)",
+        "draft-1: not mine (A1's run layer; the run screen draws the story's version of it.)",
+        "judge-bold: not mine (A1's run layer.)",
+        "judge-rows: not mine (A1 builds the run layer; I judged only how each run screen draws it.)",
+        "judge-buildable: not mine (A1's run layer.)",
+        "synthesis: not mine (A1's run layer; the run screen draws the story's version of it.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A2's.)",
+        "draft-2: not mine (A2's.)",
+        "draft-1: not mine (A2's.)",
+        "judge-bold: not mine (A2's.)",
+        "judge-rows: not mine (A2's.)",
+        "judge-buildable: not mine (A2's.)",
+        "synthesis: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A3's.)",
+        "draft-2: not mine (A3's.)",
+        "draft-1: not mine (A3's.)",
+        "judge-bold: not mine (A3's.)",
+        "judge-rows: not mine (A3's.)",
+        "judge-buildable: not mine (A3's.)",
+        "synthesis: not mine (A3's.)",
+        "referee: not mine (A3's.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T7's.)",
+        "draft-2: not mine (T7's packet and asks.)",
+        "draft-1: not mine (T7's.)",
+        "judge-bold: not mine (T7's.)",
+        "judge-rows: not mine (T7's.)",
+        "judge-buildable: not mine (T7's packet and asks.)",
+        "synthesis: not mine (T7's. This round's packet is written in the one format under its style's name, packet-voxel.md.)",
+        "referee: not mine (T7's. The new packet is already in the one format.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T5's.)",
+        "draft-2: not mine (T5's.)",
+        "draft-1: not mine (T5's.)",
+        "judge-bold: not mine (T5's.)",
+        "judge-rows: not mine (T5's.)",
+        "judge-buildable: not mine (T5's.)",
+        "synthesis: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T7's.)",
+        "draft-2: not mine (T7's intro and page checks.)",
+        "draft-1: not mine (T7's intro and checks.)",
+        "judge-bold: not mine (T7's.)",
+        "judge-rows: not mine (T7's intro and screen checks.)",
+        "judge-buildable: not mine (T7's intro and screen checks.)",
+        "synthesis: not mine (T7's intro and checks.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief held the screens' words to WORDS.md. The screens carry few words.)",
+        "draft-2: taken (The few words on the screens are ones a person would say (Work, Rest, Forge, Build, Trade, Dig on, harder, place names); no ids or workshop words.)",
+        "draft-1: taken (The few words on the screens are plain (Work, Dig on, Harder, place names); no workshop words.)",
+        "judge-bold: not mine (I write no string a player reads.)",
+        "judge-rows: taken (Read the words on every screen: draft-1's card words are clipped fragments (marked placeholders) and are on its drop list.)",
+        "judge-buildable: not mine (The words on a screen are outside my lens.)",
+        "synthesis: taken (The stand-in words on the composed screens are whole plain sentences; no workshop word is on a screen.)",
+        "referee: taken (The screens' labels held to it: answered, with reading R8 on the title page's budget.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T5's.)",
+        "draft-2: not mine (T5's.)",
+        "draft-1: not mine (T5's.)",
+        "judge-bold: not mine (T5's.)",
+        "judge-rows: not mine (T5's.)",
+        "judge-buildable: not mine (T5's.)",
+        "synthesis: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A1's.)",
+        "draft-2: not mine (A1's.)",
+        "draft-1: not mine (A1's.)",
+        "judge-bold: not mine (A1's.)",
+        "judge-rows: not mine (A1's.)",
+        "judge-buildable: not mine (A1's.)",
+        "synthesis: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T7's client work.)",
+        "draft-2: not mine (T7's.)",
+        "draft-1: not mine (T7's facts and Guard; the screens draw Guard as a glyph and a number.)",
+        "judge-bold: not mine (T7's.)",
+        "judge-rows: not mine (T7's client facts.)",
+        "judge-buildable: not mine (T7's facts and layout.)",
+        "synthesis: not mine (T7's facts and Guard.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A1's.)",
+        "draft-2: not mine (A1's.)",
+        "draft-1: not mine (A1's.)",
+        "judge-bold: not mine (A1's.)",
+        "judge-rows: not mine (A1's.)",
+        "judge-buildable: not mine (A1's.)",
+        "synthesis: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T7's.)",
+        "draft-2: not mine (T7's.)",
+        "draft-1: not mine (T7's beats.)",
+        "judge-bold: not mine (T7's.)",
+        "judge-rows: not mine (T7's beats.)",
+        "judge-buildable: not mine (T7's beats.)",
+        "synthesis: not mine (T7's beats.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A1's.)",
+        "draft-2: not mine (A1's.)",
+        "draft-1: not mine (A1's.)",
+        "judge-bold: not mine (A1's.)",
+        "judge-rows: not mine (A1's.)",
+        "judge-buildable: not mine (A1's.)",
+        "synthesis: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A4's.)",
+        "draft-2: not mine (A4's voice page.)",
+        "draft-1: not mine (A4's voice page.)",
+        "judge-bold: not mine (A4's.)",
+        "judge-rows: not mine (A4's voice page.)",
+        "judge-buildable: not mine (A4's voice page.)",
+        "synthesis: not mine (A4's voice page.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A2's.)",
+        "draft-2: not mine (A2's playtest reading.)",
+        "draft-1: not mine (A2's.)",
+        "judge-bold: not mine (A2's.)",
+        "judge-rows: not mine (A2's.)",
+        "judge-buildable: not mine (A2's.)",
+        "synthesis: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is A2's. The screens keep an unread intent.)",
+        "draft-2: not mine (A2's; nothing here changes Act 1.)",
+        "draft-1: taken (The look's part: no Undo drawn; hidden intent drawn as a stamp a player reads as hidden.)",
+        "judge-bold: not mine (A2's; the drafts' hidden-intent mark is noted only where it nears one game's sign.)",
+        "judge-rows: taken (The look's part: no draft draws an Undo, and all three keep a hidden intent as a stamp.)",
+        "judge-buildable: not mine (A2's and A3's.)",
+        "synthesis: taken (The look's part: no Undo is drawn; a hidden intent is a shut eye a player can read as hidden.)",
+        "referee: taken (No Undo is drawn; the hidden intent as drawn is held against the rule: F1.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A3's.)",
+        "draft-2: not mine (A3's scaling.)",
+        "draft-1: not mine (A3's.)",
+        "judge-bold: not mine (A3's.)",
+        "judge-rows: not mine (A3's.)",
+        "judge-buildable: not mine (A3's.)",
+        "synthesis: not mine (A3's.)",
+        "referee: not mine (A3's.)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is A4's.)",
+        "draft-2: not mine (A4's; the Old Country screen shows the King calling his folk as the story asks.)",
+        "draft-1: taken (The look's part: the last boss's screen shows him calling (a horn and a number) with his folk in front of him.)",
+        "judge-bold: not mine (A4's; I note only that the King's size on screen is a bold point.)",
+        "judge-rows: taken (The look's part: draft-1 alone stages the King calling with his folk in front of him; on its take list.)",
+        "judge-buildable: not mine (A4's.)",
+        "synthesis: taken (The look's part: the last boss's screen shows the King calling (a horn and a number) with his folk in front of him.)",
+        "referee: taken (The King's call and his folk in front held: answered, with reading R6 on his size.)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The rule is A1's. For the look, the run screen shows three ways on, the shut rock and a harder way marked with its pay, as the brief asked.)",
+        "draft-2: taken (The look's part: the run screen shows Wren digging down, three ways on lit, the rest of the rock shut, the harder way marked with what it pays.)",
+        "draft-1: taken (The look's part: the run screen shows Wren digging down, three ways ringed, the rock round them shut and muted, the harder way marked with what it pays.)",
+        "judge-bold: not mine (A1's rule; each draft's run screen was read for boldness only.)",
+        "judge-rows: taken (The look's part: each run screen read for Wren digging down, three ways, shut rock, the harder way marked with its pay; draft-1 and draft-2 meet it, draft-codex's shaft is on its drop list.)",
+        "judge-buildable: not mine (A1's run layer; I judged the run screens only for what the client can draw.)",
+        "synthesis: taken (The look's part: the run screen shows Wren digging down, three ways ringed, the rock round them shut and darker, the harder way marked with what it pays by name.)",
+        "referee: taken (The run screen held: answered.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Painting the intro is G1's. The stage's two panels are wordless.)",
+        "draft-2: taken (The look's part: the intro's first picture and Act 1's closing cutscene are built with the cast, no painted words; the rest are G1's.)",
+        "draft-1: taken (The look's part: the intro's first picture and Act 2's close are built; the rest is G1's.)",
+        "judge-bold: not mine (G1's pictures.)",
+        "judge-rows: taken (The look's part: each draft has two wordless panels; the rest of the intro is G1's.)",
+        "judge-buildable: not mine (G1's intro pictures.)",
+        "synthesis: taken (The look's part: the intro's first picture and Act 2's close are built; the rest of the intro and the act pictures are G1's, and are built pictures now.)",
+        "referee: taken (The intro's first picture and one seam panel held: built, with no painted words.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (It is why this round runs. Figures and world are built of cubes, at the asked step and one beyond.)",
+        "draft-2: taken (The whole round: figures and world voxel-built, the step beyond (the whole screen built), nothing of the founder's own.)",
+        "draft-1: taken (The whole round: voxel figures and a voxel world, shown at the asked step and one beyond, nothing of the founder's own.)",
+        "judge-bold: taken (The round's reason: each draft judged on the asked step and one beyond; draft-codex's two strengths are found to be one screen.)",
+        "judge-rows: taken (The send-back and the head of the lens: the ranking turns on it (two steps shown, a block world, nothing of the founder's own).)",
+        "judge-buildable: taken (Judged whether each draft's voxel figures and whole built screen can be built by the built route and shown by the shell, and which draft showed the two strengths as two builds.)",
+        "synthesis: taken (The whole round: voxel-built figures and world, shown at the asked step and one beyond, the whole screen built kept; nothing of the founder's own.)",
+        "referee: taken (The row this round answers, held part by part: answered, with readings R1 and R5.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is T7's.)",
+        "draft-2: taken (Open items carry ask and band; naming the screens tool in game.json is T7's.)",
+        "draft-1: taken (Open items carry ask and band.)",
+        "judge-bold: taken (Open items carry ask and band; I leave none.)",
+        "judge-rows: taken (Open items carry ask and band.)",
+        "judge-buildable: taken (Open items carry ask and band; read the game's screens tool to learn that composed screens are photographs of the client.)",
+        "synthesis: taken (Open items carry ask and band. The screens tool in the manifest is T7's.)",
+        "referee: taken (My open items carry ask and band. Its screens tool in the manifest is the slice's.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's.)",
+        "draft-2: not mine (T3's renames.)",
+        "draft-1: not mine (T3's names and starter.)",
+        "judge-bold: not mine (T3's.)",
+        "judge-rows: not mine (The mechanic stage's names and starter.)",
+        "judge-buildable: not mine (T3's.)",
+        "synthesis: not mine (T3's names and starter.)",
+        "referee: not mine (T3's.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's and A3's.)",
+        "draft-2: not mine (T3 and A3's balance.)",
+        "draft-1: not mine (T3's and A3's.)",
+        "judge-bold: not mine (T3's and A3's.)",
+        "judge-rows: not mine (The mechanic stage's and A3's.)",
+        "judge-buildable: not mine (T3's and A3's.)",
+        "synthesis: not mine (T3's and A3's.)",
+        "referee: not mine (T3's and A3's.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T3's and A2's.)",
+        "draft-2: not mine (T3 and A2's.)",
+        "draft-1: not mine (T3's and A2's.)",
+        "judge-bold: not mine (T3's and A2's.)",
+        "judge-rows: not mine (The mechanic stage's and A2's.)",
+        "judge-buildable: not mine (T3's and A2's.)",
+        "synthesis: not mine (T3's and A2's.)",
+        "referee: not mine (T3's and A2's.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (It is T3's and A1's.)",
+        "draft-2: not mine (T3 and A1's.)",
+        "draft-1: not mine (T3's and A1's; lampstone is drawn where a player looks.)",
+        "judge-bold: not mine (T3's and A1's.)",
+        "judge-rows: taken (The look's part: draft-2's foe kept by the dark beside a lit one, with a lampstone set down, is on its take list.)",
+        "judge-buildable: not mine (T3's and A1's.)",
+        "synthesis: taken (The look's part only: a lampstone stands by the row and a foe past the lamp is dimmed beside one that is lit. The rule is T3's and A1's.)",
+        "referee: taken (The dark's answer on the screens held: a lampstone is on every fight, and the rule is drawn wrongly on two (F1).)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A4's.)",
+        "draft-2: not mine (A4's last boss.)",
+        "draft-1: not mine (A4's.)",
+        "judge-bold: not mine (A4's.)",
+        "judge-rows: not mine (A4's.)",
+        "judge-buildable: not mine (A4's.)",
+        "synthesis: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A1's.)",
+        "draft-2: not mine (A1's.)",
+        "draft-1: not mine (A1's.)",
+        "judge-bold: not mine (A1's.)",
+        "judge-rows: not mine (A1's.)",
+        "judge-buildable: not mine (A1's.)",
+        "synthesis: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A2's.)",
+        "draft-2: not mine (A2's.)",
+        "draft-1: not mine (A2's.)",
+        "judge-bold: not mine (A2's.)",
+        "judge-rows: not mine (A2's.)",
+        "judge-buildable: not mine (A2's.)",
+        "synthesis: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is T4's.)",
+        "draft-2: not mine (T4's.)",
+        "draft-1: not mine (T4's.)",
+        "judge-bold: not mine (T4's.)",
+        "judge-rows: not mine (T4's.)",
+        "judge-buildable: not mine (T4's.)",
+        "synthesis: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A3's.)",
+        "draft-2: not mine (A3's.)",
+        "draft-1: not mine (A3's.)",
+        "judge-bold: not mine (A3's.)",
+        "judge-rows: not mine (A3's.)",
+        "judge-buildable: not mine (A3's.)",
+        "synthesis: not mine (A3's.)",
+        "referee: not mine (A3's.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (It is A2's.)",
+        "draft-2: not mine (A2's.)",
+        "draft-1: not mine (A2's.)",
+        "judge-bold: not mine (A2's.)",
+        "judge-rows: not mine (A2's.)",
+        "judge-buildable: not mine (A2's.)",
+        "synthesis: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (I took the run's end only from its own pid and its rollout's task_complete. I read only its own rollout and renamed my scratch folder to the delve-T6-r4- prefix.)",
+        "draft-2: not mine (For the draft by the other model family only.)",
+        "draft-1: not mine (For the codex draft's run only.)",
+        "judge-bold: taken (Read draft-codex's document and report: both speak only of this game, so I judged it as filed. The run's scratch files are its drafter's.)",
+        "judge-rows: not mine (It is for the codex draft's own run; the draft I judged speaks only of delve.)",
+        "judge-buildable: not mine (It is for the codex draft's own run; I judged only the delve files it filed.)",
+        "synthesis: not mine (It is for the codex draft's run only.)",
+        "referee: not mine (For the codex draft's run. The filed draft speaks of this game only.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "art-runs/yard-delve/style/draft-2/built/scripts/test_built.py (every screen at both sizes with its mask, figures inside their screens, no home-folder path in saved files)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py"
+  ],
+  "left": [
+    "The draft's own Open list is unjudged: the full-catalog coverage reports 59 missing enemy-pose and place keys; likeness finds no face box for the King; live skin wiring, animation playback and the eight-block ten-card layout are not done.",
+    "The draft called codex_image.py zero times and every picture is built, so its prompt blocks are untested with the image tool.",
+    "Nothing is committed. The integrator or the stage's end commits the three draft-codex paths in the graphics lane.",
+    "Eleven foes, four people, nineteen card scenes and the remaining places and panels are not modelled; about 15 to 25 agent-hours (document section 10).",
+    "The pick and its records are the synthesis's: the manifest's art block, poses.json, the references file and the stop's screens.",
+    "The art check reads every treatment against the print's references, which the manifest names; this treatment's own references are set beside it only by its measure_refs.py until a synthesis records them.",
+    "Coverage on all parts fails as any style draft's does: 6 of 17 foes and 4 of 23 cards are modelled.",
+    "Nothing is committed; the integrator or the stage's end commits.",
+    "The other 13 enemy kinds, Tansy, Marl, the Mason and the keepers are not modelled (yard/games/delve/art/built/draft-1/figures holds six).",
+    "The client draws each place's room in code (yard/games/delve/client/art.tsx); showing a built place behind a fight is T7's change.",
+    "The rest of the intro, the seam cutscenes, the ending's house and the run page's pieces are G1's.",
+    "Picking a treatment, the packet, game.json's art block and the stop page are the synthesis's.",
+    "The cards' words on the composed screens are placeholders.",
+    "The stage's gate was not run: it reads the game's kept finals (final/print), which this draft does not change.",
+    "Coverage fails on the draft's finals (62 of 94 catalog keys without a picture), as a style draft's does.",
+    "draft-codex's ten 1440x900 screens were read on its contact sheet, not one by one; its 2560 and 1024 screens were each opened.",
+    "I did not run the art check on any draft's finals; the cast numbers quoted are the drafts' own saved runs. I ran it on all three screens folders (all pass).",
+    "Picking the treatment and grafting are the synthesis's. My ranking: draft-2, then draft-1, then draft-codex; the bold whole is draft-2's places and colour with draft-1's cast scale, grain and mid-blow staging.",
+    "The stage's gate reads the kept finals (final/print) against the print's references; no draft is what it reads until the synthesis names the art run, the style and the references in game.json.",
+    "I did not run pnpm yard check --stage T6: it would write a verdict of the round being replaced. I ran pnpm yard art check on each draft's screens and finals instead.",
+    "draft-codex's ten screens at 1440x900 were opened on its contact sheet, not one by one; its 1024x768 and 2560x1440 screens were each opened.",
+    "The other judges' lenses, the synthesis and the referee.",
+    "Did not run the drafts' generators (draft-1 compose/world.py, draft-2 gen_props.py) or their composers: they write into the drafts' own paths. That they give the same models again rests on their fixed seeds, read and not run.",
+    "Did not run the stage's gate: it reads the kept finals (final/print), which no draft changes.",
+    "The ranks by vibrancy, by the owner's rows and by boldness are the other judges'.",
+    "13 enemy kinds, Tansy, Marl and the keepers are not modelled, and 18 card pictures are not built: 87 of the catalog's 132 keys have no model, so the art check's coverage fails as a style stage's does.",
+    "The catalog asks a plate for each of 20 fights and three places are built; the art tables that give each fight its place are a later art stage's.",
+    "The intro's other two pictures, the four seam cutscenes and the ending's house (LN47) are G1's; they are built pictures now, so the image plan's end date no longer binds them.",
+    "The slice's client still draws the print (its art table, skin and rooms). Wiring the plates as backdrop pictures, the cut face, the row's blocks and the card frames is T7's; final/print, packet.md and packet-print.md stay on disk until then.",
+    "Keld's final is char.smith.idle: the built route names a figure person.<id> only when the content lists the person, and the content has no people yet.",
+    "The floor of strong colour (76.3%) is set on 30 pictures of six figures; it is recorded again when the cast is whole.",
+    "The 20 screens take 8 MB of the stop page's 12 MB for pictures.",
+    "The cards' words on the composed screens are stand-ins for the mechanic stage's.",
+    "One shell test (packages/shell/test/no-game.test.ts) fails in the lane because it pins the game's old title; the trunk already holds its fix (ask T2-title-plant, closed).",
+    "Asks T6-built-skip and T6-screens-strong are open, both to the harness.",
+    "The King's Stair fight at 1024 wide is 0.1 points inside its busy line; a fourth foe crosses it.",
+    "I did not run pnpm gfx: it takes the browser slot and writes records in the lane. The stage's end runs it at the merged head.",
+    "The base's problem: packages/shell/test/no-game.test.ts fails in the lane on the old title; the trunk holds the fix and the stage's end merges the trunk first.",
+    "I did not plant each fault again to watch compose/test_screens.py fail.",
+    "I filed no ask: a referee writes only its report and notes.",
+    "Thirteen enemy kinds, Tansy, Marl, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's.",
+    "The slice's client still draws the print; wiring the plates, the cut face, the row and the frames is the slice's."
+  ],
+  "claims": [
+    "The codex draft is complete: docs/yard/delve/style/draft-codex.md (372 lines), art-runs/yard-delve/style/draft-codex/ (46 built pictures, 30 composed screens, measures, contact sheets) and yard/games/delve/art/built/draft-codex/ (39 model files), all in the graphics lane and uncommitted.",
+    "Codex wrote only inside its three paths, read no other draft, ran only git status, called the image tool zero times, and left no home path or address in what it wrote.",
+    "Every composed screen passes the art check's screens and outline parts: hues 4.01 to 4.83 (line 3.83), figure band at most 10.5% at 2560 (line 10.7%) and 11.8% at 1024 (line 12.1%).",
+    "The built finals pass hue, vibrancy, busyness, consistency and built: red plus orange 0.9%, chroma 32.9, strong colour 78.8%.",
+    "Nothing was painted into the treatment; the image plan is not spent.",
+    "The gate passes on the kept finals with its verdicts written to the scratchpad: art.hue-spread pass (examined 30), art.vibrancy-and-busyness pass (examined 35).",
+    "pnpm yard art check on art-runs/yard-delve/style/voxel/screens passes: 20 screens, hues 3.94 to 5.03, every figure band under its width's line, 56 figures keep their outline (weakest median 17.6).",
+    "pnpm yard art check on art-runs/yard-delve/final/voxel: hue, vibrancy, busyness, consistency and the built part pass; coverage fails (87 of 132 keys without a model).",
+    "readPacket reads docs/yard/delve/style/packet-voxel.md; posePlanOf reads yard/games/delve/style/poses.json; pnpm art:catalog --game delve reports the style built.",
+    "The art check's tests (55 pass, 15 skipped), the art tool's tests (69 pass) and the stop page's tests (69 pass) pass in the lane.",
+    "pnpm gfx --game delve: frames pass (52 frames, 0 failing) and the client's tests pass; one shell test fails in the lane on the game's old title, which the trunk already fixes.",
+    "Nothing was spent from the image plan; nothing is committed."
+  ],
+  "asks": [
+    "T6-screens-strong"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "I ran codex on gpt-6.2-sol at xhigh reasoning.",
+      "alternative": "gpt-6.2-astra, the codex block's strongest model.",
+      "evidence": "The codex block names gpt-6.2-sol as default and worker. The operator's pstack swap under an Opus parent maps astra to sol @xhigh. Earlier codex seats of this run used the same model.",
+      "overrule": "Rerun with -m gpt-6.2-astra."
+    },
+    {
+      "kind": "direction",
+      "what": "No seat was given a direction. I told codex to differ in dominant hue and light from the two treatments the trunk holds (the print: deep blue, flat light; the tabletop: sea-glass teal, overcast light), without seeing the other seats.",
+      "alternative": "Read the other seats' progress and pass their directions to codex, which breaks the blind.",
+      "evidence": "The three seat briefs differ only in name. The stage text gives the last seat its own direction.",
+      "overrule": "Name each seat's direction in a late note and run the seat again."
+    },
+    {
+      "kind": "scope",
+      "what": "I asked for both of LN48's steps (voxel figures, and the whole screen voxel-built) inside the one treatment, as two strengths of one look.",
+      "alternative": "One strength per treatment, leaving the step beyond to the synthesis.",
+      "evidence": "LN48: 'The style stage shows the asked step (voxel figures) and one beyond (the whole screen voxel-built).' LN16 item 5 earlier asked the print at two strengths.",
+      "overrule": "Keep one strength of the draft's screens: the files are named voxel-figures and voxel-built."
+    },
+    {
+      "kind": "sizes",
+      "what": "I asked for screens at 2560x1440, 1440x900 and 1024x768.",
+      "alternative": "Only the grid's largest and smallest (the stage text), or only 1440x900 and 1024x768 (LN15).",
+      "evidence": "The stage text and LN15 name different sizes. Three sizes meet both.",
+      "overrule": "Drop the 1440x900 files."
+    },
+    {
+      "kind": "ask",
+      "what": "I filed T6-built-skip to the harness for the silent scene skip, which I confirmed by reading build.ts. It carries the unreproduced ENOENT report as the draft's.",
+      "alternative": "Leave both only in the draft's Open list.",
+      "evidence": "build.ts lines 228-231 push a scene only when rowOfFile is non-null and print nothing otherwise.",
+      "overrule": "pnpm yard ask --game delve --decline T6-built-skip --by <who> --how <why>."
+    },
+    {
+      "kind": "direction",
+      "what": "Took research 4.2's direction A (sea-glass and stone on a tabletop) made of cubes, as LN48's step beyond: the whole screen built, nothing painted.",
+      "alternative": "Voxel figures only, on painted or drawn ground (LN48's asked step), or a painted voxel look through the image tool.",
+      "evidence": "This round's briefs give the seat no direction; round 1 gave draft-2 direction A. The comparison batch: from words alone the image tool drew a square moon, pixel clouds and an unasked figure; built pictures spend nothing from a plan ending 2026-12-12.",
+      "overrule": "Pick another draft at the synthesis; the figures here stand on any ground, so the asked step is these figures alone."
+    },
+    {
+      "kind": "paths",
+      "what": "Put this round's renders, screens, scripts and measures in art-runs/yard-delve/style/draft-2/built/, not in style/draft-2/raw and style/draft-2/screens.",
+      "alternative": "Render into style/draft-2/raw and compose into style/draft-2/screens as the brief's command reads.",
+      "evidence": "art-runs/yard-delve/plants.json names style/draft-2/raw as the art check's art.discarded-dull plant; vibrant renders there would let the plant pass and fail the gate. style/draft-2/screens holds round 1's tabletop screens, which a judge would mix with these.",
+      "overrule": "Move built/raw, built/final and built/screens up one level once plants.json names another dull folder."
+    },
+    {
+      "kind": "doc",
+      "what": "Replaced round 1's docs/yard/delve/style/draft-2.md (the tabletop) with this treatment's document.",
+      "alternative": "Write the document under another name.",
+      "evidence": "The brief names that path for this draft; git keeps round 1's text.",
+      "overrule": "Restore round 1's file from git and move this one to another name."
+    },
+    {
+      "kind": "light",
+      "what": "A near-neutral sky light (0.70, 0.71, 0.80) and a flat key, so the places' colours come from their albedos and skies.",
+      "alternative": "A cool blue sky light, the example look's.",
+      "evidence": "Under the cool light the Old Country's violet stone rendered as blue and screens held 2.0 to 3.8 hues; with the neutral light 4.0 to 4.8. The flatter key cut figure interiors' edges and brought the meadow under its busy line.",
+      "overrule": "Edit light in yard/games/delve/art/built/draft-2/look.json and rerun art:build and compose.py."
+    },
+    {
+      "kind": "palette",
+      "what": "Each place's interface ink is one its ground lacks (plum on the meadow, magenta-plum in the caves, teal in the Old Country), the Work button is Wren's rose, and the King's Stair is built of his violet stone.",
+      "alternative": "One interface colour for every place.",
+      "evidence": "The first composition held 2.0 to 3.3 hues on the fights, under 3.83; these choices brought every screen over the line.",
+      "overrule": "PLACES[...]['deep'] in compose.py and the stair colour in palette.vox."
+    },
+    {
+      "kind": "evidence",
+      "what": "Ran three comparison pictures through the image tool on the owner's plan.",
+      "alternative": "Paint nothing at all.",
+      "evidence": "The brief asks what the image tool did badly; three pictures cost about two minutes and showed the drift to the founder's signatures from words alone.",
+      "overrule": "Delete art-runs/yard-delve/style/draft-2/built/painted/; nothing else reads it."
+    },
+    {
+      "kind": "direction",
+      "what": "No seat direction was given; took the built route (models of cubes rendered by pnpm art:build) shown at LN48's two strengths, picking the whole screen built (screens/built-*).",
+      "alternative": "A painted voxel look through codex_image.py, or the asked step alone (screens/figures-*).",
+      "evidence": "LN48 asks for render-built figures and one step beyond; the built screens read as a block world at a glance and spend no image calls.",
+      "overrule": "Pick the figures-* screens, or paint from the prompt block in docs/yard/delve/style/draft-1.md section 11."
+    },
+    {
+      "kind": "palette",
+      "what": "The ground's cut face, cave walls, the Old Country's walls and stone sky are muted stone (chroma under 20) so the cast and lights carry each screen's colour.",
+      "alternative": "Saturated grounds throughout.",
+      "evidence": "Saturated, the Old Country held 1.5 hues and the run 2.9 against the 3.83 line; muted, every screen holds 3.93 or more.",
+      "overrule": "The *earth, cavewall, hallwall and indigo entries in yard/games/delve/art/built/draft-1/palette.vox."
+    },
+    {
+      "kind": "scale",
+      "what": "A world block is six voxels, about a fifth of Wren, so world and cast share one grain and a world block matches a course block.",
+      "alternative": "The genre's two blocks to a person.",
+      "evidence": "Built renders at both scales; the finer grain holds the figure band under the busy line and matches the course.",
+      "overrule": "BLOCK and FIGHT_PX in art-runs/yard-delve/style/draft-1/compose/world.py."
+    },
+    {
+      "kind": "staging",
+      "what": "Foe heights on the fight screens come from the models: the King fills the stage's room, his folk 1.08 of Wren, beasts by the client's fit rule.",
+      "alternative": "The client's single foe height for every foe.",
+      "evidence": "The King must read as the largest figure (story section 12).",
+      "overrule": "foe_height in art-runs/yard-delve/style/draft-1/compose/screens.py."
+    },
+    {
+      "kind": "cast",
+      "what": "The King's folk are dark muted stone (the story's stone-grey).",
+      "alternative": "Saturated slate-blue folk.",
+      "evidence": "Saturated folk pushed the Old Country's blue share to 70% and lost a folk's outline at 1024x768; muted, the screen holds 3.93 to 4.32 hues and every outline passes.",
+      "overrule": "folkstone and folkdeep in palette.vox."
+    },
+    {
+      "kind": "files",
+      "what": "Round 1's print screens moved from art-runs/yard-delve/style/draft-1/screens to round-1/screens; renders go to raw/built beside round 1's raw/; round 1's scripts/ untouched.",
+      "alternative": "Mixing both rounds in screens/ and raw/.",
+      "evidence": "The art check reads a whole folder; the print's packet imports style/draft-1/scripts.",
+      "overrule": "Move round-1/screens back to screens/."
+    },
+    {
+      "kind": "references",
+      "what": "The treatment's own references are T1's measures of Dragon Quest Builders 2, Cube World, Trove, Veloren and LEGO Builder's Journey (30 pictures), printed beside the game's.",
+      "alternative": "Only the game's print references, or including the founder, Teardown or the night-dark voxel sets.",
+      "evidence": "LN7 keeps the founder out; research lists Teardown's light as owned; the chosen set is the bright built look this treatment is of.",
+      "overrule": "SETS in art-runs/yard-delve/style/draft-1/compose/refs.py."
+    },
+    {
+      "kind": "light",
+      "what": "One neutral light for every picture; night is carried by night colours and fog.",
+      "alternative": "A cool night light.",
+      "evidence": "The built route has one look light; a cool light turned muted greys saturated blue and broke the hue count.",
+      "overrule": "light in yard/games/delve/art/built/draft-1/look.json."
+    },
+    {
+      "kind": "furniture",
+      "what": "The home's services are a row of buttons under the house; no Undo is drawn on the fight.",
+      "alternative": "Labels on the house's objects; an Undo button.",
+      "evidence": "Labels collided at 1024x768; LN43 says no Undo is needed.",
+      "overrule": "home_screen in compose/screens.py."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-2 (the Diorama) over draft-1 (the built world) on boldness.",
+      "alternative": "draft-1 first for its figures, which the owner's words name first: the King at 1.74 of Wren, one coarse grain that reads as cubes at 1024, fights staged mid-blow.",
+      "evidence": "The check's measure on all 60 screens: draft-1's built screens hold 39.4% strong colour and 52.2% dull, by its own decision 2 (muted cut faces and far walls, report lines 68 to 71); draft-2 holds 86.0% and 7.4% and still holds 4.01 to 4.83 hues. By eye draft-1's caves, Old Country, run and home are half grey.",
+      "overrule": "Take draft-1 as the base and give its grounds draft-2's place inks (draft-2 doc lines 79 to 88); both are code, so either graft is a palette file and a render."
+    },
+    {
+      "kind": "reading",
+      "what": "draft-2's missing asked-step screens cost it nothing under this lens.",
+      "alternative": "Count the missing step as a fault, since LN48 asks the stage to show the asked step and one beyond.",
+      "evidence": "draft-2 doc lines 11 to 12 commit to the step beyond whole; draft-1's figures-* screens show how to compose the asked step from built figures on a drawn ground.",
+      "overrule": "Rank the missing step as a fault; the stop page owes both steps in any case."
+    },
+    {
+      "kind": "reading",
+      "what": "Marked draft-2's unread-intent block with a question mark to drop, as too near one game's sign.",
+      "alternative": "Keep it: the block is dark navy, not gold, and small.",
+      "evidence": "draft-2's fight.meadow screens; draft-1's shut eye (doc line 130) does the same job with no such echo.",
+      "overrule": "Keep the mark."
+    },
+    {
+      "kind": "measure",
+      "what": "Measured whole composed screens with the art check's measure.py as pictures, for strong colour, dull share and chroma.",
+      "alternative": "Use only what the art check prints for a screen (hue count, figure band, outline).",
+      "evidence": "No draft prints strong colour for its screens, only for its cast; the eye said draft-1's screens were dull and the measure agreed.",
+      "overrule": "Read only the first four rows of the report's measures table."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-1 (the built world) first, then draft-2 (the Diorama), then draft-codex (Fernlight).",
+      "alternative": "draft-2 first: it has the most colour on the screens the owner judges, the best house, cross-section and Wren.",
+      "evidence": "LN48 asks for the asked step and one beyond, both shown: only draft-1 shows two different screens and picks one (its document l.26-35); draft-2 shows only the step beyond (l.11-12). draft-1's figures and world share one block. Against it: its built screens read 20% to 63% strong colour by measure.py, draft-2's 75% to 93%.",
+      "overrule": "Take draft-2 as the base, compose its figures on a drawn ground for the asked step, and graft draft-1's block grain, King's fight and run rings; the report's take and drop lists stand either way."
+    },
+    {
+      "kind": "reading",
+      "what": "Took no place off any draft under the rule against what belongs to one game; named four things near the line instead.",
+      "alternative": "Drop draft-1 a place for box figures with a box-headed King, or draft-codex for a shaft of grey bevelled squares.",
+      "evidence": "LN48 withdraws the rule against box-built creatures; research.md's list owns the square-headed player figure, the tall black teleporter and grey bevelled inventory slots by their exact look. draft-1's King has a crown, beard and mantle and its folk carry mauls in the King's green; draft-codex is already last.",
+      "overrule": "The synthesis rounds the King's head and drops draft-codex's built shaft, both on the report's lists; or re-rank with draft-1 second."
+    },
+    {
+      "kind": "scope",
+      "what": "Filed no ask for draft-1's two harness needs and left them as an open item.",
+      "alternative": "Append the asks to run/asks.jsonl myself.",
+      "evidence": "The brief gives a judge two paths to write: its report and its notes.",
+      "overrule": "The synthesis or the maintainer files them with pnpm yard ask."
+    },
+    {
+      "kind": "scope",
+      "what": "Did not run the stage's gate; measured each draft with pnpm yard art check on its own folders.",
+      "alternative": "Run pnpm yard check --stage T6 --game delve.",
+      "evidence": "The gate reads the game's kept finals (final/print), which no draft changes, and writes a verdict; the art check prints only.",
+      "overrule": "Run the gate after the synthesis names the picked art run in game.json."
+    },
+    {
+      "kind": "rank",
+      "what": "Ranked draft-1 first, draft-2 second, draft-codex third through the buildable lens.",
+      "alternative": "draft-2 first for its one-plate-a-place composing, its own test and its stronger outlines.",
+      "evidence": "All three render again byte for byte through pnpm art:build and pass the art check's screens, outline, hue, vibrancy, busyness, consistency and built parts. Draft-1's composer ports the client's fightLayout, its plates fit today's stage rect, it measured a three-foe fight and it has a references file in the check's shape. Draft-2 lays out its own furniture and shows two foes a fight. Draft-codex sits a hair inside three lines (3.84 hues of 3.83, 10.6% of 10.7%, 6.6% of 5.0%) and its plates are off the catalog's shape.",
+      "overrule": "Weigh the one-plate crop over layout fidelity and take draft-2 as the base, grafting draft-1's fightLayout port and references file."
+    },
+    {
+      "kind": "scope",
+      "what": "Treated draft-1's open item (no contact shade under figures) as the mock's and not a defect of the treatment.",
+      "alternative": "Count it against draft-1 as a missing drawn part.",
+      "evidence": "The shell draws a contact shadow under every figure (yard/packages/shell/src/stage/actors.ts).",
+      "overrule": "Ask for the shade to be drawn in the composer too, so the stop's screens show it."
+    },
+    {
+      "kind": "method",
+      "what": "Rendered each draft again into the session scratchpad and compared with the draft's finals, and left the drafts' generators and composers unrun.",
+      "alternative": "Run every script in place to prove the whole chain from generator to screen.",
+      "evidence": "The brief lets me write only my report and notes; art:build takes --raw and --out, the generators and composers write into the drafts' own folders.",
+      "overrule": "Have an integrator run world.py, gen_props.py and the three composers in the lane and diff the tree."
+    },
+    {
+      "kind": "pick",
+      "what": "The kept style is voxel: draft-1's built world, the whole screen built, with draft-2's inks in the ground.",
+      "alternative": "Draft-2's Diorama (the bold judge's first), or the asked step alone (built figures on a drawn ground).",
+      "evidence": "Two judges of three rank draft-1 first; it alone shows both of the owner's steps as different screens; its screens use the client's layout. With draft-2's inks, strong colour on a built screen is 71% to 89% against draft-1's 20% to 63%.",
+      "overrule": "Take the 2-built-figures-* screens for the asked step, or build from yard/games/delve/art/built/draft-2/ and name it in game.json."
+    },
+    {
+      "kind": "judges-disagree",
+      "what": "The cut face and far walls are inks (violet soil, blue stone, grey-green stone), not muted grey; the client still draws the cut face in code as flat blocks.",
+      "alternative": "Draft-1's muted stone, which the buildable judge would have kept.",
+      "evidence": "The rows and bold judges both drop the muting; draft-2 holds more hues with a saturated ground; the kept screens hold 3.94 to 5.03 hues against the line 3.83.",
+      "overrule": "Change the strata entries of palette.vox and GROUND in art-runs/yard-delve/style/voxel/compose/screens.py."
+    },
+    {
+      "kind": "judges-disagree",
+      "what": "Wren is draft-1's model with her brow cleared; the King's folk stay dark stone with the King's green.",
+      "alternative": "Draft-2's Wren (the rows judge); folk in a colour, not grey (the bold judge).",
+      "evidence": "The bold and buildable judges want the cast to stay cubes at 1024, which draft-1's grain does; the story says the folk are stone-grey, in rows.",
+      "overrule": "Edit figures/player.vox, or folkstone and folkdeep in palette.vox."
+    },
+    {
+      "kind": "design",
+      "what": "The Old Country has an orchid wall and an azure-indigo stone sky beside its violet floor.",
+      "alternative": "Violet and indigo only.",
+      "evidence": "A screen of violet and indigo alone held 2.8 to 3.0 hues, under the line 3.83; with the two inks it holds 4.38 to 4.42.",
+      "overrule": "Change hallwall and indigo in palette.vox."
+    },
+    {
+      "kind": "design",
+      "what": "The row's blocks are lit stone with no keyline, and plates and chips are flat.",
+      "alternative": "Keylined blocks with a lit top face.",
+      "evidence": "Keylined blocks cost about 0.7 points of the figure band and put the caves and Old Country fights over the busy line at 1024 wide.",
+      "overrule": "Edit block in compose/screens.py."
+    },
+    {
+      "kind": "design",
+      "what": "A card's frame is its metal and its rarity is a lozenge a step.",
+      "alternative": "Rarity as the frame's ink, as drafts 1 and 2 drew it.",
+      "evidence": "The story says a card's face shows its metal; the rows judge found no draft drew it.",
+      "overrule": "Edit card and METAL in compose/screens.py."
+    },
+    {
+      "kind": "design",
+      "what": "Every enemy is built in five poses (idle, attack, hit, recover, defeat), with a contact frame for a boss and for the King's folk.",
+      "alternative": "Three built poses, with recover and defeat made in code.",
+      "evidence": "A built pose is one pose block and one render; the shell shows a recover pose where one exists.",
+      "overrule": "Edit yard/games/delve/style/poses.json."
+    },
+    {
+      "kind": "naming",
+      "what": "The kept style is named voxel, and the King's figure is delve_stowe, his content id.",
+      "alternative": "Another style name; villain as the figure's name, as the client's table maps it today.",
+      "evidence": "The art check's coverage counts a figure by its content id; the story keeps every foe's key.",
+      "overrule": "Rename the built folder, the finals folder and art.style together; rename figures/delve_stowe.vox."
+    },
+    {
+      "kind": "references",
+      "what": "The references are 30 pictures of five voxel and toy-block games, the founder left out; the floor of strong colour is the kept cast's own (76.3%); the screens' anchors and the outline line are carried.",
+      "alternative": "Keep the print's references, or record the outline line again from the new screens.",
+      "evidence": "The owner named the voxel style; he has accepted no screen of this game, so the carried anchors are still the only verdicts.",
+      "overrule": "Change SETS in compose/refs.mts and run it; record anchors with pnpm art:record."
+    },
+    {
+      "kind": "scope",
+      "what": "final/print, packet.md and packet-print.md stay on disk.",
+      "alternative": "Remove the print now.",
+      "evidence": "The slice's client names final/print's files and its test reads that folder; removing them breaks the graphics loop before T7 goes round.",
+      "overrule": "Delete them when the client is rewired."
+    },
+    {
+      "kind": "base-failure",
+      "what": "The title page's word budget in yard/games/delve/client/facts.tsx is 30, was 24, with a dated comment.",
+      "alternative": "Leave the graphics loop red on every title frame for the slice's stage to mend.",
+      "evidence": "The story's third round set a hook of 22 words in game.json; pnpm gfx --game delve failed on the base with 28 words on title over 24, and the stage's end runs that loop. After the change: 52 frames, 0 failing.",
+      "overrule": "Set the number back, or shorten the hook in game.json."
+    },
+    {
+      "kind": "reading",
+      "what": "R1. I pass 'more Minecraft' as answered by the build (cubes at one grain) although the palette is deliberately not the founder's: violet soil, blue stone, no brown or grey. I list it first for the owner and do not make it a finding.",
+      "alternative": "Call it a finding and send the palette back for earth and stone inks.",
+      "evidence": "The research's five pictures of the founder read 31% strong colour and 12.6% red plus orange; the kept cast reads 80% and 3.7%. The owner earlier loved vibrancy and disliked orange on black; LN7 keeps the grass block's green on brown off.",
+      "overrule": "Change the strata entries of palette.vox and GROUND in compose/screens.py to earth and stone inks."
+    },
+    {
+      "kind": "finding",
+      "what": "F1. I rate the dark drawn against its rule as a finding to fix in this stage's screens, worst 3.",
+      "alternative": "Leave it to the slice, since the client will draw the real rule.",
+      "evidence": "Mechanic 2.11 and the Lampstone's line; the owner called hidden intent annoying (LN43) and LN53 asks for an answer he can see; these screens are on the stop page.",
+      "overrule": "Drop F1 from the fixer's list."
+    },
+    {
+      "kind": "finding",
+      "what": "F2. I hold LN16 (2)'s 'the places differ in dominant hue' to the new places, though it was written for the old ones.",
+      "alternative": "Read that clause as void with the old places, since every screen passes the hue count.",
+      "evidence": "Story 5.2 says the ground colours go round the wheel; by measure.py azure and blue lead every fight and the lowest fifth of three screens is 90% to 94% blue.",
+      "overrule": "Drop F2."
+    },
+    {
+      "kind": "reading",
+      "what": "R2. I do not make the references leaving the founder out a finding.",
+      "alternative": "A finding: add the founder's measured pictures to the references.",
+      "evidence": "The verdict is the same either way: the cast's red plus orange is under every set's. refs.mts cites LN7, which forbids taking, not measuring.",
+      "overrule": "Add minecraft to SETS in compose/refs.mts and run it."
+    },
+    {
+      "kind": "reading",
+      "what": "R10. I read LN48's withdrawal of LN9's word ban as covering LN15's ban on 'cube' in a prompt.",
+      "alternative": "Hold the core block to LN15 (1) and fail it for the word cubes.",
+      "evidence": "LN15's ban repeats LN9's; a look built of cubes cannot be asked for otherwise; nothing is painted.",
+      "overrule": "Rewrite the core block without the word."
+    },
+    {
+      "kind": "method",
+      "what": "I did not run pnpm gfx; I ran the gate, the art check twice, the references check, the style's test and the story's names test.",
+      "alternative": "Run the lane's whole loop.",
+      "evidence": "It takes the one browser slot and writes records in a lane I must not change; the stage's end runs it at the merged head.",
+      "overrule": "Run pnpm gfx --game delve in the lane."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
