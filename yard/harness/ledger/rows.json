@@ -3449,8 +3449,8 @@
     "alone": "the third game's place, the Site; the lesson for every game is LN22",
     "holder": {
       "kind": "brief",
-      "line": "The run is travelled on a map of the Site with branching paths.",
-      "observation": "the story's synthesis and the screen list name the map of the Site, and T2's referee marks the row in its owner table"
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
     },
     "proposed": []
   },
