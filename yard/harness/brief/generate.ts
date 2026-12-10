@@ -12,6 +12,7 @@ import { openHarness } from "../checks/registry.ts";
 import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
+import { backSection } from "./back.ts";
 import { readLateNotes } from "./late-notes.ts";
 import { carries } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
@@ -107,7 +108,7 @@ const laneName = (lanes: readonly Lane[]): string => {
 };
 
 /** Seats that change no code: they write their report and notes, and nothing else. */
-const READS = new Set(["judge", "referee", "verifier", "looker", "art-looker", "diagnosis", "refuter", "mid-check", "player", "draft", "draft-codex"]);
+const READS = new Set(["judge", "critic", "referee", "verifier", "looker", "art-looker", "diagnosis", "refuter", "mid-check", "player", "draft", "draft-codex"]);
 /** Seats that hand findings in as failing tests. */
 const TESTS = new Set(["reviewer", "investigator", "triage"]);
 
@@ -267,7 +268,7 @@ function asksToClose(input: BriefInput): string[] {
 
 function task(input: BriefInput, seat: Seat): string[] {
   const harness = input.harness ?? HARNESS;
-  const names = [`${input.id}.${seat.name}`, `${input.id}.${seat.duty}`, `${input.id}.${seat.role}`, input.id];
+  const names = [`${input.id}.${seat.name}`, ...(seat.text ? [`${input.id}.${seat.text}`] : []), `${input.id}.${seat.duty}`, `${input.id}.${seat.role}`, input.id];
   const found = names.map((n) => join(harness, "stages", `${n}.md`)).find((f) => existsSync(f));
   const duty = dutyOf(seat.duty);
   return [
@@ -350,6 +351,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     late.length ? `${late.map((r) => code(r.id)).join(", ")} ${late.length === 1 ? "is" : "are"} in \`run/late-notes.md\` now. Read them, and every row added while you work.` : "`run/late-notes.md` holds no row yet. Read it anyway: a row can arrive while you work.",
     "",
     ...asksToClose(input),
+    ...backSection(input),
     "## Inputs",
     "",
     ...inputs(input, cast, seat),

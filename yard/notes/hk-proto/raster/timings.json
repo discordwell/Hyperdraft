@@ -1,0 +1,57 @@
+{
+  "pxPerVoxel": 7.506,
+  "timings": [
+    {
+      "picture": "miner-idle",
+      "ms": 62
+    },
+    {
+      "picture": "miner-swing",
+      "ms": 34
+    },
+    {
+      "picture": "miner-hit",
+      "ms": 61
+    },
+    {
+      "picture": "miner-walk1",
+      "ms": 58
+    },
+    {
+      "picture": "miner-walk2",
+      "ms": 65
+    },
+    {
+      "picture": "miner-walk3",
+      "ms": 57
+    },
+    {
+      "picture": "miner-walk4",
+      "ms": 34
+    },
+    {
+      "picture": "beast-idle",
+      "ms": 63
+    },
+    {
+      "picture": "beast-lunge",
+      "ms": 45
+    },
+    {
+      "picture": "boss-idle",
+      "ms": 267
+    },
+    {
+      "picture": "boss-slam",
+      "ms": 286
+    },
+    {
+      "picture": "ground",
+      "ms": 872
+    },
+    {
+      "picture": "card",
+      "ms": 542
+    }
+  ]
+}
