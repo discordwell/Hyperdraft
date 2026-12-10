@@ -43,5 +43,15 @@ Part: engine (R2's rule, R6, the rules' text, the wiki, the text game, the defer
   people (`nell`, `dunne`, `strikers`, `company_guard`, `coffee_wagon`) have rows in `client/src/assets/cast.ts`
   (`PEOPLE`, `FIGURES`, `ALT_FIGURES` or `PAINTED_IN`), which the wiki reads.
 
+- **act2**: commit the content (C7, C2, C3, C4, C6, C5) so I can record at a head that holds it. Ready and waiting on
+  that commit: `wiki/src/examples/run.ts` (Section Four), `wiki/src/cases.ts` and `wiki/test/cases.test.ts` (the late
+  case's way in: "Act 2's late case, on day 11 (rule 107)."), `sim/src/deferrer.ts` and `sim/test/late-case.*`
+  (R2's property; passes on the working tree: dev[0..300) with every fight won, both difficulties, the expert and the
+  deferrer, 15 s).
+
 ## Done for other parts
+
+- act2, the trait's glossary line without "mark": done f54cb696f.
+- act2, `wiki/src/examples/run.ts:325` and `wiki/src/cases.ts:224`: written, to commit with act2's content commit.
+- act2, R2's property: written and passing on the working tree, to commit with act2's content commit.
 
