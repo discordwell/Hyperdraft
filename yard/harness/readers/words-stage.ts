@@ -27,7 +27,7 @@ import type { Camera } from "./pictures.ts";
 import type { Answer, Calibration, CalibrationFrame, ModelReader, Picture, Spend } from "./types.ts";
 import type { CalLine, Route } from "./words.ts";
 import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeLine, joinRoutes, lineKey, namesOf, normal, pagesRoute, plantsOn, ruleFault, screensRoute, tellingRoute } from "./words.ts";
-import { voiceOf } from "./voice.ts";
+import { refuseOnControls, voiceOf } from "./voice.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const WORDS_PANEL = 3;
@@ -75,8 +75,10 @@ export async function routeOfGame(root: string, gameId: string, game?: Game): Pr
   if (story !== null) route = joinRoutes(route, tellingRoute(gameId, story, new Set(route.lines.map((l) => normal(l.text)))));
   const pages = new Map<string, Page>();
   if (set !== null) for (const p of set.pages()) if (route.lines.some((l) => "page" in l.shown && l.shown.page === p.at)) pages.set(p.at, p);
-  const voice = voiceOf(join(root, ".."), gameId);
-  if (voice.told === null && voice.words.length === 0) blind.push(`the game's period and trade: ${voice.from}, so no reader is told them and the game's own words are held to no list of them`);
+  const controls = route.lines.filter((l) => l.kind === "own" && (l.as === "a button" || l.as === "a link"));
+  const voice = refuseOnControls(voiceOf(join(root, ".."), gameId), controls, names);
+  if (voice.refused !== undefined) blind.push(`the voice page's list, refused: ${voice.refused}`);
+  else if (voice.told === null && voice.words.length === 0) blind.push(`the game's period and trade: ${voice.from}, so no reader is told them and the game's own words are held to no list of them`);
   return { route: marked({ ...route, voice, names, blind: [...route.blind, ...blind] }, ownerWords(root, gameId)), pages, set };
 }
 
@@ -225,6 +227,12 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
   const limit = opts.limit ?? WORDS_PER_RUN;
   const g = opts.route ?? (await routeOfGame(opts.root, opts.gameId));
   const route = g.route;
+  // A voice page whose list names a word the game puts on a control is refused (voice.ts `refuseOnControls`): no reader
+  // is asked until the page leaves the word off, since every answer would be read against the wrong list.
+  if (route.voice?.refused !== undefined) {
+    log(`FAIL: ${route.voice.refused}`);
+    return { run: "", lines: route.lines.length, sample: 0, asked: 0, onFile: 0, left: 0, trusted: [], replaced: [], unreachable: [], failed: [route.voice.refused], blind: route.blind, code: 1 };
+  }
   const cache = openCache(opts.root, opts.gameId, { sign: true });
   const cal = calLinesOf(route);
   const run = calRunOf(cal);

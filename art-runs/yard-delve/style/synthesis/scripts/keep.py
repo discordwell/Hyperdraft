@@ -62,6 +62,10 @@ def table() -> dict[str, Path]:
     # style/packet/scripts/screens.py: draft-1's flat bands are no longer the ground.
     for place in ("fell", "salt", "noon"):
         t[f"bg.{place}.ground.png"] = RUN / "style" / "packet" / "screens" / "picked" / f"ground_{place}.1440x900.png"
+    # T7 (the slice, 2026-12-09): the Starving Wolf, the first fight's foe, one batch through the art tool, passed by the
+    # art check (batches/t7-wolf/check.json).
+    for pose in ("idle", "attack", "hit"):
+        t[f"char.delve_wolf.{pose}.png"] = RUN / "batches" / "t7-wolf" / "sprites" / f"char.delve_wolf.{pose}.png"
     return t
 
 

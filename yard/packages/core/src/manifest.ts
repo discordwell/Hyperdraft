@@ -25,6 +25,12 @@ export type ArtPart = {
   readonly references: string | null;
   /** Where the list of pictures comes from: the first game's client catalog, or the content alone. */
   readonly table: "noir-client" | "content";
+  /**
+   * The game's own screens tool, when it has one: a module run from yard/ with node and no arguments, which composes the
+   * game's screens from its client's build into `<run>/final/<style>/screens/`. A gate makes them again with it when they
+   * are not of the build it gates (harness/run/records.ts, HI-A 2026-12-09).
+   */
+  readonly screens?: string;
 };
 
 export type Manifest = {
@@ -131,11 +137,13 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   if (out.client !== undefined && !exists(out.client)) bad(`its client ${out.client} does not exist`);
   if (m["art"] !== undefined) {
     const a = m["art"] as Record<string, unknown>;
-    if (typeof a !== "object" || a === null) bad("art must be { run, style, references, table }");
+    if (typeof a !== "object" || a === null) bad("art must be { run, style, references, table, screens? }");
     const table = a["table"];
     if (table !== "noir-client" && table !== "content") bad("art.table must be noir-client or content");
     const references = a["references"] === null ? null : text(a["references"], "art.references");
-    out.art = { run: path(a["run"], "art.run"), style: text(a["style"], "art.style"), references, table: table as ArtPart["table"] };
+    const screens = a["screens"] === undefined ? undefined : path(a["screens"], "art.screens");
+    if (screens !== undefined && !exists(screens)) bad(`its screens tool ${screens} does not exist`);
+    out.art = { run: path(a["run"], "art.run"), style: text(a["style"], "art.style"), references, table: table as ArtPart["table"], ...(screens === undefined ? {} : { screens }) };
   }
   if (m["lanes"] !== undefined) {
     const l = m["lanes"];

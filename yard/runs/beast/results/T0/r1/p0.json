@@ -1,0 +1,45 @@
+{
+  "by": "yard new",
+  "agentHours": 0,
+  "modelRuns": 0,
+  "stopped": [],
+  "open": [],
+  "decisions": [],
+  "gate": [
+    {
+      "item": "selftest at data level",
+      "ok": null,
+      "evidence": "not built (BUILD.md K1); the session judges T0 without it"
+    },
+    {
+      "item": "the pack compiles",
+      "ok": true,
+      "evidence": "tsc -p games/beast: no errors"
+    },
+    {
+      "item": "the pack plays in the text game",
+      "ok": true,
+      "evidence": "pnpm play --game beast --seed 1: the run ended won after 105 commands"
+    },
+    {
+      "item": "pnpm game passes",
+      "ok": true,
+      "evidence": "pnpm game --game beast --workers 4: pnpm game: ok in 131.6 s"
+    },
+    {
+      "item": "the disk plan fits",
+      "ok": true,
+      "evidence": "beast's disk plan: 13.6 GiB and the floor of 5.0 GiB need 18.6 GiB; this volume has 66.9 GiB free"
+    },
+    {
+      "item": "a test picture is an LFS pointer",
+      "ok": true,
+      "evidence": "test picture art-runs/yard-beast/lfs-test.png: staged as an LFS pointer (size 70); removed"
+    },
+    {
+      "item": "the theme read against every-game rows",
+      "ok": true,
+      "evidence": "intake read the message against the ledger's every-game rows: rows LN6, LN7, LN8, LN9, LN10, LN11; no conflict"
+    }
+  ]
+}

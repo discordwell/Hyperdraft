@@ -18,6 +18,11 @@ export type TimingCtx = {
    * from where the figures stand (`Replayer.setReach`); 0 with no stage.
    */
   readonly reach: (who: string, at: string) => number;
+  /**
+   * How long a figure's going runs from its defeat beat's start until it is gone, in ms at Normal, as the stage runs it
+   * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
+   */
+  readonly going?: (who: string, how: "fall" | "flee", kill: number | null) => number | null;
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });

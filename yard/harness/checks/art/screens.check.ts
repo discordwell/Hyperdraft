@@ -18,6 +18,9 @@ const check: Check = {
   plants: ["art.busy-screen"],
   // The style stage's three: a fight, the run and the home (LN15).
   least: () => 3,
+  // The composed screens are photographs of the client's build: a gate makes them again with the game's own screens
+  // tool when they are not of the build it gates (run/records.ts).
+  reads: ["screens"],
   run: (game, ctx) => runParts("art.screens", ["screens"], { screens: "L57" }, game, ctx, screensSource),
 };
 

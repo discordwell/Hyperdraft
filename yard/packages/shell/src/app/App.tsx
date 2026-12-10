@@ -23,7 +23,7 @@ import { useParts, useSnap, useStore } from "./context.tsx";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { useViewport } from "./viewport.ts";
-import { BUILD_COMMIT, pageTitle } from "./variant.ts";
+import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
@@ -190,8 +190,8 @@ export function App() {
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;
   const variant = store.game.engine.variants.find((v) => v.name === variantName) ?? null;
   useEffect(() => {
-    document.title = pageTitle(store.game.words.title, variant, BUILD_COMMIT);
-  }, [variant?.name]);
+    document.title = pageTitle(store.game.words.title, variant, store.commit);
+  }, [variant?.name, store.commit]);
 
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
