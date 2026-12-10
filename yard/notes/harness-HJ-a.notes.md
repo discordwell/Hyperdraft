@@ -24,3 +24,12 @@ Progress log (append; continue from here if it exists).
 6. Stage texts T3.draft/judge/synthesis, T5, A3*, A7; DESIGN 5.5.
 7. Proofs on delve and four-dollars; report.
 - 21:50 delve measured (line 1.9, literal starter+scaler): DH 2.00 [1.82,2.19] self-starting; Temper 7.67; Fold 3.97, LtR 5.46, Lode 3.41 self-starting; Burst dead; 0 arranged. Whole runs: reference and guided 0 of 40 each. Launched noir in the background: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/hj/noir1.log
+
+## 21:55 state
+
+- Shape settled: enemy health AND the player's entering health times 10, hits as dealt, read to turn 9 (hits x0.25 let delve fights end in deaths from Rise and snaps, which a shape does not scale). Every noir control fight reached turn 9.
+- Controls (noir, 60 fights an arm): starter 1.03 [0.95,1.11]; +Knuckle Up 1.59 [1.47,1.72] (fail); +planted Demon Form 4.05 [3.75,4.34] (own 4.19 vs research model 4.11); +Bad Temper 5.48 (pass). Line 2.5 (geometric mean 2.54).
+- "Alone" is the starter as dealt plus the scaler (literal); base (starter less scalers) only for the early denominator. delve at line 2.5 (delve4): DH (2 copies) 2.41 alone / 2.37 filler (just under), arranged with 3 Cairns 7.94, beside Temper 21.67; Temper 14.93 alone (with the starter's DH), Fold 4.0, LtR 6.46, Lode 4.27 self-starting; Burst rides Lode. 1 arranged route, 4 self-starting. Whole runs: reference and guided 0 of 40 each (lab players do not win delve).
+- Committed: discover measure (14d7831ae), bold checks+plants+test (a9bb93cb7), stage texts (74224c234), DESIGN (42be69e5a), tests (e3855330b). Pushed through a9bb93cb7.
+- Running: noir measure in background, $S/noir2.log (fights 15, quick 6, shortlist 4, runs 30).
+- Still to do: noir result; soak test run; delve final run; report; merge trunk; tsc, suites, pnpm game.
