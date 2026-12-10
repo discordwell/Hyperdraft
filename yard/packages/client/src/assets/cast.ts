@@ -57,7 +57,7 @@ export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { old_sa
 export const PAINTED_IN: readonly string[] = [];
 
 /** Figures a stage person may wear in place of their own (core `StageView.people[].figure`): Dot in the League's coat. */
-export const ALT_FIGURES = ["dot_league", "landlady_word"] as const;
+export const ALT_FIGURES = ["dot_league", "landlady_word", "dot_vault", "dot_cage", "dot_loft"] as const;
 
 /** A speaker whose bust is painted under another name (art-acts: the inspector's portrait is `bust.ostrow`). */
 export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" };

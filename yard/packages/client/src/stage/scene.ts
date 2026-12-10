@@ -261,9 +261,9 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
     const half = Math.max((layout.enemySlots[i]?.w ?? 0) / 2, HALF_W * (layout.enemyHeights[i] ?? layout.figureH));
     return [f.x - half, f.x + half] as const;
   });
-  // A bystander is kept clear too: a told wave's figure stood in front of Sorkin while his line's tail pointed at it (the
-  // words build's screen look, 2026-12-09).
-  for (const p of people) fighters.push([p.feet.x - HALF_W * p.height, p.feet.x + HALF_W * p.height]);
+  // A group moved off a fighter never lands on a bystander either: a told wave's figure was moved in front of Sorkin while
+  // his line's tail pointed at him (the words build's screen look, 2026-12-09). Only a fighter moves a group.
+  const bystanders: (readonly [number, number])[] = people.map((p) => [p.feet.x - HALF_W * p.height, p.feet.x + HALF_W * p.height] as const);
   // Augie's poses reach out further than a fighter stands: a boot, a jab, a hand held out.
   fighters.push([layout.augie.feet.x - 1.4 * HALF_W * layout.augie.height, layout.augie.feet.x + 1.4 * HALF_W * layout.augie.height]);
   const hidden = (x: number, h: number) => fighters.some(([a, b]) => x + HALF_FACE * h > a && x - HALF_FACE * h < b);
@@ -280,7 +280,7 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
     const pad = HALF_W * tall;
     const want = group.reduce((sum, { w }) => sum + w.feet.x, 0) / group.length;
     // The free stretches between the fighters; in each the group fits half a figure apart, or closer down to a quarter.
-    const edges = [...fighters].sort((a, b) => a[0] - b[0]);
+    const edges = [...fighters, ...bystanders].sort((a, b) => a[0] - b[0]);
     const free: [number, number][] = [];
     let from = left;
     for (const [a, b] of edges) {

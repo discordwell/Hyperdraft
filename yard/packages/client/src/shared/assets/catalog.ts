@@ -192,6 +192,9 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   men_in_the_forms: "right",
   hale: "left",
   dot_league: "left",
+  dot_vault: "left",
+  dot_cage: "left",
+  dot_loft: "left",
   landlady_word: "right",
   foreman: "right",
 };
