@@ -135,6 +135,9 @@ const EDGE: Mark = 0.95;
  */
 const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
 
+/** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
+export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who;
+
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
  * smaller as the picture's perspective makes them (layout/stand.ts). Where the art cut a way's opening on the plate
@@ -161,7 +164,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
   const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
   const people = stage.people.map((p): StagePerson => {
-    const drawn = PAINTED_IN.includes(p.who) ? null : (p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who);
+    const drawn = PAINTED_IN.includes(p.who) ? null : figureIn(caseId, p);
     const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
     return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };

@@ -17,6 +17,7 @@ import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
+import { figureIn } from "../../stage/scene.ts";
 import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -369,7 +370,7 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
   const people = p.figures.filter((f) => f.kind === "person");
   // Who the stage draws: each person's own figure or the one it names (Dot in the League's coat), none painted into the plate.
   const staged = e.stage.people.filter((x) => !PAINTED_IN.includes(x.who));
-  const drawnId = (x: (typeof staged)[number]) => x.figure?.replace(/^person\./, "") ?? x.who;
+  const drawnId = (x: (typeof staged)[number]) => figureIn(e.case.id, x);
   if (people.map((f) => f.id).join() !== staged.map(drawnId).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${staged.map(drawnId).join(", ")})`);
   else
     staged.forEach((x, i) => {

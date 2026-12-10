@@ -36,10 +36,12 @@ export const MAX_AT_REST = 30;
  * The places between cases (office-and-city.md §12.1), the story's words counted with the screen's: the office on
  * day 2 (run bar, caption and up to three passages), the map at rest (its district names, building signs and day
  * line), a district (name, tag and up to six hooks), the close scene (speaker, how, hands and what), the walk home,
- * the case file (the board's lead cards, 90 for four leads) and the opening's beats (one line each). The card before a
+ * the case file (the board's lead cards, 90 for four leads) and the opening's beats (a panel's lines, 30). The card before a
  * case is gone (BUILD-WORDS W3): a case no lead card named shows its name over the fight, the fight's own words.
  */
-const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14 } as const;
+// The opening's beat holds its panel's lines as the words table writes them (WORDS.md rule 6: budget the screen, never
+// the sentence): Ida's 27 words on panel 3, her line and Augie's under it on panel 4 (22), a cold open's freeze line.
+const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 30 } as const;
 
 /**
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
