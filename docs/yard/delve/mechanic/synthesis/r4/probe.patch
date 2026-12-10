@@ -1,0 +1,278 @@
+--- yard/games/delve/mechanics/course/index.ts	2026-12-10 00:15:09
++++ yard/games/delve/mechanics/course/index.ts	2026-12-10 06:30:32
+@@ -143,10 +143,13 @@
+   // The first hand (2.12): up to `firstHand` of the cards that stand go to the top of the pile, in the shuffle's order.
+   // The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps its order.
+   const pile = es.enc.piles.unseen;
+-  const first = pile.filter((u) => {
++  const stands = pile.filter((u) => {
+     const k = cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
+     return k === "stands" || k === "spike";
+-  }).slice(0, Math.max(0, t.firstHand));
++  });
++  const wallAt = pi >= (t.firstWallFrom as number) ? stands.findIndex((u) => cardData(es.game, es.run.deck[u]?.card ?? "")?.wall !== undefined) : -1;
++  const ordered = wallAt > 0 ? [stands[wallAt]!, ...stands.filter((_, i) => i !== wallAt)] : stands;
++  const first = ordered.slice(0, Math.max(0, t.firstHandBy[pi] ?? t.firstHand));
+   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
+   const c: CourseState = {
+     place,
+--- yard/games/delve/mechanics/course/tuning.ts	2026-12-09 02:57:53
++++ yard/games/delve/mechanics/course/tuning.ts	2026-12-10 07:31:46
+@@ -6,7 +6,9 @@
+ import type { Game } from "../../../../packages/core/src/index.ts";
+ import type { CourseTuning, DelveTuning } from "../types.ts";
+ 
+-export const COURSE_TUNING: CourseTuning = {
++// T3 r4 probe: T3R4_COURSE in the environment, a JSON object of keys, is laid over the defaults below, so a tool with
++// no --set (the routes measure) reads a rule without this file changing between arms.
++const COURSE_BUILT: CourseTuning = {
+   magnitude: [3, 5, 8, 12, 24],
+   magnitudePast: 10,
+   dig: [1, 2, 3, 4, 7],
+@@ -17,6 +19,31 @@
+   drawOver: 2,
+   drawFixed: 5,
+   firstHand: 2,
++  // T3 r3 probe: built things in the first hand by place (empty: `firstHand` everywhere).
++  firstHandBy: [],
++  // T3 r3 probe: by place, the first hand's built things hold a wall first when the deck has one.
++  firstWallFrom: 9,
++  // T3 r3 probe: what Drive Home counts: "fires" (as built), "edges", "built" (things standing to its left), "builtAll".
++  driveCounts: "fires",
++  drivePer: 1,
++  driveBase: 1,
++  driveLeaf: 1,
++  // T3 r4 probe: the count's shape ("linear", "rising", "pairs", "double", "beyond") and the things "beyond" leaves out.
++  driveShape: "linear",
++  driveFree: 0,
++  // T3 r4 probe: Drive Home is an edge (Temper raises it), and a spike standing is counted.
++  driveEdge: true,
++  driveSpikes: true,
++  // T3 r4 probe: Topple hits for this many times the health of the walls it throws.
++  toppleTimes: 1,
++  // T3 r3 probe: "builtAll" also counts a thing standing beside the course (a Lampstone that left its block).
++  driveBeside: false,
++  // T3 r3 probe (the player, not the rules): what stands is worth at most this share of the foes' health at the leaf's
++  // price, so a row that hits harder never lowers the leaf (the balance read's finding 9: the player stalled behind a
++  // strong wall). 0: no cap, as built.
++  standCap: 0,
++  // T3 r3 probe: a Lampstone leaves its block after its Work in every place, not on the Fell alone.
++  lampFreeAll: false,
+   // T5 r1 closed fork fell-turn on its arm flat-wall-leaves (bible/forks.json; results/T5/r1/p1/triage.md): a drystone
+   // wall at no health goes to the discard pile; a spike that is a wall still keeps its block.
+   wallFlat: "leaves",
+@@ -41,6 +68,7 @@
+   forgeOre: [3, 4, 6],
+   dead: [],
+ };
++export const COURSE_TUNING: CourseTuning = { ...COURSE_BUILT, ...(JSON.parse(process.env["T3R4_COURSE"] ?? "{}") as Partial<CourseTuning>) };
+ 
+ /** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */
+ export function courseTuning(game: Game): CourseTuning {
+--- yard/games/delve/mechanics/course/value.ts	2026-12-09 04:14:00
++++ yard/games/delve/mechanics/course/value.ts	2026-12-10 07:31:29
+@@ -156,7 +156,22 @@
+   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+   const whole = Math.floor(horizon);
+   const part = horizon - whole;
++  // T3 r3 probe: under `driveCounts` "built", each thing standing on the course adds `drivePer` x M to every fire of a
++  // Drive Home laid to its right: priced at the share of turns the deck draws one (its copies over the cards that cycle).
++  let driveShare = 0;
++  if (t.driveCounts === "built" || t.driveCounts === "builtAll") {
++    const deck = Object.values(es.run.deck);
++    const drives = deck.filter((d) => cardData(es.game, d.card)?.ops.some((o) => o.op === "follow") === true).length;
++    const cycle = Math.max(1, deck.length - c.built.length);
++    const hand = t.draw === "over" ? c.len + t.drawOver : t.drawFixed;
++    driveShare = Math.min(1, (drives * hand) / cycle);
++  }
+   let lightCounted = c.litAlways;
++  const before = v;
++  // T3 r4 probe: what the next counted thing adds to a Drive Home's hits, by the count's shape (work.ts `follow`).
++  let counted = 0;
++  const adds = (rank: number): number =>
++    t.driveShape === "rising" ? (rank >= 2 ? rank : 0) : t.driveShape === "pairs" ? t.drivePer * (rank - 1) : t.driveShape === "double" ? (rank >= 2 ? 2 ** (rank - 2) : 0) : t.driveShape === "beyond" ? (rank > t.driveFree ? t.drivePer : 0) : t.drivePer;
+   for (const thing of c.built) {
+     const data = cardData(es.game, thing.card);
+     const grows = data?.spike?.grows ?? 0;
+@@ -165,7 +180,12 @@
+       const share = k <= whole ? 1 : part;
+       if (share > 0) v += share * workYield(es, c, t, b, thing, thing.n + k * grows, lightCounted);
+     }
++    if (driveShare > 0 && t.driveLeaf > 0 && (thing.at >= 0 || t.driveBeside) && !thing.flat && (t.driveSpikes || data?.kind !== "spike")) {
++      counted++;
++      v += horizon * t.driveLeaf * driveShare * FOE_HP * adds(counted) * b.m;
++    }
+     if (data?.ops.some((o) => o.op === "light") === true) lightCounted = true;
+   }
++  if (t.standCap > 0) v = before + Math.min(v - before, t.standCap * FOE_HP * foeHp);
+   return v;
+ }
+--- yard/games/delve/mechanics/course/work.ts	2026-12-09 06:55:01
++++ yard/games/delve/mechanics/course/work.ts	2026-12-10 06:52:38
+@@ -108,6 +108,8 @@
+   const builtNow: Built[] = [];
+   /** Fires made so far this Work, every block's and every fire of a card fired twice (what Drive Home reads). */
+   let fires = 0;
++  /** Fires of edges so far this Work (the probe's `driveCounts` "edges"). */
++  let edgeFires = 0;
+ 
+   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
+   const foesOf = (who: Who): FoeRef[] => {
+@@ -224,7 +226,8 @@
+       port.toppled(w.uid);
+     }
+     port.emit("toppled", walls.length, { card: uid, block: b });
+-    strike(uid, foesOf(who), () => sum);
++    // T3 r4 probe: Topple's hit, in walls' health (1 as built).
++    strike(uid, foesOf(who), () => t.toppleTimes * sum);
+   };
+ 
+   /**
+@@ -264,7 +267,31 @@
+           break;
+         case "follow": {
+           const each = sized(tier, op.size);
+-          const times = 1 + fires;
++          // T3 r4 probe: with `driveSpikes` false a spike standing is not counted.
++          const standing = (all: boolean): number => c.built.filter((x) => !x.flat && x !== self && (t.driveSpikes || r.data(x.card).kind !== "spike") && (x.at >= 0 ? all || x.at + x.width <= b : t.driveBeside)).length;
++          const raisers = (): number => {
++            // Cards and things to its left that raise it this Work: each counts once, whatever tiers it gives.
++            let n = 0;
++            for (let x = 0; x < b; x++) {
++              const o = slots[x];
++              if (o === null || o === undefined) continue;
++              const e = x + o.width - 1;
++              if (o.data.ops.some((q) => (q.op === "tier" && reach(q.at, e, len).includes(b)) || (q.op === "edgeTier" && o.built !== null && reach(q.at, e, len).includes(b)))) n++;
++            }
++            return n;
++          };
++          const count = t.driveCounts === "edges" ? edgeFires : t.driveCounts === "built" ? standing(false) : t.driveCounts === "builtAll" ? standing(true) : t.driveCounts === "tiers" ? tier - s.tier : t.driveCounts === "raisers" ? raisers() : fires;
++          // T3 r4 probe: how the count becomes a number of hits. "linear": base + per x count (round 3). "rising": each
++          // thing adds one more than the last (1, 3, 6, 10: the first M, the second 2M, the third 3M), never under one
++          // hit. "pairs": one hit, and `drivePer` more for each pair of things. "double": twice as hard for each thing
++          // after the first. "beyond": linear on the things past the first `driveFree`.
++          const n = count;
++          const times =
++            t.driveShape === "rising" ? Math.max(1, t.drivePer * (n * (n + 1)) / 2)
++            : t.driveShape === "pairs" ? t.driveBase + t.drivePer * (n * (n - 1)) / 2
++            : t.driveShape === "double" ? 2 ** Math.max(0, n - 1)
++            : t.driveShape === "beyond" ? t.driveBase + t.drivePer * Math.max(0, n - t.driveFree)
++            : t.driveBase + t.drivePer * count;
+           strike(s.uid, foesOf(op.who), (f) => times * each(f));
+           break;
+         }
+@@ -330,10 +357,12 @@
+     if (s === null || s === undefined) continue;
+     for (let k = 1; k <= 1 + extra[b]!; k++) {
+       if (port.over()) return unfired(k === 1 ? b : b + 1);
+-      const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0);
++      // T3 r4 probe: with `driveEdge` false Drive Home is no edge, so Temper does not raise it.
++      const tier = s.tier + gain[b]! + (s.data.kind === "edge" && (t.driveEdge || !s.data.ops.some((q) => q.op === "follow")) ? edgeTiers(b) : 0);
+       port.fired(b, s.uid, tier, k);
+       fire(s, b, tier);
+       fires++;
++      if (s.data.kind === "edge") edgeFires++;
+     }
+     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
+   }
+@@ -346,7 +375,7 @@
+     port.emit("widened", gained);
+   }
+   // On the Fell under `lampFree`, a Lampstone built this Work stands beside the course from the next turn: it still lights.
+-  if (r.place === "fell" && t.lampFree) {
++  if ((r.place === "fell" || t.lampFreeAll) && t.lampFree) {
+     for (const b of builtNow) {
+       const d = r.data(b.card);
+       if (d.kind === "stands" && d.wall === undefined && d.ops.some((op) => op.op === "light")) {
+--- yard/games/delve/mechanics/types.ts	2026-12-09 06:55:01
++++ yard/games/delve/mechanics/types.ts	2026-12-10 08:54:45
+@@ -381,6 +381,24 @@
+   readonly drawFixed: number;
+   /** Built things drawn first into a fight's first hand, in the shuffle's order (2.12; LN23 (1), F7). */
+   readonly firstHand: number;
++  readonly firstHandBy: readonly number[];
++  readonly driveCounts: "fires" | "edges" | "built" | "builtAll" | "tiers" | "raisers";
++  readonly drivePer: number;
++  readonly driveBeside: boolean;
++  readonly standCap: number;
++  readonly lampFreeAll: boolean;
++  /** T3 r3 and r4 probes: the first hand's wall first by place; Drive Home's hits once, per count, and the leaf's term for it. */
++  readonly firstWallFrom: number;
++  readonly driveBase: number;
++  readonly driveLeaf: number;
++  /** T3 r4 probe: how the count becomes hits ("linear", "rising", "pairs", "double", "beyond"), and what "beyond" leaves out. */
++  readonly driveShape: "linear" | "rising" | "pairs" | "double" | "beyond";
++  readonly driveFree: number;
++  /** T3 r4 probe: Drive Home is an edge (Temper raises it); a spike standing is counted. */
++  readonly driveEdge: boolean;
++  readonly driveSpikes: boolean;
++  /** T3 r4 probe: Topple hits for this many times the health of the walls it throws. */
++  readonly toppleTimes: number;
+   /** A flat wall "keeps" its block, "leaves" the course (round 1), or keeps it "open" to be laid over (LN23 (1), F9). */
+   readonly wallFlat: "keeps" | "leaves" | "open";
+   /** Hits on Wren strike walls before Guard; false: Guard first (F2). */
+--- yard/games/delve/content/foes.ts	2026-12-10 00:15:09
++++ yard/games/delve/content/foes.ts	2026-12-10 06:59:31
+@@ -128,7 +128,10 @@
+  * bite stays the first fight's; the Great Tor strikes 1.5 as hard and snaps. The drafts and their measures are in the
+  * run's results/T5/r3/p0/fixer.md.
+  */
+-export const FELL_SIZE: Readonly<Partial<Record<FoeKey, Scale>>> = {
++// T3 r4 probe: T3R4_FELL in the environment, a JSON object by foe key, takes the place of an entry below, so a measure
++// can size the meadow's foes without a file changing between arms: {"wolf":{"hp":1.15,"hit":1}}.
++const FELL_PROBE: Readonly<Partial<Record<FoeKey, Scale>>> = JSON.parse(process.env["T3R4_FELL"] ?? "{}") as Partial<Record<FoeKey, Scale>>;
++const FELL_BUILT: Readonly<Partial<Record<FoeKey, Scale>>> = {
+   wolf: { hp: 1.3, hit: 1 },
+   stone: { hp: 1.3, hit: 1.2 },
+   noonman: { hp: 1.3, hit: 1.2 },
+@@ -136,6 +139,7 @@
+   thaw: { hp: 1.3, hit: 1.2 },
+   tor: { hp: 1, hit: 1.5 },
+ };
++export const FELL_SIZE: Readonly<Partial<Record<FoeKey, Scale>>> = { ...FELL_BUILT, ...FELL_PROBE };
+ 
+ function ops(parts: readonly Part[], scale: Scale): Op[] {
+   return parts.flatMap((p): Op[] => {
+--- yard/notes/delve-balance/drive.ts	2026-12-10 01:43:02
++++ yard/notes/delve-balance/drive.ts	2026-12-10 08:12:27
+@@ -88,6 +88,8 @@
+   readonly visits: readonly number[];
+   /** The kinds a random-want run wanted. */
+   readonly wants?: readonly string[];
++  /** T3 r4 probe: damage to foes by the card that fired it: [every hit's amount, what came off a foe's health]. */
++  readonly dmg?: Readonly<Record<string, readonly [number, number]>>;
+ };
+ 
+ const kindOf = (card: string): string => card.replace(/^delve_/, "");
+@@ -173,6 +175,8 @@
+   const visits: number[] = [];
+   let visit = 0;
+   let cur: { c: string; hp0: number; works: number; arr: Set<number>; hand: string[]; deck: string[]; dug: number } | null = null;
++  const dmg: Record<string, [number, number]> = {};
++  let firing = "?";
+   const open = (s: GameState) => {
+     if (s.screen.screen !== "encounter") return;
+     const enc = s.screen.enc;
+@@ -229,6 +233,13 @@
+       if (legal.action.t === "endTurn") c.works++;
+       for (const uid of arrivalsIn(r.events)) c.arr.add(uid);
+       const ev = flat(r.events);
++      for (const e of ev) {
++        const x = e as { e: string; by?: string; ev?: string; told?: string; target?: { unit: string }; unit?: { unit: string }; amount?: number; delta?: number; cause?: string };
++        if (x.e === "mech" && x.by === "course" && x.ev === "fired") firing = /^Block \d+: (.+?) fires/.exec(x.told ?? "")?.[1] ?? "?";
++        else if (x.e === "turnStart" || x.e === "enemyActs" || x.e === "intent") firing = "?";
++        else if (x.e === "hit" && x.target?.unit === "enemy") (dmg[firing] ??= [0, 0])[0] += x.amount ?? 0;
++        else if (x.e === "hp" && x.unit?.unit === "enemy" && x.cause === "damage") (dmg[firing] ??= [0, 0])[1] -= x.delta ?? 0;
++      }
+       for (const e of ev) if (e.e === "mech" && (e as { by?: string }).by === "course" && (e as { ev?: string }).ev === "dug") c.dug += (e as { n: number }).n;
+       const ended = ev.find((e) => e.e === "encounterEnded") as { result?: string } | undefined;
+       if (ended !== undefined) {
+@@ -248,7 +259,7 @@
+   }
+   const result = stalled ? "stalled" : state.screen.screen === "over" ? (state.screen as { result: string }).result : "capped";
+   const wants = typeof p.take === "object" && "random" in p.take ? randomWants(runSeed, p.take.random).map((w) => w.kind) : undefined;
+-  return { seed: runSeed, result, fights, taken, raises, visits, ...(wants === undefined ? {} : { wants }) };
++  return { seed: runSeed, result, fights, taken, raises, visits, ...(wants === undefined ? {} : { wants }), dmg };
+ }
+ 
+ // ---- the command --------------------------------------------------------------------------------------------------
