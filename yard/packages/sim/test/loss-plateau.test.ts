@@ -43,7 +43,7 @@ function start(): GameState {
 describe("the loss plateau", () => {
   it("at a beam of 1 the leaf lays the whole stack that lives, not nothing", () => {
     const s = start();
-    const leaf = leafValue(game, s, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1);
+    const leaf = leafValue(game, s, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1, true);
     expect(payloadsOf(game).cards(leaf.payload)).toHaveLength(3);
     const after = simOf(game, s);
     endTurnThroughEnemyTurn(after, leaf.payload);

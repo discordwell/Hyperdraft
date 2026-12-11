@@ -60,7 +60,7 @@ describe("the kill probe", () => {
   });
 
   it("with it, the leaf at a beam of 1 takes the row that fells the foe this turn", () => {
-    const leaf = leafValue(game, s, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1);
+    const leaf = leafValue(game, s, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1, true);
     const after = simOf(game, s);
     endTurnThroughEnemyTurn(after, leaf.payload);
     expect(after.enc.outcome).toBe("victory");
@@ -70,7 +70,7 @@ describe("the kill probe", () => {
   it("where every row short of the felling one loses to the club, the probe still grows toward the felling row", () => {
     // At 10 health the Ogre's club kills through any stack short of felling him: every short row loses alike.
     const s10 = start(10);
-    const leaf = leafValue(game, s10, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1);
+    const leaf = leafValue(game, s10, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1, true);
     const after = simOf(game, s10);
     endTurnThroughEnemyTurn(after, leaf.payload);
     expect(after.enc.outcome).toBe("victory");

@@ -20,6 +20,7 @@
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
+//   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -158,7 +159,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let route: "random" | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean } = {};
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
@@ -272,6 +273,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--exact-scry":
         t2.exactScry = int(flag, next()) !== 0;
+        break;
+      case "--probes":
+        t2.probes = int(flag, next()) !== 0;
         break;
       case "--chance-shrink": {
         const v = Number(next());

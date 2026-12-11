@@ -41,6 +41,12 @@ export type T2Params = {
   /** Answer a scry by trying every answer at the bot's own decision (Fork 10's alternative, scryExact); searches still use scryChoice. */
   readonly exactScry?: boolean;
   /**
+   * Where the defining module grows its rows: the kill probe (the rows grown again ranked by the foes' health left) and
+   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1. Off when absent, so a game's own
+   * players and its tests that plant an older search play as they did; the harness's measuring rungs set it.
+   */
+  readonly probes?: boolean;
+  /**
    * Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. 1 (bots-leaf, 2026-12-03):
    * sim:ab on T2 with Exposed at 0.5, act damage over dev[0..500) -0.35 [-1.08, +0.38] (2: -0.50 [-1.36, +0.36]),
    * confirm[0..400) -0.74 [-1.46, -0.02].
@@ -194,7 +200,7 @@ export type Leaf = { readonly value: number; readonly payload: string; readonly 
  * then the turn's end and the enemy turn, valued. A module with `search.grow` has its payloads built up under the beam:
  * the best `beam` of each round are grown, until none grows; the best of all wins, the first of equals.
  */
-export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam): Leaf {
+export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam, probes = false): Leaf {
   const es = simIn(game, state);
   const scored = new Map<string, EncSim>();
   const value = new Map<string, number>();
@@ -227,7 +233,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   const rank = (payload: string): number => {
     const leaf = leafOf(payload);
     const v = value.get(payload)!;
-    return search.grow !== undefined && leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) ? v - short(payload) : v;
+    return probes && search.grow !== undefined && leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) ? v - short(payload) : v;
   };
   const ranked = growUnderBeam(es, search, all, beam, rank);
   if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
@@ -236,7 +242,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
   // were such rows: 9.2% of turns beaten at a beam of 10, 5.6% with the probe). The same growth again at the same beam,
   // ranked by what the row leaves of the foes, a felled room first; its rows are judged by the leaf as every row is.
-  if (search.grow !== undefined) {
+  if (probes && search.grow !== undefined) {
     growUnderBeam(es, search, all, beam, (payload) => {
       const leaf = leafOf(payload);
       const v = value.get(payload)!;
@@ -386,7 +392,7 @@ function greedyTurn(game: Game, state: GameState, params: T2Params, counter: Sea
     counter.steps++;
   }
   if (es.enc.outcome !== null) return;
-  endTurnThroughEnemyTurn(es, leafValue(game, state, params.weights, counter, false, NO_CONTEXT, params.beam).payload);
+  endTurnThroughEnemyTurn(es, leafValue(game, state, params.weights, counter, false, NO_CONTEXT, params.beam, params.probes === true).payload);
   counter.steps++;
 }
 
@@ -518,7 +524,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
-  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx, params.beam), bestChild: null, bestChildValue: -Infinity };
+  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx, params.beam, params.probes === true), bestChild: null, bestChildValue: -Infinity };
   const plans: Plan[] = [endPlan(rootNode)];
   let level: Node[] = [rootNode];
   let expanded = 0;
@@ -555,7 +561,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
           const key = nodeKey(ces);
           if (seen.has(key)) continue;
           seen.add(key);
-          const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx, params.beam);
+          const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx, params.beam, params.probes === true);
           const childNode: Node = { state: child, plays, leaf, bestChild: null, bestChildValue: -Infinity };
           plans.push(endPlan(childNode));
           next.push(childNode);
