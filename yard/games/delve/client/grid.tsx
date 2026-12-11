@@ -1,63 +1,82 @@
 // The run layer between fights (packages/shell/src/game.ts `Views.run`, `Views.layer`): the act's layer of ground in
 // cross-section, a row a day, dug down from the cold open at the top to the boss at the bottom. The pack has no run layer
-// of its own yet (the story's tunnels, house and bread are A1's, LN28), so the grid draws the chassis's board as rows:
-// each lead the board offers is a fight cell (an elite's harder), and with no lead left, walking the beat digs on into
-// the act's street fight. The rows dug are kept in the slice (slice.tsx `onStep` through `dugOf`, kept over a reload).
-// A cell is a glyph in a block; its words are its tooltip (the owner, BRIEF 5.4). Blocks are the look's (art.tsx
-// `look.block`): the print's carved faces, the cells round the tunnel lit, the rest of the layer unread.
+// of its own yet (the story's tunnels and house are A1's, LN28), so the grid draws the chassis's board as rows: each lead
+// the board offers is a fight cell (an elite's harder), and with no lead left, walking the beat digs on into the act's
+// street fight. The rows dug are kept in the slice (slice.tsx `onStep` through `dugOf`, kept over a reload). A cell is a
+// picture in a block; its words are its tooltip (the owner, BRIEF 5.4).
+//
+// Round 9 (the pages unit, 2026-12-11; B5.27-run-page, LN46): the page is the place. The layer is drawn over the voxel
+// run's section (`RUN_ART`, the final `bg.run.section`: the house on the meadow, its shaft going down), as a window cut
+// into the section's face under the house, the shaft's top under the hole by the door. In it Wren stands where she has
+// dug to, the ways on are ringed faces with what waits behind each, every other face of that row is shut rock, and the
+// harder way is ringed in rose, marked "Harder" and shows what it pays (B5.24-harder-shown).
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CaseId, LeadId } from "../../../packages/core/src/index.ts";
+import { Fragment } from "react";
+import type { CaseDef, CaseId, LeadId } from "../../../packages/core/src/index.ts";
+import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Legal, RunLayer, Size } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { payOf, payWords } from "../../../packages/sim/src/fight-pay.ts";
 import { game } from "../content/index.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { art, look } from "./art.tsx";
-import type { Cell, CellKind, DelveObs, Dug, DugOf, GlyphName, Model, Place, Shape } from "./shape.tsx";
+import { RUN } from "./skin.tsx";
+import type { Cell, CellKind, DelveObs, Dug, DugOf, GlyphName, Model, Pay, Place, Shape } from "./shape.tsx";
+import { RUN_ART } from "./shape.tsx";
 
-/** The grid's width in cells: the board holds at most four leads, and walking on is one cell. */
+/** The layer's width in cells: the board holds at most four leads, and walking on is one cell. */
 export const COLS = 5;
 const MID = Math.floor(COLS / 2);
+/** Shut rock drawn beside the layer's columns on each side, so the ways on stand in rock that goes on. */
+export const EDGE = 1;
 
 type Open = RunLayer<Cell>["open"][number];
 
 const GLYPH: Readonly<Record<CellKind, GlyphName>> = { fight: "fight", elite: "elite", on: "on" };
 
-/** The act's place: the Fell, the Salt, the Noon Hall. */
+/** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
 
 // ---- the words of a cell, from the pack's content -------------------------------------------------------------------
 
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six"] as const;
 const enemies = game.content.enemies as Readonly<Record<string, { readonly name: string; readonly role: string } | undefined>>;
-const cases = game.content.cases as Readonly<Record<string, { readonly name: string; readonly enemies: readonly { readonly enemy: string }[]; readonly waves: readonly { readonly enemies: readonly { readonly enemy: string }[] }[] } | undefined>>;
+const cases = game.content.cases as Readonly<Record<string, CaseDef | undefined>>;
 const leads = game.content.leads as Readonly<Record<string, { readonly kind: string; readonly title: string; readonly target: { readonly kind: string; readonly case?: CaseId } } | undefined>>;
 
-/** A foe's name as a count of them is said: "Starving Wolves", "Noonmen", "Stair Watches"; some stay as they are. */
+/**
+ * A name that already says many (the King's Folk): a count of them is "three of the King's Folk", and one of them "one
+ * of the King's Folk" (ask T4-pack-names: "three King's Folks" read wrong).
+ */
+const isFolk = (name: string): boolean => /Folk$/.test(name);
+
+/** A foe's name as a count of them is said: "Starving Wolves", "Lake Eels", "Stair Watches". */
 function plural(name: string): string {
-  if (/Hungry$/.test(name)) return name;
   if (/man$/.test(name)) return `${name.slice(0, -3)}men`;
   if (/f$/.test(name)) return `${name.slice(0, -1)}ves`;
   if (/(ch|sh|s|x)$/.test(name)) return `${name}es`;
   return `${name}s`;
 }
 
-/** One foe as it is first named: "a Risen Stone", "an Eel", "The Thaw", "Maren". */
+/** One foe as it is first named: "a Risen Stone", "an Old Eel", "The Thaw", "one of the King's Folk". */
 function one(id: string): string {
   const e = enemies[id];
   const name = e?.name ?? id;
   if (name.startsWith("The ") || e?.role === "boss") return name;
+  if (isFolk(name)) return `one of the ${name}`;
   return `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 }
 
-/** A group of one kind: "two Starving Wolves", "three of the Household". */
+/** A group of one kind: "two Starving Wolves", "three of the King's Folk". */
 function counted(n: number, id: string): string {
   if (n === 1) return one(id);
   const name = enemies[id]?.name ?? id;
   const count = NUMBER[n] ?? String(n);
-  return name === "Household" ? `${count} of the Household` : `${count} ${plural(name)}`;
+  return isFolk(name) ? `${count} of the ${name}` : `${count} ${plural(name)}`;
 }
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -101,14 +120,43 @@ export function bossOf(act: number): CaseId | null {
 /** The fight an act opens on: the top row of its layer. */
 const coldOpenOf = (act: number): CaseId | null => game.content.acts[act - 1]?.coldOpens[0] ?? null;
 
+// ---- what a way on pays -------------------------------------------------------------------------------------------
+
+/**
+ * The words of what a fight pays that a player sees (packages/sim/src/fight-pay.ts `payWords` of its `payOf`): its
+ * spendable gold, each named thing, the game's word for a power. Read from the harness's own reading of the content,
+ * which `screen.harder-way` holds the page to, never a copy of its rule.
+ */
+function payWordsOf(c: CaseId | null): readonly string[] {
+  const def = c === null ? undefined : cases[c];
+  return def === undefined ? [] : payWords(game, payOf(game, def));
+}
+
+/** A pay's word with its glyph: gold by its number, the game's word for a power as a card, any other a thing it gives. */
+function payOfWord(c: CaseId, word: string): Pay {
+  const p = payOf(game, cases[c]!);
+  if (p.goldSpent && word === String(p.gold)) return { glyph: "gold", word };
+  if (word === wordsOf(game).power) return { glyph: "card", word };
+  return { glyph: "relic", word };
+}
+
+/** A pay as a tooltip's sentence says it: gold with its word, a thing's name with "the" in lower case mid-sentence. */
+const payLine = (p: Pay): string => (p.glyph === "gold" ? `${p.word} gold` : p.word.replace(/^The /, "the "));
+
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
-/** The cells of the row being dug, left to right and centred: one for each legal action that digs it. */
+type Way = Omit<Cell, "col" | "pays"> & { readonly key: ActionKey; readonly case: CaseId | null };
+
+/**
+ * The cells of the row being dug, left to right and centred: one for each legal action that digs it. A harder way's
+ * `pays` is what it pays beyond every plain way on the page (B5.24-harder-shown: what a harder fight is worth is what
+ * it pays more than the fights beside it).
+ */
 export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): readonly Open[] {
   if (o === null || o.inner.screen.view !== "board") return [];
   const board = o.inner.screen;
   const act = o.inner.run.act;
-  const cells = legal.flatMap((l): (Omit<Cell, "col"> & { readonly key: ActionKey })[] => {
+  const ways = legal.flatMap((l): Way[] => {
     if (l.action.t !== "inner") return [];
     const a = l.action.action;
     switch (a.t) {
@@ -118,19 +166,25 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): rea
         const c = caseOfLead(a.lead);
         const who = c === null ? "" : foesOf(c);
         const foe = c === null ? undefined : cases[c]?.enemies[0]?.enemy;
-        return [{ key: l.key, kind: elite ? "elite" : "fight", glyph: elite ? "elite" : "fight", ...(foe === undefined ? {} : { foe }), tip: { title, line: `${elite ? "A hard fight. " : ""}${who}`.trim() } }];
+        const kind: CellKind = elite ? "elite" : "fight";
+        return [{ key: l.key, case: c, kind, glyph: GLYPH[kind], ...(foe === undefined ? {} : { foe }), tip: { title, line: `${elite ? "A harder fight. " : ""}${who}`.trim() } }];
       }
       case "walkBeat": {
         const c = streetOf(act);
-        return [{ key: l.key, kind: "on", glyph: "on", tip: { title: "Dig on", line: c === null ? "Down to the next row." : `Down to the next row. ${foesOf(c)}` } }];
+        return [{ key: l.key, case: c, kind: "on", glyph: "on", tip: { title: "Dig on", line: c === null ? "Down to the next row." : `Down to the next row. ${foesOf(c)}` } }];
       }
       default:
         return [];
     }
   });
-  const width = Math.max(COLS, cells.length);
-  const start = Math.floor((width - cells.length) / 2);
-  return cells.map(({ key, ...c }, i) => ({ key, place: { ...c, col: start + i } }));
+  const plain = new Set(ways.filter((w) => w.kind !== "elite").flatMap((w) => payWordsOf(w.case)));
+  const width = Math.max(COLS, ways.length);
+  const start = Math.floor((width - ways.length) / 2);
+  return ways.map(({ key, case: c, ...w }, i) => {
+    const pays = w.kind !== "elite" || c === null ? [] : payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x));
+    const tip = pays.length === 0 ? w.tip : { ...w.tip, line: `${w.tip.line} Win it for ${pays.map(payLine).join(" and ")}.` };
+    return { key, place: { ...w, tip, pays, col: start + i } };
+  });
 }
 
 /** The cell a step took, for the row it digs (shape.tsx `DugOf`): the step's key among the cells it was picked from. */
@@ -139,15 +193,15 @@ export const dugOf: DugOf = (before, key) => {
   return c === undefined ? null : { col: c.place.col, what: c.place.kind };
 };
 
-const DUG_LINE: Readonly<Record<CellKind, string>> = { fight: "You fought your way through here.", elite: "You beat a hard fight here.", on: "You dug on through here." };
+const DUG_LINE: Readonly<Record<CellKind, string>> = { fight: "You fought your way through here.", elite: "You beat a harder fight here.", on: "You dug on through here." };
 
 /** A row dug, as a cell: hollow, with what it held. */
-const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH[d.what], tip: { title: "Dug", line: DUG_LINE[d.what] }, col: d.col });
+const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH[d.what], tip: { title: "Dug", line: DUG_LINE[d.what] }, col: d.col, pays: [] });
 
-/** The layer's top row: the fight the act opened on, in the middle. */
+/** The layer's top row: the fight the act opened on, in the middle, under the shaft. */
 function topCell(act: number): Cell {
   const c = coldOpenOf(act);
-  return { kind: "fight", glyph: "fight", tip: { title: c === null ? "Dug" : (cases[c]?.name ?? "Dug"), line: "Where you came down." }, col: MID };
+  return { kind: "fight", glyph: "fight", tip: { title: c === null ? "Dug" : (cases[c]?.name ?? "Dug"), line: "Where you came down." }, col: MID, pays: [] };
 }
 
 /**
@@ -166,6 +220,48 @@ export function layerOf(m: Model): RunLayer<Cell> {
   return { passed: [topCell(act), ...[...lost, ...kept].map(dugCell)], open: cellsOf(o, o.legal) };
 }
 
+// ---- the section the layer is drawn in ----------------------------------------------------------------------------
+
+/**
+ * The voxel run section's own layout, in its pixels (`bg.run.section`, 1672 by 941, built by the style stage's
+ * compose/world.py; read off the final by the pages unit, 2026-12-11): the part of it the page shows, from over the
+ * house's roof to the foot of the cut face; the shaft's middle, under the hole in the turf by the door; and the cut face
+ * under the turf, whose height the layer's rows share, so a row is one of the section's blocks (72 px at six rows). The
+ * section's own tunnel and faces are under the window the page cuts there. A section built again with another layout
+ * moves these.
+ */
+export const SECTION = {
+  plate: { w: 1672, h: 941 },
+  crop: { x: 530, y: 80, w: 630, h: 790 },
+  shaft: 845,
+  face: { y: 410, h: 432 },
+} as const;
+
+/** The gap between cells: the section's own seam between blocks, in its keyline. */
+export const GAP = 3;
+
+/** The section's size and the layer's window in it, for a room on the page, a count of rows and the layer's width. */
+export type SectionFit = {
+  /** Window pixels a section pixel takes. */
+  readonly k: number;
+  readonly w: number;
+  readonly h: number;
+  /** A cell's side, and the window's place in the section, in window pixels. */
+  readonly cell: number;
+  readonly window: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cols: number };
+};
+
+/** The section fitted into `room`: the shown part as large as fits, its face cut into one row of cells a day. */
+export function sectionFit(room: Size, rows: number, width: number): SectionFit {
+  const { crop, shaft, face } = SECTION;
+  const k = Math.max(0.1, Math.min(room.w / crop.w, room.h / crop.h));
+  const pitch = Math.max(GAP + 8, Math.floor((face.h / Math.max(1, rows)) * k));
+  const cols = width + 2 * EDGE;
+  const w = cols * pitch;
+  const h = Math.max(1, rows) * pitch;
+  return { k, w: Math.round(crop.w * k), h: Math.round(crop.h * k), cell: pitch - GAP, window: { x: Math.round((shaft - crop.x) * k - w / 2), y: Math.round((face.y - crop.y) * k), w, h, cols } };
+}
+
 // ---- the grid --------------------------------------------------------------------------------------------------------
 
 /** A drawing made in code, at its size. */
@@ -174,114 +270,194 @@ function Drawing(props: { readonly drawn: Drawn; readonly size: Size; readonly s
 }
 
 /**
- * Ground the light does not reach (the packet's "unread"): the block printed faint over the page's ground, so it takes
- * the night's calm ink with its keylines, fainter a row deeper. Never a grey: a grey or near-black lead is the fault LN9 names.
+ * The band of rock a row of the layer is cut in, from the top (skin.tsx `RUN`, packet section 4: "the meadow on top, two
+ * rows of violet soil, two of blue stone, the caves' teal at the foot"): the same bands as the section's own face round
+ * the window, so the window reads as that face cut open.
  */
-const unread = (deep: number): CSSProperties => ({ opacity: Math.max(0.22, 0.42 - 0.03 * deep) });
+const bandOf = (row: number, rows: number): number => Math.min(RUN.open.length - 1, Math.floor((row * RUN.open.length) / Math.max(1, rows)));
+
+/**
+ * A block of rock in its band: lit where the lamp reaches it (a face of the row being dug), else shut, the same ink
+ * darker (packet section 4). Every block is one flat colour, a shade off its neighbour (packet section 1).
+ */
+const rock = (row: number, rows: number, col: number, lit: boolean): CSSProperties => ({
+  background: (lit ? RUN.open : RUN.shut)[bandOf(row, rows)],
+  filter: (row + col) % 2 === 0 ? undefined : "brightness(1.06)",
+});
 
 const box = (size: number, extra: CSSProperties = {}): CSSProperties => ({ position: "relative", width: size, height: size, minWidth: 0, minHeight: 0, padding: 0, flex: "none", ...extra });
 
 const centre: CSSProperties = { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" };
 
-/** Ground not dug: a block of the place, unread. */
-function Solid(props: { readonly place: Place; readonly size: number; readonly deep: number }) {
+/** Where a cell stands in the layer: its row from the top, its column, and the layer's depth. */
+type At = { readonly row: number; readonly col: number; readonly rows: number };
+
+/** A figure as the art run keeps it in its idle pose, or its drawn stand-in. */
+function Figure(props: { readonly artKey: string; readonly size: number; readonly attrs?: Readonly<Record<string, string>> }) {
+  const url = art.figure(props.artKey, "idle");
   const s = { w: props.size, h: props.size };
-  return <Drawing drawn={look.block({ place: props.place, face: null, frozen: false })} size={s} style={unread(props.deep)} />;
+  if (url !== null) return <img src={url} alt="" aria-hidden="true" {...props.attrs} style={{ width: s.w, height: s.h, objectFit: "contain" }} />;
+  return <Drawing drawn={art.standIn(props.artKey)} size={s} style={{ lineHeight: 0 }} />;
 }
 
-/** A cell dug: the block taken out, what it held drawn faint, its words a tooltip. */
-function Hollow(props: { readonly cell: Cell; readonly size: number }) {
-  const tip = useTip(props.cell.tip);
+/** Ground not dug, which the lamp has not reached: a block of its band, shut. */
+function Solid(props: { readonly size: number; readonly at: At }) {
+  return <div aria-hidden="true" style={box(props.size, rock(props.at.row, props.at.rows, props.at.col, false))} />;
+}
+
+/** A face of the row being dug that no way goes through: a block in the light, marked shut, and no control. */
+function Shut(props: { readonly size: number; readonly at: At }) {
+  const tip = useTip({ title: "Solid rock", line: "There's no way through here." });
   return (
-    <div {...tip} role="img" aria-label={props.cell.tip.title} data-cell="dug" style={box(props.size, { background: "var(--ground)", color: "var(--line)", boxShadow: "inset 0 0 0 var(--stroke-hair) var(--line)" })}>
-      <span style={{ ...centre, opacity: 0.6 }}>
-        <Glyph name={props.cell.glyph} size={Math.round(props.size * 0.36)} />
+    <div {...tip} role="img" aria-label="Solid rock" data-cell="shut" style={box(props.size, rock(props.at.row, props.at.rows, props.at.col, false))}>
+      <span style={{ ...centre, color: "var(--line)", opacity: 0.8 }}>
+        <Glyph name="shut" size={Math.round(props.size * 0.5)} />
       </span>
     </div>
   );
 }
 
-/**
- * The foe a fight's cell shows in its stamp: its picture as the art run keeps it, or its drawn silhouette, so each fight
- * on offer looks like what waits there (T7 r7 fixer, 2026-12-10, looker-first-timer F6: three cells wore one crossed-picks
- * icon, and only a hover told the wolves from the bear).
- */
-function FoeStamp(props: { readonly foe: string; readonly size: number }) {
-  const key = look.figureArt(props.foe);
-  const url = art.figure(key, "idle");
-  const s = { w: props.size, h: props.size };
-  if (url !== null) return <img src={url} alt="" aria-hidden="true" data-cell-foe={props.foe} style={{ width: s.w, height: s.h, objectFit: "contain" }} />;
-  return <Drawing drawn={art.standIn(key)} size={s} style={{ lineHeight: 0 }} />;
+/** A cell dug: the block taken out, lamp-lit, what it held drawn faint, its words a tooltip; Wren in the one she has dug down to. */
+function Hollow(props: { readonly cell: Cell; readonly size: number; readonly here: boolean }) {
+  const tip = useTip(props.here ? { title: "Wren", line: "This is as far down as you've dug." } : props.cell.tip);
+  return (
+    <div {...tip} role="img" aria-label={props.here ? "Wren" : props.cell.tip.title} data-cell="dug" data-here={props.here ? "" : undefined} style={box(props.size, { background: "var(--game-hollow)", color: "var(--ink)" })}>
+      {props.here ? (
+        <span style={{ ...centre, alignItems: "flex-end" }}>
+          <Figure artKey="hero" size={Math.round(props.size * 0.96)} />
+        </span>
+      ) : (
+        <span style={{ ...centre, opacity: 0.45 }}>
+          <Glyph name={props.cell.glyph} size={Math.round(props.size * 0.36)} />
+        </span>
+      )}
+    </div>
+  );
 }
 
-/** A cell of the row being dug: a block in the light, its stamp on it, a button that takes its action. */
-function OpenCell(props: { readonly open: Open; readonly place: Place; readonly size: number }) {
+/** The word a harder way wears on its face (packet section 8: "Harder", with what it pays by name beside it). */
+export const HARDER = "Harder";
+
+/** A tag hung from a way's face: a word, or a pay's glyph and its word. */
+function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+  return (
+    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2 }}>
+      {props.glyph !== undefined && <Glyph name={props.glyph} size={14} />}
+      {props.children}
+    </span>
+  );
+}
+
+/**
+ * A way on: a face of the row being dug, in the light, ringed, with what waits behind it, the button that digs there.
+ * The harder way's ring is rose, and it carries the game's word for an elite (`data-way`, which `screen.harder-way`
+ * reads), the word "Harder" and what it pays hung under its face; a plain way carries neither.
+ */
+function OpenCell(props: { readonly open: Open; readonly size: number; readonly at: At }) {
   const c = props.open.place;
   const tip = useTip(c.tip);
-  const stamp = Math.round(props.size * 0.56);
-  const foe = c.foe;
+  const harder = c.kind === "elite";
+  const ring = harder ? "var(--hot)" : "var(--focus)";
+  const stamp = Math.round(props.size * 0.78);
   return (
-    <ActionButton actionKey={props.open.key} tip={tip} moveOn="dig" control={`cell-${c.col}`} style={box(props.size, { border: "none", background: "transparent", textTransform: "none", overflow: "visible" })}>
-      <Drawing drawn={look.block({ place: props.place, face: null, frozen: false })} size={{ w: props.size, h: props.size }} style={{ position: "absolute", inset: 0 }} />
+    <ActionButton actionKey={props.open.key} tip={tip} moveOn="dig" control={`cell-${c.col}`} attrs={{ "data-way": c.kind }} style={box(props.size, { ...rock(props.at.row, props.at.rows, props.at.col, true), border: "none", textTransform: "none", overflow: "visible", zIndex: 1 })}>
       <span style={centre}>
-        <span data-cell={c.kind} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: stamp, height: stamp, background: "var(--paper)", color: c.kind === "on" ? "var(--on-paper)" : "var(--hot)", border: "var(--stroke) solid currentColor" }}>
-          {foe === undefined ? <Glyph name={c.glyph} size={Math.round(stamp * 0.7)} /> : <FoeStamp foe={foe} size={Math.round(stamp * 0.86)} />}
-          {foe !== undefined && c.kind === "elite" && (
-            <span style={{ position: "absolute", right: -Math.round(stamp * 0.18), top: -Math.round(stamp * 0.18), display: "inline-flex" }}>
-              <Glyph name="elite" size={Math.round(stamp * 0.42)} />
-            </span>
-          )}
+        <span data-cell={c.kind} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: stamp, height: stamp, boxSizing: "border-box", borderRadius: "50%", border: `3px solid ${ring}`, color: harder ? "var(--hot)" : "var(--on-paper)" }}>
+          {c.foe === undefined ? <Glyph name={c.glyph} size={Math.round(stamp * 0.6)} /> : <Figure artKey={look.figureArt(c.foe)} size={Math.round(stamp * 0.8)} attrs={{ "data-cell-foe": c.foe }} />}
         </span>
       </span>
+      {/* "Harder" straddles the face's foot, and what it pays hangs below it over the rock of the next row, clear of the ways beside it (the way stands over that row: its z-index). */}
+      {harder && (
+        <span style={{ position: "absolute", left: "50%", top: "calc(100% - 9px)", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+          <Tag ring={ring} attrs={{ "data-harder": "" }}>
+            {HARDER}
+          </Tag>
+          {/* A space before each, so the way's words read "Harder +30", never "Harder+30" (a reader of its text joins them). */}
+          {c.pays.map((p) => (
+            <Fragment key={p.word}>
+              {" "}
+              <Tag glyph={p.glyph} ring={ring} attrs={{ "data-pay": p.word }}>
+                {p.glyph === "gold" ? `+${p.word}` : p.word}
+              </Tag>
+            </Fragment>
+          ))}
+        </span>
+      )}
     </ActionButton>
   );
 }
 
 /** The bottom row's middle cell: where the act's boss waits. A picture with its words, not a control. */
-function BossCell(props: { readonly act: number; readonly size: number; readonly place: Place }) {
+function BossCell(props: { readonly act: number; readonly size: number; readonly at: At }) {
   const boss = bossOf(props.act);
   const name = boss === null ? null : (cases[boss]?.name ?? null);
+  const foe = boss === null ? undefined : cases[boss]?.enemies[0]?.enemy;
   const tip = useTip({ title: "At the bottom", line: name === null ? "Something waits here." : `${name} waits here.` });
   return (
-    <div {...tip} role="img" aria-label="At the bottom" data-cell="boss" style={box(props.size)}>
-      <Drawing drawn={look.block({ place: props.place, face: null, frozen: false })} size={{ w: props.size, h: props.size }} style={{ position: "absolute", inset: 0, ...unread(0) }} />
-      <span style={{ ...centre, color: "var(--hot)" }}>
-        <Glyph name="elite" size={Math.round(props.size * 0.5)} />
-      </span>
+    <div {...tip} role="img" aria-label="At the bottom" data-cell="boss" style={box(props.size, rock(props.at.row, props.at.rows, props.at.col, false))}>
+      <span style={{ ...centre, color: "var(--hot)" }}>{foe === undefined ? <Glyph name="elite" size={Math.round(props.size * 0.5)} /> : <Figure artKey={look.figureArt(foe)} size={Math.round(props.size * 0.86)} />}</span>
     </div>
   );
 }
 
-/** The gap between cells. */
-export const GAP = 6;
-
 /**
- * The act's layer: the rows passed (the top one the cold open), the row being dug, solid ground below it, and the boss's
- * cell in the middle of the bottom row. `rows` is the layer's depth, one row a day of the act.
+ * The act's layer, cut open: the rows passed (the top one the cold open, Wren in the last), the row being dug (its ways
+ * on, and shut rock beside them), solid ground below it, and the boss's cell in the middle of the bottom row, with a
+ * column of rock beside the layer on each side. `rows` is the layer's depth, one row a day of the act.
  */
-export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: number; readonly rows: number; readonly size: number }) {
-  const place = placeOfAct(props.act);
+export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: number; readonly rows: number; readonly size: number; readonly style?: CSSProperties }) {
   const { passed, open } = props.layer;
   const width = Math.max(COLS, open.length);
   const s = props.size;
+  const rows = props.rows;
   const row = (key: string, children: (col: number) => ReactNode) => (
-    <div key={key} className="row" style={{ gap: GAP, flex: "none" }}>
-      {Array.from({ length: width }, (_, col) => children(col))}
+    <div key={key} className="row" style={{ gap: GAP, flex: "none", flexWrap: "nowrap" }}>
+      {Array.from({ length: width + 2 * EDGE }, (_, i) => children(i - EDGE))}
     </div>
   );
-  const below = Math.max(0, props.rows - passed.length - 1);
+  const inLayer = (col: number): boolean => col >= 0 && col < width;
+  const dig = passed.length;
+  const below = Math.max(0, rows - dig - 1);
   return (
-    <div data-region="grid" className="col" style={{ gap: GAP, alignItems: "center", flex: "none" }}>
-      {passed.map((d, i) => row(`passed-${i}`, (col) => (col === d.col ? <Hollow key={col} cell={d} size={s} /> : <Solid key={col} place={place} size={s} deep={i} />)))}
+    <div data-region="grid" className="col" style={{ gap: GAP, alignItems: "center", flex: "none", ...props.style }}>
+      {passed.map((d, i) => row(`passed-${i}`, (col) => (col === d.col ? <Hollow key={col} cell={d} size={s} here={i === dig - 1} /> : <Solid key={col} size={s} at={{ row: i, col, rows }} />)))}
       {row("dig", (col) => {
-        const c = open.find((x) => x.place.col === col);
-        return c === undefined ? <Solid key={col} place={place} size={s} deep={passed.length} /> : <OpenCell key={col} open={c} place={place} size={s} />;
+        const c = inLayer(col) ? open.find((x) => x.place.col === col) : undefined;
+        return c === undefined ? <Shut key={col} size={s} at={{ row: dig, col, rows }} /> : <OpenCell key={col} open={c} size={s} at={{ row: dig, col, rows }} />;
       })}
       {Array.from({ length: below }, (_, i) => {
-        const depth = passed.length + 1 + i;
+        const at = (col: number): At => ({ row: dig + 1 + i, col, rows });
         const last = i === below - 1;
-        return row(`below-${i}`, (col) => (last && col === Math.floor(width / 2) ? <BossCell key={col} act={props.act} size={s} place={place} /> : <Solid key={col} place={place} size={s} deep={depth} />));
+        return row(`below-${i}`, (col) => (last && col === Math.floor(width / 2) ? <BossCell key={col} act={props.act} size={s} at={at(col)} /> : <Solid key={col} size={s} at={at(col)} />));
       })}
+    </div>
+  );
+}
+
+/**
+ * The run page's place: the voxel run's section (`RUN_ART`) as large as `room` holds, and the act's layer in a window cut
+ * into its face, the shaft's top under the hole by the house's door. The section's picture is a backdrop, never a
+ * control; its stand-in is drawn while the art run has none.
+ */
+export function RunSection(props: { readonly layer: RunLayer<Cell>; readonly act: number; readonly rows: number; readonly room: Size }) {
+  const width = Math.max(COLS, props.layer.open.length);
+  const fit = sectionFit(props.room, props.rows, width);
+  const { plate, crop } = SECTION;
+  const pw = Math.round(plate.w * fit.k);
+  const ph = Math.round(plate.h * fit.k);
+  const win = fit.window;
+  return (
+    <div data-region="section" style={{ position: "relative", width: fit.w, height: fit.h, flex: "none" }}>
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Art artKey={RUN_ART} w={pw} h={ph} fit="fill" style={{ position: "absolute", left: -Math.round(crop.x * fit.k), top: -Math.round(crop.y * fit.k), width: pw, height: ph }} />
+      </div>
+      <DigGrid
+        layer={props.layer}
+        act={props.act}
+        rows={props.rows}
+        size={fit.cell}
+        style={{ position: "absolute", left: win.x, top: win.y, width: win.w, height: win.h, boxSizing: "border-box", padding: GAP / 2, background: "var(--ink)", boxShadow: "0 0 0 var(--stroke) var(--ink)" }}
+      />
     </div>
   );
 }

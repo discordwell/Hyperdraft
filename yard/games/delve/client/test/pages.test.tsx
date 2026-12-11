@@ -1,17 +1,35 @@
 // Delve's pages between fights (views.tsx, grid.tsx): the run layer has one cell for each way on the board offers and
-// keeps the cell dug, the reward and the run layer give every legal action a control (the cards, skip, the forge), the
-// forge's offers are read as cards of the deck with a price in ore, and an act's layer holds only that act's rows. Each
-// page's model is built from the pack's own run as the contract types it (shape.tsx `DelveObs`, inner actions wrapped).
+// keeps the cell dug, the reward and the run layer give every legal action a control (the cards, skip, a relic, the
+// forge), the forge's offers are read as cards of the deck with a price in ore, and an act's layer holds only that act's
+// rows. Each page's model is built from the pack's own run as the contract types it (shape.tsx `DelveObs`, inner actions
+// wrapped).
+//
+// Round 9 (the pages unit, 2026-12-11): the run page is the place (B5.27-run-page, LN46), drawn in the voxel run's
+// section: the harder way carries the game's word for an elite, "Harder" and what it pays, and a plain way neither
+// (screen.harder-way, B5.24-harder-shown); every other face of the row being dug is shut rock with no control; the
+// window the layer is drawn in stands inside its section at every size of the grid; and the King's Folk are counted as
+// the plural they are (ask T4-pack-names).
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameState, LeadId, RelicId } from "../../../../packages/core/src/index.ts";
 import { legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { payOf, payWords } from "../../../../packages/sim/src/fight-pay.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { CASES } from "../../content/fights.ts";
+import { CASES, fightId } from "../../content/fights.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
-import { cellsOf, dugOf, foesOf, layerOf } from "../grid.tsx";
-import type { DelveObs, Dug, Model, Shape } from "../shape.tsx";
+import { metalInk } from "../bar.tsx";
+import { COLS, EDGE, HARDER, SECTION, cellsOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
+import client from "../index.tsx";
+import type { DelveObs, DelveState, Dug, Model, Shape } from "../shape.tsx";
 import { forgeOffers, rewardParts, runParts } from "../views.tsx";
 
 /** The pack's observation as the client's engine gives it off a fight: the row empty, no turn, every action wrapped. */
@@ -69,6 +87,46 @@ const { reward, board } = pages();
 
 const keysOf = (legal: readonly Legal<Shape>[]) => legal.map((l) => l.key as string).sort();
 
+/**
+ * The board of an act with the leads given open on it, the first board day after its cold open: the act's elite beside
+ * plain ones, as the run meets it.
+ */
+function boardOf(act: number, leads: readonly LeadId[]): GameState {
+  return { ...board, run: { ...board.run, act: act as GameState["run"]["act"], day: 2, leads: leads.map((lead) => ({ lead, lastDay: 99, soured: false })) } };
+}
+
+/** The act's elite and two of its plain fights, open on its board. */
+function eliteBoard(act: number): GameState {
+  const a = game.content.acts[act - 1]!;
+  return boardOf(act, [a.pool[0]!, a.elites[0]!, a.pool[1]!]);
+}
+
+/** A page as the shell renders it over delve's client, at a window size. */
+function render(s: GameState, w = 1440, h = 900): string {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture({ inner: s, row: [] } satisfies DelveState);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** Each `<button>` in markup that carries every attribute given, with what it holds. */
+function buttonsWith(markup: string, attrs: Readonly<Record<string, string>>): string[] {
+  const out: string[] = [];
+  for (const m of markup.matchAll(/<button\b[^>]*>/g)) {
+    if (!Object.entries(attrs).every(([k, v]) => m[0].includes(`${k}="${v}"`))) continue;
+    const end = markup.indexOf("</button>", m.index);
+    out.push(markup.slice(m.index, end));
+  }
+  return out;
+}
+
+/** The opening tags in markup that carry an attribute, with any value. */
+const tagsWithAttr = (markup: string, attr: string): string[] => [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(` ${attr}="`));
+
+const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+
 describe("the run layer", () => {
   it("has one cell for each lead the board offers, and one for walking on when none is left", () => {
     const o = obsOf(board);
@@ -119,6 +177,17 @@ describe("the run layer", () => {
     expect([...layer.open.map((c) => c.key as string), ...forge.map((f) => f.key as string)].sort()).toEqual(keysOf(m.legal));
   });
 
+  it("draws a control for every legal action of a run page, at each size of the grid", () => {
+    for (const s of [board, eliteBoard(1), eliteBoard(3)]) {
+      const o = obsOf(s);
+      for (const [w, h] of SIZE_GRID) {
+        const page = render(s, w, h);
+        expect(page, `${w}x${h}`).toContain('data-region="run"');
+        for (const l of o.legal) expect(page, `${w}x${h}: ${l.key}`).toContain(`data-action-key="${html(l.key)}"`);
+      }
+    }
+  });
+
   it("names each fight's foes as a person would say them", () => {
     for (const c of CASES) {
       const line = foesOf(c.id);
@@ -126,6 +195,133 @@ describe("the run layer", () => {
       expect(line, c.name).not.toMatch(/\bx\d/);
     }
     expect(foesOf(CASES[0]!.id)).toBe("Two Starving Wolves, then one more.");
+  });
+
+  // Ask T4-pack-names (2026-12-11): King's Folk is already plural, so three of them read "three King's Folks".
+  it("counts the King's Folk as the plural they are", () => {
+    const folk = CASES.filter((c) => c.enemies.some((e) => game.content.enemies[e.enemy]?.name === "King's Folk"));
+    expect(folk.length).toBeGreaterThan(0);
+    for (const c of folk) expect(foesOf(c.id), c.name).not.toMatch(/Folks|a King's Folk/);
+    expect(foesOf(fightId(15))).toMatch(/^Three of the King's Folk/);
+    expect(foesOf(fightId(18))).toContain("two of the King's Folk");
+  });
+});
+
+describe("the run page as the place it is", () => {
+  // B5.24-harder-shown and LN46 (the owner, 2026-12-10: "I don't know what the hard fight is"): the harder way is marked
+  // harder and shows what it pays before it is taken; a plain way shows neither.
+  it("marks the harder way with the game's word for an elite, Harder and every word it pays; a plain way with neither", () => {
+    for (const act of [1, 2, 3]) {
+      const s = eliteBoard(act);
+      const o = obsOf(s);
+      const cells = cellsOf(o, o.legal);
+      const elite = cells.filter((c) => c.place.kind === "elite");
+      expect(elite, `act ${act}`).toHaveLength(1);
+      // What the harder way pays beyond the plain ways beside it, as the harness reads it (screen.harder-way).
+      const caseOf = (key: string): CaseId => {
+        const l = o.legal.find((x) => x.key === key)!.action;
+        if (l.t !== "inner" || l.action.t !== "follow") throw new Error(key);
+        const t = game.content.leads[l.action.lead]!.target;
+        if (t.kind !== "case") throw new Error(key);
+        return t.case;
+      };
+      const words = (key: string): string[] => payWords(game, payOf(game, game.content.cases[caseOf(key)]!));
+      const plainWords = new Set(cells.filter((c) => c.place.kind !== "elite").flatMap((c) => words(c.key)));
+      const beyond = words(elite[0]!.key).filter((w) => !plainWords.has(w));
+      expect(elite[0]!.place.pays.map((p) => p.word), `act ${act}`).toEqual(beyond);
+      for (const [w, h] of SIZE_GRID) {
+        const page = render(s, w, h);
+        const harder = buttonsWith(page, { "data-way": "elite" });
+        expect(harder, `act ${act}, ${w}x${h}`).toHaveLength(1);
+        expect(harder[0]).toContain(`data-action-key="${html(elite[0]!.key)}"`);
+        expect(harder[0]).toContain(`>${HARDER}<`);
+        for (const word of beyond) expect(harder[0], `act ${act}: ${word}`).toContain(html(word));
+        // Its words as a reader of the page joins its text (the walker's textContent): "Harder" and each pay word apart,
+        // never run together ("HarderThe shield-bearer's shield" lost "the").
+        const text = harder[0]!.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&").toLowerCase();
+        const said = new Set(text.split(/[^\p{L}\p{N}]+/u));
+        for (const word of [HARDER, ...beyond]) for (const x of word.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((y) => y !== "")) expect(said, `act ${act}: "${x}" in "${text}"`).toContain(x);
+        const plain = buttonsWith(page, { "data-move-on": "dig" }).filter((b) => !b.includes('data-way="elite"'));
+        expect(plain.length, `act ${act}`).toBe(cells.length - 1);
+        for (const b of plain) {
+          expect(b).not.toContain(HARDER);
+          expect(b).not.toMatch(/="elite"/);
+          expect(b).not.toContain("data-pay=");
+        }
+      }
+    }
+    // The Shield-bearer pays a named thing beyond the Old Country's plain fights: it is drawn on its way.
+    const third = cellsOf(obsOf(eliteBoard(3)), obsOf(eliteBoard(3)).legal).find((c) => c.place.kind === "elite")!;
+    expect(third.place.pays.length).toBeGreaterThan(0);
+    expect(third.place.tip.line.toLowerCase()).toContain(third.place.pays[0]!.word.toLowerCase());
+  });
+
+  // LN46 (the owner: "Show that the side walls are all blocked off"): the row being dug is its ways on and shut rock.
+  it("draws every other face of the row being dug as shut rock, with no control", () => {
+    for (const s of [board, eliteBoard(2)]) {
+      const o = obsOf(s);
+      const open = cellsOf(o, o.legal).length;
+      const page = render(s, 1024, 768);
+      const shut = tagsWithAttr(page, "data-cell").filter((t) => t.includes('data-cell="shut"'));
+      expect(shut).toHaveLength(Math.max(COLS, open) + 2 * EDGE - open);
+      for (const t of shut) {
+        expect(t.startsWith("<button")).toBe(false);
+        expect(t).not.toContain("data-action-key");
+      }
+      // Nor inside one: every button opened before a shut face is closed before it.
+      for (const m of page.matchAll(/data-cell="shut"/g)) {
+        const before = page.slice(0, m.index);
+        expect(before.lastIndexOf("<button")).toBeLessThan(before.lastIndexOf("</button>") + 1);
+      }
+    }
+  });
+
+  it("shows where Wren stands: once, in the last row dug", () => {
+    for (const day of [2, 4]) {
+      const s = { ...board, run: { ...board.run, day } };
+      const page = render(s);
+      expect(tagsWithAttr(page, "data-here"), `day ${day}`).toHaveLength(1);
+      expect(tagsWithAttr(page, "data-cell").filter((t) => t.includes('data-cell="dug"')), `day ${day}`).toHaveLength(day - 1);
+    }
+  });
+
+  // screen.map-shows-ahead: a page that draws a map's stops while the game declares no map fails; delve declares none.
+  it("draws over the run's section and names no stop or path of a map", () => {
+    expect(game.content.map).toBeUndefined();
+    const page = render(eliteBoard(1));
+    expect(page).toContain('data-art="bg/run"');
+    expect(page).not.toMatch(/data-stop=|data-stop-kind=|data-path=/);
+  });
+
+  // T4-pack-names: nothing on the run page is the old story's.
+  it("names no place or foe of the old story", () => {
+    for (const act of [1, 2, 3]) {
+      const page = render(eliteBoard(act));
+      expect(page, `act ${act}`).not.toMatch(/\b(Fell|Salt|Noon|Stowe|Household|Noonm[ae]n|Maren|Hungry|splinter)\b|the sun\b/);
+    }
+  });
+
+  // The window the layer is cut into stands inside its section, and the section and the forge in the page, at every size
+  // of the grid (screen.clipping), with the layer's middle column under the section's shaft.
+  it("fits the layer's window inside the section, under its shaft, at every size of the grid", () => {
+    const rows = game.content.economy.daysPerAct;
+    for (const [w, h] of SIZE_GRID) {
+      const b = boxFor({ w, h });
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const { w: bw, h: bh } = b.box.size;
+      // The run page's room for the section (views.tsx `Run`): the page less its padding, the gap and the forge's two columns.
+      const room = { w: bw - 5 * 16 - (2 * 184 + 10 + 4), h: bh - 36 - 32 - 52 - 12 };
+      const fit = sectionFit(room, rows, COLS);
+      const win = fit.window;
+      expect(fit.w, `${w}x${h}`).toBeLessThanOrEqual(room.w);
+      expect(fit.h, `${w}x${h}`).toBeLessThanOrEqual(room.h);
+      expect(win.x, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(win.x + win.w, `${w}x${h}`).toBeLessThanOrEqual(fit.w);
+      expect(win.y + win.h, `${w}x${h}`).toBeLessThanOrEqual(fit.h);
+      expect(win.cols).toBe(COLS + 2 * EDGE);
+      expect(fit.cell, `${w}x${h}`).toBeGreaterThanOrEqual(40);
+      expect(Math.abs(win.x + win.w / 2 - (SECTION.shaft - SECTION.crop.x) * fit.k), `${w}x${h}`).toBeLessThanOrEqual(1);
+    }
   });
 });
 
@@ -141,6 +337,22 @@ describe("the reward", () => {
     expect(drawn).toEqual(keysOf(m.legal));
   });
 
+  it("gives each relic offered its take's control, as the client template draws it", () => {
+    const s = reward.inner.screen;
+    if (s.view !== "reward") throw new Error("not a reward");
+    const options = [
+      { relic: "delve_relic_a" as RelicId, name: "A Horn", text: "Foes start with less Guard." },
+      { relic: "delve_relic_b" as RelicId, name: "A Keystone", text: "Your walls start mended." },
+    ];
+    const legal: Legal<Shape>[] = options.map((r) => ({ key: `takeRelic:${r.relic}` as ActionKey, action: { t: "inner", action: { t: "takeRelic", relic: r.relic } } }));
+    const o: DelveObs = { ...reward, inner: { ...reward.inner, screen: { ...s, hub: [], choice: { choice: "bossRelic", options } } }, legal };
+    const { cards, relics, skip, rest } = rewardParts(modelOf(o));
+    expect(cards).toEqual([]);
+    expect(skip).toBeNull();
+    expect(rest).toEqual([]);
+    expect(relics.map((r) => [r.relic, r.key])).toEqual(options.map((r) => [r.relic, `takeRelic:${r.relic}`]));
+  });
+
   it("reads every forge offer as a card of the deck with a price in ore", () => {
     for (const f of forgeOffers(reward, reward.legal)) {
       expect(f.card, f.hub.name).not.toBeNull();
@@ -148,5 +360,12 @@ describe("the reward", () => {
       expect(reward.inner.run.deck.some((c) => c.uid === f.card!.uid)).toBe(true);
       expect(f.ore!.n).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("the ore on the run bar", () => {
+  // The voxel packet's ladder (section 7): each metal's ore is its own ink, the skin's for that metal by its name.
+  it("fills each metal's nugget with the skin's ink for that metal", () => {
+    expect([2, 3, 4].map(metalInk)).toEqual(["var(--game-metal-bluesilver)", "var(--game-metal-lake-iron)", "var(--game-metal-roots-metal)"]);
   });
 });

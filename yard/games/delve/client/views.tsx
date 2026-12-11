@@ -1,24 +1,26 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's layer dug down, grid.tsx,
-// with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a card for the deck, and
-// the forge), the ending, and the deck drawer. The game has no days off (BoardView.noDaysOff), so neither a rest nor a
-// service page can open: `rest` is null and `services` empty. The run bar (bar.tsx) is on every page. A card is drawn as
-// the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a tooltip). Every
-// legal action has one control on its page; one a page draws no part for is a plain button with its name (`Leftover`).
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's layer dug down in the voxel
+// run's section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward
+// (a card for the deck or a relic, and the forge), the ending, and the deck drawer. The game has no days off
+// (BoardView.noDaysOff), so neither a rest nor a service page can open: `rest` is null and `services` empty. The run bar
+// (bar.tsx) is on every page. A card is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier
+// on the face, its sentence a tooltip). Every legal action has one control on its page; one a page draws no part for is
+// a plain button with its name (`Leftover`).
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardView, HubView, Observation, RelicId } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { OreCount, TopBar, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { DigGrid, GAP, layerOf, placeOfAct } from "./grid.tsx";
+import { RunSection, layerOf, placeOfAct } from "./grid.tsx";
 import type { DelveObs, Model, Next, Shape } from "./shape.tsx";
 import { CONTROL, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -263,6 +265,8 @@ function raisedCard(m: Model, o: DelveObs): CardView | null {
 const WON_H = 32;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
+/** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
+const RELIC_H = 300;
 
 /**
  * The reward's line when its choice opens the next fight at once: the fight by name, and, while the forge offers a raise,
@@ -294,6 +298,8 @@ export const FORGE_LINE = "Raise a card with ore.";
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
 const FORGE_COLS = { run: 2, reward: 5 } as const;
+/** The forge's width at a count of columns: its tiles, their gaps and its box's padding. */
+const forgeWidth = (cols: number): number => cols * TILE.w + (cols - 1) * 10 + 4;
 
 // ---- what a page draws, and the legal actions it leaves to `Leftover` ---------------------------------------------
 
@@ -315,7 +321,10 @@ export function runParts(m: Model) {
   return { layer, forge, rest: leftOver(legal, [...layer.open.map((x) => x.key), ...forge.map((f) => f.key)]) };
 }
 
-/** The reward page: the cards offered (each its take's key), the skip, the forge's offers, and any other legal action. */
+/**
+ * The reward page: the cards offered (each its take's key), the skip, a relic offered (a boss's, or a harder fight's,
+ * each its take's key, as the client template draws them), the forge's offers, and any other legal action.
+ */
 export function rewardParts(m: Model) {
   const o = pageObs(m);
   const legal = o?.legal ?? [];
@@ -323,10 +332,12 @@ export function rewardParts(m: Model) {
   const choice = s?.view === "reward" ? s.choice : null;
   const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
   const take = (card: string) => inner.find((x) => x.a.t === "takeCard" && x.a.card === card)?.key ?? null;
+  const keep = (relic: RelicId) => inner.find((x) => x.a.t === "takeRelic" && x.a.relic === relic)?.key ?? null;
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i })) : [];
+  const relics = choice !== null && choice !== undefined && choice.choice !== "card" ? choice.options.map((r) => ({ ...r, key: keep(r.relic) })) : [];
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
   const forge = forgeOffers(o, legal);
-  return { cards, skip, forge, rest: leftOver(legal, [...cards.map((c) => c.key), skip, ...forge.map((f) => f.key)]) };
+  return { cards, relics, skip, forge, rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, ...forge.map((f) => f.key)]) };
 }
 
 /** Each legal action no part of the page draws, as a button with the engine's name for it. */
@@ -359,7 +370,10 @@ function Page(props: Props & { readonly region: string; readonly body?: CSSPrope
   );
 }
 
-/** The run layer: the act's place, its layer dug down with the row to dig lit, and the forge beside it. */
+/**
+ * The run layer: the act's place by name, its layer dug down in the voxel run's section (B5.27-run-page: the page is the
+ * place, the way dug, the ways open and the rock shut), and the forge beside it.
+ */
 function Run(props: Props) {
   const o = pageObs(props.model);
   const { layer, forge, rest } = runParts(props.model);
@@ -367,14 +381,15 @@ function Run(props: Props) {
   const act = o.inner.run.act;
   const place = placeOfAct(act);
   const rows = game.content.economy.daysPerAct;
-  const { h } = props.box.size;
+  const { w, h } = props.box.size;
   const caption = 52;
   const body = { h: h - BAR - 2 * PAD - caption - (rest.length > 0 ? 56 : 0) };
-  // 12 px to spare under the grid, so the caption's own line height never pushes it past the page.
-  const cell = Math.max(48, Math.min(104, Math.floor((body.h - 12 - (rows - 1) * GAP) / rows)));
+  // The section takes what the forge leaves of the row, with 12 px to spare under it, so the caption's own line height
+  // never pushes it past the page.
+  const room = { w: w - 2 * PAD - 3 * PAD - forgeWidth(FORGE_COLS.run), h: body.h - 12 };
   return (
     <Page {...props} region="run">
-      <div className="row" style={{ gap: 3 * PAD, alignItems: "center", justifyContent: "center" }}>
+      <div className="row" style={{ gap: 3 * PAD, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
         <div className="col" style={{ gap: 10, alignItems: "center", flex: "none" }}>
           <div className="col" style={{ height: caption - 10, alignItems: "center", justifyContent: "center" }}>
             <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
@@ -382,7 +397,7 @@ function Run(props: Props) {
             </h2>
             <span className="small">Choose where to dig.</span>
           </div>
-          <DigGrid layer={layer} act={act} rows={rows} size={cell} />
+          <RunSection layer={layer} act={act} rows={rows} room={room} />
         </div>
         <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
       </div>
@@ -394,16 +409,16 @@ function Run(props: Props) {
 /** The reward: a card for the deck (or none), and the forge, which leaves the card's choice open. */
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, skip, forge, rest } = rewardParts(props.model);
+  const { cards, relics, skip, forge, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
   const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { h } = props.box.size;
-  // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards, the skip, the
-  // forge's mark and the gaps.
+  // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
+  // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
   const healed = props.model.healed ?? 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - 28 - (cards.length > 0 ? CARD.h : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). */}
@@ -432,6 +447,14 @@ function Reward(props: Props) {
           ))}
         </div>
       )}
+      {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
+      {relics.length > 0 && (
+        <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+          {relics.map((r) => (
+            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" />
+          ))}
+        </div>
+      )}
       {skip !== null && (
         <ActionButton actionKey={skip} moveOn="skip" tip={skipTip}>
           Skip
@@ -443,14 +466,21 @@ function Reward(props: Props) {
   );
 }
 
+/**
+ * The run's last line, in the story's own words (The King Below, story section 8: the ending's last line; the hook's
+ * nightly climb): won, the King is beaten and the nights are quiet; lost, Wren falls and his things go on to her door.
+ * The ending's pictures are the story layer's (A1, LN40).
+ */
+export const ENDING = { won: "That night, nothing comes up out of the ground.", lost: "You fall, and his things go on to your door." } as const;
+
 /** The run's end: won or lost, and the way back to the title. */
 function Ending(props: Props) {
   const o = pageObs(props.model);
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   return (
     <Page {...props} region="ending" body={{ gap: 28 }}>
-      <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center" }}>
-        {won ? "You dug the sun back up." : "The night goes on."}
+      <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90%, 960px)" }}>
+        {won ? ENDING.won : ENDING.lost}
       </h1>
       <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
         Back to the title
