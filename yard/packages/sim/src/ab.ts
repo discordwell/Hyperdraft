@@ -21,6 +21,9 @@ export type AbSummary = {
   readonly pairs: number;
   readonly winsA: number;
   readonly winsB: number;
+  /** Runs each arm stalled (harness.ts endAtCap): neither won nor lost, counted apart. */
+  readonly stalledA: number;
+  readonly stalledB: number;
   /** B minus A, as a share of runs, with its 95% interval. */
   readonly winDiff: number;
   readonly winLo: number;
@@ -112,7 +115,9 @@ export function summarise(a: readonly RunRow[], b: readonly RunRow[], p: SprtPar
   if (llrB >= accept) decision = "b-better";
   else if (llrA >= accept) decision = "a-better";
   else if (llrB <= reject && llrA <= reject) decision = "no-difference";
-  return { pairs: a.length, winsA, winsB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, finalDiff: f.mean, finalLo: f.lo, finalHi: f.hi, bossDiff: bh.mean, bossLo: bh.lo, bossHi: bh.hi, bossPairs: boss.length, bOnly, aOnly, llrB, llrA, decision };
+  const stalledA = a.filter((r) => r.result === "stalled").length;
+  const stalledB = b.filter((r) => r.result === "stalled").length;
+  return { pairs: a.length, winsA, winsB, stalledA, stalledB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, finalDiff: f.mean, finalLo: f.lo, finalHi: f.hi, bossDiff: bh.mean, bossLo: bh.lo, bossHi: bh.hi, bossPairs: boss.length, bOnly, aOnly, llrB, llrA, decision };
 }
 
 export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtParams = SPRT_DEFAULTS): string {
@@ -121,6 +126,7 @@ export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtPa
     `A: ${labelA}`,
     `B: ${labelB}`,
     `pairs ${s.pairs}: A won ${s.winsA} (${pc(s.winsA / Math.max(1, s.pairs))}%), B won ${s.winsB} (${pc(s.winsB / Math.max(1, s.pairs))}%)`,
+    ...(s.stalledA + s.stalledB > 0 ? [`stalled (neither won nor lost): A ${s.stalledA}, B ${s.stalledB}`] : []),
     `win rate B - A: ${pc(s.winDiff)} points, 95% CI [${pc(s.winLo)}, ${pc(s.winHi)}]; discordant pairs: B only ${s.bOnly}, A only ${s.aOnly}`,
     `HP when the last fight ended (before the case's heals; 0 if not won) B - A: ${s.hpDiff.toFixed(2)}, 95% CI [${s.hpLo.toFixed(2)}, ${s.hpHi.toFixed(2)}]`,
     `final HP (after the heals; 0 if not won) B - A: ${s.finalDiff.toFixed(2)}, 95% CI [${s.finalLo.toFixed(2)}, ${s.finalHi.toFixed(2)}]`,

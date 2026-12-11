@@ -47,7 +47,7 @@ const { rows, ...reading } = r;
 const hd = reading.headline;
 console.log(`player-cause on ${reading.game}: ${arm}`);
 console.log(`  turns: ${reading.turns.beaten} of ${reading.turns.read} beaten by more than ${limits.margin} HP (${(100 * reading.turns.share).toFixed(1)}%; line ${(100 * limits.turnShare).toFixed(1)}%), mean gain ${reading.turns.meanGain} HP`);
-console.log(`  ${hd.name}: ${hd.base.toFixed(3)} -> ${hd.wider.toFixed(3)} wider (x${limits.width}), ${hd.diff >= 0 ? "+" : ""}${hd.diff.toFixed(3)} [${hd.lo.toFixed(3)}, ${hd.hi.toFixed(3)}], ${hd.gained} gained, ${hd.lost} lost`);
+console.log(`  ${hd.name}: ${hd.base.toFixed(3)} -> ${hd.wider.toFixed(3)} wider (x${limits.width}), ${hd.diff >= 0 ? "+" : ""}${hd.diff.toFixed(3)} [${hd.lo.toFixed(3)}, ${hd.hi.toFixed(3)}], ${hd.gained} gained, ${hd.lost} lost${hd.stalled === undefined ? "" : `; stalled ${hd.stalled.base} and ${hd.stalled.wider}`}`);
 for (const g of reading.turns.worst.slice(0, 5)) console.log(`    seed ${g.seed} fight ${g.fight} turn ${g.turn}: +${g.gain} HP. Played: ${g.made}. Wider: ${g.wider}`);
 console.log(`  verdict: ${reading.verdict}${reading.reasons.map((x) => `\n    ${x}`).join("")}`);
 console.log(`  wall ${wall.toFixed(0)} s`);

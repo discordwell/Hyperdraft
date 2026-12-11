@@ -75,6 +75,8 @@ export type HeadlineRead = {
   /** Pairs the wider player did better in, and worse in. */
   readonly gained: number;
   readonly lost: number;
+  /** Runs each arm stalled (sim harness.ts endAtCap), counted apart from wins and losses; absent for fights. */
+  readonly stalled?: { readonly base: number; readonly wider: number };
 };
 
 /**

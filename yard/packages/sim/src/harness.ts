@@ -24,7 +24,26 @@ export type RunOptions = {
   readonly relics?: readonly string[];
   /** Cards added to the starting deck (Overrides.cards). */
   readonly cards?: readonly string[];
+  /** A fight still going at this many turns ends the run, a stall or capped (`endAtCap`); STALL_TURNS when absent. */
+  readonly fightTurns?: number;
 };
+
+/** The turns a fight may last before the run ends there (WHY.md ask 10: a player waited 57 Works on delve). */
+export const STALL_TURNS = 100;
+
+/** The last turns of a fight at the cap that must lose no health for its end to be a stall. */
+export const STALL_QUIET = 10;
+
+/**
+ * How a run cut off at a cap inside a fight ends (yard/notes/delve-why/WHY.md ask 10): "stalled" when the player lost no
+ * health in the fight's last STALL_QUIET turns, the player waiting while nothing threatened it, apart from wins and
+ * losses; "capped" otherwise. `hpByTurn` is the player's health at each of the fight's turn starts, the first first.
+ */
+export function endAtCap(hpByTurn: readonly number[], hpNow: number): "stalled" | "capped" {
+  const last = [...hpByTurn.slice(-STALL_QUIET), hpNow];
+  if (hpByTurn.length < STALL_QUIET) return "capped";
+  return last.every((hp, i) => i === 0 || hp >= last[i - 1]!) ? "stalled" : "capped";
+}
 
 /** One step as the harness took it: the state before and after, the action, its events, and the decision behind it. */
 export type StepSeen = {
@@ -93,13 +112,20 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     return { caseId, hpStart: hp, turns: 0, zero: 0, progressThisTurn: false, played: [] };
   };
   if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics);
+  // The player's health at each of this fight's turn starts, for a run cut off inside a fight (endAtCap).
+  let hpByTurn: number[] = [state.run.hp];
+  const fightTurns = o.fightTurns ?? STALL_TURNS;
   recordStart(stats.coverage, state);
   const cardOf = (s: GameState, uid: CardUid): string => s.run.deck[uid]?.card ?? "?";
   let result: RunRow["result"] = "capped";
 
-  for (let i = 0; i < o.cap; i++) {
+  for (let i = 0; ; i++) {
     if (state.screen.screen === "over") {
       result = state.screen.result;
+      break;
+    }
+    if (i >= o.cap || (state.screen.screen === "encounter" && state.screen.enc.turn > fightTurns)) {
+      result = state.screen.screen === "encounter" ? endAtCap(hpByTurn, state.run.hp) : "capped";
       break;
     }
     const obs = observe(game, state);
@@ -212,6 +238,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
           if (curvePending) hpCurve.push(hp);
           curvePending = false;
           enc = open(e.case, hp, relics);
+          hpByTurn = [hp];
           segment = [];
           break;
         case "encounterEnded":
@@ -233,6 +260,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
           if (enc !== null && !e.optional) enc.progressThisTurn = true;
           break;
         case "turnStarted":
+          if (e.turn > 1) hpByTurn.push(hp);
           if (enc !== null) {
             if (e.turn > 1) {
               enc.turns++;
@@ -257,7 +285,6 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     if (curvePending) hpCurve.push(state.run.hp);
   }
 
-  if (state.screen.screen === "over") result = state.screen.result;
   const seconds = (now() - t0) / 1e6;
   const watched = bot instanceof WatchedBot ? { watch: bot.watch() } : {};
   const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds, ...watched };
@@ -320,6 +347,7 @@ function addRun(stats: Stats, row: RunRow, held: ReadonlySet<string>, offeredAhe
   const won = row.result === "won" ? 1 : 0;
   if (row.result === "won") stats.won++;
   else if (row.result === "lost") stats.lost++;
+  else if (row.result === "stalled") stats.stalled++;
   else stats.capped++;
   stats.actReached[String(row.act)] = (stats.actReached[String(row.act)] ?? 0) + 1;
   stats.daySum += row.day;

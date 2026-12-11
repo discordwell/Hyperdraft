@@ -12,7 +12,8 @@ import type { WatchRead } from "./player-cause.ts";
 
 export type RunRow = {
   readonly seed: number;
-  readonly result: "won" | "lost" | "capped";
+  /** "stalled": cut off inside a fight in which the player lost no health in its last turns (harness.ts endAtCap); "capped": cut off otherwise. Neither is a win or a loss. */
+  readonly result: "won" | "lost" | "capped" | "stalled";
   readonly act: number;
   readonly day: number;
   readonly encounters: number;
@@ -113,6 +114,8 @@ export type Stats = {
   won: number;
   lost: number;
   capped: number;
+  /** Runs cut off inside a fight the player waited out, losing no health (harness.ts endAtCap): neither won nor lost. */
+  stalled: number;
   /** Runs ending in each act (1-based), and their days, summed. */
   actReached: Record<string, number>;
   daySum: number;
@@ -144,6 +147,7 @@ export function newStats(): Stats {
     won: 0,
     lost: 0,
     capped: 0,
+    stalled: 0,
     actReached: {},
     daySum: 0,
     hpCurveSum: [],
@@ -199,6 +203,7 @@ export function mergeStats(into: Stats, from: Stats): void {
   into.won += from.won;
   into.lost += from.lost;
   into.capped += from.capped;
+  into.stalled += from.stalled ?? 0;
   for (const [k, v] of Object.entries(from.actReached)) into.actReached[k] = (into.actReached[k] ?? 0) + v;
   into.daySum += from.daySum;
   into.bossReached += from.bossReached;
@@ -280,7 +285,7 @@ function p90(xs: readonly number[]): number {
 export function formatStats(s: Stats, label: string): string {
   const out: string[] = [];
   const line = (x = "") => out.push(x);
-  line(`== ${label}: ${s.runs} runs, ${s.won} won (${pct(s.won, s.runs).trim()}), ${s.lost} lost, ${s.capped} capped`);
+  line(`== ${label}: ${s.runs} runs, ${s.won} won (${pct(s.won, s.runs).trim()}), ${s.lost} lost, ${s.capped} capped${s.stalled > 0 ? `, ${s.stalled} stalled` : ""}`);
   const acts = Object.entries(s.actReached).sort().map(([a, n]) => `act ${a}: ${n}`).join(", ");
   line(`   ended in ${acts}; mean day ${(s.daySum / Math.max(1, s.runs)).toFixed(1)}`);
   const curve = s.hpCurveSum.map((v, i) => (v / Math.max(1, s.hpCurveN[i] ?? 1)).toFixed(0)).slice(0, 16);

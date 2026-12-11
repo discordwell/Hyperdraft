@@ -36,7 +36,8 @@ export function runsHeadline(name: RunsHeadline, base: readonly RunRow[], wider:
   const w = by(wider);
   const seeds = [...b.keys()].filter((s) => w.has(s)).sort((x, y) => x - y);
   const value = (r: RunRow) => (name === "runs won" ? (r.result === "won" ? 1 : 0) : fightsWon(r));
-  return pairedHeadline(name, seeds.map((s) => value(b.get(s)!)), seeds.map((s) => value(w.get(s)!)));
+  const stalled = (m: Map<number, RunRow>) => seeds.filter((s) => m.get(s)!.result === "stalled").length;
+  return { ...pairedHeadline(name, seeds.map((s) => value(b.get(s)!)), seeds.map((s) => value(w.get(s)!))), stalled: { base: stalled(b), wider: stalled(w) } };
 }
 
 /** Plays the arm's runs with `spec` on `workers` threads (0: this one), in seed chunks of `size`. */
