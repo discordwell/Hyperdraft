@@ -64,19 +64,19 @@ LN73-holder, LN76-holder, LN78-holder, LN80-holder, LN89-holder, T5-take-partial
 T5-frames-reload, T5-offscreen-marks, T5-hidden-incoming, T7-pay-title, T7-card-metal, T7-flash-turn, T7-loop-projects
 (C's `62f13649a`, which C did not list).
 
-The third game (`--game beast`), answered: T3-map-rules, T5-armplay, T5-unknown-passed, T5-strength-out, T4-fright-say,
-T4-hero-health, T5-hit-forms, T7-draw-separator, T5-wayin-case, T5-foe-names, T7-stop-line, T7-snap-down, T7-fx-words,
-T7-harder-near, T7-harder-pay-words, T7-trophy-keywords, T7-moment-truth, T7-flash-blocked, T7-plan-inks, T7-record-undo,
-T7-scaffold-projects (C's `62f13649a`, which C did not list).
+The third game (`--game beast`), answered: T3-map-rules, T5-armplay, T5-unknown-passed, T5-strength-out,
+T4-fright-say, T4-hero-health, T5-hit-forms, T7-draw-separator, T5-wayin-case, T5-foe-names, T7-stop-line,
+T7-snap-down, T7-fx-words, T7-harder-near, T7-harder-pay-words, T7-trophy-keywords, T7-moment-truth, T7-flash-blocked,
+T7-plan-inks, T7-record-undo, T7-scaffold-projects (C's `62f13649a`, which C did not list).
 
 Not answered, every one the harness's (none asks for a game's own content or tuning):
 
 - delve T3-routes-tier (the routes measure's partner search over raises), T3-wave-leaf (the chassis leaf's price of a
-  wave with no turn: it moves the first game's leaf), T5-unless-held (a condition's stopped part, in core), T5-census-smith
-  (a road read on a population inside its range), T7-browser-slot (a browser pool in `packages/lock`), and thirteen T7
-  asks filed while this unit ran: T7-cold-read-seat-2, T7-tip-every-control, T7-tip-press, T7-rest-bare,
-  T7-tip-shell-more, T7-card-words-budget, T7-plate-tip, T7-names-width, T7-input-port, T7-forced-day, T7-pay-order,
-  T7-map-gate-zero, T7-names-fit-room.
+  wave with no turn: it moves the first game's leaf), T5-unless-held (a condition's stopped part, in core),
+  T5-census-smith (a road read on a population inside its range), T7-browser-slot (a browser pool in `packages/lock`),
+  and thirteen T7 asks filed while this unit ran: T7-cold-read-seat-2, T7-tip-every-control, T7-tip-press,
+  T7-rest-bare, T7-tip-shell-more, T7-card-words-budget, T7-plate-tip, T7-names-width, T7-input-port, T7-forced-day,
+  T7-pay-order, T7-map-gate-zero, T7-names-fit-room.
 - beast T4-hero-speaker, T4-relic-words, T4-map-act-leads, T4-owed-line, T4-door-heads (each a core content or mechanic
   member C named and did not build), T4-money-words and T4-cage-words (answered in part: the words exist, the map's and
   the plan's lines do not read them), T4-probe-held and T4-probe-dares (the probe's walks), T5-clear-line,
@@ -112,8 +112,10 @@ Not answered, every one the harness's (none asks for a game's own content or tun
 - **The third game.** T7 (running, round 2): the same gate rules; S21 is already its first work (its late note); its
   words state `money` "prize money", `relic` "trophy", `outFirst` "it is shut in first", `hits` "reached" and
   `statusEnds` "ends", and its run page passes `inks` to the shell's map (note below). A1: `fights.every-fight-ends`,
-  which on 200 runs of the measuring player passes with 36 slow fights listed (the Barricade lost by both players in exactly 100 turns, a kept board: a loop that bleeds the player out), and never meets S21's loop, which only the expert meets on run seed 1001515; Nan's opening choice as `content.firstChoice` at "firstFight", and the Rest room as one map kind
-  of rest or study (note below). G4: the client draws both.
+  which on 200 runs of the measuring player passes with 36 slow fights listed (among them the Barricade, lost by both
+  players in exactly 100 turns on a kept board: a loop that bleeds the player out) and never meets S21's loop, which
+  only the expert meets, on run seed 1001515; Nan's opening choice as `content.firstChoice` at "firstFight", and the
+  Rest room as one map kind of rest or study (note below). G4: the client draws both.
 - **The first game.** Nothing changes for it: its trace and text digest hold, and its measures play as before. Its wiki
   turns green when its last story wave lands.
 

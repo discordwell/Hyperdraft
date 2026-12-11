@@ -3,8 +3,8 @@
 The owner, 2026-12-10 (BRIEF 5.29): "Play smart. Try to figure out a theory for why this stuff does it." Of a boss:
 "It means that he has to do things to threaten you, the player." Of a weak card: "that's good data. It doesn't mean
 throw the round out." This seat built none of HT-a, HT-b or HT-c. It merged them on `yard-ht-a`, made the changes each
-left for the checker, fixed the defects it found (each with a test, red before and green after), and read each item
-on the fixture games and on scratch copies of the live games, read only. The unit's report is `yard/notes/harness-HT.md`.
+left for the checker, fixed the defects it found (each with a test, red before and green after), and read each item on
+the fixture games and on scratch copies of the live games, read only. The unit's report is `yard/notes/harness-HT.md`.
 The progress log, with each theory written before its run, is `yard/notes/ht-check.notes.md`. Scratch:
 `yard-ht-scratch/check/` (`tools/`, the readings in `read/`).
 
@@ -13,10 +13,9 @@ Every number names its player and its build. "The driver" is the second game's l
 none). "The strongest player" is P4 with the run search over a module's acts at fights of beam 60 with the two probes
 (`--bot p4 --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --beam 60`). "The measuring player" is
 what the measures now play by (`measuringRung`, below): the same at the game's own beam, the search's default where
-the game states none. "The trunk's delve" is its content as the trunk held it at `9e543a8a3` (T5 r10; T7 r11's merge since changed
-the forge's pay, `a0be77a63`, after every delve reading here). "The T4 r4
-copy" is `0ef57c4f9`'s delve with its T5 runWorth note applied (`games/zdelve4`, untracked, never committed, removed
-after).
+the game states none. "The trunk's delve" is its content as the trunk held it at `9e543a8a3` (T5 r10; T7 r11's merge
+since changed the forge's pay, `a0be77a63`, after every delve reading here). "The T4 r4 copy" is `0ef57c4f9`'s delve
+with its T5 runWorth note applied (`games/zdelve4`, untracked, never committed, removed after).
 
 ## The merge
 
@@ -49,14 +48,14 @@ after).
 ### The measuring player (`cdd3a45ca`, `97463c0ff`)
 
 The census, the growth measure, the boss reading, the player-cause reading, the fight-ends reading and the tier
-reading played by the ladder's reference rung, else its search rung: on the second game that is the player that won
-0 of 200 bare Hard runs on the T4 r4 build (25 with runWorth) where the driver won 91. `harness/jobs/ladder.ts measuringRung` now plays that rung as P4 on a module's acts
-between fights, with the turn search's two probes (`RUN_SEARCH`), at the beam the game states in
-`games/<id>/players/search.json` (`{ "beam": N }`, the narrowest `pnpm sim:cause` reads trusted), else the search's own.
-`censusPlayers`, `censusPlayerFlags`, T5's job and the fight-ends maker take it. A game whose modules list no act
-between fights and grow no row plays it seed for seed as its rung did (`jobs.test.ts`, on the scaffold: three Hard runs,
-the rows equal but for their timings), so the first game's and the third's measures read as before. T5's text names
-the beam file.
+reading played by the ladder's reference rung, else its search rung: on the second game that is the player that won 0
+of 200 bare Hard runs on the T4 r4 build (25 with runWorth) where the driver won 91. `harness/jobs/ladder.ts
+measuringRung` now plays that rung as P4 on a module's acts between fights, with the turn search's two probes
+(`RUN_SEARCH`), at the beam the game states in `games/<id>/players/search.json` (`{ "beam": N }`, the narrowest `pnpm
+sim:cause` reads trusted), else the search's own. `censusPlayers`, `censusPlayerFlags`, T5's job and the fight-ends
+maker take it. A game whose modules list no act between fights and grow no row plays it seed for seed as its rung did
+(`jobs.test.ts`, on the scaffold: three Hard runs, the rows equal but for their timings), so the first game's and the
+third's measures read as before. T5's text names the beam file.
 
 ## Defects this seat found and fixed
 
@@ -73,15 +72,16 @@ the beam file.
    It is still a reading of words: a sixth paraphrase may pass.
 3. **The player's reading and the reading of fights that cannot end were stale by content alone** (`7c09b5835`). Both
    game's rules live in module code (`games/<id>/mechanics`), which the content hash does not see. A stage that mended
-   Cell Nine's loop in beast's module would have been failed on the old reading for good (the gate makes a reading only
-   when missing or stale): the fix ladder, a premise round, a step back, a halt. A stage that made a loop would have
-   passed on the old one. Each reading a gate or T5's job makes now carries a code stamp (discover's `engineHash` and
-   `playerHash`, and the measuring player's flags), written by the gate's makers and by T5's chunks
-   (`harness/jobs/cause-chunk.ts`, new; `ends-chunk.ts`), and is read again when any part differs; an unstamped reading
-   (made by hand) is made again at the gate. A census, growth or boss result played by another measuring player is
-   stale too (its `players[].what` carries the flags; `playerHash` does not see `ladder.ts`). Tests:
+   Cell Nine's loop in beast's module would have been failed on the old reading for good (the gate makes a reading
+   only when missing or stale): the fix ladder, a premise round, a step back, a halt. A stage that made a loop would
+   have passed on the old one. Each reading a gate or T5's job makes now carries a code stamp (discover's `engineHash`
+   and `playerHash`, and the measuring player's flags), written by the gate's makers and by T5's chunks
+   (`harness/jobs/cause-chunk.ts`, new; `ends-chunk.ts`), and is read again when any part differs; an unstamped
+   reading (made by hand) is made again at the gate. A census, growth or boss result played by another measuring
+   player is stale too (its `players[].what` carries the flags; `playerHash` does not see `ladder.ts`). Tests:
    `fight-ends.test.ts` "a reading made by other code" (red before: `codeStamp` did not exist, and `readEnds` returned
-   the reading), `dud-census.test.ts` "a census played by another measuring player" (`dcffa0279`, red with the compare turned off).
+   the reading), `dud-census.test.ts` "a census played by another measuring player" (`dcffa0279`, red with the compare
+   turned off).
 
 ## The ten items
 
@@ -128,12 +128,12 @@ player, t2 on the prior run policy at beam 10, ore priced at 1, then on the trun
 | The tiers | (not read) | Temper carries at tier 2 (+25.5, 3.4 times Cairn), from 17 boards of act 2's boss | the measuring player reaches act 2's boss |
 
 **The failing cards, defended to the owner one by one.** Raise the Fold: yes, as harmful rather than weak: with it the
-starter's runs end in act 1 in 53 more of 100 and it costs two fights a run, and it is no first-hand cost (dealt as any other card
-it is worse, -3.42); the census names where it costs (act 1), not why, which LN111 asks a probe to find. Hone: yes: it
-takes a place in the row and the row deals 2 less a turn with it, so the runs die in act 1. Lampstone, Topple, Sledge:
-no: each interval reaches the line (+0.10, +0.13, +0.16) at 100 runs; at the census's own 200 they may pass. My theory
-(3 to 6 fail, Light the Room among them, a place 0.5 to 1.5) was right on the count and wrong on Light the Room and the
-price.
+starter's runs end in act 1 in 53 more of 100 and it costs two fights a run, and it is no first-hand cost (dealt as
+any other card it is worse, -3.42); the census names where it costs (act 1), not why, which LN111 asks a probe to
+find. Hone: yes: it takes a place in the row and the row deals 2 less a turn with it, so the runs die in act 1.
+Lampstone, Topple, Sledge: no: each interval reaches the line (+0.10, +0.13, +0.16) at 100 runs; at the census's own
+200 they may pass. My theory (3 to 6 fail, Light the Room among them, a place 0.5 to 1.5) was right on the count and
+wrong on Light the Room and the price.
 
 **What it costs at a stage** (thread-hours, delve, the measuring player at beam 10): the player-cause reading 0.14
 (247 s on two workers), the census 1.28 at 100 runs an arm for the strongest alone (about 2.6 at the census's 200, plus
@@ -316,20 +316,22 @@ SUITES
 3. **On the second game's own build today, every number is read where nobody wins.** The driver, the strongest player
    and the measuring player win 0 of 200 bare Hard runs on T5 r10; pay is in fights a run. The driver's lists are T4
    r4's. The 95-to-91 parity is on T4 r4.
-4. **`noteExcuses` is a reading of words.** The fixer's own three phrasings and my eight paraphrases are read; a ninth may pass. The structural mend (a note
-   named only in a field of its own, never in an item's words) is not built.
-5. **Asks not answered** (`harness-HT.md` lists each with what it waits on): delve T3-routes-tier, T3-wave-leaf, T5-unless-held, T5-census-smith, T7-browser-slot
-   and thirteen T7 asks filed while this unit ran; beast T4-hero-speaker, T4-relic-words, T4-money-words (the map's and
-   the plan's words), T4-map-act-leads, T4-owed-line, T4-door-heads, T4-probe-held, T4-probe-dares, T4-cage-words (the
-   rest), T5-clear-line, T5-status-count, T5-trophy-leave, T5-close-speaker, T5-card-now, T5-offer-gloss, T5-relic-value,
-   T5-search-order, T7-unknown-ahead, T7-junk-words, T7-style-screens-scenes, T7-batch-floor, T7-cold-open-plan and six
-   T7 asks filed while this unit ran.
+4. **`noteExcuses` is a reading of words.** The fixer's own three phrasings and my eight paraphrases are read; a ninth
+   may pass. The structural mend (a note named only in a field of its own, never in an item's words) is not built.
+5. **Asks not answered** (`harness-HT.md` lists each with what it waits on): delve T3-routes-tier, T3-wave-leaf,
+   T5-unless-held, T5-census-smith, T7-browser-slot and thirteen T7 asks filed while this unit ran; beast
+   T4-hero-speaker, T4-relic-words, T4-money-words (the map's and the plan's words), T4-map-act-leads, T4-owed-line,
+   T4-door-heads, T4-probe-held, T4-probe-dares, T4-cage-words (the rest), T5-clear-line, T5-status-count,
+   T5-trophy-leave, T5-close-speaker, T5-card-now, T5-offer-gloss, T5-relic-value, T5-search-order, T7-unknown-ahead,
+   T7-junk-words, T7-style-screens-scenes, T7-batch-floor, T7-cold-open-plan and six T7 asks filed while this unit
+   ran.
 6. **The text game's words a game gives but the chassis does not read**: the map's Ahead line ("15 gold", "spend gold
    on cards") and the reward's "Choose a relic:" and the run line's "relics:" (beast's trophies). No ask is filed for
    the relic word; the money word's map part is T4-money-words' rest.
 7. **`FightOut` does not carry a cut fight** (A's note): the census and the routes read a fight cut at the cap as not
    won, not apart.
-8. **The first game's wiki** reads red on its two noun-phrase flags until its last story wave lands (C's note): merge the wave before this branch, or with it.
+8. **The first game's wiki** reads red on its two noun-phrase flags until its last story wave lands (C's note): merge
+   the wave before this branch, or with it.
 9. **`sim:growth` is a command, held by no check**, and it compares a player with people's runs of another build.
 10. **The story reader reads a picture's id beside its own display name as two people** (pale_crawler and Pale
     Crawler, benny_lusk and Benny Lusk on the first game), from before this unit.
