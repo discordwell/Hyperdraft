@@ -107,6 +107,39 @@ describe("a forced day offers no chooser with one choice", () => {
     });
   }
 
+  // The same class with no rule forcing it (screen's note for the maintainer, built by the integrator): a board with one
+  // lead and no day off open (day 2 after a cold open: no day off until a lead is followed) has one way on, so the door
+  // takes it and the lead's card carries no FOLLOW.
+  it("a day whose one lead is its only way on: no FOLLOW, the office's door into its case", async () => {
+    await assets();
+    const run = initialRun(noir, { seed: seed(7), difficulty: "regular", forced: {}, hp: content.economy.maxHp, gold: 0, relics: [], flags: [] });
+    run.act = 2;
+    run.day = 2;
+    const lone = content.acts[1]!.pool.find((l) => content.leads[l]!.target.kind === "case")!;
+    run.leads = [{ lead: lone, lastDay: 6, soured: false }];
+    run.offered = [lone];
+    run.actLog = { ...run.actLog, followed: 0, lastOffDuty: 0 };
+    const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
+    store.setSettings({ speed: "instant" });
+    store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } }));
+    const obs = store.getSnapshot().obs!;
+    expect(obs.screen.view === "board" ? obs.screen.mustFollow : "x").toBeNull();
+    expect(obs.legal.filter((l) => l.action.t === "follow" || l.action.t === "offDuty" || l.action.t === "walkBeat")).toHaveLength(1);
+    const way = dayWayOn(obs, content);
+    expect(way).toMatchObject({ to: "case", lead: lone });
+    store.goHub({ at: "file" });
+    const file = from(render(store), 'data-region="case-file"');
+    expect(tagsWith(file, { "data-lead-id": lone })).toHaveLength(1);
+    expect(file).not.toContain(">FOLLOW<");
+    expect(file).not.toContain("data-action-key=");
+    store.goHub({ at: "office" });
+    const office = render(store);
+    const keyed = tagsWith(office, { "data-action-key": way!.key });
+    expect(keyed).toHaveLength(1);
+    expect(keyed[0]).toContain("hot-lit");
+    expect(from(office, `data-way-on="${lone}"`)).not.toBe("");
+  });
+
   it("keeps FOLLOW on every lead on a day with a choice, and the door going out to the map", async () => {
     await assets();
     // Two days before the midpoint's last free day nothing is forced.

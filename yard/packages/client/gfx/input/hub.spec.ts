@@ -11,6 +11,7 @@ import { contentHash, migrateSave } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
 import { allFrames, frameObs, loadFrame, officeWithDaysOff as sharedOfficeWithDaysOff } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
+import { dayWayOn } from "../../src/run/hub/way-on.ts";
 
 /** A case's district, for the first lead of an office frame with a lead in an open district. */
 function firstLead(o: Observation): { readonly lead: string; readonly district: string } | null {
@@ -34,7 +35,8 @@ for (const size of [
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await hooks(page, (y) => y.setSpeed("instant"));
-    const f = frameObs(["screen:office"], (o) => firstLead(o) !== null && (o.screen.view === "board" ? o.screen.mustFollow === null : false));
+    // A day with a choice: on a day with one way on the office's door takes it and no card carries FOLLOW (way-on.ts).
+    const f = frameObs(["screen:office"], (o) => firstLead(o) !== null && dayWayOn(o, noir.content) === null);
     await loadFrame(page, [f.id]);
     const obs = await hooks(page, (y) => y.observation());
     const want = firstLead(obs)!;
