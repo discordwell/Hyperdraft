@@ -34,3 +34,9 @@ Scratch: yard-ht-scratch/check/.
   reading for good (stranding), a broken one passes. Fix drafted (patch-stale.py): a `code` stamp (engine, players,
   measuring flags), written by the gate's makers and T5's chunks (cause-chunk.ts, ends-chunk.ts), compared on read.
   readLab also compares the strongest player's `what` (flags), which playerHash does not see.
+- Fixed: 6f9f5c481 (defects 1, 2), 7c09b5835 (defect 3). Live open items read by the wider excuse rule: the same 21
+  (beast) and 4 (delve) as C read, none new.
+- Item 1, THEORY before running (bare starter, Hard, dev 0-199): the trunk's delve (T5 r10, no runWorth): driver 0/200
+  (A read 0), the strongest player (P4 hub, beam 60, probes) 0 to 5, the measuring player at the default beam 0 to 5,
+  the old census player (t2 prior, beam 10) 0. The T4 r4 copy with the T5 runWorth note (games/zdelve4, untracked,
+  never committed): driver 91 (A, HS), strongest 88 to 95 (A read 95).
