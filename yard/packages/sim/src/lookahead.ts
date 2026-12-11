@@ -186,6 +186,11 @@ export class LookaheadBot implements Bot {
     this.inner.reset();
   }
 
+  /** The plan its fights' search chose last and the sample it searched (player-cause.ts reads it, as a SearchBot's). */
+  get last(): SearchBot["last"] {
+    return this.inner.last;
+  }
+
   decide(obs: Observation, model: PublicModel): Decision {
     const kind = runKind(obs);
     if (kind === null || !this.p.kinds.includes(kind)) return this.inner.decide(obs, model);
