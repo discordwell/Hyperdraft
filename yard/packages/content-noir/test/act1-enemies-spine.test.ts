@@ -17,6 +17,7 @@ import {
   FULTON_STREET_AT_DAWN, NIGHT_COURT, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT,
   THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE, THE_ROOFS,
 } from "../src/act1/spine.ts";
+import { noirStory } from "../src/story/index.ts";
 import { caseOf, edit, enc, start, sym, symbolsGoal, testEnemies } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -754,5 +755,13 @@ describe("the Ragman's three forms (story v2 C1): the witness line, and Dot step
         expect(xOf(at) > lo && xOf(at) < hi, `beat ${b}: Dot at ${xOf(at)} between Augie at ${xOf(s.at)} and ${s.subject.thing}`).toBe(false);
       }
     }
+  });
+
+  // The 4d look, finding 3: one close, Dot beside the Ledger Cage's open wire cage, closed all three forms, so the Roofs
+  // and the Vault ended on a cage she never stood in. One line for all three; each its own picture.
+  it("closes each form on its own picture under the one line: the wire cage only for the Cage", () => {
+    const close = (id: CaseId) => noirStory.cases.find((c) => c.case === id)!;
+    expect(forms.map(([id]) => close(id).picture?.cracked)).toEqual(["close/ragman.vault", "close/ragman.roofs", "close/ragman"]);
+    expect(new Set(forms.map(([id]) => close(id).cracked.join(" "))).size).toBe(1);
   });
 });

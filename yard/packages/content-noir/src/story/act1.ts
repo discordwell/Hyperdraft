@@ -19,13 +19,17 @@ export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: t
 // Story v3 C1's close, for all three forms (STORY.md 5.1, 41 words), landed ahead of the rest of C1 (Her Mark 4a's look,
 // finding 1): the old close sold the black book to the Dunne people, and the closing cutscene that follows it burns it.
 // The words table's line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2).
-const ragmanLoft = {
-  speaker: "bust/ragman",
-  head: "bust/ragman",
-  picture: { cracked: "close/ragman" },
-  cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
-  knows: [],
-} as const;
+// Each form closes on its own picture (the 4d look, finding 3): close/ragman's open wire cage in the loft is the Cage's;
+// on the Roofs Dot was in a pigeon loft, in the Vault behind bars. Until the art run paints `close/ragman.roofs` and
+// `close/ragman.vault` (games/four-dollars/art/words.ts), those closes show the form's own place behind his line.
+const ragmanLoft = (picture: string) =>
+  ({
+    speaker: "bust/ragman",
+    head: "bust/ragman",
+    picture: { cracked: picture },
+    cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
+    knows: [],
+  }) as const;
 
 export const act1Cases: readonly CaseStory[] = [
   // --- The cold opens
@@ -201,9 +205,9 @@ export const act1Cases: readonly CaseStory[] = [
   },
 
   // --- The boss, the Ragman's Loft in its three forms: the act's last how, with nothing after it but the act card.
-  { case: THE_ROOFS, ...ragmanLoft },
-  { case: SORKINS_VAULT, ...ragmanLoft },
-  { case: THE_LEDGER_CAGE, ...ragmanLoft },
+  { case: THE_ROOFS, ...ragmanLoft("close/ragman.roofs") },
+  { case: SORKINS_VAULT, ...ragmanLoft("close/ragman.vault") },
+  { case: THE_LEDGER_CAGE, ...ragmanLoft("close/ragman") },
 ];
 
 const street = (id: string) => leadId(id);
