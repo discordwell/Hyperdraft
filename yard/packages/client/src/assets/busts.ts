@@ -78,6 +78,9 @@ const BUSTS: { readonly [P in PersonId | SpeakerId]: Bust } = {
   shift_boss: { hat: "watch", hair: "short", shoulders: 50, collar: "rags", extra: (k, [x, y], r) => circle([x + r * 0.2, y - r * 1.1], 4, k.spot) },
   // Emil Ostrow, the tunnel inspector: thin, a bow tie.
   ostrow: { hat: "fedora", hair: "slick", shoulders: 32, collar: "suit", extra: (k, [x, y]) => poly([[x - 8, y + 30], [x + 8, y + 36], [x - 8, y + 36], [x + 8, y + 30]], k.spot) },
+  // Harlan Dunne (Her Mark 4b): broad, a walrus moustache, a green suit and a watch chain. A stand-in: no bust is painted
+  // (`bust/dunne`, for the art run), and his face beside his line is cut from his figure where it is painted (Face.tsx).
+  dunne: { hat: null, hair: "silver", shoulders: 52, collar: "suit", beard: true, extra: (k, [x, y]) => path(`M${x - 30} ${y + 44} q 14 10 28 0`, "none", ` stroke="${k.spot}" stroke-width="2.4"`) },
 };
 
 function hairOf(kind: Hair, c: Pt, r: number, k: Inks): string {
@@ -161,6 +164,16 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGUR
   men_in_the_forms: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.4 },
   hale: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.05 },
   foreman: { bust: "brakeman", dress: "coat", apron: true, seated: false, stout: 1.1 },
+  // Act 2's (Her Mark 4b): each told apart by its bust and build until its figure is drawn from its painting.
+  strand: { bust: "strand", dress: "coat", apron: false, seated: false, stout: 0.92 },
+  nell: { bust: "ida", dress: "coat", apron: false, seated: false, stout: 0.97 },
+  dunne: { bust: "dunne", dress: "coat", apron: false, seated: false, stout: 1.3 },
+  strikers: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.6 },
+  company_guard: { bust: "desk_sergeant", dress: "coat", apron: false, seated: false, stout: 1.12 },
+  coffee_wagon: { bust: "super", dress: "coat", apron: true, seated: true, stout: 1.5 },
+  chairman_seated: { bust: "chairman", dress: "coat", apron: false, seated: true, stout: 1.2 },
+  dot_clerk: { bust: "dot", dress: "coat", apron: false, seated: true, stout: 0.85 },
+  old_miner: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.18 },
   dot_league: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   // Dot behind the Ragman's bars, his wire and in the last pigeon loft, one painting for each boss form (W13).
   dot_vault: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },

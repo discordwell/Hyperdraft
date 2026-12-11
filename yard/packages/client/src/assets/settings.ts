@@ -74,7 +74,10 @@ export const CASE_SETTINGS: Readonly<Record<string, Setting>> = {
   dips_on_the_trolley_act1: s("flats", "street", "trolley", "a crowded trolley stop in the Flats"),
   // Act 2, Dry Work (act2-staged.md): the spine, the variants, the street cases
   last_call_at_the_gilded_bell: s("lantern_row", "room", "bar", "the Gilded Bell, a speakeasy on Lantern Row, at last call"),
-  union_hall_thursday_night: s("cut", "room", "bench", "the sandhogs' union hall on Thursday night"),
+  // Her Mark 4b (C4): the midpoint goes down Number Nine; the union hall is the act's late case, the last rally before
+  // the vote, on its plate as before (bg/case/union_hall_thursday_night).
+  down_number_nine: s("cut", "cellar", "cage", "Down Number Nine, the deep heading under the lake, by the lift's cage"),
+  union_hall_the_last_rally: s("cut", "room", "bench", "the miners' union hall, the last rally before the vote"),
   sluice_gate_nine: s("cut", "cellar", null, "Sluice Gate Nine, deep in the Kessler Cut's tunnel works"),
   crates_off_the_molly_b: s("narrows", "district", null, "the Molly B unloading crates at a Narrows pier"),
   the_steward_in_the_footing: s("cut", "district", null, "a footing trench in the Kessler Cut"),

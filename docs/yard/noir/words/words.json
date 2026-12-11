@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1375,
-  "rewritten": 699,
-  "cut": 104,
-  "added": 39,
-  "before": 11535,
-  "after": 10583
+  "kept": 1390,
+  "rewritten": 713,
+  "cut": 95,
+  "added": 23,
+  "before": 11655,
+  "after": 10638
  },
  "entries": [
   {
@@ -276,63 +276,63 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:149",
+   "key": "yard/packages/client/src/run/set-words.ts:176",
    "old": null,
    "new": "OCT. 1921",
    "why": "first-run.new.md screen 8: the note's date, painted at its foot, so the year needs no line",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:150",
+   "key": "yard/packages/client/src/run/set-words.ts:177",
    "old": "X",
    "new": "X",
    "why": "the intro's panel 4 X, the stove's; panel 2's X (set-words.ts:63:3) is cut with the desk's band",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:151",
+   "key": "yard/packages/client/src/run/set-words.ts:178",
    "old": null,
    "new": "Ida Pruitt, her mark",
    "why": "first-run.new.md screen 8: written around her X in the patrolman's hand; it is what \"her mark\" and \"witness\" are first shown by (VOICE terms table)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:152",
+   "key": "yard/packages/client/src/run/set-words.ts:179",
    "old": "WITNESS",
    "new": "Witness: A. Sloane, Fourth Pct.",
    "why": "first-run.new.md screen 8: the patrolman has just signed, so the blank now holds his name; it is the line Ida's words and Augie's sit under",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:171:2",
+   "key": "yard/packages/client/src/run/set-words.ts:198:2",
    "old": "HER",
    "new": "HER",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:171:3",
+   "key": "yard/packages/client/src/run/set-words.ts:198:3",
    "old": "X",
    "new": "X",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:171:4",
+   "key": "yard/packages/client/src/run/set-words.ts:198:4",
    "old": "MARK",
    "new": "MARK",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:174",
+   "key": "yard/packages/client/src/run/set-words.ts:201",
    "old": "WITNESS",
    "new": "WITNESS",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:174:3",
+   "key": "yard/packages/client/src/run/set-words.ts:201:3",
    "old": "FOURTH PCT.",
    "new": "FOURTH PCT.",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
@@ -528,105 +528,105 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:37",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:39",
    "old": "You cannot play this now.",
    "new": "You cannot play this now.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:38",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:40",
    "old": "Cannot play: {face.why}.",
-   "new": "You cannot play this now: {face.why}.",
-   "why": "one wording with the drag's notice (drag.ts:160)",
+   "new": "You cannot play this now: {why}.",
+   "why": "one wording with the drag's notice (drag.ts:160); the core's reason without the rule it cites (encounter/why.ts; the Her Mark 4b look, finding 2: '(rule 71)' on Section Four's cards, WORDS rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:52",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
    "old": "It is in a spend slot. Press here or on it to return it to your hand.",
    "new": "It is in a spend slot. Press it to take it back into your hand.",
    "why": "\"Press here or on it\" was two places for one act",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:54",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:56",
    "old": "{props.name} is in a spend slot. Return it to the hand.",
    "new": "{props.name} is in a spend slot. Return it to the hand.",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71",
    "old": "Put {props.name} on top",
    "new": "Put {props.name} on top",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:2",
    "old": "On top of your draw pile, so you draw it again.",
    "new": "On top of your draw pile, so you draw it again.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:3",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:3",
    "old": "Exhaust {props.name}",
    "new": "Exhaust {props.name}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:69:4",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:71:4",
    "old": "Gone until the case ends.",
    "new": "Gone until the case ends.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:73",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:75",
    "old": "ON TOP",
    "new": "ON TOP",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:73:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:75:2",
    "old": "EXHAUST",
    "new": "EXHAUST",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:149",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:151",
    "old": "PLAY ▲",
    "new": "PLAY ▲",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:154",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:156",
    "old": "PLAY ON {m.enemyName(control.target).toUpperCase()}",
    "new": "PLAY ON {m.enemyName(control.target).toUpperCase()}",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:161",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:163",
    "old": "PICK A TARGET",
    "new": "PICK A TARGET",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:161:2",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:163:2",
    "old": "AIM ▲",
    "new": "AIM ▲",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/HandCard.tsx:171",
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:173",
    "old": "SPEND ▸",
    "new": "SPEND ▸",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
@@ -1572,104 +1572,139 @@
   },
   {
    "key": "yard/packages/client/src/encounter/chips.ts:216",
+   "old": "{i.name} · {p.name} {p.amount}",
+   "new": "{i.name} · {p.name} {p.amount}",
+   "why": "Her Mark 4b (screen's K5), a string the screen adds: the room's move's chip title when its water hurts a kind it names (rule 60), as Block's and Advance's titles read: the move, the kind, the number.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:216:2",
+   "old": "Each {p.name} takes {p.amount}.",
+   "new": "Each {p.name} takes {p.amount}.",
+   "why": "Her Mark 4b (screen's K5), a string the screen adds: the chip's one plain line (VOICE rule 7), the faces beside it saying who.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:220",
+   "old": "{i.name} · −{p.n}",
+   "new": "{i.name} · −{p.n}",
+   "why": "Her Mark 4b (screen's K5), a string the screen adds: the room's move's chip title when it drains the red track (rule 60), Advance's title the other way.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:220:2",
+   "old": "Takes {p.n} off the red track.",
+   "new": "Takes {p.n} off the red track.",
+   "why": "Her Mark 4b (screen's K5), a string the screen adds: Advance's line ('Fills {p.n} more of the red track.') the other way; the red track is W7's name for the rival's meter.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:220:3",
+   "old": "{m.name}: {m.filled} of {m.size}, {p.n} less if you end now.",
+   "new": "{m.name}: {m.filled} of {m.size}, {p.n} less if you end now.",
+   "why": "Her Mark 4b (screen's K5), a string the screen adds: Advance's line with its meter ('{p.n} more if you end now') the other way.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:227",
    "old": "It will take {to.count}, where it takes {step?.size ?? 0} now.",
    "new": "It will need {to.count} symbols instead of {step?.size ?? 0}.",
    "why": "cold read r1: «It will take «count», where it takes «…» now» was not said",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:217",
+   "key": "yard/packages/client/src/encounter/chips.ts:228",
    "old": "{i.name} · Rewrite",
    "new": "{i.name} · Rewrite",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:217:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:228:2",
    "old": "{words(\"rewrite\", { step: step?.name ?? p.step, to: p.name }).line}{counts}",
    "new": "{words(\"rewrite\", { step: step?.name ?? p.step, to: p.name }).line}{counts}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:221",
+   "key": "yard/packages/client/src/encounter/chips.ts:232",
    "old": "{i.name} · Changes a move",
    "new": "{i.name} · Changes a move",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:221:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:232:2",
    "old": "One of its moves becomes another.",
    "new": "One of its moves becomes another.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:230",
+   "key": "yard/packages/client/src/encounter/chips.ts:241",
    "old": "A reward.",
    "new": "A reward.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:233",
+   "key": "yard/packages/client/src/encounter/chips.ts:244",
    "old": "{i.name} · Heal {p.amount}",
    "new": "{i.name} · Heal {p.amount}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:233:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:244:2",
    "old": "Heals {p.amount}.",
    "new": "Heals {p.amount}.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:251",
+   "key": "yard/packages/client/src/encounter/chips.ts:262",
    "old": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the interest starts, and it grows every turn after.",
    "new": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the Ragman starts gaining 2 Grit every turn.",
    "why": "cold read r2: «the interest» was never named as something an enemy has; the line says what the loft's interest does (content-noir act1/spine.ts:229, 2 Grit to the Ragman each turn after the count). The title «Interest due in 5» keeps the word. It is the only interest in the game; a second would need its own line",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:275",
+   "key": "yard/packages/client/src/encounter/chips.ts:286",
    "old": "As they come in",
    "new": "As they come in",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:288",
+   "key": "yard/packages/client/src/encounter/chips.ts:299",
    "old": "{words(\"folder\").line} {setsLine(sets)}",
    "new": "{words(\"folder\").line} {setsLine(sets)}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:290",
+   "key": "yard/packages/client/src/encounter/chips.ts:301",
    "old": "It fills the case's last steps: the case closes, and nobody comes in.",
    "new": "That fills the last steps, so the case closes before anyone else comes in.",
    "why": "cold read r1: «It fills the case's last steps: the case closes» was a machine's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:292",
+   "key": "yard/packages/client/src/encounter/chips.ts:303",
    "old": "They come back each time the room is cleared.",
    "new": "They come back each time the room is cleared.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:292:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:303:2",
    "old": "The room is clear, so the next wave comes in at once.",
    "new": "The room is clear, so the next wave comes in at once.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:320",
+   "key": "yard/packages/client/src/encounter/chips.ts:331",
    "old": "Next turn · {c.tip.title}",
    "new": "Next turn · {c.tip.title}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -1802,21 +1837,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:160",
+   "key": "yard/packages/client/src/encounter/drag.ts:161",
    "old": "You cannot play this now.",
    "new": "You cannot play this now.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:160:2",
+   "key": "yard/packages/client/src/encounter/drag.ts:161:2",
    "old": "You cannot play this now: {why}.",
    "new": "You cannot play this now: {why}.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/drag.ts:169",
+   "key": "yard/packages/client/src/encounter/drag.ts:170",
    "old": "Pick a target.",
    "new": "Pick a target.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
@@ -1830,17 +1865,17 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/keys.ts:136",
+   "key": "yard/packages/client/src/encounter/keys.ts:138",
    "old": "You cannot play this now.",
    "new": "You cannot play this now.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/keys.ts:136:2",
+   "key": "yard/packages/client/src/encounter/keys.ts:138:2",
    "old": "Cannot play: {face.why}.",
-   "new": "You cannot play this now: {face.why}.",
-   "why": "one wording with the drag's notice (drag.ts:160)",
+   "new": "You cannot play this now: {why}.",
+   "why": "one wording with the drag's notice (drag.ts:160); the core's reason without the rule it cites (encounter/why.ts; the Her Mark 4b look, finding 2: '(rule 71)' on Section Four's cards, WORDS rule 7)",
    "section": "chrome"
   },
   {
@@ -1872,35 +1907,35 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:48",
+   "key": "yard/packages/client/src/run/Calendar.tsx:50",
    "old": "Day {props.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
    "new": "Day {props.day}: {name}",
    "why": "as Over.tsx:138",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:51",
+   "key": "yard/packages/client/src/run/Calendar.tsx:53",
    "old": "Day {props.day}",
    "new": "Day {props.day}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:85",
+   "key": "yard/packages/client/src/run/Calendar.tsx:92",
    "old": "Today is its last day.",
    "new": "Today is its last day.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:85:2",
+   "key": "yard/packages/client/src/run/Calendar.tsx:92:2",
    "old": "Its last day is day {day}.",
    "new": "Its last day is day {day}.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:90",
+   "key": "yard/packages/client/src/run/Calendar.tsx:97",
    "old": "The boss",
    "new": "The boss",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -2131,226 +2166,219 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:55",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:56",
    "old": "Follow the ringed lead today.",
    "new": "You must follow the ringed lead today.",
    "why": "a whole sentence that says it is required (rule 4)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:155",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:156",
    "old": "Pick one of {slots.length} when the case closes: {list}.",
    "new": "When the case closes, you pick one of {slots.length} cards: {list}.",
    "why": "cold read r2: «Pick one of «length» when the case closes: «list»» is not how a person gives the list; when first, then what you pick from",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:165",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:166",
    "old": "To day {l.lastDay}",
    "new": "Until day {l.lastDay}",
    "why": "cold read r1: «To day 5» was a fragment",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:165:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:166:2",
    "old": "It never goes cold, but on day {l.lastDay} it must be followed.",
    "new": "It never goes cold, but you have to follow it by day {l.lastDay}.",
    "why": "cold read r2: «on day «lastDay» it must be followed» was passive; to you",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:167",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:168",
    "old": "Last day",
    "new": "Last day",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:167:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:168:2",
    "old": "Today is the last day it is open.",
    "new": "Today is the last day it is open.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:168",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:169",
    "old": "To day {l.lastDay}",
    "new": "Until day {l.lastDay}",
    "why": "as LeadCard.tsx:194",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:168:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:169:2",
    "old": "Open {left} days, today included.",
    "new": "Open {left} days, counting today.",
    "why": "cold read r2: «today included» read as a label's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:174",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:175",
    "old": "Hint: {h}",
    "new": "Hint: {h}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:174:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:175:2",
    "old": "The symbol its case asks for most.",
    "new": "The symbol its case asks for most.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:182",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:183",
    "old": "{p.gold} gold",
    "new": "{p.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:183",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:184",
    "old": "A card",
    "new": "A card",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:183:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:184:2",
    "old": "Pick a card for your deck when the case closes.",
    "new": "Pick a card for your deck when the case closes.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:184",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:185",
    "old": "Elite: a relic",
    "new": "Hard case: a relic",
    "why": "\"Elite\" is a genre word the game never teaches; the map's note says \"harder\" (rule 3)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:184:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:185:2",
    "old": "A hard case, ringed in red pencil. It pays a relic as well.",
    "new": "A hard case, ringed in red pencil. It pays a relic as well.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:184:3",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:185:3",
    "old": "A relic",
    "new": "A relic",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:190",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:191",
    "old": "Its take",
    "new": "Extra pay",
    "why": "\"take\" is slang for a cut of money (rule 7) Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a label a player reads to choose a lead.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:198",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:199",
    "old": "The same case",
    "new": "The same case",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:198:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:199:2",
    "old": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} there too. A case is played once.",
    "new": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} to the same case. You can only follow one.",
    "why": "cold read r1: «leads there too. A case is played once.» was garbled",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:199",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:200",
    "old": "Off the board tomorrow",
    "new": "Off the map tomorrow",
    "why": "the leads are pins on the map; \"the board\" is a name the game never shows (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:199:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:200:2",
    "old": "Tomorrow's new lead pushes it off if the board is still full.",
    "new": "If the map is still full tomorrow, the new lead pushes this one off.",
    "why": "cold read r2: «unless another comes off first» was clunky; the condition the code checks (the map still full), said first",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:200",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:201",
    "old": "Soured",
    "new": "Soured",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:200:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:201:2",
    "old": "A harder case than it was, and it pays no card.",
    "new": "A harder case than it was, and it pays no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:202",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:203",
    "old": "Hot tip, today only",
    "new": "Hot tip, today only",
    "why": "Words build (2026-12-09), a string stage 4a added: rule 187's hot tip on a lead card; plain, exact and to you, under the pointer only (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:202:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:203:2",
    "old": "Followed, it is that elite; let go, that elite is lost for the act.",
    "new": "Follow it today, or it is gone for the rest of the act.",
    "why": "Words build (2026-12-09), a string stage 4a added: what the hot tip means for you, said plainly (rule 7); «elite» is the rules' word, the screens say ringed in red",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:203",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:204",
    "old": "Goes cold",
    "new": "Goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:203:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:204:2",
    "old": "After day {l.lastDay} it leaves the board.",
    "new": "After day {l.lastDay} it comes off the map.",
    "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:204",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:205",
    "old": "Goes sour",
    "new": "Goes sour",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:204:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:205:2",
    "old": "After day {l.lastDay} it stays {c.days} more days, harder, and pays no card.",
    "new": "After day {l.lastDay} it gets harder and pays no card. It stays {c.days} more {c.days === 1 ? \"day\" : \"days\"}.",
    "why": "cold read r2: «stays «days» more days, harder, and pays no card» stacked three things in one breath; two sentences. the fixer (2026-12-09), the words build's lookers: «It stays 1 more days.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:206",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:207",
    "old": "If it goes cold",
    "new": "If it goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:206:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:207:2",
    "old": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
    "new": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
-   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:214",
-   "old": "New today",
-   "new": "New today",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
@@ -2358,57 +2386,71 @@
    "key": "yard/packages/client/src/run/LeadCard.tsx:215",
    "old": "New today",
    "new": "New today",
+   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:216",
+   "old": "New today",
+   "new": "New today",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:222",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:223",
    "old": "Follow it this way; the other way closes.",
    "new": "If you follow this one, {other} is gone.",
    "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:222:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:223:2",
    "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
    "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
    "why": "as LeadCard.tsx:247",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:225",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:226",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: first-run.new.md screen 20",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:350",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:354",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:350:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:354:2",
    "old": "Another lead must be followed today.",
    "new": "Another lead must be followed today.",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:13",
+   "key": "yard/packages/client/src/run/Ledger.tsx:16",
    "old": "MAYOR LOST IN MINE FLOOD",
    "new": "MAYOR LOST IN MINE FLOOD",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 2's closing front page, the headline new:act2-close-panel-3:headline decided («MAYOR LOST IN MINE FLOOD · GORSKI ELECTED»), set as two lines; this entry and Ledger.tsx:13:2 hold it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:13:2",
+   "key": "yard/packages/client/src/run/Ledger.tsx:16:2",
    "old": "GORSKI ELECTED",
    "new": "GORSKI ELECTED",
    "why": "Words build (2026-12-09), a string stage 4a added: the second line of Act 2's closing headline (Ledger.tsx:13)",
    "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/Ledger.tsx:16:3",
+   "old": null,
+   "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
+   "why": "the smaller headline under it, carrying \"the Trust still had its paper\" (fact hale-gone), which the next act's suit answers",
+   "section": "seams"
   },
   {
    "key": "yard/packages/client/src/run/Rest.tsx:60",
@@ -2992,245 +3034,245 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:52",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
    "old": "More are coming. Here, next turn.",
    "new": "Another one comes in next turn.",
    "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
    "old": "If this fills first, it costs you.",
    "new": "Close the case before this fills.",
    "why": "first-run.new.md screen 22; VOICE rule 7's own example",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:54",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:55",
    "old": "Optional. Fill it for a bonus.",
    "new": "This one is optional. It pays if you fill it.",
    "why": "first-run.new.md screen 47: the dotted frame with its pay drawn on it carries \"a bonus\"",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:138",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:175",
    "old": "{d.title}: closed today",
    "new": "{d.title}: closed today",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:149",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:186",
    "old": "{d.title}: closed today. {d.whyNot} Look in.",
    "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
    "why": "cold read r1: «Look in.» meant nothing; it says what the press does (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:209",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
    "old": "Scenes",
    "new": "Scenes",
    "why": "Words build (2026-12-09), a string stage 4a added: the case file's list of seen cutscenes; plain, under the pointer only (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:209:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
    "old": "The scenes between the acts, to watch again.",
    "new": "Watch the scenes between the acts again.",
    "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:232",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:269",
    "old": "The case file",
    "new": "Today's leads",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:234",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:271",
    "old": "The case file",
    "new": "Today's leads",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:234:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:271:2",
    "old": "Today's leads. Follow one, or go out to the map.",
    "new": "Follow one, or go out to the map.",
    "why": "the title now says what they are",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:253",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:290",
    "old": "THE OFFICE",
    "new": "THE OFFICE",
    "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:377",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:438",
    "old": "THE MAP",
    "new": "THE MAP",
    "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:377:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:438:2",
    "old": "The map",
    "new": "The map",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:383",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:444",
    "old": "WALK THE BEAT",
    "new": "GO OUT",
    "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:388",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:449",
    "old": "GO OUT",
    "new": "GO OUT",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:388:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:449:2",
    "old": "Go out",
    "new": "Go out",
    "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:390",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:451",
    "old": "CALENDAR",
    "new": "CALENDAR",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:393",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:454",
    "old": "REST",
    "new": "REST",
    "why": "passes, under the pointer only: first-run.new.md screen 28",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:394",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:455",
    "old": "STUDY",
    "new": "STUDY",
    "why": "passes, under the pointer only: first-run.new.md screen 28",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:395",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:456",
    "old": "DECK",
    "new": "DECK",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:395:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:456:2",
    "old": "Deck",
    "new": "Deck",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:397",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:458",
    "old": "NOTEBOOK",
    "new": "NOTEBOOK",
    "why": "passes, under the pointer only: first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:397:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:458:2",
    "old": "Notebook",
    "new": "Notebook",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:398",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:459",
    "old": "CASE FILE",
    "new": "TODAY'S LEADS",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:398:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:459:2",
    "old": "Case file",
    "new": "Today's leads",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:401",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:462",
    "old": "A card in the door",
    "new": "A card in the door",
    "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:402",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:463",
    "old": "A handbill",
    "new": "A handbill",
    "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:419",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:483",
    "old": "Put the calendar back",
    "new": "Put the calendar back",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:420",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:484",
    "old": "The calendar",
    "new": "The calendar",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:451",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:538",
    "old": "A. SLOANE",
    "new": "A. SLOANE",
    "why": "passes: the door's glass, first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:452",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:539",
    "old": "INQUIRIES",
    "new": "INQUIRIES",
    "why": "passes: the door's glass, first-run.new.md screen 18",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:531",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:618",
    "old": "Ida's carbon",
    "new": "Ida's paper",
    "why": "VOICE: Ida's paper, never \"carbon\"",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:532",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:619",
    "old": "Ida's carbon",
    "new": "Ida's paper",
    "why": "VOICE: Ida's paper, never \"carbon\"",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:538",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:625",
    "old": "A gray glove",
    "new": "A gray glove",
    "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:540",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:627",
    "old": "A gray glove",
    "new": "A gray glove",
    "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it",
@@ -3433,28 +3475,28 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:171",
+   "key": "yard/packages/client/src/run/set-words.ts:198",
    "old": "IDA PRUITT,",
    "new": "Ida Pruitt,",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:172",
+   "key": "yard/packages/client/src/run/set-words.ts:199",
    "old": "ONE GIRL, ON ACCOUNT",
    "new": "ONE GIRL, ON ACCOUNT",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:173",
+   "key": "yard/packages/client/src/run/set-words.ts:200",
    "old": "PAY TO THE ASHWORTH TRUST",
    "new": "PAY TO THE ASHWORTH TRUST",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:174:2",
+   "key": "yard/packages/client/src/run/set-words.ts:201:2",
    "old": "A. SLOANE,",
    "new": "A. Sloane,",
    "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone",
@@ -5106,56 +5148,56 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:570",
+   "key": "yard/packages/core/src/observe.ts:599",
    "old": "Plays this turn: {played} of {limit}",
    "new": "Plays this turn: {played} of {limit}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:761",
+   "key": "yard/packages/core/src/observe.ts:798",
    "old": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "new": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:766",
+   "key": "yard/packages/core/src/observe.ts:803",
    "old": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "new": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:781",
+   "key": "yard/packages/core/src/observe.ts:818",
    "old": "the {w.fight} is {w.passed}",
    "new": "the {w.fight} is {w.passed}",
    "why": "as Reward.tsx:32. The trunk's X4c reads the game's word for passed here (noirWords.passed, which the table words «closed»), so the line shows «the case is closed» as decided, and core keeps its own words for the other games",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:781:2",
+   "key": "yard/packages/core/src/observe.ts:818:2",
    "old": "the {w.fight} is cracked",
    "new": "the {w.fight} is closed",
    "why": "one name for one outcome: the game says a case is closed everywhere else (rule 5); the trunk's X4c wrote {w.fight} for {fight}",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:792",
+   "key": "yard/packages/core/src/observe.ts:829",
    "old": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "new": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:836",
+   "key": "yard/packages/core/src/observe.ts:873",
    "old": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
    "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
    "why": "cold read r2: a long rule; the same shape as Drunk's tooltip (symbols.ts:193)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:932",
+   "key": "yard/packages/core/src/observe.ts:985",
    "old": "When it fills, {clauses(tc, all)}.",
    "new": "When it fills, {clauses(tc, all)}.",
    "why": "passes: a plain label for what it marks (rule 7)",
@@ -5176,35 +5218,35 @@
    "section": "act1"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:198",
+   "key": "yard/packages/client/src/run/set-words.ts:225",
    "old": null,
    "new": "BIG SAL · LOANS · TAR STREET",
    "why": "first-run.new.md screen 16: printed on the card in Augie's door frame, the day Sal's lead arrives; it says who Sal is",
    "section": "act1"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:199",
+   "key": "yard/packages/client/src/run/set-words.ts:226",
    "old": null,
    "new": "SEE SAL",
    "why": "first-run.new.md screen 16: pencilled across the same card",
    "section": "act1"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:216",
+   "key": "yard/packages/client/src/run/set-words.ts:243",
    "old": null,
    "new": "SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN",
    "why": "the plan's Jungle close (rows 477, 478): the headline of the clipping painted under Dot's lockpicks, beside Augie's photograph; it says she has known who he is",
    "section": "act1"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:240",
+   "key": "yard/packages/client/src/run/set-words.ts:267",
    "old": null,
    "new": "TAR STREET · COLLECTED FOR THE RAGMAN",
    "why": "revision 2: cold read 2 (cold2/act1.r1.md 18, not understood): why Sal's ledger held a debt Ida owed the Ragman. Painted at the head of the page in front of Sal's close, over the row (new:sal-close:ledger-row): Sal keeps the Ragman's books",
    "section": "act1"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:241",
+   "key": "yard/packages/client/src/run/set-words.ts:268",
    "old": null,
    "new": "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE",
    "why": "first-run.new.md screen 61: the row painted on Sal's ledger page in front of his close; it teaches \"on account\" (VOICE.md, terms)",
@@ -7374,14 +7416,14 @@
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:188",
+   "key": "yard/packages/client/src/run/set-words.ts:215",
    "old": null,
    "new": "RE-ELECT MAYOR HALE",
    "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:189",
+   "key": "yard/packages/client/src/run/set-words.ts:216",
    "old": null,
    "new": "HALE COLLIERY · NO. 9",
    "why": "painted on the headframe, so \"Number Nine\" in Dot's line is a shaft of the Hale Colliery without a line saying so (VOICE terms table: Hale's name kept for Act 2)",
@@ -7430,38 +7472,17 @@
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:232",
    "old": "Raid at midnight, Sloane. Be somewhere else.",
    "new": "This is company business, Mr. Sloane. Go home.",
    "why": "Editor (notes/editor.md): F11: Strand's profile line must equal Section Four's opening (act2.pictures.md), and he says Mr. Sloane everywhere",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
+   "key": "yard/packages/client/src/encounter/LineBubble.tsx:232:2",
    "old": "Raid at midnight. And stay out of the Cut.",
    "new": "This is company business, Mr. Sloane. Go home, and stay out of Number Nine.",
    "why": "Editor (notes/editor.md): F11: Mr. Sloane, as in Room 9",
-   "section": "act2"
-  },
-  {
-   "key": "new:flag:hill_signed",
-   "old": null,
-   "new": "C. Ashworth's signature",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed.",
-   "section": "act2"
-  },
-  {
-   "key": "new:flag:coyle_pages",
-   "old": null,
-   "new": "Coyle's payroll pages",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader).",
-   "section": "act2"
-  },
-  {
-   "key": "new:flag:walt_home",
-   "old": null,
-   "new": "Walt Pacek is home.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do.",
    "section": "act2"
   },
   {
@@ -7472,157 +7493,164 @@
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:205",
+   "key": "yard/packages/client/src/run/set-words.ts:232",
    "old": "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.",
    "new": "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR",
    "why": "painted on the handbill under the door, as Sal's card is in Act 1; its big line, GORSKI FOR MAYOR, reads in the office without pointing. \"Local 12\" is cut: the game never shows what it is, and \"the miners' union hall\" names the room the Last Rally plays in (act2)",
    "section": "seams"
   },
   {
-   "key": "new:act2-close-panel-3:below",
-   "old": null,
-   "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
-   "why": "the smaller headline under it, carrying \"the Trust still had its paper\" (fact hale-gone), which the next act's suit answers",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/set-words.ts:248",
+   "key": "yard/packages/client/src/run/set-words.ts:275",
    "old": null,
    "new": "Office of the Mayor, City of Harrow · Special police: one week paid in advance",
    "why": "Painted in the open briefcase in front of Last Call's close: the seal and the head of the pay list (the plan's 'Coyle's guns, paid a week ahead as special police').",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:252",
+   "key": "yard/packages/client/src/run/set-words.ts:279",
    "old": null,
    "new": "A. Sloane · Hale-for-Mayor Committee",
    "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2).",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:256",
+   "key": "yard/packages/client/src/run/set-words.ts:283",
    "old": "men down the shaft, money up the Hill",
    "new": "Special police, Number Nine, 40 men · Balance to Crown Hill",
    "why": "the scorched pages set on close/coyles_furnace (BUILD-WORDS 4, Act 2), the plan line's words as the table holds them",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:260",
+   "key": "yard/packages/client/src/run/set-words.ts:288",
    "old": null,
    "new": "Pay to the order of the Ashworth Trust",
    "why": "Stamped on the back of the miner's note in Augie's hand in the close: the plan's notes endorsed to the Trust.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:271",
+   "key": "yard/packages/client/src/run/set-words.ts:310",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:276",
+   "key": "yard/packages/client/src/run/set-words.ts:315",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:277",
+   "key": "yard/packages/client/src/run/set-words.ts:316",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:282",
+   "key": "yard/packages/client/src/run/set-words.ts:321",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:290",
+   "key": "yard/packages/client/src/run/set-words.ts:329",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6).",
    "section": "act2"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].name",
-   "old": "Last Call at the Gilded Bell",
-   "new": "Last Call at the Gilded Bell",
-   "why": "Passes: a plain name over the Bell's picture; also the title of the plan's new pool lead A2-10 (new:lead:a2_10_last_call:title).",
-   "section": "act2"
-  },
-  {
-   "key": "new:lead:a2_10_last_call:title",
+   "key": "yard/packages/client/src/run/set-words.ts:336",
    "old": null,
-   "new": "Last Call at the Gilded Bell",
-   "why": "The plan's new pool lead A2-10's title on its card (story-v2 BUILD C3), the same as the case's name.",
+   "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
+   "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it.",
    "section": "act2"
   },
   {
-   "key": "new:lead:a2_10_last_call:says",
+   "key": "yard/packages/client/src/run/set-words.ts:347",
+   "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
+   "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
+   "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend",
+   "section": "seams"
+  },
+  {
+   "key": "yard/packages/client/src/run/set-words.ts:357",
    "old": null,
-   "new": "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask.",
+   "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'.",
    "section": "act2"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].opening.says",
-   "old": "Raid at midnight, Sloane. Be somewhere else.",
-   "new": "Coat room's closed, pal.",
-   "why": "The plan moves Strand's warning to Section Four (content.cases[section_four].opening.says); the bouncer in front of the coat room says what he wants now (rule 2), and the raid's hour is said once, on the lead card.",
+   "key": "content.cases[section_four].name",
+   "old": "Section Four",
+   "new": "Section Four",
+   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first.",
    "section": "act2"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].scene.name",
-   "old": "The Bell",
-   "new": "The Gilded Bell",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for one house (VOICE rule 5): the reader met 'the Gilded Bell' on the lead and 'The Bell' on two fights and stumbled.",
+   "key": "content.cases[section_four].opening.says",
+   "old": "Four men under it. They're still tapping.",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand calls him Mr. Sloane in Room 9 and on the won screen; one man, one way of talking in every act",
    "section": "act2"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].enemies[1].cast.name",
-   "old": "the dry squad dick",
-   "new": "the dry squad dick",
-   "why": "\"dry squad dick\" is two slang words on one plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with the Raid Wagon's plate.",
+   "key": "content.cases[section_four].scene.name",
+   "old": "The Fall",
+   "new": "The Roof",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard Rockfall repeat The Fall. The room's chips now read 'The Roof: Rockfall' and 'The Roof: Loose Stones', what is coming down and from where.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[section_four].scene.pattern.actions[the_fall].name",
+   "old": "The Fall",
+   "new": "Rockfall",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader saw 'The Fall' twice, as the scene and its move, and could not tell them apart. The move is named for what it does: rock coming down on Augie each turn. Round 3 (cold2/act2.r2.md): the second reader still heard Rockfall repeat The Fall, so the room is now The Roof.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[section_four].scene.pattern.actions[settling].name",
+   "old": "Settling",
+   "new": "Loose Stones",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Settling' lost the reader. Once the set is shored, smaller stones still fall: the move says so.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[section_four].beats[0].steps[shore_the_set].name",
+   "old": "Shore the set",
+   "new": "Shore up the tunnel",
+   "why": "a miner's words a newcomer cannot read (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[get_dot_talking].name",
-   "old": "Get Dot talking",
-   "new": "The coat check",
-   "why": "Dot leaves Last Call in the plan (story-v2 BUILD C3); the step is the briefcase in the coat room.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[last_call_at_the_gilded_bell].beats[1].steps[out_the_back].name",
-   "old": "Out the back",
-   "new": "Out the back",
+   "key": "content.cases[section_four].beats[0].steps[the_tapping].name",
+   "old": "The tapping",
+   "new": "The tapping",
    "why": "Passes: a plain step name (rule 7).",
    "section": "act2"
   },
   {
-   "key": "new:enemy:hired_gun:armband",
+   "key": "content.cases[section_four].beats[1].steps[dig_them_out].name",
+   "old": "Dig them out",
+   "new": "Dig them out",
+   "why": "Passes: a plain step name (rule 7).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[section_four].beats[1].line.says",
    "old": null,
-   "new": "SPECIAL POLICE",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): painted. The reader did not know what 'special police' were until a tooltip said it. Every Hired Gun in Act 2 wears an armband lettered SPECIAL POLICE (the kind's name, Hired Gun, is chrome's), from the raid at the Gilded Bell on; the day 5 mark on the lead cards is the same armband. The company hiring gunmen as special police is shown, not said.",
+   "new": "That's five of them tapping. There's only four men down there.",
+   "why": "The shift boss, listening, as Dig them out opens: the plan's fifth tapping under the fall (STORY.md 5.2, the occult's share), which the cut opening narrated.",
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[last_call_at_the_gilded_bell].cracked[0]",
-   "old": "Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.'",
-   "new": "Take it with you. I never saw it.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[last_call_at_the_gilded_bell].passed[0]",
-   "old": "The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said.",
-   "new": "Take it with you. I never saw it.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech.",
+   "key": "noirStory.cases[section_four].cracked[0]",
+   "old": "We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.'",
+   "new": "That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold.",
+   "why": "The shift boss in the portrait says it to Augie (rules 1, 2); 'God don't shore with green timber' was a saying in a miner's words a newcomer cannot read (rules 4, 5). Hale arriving for the photographers in wet shoes is drawn (act2.pictures.md).",
    "section": "act2"
   },
   {
@@ -7943,15 +7971,15 @@
   {
    "key": "noirStory.cases[rosa_hears_things].cracked[0]",
    "old": "On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.'",
-   "new": "The city pays those special police double what strikebreakers get.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): the second sentence summed up for the player (VOICE rule 3's 'no summing up', said by Rosa) and was one of the closes' bows. Rosa tells what she heard, once; her lines no longer all end on his name.",
+   "new": "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get.",
+   "why": "The Her Mark 4b look (finding 9): Rosa's two leads, A2-3's (the bookkeeper who talks after his fourth drink) and A2-3B's (the card game), share this case and its close, and her old line, \"The city pays those special police double what strikebreakers get.\", followed only A2-3's pitch; after the card game it read as a fact told for the plan (WORDS rule 2). Both pitches name the bookkeeper, so she says first why his word is worth having, and 'the city's new' says who hired them for a run that meets her before day 5's mark or Last Call's pay list (rule 5).",
    "section": "act2"
   },
   {
    "key": "noirStory.cases[rosa_hears_things].passed[0]",
    "old": "Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle.",
-   "new": "The city pays those special police double what strikebreakers get.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): a run sees one close: the same speech.",
+   "new": "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get.",
+   "why": "A run sees one close: the same speech as the cracked close (the Her Mark 4b look, finding 9).",
    "section": "act2"
   },
   {
@@ -8046,185 +8074,150 @@
    "section": "act2"
   },
   {
-   "key": "content.leads[a2_9_section_four].title",
-   "old": "Section Four",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. Section Four is the act's cold open: day 1 holds this one case and nothing to choose, so its lead card is a screen with one choice (WORDS rule 8). The seams' last opening panel (Number Nine's pithead at dawn, women at the gate) goes straight into the fight, and the case's name lies over its first frame (content.cases[section_four].name), as Act 1's cold open does.",
+   "key": "content.leads[a2_10_last_call_at_the_gilded_bell].title",
+   "old": null,
+   "new": "Last Call at the Gilded Bell",
+   "why": "The plan's new pool lead A2-10's title on its card (story-v2 BUILD C3), the same as the case's name.",
    "section": "act2"
   },
   {
-   "key": "content.leads[a2_9_section_four].cold.says",
-   "old": "The union hall's sandhogs won't sit down for the reports.",
-   "new": null,
-   "why": "Cut: a cold open never goes cold, and the plan retires cave_in_unanswered (STORY.md 5.2).",
+   "key": "leadHooks[a2_10_last_call_at_the_gilded_bell]",
+   "old": null,
+   "new": "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask.",
    "section": "act2"
   },
   {
-   "key": "content.cases[section_four].name",
-   "old": "Section Four",
-   "new": "Section Four",
-   "why": "Passes: the case's name, shown in the log and the Casebook; the lead card's title says it first.",
+   "key": "content.cases[last_call_at_the_gilded_bell].name",
+   "old": "Last Call at the Gilded Bell",
+   "new": "Last Call at the Gilded Bell",
+   "why": "Passes: a plain name over the Bell's picture; also the title of the plan's new pool lead A2-10 (new:lead:a2_10_last_call:title).",
    "section": "act2"
   },
   {
-   "key": "content.cases[section_four].opening.says",
-   "old": "Four men under it. They're still tapping.",
-   "new": "This is company business, Mr. Sloane. Go home.",
-   "why": "Editor (notes/editor.md): F11: Strand calls him Mr. Sloane in Room 9 and on the won screen; one man, one way of talking in every act",
+   "key": "content.cases[last_call_at_the_gilded_bell].opening.says",
+   "old": "Raid at midnight, Sloane. Be somewhere else.",
+   "new": "Coat room's closed, pal.",
+   "why": "The plan moves Strand's warning to Section Four (content.cases[section_four].opening.says); the bouncer in front of the coat room says what he wants now (rule 2), and the raid's hour is said once, on the lead card.",
    "section": "act2"
   },
   {
-   "key": "content.cases[section_four].scene.name",
-   "old": "The Fall",
-   "new": "The Roof",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard Rockfall repeat The Fall. The room's chips now read 'The Roof: Rockfall' and 'The Roof: Loose Stones', what is coming down and from where.",
+   "key": "content.cases[last_call_at_the_gilded_bell].scene.name",
+   "old": "The Bell",
+   "new": "The Gilded Bell",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for one house (VOICE rule 5): the reader met 'the Gilded Bell' on the lead and 'The Bell' on two fights and stumbled.",
    "section": "act2"
   },
   {
-   "key": "content.cases[section_four].scene.pattern.actions[the_fall].name",
-   "old": "The Fall",
-   "new": "Rockfall",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader saw 'The Fall' twice, as the scene and its move, and could not tell them apart. The move is named for what it does: rock coming down on Augie each turn. Round 3 (cold2/act2.r2.md): the second reader still heard Rockfall repeat The Fall, so the room is now The Roof.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[section_four].scene.pattern.actions[settling].name",
-   "old": "Settling",
-   "new": "Loose Stones",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'Settling' lost the reader. Once the set is shored, smaller stones still fall: the move says so.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[section_four].beats[0].steps[shore_the_set].name",
-   "old": "Shore the set",
-   "new": "Shore up the tunnel",
-   "why": "a miner's words a newcomer cannot read (rule 5)",
+   "key": "content.cases[last_call_at_the_gilded_bell].enemies[1].cast.name",
+   "old": "the dry squad dick",
+   "new": "the dry squad dick",
+   "why": "\"dry squad dick\" is two slang words on one plate; slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22) Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); one name with the Raid Wagon's plate.",
    "section": "chrome"
   },
   {
-   "key": "content.cases[section_four].beats[0].steps[the_tapping].name",
-   "old": "The tapping",
-   "new": "The tapping",
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[the_coat_check].name",
+   "old": "Get Dot talking",
+   "new": "The coat check",
+   "why": "Dot leaves Last Call in the plan (story-v2 BUILD C3); the step is the briefcase in the coat room.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[last_call_at_the_gilded_bell].beats[1].steps[out_the_back].name",
+   "old": "Out the back",
+   "new": "Out the back",
    "why": "Passes: a plain step name (rule 7).",
    "section": "act2"
   },
   {
-   "key": "content.cases[section_four].beats[1].steps[dig_them_out].name",
-   "old": "Dig them out",
-   "new": "Dig them out",
-   "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "new:fight:section_four:beat-line",
+   "key": "new:enemy:hired_gun:armband",
    "old": null,
-   "new": "That's five of them tapping. There's only four men down there.",
-   "why": "The shift boss, listening, as Dig them out opens: the plan's fifth tapping under the fall (STORY.md 5.2, the occult's share), which the cut opening narrated.",
+   "new": "SPECIAL POLICE",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): painted. The reader did not know what 'special police' were until a tooltip said it. Every Hired Gun in Act 2 wears an armband lettered SPECIAL POLICE (the kind's name, Hired Gun, is chrome's), from the raid at the Gilded Bell on; the day 5 mark on the lead cards is the same armband. The company hiring gunmen as special police is shown, not said.",
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[section_four].cracked[0]",
-   "old": "We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.'",
-   "new": "That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold.",
-   "why": "The shift boss in the portrait says it to Augie (rules 1, 2); 'God don't shore with green timber' was a saying in a miner's words a newcomer cannot read (rules 4, 5). Hale arriving for the photographers in wet shoes is drawn (act2.pictures.md).",
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].cracked[0]",
+   "old": "Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.'",
+   "new": "Take it with you. I never saw it.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
    "section": "act2"
   },
   {
-   "key": "content.leads[a2_midpoint_union_hall_thursday_night].title",
+   "key": "noirStory.cases[last_call_at_the_gilded_bell].passed[0]",
+   "old": "The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said.",
+   "new": "Take it with you. I never saw it.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech.",
+   "section": "act2"
+  },
+  {
+   "key": "content.leads[a2_midpoint_down_number_nine].title",
    "old": "Union Hall, Thursday Night",
    "new": "Down Number Nine",
    "why": "The plan's midpoint lead (A2_MIDPOINT) now leads to Down Number Nine (story-v2 BUILD C4); the Union Hall becomes the fixed day-11 case with no lead.",
    "section": "act2"
   },
   {
-   "key": "new:case:down_number_nine:name",
-   "old": null,
-   "new": "Down Number Nine",
-   "why": "The new midpoint case's name, for the log and the Casebook (STORY.md 11).",
-   "section": "act2"
-  },
-  {
-   "key": "new:person:nell:name",
-   "old": null,
-   "new": "Nell Pacek",
-   "why": "Under her face the first time she brings a lead, and at the cage (STORY.md 4).",
-   "section": "act2"
-  },
-  {
-   "key": "leadHooks[a2_midpoint_union_hall_thursday_night]",
+   "key": "leadHooks[a2_midpoint_down_number_nine]",
    "old": "Local 12 votes tonight on walking out. Dunne's men line the walls.",
    "new": "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Nell at the glass, telling it once; 'Mr. Sloane' goes, since the reader heard it on every card.",
    "section": "act2"
   },
   {
-   "key": "content.cases[union_hall_thursday_night].name",
-   "old": "Union Hall, Thursday Night",
-   "new": "The Last Rally",
-   "why": "The plan's late case (STORY.md 5.2): fixed on day 11 with no lead card, so this name lies over its first frame; shorter than 'Union Hall, the Last Rally', and it matches the handbill (seams).",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[union_hall_thursday_night].opening.says",
-   "old": "Chair don't recognize you, mister. Sit down.",
-   "new": "That's a company man, boys. Throw him out.",
-   "why": "The plan's Dunne tells the floor Augie is company (STORY.md 5.2): he says it to the room, and it is why the miners fight (rule 2).",
-   "section": "act2"
-  },
-  {
-   "key": "new:fight:the_last_rally:painted",
+   "key": "content.cases[down_number_nine].name",
    "old": null,
-   "new": "Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929",
-   "why": "Painted in the hall: the plaques under the three portraits with one face behind the dais (the plan's 'family resemblance'). Gorski's candidacy is the seams' handbill, so the hall carries no banner's words.",
+   "new": "Down Number Nine",
+   "why": "The new midpoint case's name, for the log and the Casebook (STORY.md 11).",
    "section": "act2"
   },
   {
-   "key": "content.cases[union_hall_thursday_night].scene.name",
-   "old": "Local 12",
-   "new": "The Union Hall",
-   "why": "'Local 12' is not shown cold (rule 5).",
+   "key": "content.cases[down_number_nine].opening.says",
+   "old": null,
+   "new": "Turn that lamp out. They don't like the light down here.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him.",
    "section": "act2"
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[0].steps[get_the_floor].name",
-   "old": "Get the floor",
-   "new": "Get the floor",
+   "key": "content.cases[down_number_nine].scene.name",
+   "old": "The Shaft",
+   "new": "The Shaft",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the room's chip names the place, the shaft below the third level (story v2 C4: 'the shaft, with no actions'); plain, the thing itself (BUILD-WORDS W7).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[down_number_nine].beats[0].steps[down_the_cage].name",
+   "old": "Down the cage",
+   "new": "Down the cage",
+   "why": "Passes: plain, with the cage drawn at the top of the shaft.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[down_number_nine].beats[1].steps[what_the_deep_shift_digs].name",
+   "old": "What they're digging",
+   "new": "What the deep shift digs",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tell who 'they' were. The step says it.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[down_number_nine].beats[1].steps[talk_the_miner_out].name",
+   "old": "The men who still know their names",
+   "new": "Talk the miner out",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader could not read 'the men who still know their names' until Nell's name came; the step is talking the honest miner up the ladder, as Act 1's 'Talk Stanley out'.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[down_number_nine].beats[2].steps[up_before_the_shift_change].name",
+   "old": "Up before the shift change",
+   "new": "Up before the shift change",
    "why": "Passes: a plain step name (rule 7).",
    "section": "act2"
   },
   {
-   "key": "content.cases[union_hall_thursday_night].beats[1].steps[the_buried_safety_reports].name",
-   "old": "The buried safety reports",
-   "new": "The men's debts",
-   "why": "The plan's step (The men's notes); 'debts' reads cold where 'notes' reads as memos (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[union_hall_thursday_night].beats[1].steps[hold_the_floor].name",
-   "old": "Hold the floor",
-   "new": "Hold the floor",
-   "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[union_hall_thursday_night].optional.name",
-   "old": "The lamp on the floor",
-   "new": "The pin under the seats",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The lamp on the floor' lost the reader: the thing is a brass lapel pin shaped like a lamp, under the seats (the Casebook's own words).",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].cracked[0]",
-   "old": "I read the buried safety reports into the microphone, one a minute. The sandhogs put on their caps and went home. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
-   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].passed[0]",
-   "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
-   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech.",
+   "key": "content.cases[down_number_nine].optional.name",
+   "old": "Say Nell's name",
+   "new": "Say Nell's name",
+   "why": "Passes: Nell's name is under her face on the lead card and at the cage.",
    "section": "act2"
   },
   {
@@ -8309,13 +8302,6 @@
    "old": "Pour Night",
    "new": "Pour Night",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "new:lead:a2_6_pour_night:note",
-   "old": null,
-   "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'.",
    "section": "act2"
   },
   {
@@ -9012,17 +8998,80 @@
    "section": "act2"
   },
   {
+   "key": "content.cases[union_hall_the_last_rally].name",
+   "old": "Union Hall, Thursday Night",
+   "new": "The Last Rally",
+   "why": "The plan's late case (STORY.md 5.2): fixed on day 11 with no lead card, so this name lies over its first frame; shorter than 'Union Hall, the Last Rally', and it matches the handbill (seams).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].opening.says",
+   "old": "Chair don't recognize you, mister. Sit down.",
+   "new": "That's a company man, boys. Throw him out.",
+   "why": "The plan's Dunne tells the floor Augie is company (STORY.md 5.2): he says it to the room, and it is why the miners fight (rule 2).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].scene.name",
+   "old": "Local 12",
+   "new": "The Union Hall",
+   "why": "'Local 12' is not shown cold (rule 5).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].beats[0].steps[get_the_floor].name",
+   "old": "Get the floor",
+   "new": "Get the floor",
+   "why": "Passes: a plain step name (rule 7).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[the_mens_debts].name",
+   "old": "The buried safety reports",
+   "new": "The men's debts",
+   "why": "The plan's step (The men's notes); 'debts' reads cold where 'notes' reads as memos (rule 5).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[hold_the_floor].name",
+   "old": "Hold the floor",
+   "new": "Hold the floor",
+   "why": "Passes: a plain step name (rule 7).",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].beats[1].steps[the_mens_debts].line.says",
+   "old": "Sit down in Number Nine, then. Gate Nine's mine to open.",
+   "new": "Go on, sit down in Number Nine! I hope you drown down there.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader knew neither the speaker nor the gate. Dunne, named under his figure as the Rally opened, shouts after the men he has lost, with the valve key in his hand (drawn); nothing he says needs a gate the player has not seen. The boss's first frame, his hat by the open valve wheel, answers it.",
+   "section": "act2"
+  },
+  {
+   "key": "content.cases[union_hall_the_last_rally].optional.name",
+   "old": "The lamp on the floor",
+   "new": "The pin under the seats",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'The lamp on the floor' lost the reader: the thing is a brass lapel pin shaped like a lamp, under the seats (the Casebook's own words).",
+   "section": "act2"
+  },
+  {
+   "key": "noirStory.cases[union_hall_the_last_rally].cracked[0]",
+   "old": "I read the buried safety reports into the microphone, one a minute. The sandhogs put on their caps and went home. The chairman walked me out under the three Hales. 'Family resemblance,' he said.",
+   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
+   "section": "act2"
+  },
+  {
+   "key": "noirStory.cases[union_hall_the_last_rally].passed[0]",
+   "old": "Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off.",
+   "new": "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): a run sees one close: the same speech.",
+   "section": "act2"
+  },
+  {
    "key": "content.cases[sluice_gate_nine].name",
    "old": "Sluice Gate Nine",
    "new": "Sluice Gate Nine",
    "why": "Passes: the boss has no lead card, so its name lies over the first frame; a sluice gate reads cold.",
-   "section": "act2"
-  },
-  {
-   "key": "new:enemy:diver:name",
-   "old": null,
-   "new": "Diver",
-   "why": "The plan's new kind (STORY.md 9), on its name plate.",
    "section": "act2"
   },
   {
@@ -9068,6 +9117,13 @@
    "section": "act2"
   },
   {
+   "key": "content.cases[sluice_gate_nine].beats[0].steps[the_payroll_book].line.says",
+   "old": "Mr. Ashworth is a generous man. I take his money. Nobody takes me.",
+   "new": "Mr. Ashworth has been very generous to this city.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: too on the nose; a man does not confess that to a detective. With the paymaster's book open in Augie's hands, Hale explains it away the way a mayor would (rule 2), proud and certain (VOICE people: 'talks like his radio'). The book's «Ashworth Trust» on every page, in the close, says the rest. The bible's spine fact hale-takes-money still lands on every run: the boss and its close are on every run.",
+   "section": "act2"
+  },
+  {
    "key": "content.cases[sluice_gate_nine].beats[1].steps[close_it].name",
    "old": "Close it",
    "new": "Close the gate",
@@ -9075,17 +9131,17 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[sluice_gate_nine].beats[2].steps[who_paid].name",
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[get_the_men_out].name",
    "old": "Who paid",
    "new": "Get the men out",
    "why": "The plan's step: the striking miners climb out of the water.",
    "section": "act2"
   },
   {
-   "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name",
+   "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_mayor_hale].name",
    "old": "Defeat Mayor Hale",
-   "new": "Defeat Harlan Dunne",
-   "why": "Words build (2026-12-09): kept as built while the step defeats Dunne. The plan makes Hale the boss here (STORY.md 5.2), and its step is «Defeat Mayor Hale»: the story build that puts Hale in the water renames the step with him. Written ahead, the step named a man who was not in the fight (lint 20)",
+   "new": "Defeat Mayor Hale",
+   "why": "Her Mark 4b (story v2 C5, the task's item 2): Hale is the boss in the water now (STORY.md 5.2), so the step is the plan's «Defeat Mayor Hale», as this entry's earlier reason said the story build would make it; it read «Defeat Harlan Dunne» while the step defeated Dunne (lint 20).",
    "section": "act2"
   },
   {
@@ -9145,76 +9201,6 @@
    "section": "act2"
   },
   {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)]",
-   "old": "Down the cage",
-   "new": "Down the cage",
-   "why": "Passes: plain, with the cage drawn at the top of the shaft.",
-   "section": "act2"
-  },
-  {
-   "key": "new:fight:down_number_nine:opening-line",
-   "old": null,
-   "new": "Turn that lamp out. They don't like the light down here.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him.",
-   "section": "act2"
-  },
-  {
-   "key": "new:enemy:deep_shift:name",
-   "old": null,
-   "new": "Deep Shift",
-   "why": "The plan's new kind (STORY.md 11), on its name plate.",
-   "section": "act2"
-  },
-  {
-   "key": "new:enemy:deep_shift:dig",
-   "old": null,
-   "new": "Dig",
-   "why": "The Deep Shift's attack (story-v2 BUILD C4).",
-   "section": "act2"
-  },
-  {
-   "key": "new:enemy:deep_shift:hum",
-   "old": null,
-   "new": "The Hum",
-   "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #2",
-   "old": "What they're digging",
-   "new": "What the deep shift digs",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tell who 'they' were. The step says it.",
-   "section": "act2"
-  },
-  {
-   "key": "new:close:down_number_nine:painted",
-   "old": null,
-   "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
-   "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #3",
-   "old": "The men who still know their names",
-   "new": "Talk the miner out",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader could not read 'the men who still know their names' until Nell's name came; the step is talking the honest miner up the ladder, as Act 1's 'Talk Stanley out'.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §5.2 [Steps (first pass)] #4",
-   "old": "Up before the shift change",
-   "new": "Up before the shift change",
-   "why": "Passes: a plain step name (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §5.2 [Optional]",
-   "old": "Say Nell's name",
-   "new": "Say Nell's name",
-   "why": "Passes: Nell's name is under her face on the lead card and at the cage.",
-   "section": "act2"
-  },
-  {
    "key": "plan:STORY.md §5.2 [Close (30 words, 41 with the add)]",
    "old": "The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League.",
    "new": null,
@@ -9240,13 +9226,6 @@
    "old": "A mayor who's been down a shaft. That's the whole platform.",
    "new": null,
    "why": "Cut: the handbill under the door the day before (the seams' plan:STORY.md §5.2 [Day 10's office passage]: GORSKI FOR MAYOR) says he runs; the fight has its line as it opens and one as the men walk out.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §5.2 [Steps, the build's numbers re-keyed] #2",
-   "old": "Sit down in Number Nine, then. Gate Nine's mine to open.",
-   "new": "Go on, sit down in Number Nine! I hope you drown down there.",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader knew neither the speaker nor the gate. Dunne, named under his figure as the Rally opened, shouts after the men he has lost, with the valve key in his hand (drawn); nothing he says needs a gate the player has not seen. The boss's first frame, his hat by the open valve wheel, answers it.",
    "section": "act2"
   },
   {
@@ -9278,13 +9257,6 @@
    "section": "act2"
   },
   {
-   "key": "plan:STORY.md §5.2 [Together]",
-   "old": "Mr. Ashworth is a generous man. I take his money. Nobody takes me.",
-   "new": "Mr. Ashworth has been very generous to this city.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: too on the nose; a man does not confess that to a detective. With the paymaster's book open in Augie's hands, Hale explains it away the way a mayor would (rule 2), proud and certain (VOICE people: 'talks like his radio'). The book's «Ashworth Trust» on every page, in the close, says the rest. The bible's spine fact hale-takes-money still lands on every run: the boss and its close are on every run.",
-   "section": "act2"
-  },
-  {
    "key": "plan:STORY.md §5.2 [Close the gate]",
    "old": "A strike is a kind of drowning. I simply hurried it.",
    "new": null,
@@ -9307,51 +9279,9 @@
   },
   {
    "key": "plan:STORY.md §9 [Hale]",
-   "old": "Open the Sluice",
-   "new": "Open the Gate",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for the gate the case and its steps call 'the gate' ('Close the gate').",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Hale] #2",
-   "old": "Gavel",
-   "new": "Gavel",
-   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Hale] #3",
-   "old": "Harrow Endures",
-   "new": "Speech",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the move repeated the cut slogan and made a 'Harrow X' pair with Harrow Remembers. It gives every enemy Grit: the mayor making a speech, named plainly.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Hale] #4",
    "old": "Close the gate",
    "new": null,
    "why": "Replaced: the step's name sits on content.cases[sluice_gate_nine].beats[1].steps[close_it].name.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Hale] #5",
-   "old": "Harrow Remembers",
-   "new": "Hold Him Under",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the slogan pair goes. After the gate is shut Hale goes for Augie, two hits in the water: named for what he does.",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Two Divers]",
-   "old": "Stand Between",
-   "new": "Stand Between",
-   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §9 [Two Divers] #2",
-   "old": "Shove",
-   "new": "Shove",
-   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
    "section": "act2"
   },
   {
@@ -9360,13 +9290,6 @@
    "new": null,
    "why": "Replaced: inside Ostrow's line as the beat turns (content.cases[glass_plates].beats[1].line.says).",
    "section": "act2"
-  },
-  {
-   "key": "plan:STORY.md §10.2 [2, day 5, Doc's toe tag]",
-   "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
-   "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
-   "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend",
-   "section": "seams"
   },
   {
    "key": "plan:STORY.md §10.4 [Act 2, the office's caption]",
@@ -9425,14 +9348,14 @@
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:296",
+   "key": "yard/packages/client/src/run/set-words.ts:363",
    "old": null,
    "new": "LOTTIE BRANDT",
    "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:300",
+   "key": "yard/packages/client/src/run/set-words.ts:367",
    "old": null,
    "new": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
    "why": "painted on the roll in front at the Reading Room's close: Dot on it, unpaid, and Augie as her witness, legible at a glance (STORY.md 5.3)",
@@ -10832,13 +10755,6 @@
    "section": "act3"
   },
   {
-   "key": "plan:STORY.md §5.3 [Day 9]",
-   "old": "A lamp was lit on my landing.",
-   "new": null,
-   "why": "said by key content.flags[tenants_out].meaning; one string for one thing; the lamp on the landing is the office's picture on day 9",
-   "section": "act3"
-  },
-  {
    "key": "plan:STORY.md §5.3 [names]",
    "old": "Serve the papers",
    "new": null,
@@ -11105,20 +11021,6 @@
    "section": "act3"
   },
   {
-   "key": "plan:STORY.md §8.4 [behind the glass, his pattern]",
-   "old": "Glass Edge",
-   "new": null,
-   "why": "said by key content.enemies[ashworth].pattern.actions[glass_edge].name; one string for one thing",
-   "section": "act3"
-  },
-  {
-   "key": "plan:STORY.md §8.4 [behind the glass, his pattern] #2",
-   "old": "Show You Yourself",
-   "new": null,
-   "why": "said by key content.enemies[ashworth].pattern.actions[show_you_yourself].name; one string for one thing",
-   "section": "act3"
-  },
-  {
    "key": "plan:STORY.md §8.4 [The boss's case card]",
    "old": "The Trust's rent roll. The choir's hymn. The Recorder's candle. Tuesday's mark.",
    "new": null,
@@ -11126,21 +11028,21 @@
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:14",
+   "key": "yard/packages/client/src/run/Ledger.tsx:17",
    "old": "MAYOR HALE DEAD AT 71",
    "new": "ASHWORTH TRUST CLOSES ITS DOORS",
    "why": "the plan's headline (STORY.md 7.4), set on the painted band",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:14:2",
+   "key": "yard/packages/client/src/run/Ledger.tsx:17:2",
    "old": "HEART FAILURE",
    "new": "ALDERMAN ASHWORTH MISSING",
    "why": "the second line under the headline: what the plan's 'Nobody found Ashworth' said, in a newspaper's words; the boss's close shows his gloves in the dust",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:22",
+   "key": "yard/packages/client/src/run/Ledger.tsx:48",
    "old": "THE HARROW LEDGER",
    "new": "THE HARROW LEDGER",
    "why": "the newspaper's masthead, taught on the cobbler's paper in Act 1",
@@ -11917,21 +11819,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1162",
+   "key": "yard/packages/client/src/shared/app/store.ts:1166",
    "old": "That card cannot be spent.",
    "new": "That card cannot be spent.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1164",
+   "key": "yard/packages/client/src/shared/app/store.ts:1168",
    "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
    "new": "Your spend slots are full.",
    "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1250",
+   "key": "yard/packages/client/src/shared/app/store.ts:1254",
    "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
    "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "why": "cold read r1: «returned: spend limit «n»» was a receipt",
@@ -12029,7 +11931,7 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/Sym.tsx:188",
+   "key": "yard/packages/client/src/shared/ui/Sym.tsx:219",
    "old": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
    "new": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
    "why": "cold read r2 could not read «0+»; it stands: a number on the heart, and its tooltip's title says «At least −N if you end now» or «Not known if you end now»",
@@ -12078,308 +11980,315 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:142",
+   "key": "yard/packages/protocol/src/narrate.ts:149",
    "old": "More come in.",
    "new": "More come in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:143",
+   "key": "yard/packages/protocol/src/narrate.ts:150",
    "old": "More are called in.",
    "new": "More are called in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:144",
+   "key": "yard/packages/protocol/src/narrate.ts:151",
    "old": "The room is cleared: more come in.",
    "new": "The room is cleared: more come in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:145",
+   "key": "yard/packages/protocol/src/narrate.ts:152",
    "old": "The room is cleared: they come back.",
    "new": "The room is cleared: they come back.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:177",
+   "key": "yard/packages/protocol/src/narrate.ts:184",
    "old": "{what} lost: no step could take {n === 1 ? \"it\" : \"them\"}.",
    "new": "No step could take {what}, so {n === 1 ? \"it is\" : \"they are\"} lost.",
    "why": "cold read r2: ««what» lost:» opened on a fragment; a whole sentence in ordinary order",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:270",
+   "key": "yard/packages/protocol/src/narrate.ts:277",
    "old": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, the rest of the text happens.",
    "new": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, but the rest of the card still happens.",
    "why": "\"the rest of the text happens\" said of the card",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:271",
+   "key": "yard/packages/protocol/src/narrate.ts:278",
    "old": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
    "new": "{names(paid)} would miss this turn, so {each(paid, \"it costs\", \"they cost\")} {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
    "why": "cold read r1: «marked to miss» was a machine's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:274",
+   "key": "yard/packages/protocol/src/narrate.ts:281",
    "old": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
    "new": "{names(dead)} {each(dead, \"has\", \"have\")} no symbols this turn: {spend}.",
    "why": "cold read r1: «dead symbols» is the workshop's; the stamp says «No symbols this turn»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:309",
+   "key": "yard/packages/protocol/src/narrate.ts:316",
    "old": "You draw {drawn.join(\", \")}.",
    "new": "You draw {drawn.join(\", \")}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:357",
+   "key": "yard/packages/protocol/src/narrate.ts:364",
    "old": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "new": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:357:2",
+   "key": "yard/packages/protocol/src/narrate.ts:364:2",
    "old": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "new": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:365",
+   "key": "yard/packages/protocol/src/narrate.ts:372",
    "old": "{n.card(e.card)} gets its symbols back.",
    "new": "{n.card(e.card)} gets its symbols back.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:368",
+   "key": "yard/packages/protocol/src/narrate.ts:375",
    "old": "Your hand is full.",
    "new": "Your hand is full.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:373",
+   "key": "yard/packages/protocol/src/narrate.ts:380",
    "old": "(not an attack)",
    "new": "(not an attack)",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:382",
+   "key": "yard/packages/protocol/src/narrate.ts:389",
    "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
    "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
    "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:383",
+   "key": "yard/packages/protocol/src/narrate.ts:390",
    "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
    "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
    "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:386",
+   "key": "yard/packages/protocol/src/narrate.ts:393",
    "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {healthWord(w)} lost.",
    "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No {healthWord(w)} lost.",
    "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:387",
+   "key": "yard/packages/protocol/src/narrate.ts:394",
    "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
    "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
    "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:392",
+   "key": "yard/packages/protocol/src/narrate.ts:399",
    "old": "You heal {e.delta}, to {e.after}.",
    "new": "You heal {e.delta} and have {e.after} HP.",
    "why": "cold read r2: «, to «after»» read as a template's tail",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:404",
+   "key": "yard/packages/protocol/src/narrate.ts:411",
    "old": "Drunk {e.after}.",
    "new": "Your Drunk is {e.after}.",
    "why": "cold read r2: «Drunk 3.» is a label, not a log's sentence; the card text's own words («Your Drunk becomes 0»)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:407",
+   "key": "yard/packages/protocol/src/narrate.ts:414",
    "old": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
    "new": "You can spend {Math.abs(e.delta)} {e.delta > 0 ? \"more\" : \"fewer\"} {Math.abs(e.delta) === 1 ? \"card\" : \"cards\"} this {e.lasts}.",
    "why": "cold read r1: «Spend limit +«delta»» was a receipt",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:434",
+   "key": "yard/packages/protocol/src/narrate.ts:441",
    "old": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "new": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:438",
+   "key": "yard/packages/protocol/src/narrate.ts:445",
    "old": "Hunch: {e.wilds} wild.",
    "new": "Hunch: {e.wilds} wild.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:442",
+   "key": "yard/packages/protocol/src/narrate.ts:449",
    "old": "The Floor: {e.wilds} wild.",
    "new": "Bad hand: {e.wilds} wild.",
    "why": "as SpendClip.tsx:333, the log's line beside «Hunch: 1 wild.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:454",
+   "key": "yard/packages/protocol/src/narrate.ts:461",
    "old": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
    "new": "{e.added} saved for the next steps.",
    "why": "cold read r2: «(«…» in all)» read as generated; the spend's «Saved for the next steps» chip shows what is held, so the log says what was added",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:461",
+   "key": "yard/packages/protocol/src/narrate.ts:469",
+   "old": "Out of the picture: {leaving(e.leaves, before)}.",
+   "new": "Out of the picture: {leaving(e.leaves, before)}.",
+   "why": "Her Mark 4b (engine's R6), a log line the text game adds: a bystander who leaves the picture when a step fills (the strikers climbing out at Sluice Gate Nine), named as the log names who comes in.",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:473",
    "old": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "new": "{n.step(e.step)} turns into {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "why": "cold read r1: «is Rewritten to» was a machine's; the words of symbols.ts:325",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:464",
+   "key": "yard/packages/protocol/src/narrate.ts:476",
    "old": "The rival's meter: {e.after}.",
    "new": "The red track is at {e.after}.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:467",
+   "key": "yard/packages/protocol/src/narrate.ts:479",
    "old": "The rival's meter is full.",
    "new": "The red track is full.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:473",
+   "key": "yard/packages/protocol/src/narrate.ts:485",
    "old": "Turn {e.turn}.",
    "new": "Turn {e.turn}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:478",
+   "key": "yard/packages/protocol/src/narrate.ts:490",
    "old": "You go down{when}.",
    "new": "You go down{when}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:482",
+   "key": "yard/packages/protocol/src/narrate.ts:494",
    "old": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
    "new": "{e.delta >= 0 ? \"You get\" : \"You pay\"} {Math.abs(e.delta)} gold and have {e.after}.",
    "why": "cold read r2: «, «after» in all» read as generated; a sentence, the way the heal's now reads",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:495",
+   "key": "yard/packages/protocol/src/narrate.ts:507",
    "old": "Relic, drawn at random: {n.relic(e.relic)}.",
    "new": "Relic, drawn at random: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:495:2",
+   "key": "yard/packages/protocol/src/narrate.ts:507:2",
    "old": "Relic: {n.relic(e.relic)}.",
    "new": "Relic: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:498",
+   "key": "yard/packages/protocol/src/narrate.ts:510",
    "old": "(it leaves at the end of the {e.lifetime})",
    "new": "(it leaves at the end of the {e.lifetime})",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:500",
+   "key": "yard/packages/protocol/src/narrate.ts:512",
    "old": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "new": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:504",
+   "key": "yard/packages/protocol/src/narrate.ts:516",
    "old": "Act {e.act}, day {e.day}.",
    "new": "Act {e.act}, day {e.day}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:510",
+   "key": "yard/packages/protocol/src/narrate.ts:522",
    "old": "The run is won.",
    "new": "The run is won.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:510:2",
+   "key": "yard/packages/protocol/src/narrate.ts:522:2",
    "old": "The run is over.",
    "new": "The run is over.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:522",
+   "key": "yard/packages/protocol/src/narrate.ts:534",
    "old": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
    "new": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
    "why": "Words build (2026-12-09), a string stage 4a added: the act card in the log (rule 186); a line every game shares, kept. It reads the act's name, which the table cuts (content.acts[*].name): W3, which takes the name off the act card, takes it off this line too. the fixer (2026-12-09), the words build's lookers: the log printed the cut name, «ACT TWO: BLACK WATER.»; a game whose words say `actNames: false` (Her Mark's) prints the act's number alone, as its act card does",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:530",
+   "key": "yard/packages/protocol/src/narrate.ts:542",
    "old": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "new": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "why": "Words build (2026-12-09): a line every game shares; HG put the total's form in the game's words (Words.totals), so the cold read's fix (no brackets) is noirWords.totals «to»: «you gain 3 Block, to 8.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:533",
+   "key": "yard/packages/protocol/src/narrate.ts:545",
    "old": "You gain {e.delta} energy ({e.after}).",
    "new": "You gain {e.delta} energy and have {e.after}.",
    "why": "as narrate.ts:465",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:557",
+   "key": "yard/packages/protocol/src/narrate.ts:569",
    "old": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "new": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:560",
+   "key": "yard/packages/protocol/src/narrate.ts:572",
    "old": "{n.card(e.card)} leaves your deck.",
    "new": "{n.card(e.card)} leaves your deck.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:566",
+   "key": "yard/packages/protocol/src/narrate.ts:578",
    "old": "{raised.name} is raised to {raised.tierMark.word}.",
    "new": "{raised.name} is raised to {raised.tierMark.word}.",
    "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a card raised to a tier the game names; a line every game shares, kept",
@@ -12918,6 +12827,69 @@
    "section": "act2"
   },
   {
+   "key": "content.enemies[deep_shift].name",
+   "old": null,
+   "new": "Deep Shift",
+   "why": "The plan's new kind (STORY.md 11), on its name plate.",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[deep_shift].pattern.actions[dig].name",
+   "old": null,
+   "new": "Dig",
+   "why": "The Deep Shift's attack (story-v2 BUILD C4).",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[deep_shift].pattern.actions[hum].name",
+   "old": null,
+   "new": "The Hum",
+   "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described.",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].name",
+   "old": "Pale Crawler",
+   "new": "Pale Crawler",
+   "why": "Her Mark 4b (the split's ruling 4): Act 2's Pale Crawler is a second id for the same kind at Act 2's numbers, drawn on Act 3's art; one name for one thing (VOICE rule 5), Act 3's (content.enemies[pale_crawler].name).",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].pattern.actions[bite_and_bleed].name",
+   "old": "Bite",
+   "new": "Bite",
+   "why": "Her Mark 4b (the split's ruling 4): Act 3's name for the same kind's same move (content.enemies[pale_crawler].pattern.actions[bite_and_bleed].name).",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[pale_crawler_act2].pattern.actions[into_the_dark].name",
+   "old": "Sinks into the Coal",
+   "new": "Sinks into the Coal",
+   "why": "Her Mark 4b (the split's ruling 4): Act 3's name for the same kind's same move, which fits Down Number Nine's coal heading as it fits the coal cellar.",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[diver].name",
+   "old": null,
+   "new": "Diver",
+   "why": "The plan's new kind (STORY.md 9), on its name plate.",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[diver].pattern.actions[stand_between].name",
+   "old": "Stand Between",
+   "new": "Stand Between",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
+   "section": "act2"
+  },
+  {
+   "key": "content.enemies[diver].pattern.actions[shove].name",
+   "old": "Shove",
+   "new": "Shove",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
+   "section": "act2"
+  },
+  {
    "key": "content.enemies[bookkeeper].name",
    "old": "Bookkeeper",
    "new": "Bookkeeper",
@@ -13030,39 +13002,39 @@
    "section": "act2"
   },
   {
-   "key": "content.enemies[dunne].name",
-   "old": "Harlan Dunne",
-   "new": "Harlan Dunne",
-   "why": "Kept as his name at the Last Rally, where he stands as a person; the plan retires him as the boss (STORY.md 9).",
+   "key": "content.enemies[mayor_hale].name",
+   "old": "Mayor Hale",
+   "new": "Mayor Hale",
+   "why": "Story v2 C5 (the split's ruling 1): Act 2's boss, a second id beside Act 3's `hale` until C10; the name the seams' poster and the Rally's plaques give him (VOICE.md's terms: Hale), and the step «Defeat Mayor Hale» names him.",
    "section": "act2"
   },
   {
-   "key": "content.enemies[dunne].pattern.actions[open_the_sluice].name",
+   "key": "content.enemies[mayor_hale].pattern.actions[open_the_gate].name",
    "old": "Open the Sluice",
-   "new": null,
-   "why": "Cut: Dunne's kind retires (story-v2 BUILD C5); the move's name is Hale's (plan:STORY.md §9 [Hale]).",
+   "new": "Open the Gate",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): one name for the gate the case and its steps call 'the gate' ('Close the gate').",
    "section": "act2"
   },
   {
-   "key": "content.enemies[dunne].pattern.actions[valve_key].name",
-   "old": "Valve Key",
-   "new": null,
-   "why": "Cut: retired with Dunne's kind (story-v2 BUILD C5).",
+   "key": "content.enemies[mayor_hale].pattern.actions[gavel].name",
+   "old": "Gavel",
+   "new": "Gavel",
+   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
    "section": "act2"
   },
   {
-   "key": "content.enemies[dunne].pattern.actions[men_in_the_water].name",
-   "old": "Men in the Water",
-   "new": null,
-   "why": "Cut: retired with Dunne's kind (story-v2 BUILD C5).",
+   "key": "content.enemies[mayor_hale].pattern.actions[speech].name",
+   "old": "Harrow Endures",
+   "new": "Speech",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the move repeated the cut slogan and made a 'Harrow X' pair with Harrow Remembers. It gives every enemy Grit: the mayor making a speech, named plainly.",
    "section": "act2"
   },
   {
-   "key": "content.enemies[dunne].pattern.actions[sinker].name",
-   "old": "Sinker",
-   "new": "Both Fists",
-   "why": "a newcomer cannot tell what \"Sinker\" does; the move hits twice",
-   "section": "chrome"
+   "key": "content.enemies[mayor_hale].pattern.actions[hold_him_under].name",
+   "old": "Harrow Remembers",
+   "new": "Hold Him Under",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the slogan pair goes. After the gate is shut Hale goes for Augie, two hits in the water: named for what he does.",
+   "section": "act2"
   },
   {
    "key": "content.enemies[lamplighter].name",
@@ -14815,6 +14787,41 @@
    "section": "chrome"
   },
   {
+   "key": "content.people[nell].name",
+   "old": null,
+   "new": "Nell Pacek",
+   "why": "Under her face the first time she brings a lead, and at the cage (STORY.md 4).",
+   "section": "act2"
+  },
+  {
+   "key": "content.people[dunne].name",
+   "old": "Harlan Dunne",
+   "new": "Harlan Dunne",
+   "why": "Kept as his name at the Last Rally, where he stands as a person; the plan retires him as the boss (STORY.md 9).",
+   "section": "act2"
+  },
+  {
+   "key": "content.people[strikers].name",
+   "old": "The strikers",
+   "new": "The strikers",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the striking miners waist-deep by the far wall at Sluice Gate Nine; a role, shown under the pointer, never under the figure, since only proper names are.",
+   "section": "act2"
+  },
+  {
+   "key": "content.people[company_guard].name",
+   "old": "The company guard",
+   "new": "The company guard",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the colliery's guard beside Strand at Section Four's gate (act2.pictures.md); a role, shown under the pointer.",
+   "section": "act2"
+  },
+  {
+   "key": "content.people[coffee_wagon].name",
+   "old": "The strikers' coffee",
+   "new": "The strikers' coffee",
+   "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander, so Off the scabs' wagon has something to point at (act2.pictures.md); whose it is is the case's point, said plainly under the pointer.",
+   "section": "act2"
+  },
+  {
    "key": "content.flags[letter_burned].meaning",
    "old": "The Ashworth butler burned the Alderman's papers.",
    "new": "The butler burned the letter.",
@@ -14892,14 +14899,14 @@
    "section": "act1"
   },
   {
-   "key": "content.flags[coyle_asking].meaning",
+   "key": "content.flags[special_police].meaning",
    "old": "Coyle's people are asking who Sloane works for.",
-   "new": "The company has hired gunmen as special police. One of them joins every case.",
-   "why": "Editor (notes/editor.md): F6: the three acts' calendar marks end the same way (Act 1's \"One of them joins every case.\")",
+   "new": "The company has hired gunmen as special police. One more man joins every case.",
+   "why": "The Her Mark 4b look (finding 1): the men day 5 adds are of several kinds, a Bootlegger, a Goon, a Union Man, a Precinct Dick, a Flatfoot or a Miner by the case, not the special police, so \"One of them joins every case.\" told the player something the fight showed false. 'One more man', as day 9 says it (the editor's F6: every case); the first sentence keeps the news. Was \"The company has hired gunmen as special police. One of them joins every case.\" If the tuning wave makes every one a Torpedo (the split's ruling 15), 'One of them' can come back (content-noir acts-2-3.test.ts holds the line to who joins).",
    "section": "act2"
   },
   {
-   "key": "content.flags[dunne_paying].meaning",
+   "key": "content.flags[strike_broken].meaning",
    "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
    "new": "One more man joins every case.",
    "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it",
@@ -14927,17 +14934,31 @@
    "section": "act2"
   },
   {
-   "key": "content.flags[cave_in_unanswered].meaning",
-   "old": "Nobody went down for the men under Section Four.",
-   "new": null,
-   "why": "Cut: the plan retires cave_in_unanswered (STORY.md 5.2).",
-   "section": "act2"
-  },
-  {
    "key": "content.flags[lapel_lamp].meaning",
    "old": "Augie picked up a brass lamp pin under the union hall's seats.",
    "new": "A brass lamp pin",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was.",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[walt_home].meaning",
+   "old": null,
+   "new": "Walt Pacek is home.",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do.",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[hill_signed].meaning",
+   "old": null,
+   "new": "C. Ashworth's signature",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed.",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[coyle_pages].meaning",
+   "old": null,
+   "new": "Coyle's payroll pages",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader).",
    "section": "act2"
   },
   {
@@ -15547,6 +15568,13 @@
    "old": null,
    "new": null,
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain.",
+   "section": "act2"
+  },
+  {
+   "key": "new:fight:the_last_rally:painted",
+   "old": null,
+   "new": "1889 · 1909 · 1929",
+   "why": "Set in code on the three brass plaques the rally's close paints under the portraits (close.last_rally; client run/set-words.ts \"close/last_rally\"), on every run, since the rally is every run's day 11 (the Her Mark 4b look, finding 4: the fight's plate paints no plaques, so the 'family resemblance' landed only after Glass Plates). A plaque there is a hand's width, so it takes the year alone; the face is Hale's own (his poster, his plate), and one face dated forty years apart says the rest (WORDS rule 5). The census reads no string without a letter (as the Numbers Man's 417), so this entry keeps its new: key. Was \"Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929\", planned for the fight's plate; the art run paints blank plaques there and the same constant is set on them.",
    "section": "act2"
   },
   {

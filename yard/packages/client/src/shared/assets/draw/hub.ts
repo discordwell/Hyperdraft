@@ -154,8 +154,21 @@ function windowSvg(act: number): string {
   return svg(W, H, out.join(""));
 }
 
+/**
+ * Pour Night's note (Her Mark 4b, W11; act2.pictures.md: no portrait, the note in its lead card's corner in a miner's
+ * block capitals, legible): a sheet torn from a ruled pad, flat, its rules left blank for the words set in code
+ * (set-words.ts). A stand-in until the art run paints `office/prop/note.pour_night`; the painted note is crumpled and
+ * already scribbled on. 600 x 512, the painted note's size: the sheet 500 x 452 about (300, 256), turned -4 degrees.
+ */
+function noteSheetSvg(): string {
+  const rules = Array.from({ length: 9 }, (_, i) => 96 + i * 46).map((y) => `<path d="M50 ${y} h500" stroke="${P.rain}" stroke-width="3"/>`).join("");
+  const torn = Array.from({ length: 26 }, (_, i) => `${50 + i * 20} ${30 + ((i * 7) % 3) * 3}`).join(" L");
+  return svg(600, 512, `<g transform="rotate(-4 300 256)"><path d="M${torn} L550 482 L50 482 Z" fill="${P.cream}" stroke="${P.ink}" stroke-width="3" stroke-linejoin="round"/>${rules}<path d="M110 34 V482" stroke="${P.red}" stroke-width="3"/><path d="M300 34 V482" stroke="${P.page}" stroke-width="4" opacity="0.8"/></g>`);
+}
+
 /** A small office prop or a silhouette behind the door's glass. */
 function propSvg(id: string): string {
+  if (id === "note.pour_night") return noteSheetSvg();
   const out: string[] = [];
   if (id === "note") out.push(`<path d="M10 30 L90 20 L95 70 L15 80z" fill="${P.cream}" stroke="${P.ink}" stroke-width="3"/>`);
   else if (id === "tag") out.push(`<path d="M20 20 h60 l15 20 v40 h-75z" fill="${P.manila}" stroke="${P.ink}" stroke-width="3"/><circle cx="82" cy="40" r="5" fill="${P.ink}"/>`);
@@ -269,6 +282,11 @@ export const HUB_ART: readonly string[] = [
   "office/glass/road_kid",
   "office/glass/super",
   "office/glass/motorman",
+  // Her Mark 4b (W13): Nell Pacek behind the door's glass in her husband's pit coat, bringing Down Number Nine and the
+  // Steward's Report (act2.pictures.md line 9), and Pour Night's note in its lead card's corner (W11): stand-ins until the
+  // art run paints them.
+  "office/glass/nell",
+  "office/prop/note.pour_night",
   "dayoff/desk",
   "dayoff/cot",
   "dayoff/counter",

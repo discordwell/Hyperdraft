@@ -19,9 +19,10 @@ export type Frame = { readonly id: string; readonly tags: readonly string[]; rea
 
 /** What only the step into a state shows: a turn starting, a wave coming in, a rest taken. */
 /** `actCard`: the act whose card the step into this state showed (run-whole.md R8: `actStarted`), or null. */
-export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null };
+/** `meterDown`: the step into this state took boxes off the rival's meter (rule 60's drain: the water falling). */
+export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null; readonly meterDown: boolean };
 
-const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null };
+const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false };
 
 /**
  * A state of real play: a whole run (skill, seed, difficulty) or a sampled encounter (any case, a random deck,
@@ -60,7 +61,9 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  *   the Scene's, or a waiting enemy due next turn), `wave-in` (a wave came in at the end of the last enemy turn),
  *   `just-in` (an enemy came in during this turn and will not act in the coming enemy turn, rule 54),
  *   `choice:<kind>` (a scry to place, or cards to put on top or Exhaust), `drunk:<n>`, `hand:<n>`, `enemies:<n>`,
- *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP);
+ *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP); with a rival, `meter:<n>` (its boxes filled)
+ *   and `meter-down` (the step into this state took boxes off it: rule 60's drain); `people:<n>` (the bystanders
+ *   standing in the picture: rule 184's leaving, the strikers out of the water);
  * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `tip` (the board holds the hot
  *   tip's elite, open today only: rule 187), `screen:rest` (the board as a
  *   rest has just healed: the client plays its rest beat over it), `screen:study`, `screen:shop` (the Fence), `screen:reward` with `choice:card`,
@@ -83,6 +86,10 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       if (s.pending !== null) tags.push(`choice:${s.pending.choice}`);
       tags.push(`drunk:${s.drunk}`, `hand:${s.hand.length}`, `enemies:${s.enemies.length}`);
       if (s.incoming.afterBlock >= obs.run.hp) tags.push("dying");
+      // Her Mark 4b (K5): the water's level and its fall, and who still stands in the picture.
+      if (s.meter !== null) tags.push(`meter:${s.meter.filled}`);
+      if (moment.meterDown) tags.push("meter-down");
+      tags.push(`people:${s.stage.people.length}`);
       break;
     }
     case "board":
@@ -121,7 +128,7 @@ function momentOf(after: GameState, log: readonly LogEntry[], rested: boolean): 
   const es = events(log);
   const inPlay = after.screen.screen === "encounter" && after.screen.enc.phase === "player" && after.screen.enc.turnState.played === 0;
   const card = es.find((e): e is Extract<GameEvent, { e: "actStarted" }> => e.e === "actStarted");
-  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act };
+  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act, meterDown: es.some((e) => e.e === "meter" && e.delta < 0) };
 }
 
 const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(splitFlags(SKILLS[skill].flags)).spec);

@@ -5,32 +5,33 @@
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
 import { LETTER_FOUND } from "../flags.ts";
-import { CAVE_IN_UNANSWERED, COYLE_ASKING, DUNNE_PAYING } from "./flags.ts";
-// cave_in_unanswered is read by the midpoint's on-fill, not as it starts, so rule 105 leaves it off the lead; Section
-// Four's cold line says it.
-import { A2_8, BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, ROSA_HEARS, SECTION_FOUR, STEWARD } from "./cases.ts";
-import { UNION_HALL_THURSDAY_NIGHT } from "./spine.ts";
+import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
+import { A2_8, BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "./cases.ts";
+import { DOWN_NUMBER_NINE } from "./spine.ts";
 
 export { A2_8 };
-export const A2_MIDPOINT = leadId("a2_midpoint_union_hall_thursday_night");
+/** Story v2 C4 (the split's ruling 5): every lead's id names its case. */
+export const A2_MIDPOINT = leadId("a2_midpoint_down_number_nine");
 export const A2_1 = leadId("a2_1_crates_off_the_molly_b");
 export const A2_1B = leadId("a2_1b_the_fish_trucks");
 export const A2_2 = leadId("a2_2_the_steward_in_the_footing");
 export const A2_3 = leadId("a2_3_rosa_hears_things");
 export const A2_3B = leadId("a2_3b_the_sergeants_game");
 export const A2_4 = leadId("a2_4_the_hill_account");
-export const A2_9 = leadId("a2_9_section_four");
+/** Story v2 C3: Last Call at the Gilded Bell, moved from the cold open to the pool. */
+export const A2_10 = leadId("a2_10_last_call_at_the_gilded_bell");
 export const A2_5 = leadId("a2_5_the_deacons_furnace");
 export const A2_6 = leadId("a2_6_pour_night");
 export const A2_7 = leadId("a2_7_bennys_envelope");
 
 /** Rule 185: Act 2's calendar flags, which every ordinary case with people reads (rule 105 shows them). */
-export const ACT2_CALENDAR = [COYLE_ASKING, DUNNE_PAYING] as const;
+export const ACT2_CALENDAR = [SPECIAL_POLICE, STRIKE_BROKEN] as const;
 
 export const act2Leads: readonly LeadDef[] = [
+  // Down Number Nine brings no calendar people (story v2 C4's table), so its lead shows no calendar flag (rule 105).
   {
     id: A2_MIDPOINT, act: 2, kind: "midpoint", title: "Down Number Nine",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: UNION_HALL_THURSDAY_NIGHT }, reads: ACT2_CALENDAR,
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: DOWN_NUMBER_NINE }, reads: [],
   },
   {
     id: A2_1, act: 2, kind: "pool", title: "Crates Off the Molly B.",
@@ -60,11 +61,10 @@ export const act2Leads: readonly LeadDef[] = [
     id: A2_8, act: 2, kind: "followUp", title: "Glass Plates",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GLASS_PLATES }, reads: ACT2_CALENDAR,
   },
+  // Story v2 C3: pool, lifespan 2, cold vanish. Last Call brings no calendar people as built, so its lead shows none.
   {
-    id: A2_9, act: 2, kind: "pool", title: "Section Four",
-    lifespan: 2,
-    cold: { cold: "consequence", flag: CAVE_IN_UNANSWERED, says: "The union hall's sandhogs won't sit down for the reports." },
-    target: { kind: "case", case: SECTION_FOUR }, reads: [],
+    id: A2_10, act: 2, kind: "pool", title: "Last Call at the Gilded Bell",
+    lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: LAST_CALL_AT_THE_GILDED_BELL }, reads: [],
   },
   {
     id: A2_5, act: 2, kind: "elite", title: "Coyle's Furnace",
@@ -80,6 +80,6 @@ export const act2Leads: readonly LeadDef[] = [
   },
 ];
 
-export const act2PoolLeads = [A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_9] as const;
+export const act2PoolLeads = [A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_10] as const;
 /** Rules 121, 132: early, late, then the Hard-only elite. */
 export const act2EliteLeads = [A2_5, A2_6, A2_7] as const;

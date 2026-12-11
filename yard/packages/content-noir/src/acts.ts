@@ -5,10 +5,10 @@ import { act1BossDef, act1ColdOpens } from "./act1/spine.ts";
 import { A1_MIDPOINT, act1EliteLeads, act1PoolLeads } from "./act1/leads.ts";
 import { streetLeads } from "./act1/street.ts";
 import { RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
-import { act2BossDef, act2ColdOpens } from "./act2/spine.ts";
+import { UNION_HALL_THE_LAST_RALLY, act2BossDef, act2ColdOpens } from "./act2/spine.ts";
 import { A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./act2/leads.ts";
 import { act2StreetLeads } from "./act2/street.ts";
-import { COYLE_ASKING, DUNNE_PAYING } from "./act2/flags.ts";
+import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./act2/flags.ts";
 import { act3BossDef, act3ColdOpens, act3Ending } from "./act3/spine.ts";
 import { A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./act3/leads.ts";
 import { act3StreetLeads } from "./act3/street.ts";
@@ -40,10 +40,10 @@ const act2Opening: readonly EndingSlot[] = [
   panel("a2.pithead"),
 ];
 
-/** Closing Act 2: the mayor goes under (33 words). `panel.a2.dawn_walt` with *walt_home* comes with C4. */
+/** Closing Act 2: the mayor goes under; at dawn the men come up, with Walt beside Nell when he came home (story v2 C4). */
 const act2Closing: readonly EndingSlot[] = [
   panel("a2.under"),
-  panel("a2.dawn"),
+  [{ when: [{ cond: "flag", flag: WALT_HOME, set: true }], panel: "panel.a2.dawn_walt", says: [] }, { when: [], panel: "panel.a2.dawn", says: [] }],
   panel("ledger"),
 ];
 
@@ -84,8 +84,11 @@ export const acts: readonly [ActDef, ...ActDef[]] = [
     elites: [...act2EliteLeads],
     pool: [...act2PoolLeads],
     street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
-    // Act2-staged.md section 3: Coyle asks on day 5, Dunne pays on day 9 (rule 185, the same shape as Act 1).
-    calendar: [{ from: 5, flag: COYLE_ASKING }, { from: 9, flag: DUNNE_PAYING }],
+    // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,
+    // the same shape as Act 1).
+    calendar: [{ from: 5, flag: SPECIAL_POLICE }, { from: 9, flag: STRIKE_BROKEN }],
+    // Rule 107 (story v2 R2 and C4): day 11 is the Last Rally.
+    lateCase: UNION_HALL_THE_LAST_RALLY,
     opening: act2Opening,
     closing: act2Closing,
   },

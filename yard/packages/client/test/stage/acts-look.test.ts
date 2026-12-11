@@ -2,7 +2,8 @@
 // the new hows' own glyphs, and Room 9's win counting the tellings.
 
 import { describe, expect, it } from "vitest";
-import { GRADES, gradeMatrix, mixGrade } from "../../src/stage/look.ts";
+import type { LookInput } from "../../src/stage/look.ts";
+import { GRADES, WATER, gradeMatrix, lookOf, mixGrade } from "../../src/stage/look.ts";
 import { profileLine } from "../../src/encounter/LineBubble.tsx";
 import { HOW_SYMBOL } from "../../src/shared/theme/symbols.ts";
 import { strandLine } from "../../src/run/Over.tsx";
@@ -40,5 +41,32 @@ describe("Acts 2 and 3's look", () => {
     expect(strandLine({ deaths: [{ act: 1 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
     expect(strandLine({ deaths: [{ act: 2 }, { act: 3 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
     expect(strandLine({ deaths: [] })).toBeNull();
+  });
+});
+
+// Her Mark 4b (K5): the water at Sluice Gate Nine is drawn from the rival's meter as it stands, so it rises a box at a
+// time with Hale's Open the Gate and falls a box a turn after Close the gate, as the meter's drain takes them off.
+describe("the flood's level", () => {
+  const input = (filled: number) =>
+    ({
+      layout: { picture: { x: 0, y: 0, w: 1440, h: 810 }, floor: 600 },
+      enc: { meter: { name: "The water rises", filled, size: 3 }, scene: { name: "Black Water" }, turn: 1 },
+      act: 2,
+      plateKey: "bg/case/sluice_gate_nine",
+      mirror: false,
+      dark: false,
+      ways: [],
+      people: [],
+      augieHeight: 340,
+    }) as unknown as LookInput;
+
+  it("rises with the meter and falls with it, a box at a time, each level its own", () => {
+    const tops = [0, 1, 2, 3].map((n) => lookOf(input(n)).level!);
+    expect(tops.map((l) => l.boxes)).toEqual([0, 1, 2, 3]);
+    tops.forEach((l, n) => expect(l.top).toBeCloseTo(600 - WATER[n]! * 340, 6));
+    // Higher water is a smaller y; draining 3 to 2 to 1 lowers it each turn.
+    for (let n = 1; n <= 3; n++) expect(tops[n]!.top).toBeLessThan(tops[n - 1]!.top);
+    expect(lookOf(input(2)).level!.top).toBeGreaterThan(lookOf(input(3)).level!.top);
+    expect(lookOf(input(1)).level!.top).toBeGreaterThan(lookOf(input(2)).level!.top);
   });
 });

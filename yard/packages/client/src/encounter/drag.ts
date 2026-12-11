@@ -13,6 +13,7 @@ import type { Store } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
+import { plainWhy } from "./why.ts";
 
 export type Zone = "play" | "spend";
 
@@ -156,7 +157,7 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   const options = m.playsOf(s.uid);
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
-    const why = face !== null && "why" in face && face.why !== null ? face.why : null;
+    const why = face !== null && "why" in face && face.why !== null ? plainWhy(face.why) : null;
     store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     return "refused";
   }

@@ -585,3 +585,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).
 - mark: instruction, kept
 - placed: T3
+
+## LN72
+
+- at: 2026-12-11T00:36:35.508Z
+- by: maintainer
+- rule: Round 6 of the mechanic keeps round 5's three counts and their proofs and settles in whole runs on Hard, each arm printed beside its road's first-morning seed alone and paired by seed, that a road is built during the run and not won by its seed (the seed alone wins markedly less than the road built on it, and each further card of the road's own kind up to the third gains more seeds than it loses, read with a player that plans the road so the pilot is ruled out as the cause), that Light the Room and Struck Lode each either win runs with their partners or stop being offered as rewards that lower a run, and that no road fells any boss on its first Work in more than a few runs of a hundred, with every sentence the referee's finding 7 lists corrected.
+- mark: instruction, kept
+- placed: T3

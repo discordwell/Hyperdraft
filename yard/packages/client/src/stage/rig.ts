@@ -42,6 +42,13 @@ function footfall(t: number, w: Rig["walk"]): number {
   return w.squash * Math.max(0, 1 - u * 4);
 }
 
+/**
+ * The things content stands in the picture as bystanders (the words art's people.ts `things`; Her Mark 4b, W13): the
+ * strikers' coffee urn on the scabs' wagon, and Act 3's black candle and Hale's draped portrait. They neither breathe
+ * nor sway.
+ */
+export const STILL: ReadonlySet<string> = new Set(["coffee_wagon", "black_candle", "hale_crepe"]);
+
 /** SPEC §8.2: Drunk 3 or more sways Augie's idle by 2 degrees. */
 export const SWAY = { from: 3, radians: (2 * Math.PI) / 180, period: 2600 } as const;
 
@@ -231,7 +238,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const drunk = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
   const lean = r.side * r.tilt.at(t);
   // A falling figure, a leaving one, a waiting one and one seen through an opening keep their painting whole.
-  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t);
+  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || (r.kind === "person" && STILL.has(r.id));
   const idle = still ? null : idleAt(r, o.now, lively);
   // A waiting figure breathes and sways as before the classes: a scale at half depth, a drift at half a bystander's.
   const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;

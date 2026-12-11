@@ -209,6 +209,22 @@ describe("planRekey: a plan line built, a new string set in code", () => {
     expect(plan.listed.map((l) => l.key).sort()).toEqual(["content.flags[tenants_out].meaning", "plan:STORY.md §5.3 [Day 9]"]);
   });
 
+  it("counts a cut plan line done when the census lost it because a string whose entry holds its words shows them", () => {
+    // Her Mark 4b: plan.ts reads the names too, so «Glass Edge», which the table cut as "said by key" the intent's name,
+    // leaves the census; the intent's own entry holds the words.
+    const I = "content.enemies[ashworth].pattern.actions[glass_edge].name";
+    const entries = [entry("plan:STORY.md §8.4 [behind the glass, his pattern]", "Glass Edge", null, "act3"), entry(I, "Glass Edge", "Glass Edge", "act3")];
+    const plan = planRekey([row(I, "Glass Edge", { kind: "intent name", act: 3 })], entries);
+    expect([plan.renames, plan.listed, plan.counts.gone]).toEqual([[], [], 1]);
+    // Its words as the old words of a built string's entry: the table rewrote that string («Make You Look»), so done too.
+    const S = "content.enemies[ashworth].pattern.actions[show_you_yourself].name";
+    const rewrote = planRekey([row(S, "Make You Look", { kind: "intent name", act: 3 })], [entry("plan:STORY.md §8.4 [behind the glass, his pattern] #2", "Show You Yourself", null, "act3"), entry(S, "Show You Yourself", "Make You Look", "act3")]);
+    expect([rewrote.listed, rewrote.counts.gone]).toEqual([[], 1]);
+    // Words no built entry holds are still a person's.
+    const other = planRekey([row(I, "Mirror Edge", { kind: "intent name", act: 3 })], [entries[0]!, entry(I, "Mirror Edge", "Edge", "act3")]);
+    expect(other.counts.gone).toBe(0);
+  });
+
   it("lists a plan line built with other punctuation, never renaming it to a key join.ts would reject", () => {
     const plan = planRekey([caseName, row("content.cases[night_court].opening.says", "Better be quick, Sloane!")], [entry("plan:STORY.md §6.5 [Night Court, opening]", "Better be quick, Sloane.", "Be quick.", "act1")]);
     expect(plan.renames).toEqual([]);
