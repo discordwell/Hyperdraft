@@ -4307,10 +4307,8 @@
     "scope": "game:delve",
     "alone": "it reports one card of this game's own pool as he played it",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.light-the-room-broken-census",
-      "told": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row."
+      "kind": "check",
+      "id": "page.says-true"
     },
     "proposed": []
   },
@@ -4474,8 +4472,8 @@
     "scope": "game:delve",
     "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: session"
+      "kind": "check",
+      "id": "page.says-true"
     },
     "proposed": []
   },
@@ -4489,8 +4487,8 @@
     "scope": "game:delve",
     "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: session"
+      "kind": "check",
+      "id": "page.every-card-renders"
     },
     "proposed": []
   },

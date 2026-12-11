@@ -92,3 +92,13 @@ First Work of the run, 200 dev seeds, Hard, the Cairn in the first hand in 143:
 - Growth: PASSES on trunk delve ("table beat taking none": +1.17 fights by act 2's end, 31.5% beat act 2's boss vs 0%;
   first -1.30, random -1.33; runs won 0% / 0.5%). Not the expected fail: the table drafter takes Temper, Lode, Cairn
   for a player that prices ore at 1 and wins nothing; WHY's 88.5 -> 9.0 was the mended player taking every first offer.
+
+## Item 8, a live T5 stranded (found and fixed)
+Delve's slice lane (yard/delve/T5 at c50265e35, read by git archive into scratch lane/): its client suite has 70 red of
+268 with the lane's rules, 44 on the trunk; 42 red only with the lane's rules (foe plates, light/night words, ...).
+C's stage end refuses such a merge (client.red), and a gameplay stage cannot write the client (lanes.ts: graphics
+lane's) while T7, the stage that can, needs T5: the live T5 would have been stranded at its end once this merged.
+Fixed 97111132f: a stage whose lanes cannot write the client merges and carries its own client red as a maintainer's
+late note placed at the next stage that draws the game (T7 from T5), written once; a stage that can write it is
+refused as before. Test client-suite.test.ts (red before: the old end refused). Stage 68/68, lanes-run 25/25.
+Also 8f165722c: a player-cause reading carries its content hash; a stale one is set aside (test red before).
