@@ -965,3 +965,4 @@
 {"at":"2026-12-11T12:40:31.955Z","key":"note-taken|LN38","event":"note","row":"LN38","state":"taken","by":["T5 r10 p0"]}
 {"at":"2026-12-11T12:40:31.955Z","key":"note-taken|LN111","event":"note","row":"LN111","state":"taken","by":["T5 r10 p0"]}
 {"at":"2026-12-11T12:40:31.955Z","key":"ready|T7|r9|p0","event":"ready","stage":"T7","round":9,"part":0,"work":"build","role":"following"}
+{"at":"2026-12-11T12:43:29.481Z","key":"started|T7|r9|p0|wf_7e410044-5f8","event":"started","stage":"T7","round":9,"part":0,"work":"build","run":"wf_7e410044-5f8"}
