@@ -1,0 +1,126 @@
+// The pen's value: its fight state in the Beast's health at a search's leaf (the contract's `value`, X4b; synthesis
+// 11.1), sized from the rules and checked by behaviour, never by a win rate (X4-contract, "A module's value at the
+// leaf"). A player that reads it shuts the last door where one that does not holds (LN38), and holds a door with a moth
+// behind it for a deck of day cards where it shuts it for a plain deck.
+
+import { describe, expect, it } from "vitest";
+import type { Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
+import { evaluate, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { pen } from "../mechanics/pen/index.ts";
+import { FOE_HP, FOE_STANDS, penValue } from "../mechanics/pen/value.ts";
+import type { PenState } from "../mechanics/types.ts";
+import { PEN } from "../mechanics/types.ts";
+import type { Entry } from "./helpers/pen-fixture.ts";
+import { STARTER_DECK, THING, edit, fightOf, fixture, holdIn, penIn, press, read, withPen } from "./helpers/pen-fixture.ts";
+
+const value = (s: GameState, game: Game = fixture): number => penValue(read(s, game), penIn(s, game));
+const { value: _priced, ...unpriced } = pen;
+/** The fixture with a pen that states no value: the leaf reads the chassis alone. */
+const blind = withPen(unpriced as Mechanic);
+
+/** His hand put down: an opening position where the turn's only choice is the door. */
+const emptyHand = (s: GameState, game: Game = fixture): GameState =>
+  edit(s, (es) => {
+    for (const h of es.enc.piles.hand) es.enc.piles.discard.push(h.uid);
+    es.enc.piles.hand = [];
+  }, game);
+
+/** The door the searching player chooses. */
+function door(game: Game, s: GameState): string {
+  const player = makeBot(game, { bot: "t2" });
+  player.reset();
+  return player.decide(observe(game, s), publicModel(game, s)).key;
+}
+
+/** A moth in a held pen with bars to spare: the wave fight's last thing, three moths to walk in once it is shut. */
+const lastMoth = (game: Game): GameState =>
+  emptyHand(edit(fightOf("wave", ["duck", "duck", "duck", "duck", "duck"], { game }), (es, p) => {
+    holdIn(es, p, es.enc.enemies[0]!.uid);
+    p.bars = 20;
+  }, game), game);
+
+/** A moth in a held pen with bars over its push, and the eyes loose at Fright 10: the door's choice, for a deck. */
+const mothAndEyes = (deck: readonly Entry[]): GameState =>
+  emptyHand(edit(fightOf("eyes", deck), (es, p) => {
+    holdIn(es, p, es.enc.enemies[1]!.uid);
+    p.bars = 12;
+    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 10;
+  }));
+
+const DAYS_DECK: readonly Entry[] = ["week", "week", "tally", "tally", "jump_cut", "jump_cut", "day_hundred", "lean", "lean", "duck", "put_up_bars", "put_up_bars"];
+
+describe("the pen's value: its state in health at a search's leaf", () => {
+  it("it reads and writes nothing, and is a finite number, at every state of a walk", () => {
+    let s = fightOf("eyes", [...STARTER_DECK, "prize", "turn_up", "week"]);
+    for (let i = 0; i < 5 && s.screen.screen === "encounter"; i++) {
+      const before = JSON.stringify(s);
+      expect(Number.isFinite(value(s))).toBe(true);
+      expect(JSON.stringify(s)).toBe(before);
+      s = press(s, "hold").state;
+    }
+  });
+
+  it("a cage is worth more than the full room that walks in after it (LN38): the leaf after the last door shuts beats the leaf that holds it", () => {
+    const s = lastMoth(fixture);
+    const shut = press(s, "shut").state;
+    const held = press(s, "hold").state;
+    expect(read(shut).enc.enemies.length).toBe(3);
+    // The leaf's own price of the three moths that walk in.
+    const room = 3 * (FOE_HP * THING.moth.nerve + FOE_STANDS);
+    expect(value(shut) - value(held)).toBeGreaterThan(room);
+    expect(evaluate(read(shut))).toBeGreaterThan(evaluate(read(held)));
+    expect(evaluate(read(shut, blind))).toBeLessThan(evaluate(read(held, blind)));
+  });
+
+  it("the searching player shuts the last door with the pen's value, and holds it without (LN38)", () => {
+    expect(door(fixture, lastMoth(fixture))).toBe("endTurn:shut");
+    expect(door(blind, lastMoth(blind))).toBe("endTurn:hold");
+  });
+
+  it("the searching player holds a door with a moth behind it for a deck of day cards, and shuts it for a plain deck", () => {
+    expect(door(fixture, mothAndEyes(DAYS_DECK))).toBe("endTurn:hold");
+    expect(door(fixture, mothAndEyes(STARTER_DECK))).toBe("endTurn:shut");
+  });
+
+  it("a pen that will burst is worth less than one that holds the same things, and a held thing with nothing loose is worth no more than its hit and the bars that hold it", () => {
+    const s = mothAndEyes(STARTER_DECK);
+    const short = edit(s, (_es, p) => void (p.bars = 2));
+    expect(value(short)).toBeLessThan(value(s));
+    const alone = lastMoth(fixture);
+    const p: PenState = penIn(alone);
+    expect(p.inside.length).toBe(1);
+    // The moth's hit next turn, and the bars at 0.5 a bar up to its push and 6 over (sim.py's leaf).
+    expect(value(alone)).toBeLessThanOrEqual(Math.max(...THING.moth.hits) + 0.5 * (THING.moth.strain + 6));
+    expect(value(mothAndEyes(STARTER_DECK))).toBeGreaterThan(value(alone) + FOE_HP * (THING.moth.nerve + THING.moth.strain));
+  });
+
+  it("the counts are worth what the deck reads them into: days with a reader, the pot with a reader, Hype with a reader", () => {
+    const at = (deck: readonly Entry[], change: (p: PenState) => void) => value(edit(fightOf("eyes", deck), (_es, p) => change(p))) - value(fightOf("eyes", deck));
+    expect(at(DAYS_DECK, (p) => void (p.days = 40))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.days = 40)));
+    expect(at([...STARTER_DECK, "raise_stakes"], (p) => void (p.pot = 10))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.pot = 10)));
+    expect(at([...STARTER_DECK, "unboxing"], (p) => void (p.hype = 5))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.hype = 5)));
+    expect(at(STARTER_DECK, (p) => void (p.hype = 5))).toBe(0);
+  });
+
+  it("a won fight's leaf carries its catches and nothing else of the pen", () => {
+    const s = edit(fightOf("moth", ["duck", "duck", "duck", "duck", "duck"]), (es, p) => {
+      es.enc.enemies[0]!.hp = 0;
+      p.bars = 20;
+      p.days = 50;
+      p.pot = 9;
+    });
+    const won = press(s, "shut").state;
+    expect(won.screen.screen).not.toBe("encounter");
+    const es = read(s);
+    const caged = edit(s, (x, p) => {
+      x.enc.defeated.push({ enemy: x.enc.enemies[0]!.enemy, cast: null, caged: x.enc.enemies[0]!.uid });
+      x.enc.enemies.splice(0, 1);
+      x.enc.outcome = "victory";
+      p.inside = [];
+    });
+    const own = FOE_HP * (THING.moth.nerve + THING.moth.strain) + FOE_STANDS;
+    expect(value(caged)).toBeCloseTo(2 * own, 9);
+    expect(es.enc.mech![PEN]).toBeDefined();
+  });
+});
