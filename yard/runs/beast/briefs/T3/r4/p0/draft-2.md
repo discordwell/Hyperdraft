@@ -105,7 +105,7 @@ No check is registered for this stage yet, so the session judges its gate by han
 
 ## Late notes at launch
 
-`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35`, `LN36`, `LN37` are in `run/late-notes.md` now. Read them, and every row added while you work.
 
 ## Inputs
 

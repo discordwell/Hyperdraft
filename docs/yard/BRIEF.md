@@ -1625,6 +1625,106 @@ The maintainer's reading (the run's rows LN17 to LN24):
 - **The story and the style go back** to be drafted with these built in; the
   story's hook, villain, acts, ending, cast and voice stand.
 
+### 5.28 The owner asks for a check that finds a far-too-strong ability (2026-12-10)
+
+After the second game's play round found that Drive Home won every run:
+
+> So a better request might be: do we not have a harness check that would
+> detect for something like drive home that's just much more powerful than
+> the other abilities?
+
+The maintainer's reading (the run's row LN70 of the second game): the answer
+was no. It is an instruction to the harness, so for every game: a check finds
+any one ability much more powerful than the game's others, a starter's card
+included, before a person plays it. Harness unit HQ builds it.
+
+### 5.29 The owner on rival routes, a boss that threatens, thin decks, and a bad card as data (2026-12-10)
+
+The maintainer had failed the second game's fifth mechanic round and told him
+why (a route won from its first card alone; more of a route's own cards did
+not help; two cards lost every run; the smith felled bosses on its first
+play). Four messages:
+
+> Okay that's totally fine to have Mason and Smith. If you have other roots
+> that are winning, rival roots that are winning, that's acceptable.
+>
+> When I said the last boss must act, if you have a super powerful deck and
+> you're able to win first turn, awesome. It should be rare but awesome. It
+> means that he should be doing something. Instead he basically pauses for
+> two turns and then he doesn't do stuff.
+>
+> He can give you time to get set up and then he just starts ramping up the
+> damage. Or better yet he just starts. Maybe he's like a slow burn, maybe he
+> increases the danger, or he just does final boss things.
+>
+> If you're kicking the rule that he must act, it does not mean that he can't
+> die first turn. It means that he has to do things to threaten you, the
+> player.
+
+> That's drafting more of Roots' own cards. That's actually totally fine.
+>
+> If you look at Slay the Spire, I don't know. You might want to do research
+> on this but generally small decks are stronger because they are more
+> consistent. It's better to have one copy of each card than two copies of
+> each card.
+>
+> To compensate for this and to force players to do things, this is why you
+> have empty rubbles so the effect is lessened when you increase your deck
+> size. This is also why the starter cards, at least inspired, are weak
+> attacks and blocks that are sort of the basic for any deck.
+>
+> I don't know. I'm saying that now: Light the Room just kind of sucks. Light
+> the Room is a shit card. Struck Load is weak but it's okay because it gives
+> you a source of ore so it's kind of a play when you're ahead, to be able to
+> upgrade your cards.
+
+> So here's the thing. Maybe when you're playing and you notice that a card
+> is bad, that's good data. It doesn't mean throw the round out. It means
+> maybe that card needs retuning or, more importantly, maybe you should
+> figure out why it's bad.
+>
+> For example, Light the Room seemed kind of broken. It didn't disappear
+> sometimes and even when it did it's still largely a dud. It's still not
+> doing that much and it's taking up space. Something that's taking up space
+> is not great. Also when you're playing Cairn, that had better fucking be in
+> the very first position because otherwise what are you even doing?
+
+> Play smart. Try to figure out a theory for why this stuff does it.
+
+The maintainer's reading (the second game's rows LN73 to LN90; "roots" is
+routes, "Struck Load" is Struck Lode; "empty rubbles" could not be read and
+is taken as a means, such as taking cards out, that lessens what a larger
+deck costs: he is asked once):
+
+- **Rival routes that win are what he wants** (a verdict): the mason's and the
+  smith's beside Drive Home's. No set number of routes is asked.
+- **"The boss must act" means the boss threatens the player on his own turns**
+  (an instruction for every game): he starts at once, or gives a short time to
+  set up and then ramps, burns slowly or raises the danger. A very strong deck
+  may fell him on the first turn; that is rare and welcome, and nothing
+  forbids it.
+- **Thin decks being stronger is how the kind plays** (for every game): more
+  copies of a route's own card not lifting it is no fault. Growth is made worth
+  it by design: weak basic starter attacks and blocks, and a means that
+  lessens what a larger deck costs. The research stage reads how the
+  reference games do it.
+- **A bad card is data** (an instruction for every game, and a correction of
+  the maintainer): the card is retuned and the cause of its weakness found;
+  the round that found it is kept. A finding comes with a theory of why, then
+  tested. The harness's players make the play a person sees at once (a Cairn
+  in the first place of the row), and a measure by a player who misses it is
+  not trusted.
+- **Light the Room** looked broken to him (it sometimes did not go away) and
+  is a dud because it holds a place for little. A place taken is a cost, for
+  every game. **Struck Lode stays**: weak in a fight, sound as a source of
+  ore, a play when ahead.
+
+What the maintainer did with it: the third game's mechanic round, failed on
+tuning findings the same hour, was passed on the gate's own words with its
+findings carried to the slice as data; the harness now lets the session take
+back its own judgment of a gate; the second game's sixth round was narrowed
+to these notes; four readers were set to find the causes.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

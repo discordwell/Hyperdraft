@@ -1,0 +1,63 @@
+{'variant': 'given', 'echo': 'pen', 'safe_free': False, 'mega_any': False, 'calm': True, 'strain': 1.0, 'draw': 'five', 'days_held': True, 'pot_spent': True, 'size': 1.0, 'pool': 'dev', 'seeds': 40}
+ pop players : 5 decks (the starter, and the starter with each route's scalers and partners) x 4 players x 8 fights x 40 dev seeds, each fight from full health; every player meets the same fights and shuffles
+ pop acts : the act in order (moths, chairs, drain, guards, rats, eyes, REST, boss), health carried, a rest of 0.3 of full health before the boss; 20 dev seeds a deck a player
+starter  random  win 0.281 (90/320) plain 0.350 hard 0.200 boss 0.100 hpLost 33.0 turns 8.06 hold 0.569 heldback 0.558 bursts 789 burst2 201 locked 0 pastbars 0 rattledays 610 perShut 1.23 haul 1.37 press2 404
+starter  allin   win 0.694 (222/320) plain 0.870 hard 0.512 boss 0.175 hpLost 18.4 turns 5.46 hold 0.471 heldback 0.0 bursts 906 burst2 177 locked 0 pastbars 0 rattledays 507 perShut 1.39 haul 3.14 press2 234
+starter  greedy  win 0.969 (310/320) plain 1.000 hard 1.000 boss 0.750 hpLost 18.2 turns 7.17 hold 0.215 heldback 0.726 bursts 27 burst2 5 locked 0 pastbars 0 rattledays 232 perShut 1.37 haul 3.94 press2 159
+starter  search  win 1.000 (320/320) plain 1.000 hard 1.000 boss 1.000 hpLost 11.5 turns 5.03 hold 0.356 heldback 0.636 bursts 1 burst2 0 locked 0 pastbars 0 rattledays 485 perShut 1.37 haul 3.91 press2 61
+pot      random  win 0.447 (143/320) plain 0.550 hard 0.400 boss 0.025 hpLost 29.7 turns 5.31 hold 0.597 heldback 0.59 bursts 569 burst2 157 locked 0 pastbars 0 rattledays 994 perShut 1.66 haul 2.67 press2 416
+pot      allin   win 0.756 (242/320) plain 0.860 hard 0.775 boss 0.200 hpLost 16.2 turns 2.87 hold 0.529 heldback 0.0 bursts 440 burst2 119 locked 0 pastbars 0 rattledays 488 perShut 2.14 haul 4.47 press2 421
+pot      greedy  win 0.909 (291/320) plain 1.000 hard 0.963 boss 0.350 hpLost 13.4 turns 3.09 hold 0.424 heldback 0.639 bursts 45 burst2 11 locked 0 pastbars 0 rattledays 450 perShut 1.94 haul 5.24 press2 191
+pot      search  win 0.956 (306/320) plain 1.000 hard 0.988 boss 0.675 hpLost 12.4 turns 2.97 hold 0.464 heldback 0.61 bursts 33 burst2 3 locked 0 pastbars 0 rattledays 552 perShut 1.94 haul 5.39 press2 170
+days     random  win 0.334 (107/320) plain 0.455 hard 0.200 boss 0.000 hpLost 43.9 turns 7.5 hold 0.522 heldback 0.596 bursts 397 burst2 109 locked 3 pastbars 0 rattledays 439 perShut 1.31 haul 1.74 press2 194
+days     allin   win 0.828 (265/320) plain 0.885 hard 0.825 boss 0.550 hpLost 28.2 turns 4.86 hold 0.683 heldback 0.0 bursts 316 burst2 82 locked 40 pastbars 30 rattledays 695 perShut 2.01 haul 4.67 press2 163
+days     greedy  win 0.963 (308/320) plain 0.995 hard 0.963 boss 0.800 hpLost 27.4 turns 5 hold 0.556 heldback 0.648 bursts 8 burst2 0 locked 38 pastbars 27 rattledays 598 perShut 1.8 haul 5.05 press2 136
+days     search  win 0.997 (319/320) plain 1.000 hard 1.000 boss 0.975 hpLost 22.6 turns 4.46 hold 0.638 heldback 0.528 bursts 8 burst2 0 locked 38 pastbars 36 rattledays 735 perShut 2.12 haul 5.84 press2 115
+loud     random  win 0.197 (63/320) plain 0.230 hard 0.212 boss 0.000 hpLost 42 turns 7.24 hold 0.508 heldback 0.55 bursts 807 burst2 234 locked 0 pastbars 0 rattledays 291 perShut 1.32 haul 0.98 press2 404
+loud     allin   win 0.678 (217/320) plain 0.810 hard 0.650 boss 0.075 hpLost 34.8 turns 5.55 hold 0.501 heldback 0.0 bursts 936 burst2 257 locked 0 pastbars 0 rattledays 452 perShut 1.63 haul 3.37 press2 358
+loud     greedy  win 0.894 (286/320) plain 0.985 hard 0.938 boss 0.350 hpLost 25.8 turns 6.17 hold 0.303 heldback 0.729 bursts 77 burst2 7 locked 0 pastbars 0 rattledays 348 perShut 1.42 haul 3.89 press2 170
+loud     search  win 0.934 (299/320) plain 1.000 hard 1.000 boss 0.475 hpLost 20.6 turns 5.2 hold 0.303 heldback 0.708 bursts 84 burst2 6 locked 0 pastbars 0 rattledays 365 perShut 1.35 haul 3.8 press2 127
+pile     random  win 0.278 (89/320) plain 0.335 hard 0.263 boss 0.025 hpLost 39.2 turns 7.72 hold 0.552 heldback 0.542 bursts 525 burst2 165 locked 0 pastbars 0 rattledays 398 perShut 1.39 haul 1.51 press2 315
+pile     allin   win 0.762 (244/320) plain 0.715 hard 0.863 boss 0.800 hpLost 24.8 turns 4.6 hold 0.661 heldback 0.0 bursts 461 burst2 119 locked 0 pastbars 0 rattledays 505 perShut 2.08 haul 4.32 press2 353
+pile     greedy  win 0.812 (260/320) plain 0.720 hard 0.975 boss 0.950 hpLost 25.5 turns 4.86 hold 0.609 heldback 0.65 bursts 185 burst2 59 locked 0 pastbars 0 rattledays 529 perShut 2.07 haul 4.52 press2 313
+pile     search  win 0.997 (319/320) plain 0.995 hard 1.000 boss 1.000 hpLost 18.5 turns 4.07 hold 0.636 heldback 0.571 bursts 10 burst2 1 locked 0 pastbars 0 rattledays 630 perShut 2.34 haul 6.28 press2 125
+ACT starter                    random  cleared 0/20 fights 0.5 hpLeft None heldback 0.568 hold 0.65 bursts/fight 2.87
+ACT starter                    allin   cleared 0/20 fights 1.7 hpLeft None heldback 0.0 hold 0.525 bursts/fight 2.3
+ACT starter                    greedy  cleared 2/20 fights 5.7 hpLeft 9.5 heldback 0.697 hold 0.155 bursts/fight 0.05
+ACT starter                    search  cleared 20/20 fights 7 hpLeft 28.8 heldback 0.621 hold 0.275 bursts/fight 0.0
+ACT pot                        random  cleared 0/20 fights 0.9 hpLeft None heldback 0.584 hold 0.603 bursts/fight 1.76
+ACT pot                        allin   cleared 0/20 fights 3.95 hpLeft None heldback 0.0 hold 0.431 bursts/fight 0.78
+ACT pot                        greedy  cleared 4/20 fights 5.9 hpLeft 8 heldback 0.571 hold 0.41 bursts/fight 0.13
+ACT pot                        search  cleared 11/20 fights 6.55 hpLeft 15.6 heldback 0.569 hold 0.443 bursts/fight 0.09
+ACT days                       random  cleared 0/20 fights 0.5 hpLeft None heldback 0.565 hold 0.603 bursts/fight 1.9
+ACT days                       allin   cleared 0/20 fights 1.85 hpLeft None heldback 0.0 hold 0.63 bursts/fight 0.95
+ACT days                       greedy  cleared 0/20 fights 2.8 hpLeft None heldback 0.761 hold 0.417 bursts/fight 0.04
+ACT days                       search  cleared 0/20 fights 4.05 hpLeft None heldback 0.657 hold 0.507 bursts/fight 0.04
+ACT loud                       random  cleared 0/20 fights 0.35 hpLeft None heldback 0.514 hold 0.35 bursts/fight 2.56
+ACT loud                       allin   cleared 0/20 fights 1.15 hpLeft None heldback 0.0 hold 0.429 bursts/fight 2.4
+ACT loud                       greedy  cleared 0/20 fights 2.7 hpLeft None heldback 0.729 hold 0.228 bursts/fight 0.11
+ACT loud                       search  cleared 1/20 fights 4.1 hpLeft 10 heldback 0.677 hold 0.237 bursts/fight 0.21
+ACT pile                       random  cleared 0/20 fights 0.25 hpLeft None heldback 0.535 hold 0.5 bursts/fight 2.56
+ACT pile                       allin   cleared 0/20 fights 0.75 hpLeft None heldback 0.0 hold 0.5 bursts/fight 2.66
+ACT pile                       greedy  cleared 0/20 fights 1.65 hpLeft None heldback 0.728 hold 0.423 bursts/fight 0.58
+ACT pile                       search  cleared 1/20 fights 4.4 hpLeft 9 heldback 0.673 hold 0.563 bursts/fight 0.02
+ACT pot + 2 Take Cover         random  cleared 0/20 fights 0.95 hpLeft None heldback 0.562 hold 0.547 bursts/fight 1.77
+ACT pot + 2 Take Cover         allin   cleared 3/20 fights 3.5 hpLeft 24.7 heldback 0.0 hold 0.433 bursts/fight 1.44
+ACT pot + 2 Take Cover         greedy  cleared 8/20 fights 6.4 hpLeft 30.4 heldback 0.673 hold 0.436 bursts/fight 0.14
+ACT pot + 2 Take Cover         search  cleared 15/20 fights 6.75 hpLeft 34.7 heldback 0.659 hold 0.423 bursts/fight 0.11
+ACT days + 2 Take Cover        random  cleared 0/20 fights 0.8 hpLeft None heldback 0.552 hold 0.286 bursts/fight 1.67
+ACT days + 2 Take Cover        allin   cleared 0/20 fights 2.5 hpLeft None heldback 0.0 hold 0.631 bursts/fight 1.71
+ACT days + 2 Take Cover        greedy  cleared 2/20 fights 4.85 hpLeft 6 heldback 0.754 hold 0.463 bursts/fight 0.0
+ACT days + 2 Take Cover        search  cleared 9/20 fights 6.3 hpLeft 11.8 heldback 0.622 hold 0.655 bursts/fight 0.02
+ACT loud + 2 Take Cover        random  cleared 0/20 fights 0.4 hpLeft None heldback 0.556 hold 0.348 bursts/fight 3.29
+ACT loud + 2 Take Cover        allin   cleared 0/20 fights 1.9 hpLeft None heldback 0.0 hold 0.424 bursts/fight 2.69
+ACT loud + 2 Take Cover        greedy  cleared 2/20 fights 3.7 hpLeft 5 heldback 0.801 hold 0.257 bursts/fight 0.11
+ACT loud + 2 Take Cover        search  cleared 7/20 fights 6.25 hpLeft 13.3 heldback 0.73 hold 0.329 bursts/fight 0.41
+ACT pile + 2 Take Cover        random  cleared 0/20 fights 0.45 hpLeft None heldback 0.535 hold 0.469 bursts/fight 2.45
+ACT pile + 2 Take Cover        allin   cleared 1/20 fights 1.6 hpLeft 15 heldback 0.0 hold 0.505 bursts/fight 3.31
+ACT pile + 2 Take Cover        greedy  cleared 4/20 fights 2.75 hpLeft 19 heldback 0.74 hold 0.489 bursts/fight 0.62
+ACT pile + 2 Take Cover        search  cleared 15/20 fights 6.45 hpLeft 31.7 heldback 0.649 hold 0.625 bursts/fight 0.03
+ACT starter + 7 random finds   random  cleared 0/32 fights 0.22 hpLeft None heldback 0.491 hold 0.675 bursts/fight 3.46
+ACT starter + 7 random finds   allin   cleared 0/32 fights 0.53 hpLeft None heldback 0.0 hold 0.641 bursts/fight 3.45
+ACT starter + 7 random finds   greedy  cleared 2/32 fights 2.69 hpLeft 6.5 heldback 0.733 hold 0.349 bursts/fight 0.15
+ACT starter + 7 random finds   search  cleared 6/32 fights 4 hpLeft 7 heldback 0.703 hold 0.5 bursts/fight 0.09

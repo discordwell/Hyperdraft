@@ -1,218 +1,362 @@
-# What is scarce
+# The King Below
 
-I chose the work already put into a stroke because it makes the decision to wait survive the draw.
-**The scarce thing each turn is the force in Wren's unfinished stroke, which can grow only while she keeps working at that same stroke.** I kept this starting point.
+## What is scarce
 
-The mechanic is **Held Stroke**. Raise a pick and the enemy gets a move. Keep bearing down and the room gets another. When the cut finally lands, the force belongs to that particular swing. A better tool from the next draw can tempt Wren to drop it.
+Room on the course is scarce because every card needs touching blocks, every thing that stands takes room from the next Work, and the place you give a card determines what it can do.
+
+## What the send-back changes and what stands
+
+Drive Home wants Hones to its left. The Fold wants a Drystone Wall between itself and Topple. Temper wants room for a Sledge. The first rewards a line of tools that stays put, the second asks when to trade a wall for a hit, and the third asks you to draw and lay a wide tool again while the best blocks stay occupied.
+
+LN44, LN50, LN57, LN63, LN70 and LN71 govern this round. The owner saw every winning run turn into the same blow from the same starter card. Round 4 stopped counting fires but still counted ordinary things every deck builds. In the sixth play round every winning run used Drive Home for most of its damage. Keep its ceiling and give it an entry cost. With no Hones a stone Drive Home still hits for ten. The extra five stays fixed as the forge raises it. Raise the Fold and Temper through the cards they serve. LN2, LN3 and LN17 bind the turn and the measuring method. LN51–53 govern what needs reading on the actual build. LN10 and LN19 set the first round's seats. Their example, engine-size and simulation requirements apply, and the ruling to keep the course supersedes the first round's assignment of five different scarce things. LN62 confined round 4's repairs. Its warning about lucky filler draws applies here. LN71 now explicitly authorizes the rival routes.
+
+The turn, four verbs, ladder, light, noise, meadow sizes, fork arms and round-six words travel together. The run remains the sandbox in LN48. Wren builds a house in the Long Meadow. The King sends things up at night to pull it down. Wren gathers, digs, brings the find home to make tools, and works down toward his door. The world and its figures use the kept voxel treatment.
 
 ## The turn
 
-### Draw, choose, answer
+1. **Draw.** The course opens with four blocks on the meadow, five in the caves and six in the Old Country. Draw its length plus two, reshuffling discard when needed. At a fight's first shuffle, bring up to two cards that stand to the front in their shuffled order. Built things, used-up cards and ordinary discard stay in their own piles. Rubble takes a draw on Hard. Guard from the previous turn goes before the draw.
+2. **Lay.** Lay any card onto a contiguous free stretch of its width, one to three blocks. Lift or move it until Work. Filled and rimed blocks are unavailable. When every otherwise free block is taken, you may lay over a built thing and send it to the discard at Work. Rime still bars its own blocks. The face is the last block while it is open and has ore. The preview shows the row, fires, effective tier, the seam's reach, damage and the next noise bill as far as the public state permits.
+3. **Work.** Press once. Fire from Wren's end to the foes' end, one card and all its repeats before moving on. A card that stands joins the course as its first fire starts. Everything standing on the row fires again in subsequent Works. “Next” means the block immediately after a card's last block, even if empty. “To its right” means every later block. Repeats add, so two Swing Throughs that reach the same fire add two fires. A Mattock on blocks 3–4 is one card and ends on 4. A valid dig at the face replaces its hit. A killing blow stops the Work when the room is won. The forecast says which cards are left unfired.
+4. **Clear the hand.** Discard ordinary plays and unlaid cards. Set a Prop and False Dawn are used up for the fight. The prop adds its block after the Work up to eight, with the face and draw following the length. A Lampstone lights as it fires, then stands beside the course and holds no block in future Works. A Drystone Wall breaks into discard at zero health. Raise the Fold at zero lies flat in place, catches nothing, then stands on its next mend.
+5. **Take the answer.** Surviving foes act front to back. Hits meet Guard, then the walls nearest the foes, then Wren. Batter takes twice as much wall health, reach passes walls, and a blow from the meadow's dark passes Guard. Rime freezes the rightmost free blocks through the next Work. Wolves and the Great Tor snap when a newly laid blow leaves them alive in the absence of a standing wall. A snap meets Guard and gains no Rise. Something already standing, a kill, and a blow that stops the foe still draw no snap. A wall laid early turns the rest of the row's snaps.
+6. **Settle.** Clear the room and any written reinforcement to win. A written wave can enter a cleared room at once. A noise tell alone never holds the room open. The seam pays every ore as the fight closes, and Struck Lode's loose ore pays with it. Fighting every enemy is a complete way through with the ordinary clear reward. Lingering earns no clear bonus. At zero health the run ends.
 
-1. **Start.** Clear Wren's Guard. Pay due noise, then bring in any reinforcement whose tell was already shown. Check death before any help can come. Resolve installed powers in installation order and spend lampstone if its light is needed. Show intentions, then draw three fresh cards. Shuffle the discard into the draw pile when needed. A held card is out of both piles.
-2. **Choose one whole turn.** The action resolves when confirmed. It hands control to the enemies automatically.
-3. **Answer.** Living enemies act in arrival order. Their Guard clears as they come to act. An enemy that is Drowsing clears its Guard and uses up its move sleeping. One still arriving sits out and keeps its first intent. If the room has a Scene move, it comes last. Discard the fresh hand that remains. An unfinished stroke can carry on.
+| Tier | Magnitude M | Dig D |
+|---|---:|---:|
+| wood | 3 | 1 |
+| stone | 5 | 2 |
+| bluesilver | 8 | 3 |
+| lake-iron | 12 | 4 |
+| roots-metal | 24 | 7 |
+| each effective tier beyond roots-metal | +10 | +2 |
 
-| Choice | What Wren does |
+A tier on the card is permanent. A tier gained in the row lasts for this Work and stacks past roots-metal. Tierless effects keep their printed numbers. At the face, a Pick digs D and a Mattock 2D when its effective tier reaches within one tier of the seam. A plain bluesilver seam holds four, a lake-iron seam six and a roots-metal seam eight. A thing built on the face covers it.
+
+A loud ore and a spike's ordinary ring each add one noise. Muffle makes digs to its right quiet and can quiet Struck Lode's falling ore. Struck Lode makes one loose ore per fire. The noise marks every third noise, counts all crossed marks and can wake at most one arrival from a Work. A tell shows at the next start. The arrival comes around the turn after that, sometimes a turn later, and acts on the enemy turn after the one in which it arrived. Each level above the first adds 30% of base health and two to each hit. The rim shows who the proposed Work would wake and how heavy it will be. It shows neither a due turn nor a countdown. The written wolf in the first fight has its own warning and may enter a cleared room. Any internal placement turn belongs to its kept tell, never an announced deadline. L75 rejects a hard five-turn clock.
+
+Each act carries the noise it heard. Later fights can open with a tell for earlier digs and rings. Reset the count at the act seam. A layer cell adds one noise, or two beside a vein, when the run layer is wired. The variant makes rings one and a half noise. The bill arrives as foes. A spike on the row still gains one on every fire, with no top, and rings even when its partners are absent.
+
+## The engine size
+
+**M** for the one-dimensional row, on the research scale of roughly 300–1,500 changed lines. A free-target structure with its own statuses and targeting would take the audit's M-to-L path. These walls are row records with health, intercepted behind Guard through X4. Ore and noise use the audit's carried-resource path, already built by the modules. The three-rule round-five change is an **S** delta. The digging layer remains an **L** run-layer job for its topology and services. [Engine costs, section 3](../research/engine-costs.md)
+
+The chassis supplies keyed randomness, saves, piles, tiers, intents, damage, Guard, statuses, waves, rewards, difficulty and fight results. Reuse the damage port, the row parser, legal blocks, staged drag, render, preview, beam, leaf cap and public sampling. Extend the three existing operations and the scale census. The card text, the missing-partner line and the preview should all describe the same computation as the Work. No new action or combat unit is needed. A wider beam can keep an early placement that pays only through a later fire.
+
+## The example fight
+
+**Wolves at the Door**, built module, Hard dev seed `1000213`. Wren starts at 70 health. The first two Starving Wolves have 16 health each. The written third wolf and the wolf a dig wakes are separate. Positions run from Wren to the foe.
+
+| Work | Draw and row | What happens |
+|---|---|---|
+| 1 | The hand holds Lampstone, Drystone Wall, Cairn, Read the Grain, Swing Through and Pick. Lay Lampstone, Wall, Swing Through, Pick. | The second wolf shies. The wall stands at 10. The Pick takes 2 ore twice and fills the bill for one tell. The front wolf's bite takes 8 from the wall. The written third wolf enters. The Lampstone moves beside the row. |
+| 2 | Draw Chisel, Rubble, Mattock, Pick, Drive Home and Cairn. Put Cairn on 1, Chisel on 3 and Drive Home on 4. The wall still stands on 2. | Cairn raises the wall's mend to 8 and Chisel's far hit to 8 on the third wolf. Chisel raises Drive Home another tier. A lake-iron Drive Home with zero Hones hits for 17, enough for the first wolf. The second wolf howls for 2 Rise. The third shies. |
+| 3 | Draw Pick, Swing Through, Read the Grain, Mattock, Chisel and Drive Home. Put Chisel on 3 and Drive Home on 4. | The told fourth wolf has arrived. The wall mends 8. The Chisel nicks the fourth wolf for 8, and Drive Home kills the second for 17. The third wolf bites the wall for 8. The fourth shies. |
+| 4 | Draw Pick, Rubble, Pick, Mattock, Chisel and Read the Grain. Put Picks on 3 and 4. | The wall mends 8. Each Pick hits for 8 and finishes one injured wolf. Wren wins with 70 health and takes the four bluesilver she dug. |
+
+The first row could have hit instead of using Swing Through on the face. That trades early forge stock for fewer wolves to fight. Putting Pick ahead of the wall could draw a snap. Both differences belong in the preview.
+
+## Growth systems, archetypes and routes
+
+- **Width and depth.** A wider course makes room for partners, repeated fires and a dig. Set a Prop spends one place now to make one later. The draw and the decision to cover the seam grow with the same width.
+- **Metal.** Ore raises a permanent tier. Roots-metal doubles lake-iron's M. Forging a wall or edge buys more when a route multiplies its magnitude.
+- **Work order.** Read the Grain and Cairn raise the right, Chisel and Hone raise the next block, and Swing Through adds a fire. For L26, a stone Pick in the caves after a Cairn hits for 8. A Chisel between them brings the Pick to 12 and itself strikes the farthest foe. Both arrangements put the Pick before the face or after the seam is gone. Swing Through on a raised tool repeats that larger hit. Two removals through Tansy also stack. On Hard the eleven-card starter reserves two standers then draws four from nine. The chance of drawing both Chisel and Swing Through in those four is one sixth. Remove one Pick and it rises to three fourteenths. Remove both Picks and it rises to two sevenths. The second removal buys more than the first and leaves only Mattock to dig. Each removal costs a service visit. This gives L26 a deck-manipulation example without adding scry to combat.
+- **Persistence.** Built things fire again. The spike's count multiplies the magnitude of the partners it feeds. Those blocks stay occupied, and widening is often what makes a second payoff fit.
+- **House and keepsakes.** A wider starting course, a free first-block repeat, a starting Hone or a stronger dig all change which part of a deck can grow first.
+
+| Archetype and route | Scaler | What the player arranges and pays |
+|---|---|---|
+| **Hones** (`hone`) | Drive Home hits for `5 + M × (1 + n(n+1))`, where `n` is the number of Hones standing entirely to its left at its fire. | Zero Hones gives M+5, one 3M+5, two 7M+5 and three 13M+5. At stone those are 10, 20, 40 and 70. Put it immediately after a Hone to gain a tier, or trade adjacency for a Swing Through. Other cards, other standers and Hones to the right add zero. A fresh Hone to its left counts once it stands. Temper cannot raise Drive Home. The Hones use places that could have held walls, Guard or a dig. |
+| **Mason** (`mason`) | Topple reads the health of walls it will throw down. A Fold to a wall's left multiplies the wall's contribution by `1 + 4g`, with `g` the sum of growth on Folds standing entirely to that wall's left. | Put the Fold, one or more Drystone Walls, then Topple in that order. Guard or mending keeps the wall worth throwing. A stone wall at 10 health and one Fold at growth one yield a 50 hit. If the wall mends to 15 and the Fold reaches two, it can yield 135. Other walls contribute their own health with their own count. Topple discards the walls it threw before making the hit, as before. A flat Fold adds nothing until it stands again. The Fold itself mends normally and is never thrown by Topple. The standing block, rings, delayed draw and giving up cover just before the foes act are the price. |
+| **Edge** (`edge`) | Temper gives three tiers per point of its growth to tools to its right when a Sledge is laid to its right this Work. | Leave three touching blocks to the right for Sledge. Pick, Chisel, Mattock and Sledge to that side can take the tiers. Multiple eligible Tempers add. Repeat Temper before the tools to grow the count faster. At growth two a stone Sledge becomes roots-metal +3 and goes from 12 to 110 per foe. Swing Through can repeat it when there is room. Without Sledge, Temper still takes its block and rings. |
+| **Lamplight** (`lamplight`) | Dazzle grows with lit targets, each at the card's tier. | Put Lampstone or Light the Room before Dazzle to reach the back row, then raise or repeat it. Lampstone costs a block for one Work. Light the Room keeps its block and noisy old pulse. False Dawn stops night things, which excludes the Old Country's Lamp-eaters. The held pulse is a separate source of damage that still grows by itself. |
+| **Lode** (`lode`) | Burst the Vein reads the total ore dug or shaken loose this fight. | Leave the face open for a tiered Pick or Mattock, repeat and muffle the dig, and spend blocks on Burst as it comes around. Struck Lode adds loose ore and a hit per ore mined while it stands. A full plain meadow seam alone buys at most four damage per foe per Burst. Struck Lode's original pulse and bill stay. |
+
+Chisel reaches the farthest foe at M and raises the next block. Pick hits the front for M. Mattock hits the front for 2M+2 or digs twice D. Sledge hits every foe for 2M+2. Brace gives M+1 Guard. Ordinary Wall starts at 2M and mends M. False Dawn deals ten to each night thing and stops its next move. Dazzle hits lit foes for M+1. Light the Room deals five per point of growth to each foe. Struck Lode deals three per point of growth to each foe, plus three per ore from a live dig. Burst hits every foe for the ore count without spending it. Start with two Picks, Mattock, Chisel, Swing Through, Read the Grain, Cairn, Drive Home, Wall and Lampstone.
+
+Variety has a use without a typed list. One Lampstone can lower Ravenous and let Dazzle hit the back. Brace keeps a mending wall alive. Rise, Ravenous, rime and a stopped move reward different answers. A keepsake can help a single job. The deck still needs a line that digs and one that survives. For L21, a keepsake can make one more block available. For B1.4-risk-relics, the pool can offer a wrapped handle that takes one extra ore on the first dig in a fight and quiets it, and a pad for the first spike that lets it gain an extra point without a second ring on its first fire. Those are pool effects. The evidence equips no new keepsake.
+
+## Hidden intent and its answers
+
+| Where | Visible answer |
 |---|---|
-| **Use** | Play one fresh card at force 1. If a stroke is held, give it up and put its card in the discard. |
-| **Wind** | Raise a fresh card at force 2. Discard any prior held card. Neither card's effect fires. A standing prop can cover the wind. |
-| **Lean** | Add 2 force to the held stroke. A standing prop can cover the lean. The effect waits. |
-| **Release** | Play the held card with all its force. Choose its target now. |
-| **Ring** | Play the held card at twice its force. Sign a noise bill of `f × (f + 1)` HP, using the force `f` before doubling. The bill falls at the next turn's start if the fight continues. |
+| **Long Meadow, behind the front.** The front stands in Wren's lamp. A dashed intent behind it flags a Guard bypass. | Lay Lampstone or Light the Room before the hits to remove the bypass and make each night thing shy once. An early wall absorbs an unseen bite. False Dawn stops night things. |
+| **King's Stair.** Cave light shows intents. An unlit night thing hits harder from hunger. | The plate says Ravenous. A light set before the blows takes it off. |
+| **Old Country and the King's room.** Starlight hides unlit foes' precise next moves. | Lampstone or Light the Room shows the answer on the course and lights later Works. The sack lights the King's fight from the start. Read a printed cycle from the first move or stated opener, counting skipped moves. Brace answers reach. A wall takes batter at the posted harder cost. |
 
-Force multiplies the numbers marked on the card, including damage per hit, wall built and light set. A card can also install a lasting power as written. Use, Release and Ring count as playing the card. Played cards go to the discard after resolution. An uncovered pail of daylight is used up and leaves the run. Unused cards in the draw, and held cards that are dropped, can come round again. If both piles are empty and there is no held stroke, Wren strikes for 1 with her bare hand. The turn has no separate pass.
+The Starving Wolf, Risen Stone, Thaw, Lake Eel, Crawler and Lamp-eater are weighted pickers. All other foes list their cycles. The Lamp-eater can reach past walls, so a wall by itself does not answer it. For the player-facing promise, show the possible incoming range and which defenses each unseen move respects. If the hand offers no visible answer to a random hidden pick, show that intent for this Work. This is a narrow exception to concealment under LN43 and B5.23. It takes no power from the light. The scratch probe keeps the built hide rule. It does not prove this exception or first-Work defense.
 
-An edged tool aims at one living enemy. Follow-up hits stay on that enemy and cease when it falls. Effects that hit the room go through it in arrival order. Enemy attacks go through Guard and then the drystone wall before reaching Wren. An intent marked as coming under the wall passes only through Guard. Noise HP loss goes straight to Wren. At zero HP she dies. Defeat all required opposition to win. A required authored wave still to come enters when the room clears, with its tell and a response to spare. A noise reinforcement is extra opposition only after it comes in. A win ends the fight and clears its unpaid local bills, held stroke and structures. Health, deck changes and finds carry out.
+## The copy checks
 
-### Stone and light
-
-- A visible seam in an authored fight is an optional target for the pick. It shows its remaining hardness and what it pays. Pick hits remove hardness using the same force, edge and repeat arithmetic as an enemy hit. Breaking it banks the shown find at once and puts 4 HP of roof grit on the next-start noise bill. It also counts as opening a vein for the act's future fights. Merely starting the seam leaves it cut in this fight.
-- In the Fell, the first intent of an arrival is shown. After that, marked enemies at the edge of the light can have their intent stamped unread. Lampstone shows the move the enemy already picked. A pail of daylight turns the risen stones back to stone. Removing their HP with its burst is the same defeat for the engine.
-- In the Salt, one lighting puts the first ready old-sea beast to sleep for this answer. The beast uses up the move it had shown. Maren's watch stays awake. In the Noon Hall, lampstone's green casts shadows and shows marked moves in the white glare. The enemy pattern stays on inspection in every act. A preview names hidden parts and leaves their outcomes uncertain.
-- Every arrival has a tell and a visible first move. Mark an idle arrival as waiting, with the first move committed until it acts. Authored pressure can come from a wound enemy calling for help, or from the noise of opening the floor. There is one night above for the whole descent. The fight has no sky timer.
-
-The sustained stroke gets stronger per action once Wren has leaned. The risk lives in what the room can do before it lands and whether another turn will collect the bill. A cheap defensive card can save a bad draw, but taking it drops the entire stroke. A quick release can close a room while it is still quiet. Enemies that guard, call or strike under the wall make different windows worth taking.
-
-Use the style packet's flat print. Pin the held card near Wren's raised arm, with a carved force numeral and a ghost of the next Lean. Keep the fresh slips as a small fan to one side. Select a fresh slip for Use or Wind, or the held slip for Lean, Release or Ring. An aim preview shows what lands and the rose noise stamp shows the next-start HP bill. The floor and structures are carved blocks in the print. Stone and light have no placement input. Wren's wind and contact use the two attack poses the packet already gives her.
-
-## Engine size
-
-**M for the fight module once X4 is available.** This is an estimate on the research §3 scale. The closest rows are a gathered resource (S to M) and fight-bound wear (S to M). One exposed record holds the card uid and its force, and each action owns a full turn. Forecasting past one enemy response and routing card actions through that record puts the fight at M. State stays small. No cell targeting or additional damageable unit is needed.
-
-| Part | Reuse | Add |
-|---|---|---|
-| Fight and cards | Card ids, piles and shuffle, keyed RNG, enemies, damage, Guard, card lifetime, triggers, Scene, enemy patterns, waiting tells. The persistent effects follow the chassis's in-play trigger pattern. | An encounter-only held pile entry, a force facet for effects, atomic choose-and-answer, a seam target, wall interception on player hits, and optional per-enemy unread intents. Wren remains the one player damage target. Wall, lampstone and prop have counters like wear. The research's M–L structure row applies if structures become independently aimed units. |
-| Risk and light | Turn-start hook, wave tells, just-in and public sampling. The intent hiding path already exists for an encounter-wide static. | S–M for generated reinforcements and a per-enemy visibility read. Extend that read through observation, forecast, public samples, plan and policy. Fold bills, cancellations, held events and wall wear into the replay view. |
-| Forge and carry | The upgrade action, reward pipes, displayed result and persistent deck. | M for making between fights and M for carried stock on the research scale. Give the card face a separate material tier. Save the chosen blank, output and price as one atomic purchase. |
-| Tools and screens | Side-view stage, card faces, intent chips, choice pane, text game, search and leaf interfaces. | New action keys by card uid and target, visible stroke and noise features, tier previews, one held-card panel, and a multi-turn search probe. |
-| Run and harness | The existing test and game-selection entries. | The separate tunnel run layer is L (engine costs §6). X4 is L, and X3's data tables and words are L prerequisites (engine costs §4). The client panel uses X5. |
-
-Keep search branching to the shown fresh faces and target choices, plus the held card's three choices. Collapse equal card-instance choices only when their lifetimes and modifiers match. Price the next-start noise bill, retained force and future uses of installed powers. Current-turn search will value a Lean too late and a Rings-for-lethal line too early if its leaf stops before the bill. A two- or three-turn search has explicit places for both.
-
-## Example fight
-
-**The Great Tor.** This is the executable fixture's seed 91. Wren enters with 40 HP, a pail, bluesilver tools, and a tell from her earlier digging. The Tor has 86 HP. Read the enemy actions in the right column as a record of what happened. Wren saw unread stamps for the Tor before committing.
-
-| Turn | First draw or new draw and choice | What lands |
-|---|---|---|
-| 1 | Pick, Pick, Brace Bar. Use Brace Bar on the Tor at force 1. | The bar does 4 and gives 4 Guard. The Tor goes to 82 HP, then hits for 7. Wren goes to 37 HP. A hand of stone is coming at the edge of the light. |
-| 2 | Lampstone, Split Edge, Drystone Wall. Use the wall at force 1. | The noise reinforcement arrives at the start with 9 HP and its first strike shown. It waits. The Tor is quiet. Eight wall stands. Wren stays at 37. |
-| 3 | Brace Bar, Set the Edge, Pail of Daylight. Wind the pail to force 2. | The Tor hits for 13 and the stone hits for 4. The wall takes 8 and breaks. Wren takes 9 and goes to 28 HP. The pail stays up. |
-| 4 | Prop, Archfall, Pick. Lean on the pail to force 4. | The Tor raises 12 Guard. The stone hits for 6, leaving Wren at 22 HP. A normal release next turn would strike the Tor for 48 before Guard. |
-| 5 | Drystone Wall, Lampstone, Pick. Ring the pail at force 8. | The room takes 96 each. The Tor's Guard stops 12, so 84 reaches his remaining 82. The small stone falls too. Wren finishes with 22 HP. The pail is used up. The 20 HP bill has no later turn to land on. |
-
-If the Tor had survived the pail, his under-wall blow for 14 would have left Wren at 8 HP. The 20 HP bill at the next start would have killed her before she could draw. She could have released in Turn 4 to take out the small stone without signing that bill, at the price of a smaller blow on the Tor.
-
-## Growth systems and spikes
-
-- **Deck shape.** Replace plain picks with broader blows, repeating edges, and cards that give the next wind cover. More hits multiply a forged edge and every unit of force. A lean deck puts useful follow-ups on screen often enough to be worth keeping an unfinished stroke through a bad hand.
-- **Forging.** A better blank raises the tool's work per force. It pays on every repeat, and a keepsake that adds force therefore does more with it. Bluesilver cuts early stone. Salt-iron works faster against the deeper seams. Roots-metal makes the large last jump: the first Roots pick face can be 16 damage per force against the prototype bluesilver pick's 7. A single edge thus takes softer seams in one wind and frees turns to fight. These are design values. The prototype uses a gentler act increment and does not prove the ladder.
-- **Keepsakes.** A notched grip adds 1 force whenever Wren Winds or Leans. This multiplies the better material and the repeat count where the deck has both. A keepsake that adds a bearing to each prop instead buys more safe chances to reach that same force. The extra force raises the Ring bill using the full value, including the keepsake's increment. A large release also risks wasting all of it on one nearly defeated target.
-- **Installed powers.** They compound with the rest. For example, Deep Edge's repeat sits in `(printed edge + set edge) × force × repeats`, on top of a larger blank and faster wind. Archfall's wall buys time to build force. Wide Lamp both buys safer reads and clears small enemies whose presence makes a long wind dangerous.
-
-| Archetype tag | Card and unconditional spike | What it costs |
-|---|---|---|
-| `edgework` | **Deep Edge.** Hit for 8 per force. Add one repeat to every edged attack and add another at each later start. It can grow on a start when Wren draws no edge. | Occupies the whole action that installs it. Every installed copy starts its own rising noise bill. |
-| `stonework` | **Archfall.** Raise 8 wall per force and hit the first enemy for 5 per force. At each later start, add 3 to its work and put that much wall up and that much damage on the first living enemy. | The wall protects against enemy hits. Each start's bill goes through it. Waiting to grow the arch spends health even in a room where nobody swings. |
-| `lampwork` | **Wide Lamp.** Light the room and pulse 4 damage per force to every enemy. At each later start, light the room and add 4 to its pulse. | The initial release spends a whole action and each copy's rising bill lands before its next pulse. Long exposure can kill Wren while the light is still getting brighter. |
-
-All three may be played again. Each installation starts over at its own age and stacks with the older ones. Each installed copy owes 2 HP on its first later start, 4 on the second, 6 on the third, and so on. Ring can double the installation's immediate work and signs its own quadratic bill on top. There is no cap on Lean or stacked copies. A hand, health and an answering enemy put pressure on time. This takes the reference game's reason for a lasting power: buying it once changes the value of later turns even in an ordinary deck. The magnitude and bill have their own curves. [BRIEF §5.10](../../BRIEF.md#510-the-owner-on-building-bold-power-that-spikes-scaling-that-combines-enemies-that-grow-2026-12-06) · [DESIGN §5.5](../../harness/DESIGN.md#55-bold-by-default)
-
-## Copy checks
-
-- **Slay the Spire.** Held Stroke makes Wren give enemies turns while she builds a single future action. Every fresh card can be used immediately at force 1. The central choice is whether to give up the work.
-- **Four Dollars.** The only progress to victory is resolved combat and required enemies falling. A seam takes generic tool work as damage to hardness. The forge takes one whole blank in one transaction.
-- **Backpack Hero.** The held card belongs to Wren's ongoing motion. Structures protect or light the room regardless of where a card sits. There is no adjacency or size rule.
-
-Wildfrost's one-card turns put the choice in what goes off soon. Here the decision lengthens one player's voluntary wind. Enemy responses run each turn. The research's useful lesson from Dome Keeper is that what you bring up changes the next opposition, so a good route owes something later. [Research §2](../research/research.md#2-the-space-of-defining-mechanics) · [Deckbuilders §2](../research/deckbuilders.md#2-the-games)
+- **Slay the Spire.** The choice is which footprints to occupy, what to keep occupying them, and how one Work fires them in sequence. Read the reference for the way preparation and a threat's answer give a multiplier value. No energy payment or immediate single-card play survives in the course.
+- **Four Dollars.** Any legal card fits a free stretch of its width. Its own effect fires there. Clear foes and written waves to win. There is no symbol matching or typed objective.
+- **Backpack Hero.** The course is a one-Work queue for played cards and lasts a fight for standing ones. Width, enemy response and the face drive the order. A packed inventory does not carry across fights.
+- **Other near turns.** Shogun Showdown points a queue into a moving duel, Monster Train puts combatants on floors, and Noita constructs a repeating wand. Here Wren lays each hand around obstructions beside a seam, then pays for the commitment. The beast lane's story, research and style contain no defining mechanic to compare.
 
 ## The built things and what is made
 
-| Thing | What the card does | Where it comes from |
-|---|---|---|
-| **Drystone Wall** | Lay 8 wall per force. Each new course adds to the same wall. It stands until used up by attacks. | Slate or salt-block. |
-| **Lampstone** | Set down two lightings per force. A lighting lasts through the answer. Spend the first immediately if the room is unlit, and another at each dark start while any remain. Two lamps pool their lightings. | A whole lampstone blank cut at the house. |
-| **Pail of Daylight** | Burst for 12 per force to risen stones and 5 per force to others. Use up the pail on release. | Taken from the Noonmen or the named find in the Fell. |
-| **Whetstone** on the Set the Edge card | Add 1 set edge per force. The next edged release, even a quick one, uses all set edge on each of its hits. Leave the stone on the floor while that edge is waiting. | Slate or quartz. |
-| **Prop** | Set two bearings per force. On each later Wind or Lean, spend one bearing to give 5 Guard. The last bearing takes the prop with it. | Slate or salt-block. |
+Keld makes one thing from one stock choice. Show the new card or tier before taking stock. The forge uses the lowest held metal at or above the requested tier that can cover the price. It raises one tier for the kept prices of three bluesilver, four lake-iron or six roots-metal. A higher metal can buy an earlier raise. A lower one cannot buy roots-metal.
 
-Use one whole piece of the shown material to make a finished card. The material sets the output tier. Keld shows the result first and offers real competing uses for the same piece. A slate blank can be a wall, prop, whetstone, or stock toward something for the house. A metal blank can be a pick, a split edge, a brace bar or the next whole face of a tool Wren already has. An upgrade replaces the old working edge with the new blank and preserves other markings on the card. Inspect a card anywhere to see its current and next face. Band access comes from the material's depth. Small cuts can still dig a hard seam over several moves. This uses a single input and a choice of output. Every card has its own work as drawn.
+| Found | Made or raised |
+|---|---|
+| Stone | Drystone Wall, Cairn, Hone and Raise the Fold. A wall catches hits, a cairn raises the whole right side, a hone raises the next block, and the Fold puts weight behind a later Topple. Keep the measured Set a Prop stock rule: it uses stone. The timber shown in story section 12 depicts the brace that stock buys. |
+| Lampstone | Lampstone, False Dawn, Light the Room or the house lantern. Set down a Lampstone, break a False Dawn once, or let Light the Room stand and ring. |
+| Ore | Pick, Mattock, Chisel and Sledge at the metal's own tier, a raise in tier, Temper or Struck Lode. Ore keeps its material when carried deeper. A3 sets prices for making new cards. |
+
+Put the seam on the final open face. Give a wall its health and show when it lies flat. The block front shows what is free. The meadow uses blue night, the stair teal moss and lake light, and the Old Country violet stone and ore-stars. Tier faces use material and color together. [Kept voxel look](../style/packet-voxel.md)
+
+## The run and its map
+
+Each act is a layer with the shaft home in sight. Dig left, right or down into an adjacent lit cell. All other rock stays shut. A path above or beside you stays usable as a tunnel back to the house. Revealed cells stay revealed. Use `MapRules` for depth and stop spacing. The reversible shaft and linked cells need adjacency alongside those bands.
+
+- **Rows and width.** All three acts have eleven bands before the boss, two to three candidate cells across a normal band, and a solitary boss in the middle of the bottom. The story labels depths 1–12. Use `rows: 11`, `width: [2,3]`, `first: [fight]` and `through: {5: midpoint}`. Depth ten triggers its late scene over the next playable cell without consuming a choice. `beforeLast` can hold an ordinary fight, elite, find or a service bought back home. Put a linked stop beside its ancestor at or below the story's depth. Bypassing the ancestor can bypass both.
+- **Fight stops.** Ordinary rooms pay their offered card choice and seam. Put harder fights at or below their story depth, no earlier than depth four. Mark the foes' greater threat and the pay on the revealed face. A harder route has a longer seam and a keepsake as well as normal rewards. A fight may grant a keeper's thing. Use named `fight` normal, named `harder` elite, a named `midpoint` pool and the act boss as `last`. Services start after the cold open. Keep harder fights and services from repeating back to back along one path.
+- **Other stops.** A vein gives stock and makes noise. A find gives supplies, coin or the named keeper's thing. A person can give a tip or trade. `MapRules` supplies fight, rest, study and trade effects. A vein or find that resolves immediately with no fight uses the cell action. There is no dummy fight or one-choice page. Use story section 7's depth bands for its named finds and follow-ups.
+- **The house.** Bunk, Keld's forge and Tansy's counter are here in every act. Walking home and looking cost nothing. Taking a service spends a stop in place of a room. A rest costs bread, the forge material and the counter coin. Build once per act. The lantern lights one further cell and lets the rim show two successive tells. The larder makes a loaf restore more. The workbench lets Keld work two pieces in one visit. Shelves widen stock and make one removal per act free of coin. Tansy gives a loaf each act. On the first morning Keld offers one of three keepsakes.
+- **Spine.** Meet Marl at the old tunnel before the Great Tor. Find his lamp in the stair before the Mason's door. Carry the keystone from the Old Country midpoint to the King's hall. The bucket, horn, sack and shield each remove a keeper's help. The built stand-in's horn stops the call outright. In the story the horn removes the extra folk, and the King's own blow and call stay live, an A4 job. Carry the deck, health, stock, coin, keepsakes and what stands on the house. The pack stays yours until death restarts the run.
 
 ## The contract
 
-Names for the two module records are `held-stroke` and `noise`. The table covers DESIGN §6.1 and generic contract A.2. Shared notices are facts. Neither module gets the other's mutable record.
+**`course`**, role `defining`, `secondWay: false`. Save block length, built cards with positions, widths, health and spike counts, seam, loose ore, lighting and rime. The `run` hooks carry ore by metal and close a won fight. `init` only reorders the existing first shuffle. Keep `draw`, `intentHidden`, `beforeBlock`, `enemyOp`, `hooks` and `hub`. `canPlay` refuses immediate play. `endTurn.problem` validates a sorted `uid@block` row, `read` and `name` round-trip it, `cards` lists its cards, `menu` includes empty Work, `search.seeds` and `grow` supply legal prefixes, and `forecast` steps a public copy. `progress` rises only as the seam is dug. `check`, `observe`, `narrate`, `tell`, `hitWords` and `cardText` agree with resolution on a tier raised by the row, a block that has no room, each scaler's requirement and cards left unfired. The leaf prices ore and future yield at the existing health units and standing-value cap. Its Drive Home term counts Hones before the rightmost free block. `scales` reads the count for a card or returns an empty list. Declare standing Hones to the left, wall health to the left, ore dug, lit foes, Fold growth when Topple throws a wall to its right, Temper growth with a Sledge, and `turns` on the four growing standers.
 
-| Contract part | Held Stroke · defining | Noise · risk |
-|---|---|---|
-| `init` | Empty held pile, structures, set edge and power list. Copy authored seam data, if present. Card facets give force-scaled operations. | Empty local ledger and persistent subscriptions. Stage the arrival tell from the run's act noise snapshot and the encounter's own reinforcement. |
-| `legal`, `apply`, `canPlay` | Emit `{t:"mech",id,payload}` choices with mode, card uid and target. Revalidate uid, target and phase. Suppress generic energy plays. Resolve one action. Publish resolved `ring`, `seamOpened` and `powerInstalled` facts with amount or force as appropriate. Commit discard and move into the answer hook. | No separate player command. Receive immutable facts from the committed action, register liabilities in this module, and publish the bill. Risk hooks have no spend, downgrade, play-gate or cancel operation. |
-| `hooks` | Define labelled phases of turn start, draw and answer. After the risk start, spend light and tick surviving powers, publish public intents then draw. Dig reward is a normal pack reward. Process defeated units through chassis settlement. | Collect pledged noise at the start after the pledge, before any defining start effect. Emit Core HP loss and a Core arrival. Subscriptions age in this module even when the room is quiet. On settlement clear local pending entries. |
-| `won`, `progress`, `secondWay` | Return false and 0 for alternative victory. Ordinary force-scaled damage can finish the encounter by defeating the required opposition. `secondWay: false` means the mechanic has no independent finish path. | False and 0. Only core death and resolution read the results of the bill. |
-| `vocabulary`, `rules`, `check` | Define force, Use, Wind, Lean, Release, Ring, set edge, wall, bearing, lighting, Drowsing and dig by operation. Have one executable example per promise. Check target/force facets and target lifetimes. | Terms are noise, the announced HP bill and the arrival tell. Verify source turn precedes bill turn and compare the defining JSON and its legality limits before and after a bill on a live fight. |
-| `observe`, `narrate` | Show hand, the held move and force, visible targets, pre-resolution strike amounts, structures and lit portions of the room. Narrate why a chosen stroke was lost or carried. | Show the next HP due and approaching figures. Narrate any paid or cleared liability. Expose the act noise by the strength of the tell. |
-| `features`, `frameTags` | Work already raised, potential against living enemies, cover that persists, light, seam, recurring power age. Example tags for a held strike, lit hidden move and breaking wall. | Due HP, rising recurring liabilities, arrival weight. Tag an announced, paid and cleared bill. |
+**`noise`**, role `risk`, `secondWay: false`. `check` validates tuning and arrival kind. `init` makes a fight's ledger from this act's inherited count. `observe` and `narrate` show the tells. `value` prices the owed arrival. `turnEnd` hears only course `dug` and `rang`, charges each once and records a bill. `turnStart` rolls the arrival from the keyed stream and calls the chassis. `run.close` carries the total. `writes` declares its own state, arrival and Rise. The risk module neither imports the course state type to write it nor mutates its row, tiers, ore, rime, walls or light. A guard test can snapshot course state before and after each noise hook, including a Work that crosses several marks and ends the fight.
 
-Ordering matters for light. Normal lampstone is spent at start after powers have provided any immediate light, so it spends a charge only when the room still needs one. Any mid-turn lamp placement can spend a charge immediately, and its dark-state change lasts only through this answer. Multiple lighting sources in the same answer count as one lighting for sleep. Places, flags such as `Drowsing`, and printed resource values are data, not noun tests. The save gives the held stroke one canonical card uid. Removing a held card to resolve it and moving it to its destination are parts of the same transaction. The risk record keys its pledges by committed action or installation id so replay cannot charge twice. Noise can kill Wren through the core HP operation. It never rewrites that uid, its force, a card or the haul.
+**Gate and plan.** The T3 gate reads X4 fit, three or more growth systems and disjoint ownership. The plan names `course` and `noise`, the five growth systems and route tags above with count and partners (use the module’s archetype data), Rise and Ravenous as statuses, rime as a blocked-place rule, and noise as risk. Preserve promises 1–24 and 26–27, including `light.order`. Rewrite 25 for Hones, and append one testable promise each for the Fold and Temper. Plant a freshly built Hone on each side, a repeated Drive Home, a broken wall that removes a Topple contribution, two Folds that add, and a Sledge on each side with a replenished hand. Show a wall receiving a tier-raised mend before its health is multiplied by Topple. Retain the first-hand, tier-agreement, noise-isolation and forecast round-trip examples. The stacking example for two deck removals belongs in `engine.promise-examples`. The hand and the two removal offers are its fixture.
 
-**For `plan.ts`.** Use the module ids above, `secondWay: false`, noise as a later-start HP and reinforcement liability, and `edgework`, `stonework`, `lampwork` as archetype tags. Record deck shape, forging, keepsakes and installed powers as the growth systems. Record edge hits, Archfall's masonry hits and Wide Lamp's room pulse as damage channels. Status is `drowsing` (skip the next response and clear). Guard is temporary absorption. Wall, lit, bearing, set edge and noise are module/chassis fields. The hub places are the bunk, forge, counter and the place raised on the house. Count one shared pool, the three acts and the fought seam as optional where authored. Leave pool and reward counts to the harness's content plan.
+| Fork | Arm to carry |
+|---|---|
+| `fell-turn` | `flat-wall-leaves`, four blocks and up to two first-hand standers |
+| `fell-light` | `lamp-free`, still lighting from beside the course |
+| `spike-bill` | Open as `ring-and-a-half`, read health, Works and acts cleared in ordered runs |
+| `walls` | `guard-first` |
+| `won-fight` | `as-decided`, a written wave still comes. The waiting arm stays in the run-layer work |
+| `seam-pay` | `as-decided`, by ore |
+| `course-length` | `as-decided`, 4–5–6 |
+| `draw` | `as-decided`, course plus two |
+| `dig-price` | `forge-cheaper` |
 
-Promises and their proof fixtures:
+**LN70.** Before a slice the harness should ablate each ability, including every starter, independent of rarity or declaration in `scales`. Attribute hostile HP removed directly to the ability, with Guard and overkill removed, and print gross hits beside it. Compare the bare starter, ordinary drafts, a named build and the same seeds with one ability held at its plain floor. Print win changes and source shares for the run and each act. An intended spike can pay in an arranged deck. An ability that trades little for a large lift alone or amid filler, or that monopolizes ordinary-deck damage and whose removal collapses those wins, should fail. Test with a deliberately bad starter even when it was never taken as a reward. Preserve `bold.routes` and `bold.one-route`. The cutoff and statistical criteria for the new check belong in `yard/harness/targets.ts`. This draft's patch measures the source split but installs no gate.
 
-- **Hold, lose, or buy more force.** Wind, draw a new hand, Lean or replace. Compare the pack and piles before and after a replacement. 
-- **Ring is a real loan.** Two fixtures start from the same release. Kill on one and end with no bill. Let an enemy survive the other and pay the full bill at the later start through a standing wall, with the held and craft records untouched by the bill itself.
-- **A cut pays and brings danger later.** Complete an optional seam, bank the find, then take damage or see a later arrival while the find remains.
-- **Build for the next answer.** Give a wall, prop, whetstone and lampstone each a distinct future consequence. Run the three light cases, including an unread intent with the same hidden roll before and after revealing it.
-- **A power keeps its own steep cost.** Install each rare in a bare starter and tick it on consecutive starts. Install a second copy while the first is ticking. Stop on death before a growth hook.
+## The simulation
 
-Two forks to carry to T5:
+Run `node docs/yard/delve/mechanic/draft-codex/sim.mjs` from the repository root. No imports, installs or workers. The saved stdout is [output.txt](draft-codex/output.txt).
 
-- **K9, held force.** Keep force bound to the card. Compare against discarding the held card to preserve force on a replacement. Measure turns where the choice includes both a safe release and a distinct useful hold, and the share of decisive losses due to replacing the old stroke.
-- **K19, the bill.** Keep quadratic HP for ringing and announced reinforcements for run noise. Compare with the same Ring payoff funded solely by reinforcement weight. Tabulate close push choices, avoided bills on lethal releases, and the change in detour value with and without combat noise. Keep a safe route in a paired run probe.
+| Place | Named fights |
+|---|---|
+| The Long Meadow | Wolves at the Door, Walking Rocks, Under the Floor, Bear in the Hill, Three Wolves, The Ice Cave (elite), The Great Tor (boss) |
+| The King's Stair | Out of the Lake, The Shell-Beast, Crawlers, Watch on the Shelf, Shell and Eel, The Thing in the Lake (elite), The Mason (boss) |
+| The Old Country | His Folk, A Mender at the Wall, Lamp-eaters, The Menders' Yard, The Shield-bearer (elite), The King (boss) |
 
-## Simulation
+Ten fixed seeds per fight, `17, 41, 73, 131, 191, 257, 311, 401, 487, 563`, with an offset of fight index × 1009. Each pilot sees the same row length, opening health, deck and seed per fight. Two seeds per fight use each route's deck. Random selects legal placements along the row. Greedy picks the best one-card improvement at each block and never revisits it. Searching keeps twelve partial rows as it lays left to right. Greedy and searching use the same forecast score of health, kills, persistence, ore and noise. They price a hidden random move from a fixed public representative, and never query its actual pick for the forecast.
 
-The file uses plain JavaScript and one process. From the checkout root:
+| Pilot | Wins | Works | Capped |
+|---|---:|---:|---:|
+| Random | 81/200 (40.5%) | 1,348 | 0 |
+| Greedy | 122/200 (61.0%) | 1,173 | 2 |
+| Searching | 180/200 (90.0%) | 766 | 0 |
+
+Searching leads by 29.0 percentage points. Reverse only the one-block cards in the chosen row, keeping the same occupied footprints and other cards. 498 of 529 non-identical reversals change the forecast by at least one leaf point, or 498 of all 766 searching Works. The change can favor either order. This directly samples where placement changes the result. It is a separate unit from the built first-minute fork.
+
+The focused probe uses the first four seeds, 80 fights per route per arm with the same searching pilot. The deck includes common tools and the scaler. Add the named partners or three randomly selected cards, or add nothing. Stress both sides' HP sixfold and play up to nine Works. Read raw route damage per observed Work 7–9. Fold measures Topple, Temper counts Temper-fed tool hits and Dazzle and Burst count just their own hits. The HP stress and overkill convention are part of this throwaway probe.
+
+| Scaler | Alone | With partners | Among random cards | Named partners |
+|---|---:|---:|---:|---|
+| Drive Home | 19.26 | 81.73 | 15.51 | Two Hones, Swing Through |
+| Raise the Fold | 0.00 | 268.64 | 28.48 | Drystone Wall, Topple, Set a Prop |
+| Temper | 0.00 | 136.40 | 41.11 | Sledge, Mattock, Swing Through |
+| Dazzle | 43.63 | 52.05 | 37.18 | Lampstone, Light the Room, Swing Through |
+| Burst the Vein | 1.90 | 29.00 | 7.35 | Struck Lode, Mattock, Muffle |
+
+Fold's partners end 46 of their 80 fights before or on Work nine. Only 121 of a possible 240 late Works are observed in that arm, so the late mean is a conditional number. Filler can draw a partner. Dazzle's lead over the ordinary Lampstone already in its deck is modest. The test uses draft foe sizes with fixed tier and health by fight, and simplifies some intent and reinforcement handling. It carries no forge, rewards, keepsake, persistent act noise or route through the map. Its Work cap is for measurement and has no gameplay meaning.
+
+## The built module's measures (LN71)
+
+### Fight lab
+
+The final patched module read eight scalers and zero unread module cards. The lab's `t2` played the Ice Cave, the Great Tor, the Thing in the Lake, the Mason, the Shield-bearer and the King on Hard. Seed 6, 12 fights per stressed arm and 6 per quick arm, two workers, four filler draws. Growth is the lab's late damage per Work divided by its base deck's early damage per Work. The line and default windows are in `yard/harness/targets.ts`. The lab reads the starter's tier. It does not model the forge. [Harness unit HJ](../../../../yard/notes/harness-HJ.md)
+
+| Scaler | Alone | With partners | Among filler | Lab partners |
+|---|---:|---:|---:|---|
+| Drive Home | 1.49 | 5.62 | 1.81 | Three Hones |
+| Raise the Fold | 0.86 | 13.50 | 1.35 | Topple, with the starter wall |
+| Temper | 0.80 | 29.24 | 1.20 | Sledge |
+| Topple | 1.11 | 13.50 | 1.68 | Raise the Fold |
+| Dazzle | 1.82 | 1.50 | 1.98 | Raise the Fold, Temper |
+| Burst the Vein | 1.10 | 1.10 | 1.67 | None. Beside Struck Lode it reads 4.06. |
+| Light the Room | 5.28 | 11.67 | 6.30 | Struck Lode |
+| Struck Lode | 3.42 | 11.67 | 4.02 | Light the Room |
+
+The lab counts three separate arranged routes. Topple and Raise the Fold are one. It calls Light the Room and Struck Lode self-starting, with Burst the Vein riding their route, and Dazzle fails to clear the line. Their own rules were held by the send-back. The final read covers one filler seed, chosen because it exposed round 4's failure. LN63's full twelve-seed spread remains open. The lab's whole-run sampler was off. The balance-read player below supplies the whole-run evidence.
+
+### Whole Hard runs
+
+The strong player in balance read section 3, `drive.ts`, T2 beam 60, ore valued at three times the leaf's usual price. All arms use Hard Rubble, real damage and blockers, the existing draft offers and real forge raises on the built stand-in board. The wall and foe sizes, light, noise and draw are the same across arms. The ready arms start with equivalent-sized decks at the starter's tier, deliberately exchanging cards for the intended route. The reward-only arms start unprepared. On the mason and Temper reward-only arms a Pick takes the place of Drive Home so neither can use it. Event attribution is by the actual attack source. Gross hits include enemy Guard and overkill. HP shares count health removed only. Mason is Topple damage, including any hit from Topple without a Fold. Temper is the whole hit of an edge carrying Temper's bonus, including the edge's base part. These are shares of qualifying hits, not counterfactual marginal contributions.
+
+Confirm indices `[1800,1900)`, 100 runs per arm, 900 runs total. Arm outcomes are paired by seed. Earlier dev indices `[152,182)` exercised the final rules in 150 runs. Prepared mason won 8/30, prepared Temper 3/30, prepared Hones 15/30 and both starter arms 0/30.
+
+| Arm | Act 1 clear | Act 2 clear | Run wins | Drive Home gross / HP | Topple gross / HP | Temper-fed gross / HP |
+|---|---:|---:|---:|---:|---:|---:|
+| Starter, tools forged first | 74 | 0 | 0 | 20.0% / 20.6% | 0 | 0 |
+| Starter, Drive Home forged first | 74 | 0 | 0 | 34.3% / 35.2% | 0 | 0 |
+| Mason ready, Drive Home out | 30 | 21 | 19 | 0 | 83.5% / 47.3% | 0 |
+| Mason ready, Drive Home held | 74 | 51 | 19 | 7.6% / 17.3% | 75.9% / 44.5% | 0 |
+| Temper ready, Drive Home out | 57 | 50 | 11 | 0 | 0 | 78.7% / 70.1% |
+| Hones ready | 100 | 89 | 47 | 83.9% / 79.8% | 0 | 0 |
+| Mason reward offers, Drive Home out | 70 | 14 | 5 | 0 | 59.3% / 22.5% | 0 |
+| Temper reward offers, Drive Home out | 49 | 12 | 1 | 0 | 0 | 35.3% / 25.3% |
+| Hones reward offers | 89 | 32 | 2 | 56.6% / 52.1% | 0 | 0 |
+
+Lamplight and Lode contributed zero in these decks. In wins only, the no-Drive mason's Topple accounted for 50.5% of HP removed in the ready deck and 33.3% in the reward-only deck. The equivalent Temper-fed shares were 76.5% and 60.8%. With Drive Home retained in the mason ready deck, it accounted for 14.4% of HP removed in the wins, and Topple for 46.9%. The Hones ready deck's Drive Home accounted for 80.4% of HP removed in its wins. Every winner in the mason arms dealt some damage through Topple. Two prepared Hone runs stalled. No other arm stalled or capped.
+
+The prepared rival routes win entire games without Drive Home. They also win through reward offers under these take rules, on far fewer seeds. The bare starter cannot clear Act 2 in this confirm sample. Act 1 clears only 74/100 in both bare policies compared with the earlier Hard reference. Keep the sizes. The change in actual difficulty is a remaining regression, and the new first-minute fork read is still owed.
+
+The main launcher reported a shell EOF after the last arm because its scratch script was edited during execution to add the separate Drive-Home-held comparison. All eight arm files have their complete seed span and matching completed metadata. The saved launcher parses, and the ninth arm completed using it.
+
+The first design trial used a two-wall mend and a one-size Drive Home floor. Neither bare nor mason won in the first confirm sample for that version. Replacing the two-wall requirement with the Fold–Wall–Topple arrangement made the route fire in live runs. A two-size Drive Home floor then let forging it first account for 52.1% of enemy HP removed in a no-partner starter (100 Hard runs, earlier confirm band [1700,1800), zero wins). Keep the five fixed points outside the Hone multiplier. The same code now prices a tier raise through the ordinary core tier and makes the extra material worth most when a Hone was actually built.
+
+### Reproduce
+
+Use the lane at `b466a9722` as the source for a fresh scratch copy. From the repository root, put `B` at this draft's folder and `S` at the assigned scratch folder. Keep `YARD_LOCK_SLOTS` set. Use the workspace links in a local copy while sharing the existing top-level dependency store for reads.
 
 ```sh
-node docs/yard/delve/mechanic/draft-codex/sim.mjs
+B="$PWD/docs/yard/delve/mechanic/draft-codex"
+mkdir -p "$S/copy/yard" "$S/out"
+rsync -a --exclude '/node_modules/' --exclude '/runs/' --exclude '/playtests/' \
+  --exclude '/packages/client/dist/' yard/ "$S/copy/yard/"
+ln -s "$PWD/yard/node_modules" "$S/copy/yard/node_modules"
+cp docs/yard/delve/mechanic/synthesis/r3/locked.ts "$S/copy/yard/notes/locked-r5.ts"
+cp "$B/whole-runs.sh" "$S/runs.sh"
+cd "$S/copy"
+patch -p0 < "$B/probe.patch"
+cd yard
+pnpm discover:routes --game './games/delve/content/index.ts#game' --runs 0 \
+  --workers 2 --seed 6 --fights 12 --quick 6 --shortlist 4 \
+  --out ../../out/routes-end.json --cache ../../out/routes-cache-end
+sh ../../runs.sh dev 152 30 bare-drive-first bare mason-ready temper-ready hone-ready
+sh ../../runs.sh confirm 1800 100 bare bare-drive-first mason-ready temper-ready \
+  hone-ready mason temper hone mason-drive-held
+python3 "$B/damage.py" ../../out/confirm-1800-*.jsonl
+node notes/delve-balance/read-trace.ts 1000213 1 \
+  --forge chisel,mattock,pick,wall,sledge,dazzle,brace,drive
+pnpm exec tsc -p games/delve --noEmit
 ```
 
-The full output and the worked replay are in [output.txt](draft-codex/output.txt). Add `--example` for the replay alone. Seeds are **17, 91, 217, 503, 801, 1229, 2903, 4099**. Every policy faces the same twenty independent fixtures at every seed, 160 games each, 480 games total. Among those, 64 games per policy are elites or bosses. Kits, enemy inputs and the starter variant are paired. The fixed mix has quiet and louder openings and one of the three rares in each deck. The tests reset HP and deck per fight. The fixtures have increasing HP and hits by act. Their numbers stand for the named encounters and tiers in this probe. The shelling of the full run, full three-tier forge prices and production difficulty are outside this population.
+The patch is for measurement. Its extra hit events stay in the scratch playback log. Its source split and the shell lock wrapper add no rules to the game. The typecheck passed on the final scratch copy. The old behavior tests still assert the last round's counts. The full new gate examples are specification work for T4. Raw JSON, the lab report and cache, run metadata, traces and logs are kept under scratch.
 
-| Act | Ordinary fights | Elites | Boss |
-|---|---|---|---|
-| 1 | The Stones Get Up, The Bread Store, Wolves at the Fold, Rime in the Vein, The Dropped Pail | The Ridge Stone, The Noon Captain | The Great Tor |
-| 2 | Salt-Eels, The Brine Crust, Watch on the Shelf, The Shell | The Salt Serpent | Maren on the Salt Stair |
-| 3 | The Cage-Tenders, The Heat-Hungry, The Colour Vault | The First Thing, Stowe's Steward | Aldous Stowe |
+## Every proper name checked against Belongs to one game
 
-Random samples distinct legal actions, including their targets, uniformly. Greedy scores all legal moves through the immediate enemy answer. It credits prepared force, defenses, light, sticky powers and seam rewards. It subtracts known HP due next start. Search looks three turns out with width five per root choice and public sample, using the same leaf score. Both compare two common samples. They see the current hand and shown moves. They reshuffle unseen order and use alternate legal picks for unread moves. The sample rollouts have perfect information inside each sample. They approximate an adaptive search under uncertainty and can overvalue later information. Several unread foes are sampled with correlated picks. An actual policy has no look at the real unrevealed draw or intent.
-
-A **real choice** is a turn with no sure immediate win and at least two action families producing different, nondominated outcomes among moves that survive the answer and known bill in both samples. Compare expected enemy burden, HP after due noise, and preparation using the published leaf weights. Duplicate faces and equal vectors count once. This measures visible trade-offs, including spending a turn raising work. It allows trade-offs of different sizes. The independent rate of search picks that differ from its own greedy move on the same state was 384/805 (47.7%).
-
-| Player | Wins | Real choices / turns | Rare activated / games | Elite/boss median big turn | Median late/early damage |
-|---|---:|---:|---:|---:|---:|
-| Random | 2/160 (1.3%) | 540/717 (75.3%) | 31/160 (19.4%) | 0.28× | 0.00× (33) |
-| Greedy | 44/160 (27.5%) | 577/775 (74.5%) | 96/160 (60.0%) | 0.65× | 0.42× (40) |
-| Search | 111/160 (69.4%) | 590/805 (73.3%) | 78/160 (48.8%) | 1.72× | 2.98× (26) |
-
-The paired gap is +41.9 percentage points. Search alone wins 68 pairs. Greedy alone wins one. Both win 43 pairs, with median Wren HP 8 higher for search on those pairs. No game hit the probe's decision limit. Search chose Lean 88 times and Release 44 times. Greedy chose them 8 and 16 times. Search closed the fight with 81 of its 171 Rings. Greedy closed it with 3 of 38. Search won none of the eight Maren games. No player cut a seam.
-
-A rare activates when it resolves. A tick is a later start where its power actually runs. For search the activation and tick counts are Deep Edge 27 and 17 out of 60, Archfall 34 and 33 out of 60, and Wide Lamp 17 and 11 out of 40. Damage is enemy HP removed, with overkill excluded. The big turn divides the highest turn by the fixture act's median initial enemy HP. Growth compares the last and first thirds, rounded down to whole turns. Its displayed populations exclude fights under three turns and zero first thirds. These are raw readings for `GOES_OFF`. The harness's `bold.goes-off` and `bold.spike-proved` lines come from controls in `targets.ts`. The probe makes no control-band claim.
-
-The separate single-card probe adds a rare to the unmodified starter against the Great Tor, eight seeds per arm, plus the starter-only arm. The starter wins 4/8. Deep Edge wins 8/8 and fires and ticks in all eight. Archfall wins 7/8, fires in six and ticks in five. Wide Lamp wins 7/8 and fires in zero. Its increased damage coincides with different opening hands, so these Tor games supply no evidence that the lamp is the cause. The main sample shows all three effects can fire. [Harness targets](../../../../yard/harness/targets.ts) · [Executable output](draft-codex/output.txt)
-
-## How it fits the run layer and the kit at the last fight
-
-Wren cuts her own tunnels from the Hanging House. In the cross-section the splinter shows adjacent blocks and their contents. Going back up through an opened tunnel is free. A side cut can find a tool blank, food, a fight or a morning piece. A dive keeps the room quieter and reaches deeper metal sooner. Each opened cell adds to act noise, with veins louder. That record resets at the next layer. It never removes anything from Wren's pack. At fight entry, show a tell appropriate to the snapshot. A quiet run adds no extra folk. A louder run sends a weak arrival on a later start. The loudest can send a second when the first reinforcement falls, with its own tell before it comes. This keeps the extra load legible and ties it to a foe. In the Fell the tell comes from the edge of the light, in the Salt from the crust, and in the Noon Hall from the glare. The prototype only uses the quiet and single-arrival bands.
-
-Wren can use a loaf for one bunk rest. Food from finds and fights limits how much healing she can buy. The act seam has its story rest and heal. At the house scene each act, Keld can raise one still-missing structure for one whole blank of a fitting material, with its cost shown before the choice. The lampstone lantern reveals one more band of blocks from the house connection, without opening any. The slate larder adds healing to each loaf. The workbench lets Keld shape two cards on a forge visit using separately paid blanks. The salt-block shelves add a shown trade offer. Every raised thing stays on the print of the house. The forge has one making per service after an outing. Wren can bank parts until she sees the result she wants. A return trip alone refreshes nothing.
-
-A well-built deck makes a loud detour affordable. The better edge cuts through a seam quickly, earns a blank and helps make a better edge for the next layer. Extra gain stays available to the strongest decks. The upper acts raise raw health and damage, then show wall-bypassing eels in the Salt and higher-pressure guards, calls and glare in the Noon Hall. Size the production foes against L123's reference ratios and the strongest built deck, using the source entries in `targets.ts`.
-
-At Stowe, take the story's kit exactly as dealt. Keep its floor and cap and the fixed eastern door pin (synthesis §7.4). The pin is a scenario fact used on settlement to open the eastern door. Let any mix of other pieces work, with a thin kit changing the fight and reaching the same ending.
-
-| Piece | Its job in this fight |
+| Used | Result of the check |
 |---|---|
-| Dew | Turn off the tenders' healing intent. In the probe that intent would mend 18 HP. |
-| Song | Turn off Stowe's household call. Run-noise arrivals at the glare can still be cage-tenders of their own. |
-| Colour | Show Stowe's moves throughout the glare. Other figures still read by their own light. |
-| Warmth | Cancel Stowe's first committed blow once. Its forecast shows the stop even if the wall would have caught it. |
-| Door pin | Open the way when the fighting ends. It takes the story's own exit at the cage. |
+| The King Below, Wren, Keld, Tansy, Marl, the King, the Mason, the Great Tor | Kept from the story. No cast member, foil or title from the list. “The Mason” is a person, separate from the mason deck tag. |
+| The Long Meadow, the King's Stair, the Old Country, the house, the keystone, the King's hall | Kept local names or objects. The world has this house, moon and stone sky. The keystone shuts one door and has no portal frame or recipe. |
+| Wolves at the Door, Walking Rocks, Under the Floor, Bear in the Hill, Three Wolves, The Ice Cave, The Great Tor, Out of the Lake, The Shell-Beast, Crawlers, Watch on the Shelf, Shell and Eel, The Thing in the Lake, The Mason, His Folk, A Mender at the Wall, Lamp-eaters, The Menders' Yard, The Shield-bearer, The King | The story's and pack's fight names. None matches the research's named encounters, caves, region titles or opponents. |
+| Starving Wolf, Risen Stone, Digger, Woken Bear, the Thaw, Lake Eel, Coiled Shell-Beast, Crawler, Stair Watch, Lake Serpent, King's Folk, Mender, Lamp-eater | Story section 12's kinds. The common animal and trade words have their own figures, no founder silhouette, sound or name. |
+| Pick, Mattock, Sledge, Chisel, Drive Home, Brace, Swing Through, Read the Grain, Set a Prop, Drystone Wall, Lampstone, Cairn, Hone, Topple, Dazzle, False Dawn, Muffle, Burst the Vein, Temper, Raise the Fold, Light the Room, Struck Lode, Rubble | Kept card names. Hone is the trade word already chosen for this stone. The list's owned upgrade items, its adjacency item name, and first-game names stay out of the pool. |
+| The menders' bucket, a horn, the lamp-thief's sack, the shield-bearer's shield, lampstone lantern, larder, workbench, Tansy's shelves | The story's own keepsakes and fixtures. None relies on the licensed work's effect, sign, color order or icon. |
+| Work, course, Guard, Rise, Ravenous, rime, noise, face, seam, wood, stone, bluesilver, lake-iron, roots-metal, Hard | Kept terms. The ladder, attack words and materials use this world's own job and order. A dev fork's name is a report label. The player sees the rule it changes. |
 
-[Story synthesis §§5–7 and 13](../story/synthesis.md) · [Picked print](../style/packet.md)
+The two other games and research comparators are named only in the copy check. The draft uses generic craft and trade words where the list permits them. “Crosscut” was a story suggestion. Drive Home remains the same card name and identifier.
 
-## Every proper name checked against “Belongs to one game”
+## Carried from round 4 and dropped, with why
 
-- **Held Stroke, Deep Edge, Archfall, Wide Lamp, Pick, Split Edge, Brace Bar, Set the Edge.** Each is clear of the merged list's founder, deckbuilder and first-game entries. Wind, Lean, Release, Ring, noise, force, Guard and Drowsing are ordinary work and fight words here with the meanings above. Ring names the audible strike and its bill.
-- **Drystone Wall, Lampstone, Pail of Daylight, Prop** are the story's objects. **Whetstone** is the generic implement from synthesis §13. The merged list reserves Backpack Hero's card-name usage, so the card here reads **Set the Edge**. In use it sharpens the next edged stroke irrespective of position.
-- **The Buried Sun, Wren, Aldous Stowe, Maren, Keld, the Hanging House, the Fell, the Salt, the Noon Hall, the Roots, the Noonmen, the Great Tor**, and all the encounter names in the population above are the synthesis's names (§10). Their words and looks are clear of the merged list as used here. Slate, quartz, bluesilver, salt-iron, salt-block and roots-metal use the story's materials and the print's cuts. The item names and module keys carry no title or hook words. 
-- The names of researched games appear only in comparisons. Play draws on organic figures, carved terrain and light in ink from the picked packet. [Research's merged list](../research/research.md#belongs-to-one-game) · [Story naming pass](../story/synthesis.md#10-every-proper-name-checked)
+Keep the staged row, width and draw, tiers, port and search, persistent things including the four growing standers, seam and forge, noise's marks and later bills, place-specific light, all fork arms, Pack words and the meadow sizes. Keep the story's house, materials and world. There is one card pool. The carry-over of Dusk is as the historical alternative for the theme stop. A round on it would owe its own turn, proof and population. This seat implements no second mechanic.
+
+Drop the triangular count of *all* standing things and the old account that rewarded every fire. Both let broadly good starter cards feed the strongest blow by default. Drop the Fold's direct damage on every mending wall, including itself. It now multiplies what the player throws. Drop Temper's bonus to a tool without a Sledge on the row. Its number still rises and rings as before. Keep the spike's uncapped upside, reduce the work it can do without a prepared row, and pay for that upside by losing room, cover or quiet. That is the point of keeping both P1 and the owner's later arrangement requirement.
+
+The hard caps still have jobs. Eight places fit the kept row and draw. A point of loose ore per Struck Lode fire bounds permanent forge income while the pulse stays uncapped. One noise arrival per Work keeps high noise from creating several bodies at once, and the extra marks make that arrival heavier. The lasting upside belongs to a build already paid for. The Act 1 order, hidden-attack and first-hand readings from earlier rounds were evidence for the old counts. They do not certify this draft.
+
+## The late notes
+
+| Row | Disposition |
+|---|---|
+| LN1 | Taken. Three acts and the repository's harness. |
+| LN2 | Taken. The course's scarce placement replaces the reference turn. |
+| LN3 | Taken. Neither victory nor crafting completes a typed list. |
+| LN4 | Taken. Dig, craft, build and survive are actions in the turn and the run, shown in blocks. |
+| LN5 | Not mine. Four Dollars' motion. |
+| LN6 | Taken. Use the existing research and its reference reasons. |
+| LN7 | Taken. Original-world audit above. |
+| LN8 | Taken. Shaft, home and one villain from the decided story. |
+| LN9 | Taken for the palette and figure treatment as superseded by LN48. Art measures are T6's. |
+| LN10 | Taken for the draft format, workable row, costs and simulation. The first-round assignments expired. |
+| LN11 | Not mine. Research gate recovery. |
+| LN12 | Taken. Use the current title and keep identifiers independent. |
+| LN13 | Not mine. First-round story competition and its data. |
+| LN14 | Taken for home, crafting and distinct darkness. The old sun, plot and vocabulary were superseded. |
+| LN15 | Not mine. Art treatment assignments for the old story. |
+| LN16 | Taken for a readable material face and clear silhouettes. The art treatment itself was superseded. |
+| LN17 | Taken. Built lab and drive runner under the repository lock. |
+| LN18 | Not mine. Old style-packet wiring and composition fixes. |
+| LN19 | Taken for blind drafts with separate evidence. Its round-one scarce-thing allocation expired. |
+| LN20 | Taken. Course, ladder jump, noise and caps, with the historical Dusk note. The new send-back authorizes three payoff changes. |
+| LN21 | Taken. Reversible seat decisions recorded below. The maintainer advances stops. |
+| LN22 | Not mine. Image plan and production batches. |
+| LN23 | Taken. Preserve the fork arms, tests and directions as authored. |
+| LN24 | Taken. Spec matches the X4 contract. |
+| LN25 | Not mine. Client run-reader hooks. |
+| LN26 | Taken. Reuse the real X4b members instead of stand-ins. |
+| LN27 | Taken. Keep the snapping first foes and first-minute fork. No new gate reading claimed. |
+| LN28 | Taken. Shaft, pack, carried noise and scarce house services. A1 owns wiring. |
+| LN29 | Taken as evidence scope. Reference player and remaining fork studies are A2's. |
+| LN30 | Taken. No curve or arrival retune. Keep the seam choice and the first-minute line as later obligations. |
+| LN31 | Not mine. Slice composition, art and reading. |
+| LN32 | Taken. Full-course override, Guard, snap and kept forecast. |
+| LN33 | Not mine. Intro wire-up and graphics gates. |
+| LN34 | Taken. Ordinary spoken lines and controls. No one-choice pages. |
+| LN35 | Taken. Keep round-six word fixes and account for names, tier and space. Cold play is T5's. |
+| LN36 | Taken. Keep forge tier names and the settled won-fight arm. The waiting arm is A1/A2's. |
+| LN37 | Not mine. Shell facts, hand layout and graphics checks. |
+| LN38 | Taken. Use the forecast member and keep told and owed risk public. |
+| LN39 | Not mine. Motion, shell drawing and graphics gate records. |
+| LN40 | Taken. Health, standing things, named marks and the kept words. A1 owns the run panels. |
+| LN41 | Taken. The voice and newcomer constraints apply to the words here. |
+| LN42 | Taken as calibration. Use the written owner evidence and respect the kept Hard curve. |
+| LN43 | Taken. Keep meadow sizes and the ability to lift cards. Unanswered random hiding remains a build obligation. |
+| LN44 | Taken. Three routes require different chosen partners. |
+| LN45 | Taken. The story hands off boss, opening defense and harder pay. The boss and first-hand rules are held in the probe. |
+| LN46 | Taken. Revealed choices and harder pay marked before digging. |
+| LN47 | Not mine. Pictured intro and its production. |
+| LN48 | Taken. Sandbox, voxel figures and short story. |
+| LN49 | Not mine. Art manifest and screen tool. |
+| LN50 | Taken. Kept story names and course rules, except authorized scaler changes. |
+| LN51 | Taken. Print damage attribution in Hard runs. |
+| LN52 | Taken. Preserve opening hand as built and keep the first-hit question open. |
+| LN53 | Taken. Show move order and the answer to darkness. |
+| LN54 | Not mine. A4's keeper and last-boss rework. Preserve its hand-off. |
+| LN55 | Taken as an inherited concern. Clearing a full course remains possible. The partial-fill spiral stays open. |
+| LN56 | Taken. Strongest identified pilot for Hard. No overall tuning verdict. |
+| LN57 | Taken. Declare course counts to the lab. |
+| LN58 | Taken. The fixed-tier lab needs the forge and damage share evidence from runs. |
+| LN59 | Not mine. A2's replay of human Act 3. |
+| LN60 | Not mine. Earlier art-round scratch collision. This seat used its own scratch. |
+| LN61 | Taken for process cleanup. No graphics gate run from this seat. |
+| LN62 | Taken as prior evidence and the reason to read filler separately. Its round-four fence expired. |
+| LN63 | Taken. Require rival lines and state the actual sampling of filler. |
+| LN64 | Taken. Keep the leaf cap and count the revised partner before the likely landing block. |
+| LN65 | Taken. Preserve the Ice Cave and order rule. The new order statistic is not the old confirm measure. |
+| LN66 | Taken. Do not change the lower-act opening hands or retune Hard in this patch. |
+| LN67 | Taken. Keep the printed move order and name weighted pickers. |
+| LN68 | Not mine. Graphics reference floor. |
+| LN69 | Not mine. Art provenance. No absolute paths in the deliverables. |
+| LN70 | Taken. Design the ablation-based dominance check, still to be built. |
+| LN71 | Taken. Raise the Fold and Temper lines, change only the named rules, and compare actual Hard runs and shares. |
 
 ## Decided in your seat
 
-| Choice | Alternative considered and reason |
-|---|---|
-| Wren works one continuing stroke with all force bound to the action. | Banking free force would let a fresh hand spend it like energy. Keeping it makes replacement costly and creates a reason to size the wind. |
-| Draw three fresh cards while the stroke stays up. | Retaining the whole hand would let Wren bank her best escape from any wind. A full row of new cards would spend more screen and reading time on faces she cannot keep. |
-| Use, Wind, Lean, Release and Ring each commit the answer. Target at release. | A separate placement and Go sequence or a committed target would add staging or punish a wind because a target fell to a power. |
-| Force rises in steps, with the Ring bill quadratic. | Pure doubling on every Lean invites waiting for a unique kill turn. A straight force gain and steep elective bill give better tools and extra strokes room to multiply. A killing Ring is allowed to escape its bill because killing the room before the next start is part of the loan. |
-| Give HP to Wren and the enemies. Keep structures as interception, wear and triggers. | Independent structures with aim points would widen the rules and the stage. Stacking has a tangible result without a placement turn. |
-| Partial visibility is a theme change to L8 under DESIGN §6.3. Keep L117's first tell and action delay, and print patterns. | Showing every move makes Fell light redundant and removes colour's job at the cage. Blanket concealment also hides what the story says is already visible. Defaults otherwise include no announced countdown and no fight after the seam. |
-| Keep a found pail in the deck until it is used, then remove that card for the run. | Recurring daylight would undo the story's scarcity of the captured morning. A pail is a find the player can save for stone. |
-| Craft in the house with one whole blank. A fighting dig is an optional rival use of the pick. | Midfight crafting adds a second choice layer and a second source of draw power. Relying entirely on between-fight digs loses the moment of greed under a shown threat. |
-| Keep the kit as immediate changes to Stowe's kit, and the pin as a settlement fact. | Requiring Wren to play them in a sequence turns the kit into the first game's list. |
-| Carry health and the house between fights. Use food for extra rests and individual stock for making. | Carrying broken walls locks a poor fight into the next. A shared coin price loses the choice of what to make from the find. |
-| Compare paired combat fixtures before run routing. | Full-run bots would confound the new turn with an unevaluated pathing policy. The reported margin belongs to these fights. |
+- **Drive Home.** Count Hones before it. Counting every structure gave filler the engine, and counting fresh fires paid for going last. To overrule, replace the single counter and its matching leaf, text and scale declaration. Preserve the ordinary damage-share comparison in both forge orders.
+- **Mason.** Use the Fold to multiply what Topple gives up. An earlier arm needed two Drystone Walls to survive on the right. It rarely assembled in real play. Direct automatic mend damage was easier to start but asked little once built. Overrule by changing the Fold operand and re-reading each room and the Hard run under the same arm. Leave ordinary wall health, paying a ring, and Topple's discard intact.
+- **Temper.** One wide named tool enables the growth, rather than just having damage cards of any shape to the right. Overrule by naming a different eligible tool and measuring the arrangement, ordinary draws and run wins again.
+- **Names.** Keep Drive Home instead of Crosscut because the old blow still exists on an ordinary draw. Rename its displayed face only to overrule. The internal key travels with saves.
+- **Sampling.** Keep all twenty story fights in the throwaway probe and the lab's actual boss and elite census for the module. Prebuilt arms show the high route under equal starter-tier costs. Offer-only arms separately test whether that deck can be found. Overrule the loadout by passing different swaps or caps in the saved runner and report which proof that changes.
+- **Timing.** Keep the fog and the fork arms. The UI exception for a hidden random foe with no visible defense takes precedence at display time under LN43. Overrule only by showing a different legible answer to that exact unknown move.
+- **Tunnels.** Use three visible directions at most and eleven pre-boss bands to fit the story spine. A one-way preprinted graph would lose the home trip. A1 can change the width or use a different internal graph representation while keeping the chosen three-way dig and house return.
 
 ## Done
 
-One defining turn, its independent risk bill, three archetypes with uncapped power cards, a complete replay and a reproducible three-policy probe. T3's promises and two forks are ready for synthesis. LN1, LN2, LN3, LN4, LN6, LN7, LN8, LN10, LN12, LN14, LN16 (4), LN17 and LN19 are taken through the three-act descent, copy checks, story verbs, existing research, naming, tunnels, worked probe, story order, fixed kit, fight interface, harness contract and independent scarce thing. LN5, LN9, LN11, LN13, LN15 and LN18 are not mine: first-game motion, art production checks, the T1 tree check, story-draft deliverables, style drafts and art files. LN16's other items stay with the picked style and its lane.
+One course design with three changed scaling rules, the full worked fight, a standalone simulation, and scratch-only evidence on the built module. The patch and reproduction scripts are beside the draft.
 
 ## Open
 
-1. Search went 0/8 against Maren. A built Act 2 deck with authored tier growth still has to establish that the stair is passable. Read the answer pattern and tier curve before cutting player power.
-2. The optional dig failed in the prototype. No policy took a seam to completion. The paired probe stops at combat and credits a find with a flat leaf bonus. Whether ore changes the next purchase enough to justify a turn under threat is the first run-layer question.
-3. Wide Lamp failed the isolated Tor activation probe, even though it ticked in the main sample. Its solo proof against a neutral room and both harness power controls is open.
-4. The margin comes from the throwaway pilots, one sample set, and preset decks and enemy patterns. A non-clairvoyant multi-turn reference pilot, the same hidden-intent twins on the chassis, and costs across a descent are unverified.
-5. X4/X3 and the tunnel interface still have to land through the harness. The Tier 0 fold, save round trip, text proof and print panel remain implementation work.
+1. **The Hard curve and route access.** The final bare starter clears Act 1 in 74/100 and Act 2 in 0/100. This does not preserve the earlier curve for strong play. The reward-only rival decks win 5 and 1 of 100, far behind their ready arms. The evidence establishes the LN71 wins and damage separation, with the weak transition from ordinary rewards still visible. A2 needs the first-minute and floor-by-floor comparison against the same unmodified seeds, and A3 needs to establish how often good players can assemble the partners. Keep the owner's tuned meadow sizes.
+2. **The full pool still has self-starting damage.** The lab found three arranged routes, two inherited automatic pulses, and no qualifying Dazzle route. Repeat across the full filler-seed spread and with higher forged tiers. LN70's independent build-stopping check remains harness work.
+3. **The first Work, the King and the noise spiral.** The current concealment can still offer no answer to a random pick. The stage keeps the first-hand and fork arms. The later stages owe the no-answer reveal, the King still acting with the full kit, and a regression for the partial-fill noise spiral. The ordered spike-bill test and the light-versus-Brace fork also remain open.
+4. **The map and house.** Shape, rewards and service choices are specified, but Hard evidence runs on the existing board. The tunnel actions, the scarcity and stacking example at Tansy's counter, and the keeper distribution still need the run-layer build.

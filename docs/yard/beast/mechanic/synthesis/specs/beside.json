@@ -1,0 +1,91 @@
+{
+ "seeds": 40,
+ "acts": 20,
+ "cfgs": {
+  "act 1": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "greedy",
+    "allin",
+    "allin2"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ]
+  },
+  "grown": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "starter",
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "greedy",
+    "allin",
+    "allin2"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "queue",
+    "ACT"
+   ]
+  },
+  "decks of 24": {
+   "labels": [
+    "act 3"
+   ],
+   "decks": [
+    "plain24",
+    "pot24",
+    "days24",
+    "loud24"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ]
+  }
+ }
+}

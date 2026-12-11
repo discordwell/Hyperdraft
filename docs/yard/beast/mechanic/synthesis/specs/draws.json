@@ -1,0 +1,128 @@
+{
+ "seeds": 40,
+ "acts": 40,
+ "cfgs": {
+  "act 1": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "+Blank",
+    "+Blank|Blank",
+    "+Blank|Blank|Blank",
+    "+Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules|Read Me the Rules",
+    "+Tally",
+    "+Tally|Tally",
+    "+Tally|Tally|Tally"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ]
+  },
+  "act 2": {
+   "labels": [
+    "act 2"
+   ],
+   "decks": [
+    "starter",
+    "+Blank",
+    "+Blank|Blank",
+    "+Blank|Blank|Blank",
+    "+Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules|Read Me the Rules",
+    "+Tally",
+    "+Tally|Tally",
+    "+Tally|Tally|Tally"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ]
+  },
+  "round 2's hand, act 1": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "+Blank",
+    "+Blank|Blank",
+    "+Blank|Blank|Blank",
+    "+Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules|Read Me the Rules",
+    "+Tally",
+    "+Tally|Tally",
+    "+Tally|Tally|Tally"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ],
+   "DRAW_RULE": "half"
+  },
+  "Read Me the Rules loud (round 2), act 1": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "+Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules",
+    "+Read Me the Rules|Read Me the Rules|Read Me the Rules"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ],
+   "cards": {
+    "Read Me the Rules": {
+     "noise": 1
+    }
+   }
+  }
+ }
+}

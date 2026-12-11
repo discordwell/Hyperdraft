@@ -4221,5 +4221,179 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "LN85",
+    "date": "2026-12-11",
+    "quote": "So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.",
+    "rule": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.weak-card-is-data-census",
+      "told": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN86",
+    "date": "2026-12-11",
+    "quote": "Play smart. Try to figure out a theory for why this stuff does it.",
+    "rule": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.theory-of-why-census",
+      "told": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN87",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud. It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    "rule": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it reports one card of this game's own pool as he played it",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.light-the-room-broken-census",
+      "told": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN88",
+    "date": "2026-12-11",
+    "quote": "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    "rule": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.a-place-is-a-cost",
+      "told": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN89",
+    "date": "2026-12-11",
+    "quote": "Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?",
+    "rule": "The harness's players lay a Cairn in the first place of the row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it names one card of this game and its row",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cairn-first-census",
+      "told": "The harness's players lay a Cairn in the first place of the row."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN90",
+    "date": "2026-12-11",
+    "quote": "Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?",
+    "rule": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-make-the-plain-play-census",
+      "told": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN35",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Round 4 keeps round 3 whole (the pen, its door, the cage, the hundred days, the dares, the map, panic, the hand of half the deck) and does three things, each with a theory of its cause written first and then tested in the simulation: it gives panic its path through the contract (the referee's finding 3: the pen counts Fright past a thing's nerve by a member or an ask that exists or is filed); it settles what a deck of only quiet bars and Block pays, since bars pile with no top while the pen stands open and nothing takes a bar from an empty pen (finding 2's cause), trying more than one answer and reading the player who plays every card with decks built to dodge the price at seventeen and twenty-four cards; and it mends the simulation's play of Found You! and of any card its pilot plays worse than no card before it reads a route, then reads each route beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards and says what the route gives that they do not, with a weak card retuned and explained and never a reason to redo the round, with a small deck being stronger than a large one counted as no fault, and with the three plain finds cut by a quarter given back unless the reading with them cut shows what the cut bought.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the third game's round 4 of its mechanic from round 3's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN36",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "LN35 is withdrawn as round 4's brief (the round is kept, LN85), and its first part is the module stage's: panic gets its path through the contract by making every scare and every Loud number the pen's own event (the asks T3-card-mech and T3-card-aim), so the pen writes a thing's health itself and counts the Fright that runs past its nerve as strain, with promise 24's test proving it (the referee's finding 3 of round 3).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it gives the third game's panic its path through the contract, from round 3's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN37",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The slice's play rounds take round 3's referee's findings 1, 2, 4 and 5 of the mechanic as tuning data, each with its cause written and then tested (LN85, LN86): a deck of only quiet bars and Block wins for a player who plays every card because bars pile with no top while the pen stands open and nothing takes a bar from an empty pen, so what such a deck pays is settled in the pen's rules with more than one answer tried; the players' play of Found You! and of any card played worse than no card is mended before a route is read (LN90); each route is read beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards, with a small deck being stronger than a large one counted as no fault (LN75); and the three plain finds cut by a quarter are given back unless a reading shows what the cut bought.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it carries round 3's tuning findings of the third game's mechanic to its slice",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN92",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The module stage builds round 6's document with five changes, since the round ended three minutes before LN73 to LN91 were filed: Struck Lode is offered again as round 5 built it (LN80); Light the Room is offered again, and whether it keeps its block for the fight or leaves it as a Lampstone does is settled against LN88 and held by a test (LN78, LN87); promise 34 becomes LN84's test (a deck that takes rewards beats its road's first card alone, by cards other than copies) and no test fails a road because copies do not lift it (LN75); Temper's wait, which forbids a kill on the first Work, is one arm of a fork whose other arms lie between never and often, with no rule that forbids the kill (LN74); and the leaf gains by behaviour the example that with two Cairns and a Drive Home in hand and three blocks free the row is Cairn, Cairn, Drive Home (LN89).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries what LN74 to LN89 change in the second game's round 6 document to its module stage",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN93",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The slice's play rounds take findings 1, 3, 5 and 7 of round 6's referee (run/results/T3/r6/p0/referee.md) as tuning data, each with its theory tested before a number moves (LN85, LN86): almost no reward card is worth taking and a deck that takes every first offer wins 0% to 1%, the theory being that the starter already holds the row's movers so a card taken is a second copy, which is read by trying a starter of weak basic hits and guards (LN77); Raise the Fold taken alone on the first morning wins 72% of Hard runs where the other first cards win 24% and 0%, so the Fold is given a cost of its own and never a cap; Temper's size is set between felling a boss on the first Work in 43% of fights and never, so that it is rare (LN74); Light the Room is retuned from its tested cause (LN78); and no number of the cairn road is trusted until the players lay a Cairn in the first place of the row (LN89, LN90).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries round 6's tuning findings of the second game's mechanic to its slice",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
   }
 ]

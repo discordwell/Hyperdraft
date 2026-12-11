@@ -4,5 +4,17 @@
     "why": "The session's judgment of round 3 was wrong by the gate's own words and the harness then opened five new drafts, which LN85 (every game: a weak card or a tuning finding is data and the round that found it is kept) forbids: the referee says findings 1, 2 and 4 are not the gate's words, and finding 3 (panic's path) is met through the asks T3-card-mech and T3-card-aim that harness unit HR is building; nothing in the lane changed since the round's checkpoint",
     "at": "2026-12-11T01:54:00.072Z",
     "trunk": "78a6445b5a09acd1b17b02670b7b48800551d749"
+  },
+  {
+    "round": 3,
+    "why": "the harness now lets the session withdraw its own judgment (trunk 12265e3b0): round 3's fail read findings that the referee says are not the gate's words, against LN85",
+    "at": "2026-12-11T02:06:29.977Z",
+    "trunk": "12265e3b0aa986421ddba1658f96354cd9c3b1fb"
+  },
+  {
+    "round": 3,
+    "why": "the stage's end was refused for a process an earlier round's agent left running in the lane (pid 63152, a simulation read from standard input, orphaned for five and a half hours); it was this session's and is stopped",
+    "at": "2026-12-11T02:07:23.855Z",
+    "trunk": "f1c2b751ba815e90f99cb362b230fa105641b0d8"
   }
 ]

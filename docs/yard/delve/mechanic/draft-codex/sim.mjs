@@ -1,598 +1,415 @@
-// One isolated fight per fixture and seed. Run with node, with no dependencies.
-const SEEDS = [17, 91, 217, 503, 801, 1229, 2903, 4099];
-const HAND_SIZE = 3;
-const TURN_LIMIT = 45;
-const SEARCH_DEPTH = 3;
-const SEARCH_WIDTH = 5;
-const SPIKES = ['deepEdge', 'archfall', 'wideLamp'];
-const STARTER = ['pick', 'pick', 'pick', 'split', 'bar', 'bar', 'wall', 'prop', 'lamp', 'whet'];
-const EDGE = new Set(['pick', 'split', 'bar', 'deepEdge']);
-const KITS = [
-  ['dew', 'song'], ['colour', 'warmth'], ['song', 'warmth', 'colour'], ['dew', 'warmth', 'colour'],
-  ['dew', 'song', 'warmth'], ['song', 'warmth'], ['dew', 'colour'], ['dew', 'song', 'colour'],
+// A single-thread comparison of course orders. Run with node sim.mjs.
+const seeds = [17, 41, 73, 131, 191, 257, 311, 401, 487, 563];
+const starter = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp", "rubble"];
+const widths = { mattock: 2, sledge: 3 };
+const width = (k) => widths[k] ?? 1;
+const tools = new Set(["pick", "mattock", "chisel", "sledge"]);
+const walls = new Set(["wall", "fold"]);
+const stands = new Set(["wall", "cairn", "hone", "lamp", "fold", "temper", "room", "lode"]);
+const rings = new Set(["fold", "temper", "room", "lode"]);
+const spent = new Set(["prop", "dawn"]);
+const pool = [...new Set([...starter.filter((k) => k !== "rubble"), "sledge", "hone", "brace", "prop",
+  "topple", "dazzle", "dawn", "muffle", "burst", "fold", "temper", "room", "lode"])];
+const M = (t) => [3, 5, 8, 12, 24][t] ?? 24 + 10 * (t - 4);
+const D = (t) => [1, 2, 3, 4, 7][t] ?? 7 + 2 * (t - 4);
+
+// HP, night, snap, then moves [hit, hits, Guard, Rise, special]. Weighted pickers
+// use the pattern's weights. The probe uses draft foe sizes, without Hard's extra HP.
+const foes = {
+  wolf: [16, true, 6, [[8, 1], [4, 2], [0, 0, 0, 2]], [5, 3, 2]],
+  stone: [36, true, 0, [[16, 1], [9, 1, 0, 0, "rime"], [0, 0, 8, 2]], [9, 6, 5]],
+  digger: [23, false, 0, [[10, 1], [6, 2], [0, 0, 6, 1]]],
+  bear: [47, true, 0, [[17, 1], [9, 2], [0, 0, 0, 3]]],
+  thaw: [78, true, 0, [[7, 1, 0, 0, "rime2"], [23, 1], [7, 3]], [3, 4, 3]],
+  tor: [124, true, 6, [[22, 1], [0, 0, 10, 2], [14, 1, 0, 0, "batter"], [11, 2]]],
+  eel: [50, true, 0, [[12, 1], [0, 0, 10, 2], [6, 2]], [2, 1, 1]],
+  shell: [100, true, 0, [[0, 0, 16], [20, 1], [7, 3]]],
+  crawler: [38, true, 0, [[10, 1], [5, 3]], [3, 2]],
+  watch: [65, false, 0, [[14, 1], [8, 2, 0, 0, "reach"], [0, 0, 12]]],
+  serpent: [225, true, 0, [[0, 0, 12, 3], [29, 1], [12, 2, 0, 0, "batter"], [16, 1, 0, 0, "reach"]]],
+  mason: [375, false, 0, [[14, 2, 0, 0, "reach"], [0, 0, 0, 0, "watch"], [0, 0, 24, 3], [31, 1, 0, 0, "batter"]]],
+  folk: [94, false, 0, [[14, 1], [8, 2], [0, 0, 12]]],
+  mender: [250, false, 0, [[19, 1, 0, 0, "batter"], [0, 0, 20, 3], [11, 3]]],
+  shield: [288, false, 0, [[19, 1, 0, 0, "batter"], [0, 0, 20, 3], [11, 3]]],
+  eater: [138, false, 0, [[20, 1, 0, 0, "reach"], [10, 2, 0, 0, "reach"], [0, 0, 0, 4]], [5, 3, 2]],
+  king: [750, false, 0, [[0, 0], [0, 0], [0, 0, 35, 4], [48, 1, 0, 0, "reach"], [19, 2]]],
+};
+const fights = [
+  [0, "Wolves at the Door", ["wolf", "wolf"], "wolf"], [0, "Walking Rocks", ["stone"]],
+  [0, "Under the Floor", ["digger", "digger"]], [0, "Bear in the Hill", ["bear"]],
+  [0, "Three Wolves", ["wolf", "wolf", "wolf"]], [0, "The Ice Cave", ["thaw"]], [0, "The Great Tor", ["tor"]],
+  [1, "Out of the Lake", ["eel", "eel"], "eel"], [1, "The Shell-Beast", ["shell"]],
+  [1, "Crawlers", ["crawler", "crawler", "crawler"]], [1, "Watch on the Shelf", ["watch", "watch"]],
+  [1, "Shell and Eel", ["shell", "eel"]], [1, "The Thing in the Lake", ["serpent"]], [1, "The Mason", ["mason"]],
+  [2, "His Folk", ["folk", "folk", "folk"]], [2, "A Mender at the Wall", ["mender"]], [2, "Lamp-eaters", ["eater", "eater"]],
+  [2, "The Menders' Yard", ["mender", "folk", "folk"]], [2, "The Shield-bearer", ["shield", "shield"]], [2, "The King", ["king"]],
+];
+const routes = [
+  ["Drive Home", "drive", ["hone", "hone", "swing"]],
+  ["Raise the Fold", "fold", ["wall", "topple", "prop"]],
+  ["Temper", "temper", ["sledge", "mattock", "swing"]],
+  ["Dazzle", "dazzle", ["lamp", "room", "swing"]],
+  ["Burst the Vein", "burst", ["lode", "mattock", "muffle"]],
 ];
 
-// Pattern entries are damage, guard, wall-bypassing damage, mend, call or quiet.
-// Two entries joined by | are an equiprobable intent picked before Wren acts.
-function foe(hp, pattern, traits = '') {
-  return { hp, pattern: pattern.split(' '), traits: traits.split(',').filter(Boolean) };
+function rng(seed) {
+  let x = seed >>> 0;
+  return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 }
-
-const FIGHTS = [
-  [1, 'ordinary', 'The Stones Get Up', [foe(25, 'q 6|10 g4 8', 'stone,hidden'), foe(13, '3 5', 'stone')]],
-  [1, 'ordinary', 'The Bread Store', [foe(32, '7 g7 12'), foe(15, 'q 6')]],
-  [1, 'ordinary', 'Wolves at the Fold', [foe(24, '5 q 9'), foe(14, 'q 6 4')]],
-  [1, 'ordinary', 'Rime in the Vein', [foe(39, 'q 8|14 g5 11', 'stone,hidden')], 12],
-  [1, 'ordinary', 'The Dropped Pail', [foe(34, 'q 6|15 9', 'stone,hidden'), foe(15, '5 q 7', 'stone')]],
-  [1, 'elite', 'The Ridge Stone', [foe(59, 'q 9|16 g10 b11', 'stone,hidden')]],
-  [1, 'elite', 'The Noon Captain', [foe(51, '8 g10 15'), foe(20, 'q 7 7')]],
-  [1, 'boss', 'The Great Tor', [foe(86, '7 q 13|20 g12 b14', 'stone,hidden')]],
-  [2, 'ordinary', 'Salt-Eels', [foe(38, 'b9 11 q', 'beast'), foe(26, 'q 9 11', 'beast')]],
-  [2, 'ordinary', 'The Brine Crust', [foe(45, 'g8 16 q 13', 'beast'), foe(26, '10 q 11', 'beast')], 19],
-  [2, 'ordinary', 'Watch on the Shelf', [foe(48, '9 14 g10'), foe(27, 'q 10 g6')]],
-  [2, 'ordinary', 'The Shell', [foe(75, 'g14 13 q b19', 'beast')]],
-  [2, 'elite', 'The Salt Serpent', [foe(105, 'q b16 23 g12 b14', 'beast')]],
-  [2, 'boss', 'Maren on the Salt Stair', [foe(113, '13 g15 21 b16'), foe(29, 'q 8 12')]],
-  [3, 'ordinary', 'The Cage-Tenders', [foe(68, 'g16 22 14|20', 'hidden'), foe(37, 'q 10 14')], 28],
-  [3, 'ordinary', 'The Heat-Hungry', [foe(65, 'b17 q 17|25', 'hidden'), foe(36, 'q b10 14')]],
-  [3, 'ordinary', 'The Colour Vault', [foe(91, 'q 17|28 b21 g18', 'hidden')]],
-  [3, 'elite', 'The First Thing', [foe(151, 'q b22 23|36 g14 b21', 'hidden')]],
-  [3, 'elite', "Stowe's Steward", [foe(128, 'g16 18|30 b20', 'hidden'), foe(36, 'q 12 15')]],
-  [3, 'boss', 'Aldous Stowe', [foe(171, '14|25 g14 m18 a b25|36 26', 'hidden,stowe')]],
-];
-
-function randomStream(seed) {
-  let word = seed >>> 0;
-  return () => {
-    word = (word + 0x6D2B79F5) >>> 0;
-    let value = Math.imul(word ^ (word >>> 15), word | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle(cards, random) {
-  const shuffled = cards.slice();
-  for (let index = shuffled.length - 1; index > 0; index--) {
-    const other = Math.floor(random() * (index + 1));
-    [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+function shuffle(xs, roll) {
+  const out = xs.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(roll() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  return shuffled;
+  return out;
+}
+function enemy(kind, level = 1, wait = 0, stress = 1) {
+  return { kind, hp: Math.round(foes[kind][0] * (1 + 0.3 * (level - 1)) * stress),
+    guard: 0, rise: 2 * (level - 1), age: 0, shy: false, wait };
+}
+function move(e, roll) {
+  const [, , , moves, weights] = foes[e.kind];
+  if (!weights) return moves[e.kind === "king" && e.age > 0 ? 1 + (e.age - 1) % 4 : e.age % moves.length];
+  let x = roll * weights.reduce((a, b) => a + b, 0);
+  return moves.find((_, i) => (x -= weights[i]) < 0) ?? moves[0];
 }
 
-function maxHealth(act) {
-  return 37 + 3 * act;
-}
-
-function startFight(fight, seed, index, seat, spikeProbe) {
-  const [act, rank, name, foes, seam = 0] = fight;
-  const kit = name === 'Aldous Stowe' ? KITS[seat] : [];
-  const deck = spikeProbe === 'starter' ? STARTER.slice()
-    : [...STARTER, spikeProbe ?? SPIKES[seat % SPIKES.length]];
-  if (!spikeProbe && (act > 1 || name === 'The Great Tor')) deck.push('pail');
-  if (!spikeProbe && act > 1) deck.push(act === 2 ? 'split' : 'bar');
-  const deckSeed = seed + 4049 * index;
-  const state = {
-    act, rank, name, kit, seed: deckSeed, sample: null, hand: [], discard: [],
-    draw: shuffle(deck, randomStream(deckSeed)), shuffleCount: 0, turn: 0,
-    tier: spikeProbe ? 0 : act - 1,
-    notch: !spikeProbe && act === 3 ? 1 : 0,
-    hp: maxHealth(act), guard: 0, wall: 0, props: 0, lamp: 0, lit: false, hone: 0,
-    held: null, edgeRepeats: 0, engines: [], tolls: [], noise: 0,
-    arrivalBill: !spikeProbe && seat % 3 !== 0,
-    warmth: kit.includes('warmth'), seam, dug: false,
-    enemies: [], nextEnemy: 0, end: null, damage: 0, rings: 0, paid: 0, fired: [], pulses: [],
-  };
-  foes.forEach(definition => arrive(state, definition));
-  return openTurn(state);
-}
-
-function arrive(state, definition, idle = false) {
-  state.enemies.push({
-    ...definition, max: definition.hp, id: state.nextEnemy++, phase: 0,
-    guard: 0, idle, arrival: idle, asleep: false, move: 'q',
-  });
-}
-
-function copy(state) {
-  return {
-    ...state, hand: state.hand.slice(), discard: state.discard.slice(), draw: state.draw.slice(),
-    engines: state.engines.map(engine => ({ ...engine })), tolls: state.tolls.slice(),
-    enemies: state.enemies.map(enemy => ({ ...enemy })), fired: state.fired.slice(),
-    pulses: state.pulses.slice(),
-  };
-}
-
-function settle(state) {
-  if (state.hp <= 0) state.end = 'loss';
-  else if (!state.enemies.some(enemy => enemy.hp > 0)) state.end = 'win';
-}
-
-function strike(state, id, power) {
-  const enemy = state.enemies.find(candidate => candidate.id === id && candidate.hp > 0);
-  if (enemy === undefined) return;
-  const blocked = Math.min(enemy.guard, power);
-  enemy.guard -= blocked;
-  const lost = Math.min(enemy.hp, power - blocked);
-  enemy.hp -= lost;
-  state.damage += lost;
-  settle(state);
-}
-
-function hitAll(state, amount, stoneAmount = amount) {
-  for (const enemy of state.enemies) {
-    strike(state, enemy.id, enemy.traits.includes('stone') ? stoneAmount : amount);
-  }
-}
-
-function light(state) {
-  if (state.lit) return;
-  state.lit = true;
-  if (state.act === 2) {
-    const beast = state.enemies.find(enemy => enemy.hp > 0 && !enemy.idle && enemy.traits.includes('beast'));
-    if (beast) beast.asleep = true;
-  }
-}
-
-function spendLamp(state) {
-  if (state.lit || state.lamp === 0) return;
-  state.lamp--;
-  light(state);
-}
-
-function hidden(state, enemy) {
-  const hasColour = enemy.traits.includes('stowe') && state.kit.includes('colour');
-  const firstMoveTold = enemy.arrival && enemy.phase === 0;
-  return enemy.traits.includes('hidden') && !state.lit && !hasColour && !firstMoveTold;
-}
-
-function pickMove(state, enemy, choice) {
-  const options = enemy.pattern[enemy.phase % enemy.pattern.length].split('|');
-  return options.length === 1 ? options[0] : options[choice];
-}
-
-function announce(state, enemy) {
-  const moveKey = state.seed + 17029 * state.turn + 5323 * enemy.id;
-  const outcome = state.sample !== null && hidden(state, enemy)
-    ? (state.sample + state.turn + enemy.id) % 2
-    : Math.floor(randomStream(moveKey)() * 2);
-  return pickMove(state, enemy, outcome);
-}
-
-function drawHand(state) {
-  while (state.hand.length < HAND_SIZE) {
-    if (!state.draw.length) {
-      if (!state.discard.length) break;
-      const shuffleSeed = state.seed + 7333 * ++state.shuffleCount;
-      state.draw = shuffle(state.discard, randomStream(shuffleSeed));
-      state.discard = [];
-    }
-    state.hand.push(state.draw.pop());
-  }
-}
-
-function openTurn(state) {
-  if (state.end) return state;
-  state.turn++;
-  state.guard = 0;
-  state.damage = 0;
-  // The risk hook touches only risk fields, Wren's HP and the core enemy list.
-  const due = state.noise + state.tolls.reduce((sum, bill) => sum + bill, 0);
-  state.noise = 0;
-  state.tolls = state.tolls.map(bill => bill + 2);
-  state.hp -= due;
-  state.paid += due;
-  settle(state);
-  if (state.end) return state;
-  state.enemies = state.enemies.filter(enemy => enemy.hp > 0);
-  state.enemies.forEach(enemy => { enemy.idle = false; enemy.asleep = false; });
-  if (state.turn > 1 && state.arrivalBill) {
-    const warning = [
-      foe(9, '4 6', 'stone,hidden'), foe(14, '8 q', 'beast'), foe(19, '9 12', 'hidden'),
-    ][state.act - 1];
-    arrive(state, warning, true);
-    state.arrivalBill = false;
-  }
-  state.lit = false;
-  // Passive releases, in install order. Noise can defeat Wren before these act.
-  for (const engine of state.engines) {
-    engine.age++;
-    if (!state.pulses.includes(engine.card)) state.pulses.push(engine.card);
-    if (engine.card === 'deepEdge') state.edgeRepeats++;
-    if (engine.card === 'archfall') {
-      state.wall += 3 * engine.age;
-      strike(state, state.enemies.find(enemy => enemy.hp > 0)?.id, 3 * engine.age);
-    }
-    if (engine.card === 'wideLamp') {
-      light(state);
-      hitAll(state, 4 * engine.age);
-    }
-    if (state.end) return state;
-  }
-  spendLamp(state);
-  state.enemies.forEach(enemy => { enemy.move = announce(state, enemy); });
-  drawHand(state);
-  return state;
-}
-
-function actions(state) {
-  const moves = [];
-  const targets = state.enemies.filter(enemy => enemy.hp > 0).map(enemy => enemy.id);
-  const aims = card => EDGE.has(card)
-    ? (card === 'pick' && state.seam && !state.dug ? [...targets, 'seam'] : targets)
-    : [null];
-  for (const card of new Set(state.hand)) {
-    moves.push({ mode: 'wind', card, target: null });
-    for (const target of aims(card)) moves.push({ mode: 'take', card, target });
-  }
-  if (state.held) {
-    const { card } = state.held;
-    moves.push({ mode: 'lean', card, target: null });
-    for (const target of aims(card)) {
-      moves.push({ mode: 'release', card, target }, { mode: 'ring', card, target });
+function work(s, row, intentions, forecast = false) {
+  const built = s.built.map((b) => b && { ...b });
+  const enemies = s.enemies.map((e, origin) => ({ ...e, origin }));
+  const released = [];
+  const raw = new Map();
+  const used = new Set();
+  const gains = Array(s.length).fill(0);
+  const repeats = Array(s.length).fill(0);
+  let { hp, ore, dug, lit, wave } = s;
+  let guard = 0, noise = 0, rime = 0, widen = 0, dealt = 0, quiet = false;
+  const isLit = (e) => lit || (s.act === 0 && enemies[0] === e);
+  function replenish() {
+    if (enemies.length === 0 && wave) {
+      enemies.push(enemy(wave, 1, 1, s.stress));
+      wave = null;
     }
   }
-  if (!moves.length) moves.push({ mode: 'take', card: 'bare', target: targets[0] });
-  return moves;
-}
-
-function edgeBase(state, card) {
-  return { pick: 7 + 2 * state.tier, split: 4 + 2 * state.tier, bar: 4 + state.tier, deepEdge: 8 }[card];
-}
-
-function enemyResponse(state) {
-  for (const enemy of state.enemies.slice()) {
-    if (enemy.hp <= 0 || enemy.idle) continue;
-    enemy.guard = 0;
-    enemy.phase++;
-    if (enemy.asleep) continue;
-    const move = enemy.move;
-    if (move === 'q') continue;
-    if (move === 'a') {
-      if (!state.kit.includes('song')) arrive(state, foe(24, '10 g6 13'), true);
-      continue;
+  function incoming(amount, special, bypassGuard = false) {
+    if (!bypassGuard) {
+      const blocked = Math.min(amount, guard);
+      guard -= blocked;
+      amount -= blocked;
     }
-    const power = Number(move.replace(/^[a-z]/, ''));
-    if (move.startsWith('g')) {
-      enemy.guard += power;
-      continue;
-    }
-    if (move.startsWith('m')) {
-      if (!state.kit.includes('dew')) enemy.hp = Math.min(enemy.max, enemy.hp + power);
-      continue;
-    }
-    if (state.warmth && enemy.traits.includes('stowe')) {
-      state.warmth = false;
-      continue;
-    }
-    const guard = Math.min(state.guard, power);
-    state.guard -= guard;
-    const wall = move.startsWith('b') ? 0 : Math.min(state.wall, power - guard);
-    state.wall -= wall;
-    state.hp -= power - guard - wall;
-    settle(state);
-    if (state.end) return;
-  }
-}
-
-function resolve(source, action) {
-  const state = copy(source);
-  const { mode, card, target } = action;
-  if (mode === 'take' || mode === 'wind') {
-    if (card !== 'bare') state.hand.splice(state.hand.indexOf(card), 1);
-    if (state.held) state.discard.push(state.held.card);
-    state.held = null;
-  }
-  if (mode === 'wind' || mode === 'lean') {
-    state.held = { card, force: (state.held?.force ?? 0) + 2 + state.notch };
-    if (state.props > 0) {
-      state.props--;
-      state.guard += 5;
-    }
-  } else {
-    const baseForce = state.held?.force ?? 1;
-    const force = mode === 'ring' ? 2 * baseForce : baseForce;
-    state.held = null;
-    if (card !== 'pail' && card !== 'bare') state.discard.push(card);
-    if (mode === 'ring') {
-      state.noise += baseForce * (baseForce + 1);
-      state.rings++;
-    }
-    if (EDGE.has(card)) {
-      const power = (edgeBase(state, card) + state.hone) * force;
-      const repeats = (card === 'split' ? 2 : 1) + state.edgeRepeats;
-      state.hone = 0;
-      if (card === 'bar') state.guard += 4 * force;
-      if (target === 'seam') {
-        state.seam = Math.max(0, state.seam - power * repeats);
-        if (state.seam === 0) {
-          state.dug = true;
-          state.noise += 4;
-        }
-      } else {
-        for (let hit = 0; hit < repeats && !state.end; hit++) {
-          strike(state, target, power);
-        }
+    if (special !== "reach") {
+      const factor = special === "batter" ? 2 : 1;
+      for (let i = built.length - 1; i >= 0 && amount > 0; i--) {
+        const b = built[i];
+        if (!b || !walls.has(b.k) || b.hp <= 0) continue;
+        const used = Math.min(b.hp, factor * amount);
+        b.hp -= used;
+        amount -= used / factor;
+        if (b.hp === 0 && b.k === "wall") { released.push(b.k); built[i] = null; }
       }
     }
-    if (card === 'bare') strike(state, target, 1);
-    if (card === 'wall' || card === 'archfall') state.wall += 8 * force;
-    if (card === 'prop') state.props += 2 * force;
-    if (card === 'whet') state.hone += force;
-    if (card === 'lamp' || card === 'wideLamp') {
-      state.lamp += 2 * force;
-      spendLamp(state);
+    hp -= amount;
+  }
+  function hit(targets, amount, label, fresh) {
+    for (const e of targets) {
+      if (!e || amount <= 0 || !enemies.includes(e)) continue;
+      raw.set(label, (raw.get(label) ?? 0) + amount);
+      const absorbed = Math.min(e.guard, amount);
+      e.guard -= absorbed;
+      const lost = Math.min(e.hp, amount - absorbed);
+      e.hp -= lost;
+      dealt += lost;
+      if (!e.hp) {
+        enemies.splice(enemies.indexOf(e), 1);
+        replenish();
+      } else if (fresh && !built.some((b) => b && b.hp > 0)) {
+        incoming(foes[e.kind][2]);
+      }
     }
-    if (card === 'pail') hitAll(state, 5 * force, 12 * force);
-    if (card === 'archfall') strike(state, state.enemies.find(enemy => enemy.hp > 0)?.id, 5 * force);
-    if (card === 'wideLamp') hitAll(state, 4 * force);
-    if (SPIKES.includes(card)) {
-      state.fired.push(card);
-      if (card === 'deepEdge') state.edgeRepeats++;
-      state.engines.push({ card, age: 0 });
-      state.tolls.push(2);
+  }
+  const all = () => enemies.slice();
+
+  for (let i = 0; i < s.length; i++) if (row[i] !== undefined) {
+    for (let j = i; j < i + width(row[i]); j++) {
+      if (built[j]) released.push(built[j].k);
+      built[j] = null;
     }
   }
-  if (!state.end) enemyResponse(state);
-  state.discard.push(...state.hand);
-  state.hand = [];
-  return state;
-}
-
-// Policies receive only choices and public samples. No actual deck order or
-// actual hidden intent is used to choose an action.
-function publicSample(source, sample) {
-  const state = copy(source);
-  state.sample = sample;
-  state.seed = 1201 + 19609 * state.turn + 18743 * sample;
-  state.draw = shuffle(state.draw.slice().sort(), randomStream(state.seed));
-  for (const enemy of state.enemies) {
-    if (hidden(state, enemy)) enemy.move = announce(state, enemy);
-  }
-  return state;
-}
-
-function healthAfterBill(state) {
-  if (state.end === 'win') return state.hp;
-  return Math.max(0, state.hp - state.noise - state.tolls.reduce((sum, bill) => sum + bill, 0));
-}
-
-function workValue(state) {
-  if (!state.held) return 0;
-  const { card, force } = state.held;
-  if (EDGE.has(card)) {
-    const power = (edgeBase(state, card) + state.hone) * force;
-    const repeats = (card === 'split' ? 2 : 1) + state.edgeRepeats;
-    return Math.min(power * repeats, Math.max(...state.enemies.map(enemy => enemy.hp + enemy.guard), 0));
-  }
-  return force * (SPIKES.includes(card) || card === 'pail' ? 9 : 5);
-}
-
-function enemyBurden(state) {
-  return state.enemies.reduce((sum, enemy) => sum + Math.max(0, enemy.hp) + enemy.guard / 3, 0);
-}
-
-function preparation(state) {
-  return workValue(state) * 0.40 + Math.min(state.wall, maxHealth(state.act)) * 0.43
-    + Math.min(state.props, 4) * 1.8 + Math.min(state.lamp, 4) * (state.act === 2 ? 3.2 : 1.6)
-    + Math.min(state.hone, 12) * 1.3 + state.engines.length * 5 + state.edgeRepeats * 2;
-}
-
-function value(state) {
-  if (state.end === 'win') return 500 + 2 * state.hp - state.turn;
-  const health = healthAfterBill(state);
-  if (state.end === 'loss' || health === 0) return -500 + state.turn;
-  return 2 * health - enemyBurden(state) + preparation(state) + (state.dug ? 5 : 0);
-}
-
-function choiceVector(state) {
-  const health = healthAfterBill(state);
-  const floor = state.end === 'loss' || health === 0;
-  return [
-    state.end === 'win' ? 1 : 0, floor ? 0 : 1, health,
-    floor ? -1000 : -enemyBurden(state),
-    state.end || floor ? 0 : preparation(state) + (state.dug ? 5 : 0),
-  ];
-}
-
-function liveChoice(rows) {
-  const wins = rows.filter(row => row.vector[0] === 2);
-  if (wins.length) return false;
-  const safe = rows.filter(row => row.vector[1] === 2);
-  const nonDominated = safe.filter(({ vector }) => !safe.some(({ vector: other }) =>
-    other.every((dimension, index) => dimension >= vector[index]) &&
-    other.some((dimension, index) => dimension > vector[index])));
-  return nonDominated.some(first => nonDominated.some(second =>
-    first.move.mode !== second.move.mode &&
-    first.vector.some((dimension, index) => dimension !== second.vector[index])));
-}
-
-function lookAhead(root) {
-  let beam = [root];
-  for (let depth = 1; depth < SEARCH_DEPTH; depth++) {
-    const expanded = [];
-    for (const state of beam) {
-      if (state.end) {
-        expanded.push(state);
+  for (let i = 0; i < s.length && enemies.length && hp > 0; i++) {
+    const k = row[i] ?? built[i]?.k;
+    if (!k) continue;
+    const end = i + width(k);
+    for (let fire = 0; fire <= repeats[i] && enemies.length && hp > 0; fire++) {
+      const left = built.slice(0, i);
+      const temper = tools.has(k) ? left.reduce((n, b) => n + (b?.k === "temper" && row.some((k, at) => k === "sledge" && at > left.indexOf(b)) ? 3 * b.n : 0), 0) : 0;
+      const tier = s.tier + gains[i] + temper;
+      const m = M(tier);
+      const fresh = row[i] !== undefined;
+      const front = [enemies[0]];
+      if (ore > 0 && end === s.length && tier >= s.act + 1 && (k === "pick" || k === "mattock")) {
+        const got = Math.min(ore, D(tier) * (k === "mattock" ? 2 : 1));
+        ore -= got;
+        dug += got;
+        if (!quiet) noise += got;
+        for (const lode of built.filter((b) => b?.k === "lode")) hit(all(), got * 3, lode.k, false);
         continue;
       }
-      openTurn(state);
-      if (state.end) expanded.push(state);
-      else for (const move of actions(state)) expanded.push(resolve(state, move));
-    }
-    expanded.sort((first, second) => value(second) - value(first));
-    beam = expanded.slice(0, SEARCH_WIDTH);
-  }
-  return Math.max(...beam.map(value));
-}
-
-function choose(state, policy, random) {
-  const samples = [publicSample(state, 0), publicSample(state, 1)];
-  const rows = actions(state).map(move => {
-    const ends = samples.map(sample => resolve(sample, move));
-    const vectors = ends.map(choiceVector);
-    const vector = vectors[0].map((part, index) => part + vectors[1][index]);
-    const greedy = ends.reduce((sum, end) => sum + value(end), 0);
-    return { move, ends, vector, greedy };
-  });
-  const greedy = rows.slice().sort((a, b) => b.greedy - a.greedy)[0];
-  let pick = greedy;
-  if (policy === 'random') pick = rows[Math.floor(random() * rows.length)];
-  if (policy === 'search') {
-    let best = -Infinity;
-    for (const row of rows) {
-      const score = row.ends.reduce((sum, end) => sum + lookAhead(end), 0);
-      if (score > best || (score === best && row.greedy > pick.greedy)) {
-        best = score;
-        pick = row;
+      if (stands.has(k) && !built[i]) {
+        built[i] = { k, hp: walls.has(k) ? 2 * m : 0, n: 0 };
+        used.add(i);
+      } else if (walls.has(k)) {
+        built[i].hp += m;
       }
+      if (rings.has(k)) {
+        built[i].n++;
+        if (!(k === "lode" && quiet)) noise++;
+      }
+      switch (k) {
+        case "lamp": lit = true; break;
+        case "pick": hit(front, m, temper ? "temper" : k, fresh); break;
+        case "mattock": hit(front, 2 * m + 2, temper ? "temper" : k, fresh); break;
+        case "sledge": hit(all(), 2 * m + 2, temper ? "temper" : k, fresh); break;
+        case "chisel":
+          hit(enemies.slice(-1), m, temper ? "temper" : k, fresh);
+          if (end < s.length) gains[end]++;
+          break;
+        case "drive": {
+          const hones = left.filter((b) => b?.k === "hone").length;
+          hit(front, m * (1 + hones * (hones + 1)) + 5, k, fresh);
+          break;
+        }
+        case "swing": if (end < s.length) repeats[end]++; break;
+        case "hone": if (end < s.length) gains[end]++; break;
+        case "cairn":
+        case "grain": for (let j = end; j < s.length; j++) gains[j]++; break;
+        case "brace": guard += m + 1; break;
+        case "muffle": quiet = true; break;
+        case "burst": hit(all(), dug, k, fresh); break;
+        case "lode": hit(all(), 3 * built[i].n, k, fresh); dug++; break;
+        case "room": lit = true; hit(all(), 5 * built[i].n, k, fresh); break;
+        case "dazzle": hit(all().filter(isLit), m + 1, k, fresh); break;
+        case "dawn":
+          for (const e of all().filter((e) => foes[e.kind][1])) e.wait = 1;
+          hit(all().filter((e) => foes[e.kind][1]), 10, k, false);
+          break;
+        case "topple": {
+          let health = 0;
+          for (let j = 0; j < i; j++) if (built[j]?.k === "wall") {
+            const fold = built.slice(0, j).reduce((n, b) => n + (b?.k === "fold" && b.hp > 0 ? 4 * b.n : 0), 0);
+            health += built[j].hp * (1 + fold);
+            released.push(built[j].k);
+            built[j] = null;
+          }
+          hit(front, health, k, fresh);
+          break;
+        }
+        case "prop": widen++; break;
+      }
+      if (spent.has(k)) used.add(i);
     }
   }
-  return { move: pick.move, live: liveChoice(rows), differs: pick !== greedy };
+
+  for (const e of all()) {
+    const intent = intentions[e.origin] ?? move(e, 0);
+    const night = foes[e.kind][1];
+    const dark = !isLit(e);
+    const [damage, hits, block = 0, rise = 0, special] = intent;
+    if (e.wait) { e.wait--; continue; }
+    e.age++;
+    if (s.act === 0 && !s.lit && lit && !e.shy && night && e.origin !== 0) {
+      e.shy = true;
+      continue;
+    }
+    e.guard = block;
+    for (let j = 0; j < hits && hp > 0; j++) {
+      incoming(damage + e.rise + (s.act === 1 && night && dark ? 3 : 0), special, s.act === 0 && dark);
+    }
+    if (special === "rime" || special === "rime2") rime = Math.max(rime, special === "rime" ? 1 : 2);
+    if (special === "watch") enemies.push(enemy("watch", 1, 0, s.stress));
+    e.rise += rise;
+  }
+  if (wave === "wolf" && s.turn === 0) {
+    enemies.push(enemy(wave, 1, 0, s.stress));
+    wave = null;
+  }
+  for (let i = 0; i < built.length; i++) if (built[i]?.k === "lamp") built[i] = null;
+  const length = Math.min(8, s.length + widen);
+  built.length = length;
+  const marks = Math.floor((s.noise + noise) / 3) - Math.floor(s.noise / 3);
+  const pending = s.pending.slice();
+  if (marks > 0) pending.push({ turn: s.turn + 2 + s.delay, level: Math.floor((s.noise + noise) / 3) });
+  const won = enemies.length === 0 && !wave && hp > 0;
+  if (!forecast && !won) {
+    const kinds = ["wolf", "eel", "folk"];
+    for (const p of pending.filter((p) => p.turn === s.turn + 1)) enemies.push(enemy(kinds[s.act], p.level, 1, s.stress));
+  }
+  return { ...s, hp, ore, dug, lit, wave, built, enemies, length, rime, pending, dealt,
+    noise: s.noise + noise, raw, used, won, released, turn: s.turn + 1 };
 }
 
-function play(fight, seed, index, seat, policy, probe) {
-  let state = startFight(fight, seed, index, seat, probe);
-  const random = randomStream(25391 + index * 7933 + seed);
-  const byTurn = [];
-  const modes = {};
-  let closingRings = 0;
-  let live = 0;
-  let differs = 0;
-  let turns = 0;
-  while (!state.end && state.turn <= TURN_LIMIT) {
-    const plan = choose(state, policy, random);
-    live += Number(plan.live);
-    differs += Number(plan.differs);
-    turns++;
-    const { mode } = plan.move;
-    modes[mode] = (modes[mode] ?? 0) + 1;
-    state = resolve(state, plan.move);
-    if (mode === 'ring' && state.end === 'win') closingRings++;
-    byTurn.push(state.damage);
-    if (!state.end) {
-      state = openTurn(state);
-      if (state.end && state.damage) byTurn.push(state.damage);
+function legalBlocks(s) {
+  const free = Array.from({ length: s.length }, (_, i) => !s.built[i]);
+  let rime = s.rime;
+  for (let i = s.length - 1; i >= 0 && rime; i--) if (free[i]) {
+    free[i] = false;
+    rime--;
+  }
+  return free.includes(true) ? free : Array.from({ length: s.length }, (_, i) => Boolean(s.built[i]));
+}
+function fits(free, row, at, k) {
+  const w = width(k);
+  if (k === "rubble" || at + w > free.length) return false;
+  for (let i = at; i < at + w; i++) if (!free[i]) return false;
+  return !row.some((card, start) => card !== undefined && start < at + w && at < start + width(card));
+}
+function value(s, q, hand) {
+  if (q.hp <= 0) return -500 + q.hp;
+  if (q.won) return 100 + q.hp + 0.6 * q.dug;
+  const kinds = s.deck;
+  const good = q.built.filter(Boolean);
+  const future = good.reduce((v, b, i) => {
+    const shelter = walls.has(b.k) ? Math.min(28, b.hp) * 0.24 : 0;
+    const right = good.slice(i + 1).filter((x) => x.k === "wall").length;
+    const payoff = b.k === "fold" && kinds.includes("wall") && kinds.includes("topple") ? 4 + right * 3
+      : b.k === "temper" && kinds.includes("sledge") ? 8
+      : b.k === "cairn" ? 6
+      : b.k === "hone" && kinds.includes("drive") ? 6
+      : b.k === "room" || b.k === "lode" ? 6 : 0;
+    return v + shelter + payoff - 2;
+  }, 0);
+  return (q.hp - s.hp) * 1.5 + q.dealt * 0.8 + 3 * (s.enemies.length - q.enemies.length)
+    + future + (q.lit ? 3 : 0) + (q.length - s.length) * 7 + (q.dug - s.dug) * 0.9
+    - (q.noise - s.noise) * 0.8 + 0.01 * hand;
+}
+function choose(s, hand, intents, pilot, roll) {
+  const free = legalBlocks(s);
+  const empty = Array(s.length).fill(undefined);
+  const score = (row) => value(s, work(s, row, intents, true), row.filter(Boolean).length);
+  if (pilot !== "searching") {
+    let row = empty, left = hand.slice();
+    for (let at = 0; at < s.length; at++) {
+      const choices = left.filter((k) => fits(free, row, at, k));
+      if (choices.length === 0) continue;
+      let k, best = score(row);
+      if (pilot === "random") k = choices[Math.floor(roll() * choices.length)];
+      else for (const candidate of new Set(choices)) {
+        const trial = row.slice();
+        trial[at] = candidate;
+        const worth = score(trial);
+        if (worth > best) { best = worth; k = candidate; }
+      }
+      if (k === undefined) continue;
+      row[at] = k;
+      left.splice(left.indexOf(k), 1);
+    }
+    return { row };
+  }
+  let beam = [{ row: empty, left: hand, v: score(empty) }];
+  for (let at = 0; at < s.length; at++) {
+    if (!free[at]) continue;
+    const next = beam.slice();
+    for (const plan of beam) for (const k of new Set(plan.left)) {
+      if (!fits(free, plan.row, at, k)) continue;
+      const row = plan.row.slice();
+      const left = plan.left.slice();
+      row[at] = k;
+      left.splice(left.indexOf(k), 1);
+      next.push({ row, left, v: score(row) });
+    }
+    next.sort((a, b) => b.v - a.v);
+    beam = next.slice(0, 12);
+  }
+  const { row, v } = beam[0];
+  const singles = row.flatMap((k, at) => k && width(k) === 1 ? [at] : []);
+  const reverse = row.slice();
+  singles.forEach((at, i) => { reverse[at] = row[singles[singles.length - 1 - i]]; });
+  const comparable = singles.some((at) => reverse[at] !== row[at]);
+  return { row, comparable, changed: comparable && Math.abs(v - score(reverse)) >= 1 };
+}
+function fight(f, seed, pilot, deck, stress = 1, cap = 35, route) {
+  const [act, , kinds, wave] = f;
+  const drawRoll = rng(seed);
+  const foeRoll = rng(seed ^ 0x64726177);
+  const rowRoll = rng(seed ^ 0x6c617965);
+  let draw = shuffle(deck, drawRoll);
+  const head = draw.filter((k) => stands.has(k)).slice(0, 2);
+  for (const k of head) draw.splice(draw.indexOf(k), 1);
+  draw = head.concat(draw);
+  let discard = [];
+  const length = 4 + act;
+  let s = { hp: 78 * stress, act, wave, length, tier: act + 1, deck, built: Array(length).fill(null),
+    enemies: kinds.map((k) => enemy(k, 1, 0, stress)), rime: 0, lit: act === 2 && kinds[0] === "king",
+    ore: 4 + 2 * act, dug: 0, noise: 0, pending: [], delay: 0, stress, won: false, turn: 0 };
+  let relevant = 0, changed = 0, routeDamage = 0, lateWorks = 0;
+  while (!s.won && s.hp > 0 && s.turn < cap) {
+    const hand = [];
+    for (let i = 0; i < s.length + 2; i++) {
+      if (!draw.length) { draw = shuffle(discard, drawRoll); discard = []; }
+      if (!draw.length) break;
+      hand.push(draw.shift());
+    }
+    const actual = s.enemies.map((e) => move(e, foeRoll()));
+    const shown = s.enemies.map((e, i) => {
+      const hidden = !s.lit && (s.act === 2 || (s.act === 0 && i > 0));
+      return hidden && foes[e.kind][4] ? move(e, 0.25) : actual[i];
+    });
+    const choice = choose(s, hand, shown, pilot, rowRoll);
+    if (choice.comparable) relevant++;
+    if (choice.changed) changed++;
+    const left = hand.slice();
+    s.delay = Math.floor(foeRoll() * 2);
+    s = work(s, choice.row, actual);
+    for (const [i, k] of choice.row.entries()) if (s.used.has(i)) left.splice(left.indexOf(k), 1);
+    discard.push(...left, ...s.released);
+    if (s.turn >= 7 && route) {
+      const labels = route === "fold" ? ["fold", "topple"] : [route];
+      routeDamage += labels.reduce((n, k) => n + (s.raw.get(k) ?? 0), 0);
+      lateWorks++;
     }
   }
-  return { ...state, end: state.end ?? 'timeout', turns, live, differs, byTurn, modes, closingRings };
+  return { won: +s.won, turns: s.turn, capped: +(s.turn === cap && !s.won && s.hp > 0), relevant, changed, routeDamage, lateWorks };
 }
 
-function sum(values) {
-  return values.reduce((total, value) => total + value, 0);
+console.log(`Course fight probe. Fights (${fights.length}): ${fights.map((f) => f[1]).join(" | ")}`);
+console.log(`Fight seeds: ${seeds.join(", ")} (each offset by fight index × 1009). Same decks and fight seeds per pilot.`);
+const pct = (n, d) => (100 * n / d).toFixed(1);
+const scores = {};
+for (const pilot of ["random", "greedy", "searching"]) {
+  let wins = 0, relevant = 0, changed = 0, turns = 0, capped = 0, total = 0;
+  for (const [i, f] of fights.entries()) for (const [j, seed] of seeds.entries()) {
+    const [, scaler, partners] = routes[j % routes.length];
+    const deck = starter.filter((k) => k !== "drive").concat(scaler, ...partners);
+    const g = fight(f, seed + i * 1009, pilot, deck);
+    wins += g.won;
+    turns += g.turns;
+    relevant += g.relevant;
+    changed += g.changed;
+    capped += g.capped;
+    total++;
+  }
+  scores[pilot] = wins / total;
+  console.log(`${pilot}: ${wins}/${total} won (${pct(wins, total)}%); ${capped} capped; ${turns} Works`);
+  if (pilot === "searching") console.log(`Same hand, same slots, reverse one-block cards: ${changed}/${relevant} changed forecast by at least 1 leaf point (${pct(changed, relevant)}%), ${changed}/${turns} of all Works (${pct(changed, turns)}%).`);
 }
-
-function median(values) {
-  if (!values.length) return null;
-  const sorted = values.slice().sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-function proportion(numerator, denominator) {
-  return `${numerator}/${denominator} (${(100 * numerator / denominator).toFixed(1)}%)`;
-}
-
-function growth(result) {
-  if (result.byTurn.length < 3) return null;
-  const third = Math.floor(result.byTurn.length / 3);
-  const early = sum(result.byTurn.slice(0, third));
-  return early ? sum(result.byTurn.slice(-third)) / early : null;
-}
-
-function measures(results, actMedians) {
-  const concentrations = results.map(game => Math.max(...game.byTurn) / actMedians[game.act - 1]);
-  const ratios = results.map(growth).filter(ratio => ratio !== null);
-  return {
-    bigTurn: Number(median(concentrations)?.toFixed(2)),
-    growth: ratios.length ? Number(median(ratios).toFixed(2)) : null,
-    growthN: ratios.length,
-    count: results.length,
-  };
-}
-
-function main() {
-  const actMedians = [1, 2, 3].map(act => median(FIGHTS.filter(fight => fight[0] === act)
-    .flatMap(fight => fight[3].map(enemy => enemy.hp))));
-  console.log('Held stroke | fixed fight fixtures');
-  console.log('Seeds:', SEEDS.join(', '));
-  console.log(`Population: ${FIGHTS.length} fights x ${SEEDS.length} seeds = ${FIGHTS.length * SEEDS.length} games per policy`);
-  console.log('Fixture median initial enemy HP by act:', actMedians.join(', '));
-  console.log(`Search: ${SEARCH_DEPTH} turns, width ${SEARCH_WIDTH}, two public samples. Guardrail: ${TURN_LIMIT} decision turns.`);
-  const all = {};
-  for (const policy of ['random', 'greedy', 'search']) {
-    const results = FIGHTS.flatMap((fight, index) => SEEDS.map((seed, seat) =>
-      play(fight, seed, index, seat, policy)));
-    all[policy] = results;
-    const wins = results.filter(game => game.end === 'win');
-    const decisions = sum(results.map(game => game.turns));
-    const live = sum(results.map(game => game.live));
-    const rings = sum(results.map(game => game.rings));
-    const spikeGames = results.filter(game => game.fired.length).length;
-    const timeouts = results.filter(game => game.end === 'timeout').length;
-    console.log(`\n${policy}: wins ${proportion(wins.length, results.length)}; timeouts ${timeouts}`);
-    console.log('  wins by act:', [1, 2, 3].map(act =>
-      proportion(wins.filter(game => game.act === act).length, results.filter(game => game.act === act).length)).join(' | '));
-    console.log(`  real choices ${proportion(live, decisions)}; distinct from greedy ${proportion(sum(results.map(game => game.differs)), decisions)}`);
-    console.log('  actions:', ['take', 'wind', 'lean', 'release', 'ring'].map(mode =>
-      `${mode} ${sum(results.map(game => game.modes[mode] ?? 0))}`).join(', '));
-    console.log(`  median decision turns ${median(results.map(game => game.turns))}; median winner HP ${median(wins.map(game => game.hp))}; rings ${rings}; noise HP paid ${sum(results.map(game => game.paid))}; seams cut ${results.filter(game => game.dug).length}`);
-    console.log(`  ringing actions that end the fight in a win: ${proportion(sum(results.map(game => game.closingRings)), rings)}`);
-    console.log(`  spike fired in ${proportion(spikeGames, results.length)} games`);
-    for (const spike of SPIKES) {
-      const appearances = results.filter((_, index) => SPIKES[index % SEEDS.length % SPIKES.length] === spike);
-      const fired = appearances.filter(game => game.fired.includes(spike)).length;
-      const ticked = appearances.filter(game => game.pulses.includes(spike)).length;
-      console.log(`    ${spike}: ${proportion(fired, appearances.length)}; ticked ${ticked}`);
+console.log(`Paired population win-rate gap, searching minus greedy: ${((scores.searching - scores.greedy) * 100).toFixed(1)} percentage points.`);
+const probeSeeds = seeds.slice(0, 4);
+console.log(`Route probe seeds: ${probeSeeds.join(", ")}. ${20 * probeSeeds.length} fights per arm and route, searching, sixfold HP, at most 9 Works. Raw route-hit damage per observed Work 7–9 (overkill included).`);
+for (const [name, scaler, partners] of routes) {
+  const lines = [];
+  for (const arm of ["alone", "partners", "random"]) {
+    let hits = 0, works = 0, ended = 0;
+    for (const [i, f] of fights.entries()) for (const seed of probeSeeds) {
+      const key = seed + i * 1009;
+      const extra = arm === "partners" ? partners : arm === "random"
+        ? shuffle(pool.filter((k) => !routes.some(([, sc]) => sc === k)), rng(key ^ 0x66696c6c)).slice(0, 3) : [];
+      const deck = starter.filter((k) => k !== "drive").concat(scaler, ...extra);
+      const g = fight(f, key, "searching", deck, 6, 9, scaler);
+      hits += g.routeDamage;
+      works += g.lateWorks;
+      ended += 1 - g.capped;
     }
-    console.log('  elite/boss raw medians:', JSON.stringify(measures(results.filter(game => game.rank !== 'ordinary'), actMedians)));
+    lines.push(`${arm} ${(hits / Math.max(1, works)).toFixed(2)} (${works} Works, ${ended} ended before or on 9)`);
   }
-  const searchOnly = all.search.filter((game, index) => game.end === 'win' && all.greedy[index].end !== 'win').length;
-  const greedyOnly = all.greedy.filter((game, index) => game.end === 'win' && all.search[index].end !== 'win').length;
-  const sharedWins = all.search.filter((game, index) => game.end === 'win' && all.greedy[index].end === 'win');
-  const hpDelta = all.search.flatMap((game, index) => game.end === 'win' && all.greedy[index].end === 'win'
-    ? [game.hp - all.greedy[index].hp] : []);
-  console.log(`\nPaired search vs greedy: search-only ${searchOnly}; greedy-only ${greedyOnly}; both win ${sharedWins.length}; median HP delta in both-win pairs ${median(hpDelta)}`);
-  console.log('Fight-by-fight wins (random, greedy, search):');
-  FIGHTS.forEach(([act, rank, name], index) => {
-    const first = index * SEEDS.length;
-    const wins = Object.values(all).map(games => games.slice(first, first + SEEDS.length).filter(game => game.end === 'win').length);
-    console.log(`  ${act} ${rank} ${name}: ${wins.join(', ')}`);
-  });
-
-  const boss = FIGHTS.findIndex(fight => fight[2] === 'The Great Tor');
-  console.log('\nSingle-card spike probe | The Great Tor | starter plus one rare | search');
-  for (const spike of ['starter', ...SPIKES]) {
-    const results = SEEDS.map((seed, seat) => play(FIGHTS[boss], seed, boss, seat, 'search', spike));
-    console.log(`  ${spike}: fired ${proportion(results.filter(game => game.fired.length).length, results.length)}; ticked ${results.filter(game => game.pulses.length).length}; wins ${results.filter(game => game.end === 'win').length}; raw all-game medians ${JSON.stringify(measures(results, actMedians))}`);
-  }
-}
-
-function example() {
-  const index = FIGHTS.findIndex(fight => fight[2] === 'The Great Tor');
-  const seat = 1;
-  let state = startFight(FIGHTS[index], SEEDS[seat], index, seat);
-  while (!state.end && state.turn <= TURN_LIMIT) {
-    const decision = choose(state, 'search');
-    console.log(JSON.stringify({
-      turn: state.turn, hp: state.hp, wall: state.wall, held: state.held, hand: state.hand,
-      enemies: state.enemies.filter(enemy => enemy.hp > 0).map(enemy =>
-        ({ hp: enemy.hp, guard: enemy.guard, move: hidden(state, enemy) ? '?' : enemy.move, idle: enemy.idle })),
-      move: decision.move,
-    }));
-    state = resolve(state, decision.move);
-    console.log(JSON.stringify({
-      hpAfter: state.hp, guardAfter: state.guard, wallAfter: state.wall,
-      enemiesAfter: state.enemies.map(enemy => enemy.hp), nextNoise: state.noise, tolls: state.tolls, end: state.end,
-    }));
-    if (!state.end) state = openTurn(state);
-  }
-  console.log(`Example ends ${state.end} with ${state.hp} HP.`);
-}
-
-if (process.argv.includes('--example')) example();
-else {
-  main();
-  console.log('\nWorked fight | The Great Tor | seed 91');
-  example();
+  console.log(`${name}: ${lines.join("; ")}`);
 }

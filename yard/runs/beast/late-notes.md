@@ -254,3 +254,19 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 4 keeps round 3 whole (the pen, its door, the cage, the hundred days, the dares, the map, panic, the hand of half the deck) and does three things, each with a theory of its cause written first and then tested in the simulation: it gives panic its path through the contract (the referee's finding 3: the pen counts Fright past a thing's nerve by a member or an ask that exists or is filed); it settles what a deck of only quiet bars and Block pays, since bars pile with no top while the pen stands open and nothing takes a bar from an empty pen (finding 2's cause), trying more than one answer and reading the player who plays every card with decks built to dodge the price at seventeen and twenty-four cards; and it mends the simulation's play of Found You! and of any card its pilot plays worse than no card before it reads a route, then reads each route beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards and says what the route gives that they do not, with a weak card retuned and explained and never a reason to redo the round, with a small deck being stronger than a large one counted as no fault, and with the three plain finds cut by a quarter given back unless the reading with them cut shows what the cut bought.
 - mark: instruction, kept
 - placed: T3
+
+## LN36
+
+- at: 2026-12-11T02:06:47.878Z
+- by: maintainer
+- rule: LN35 is withdrawn as round 4's brief (the round is kept, LN85), and its first part is the module stage's: panic gets its path through the contract by making every scare and every Loud number the pen's own event (the asks T3-card-mech and T3-card-aim), so the pen writes a thing's health itself and counts the Fright that runs past its nerve as strain, with promise 24's test proving it (the referee's finding 3 of round 3).
+- mark: instruction, kept
+- placed: T4
+
+## LN37
+
+- at: 2026-12-11T02:06:48.778Z
+- by: maintainer
+- rule: The slice's play rounds take round 3's referee's findings 1, 2, 4 and 5 of the mechanic as tuning data, each with its cause written and then tested (LN85, LN86): a deck of only quiet bars and Block wins for a player who plays every card because bars pile with no top while the pen stands open and nothing takes a bar from an empty pen, so what such a deck pays is settled in the pen's rules with more than one answer tried; the players' play of Found You! and of any card played worse than no card is mended before a route is read (LN90); each route is read beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards, with a small deck being stronger than a large one counted as no fault (LN75); and the three plain finds cut by a quarter are given back unless a reading shows what the cut bought.
+- mark: instruction, kept
+- placed: T5

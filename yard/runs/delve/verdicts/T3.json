@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-11T00:36:46.943Z",
+  "at": "2026-12-11T02:36:32.903Z",
   "machine": {
     "mechanicsHash": "7d1ae292035022e0",
     "contentHash": "84636afeef3892df",
-    "commit": "a5716021c319",
-    "load": 23
+    "commit": "90431e5aaa8b",
+    "load": 39.95
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -76,12 +76,13 @@
     ]
   },
   "classes": {
-    "session.judged": "gate"
+    "session.judged": "gate",
+    "run.stage-end": "gate"
   },
   "verdicts": [
     {
       "check": "session.judged",
-      "state": "fail",
+      "state": "pass",
       "examined": 1,
       "stamp": {
         "player": "the session",
@@ -90,23 +91,39 @@
         "seeds": "-",
         "mechanicsHash": "7d1ae292035022e0",
         "contentHash": "84636afeef3892df",
-        "commit": "a5716021c319",
-        "load": 23
+        "commit": "90431e5aaa8b",
+        "load": 39.95
       },
-      "evidence": "judged by the session, by hand: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.",
+      "evidence": "judged by the session, by hand: By the gate's own words, which the referee reads as met: the contract fits with no member added, five growth systems are named, and the risk module writes none of the course's state. The round's numbers are run and reproduced to the digit on seeds it did not use. What stands against it is tuning and four decisions that LN73 to LN91 overtook three minutes after the round ended (Struck Lode and Light the Room withdrawn, promise 34, Temper's wait): these go to the module stage as LN92 and to the slice as LN93 with their theories, under LN85: the round is kept."
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "7d1ae292035022e0",
+        "contentHash": "84636afeef3892df",
+        "commit": "90431e5aaa8b",
+        "load": 39.95
+      },
       "faults": [
         {
-          "code": "session.judged",
-          "path": "judged/T3.r5.json",
-          "message": "the session judged the gate failed: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.",
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (47.1 s): Test Files 1 failed | 15 passed (16); Tests 2 failed | 116 passed (118) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log)",
           "row": null,
           "fix": null
         }
-      ]
+      ],
+      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
   "blocking": [
-    "session.judged"
+    "run.stage-end"
   ]
 }
