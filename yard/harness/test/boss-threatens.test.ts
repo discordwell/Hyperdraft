@@ -31,11 +31,17 @@ describe("content.boss-threatens", () => {
     expect(f.fix).toMatch(/Never forbid a strong deck felling it on the first turn \(LN74\)/);
   });
 
-  it("passes a boss held down by the player for turns on end: a turn no foe acted in is nobody's turn", async () => {
+  it("passes a boss held down by the player for turns on end: a turn no foe stood in is nobody's turn", async () => {
     const r = bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("HHHH______")));
     const v = await bossCheck.run(game, plantLab(ctx, "held", "boss", r));
     expect(codes(v)).toEqual([]);
     expect(v.evidence).toMatch(/0% of 60 turns after set-up do nothing/);
+  });
+
+  it("passes a boss whose shown moves the player answers: nothing lands, and each turn still threatened", async () => {
+    const r = bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("HHSSSSSS")));
+    const v = await bossCheck.run(game, plantLab(ctx, "answered", "boss", r));
+    expect(codes(v)).toEqual([]);
   });
 
   it("passes a boss that sets up for two turns and then ramps", async () => {

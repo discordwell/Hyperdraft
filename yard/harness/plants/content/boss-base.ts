@@ -5,10 +5,13 @@ import { contentHash } from "../../../packages/core/src/index.ts";
 import type { BossFight, BossMeasured } from "../../../packages/discover/src/boss.ts";
 import type { Game } from "../../checks/types.ts";
 
-/** A fight from a pattern of foe turns: H a hit aimed at the player, A someone brought in, - nothing, _ no foe acted. */
+/**
+ * A fight from a pattern of foe turns: H a hit aimed at the player, A someone brought in, - nothing, S nothing landed
+ * of a move the boss showed (the player answered it), _ no foe standing.
+ */
 export function fightOf(pattern: string, o: { readonly turns?: number; readonly result?: BossFight["result"]; readonly route?: string } = {}): BossFight {
   const did = (ch: string) => (ch === "H" ? (["hit"] as const) : ch === "A" ? (["arrived"] as const) : ([] as const));
-  return { turns: o.turns ?? pattern.length + 1, result: o.result ?? "won", route: o.route ?? "the starter", foe: [...pattern].map((ch, i) => ({ turn: i + 1, did: [...did(ch)], acted: ch !== "_" })) };
+  return { turns: o.turns ?? pattern.length + 1, result: o.result ?? "won", route: o.route ?? "the starter", foe: [...pattern].map((ch, i) => ({ turn: i + 1, did: [...did(ch)], standing: ch !== "_", shown: ch !== "-" && ch !== "_" })) };
 }
 
 /** The game's first boss case read over `fights`. */
