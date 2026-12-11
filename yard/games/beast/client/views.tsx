@@ -1,0 +1,555 @@
+// Beast's pages (packages/shell/src/game.ts `Views`), each standing in his video's window (dress.tsx): the run on the
+// Site's plan between fights (grid.tsx: what each stop is, and the plan of the floor it is drawn on, LN21 to LN23,
+// B5.27), with a Rest just slept shown on it; the fight (fight.tsx, over the stage table.tsx stands); the reward (cards,
+// and a trophy offered with its leave); Nan's hatch (the shop); Ruth's page (a card made better); the ending; the deck
+// and plan drawers; and a scene the run plays as it comes to a row of the plan (LN40: kept from the template).
+//
+// Every legal action has one control on its page: each page's parts (`rewardParts`, `shopParts`, `studyParts`) give each
+// action its own control, and the actions left over a plain button with its name. The words are the game's own and plain
+// (docs/yard/harness/WORDS.md): prize money, not gold; a trophy, not a relic (asks T4-money-words, T4-relic-words).
+
+import type { CSSProperties, ReactNode } from "react";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ThingHeld, ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Dress } from "./dress.tsx";
+import { Fight, fightKeys } from "./fight.tsx";
+import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
+import type { Model, Shape } from "./shape.tsx";
+import { ART, CONTROL, HERO, VALUE, ZONE } from "./shape.tsx";
+import { faceOf, sceneOf } from "./table.tsx";
+
+type Props = ViewProps<Shape>;
+/** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
+type Dressed = Props & { readonly dress: Dress | null };
+
+/** The run bar's own height, as the shell draws it, and the inset of a page's body in its window. */
+const BAR_H = 36;
+const PAD = 16;
+const GAP = 12;
+const CARD = { w: 152, h: 212 } as const;
+/** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
+const ASPECT = 170 / 120;
+
+/** The page's observation: the one presented (a step's first, until a cut). */
+const pageObs = (m: Model): Observation | null => m.shown ?? m.obs;
+
+/** The bar's height on a page: its own, and the Route line under it when the dress draws one. */
+function barHeight(dress: Dress | null, o: Observation): number {
+  return BAR_H + (dress === null || dress.bar(o).progress === undefined ? 0 : PROGRESS_H);
+}
+
+/** The window a page of the run stands in: the dress's, or with no dress the page under the bar. */
+function windowOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rect {
+  if (dress !== null) return dress.frame.window(box);
+  const top = o === null ? BAR_H : barHeight(null, o);
+  return { x: 0, y: top, w: box.size.w, h: box.size.h - top };
+}
+
+/** The room inside a page's window, its body's padding taken off. */
+const inner = (r: Rect): { readonly w: number; readonly h: number } => ({ w: Math.max(0, r.w - 2 * PAD), h: Math.max(0, r.h - 2 * PAD) });
+
+// ---- the bar ------------------------------------------------------------------------------------------------------------
+
+/** The trophies he holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
+export function Trophies(props: { readonly o: Observation }) {
+  if (props.o.run.relics.length === 0) return null;
+  return (
+    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+      {props.o.run.relics.map((r) => (
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+      ))}
+    </span>
+  );
+}
+
+/** Opens the plan over the page (the map drawer), from any page of the run. */
+export function MapButton(props: { readonly send: Props["send"] }) {
+  // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
+  return <BarItem glyph="map" valueOf={undefined} label="The plan" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The plan", line: "Every room of the floor, and the ways between them." }} />;
+}
+
+/** The run bar on a page between fights, under the video's dress: health, prize money, trophies, the deck, the hard rooms walked past, the plan. */
+function Bar(props: Dressed) {
+  const o = pageObs(props.model);
+  if (o === null) return null;
+  const hp = props.model.view?.hp ?? o.run.hp;
+  const dress = props.dress;
+  return (
+    <RunBar
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: barHeight(dress, o) }}
+      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
+      right={
+        <>
+          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: "Every door you shut pays it, more the more it holds. Spend it at a shop." }} />
+          <Trophies o={o} />
+          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          <BehindItem o={o} />
+          {o.run.map !== undefined && <MapButton send={props.send} />}
+        </>
+      }
+      variant={o.run.tuning?.name ?? null}
+    />
+  );
+}
+
+/** A page's body: in its window, its parts in a column. */
+function Body(props: { readonly region: string; readonly window: Rect; readonly children: ReactNode; readonly style?: CSSProperties }) {
+  const w = props.window;
+  return (
+    <div data-region={props.region} className="col" style={{ position: "absolute", left: w.x, top: w.y, width: w.w, height: w.h, padding: PAD, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: GAP, ...props.style }}>
+      {props.children}
+    </div>
+  );
+}
+
+/** A page of the run: the bar, and its body in the window. */
+function Page(props: Dressed & { readonly region: string; readonly children: (room: { readonly w: number; readonly h: number }, o: Observation) => ReactNode; readonly style?: CSSProperties }) {
+  const o = pageObs(props.model);
+  const win = windowOf(props.dress, props.box, o);
+  return (
+    <>
+      <Bar {...props} />
+      <Body region={props.region} window={win} {...(props.style === undefined ? {} : { style: props.style })}>
+        {o !== null && props.children(inner(win), o)}
+      </Body>
+    </>
+  );
+}
+
+// ---- the plain controls -------------------------------------------------------------------------------------------------
+
+/** What a control that moves on says: a word or two, plain (WORDS.md rule 9). */
+function nameOf(k: string): string {
+  const [t] = k.split(":");
+  switch (t) {
+    case "skipCard":
+      return "SKIP";
+    case "leaveRelic":
+      return "LEAVE IT";
+    case "leaveFence":
+      return "LEAVE";
+    case "finishStudy":
+      return "DONE";
+    default:
+      return (t ?? k).toUpperCase();
+  }
+}
+
+const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic: "leave", leaveFence: "leave", finishStudy: "done" };
+
+/** The actions a page draws no part of its own for, each a button with its name. */
+function Plain(props: { readonly legal: readonly Legal<Shape>[] }) {
+  if (props.legal.length === 0) return null;
+  return (
+    <div className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+      {props.legal.map((l) => (
+        <ActionButton key={l.key} actionKey={l.key} moveOn={MOVE_ON[l.action.t]}>
+          <span data-action-label={l.key}>{nameOf(l.key)}</span>
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
+/** The legal actions not among `drawn`, in their order. */
+const leftOver = (legal: readonly Legal<Shape>[], drawn: readonly (ActionKey | null)[]): Legal<Shape>[] => legal.filter((l) => !drawn.includes(l.key));
+
+/** The key of the legal action `is` picks, or null when none is legal now. */
+function keyOf(legal: readonly Legal<Shape>[], is: (a: Legal<Shape>["action"]) => boolean): ActionKey | null {
+  return legal.find((l) => is(l.action))?.key ?? null;
+}
+
+/**
+ * A card's face drawn small: a face narrower than a hand card leaves its Loud number to its text ("Loud 1."), so its name
+ * has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide).
+ */
+const small = (f: CardFace, w: number): CardFace => (w < HAND_W ? { ...f, cost: null } : f);
+const HAND_W = 120;
+/** A small face's height over its width: taller than a hand card's, so a long text keeps its room ("I Bet I Can" at 96). */
+const TALL = 1.56;
+
+/** A card offered, the button that takes it. */
+function CardButton(props: { readonly face: CardFace; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode }) {
+  return (
+    <ActionButton actionKey={props.k} reason={props.reason} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
+      {props.under}
+    </ActionButton>
+  );
+}
+
+/** A price in prize money: the glyph and the number. */
+function Price(props: { readonly n: number }) {
+  return (
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
+      <Glyph name="prize" size={16} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+/**
+ * The largest card that lays `n` cards in rows inside `w` by `h`, no wider than `most`: the width, and how many stand in a
+ * row, so a deck of any size stays whole on the page and a new window size never pushes a control off it.
+ */
+export function fitCards(n: number, w: number, h: number, most: number, gap = 8, aspect = ASPECT): { readonly w: number; readonly h: number; readonly perRow: number } {
+  for (let cw = most; cw > 40; cw -= 4) {
+    const ch = Math.round(cw * (cw < HAND_W ? TALL : aspect));
+    const perRow = Math.max(1, Math.floor((w + gap) / (cw + gap)));
+    const rows = Math.ceil(n / perRow);
+    if (rows * ch + (rows - 1) * gap <= h) return { w: cw, h: ch, perRow };
+  }
+  const perRow = Math.max(1, Math.floor((w + gap) / (40 + gap)));
+  return { w: 40, h: Math.round(40 * TALL), perRow };
+}
+
+/** Cards laid in rows of a fixed count, each the control `k` gives it. */
+function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Observation | null; readonly zone: string; readonly size: { readonly w: number; readonly h: number; readonly perRow: number } }) {
+  const { w, h, perRow } = props.size;
+  return (
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: 8, width: Math.min(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
+      {props.cards.map((c) => (
+        <CardButton key={c.uid} face={faceOf(c.card, c.uid, props.o)} k={c.k} zone={props.zone} w={w} h={h} />
+      ))}
+    </div>
+  );
+}
+
+// ---- the run on the plan ------------------------------------------------------------------------------------------------
+
+/** The plan of the floor (grid.tsx `SitePlan`) at the size it is given; `open`, its rooms open now are the page's controls. */
+function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly legend?: boolean }) {
+  const layer = layerOf(props.model);
+  if (layer.map === undefined) return null;
+  const act = pageObs(props.model)?.run.act ?? 1;
+  const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
+  return <SitePlan map={layer.map} open={open} w={props.w} h={props.h} act={act} {...(props.legend === undefined ? {} : { legend: props.legend })} />;
+}
+
+/**
+ * The run between fights: the plan, each room he can go to next its control; after a Rest, what it healed over it. A
+ * Rest is the run page and not a page of its own: the shell declares the plan's map on the run page alone (hooks.ts
+ * `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
+ */
+function Run(props: Dressed) {
+  const heal = props.model.rest?.heal ?? null;
+  const line = 48;
+  return (
+    <Page {...props} region={heal === null ? "run" : "rest"}>
+      {(room) => (
+        <>
+          {heal !== null && (
+            <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, height: line, flex: "none", fontSize: "var(--fs-title)" }}>
+              <Glyph name="rest" size={44} />
+              <span>+{heal}</span>
+            </span>
+          )}
+          <Plan model={props.model} w={room.w} h={heal === null ? room.h : room.h - line - GAP} open />
+        </>
+      )}
+    </Page>
+  );
+}
+
+// ---- the reward ---------------------------------------------------------------------------------------------------------
+
+/** A card a page offers: its face as the pack shows it, the uid its drawing goes by, and the action that takes it. */
+type Offered = { readonly card: CardFaceView; readonly uid: number; readonly k: ActionKey | null };
+type TrophyOffered = { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null };
+
+/** The reward's controls: each card offered, each trophy offered, and the rest (skip, leave) as plain buttons. */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly plain: readonly Legal<Shape>[] } {
+  const o = pageObs(m);
+  const legal = m.legal;
+  const choice = o?.screen.view === "reward" ? o.screen.choice : null;
+  const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ card: f, uid: 1000 + i, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) })) : [];
+  const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
+  return { cards, trophies, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k)]) };
+}
+
+/** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
+function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
+  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={{ title: `Keep ${props.t.name}`, line: "It works for the rest of the run." }} moveOn="relic" />;
+}
+
+function Reward(props: Dressed) {
+  const parts = rewardParts(props.model);
+  return (
+    <Page {...props} region="reward">
+      {() => (
+        <>
+          {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={pageObs(props.model)} cards={parts.cards} size={{ ...CARD, perRow: parts.cards.length }} />}
+          {parts.trophies.length > 0 && (
+            <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+              {parts.trophies.map((t) => (
+                <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
+              ))}
+            </div>
+          )}
+          <Plain legal={parts.plain} />
+        </>
+      )}
+    </Page>
+  );
+}
+
+// ---- Nan's hatch (the shop) ---------------------------------------------------------------------------------------------
+
+type ForSale = Offered & { readonly price: number; readonly sold: boolean };
+type TrophyForSale = TrophyOffered & { readonly price: number; readonly sold: boolean };
+
+/** The shop's controls: each card and trophy for sale, each card of the deck she would take out, and leaving. */
+export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
+  const o = pageObs(m);
+  const legal = m.legal;
+  if (o === null || o.screen.view !== "fence") return { cards: [], trophies: [], removal: null, remove: [], plain: [...legal] };
+  const s = o.screen;
+  const cards = s.cards.map((c, i) => ({ card: c.card, uid: 2000 + i, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) }));
+  const trophies = s.relics.map((r) => ({ relic: r.relic, name: r.name, text: r.text, price: r.price, sold: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic) }));
+  const remove = s.removalUsed ? [] : o.run.deck.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }));
+  return { cards, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+}
+
+/** Why a thing for sale cannot be bought now. */
+const notNow = (sold: boolean): string => (sold ? "Sold." : "Not enough prize money.");
+
+/** A trophy for sale: its picture, name and price, what it does when pointed at; the button that buys it. */
+function TrophySale(props: { readonly t: TrophyForSale }) {
+  const t = props.t;
+  const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
+  return (
+    <ActionButton actionKey={t.k} reason={notNow(t.sold)} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+      <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+        <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
+      </span>
+      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+          {t.name}
+        </span>
+        <Price n={t.price} />
+      </span>
+    </ActionButton>
+  );
+}
+
+/** The goods' cards at most this wide, and the room under each for its price. */
+const GOODS_W = 128;
+const PRICE_H = 24;
+
+function Shop(props: Dressed) {
+  const parts = shopParts(props.model);
+  return (
+    <Page {...props} region="fence">
+      {(room) => {
+        const goods = { w: GOODS_W, h: Math.round(GOODS_W * ASPECT) };
+        const head = 28;
+        const leave = parts.plain.length > 0 ? 44 : 0;
+        const left = room.h - (goods.h + PRICE_H) - leave - head - 3 * GAP;
+        const deck = fitCards(parts.remove.length, room.w, left, 96);
+        return (
+          <>
+            <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
+              <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
+                {parts.cards.map((c) => (
+                  <CardButton key={c.uid} face={faceOf(c.card, c.uid, pageObs(props.model))} k={c.k} zone="shop" w={goods.w} h={goods.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />
+                ))}
+              </div>
+              {parts.trophies.length > 0 && (
+                <div data-region="options" className="col" style={{ gap: 10 }}>
+                  {parts.trophies.map((t) => (
+                    <TrophySale key={t.relic} t={t} />
+                  ))}
+                </div>
+              )}
+            </div>
+            {parts.removal !== null && (
+              <>
+                <RemovePrice n={parts.removal} />
+                <CardRows zone="remove" o={pageObs(props.model)} cards={parts.remove} size={deck} />
+              </>
+            )}
+            <Plain legal={parts.plain} />
+          </>
+        );
+      }}
+    </Page>
+  );
+}
+
+/** What taking a card out costs, over the deck she would take it from. */
+function RemovePrice(props: { readonly n: number }) {
+  const tip = useTip({ title: `Take a card out: ${props.n} prize money`, line: "Pick a card of your deck, and it goes for good." });
+  return (
+    <span {...tip} role="img" aria-label={`Take a card out for ${props.n} prize money`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 28, flex: "none", fontSize: "var(--fs-lg)" }}>
+      <Glyph name="discard" size={22} />
+      <Price n={props.n} />
+    </span>
+  );
+}
+
+// ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
+
+/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done. */
+export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
+  const o = pageObs(m);
+  const legal = m.legal;
+  const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) })) : [];
+  return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
+}
+
+function Study(props: Dressed) {
+  const parts = studyParts(props.model);
+  return (
+    <Page {...props} region="study">
+      {(room) => (
+        <>
+          <CardRows zone="study" o={pageObs(props.model)} cards={parts.cards} size={fitCards(parts.cards.length, room.w, room.h - 44 - GAP, CARD.w)} />
+          <Plain legal={parts.plain} />
+        </>
+      )}
+    </Page>
+  );
+}
+
+// ---- the ending ---------------------------------------------------------------------------------------------------------
+
+/**
+ * The ending's words: the story's own (bible/story.ts). Lost, the Site's report and his one line (`loss/report`,
+ * `loss/line`); won, his first line of the act's close (`a1-close`): the night's first day done. He is the telling's
+ * voice, so his lines are said with no name, as the plan's scenes say them.
+ */
+export function endingLines(won: boolean): readonly { readonly by: string | null; readonly text: string }[] {
+  return won ? [{ by: null, text: "That's day one. Ninety-nine to go." }] : [{ by: null, text: "Incident closed. The Beast is back in his cell, and this time it has a lock." }, { by: null, text: "Hey! Who locked this?" }];
+}
+
+/**
+ * His block at the end: what this run caged, as the pen's own words carry it ("9 cells, one at a hundred days";
+ * mechanics/pen/index.ts `run.carried`), and not a dare's forfeit still owed, which the run's end makes moot.
+ */
+function Caged(props: { readonly o: Observation }) {
+  const lines = (props.o.run.carried ?? []).filter((l) => /\bcells?\b/.test(l));
+  const tip = useTip({ title: "Your block", line: "What this run shut in." });
+  if (lines.length === 0) return null;
+  return (
+    <span {...tip} role="img" aria-label={lines.join(", ")} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-lg)" }}>
+      <Glyph name="cage" size={24} />
+      <span>{lines.join(", ")}</span>
+    </span>
+  );
+}
+
+function Ending(props: Dressed) {
+  const o = pageObs(props.model);
+  const won = o?.screen.view === "over" && o.screen.result === "won";
+  const rect = windowOf(props.dress, props.box, o);
+  return (
+    <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
+      <Bar {...props} />
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={ART.home} lines={endingLines(won)} words="story">
+        <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+          {o !== null ? <Caged o={o} /> : <span />}
+          <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+            TITLE SCREEN
+          </button>
+        </div>
+      </SceneWindow>
+    </div>
+  );
+}
+
+// ---- the drawers --------------------------------------------------------------------------------------------------------
+
+function Deck(props: Props) {
+  const o = props.model.obs;
+  return (
+    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8 }}>
+      {(o?.run.deck ?? []).map((c) => (
+        <Card key={c.uid} face={faceOf(c, c.uid, o)} w={104} h={146} zone={ZONE.deck} kindWord={false} />
+      ))}
+    </div>
+  );
+}
+
+/** The plan, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
+function MapDrawer(props: Props) {
+  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the plan is drawn to its width.
+  return <Plan model={props.model} w={320} h={Math.max(480, props.box.size.h - 140)} open={false} legend={false} />;
+}
+
+// ---- a scene over the page ----------------------------------------------------------------------------------------------
+
+/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
+export function scenePictures(o: Observation | null): readonly ScenePicture[] {
+  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })));
+}
+
+/**
+ * A scene the run plays as it comes to a row of the plan, over the page the step left, one picture at a time, in the
+ * window; CONTINUE goes on, and after the last the page is the player's. The core keeps the scene until the player's
+ * next action, so a save taken on it opens on it again (LN40: the template's, kept).
+ */
+function SceneOver(props: Dressed) {
+  const m = props.model;
+  const pictures = scenePictures(pageObs(m));
+  const n = Math.min(m.scene, pictures.length - 1);
+  const picture = pictures[n];
+  if (picture === undefined) return null;
+  const rect = windowOf(props.dress, props.box, pageObs(m));
+  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+}
+
+// ---- the pages ----------------------------------------------------------------------------------------------------------
+
+/** Where the model says the page is: the presented observation's screen (a Rest just slept is the run page, `Run`). */
+export function route(m: Model): Route {
+  const v = pageObs(m)?.screen.view;
+  switch (v) {
+    case "encounter":
+      return { view: "fight" };
+    case "reward":
+      return { view: "reward" };
+    case "fence":
+    case "study":
+      return { view: "service", service: v };
+    case "over":
+      return { view: "ending" };
+    default:
+      return { view: "run" };
+  }
+}
+
+/** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
+export function viewsOf(dress: Dress | null): Views<Shape> {
+  const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
+  // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
+  const sceneView = at(SceneOver);
+  return {
+    run: at(Run),
+    layer: layerOf,
+    fight: at(Fight),
+    reward: at(Reward),
+    rest: null,
+    services: { fence: at(Shop), study: at(Study) },
+    ending: at(Ending),
+    drawers: { deck: Deck, map: MapDrawer },
+    route,
+    // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
+    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    stage: sceneOf,
+    // The fight's keys (E presses), on the fight alone.
+    keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
+  };
+}
