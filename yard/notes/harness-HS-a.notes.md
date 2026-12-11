@@ -44,3 +44,13 @@ fights won the wider player gains, and the worst turns are a narrow beam laying 
 - With runWorth 3 (the content tuning, the same share the lane's strong player wraps in by hand): raises about 15
   a run; runs won up to a few in 100 at beam 10 (the strong player at beam 60 won 61% and 88.5% with insertion).
   The rate line may still fail at beam 10; the growth line should pass (15 + 0 against half of about 24).
+
+## Item 3 result: as the theory said. Delve's expert 0 of 200, 3.0 forge raises and 0 cards a run against the owner's
+2 of 5, 16.4 and 7.6 (I guessed about 5 raises; it was 3). `--tuning runWorth=3` alone changed nothing: delve's course
+`value` ignores the new third argument, so the game must pass it through. A scratch delve whose course passes it, at 3:
+beam 10, 11 of 200 won, 10.4 raises; beam 60, 18 of 200, 10.7 raises. Still "player": it takes no card (taken 0 against
+7.6). Where I was wrong: I expected about 15 raises at 3; the current build (T4 r4) gives about 10.
+
+## Done since (commits): 3fbbf26fd stall, b9363c0ac card tier, 60723f205 growth, b7e5c11ca drafters, c55625db1 lost
+health names its card, bde290160 strength --cause and reward work. Typecheck clean but games/delve/client (the trunk's).
+Her Mark's sim:cause (20 runs, --every 5) running in the background: output in yard-hs-scratch/a/cause-fd-20.log.
