@@ -24,13 +24,13 @@ import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import type { FightEnds, LongFight, StallWhy } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../targets.ts";
-import { runsOf } from "../players/job-result.ts";
+import { madeRuns } from "../players/job-result.ts";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
 
 const ROW = "B5.29-fights-end";
 
 /** Where a stage keeps the reading (the sim's FIGHT_ENDS_FILE under the run folder's lab). */
-export const fightEndsPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "fight-ends.json");
+export const fightEndsPath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "fight-ends.json");
 const shownPath = (ctx: Ctx): string => join("runs", ctx.gameId, "lab", "fight-ends.json");
 
 /** The reading's command from yard/: the package's `sim:ends` script (builder A's), or null when this tree has none. */

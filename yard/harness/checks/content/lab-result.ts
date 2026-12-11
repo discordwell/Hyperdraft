@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
-import { runsOf } from "../players/job-result.ts";
+import { madeRuns } from "../players/job-result.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 export type LabTool = "census" | "growth" | "boss";
@@ -17,7 +17,7 @@ export type LabTool = "census" | "growth" | "boss";
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
 
-export const labPath = (ctx: Ctx, tool: LabTool): string => join(runsOf(ctx), ctx.gameId, "lab", `${tool}.json`);
+export const labPath = (ctx: Ctx, tool: LabTool): string => join(madeRuns(ctx), ctx.gameId, "lab", `${tool}.json`);
 /** As a verdict names it: from the yard folder, never an absolute path. */
 export const labShown = (ctx: Ctx, tool: LabTool): string => join("runs", ctx.gameId, "lab", `${tool}.json`);
 export const labCommand = (ctx: Ctx, tool: LabTool): string => `pnpm discover:${tool} --game ${ctx.gameId}`;
@@ -101,7 +101,7 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
 }
 
 /** Where the reading of whether a measure's player is the cause (the sim's `PlayerCause`, builder A's) is kept. */
-export const playerCausePath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "player-cause.json");
+export const playerCausePath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "player-cause.json");
 
 export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string; /** Read on other content than the game's. */ readonly stale?: true };
 

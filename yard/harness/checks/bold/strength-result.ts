@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import type { StrengthJudged, StrengthLine, StrengthMeasured } from "../../../packages/discover/src/strength.ts";
 import { LIMITS } from "../../targets.ts";
-import { runsOf } from "../players/job-result.ts";
+import { madeRuns } from "../players/job-result.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 /** The line, from targets.ts. */
@@ -18,7 +18,7 @@ export function strengthLine(): StrengthLine {
 }
 
 /** Where a game's strength measure is kept. */
-export const strengthPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "strength.json");
+export const strengthPath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "strength.json");
 
 /** Where it is kept, as a verdict names it: from the yard folder, never an absolute path (a verdict file is in the run's
  * record, which the trunk commits and pushes). */
@@ -85,7 +85,7 @@ export function strengthStamp(ctx: Ctx, m: StrengthMeasured | null): Stamp {
 // ---- the tiers a run reaches (packages/discover/src/tiers.ts; ask T5-strength-tier) -----------------------------------
 
 /** Where a game's strength measure at the tiers a run reaches is kept, and as a verdict names it. */
-export const tiersPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "strength-tiers.json");
+export const tiersPath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "strength-tiers.json");
 export const tiersShown = (ctx: Ctx): string => join("runs", ctx.gameId, "lab", "strength-tiers.json");
 export const tiersCommand = (ctx: Ctx): string => `pnpm discover:tiers --game ${ctx.gameId}`;
 
