@@ -363,7 +363,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // The judgment is withdrawn, kept beside the one that replaces it, and the gate waits for the session again.
   const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
   const judgedAlone = !machine && Array.isArray(lastGate?.["blocking"]) && lastGate["blocking"].length === 1 && lastGate["blocking"][0] === JUDGED_CHECK;
-  if (judgedAlone && existsSync(judgedFile(dir, id, round)))
+  // Only a judgment of fail is taken back: a gate the session passed and the stage's end then refused is read again
+  // with its judgment standing.
+  if (judgedAlone && readJudged(dir, id, round)?.verdict === "fail")
     renameSync(judgedFile(dir, id, round), join(dir, "judged", `${id}.r${round}.withdrawn-${withdrawnJudged(dir, id, round).length + 1}.json`));
   if (machine) {
     // The halt is lifted and the gate read again: the work was never at fault, and its round is still its own.

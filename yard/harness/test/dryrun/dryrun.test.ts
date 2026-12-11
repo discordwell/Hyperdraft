@@ -412,6 +412,29 @@ describe("what fails a gate besides its checks", () => {
     }
   });
 
+  // Regression (the same day): the first cut of that regate withdrew a judgment of pass too, when the stage's end was
+  // refused after it (a process left in the lane), so a gate the session had passed waited to be judged a second time.
+  // Only a judgment of fail is taken back.
+  it("a regate after a refused end keeps the session's judgment of pass", async () => {
+    const run = new DryRun({ ...CLEAN, name: "a pass kept through a refused end" }, ["T1"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T1" && j.round === round);
+    try {
+      await drive(run, check(fails), (o) => judgeOf(o, 1));
+      run.lanes.loop("fail");
+      await run.advance({ judged: [{ stage: "T1", verdict: "pass", why: "the gate's own words are met" }] });
+      expect(ofKind(run.journal(), "merge").some((r) => r.stage === "T1")).toBe(false);
+      expect(run.state().stages["T1"]!.round).toBe(2);
+      run.lanes.loop("pass");
+      const out = await run.advance({ regate: { stage: "T1", why: "the end's refusal was the harness's own" } });
+      expect(out.lines[0]).toMatch(/^regated T1: round 1's gate read again \(.*\); T1 is done \(passed\), with no round spent$/);
+      expect(readdirSync(join(run.dir, "judged")).sort()).toEqual(["T1.r1.json"]);
+      expect(ofKind(run.journal(), "merge").filter((r) => r.stage === "T1")).toMatchObject([{ round: 1 }]);
+    } finally {
+      run.remove();
+    }
+  });
+
   // Regression (the second game's style stage, 2026-12-08): T6 was refused at its gate on an ask to its lane written
   // two stages earlier, which no stage had been told to close. An ask blocks a stage's end only when it is addressed to
   // the stage's lane AND names the stage (`yard ask --assign`); the stage's briefs and its launch line say so; an ask
