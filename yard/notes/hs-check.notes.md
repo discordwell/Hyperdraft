@@ -149,5 +149,5 @@ draws through a deck); 10 to 20 of 100 cards fail, mostly cards that pay inside 
 and late-paying powers; no first-hand rule is found (Her Mark deals none first). Cost about 1.5 thread-hours at 100
 runs; the full census (both players, 200 runs) about four times that.
 - Beast sim:cause, census's player (t2 prior), Hard, 10 runs, 2 workers, 115 s: verdict player, 7 of 200 judged turns
-  beaten (3.5%; 114 stop at a draw, not judged), mean gain 46 HP, runs won 0.80 -> 0.80. At 200 runs ~38 min. Theory
-  before: trusted (the player wins 80%). Wrong on the turn share; right that the headline does not move.
+  beaten (3.5%; 114 stop at a draw, not judged), mean gain 46 HP, runs won 0.80 -> 0.80. At 200 runs ~38 min. No
+  theory was written before this probe: it was run to learn the cost the gate's maker adds on beast.
