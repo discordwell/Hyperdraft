@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 67.6 of 250 agent-hours planned; 105 model runs (not planned); most: T7 18.6 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 114 rows; 108 taken, 6 placed, 0 open, 0 red.
+Late notes: 115 rows; 108 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | ready | 10 | premise |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
+| T7 | running | 10 | premise |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |

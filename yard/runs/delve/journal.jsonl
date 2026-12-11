@@ -1043,3 +1043,5 @@
 {"at":"2026-12-11T17:51:44.700Z","key":"premise|T7|r10","event":"premise","stage":"T7","round":10,"cause":"T7 is at twice its plan in agent-hours","what":"one agent on the strongest model writes down what the failed rounds assumed and tests it with a cheap probe"}
 {"at":"2026-12-11T17:51:44.700Z","key":"round|T7|r10","event":"round","stage":"T7","round":10,"role":"premise","why":"a premise attack: T7 is at twice its plan in agent-hours"}
 {"at":"2026-12-11T17:51:44.700Z","key":"ready|T7|r10|p0","event":"ready","stage":"T7","round":10,"part":0,"work":"solo","role":"premise"}
+{"at":"2026-12-11T17:56:00.989Z","key":"note|LN117","event":"note","row":"LN117","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-11T17:56:10.485Z","key":"started|T7|r10|p0|wf_f9cf0e2b-98d","event":"started","stage":"T7","round":10,"part":0,"work":"solo","run":"wf_f9cf0e2b-98d"}
