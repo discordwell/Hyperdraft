@@ -163,7 +163,8 @@ stub-map's pack (its sims and route bands read it).
 
 ## Runs
 
-At the head with the trunk merged (cc8387312, Her Mark's Act 2) and every change in, from `yard/`, one browser at a
+At the head with the trunk merged (cc8387312, Her Mark's Act 2; then 8758c8f71, run records and LN72 alone, after which
+the ledger check and the harness suite were run again: ok, 380 passed) and every change in, from `yard/`, one browser at a
 time, 2 workers, `TMPDIR` in scratch; the machine's load stood between 15 and 150 (other sessions' labs and stages
 held the worker lock). Logs: `yard-hr-scratch/b/final/m/`.
 
@@ -176,7 +177,7 @@ held the worker lock). Logs: `yard-hr-scratch/b/final/m/`.
 | `vitest --config harness/test/vitest.config.ts` | 380 passed |
 | `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
-| `vitest --config harness/test/dryrun/vitest.config.ts` | DRYRUN |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed (464 s) |
 | `pnpm game --workers 2 --game four-dollars` | ok in 357 s; fast tests 4,310 passed, 22 skipped; wiki check 364 pages |
 | `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 319 s and 321 s |
 | `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
@@ -185,7 +186,7 @@ held the worker lock). Logs: `yard-hr-scratch/b/final/m/`.
 | the same on `stub-frame` | green, 34 frames; 49 passed; every screen gate passes but `screen.harder-way` on the lead board ("a page with one choice"), as at the trunk |
 | the same on `stub` | green, 34 frames; 43 passed, 6 skipped; the same, `screen.harder-way` as at the trunk |
 | the same on `stub-map` | green, 34 frames; 43 passed, 6 skipped; every screen gate passes |
-| the same on `bench` | BENCH |
+| the same on `bench` | green, 26 frames (its moment frames left out); 32 passed, 17 skipped (no frame, no intro, a hand played by dragging); `screen.harder-way` as the stub, and `screen.intro-pictured` (the bench declares no introduction, at the base too) |
 | the same on the scratch slice `zz-hr-t7` (removed) | green, 97 frames; 47 passed, 2 skipped (the fixture's own dress plants); every screen gate passes |
 
 Not screen gates, failing on every fixture by what a fixture is: `art.screens` (no art run) and the cold read's

@@ -71,3 +71,6 @@ Scratch: yard-hr-scratch/b/ (outside every checkout).
 - Merged origin/yard-trunk at cc8387312 (Her Mark's Act 2; no file of mine touched). Final runs on the merged head in
   yard-hr-scratch/b/final/m: two chains, browser loops (one game at a time) and the rest. A first loop chain failed on
   a server left on the port by a loop I had stopped (my own process); rerun.
+- Final: every run on the merged head green as the report's table says; the scratch game and the base worktree removed;
+  merged the trunk again at 8758c8f71 (LN72 and run records; ledger kept both sides), ledger check and harness suite
+  rerun.
