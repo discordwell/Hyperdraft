@@ -157,7 +157,7 @@ describe("a measure by a player that is the cause", () => {
   // though its player won no run of 200 (and a wider search beat 12.5% of its turns). A gate that reads the game makes it
   // when it is missing or of other content, and reads a fresh one as it stands.
   it("makes the reading at the gate when it is missing or stale, and never when it is fresh or planted", async () => {
-    const { readOrMakeTrust, playerCausePath } = await import("../checks/content/lab-result.ts");
+    const { readOrMakeTrust, playerCausePath, stampReading } = await import("../checks/content/lab-result.ts");
     const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
     const { readFileSync, writeFileSync, rmSync: rm } = await import("node:fs");
     const { contentHash } = await import("../../packages/core/src/index.ts");
@@ -169,6 +169,8 @@ describe("a measure by a player that is the cause", () => {
       plantCause(c);
       const file = playerCausePath(c);
       writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), contentHash: contentHash(game.content) }));
+      // As the gate's maker and T5's chunk do: stamped with the engine and the players it was read by.
+      await stampReading(file, c.root, c.gameId);
     };
     try {
       expect((await readOrMakeTrust(live, game, make))?.verdict).toBe("player");

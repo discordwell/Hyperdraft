@@ -23,7 +23,7 @@ const check: Check = {
   async run(game, ctx): Promise<Verdict> {
     const t = await readOrMakeTrust(ctx, game);
     const { judgeEnds, readEnds } = await import("../fights/every-fight-ends.check.ts");
-    const ends = readEnds(game, ctx).ends;
+    const ends = (await readEnds(game, ctx)).ends;
     const stalls = ends === null ? null : judgeEnds(ends);
     return {
       check: check.id,

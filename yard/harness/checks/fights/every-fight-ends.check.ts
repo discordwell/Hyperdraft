@@ -60,11 +60,16 @@ async function makeEnds(ctx: Ctx): Promise<string | null> {
   const argv = [join(ctx.root, bin), ...endsArgv(ctx.gameId, flags, String(Math.max(1, ctx.workers)), out)];
   const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
+  const { stampReading } = await import("../content/lab-result.ts");
+  if (run.status === 0) await stampReading(out, ctx.root, ctx.gameId);
   return null;
 }
 
-/** The reading for the game the gate reads, or why there is none: missing, of another tool, or of other content. */
-export function readEnds(game: Game, ctx: Ctx): { readonly ends: FightEnds | null; readonly why: string | null } {
+/**
+ * The reading for the game the gate reads, or why there is none: missing, of another tool, of other content, or read
+ * by another engine or other players (a rule mended in a module's code leaves the content hash as it was).
+ */
+export async function readEnds(game: Game, ctx: Ctx): Promise<{ readonly ends: FightEnds | null; readonly why: string | null }> {
   const file = fightEndsPath(ctx);
   if (!existsSync(file)) return { ends: null, why: `no reading at ${shownPath(ctx)}` };
   try {
@@ -72,6 +77,11 @@ export function readEnds(game: Game, ctx: Ctx): { readonly ends: FightEnds | nul
     if (r.tool !== "fight-ends") return { ends: null, why: `${shownPath(ctx)} is not the reading of fights that cannot end` };
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { ends: null, why: `${shownPath(ctx)} was read on content ${r.contentHash}, and the game's is ${now}` };
+    if (ctx.plant === null) {
+      const { codeStale } = await import("../content/lab-result.ts");
+      const old = await codeStale(r as FightEnds & { readonly code?: import("../content/lab-result.ts").CodeStamp }, ctx.root, ctx.gameId);
+      if (old !== null) return { ends: null, why: `${shownPath(ctx)}: ${old}` };
+    }
     return { ends: r, why: null };
   } catch (e) {
     return { ends: null, why: `${shownPath(ctx)} does not parse: ${e instanceof Error ? e.message : String(e)}` };
@@ -141,11 +151,11 @@ const check: Check = {
   least: () => 1,
   needs: "The reading of fights that cannot end for the content the gate reads (`pnpm sim:ends --game <game>`, the strongest player's whole runs on Hard, each long fight played again by a player five times as wide); the gate makes it when it is missing or of other content.",
   async run(game, ctx): Promise<Verdict> {
-    let r = readEnds(game, ctx);
+    let r = await readEnds(game, ctx);
     let blind: string | null = null;
     if (r.ends === null && ctx.plant === null) {
       blind = await makeEnds(ctx);
-      r = readEnds(game, ctx);
+      r = await readEnds(game, ctx);
     } else if (r.ends === null) {
       // A planted game is read on this thread.
       const { readPlanted } = await import("./ends-planted.ts");

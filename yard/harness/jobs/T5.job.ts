@@ -91,7 +91,7 @@ export function tiersChunk(game: string, runs: string | null): { readonly id: st
  */
 export function causeChunk(game: string, runs: string | null, flags: readonly string[]): { readonly id: string; readonly cmd: readonly string[] } {
   const out = runs === null ? join("runs", game, "lab", "player-cause.json") : join(runs, game, "lab", "player-cause.json");
-  return { id: "player-cause", cmd: [process.execPath, ...causeArgv(game, flags, "{workers}", out), "--summary", "{out}"] };
+  return { id: "player-cause", cmd: [process.execPath, "harness/jobs/cause-chunk.ts", "--", ...causeArgv(game, flags, "{workers}", out).slice(1), "--summary", "{out}"] };
 }
 
 /**

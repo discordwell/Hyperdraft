@@ -27,7 +27,8 @@ describe("the strength measure in a run", () => {
     const runs = resolve("/the/run/folder");
     const c = causeChunk("g", runs, ["--bot", "t2", "--policy", "prior"]);
     expect(c.id).toBe("player-cause");
-    expect(c.cmd.slice(1, 6)).toEqual(["packages/sim/bin/cause.ts", "--game", "g", "--bot", "t2"]);
+    // Through the chunk that stamps it with the engine and the players it was read by (the HT check, 2026-12-11).
+    expect(c.cmd.slice(1, 7)).toEqual(["harness/jobs/cause-chunk.ts", "--", "--game", "g", "--bot", "t2"]);
     expect(c.cmd).toContain("--hard");
     expect(c.cmd[c.cmd.indexOf("--out") + 1]).toBe(playerCausePath({ gameId: "g", runs, root: resolve("/the/lane/yard") } as Ctx));
     expect(c.cmd.slice(-2)).toEqual(["--summary", "{out}"]);

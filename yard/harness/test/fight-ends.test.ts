@@ -3,12 +3,14 @@
 // never caps the fight; a fight only the strongest player stalls in is the player's, listed by this gate and by
 // `content.player-cause`, never failed.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { contentHash } from "../../packages/core/src/index.ts";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
-import endsCheck, { FIX } from "../checks/fights/every-fight-ends.check.ts";
+import endsCheck, { FIX, readEnds } from "../checks/fights/every-fight-ends.check.ts";
+import { codeStamp, playerTrust } from "../checks/content/lab-result.ts";
 import causeCheck from "../checks/content/player-cause.check.ts";
 import onlyWide, { longFight, plantEnds } from "../plants/fights/only-wide-ends.plant.ts";
 import bothBlockPlant, { bothBlock } from "../plants/fights/both-block.plant.ts";
@@ -93,4 +95,33 @@ describe("the fixture fight where both sides only block", () => {
     const v = await endsCheck.run(made.game, made.ctx);
     expect(codes(v)).toEqual(["fights.never-ends"]);
   }, 300_000);
+});
+
+// The HT check (2026-12-11): the content hash alone stamped these two readings, so one made before a rule was mended in a
+// module's code, or by another measuring player, was read as the tree's own and the gate judged the old rules.
+describe("a reading made by other code than the tree's", () => {
+  const YARD = resolve(import.meta.dirname, "../..");
+  const live: Ctx = { ...ctx, root: YARD, plant: null, runs: join(root, "code-runs") };
+  const put = (file: string, r: object): void => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(r));
+  };
+
+  it("is set aside, for the reading of fights that cannot end and the player's reading alike", async () => {
+    const now = await codeStamp(YARD, "stub");
+    const ends = { tool: "fight-ends", game: "stub", contentHash: contentHash(game.content), arm: "a", player: { bot: "t2" }, wider: { bot: "t2" }, width: 5, fights: 40, fence: { from: "ordinary", fights: 40, q1: 3, median: 4, q3: 5, far: 11, cap: 100 }, long: [longFight(game, "game")], verdict: "game", reasons: [] };
+    const endsFile = join(live.runs!, "stub", "lab", "fight-ends.json");
+    put(endsFile, { ...ends, code: now });
+    expect((await readEnds(game, live)).ends).not.toBeNull();
+    put(endsFile, { ...ends, code: { ...now, engineHash: "0000" } });
+    expect(await readEnds(game, live)).toMatchObject({ ends: null, why: expect.stringMatching(/read on the engine 0000, and the engine is/) });
+    put(endsFile, ends);
+    expect(await readEnds(game, live)).toMatchObject({ ends: null, why: expect.stringMatching(/no stamp of the engine and the players/) });
+    const cause = { tool: "player-cause", verdict: "trusted", reasons: [], arm: "a", contentHash: contentHash(game.content) };
+    const causeFile = join(live.runs!, "stub", "lab", "player-cause.json");
+    put(causeFile, { ...cause, code: now });
+    expect(await playerTrust(live, game)).toMatchObject({ verdict: "trusted" });
+    put(causeFile, { ...cause, code: { ...now, measuring: "--bot t2 --policy prior" } });
+    expect(await playerTrust(live, game)).toMatchObject({ verdict: "blind", stale: true, reasons: [expect.stringMatching(/read by --bot t2 --policy prior, and the measuring player is --bot p4/)] });
+  }, 120_000);
 });
