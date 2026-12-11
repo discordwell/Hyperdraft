@@ -25,6 +25,11 @@ export type TipWords = {
    * its witness line, Sal's card, the handbill); 300 when absent.
    */
   readonly width?: number;
+  /**
+   * Opens below its anchor when there is room, for an anchor whose neighbour above is the choice beside it: HARD's tip
+   * above it covered REGULAR at 1024, where a pointer resting from the title's NEW RUN opened it (the 4d look).
+   */
+  readonly below?: boolean;
 };
 
 /**
@@ -247,7 +252,8 @@ export function TipLayer() {
     const th = tip.offsetHeight;
     const x = Math.max(GAP, Math.min(box.offsetWidth - tw - GAP, ax + aw / 2 - tw / 2));
     const above = ay - GAP - th;
-    const y = above >= GAP ? above : Math.min(box.offsetHeight - th - GAP, ay + ah + GAP);
+    const below = ay + ah + GAP;
+    const y = open.words.below === true && below + th <= box.offsetHeight - GAP ? below : above >= GAP ? above : Math.min(box.offsetHeight - th - GAP, below);
     if (at?.id !== open.id || Math.abs(at.x - x) > 0.5 || Math.abs(at.y - y) > 0.5) setAt({ id: open.id, x, y });
   });
   if (open === null) return null;

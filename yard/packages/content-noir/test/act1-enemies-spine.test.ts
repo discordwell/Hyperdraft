@@ -4,8 +4,8 @@
 // (lint 8), and a one-symbol deck closing it (lint 1).
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
-import { actionText, bossCase, cardId, cardUid, caseSlots, caseSteps, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, OPS_ALLOWED_IN, progressSteps, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Mark, Op, PatternDef, Sym } from "@yard/core";
+import { actionText, bossCase, cardId, cardUid, caseSlots, caseSteps, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, OPS_ALLOWED_IN, peopleAt, progressSteps, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -17,6 +17,7 @@ import {
   FULTON_STREET_AT_DAWN, NIGHT_COURT, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT,
   THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE, THE_ROOFS,
 } from "../src/act1/spine.ts";
+import { noirStory } from "../src/story/index.ts";
 import { caseOf, edit, enc, start, sym, symbolsGoal, testEnemies } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -706,5 +707,64 @@ describe("lint 1: a deck of one symbol closes every spine case", () => {
     }
     // Lint 1 asks that it can; at starter strength it does on most seeds.
     for (const sy of SYMS) expect(results[sy]!.won, `${sy}: ${JSON.stringify(results)}`).toBeGreaterThanOrEqual(SEEDS / 2);
+  });
+});
+
+// Story v2 C1 (Her Mark 4d), STORY v3 5.1 item 2 (act1.read.md screen 87): every form of the boss opens on the Ragman's
+// witness line, Dot behind his bars, wire or loft; once the gate step fills she is out, and stands behind Augie on her
+// own figure for the rest of the fight. Before C1 she stayed on her staged figure in the vault and the loft to the end,
+// and the Cage's reverse shot took her out of the picture for good.
+describe("the Ragman's three forms (story v2 C1): the witness line, and Dot stepping out", () => {
+  const xOf = (m: Mark): number => (typeof m === "number" ? m : m.x);
+  const forms: readonly (readonly [CaseId, string, string])[] = [
+    [SORKINS_VAULT, "the_vault_door", "person.dot_vault"],
+    [THE_ROOFS, "across_the_pigeon_lofts", "person.dot_loft"],
+    [THE_LEDGER_CAGE, "the_wire_cage", "person.dot_cage"],
+  ];
+
+  it.each(forms)("%s opens on the witness line", (id) => {
+    expect(noir.content.cases[id]!.opening).toEqual({ who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
+  });
+
+  // Behind him is left of every spot he works in the beat, or, where he works at both ends (the Roofs' last beat: the fire
+  // escape at the left, the book facing right), a step upstage and right of both: at 0.04 there his lunge covered her
+  // (screen's look at the frames, Her Mark 4d).
+  it.each(forms)("%s: Dot on her staged figure until %s fills, then on her own behind every spot Augie works", (id, gate, staged) => {
+    const def = noir.content.cases[id]!;
+    const gateBeat = def.beats.findIndex((b) => b.steps.some((s) => s.key === gate));
+    expect(gateBeat).toBeGreaterThanOrEqual(0);
+    for (let b = 0; b <= gateBeat; b++) {
+      const dot = peopleAt(def, b).filter((p) => p.who === "dot").map((p) => p.figure ?? "person.dot");
+      // The Cage's reverse shot: Augie works the wire where she stood, so she is not drawn behind him there.
+      expect(dot, `beat ${b}`).toEqual(id === THE_LEDGER_CAGE && b === gateBeat ? [] : [staged]);
+    }
+    expect(gateBeat + 1).toBeLessThan(def.beats.length);
+    for (let b = gateBeat + 1; b < def.beats.length; b++) {
+      const people = peopleAt(def, b);
+      expect(people.map((p) => [p.who, p.figure]), `beat ${b}`).toEqual([["dot", undefined]]);
+      const at = people[0]!.at;
+      const spots = def.beats[b]!.steps.map((s) => xOf(s.at));
+      const lift = typeof at === "number" ? 0 : at.lift;
+      // Left of him by a tenth of the picture at least, his half-width: in the Cage's last beats Augie at 0.12 covered half
+      // of her at 0.04 at both sizes (the 4d look).
+      const behind = spots.every((x) => x - xOf(at) >= 0.1 - 1e-9) || (lift >= 0.1 && spots.every((x) => xOf(at) > x));
+      expect(behind, `beat ${b}: Dot at ${JSON.stringify(at)}, Augie at ${spots.join(", ")}`).toBe(true);
+      // Nor between him and the thing he goes for: at 0.04 in the Roofs' last beat she stood between him and the fire
+      // escape, under his lunge, and "left of every spot" still held (the integrator's plant, Her Mark 4d).
+      for (const s of def.beats[b]!.steps) {
+        if (s.subject === undefined || !("thing" in s.subject)) continue;
+        const [lo, hi] = [xOf(s.at), xOf(s.subject.at)].sort((p, q) => p - q) as [number, number];
+        expect(xOf(at) > lo && xOf(at) < hi, `beat ${b}: Dot at ${xOf(at)} between Augie at ${xOf(s.at)} and ${s.subject.thing}`).toBe(false);
+      }
+    }
+  });
+
+  // The 4d look, finding 3: one close, Dot beside the Ledger Cage's open wire cage, closed all three forms, so the Roofs
+  // and the Vault ended on a cage she never stood in. One line for all three; the wire cage the Cage's alone (the Roofs
+  // and the Vault show their own place until the art run paints theirs).
+  it("closes each form under the one line, on the wire cage only for the Cage", () => {
+    const close = (id: CaseId) => noirStory.cases.find((c) => c.case === id)!;
+    expect(forms.map(([id]) => close(id).picture?.cracked)).toEqual([undefined, undefined, "close/ragman"]);
+    expect(new Set(forms.map(([id]) => close(id).cracked.join(" "))).size).toBe(1);
   });
 });

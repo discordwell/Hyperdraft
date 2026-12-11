@@ -96,12 +96,21 @@ export function fightPays(game: Game): FightPay[] {
 /** How a harder fight's pay stands against one plain fight's: what it pays more of and less of, by the seen parts. */
 export type PayGap = { readonly plain: string; readonly more: readonly string[]; readonly less: readonly string[] };
 
+/**
+ * The part of a pay that is one of a kind: each named thing is in the game once, at the fight its story puts it. It
+ * counts as more where the harder fight gives one a plain fight does not, and never as less (the maintainer's ruling,
+ * 2026-12-11, for the owner to overrule; the first game's last story wave named its nine exhibits, and four elites
+ * then read as paying less than the plain fights that hand one out, while paying more gold, a relic choice and a
+ * take): the letter in the Ashworth Study is not something The School on Cable Street pays less of.
+ */
+export const ONE_OF_A_KIND = "named things";
+
 export function payGap(hard: Pay, plain: FightPay): PayGap {
   const h = seen(hard);
   const p = seen(plain.pay);
   // A part only one of them has (a module's own pay) counts as none on the other.
   const parts = [...new Set([...Object.keys(h), ...Object.keys(p)])];
-  return { plain: plain.case, more: parts.filter((k) => (h[k] ?? 0) > (p[k] ?? 0)), less: parts.filter((k) => (h[k] ?? 0) < (p[k] ?? 0)) };
+  return { plain: plain.case, more: parts.filter((k) => (h[k] ?? 0) > (p[k] ?? 0)), less: parts.filter((k) => k !== ONE_OF_A_KIND && (h[k] ?? 0) < (p[k] ?? 0)) };
 }
 
 /**

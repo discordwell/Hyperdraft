@@ -71,3 +71,26 @@ test("a save of the old extra loose continues on the one tuning", async ({ page 
   expect([obs.run.act, obs.run.day]).toEqual([1, 2]);
   expect(errors).toEqual([]);
 });
+
+// The 4d look: at 1024 a pointer left resting where the title's NEW RUN stood opened HARD's tooltip above HARD, over
+// REGULAR, the choice beside it. It opens below HARD, and REGULAR stays clear.
+for (const size of SIZES)
+  test(`HARD's tooltip leaves REGULAR clear at ${size.width}x${size.height}`, async ({ browser }) => {
+    const page = await pageFor(browser, size, false);
+    const errors = watchErrors(page);
+    await page.goto("index.html?hooks=1");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await hooks(page, (y) => y.ready());
+    await page.locator("[data-control=new-run]").click();
+    await page.locator("[data-control=hard]").hover();
+    const tip = page.locator("[data-tip-open=Hard]");
+    await expect(tip).toBeVisible();
+    const t = (await tip.boundingBox())!;
+    const r = (await page.locator("[data-control=regular]").boundingBox())!;
+    const h = (await page.locator("[data-control=hard]").boundingBox())!;
+    expect(t.x < r.x + r.width && r.x < t.x + t.width && t.y < r.y + r.height && r.y < t.y + t.height, JSON.stringify({ t, r })).toBe(false);
+    expect(t.y).toBeGreaterThanOrEqual(h.y + h.height);
+    expect(errors).toEqual([]);
+    await page.context().close();
+  });

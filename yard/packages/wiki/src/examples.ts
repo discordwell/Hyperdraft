@@ -551,16 +551,21 @@ function playedCards(script: readonly (Example["script"][number] | RunExample["s
   return out;
 }
 
-/** The game's narration names a flag by its id ("Flag set: *cufflink*: ..."); the page gives only what it means. */
-function withFlagMeanings(game: Game, lines: readonly string[]): string[] {
-  return lines.map((l) => {
-    const m = /^Flag set: \*?(\w+)\*?(?::.*|\.)$/.exec(l);
-    const meaning = m === null ? undefined : game.content.flags[m[1] as keyof typeof game.content.flags]?.meaning;
-    return meaning === undefined ? l : `Flag set: ${meaning.replace(/\.$/, "")}.`;
+/**
+ * The game's narration names a flag by its id ("Flag set: *cufflink*: ..."); the page gives only what it means. Read
+ * over the whole line, wherever the flag stands in it: split at each sentence, a meaning of two sentences ("Word is out
+ * that you're looking for Dot. Cases have more enemies now.") was put back whole and its second sentence said again
+ * (4d item 4, the morning of day 5 and the full board of day 6).
+ */
+function withFlagMeanings(game: Game, line: string): string {
+  return line.replace(/Flag set: \*(\w+)\*(: |\.)/g, (all, id: string, after: string) => {
+    const meaning = game.content.flags[id as keyof typeof game.content.flags]?.meaning;
+    if (meaning === undefined) return all;
+    return after === ": " ? "Flag set: " : `Flag set: ${meaning.replace(/\.$/, "")}.`;
   });
 }
 
 export function viewExample(game: Game, ex: AnyExample): ExampleView {
   const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex);
-  return { ...v, steps: v.steps.map((st) => (st.kind === "act" ? { ...st, narration: withFlagMeanings(game, st.narration) } : st)), setup: v.setup.map((l) => withFlagMeanings(game, l.split(/(?<=\.) /)).join(" ")) };
+  return { ...v, steps: v.steps.map((st) => (st.kind === "act" ? { ...st, narration: st.narration.map((l) => withFlagMeanings(game, l)) } : st)), setup: v.setup.map((l) => withFlagMeanings(game, l)) };
 }

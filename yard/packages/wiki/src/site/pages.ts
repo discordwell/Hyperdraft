@@ -20,6 +20,7 @@ import type { Cite } from "../own.ts";
 import type { Manual } from "../manual.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
+import { flagParts } from "../flag-words.ts";
 import type { PageSpec, Site } from "./html.ts";
 import { a, esc, glyph, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipsHtml, enemyPath, enemyPicture, enemyTile, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, symbolChips } from "./faces.ts";
@@ -475,11 +476,15 @@ function flagsPath(f?: FlagFacts): string {
   return f === undefined ? "flags.html" : `flags.html#flag-${f.slug}`;
 }
 
-/** A case's sentence with its terms, names and rules linked, and its flags linked to the flags page. */
+/** A case's sentence with its terms, names and rules linked, and each flag said as the screen says it, linked to the flags page. */
 function richFlags(model: Model, from: string, text: string): string {
-  let out = rich(text.replace(/\*/g, ""), ro(model, from));
-  for (const f of model.flags) out = out.replace(new RegExp(`(?<![\\w/#-])${f.id}(?![\\w-])`, "g"), a(from, flagsPath(f), `<em>${esc(f.id)}</em>`));
-  return out;
+  return flagParts(model.game, text)
+    .map((p) => {
+      if ("text" in p) return rich(p.text, ro(model, from));
+      const f = model.flags.find((x) => x.id === p.flag);
+      return f === undefined ? esc(p.said) : a(from, flagsPath(f), `<em>${esc(p.said)}</em>`);
+    })
+    .join("");
 }
 
 /** Everyone a case shows: its people, the speakers of its lines, and the names cast over its enemies. */
@@ -579,7 +584,10 @@ function flagsPage(model: Model): string {
         .map((f) => {
           const set = f.setBy.length === 0 ? "" : `Set by ${f.setBy.join("; or by ")}.`;
           const changes = f.changes.length === 0 ? "" : `It changes this: ${f.changes.join("; ")}.`;
-          return `<dt id="flag-${esc(f.slug)}"><em>${esc(f.id)}</em></dt><dd><p>${rich(f.meaning, ro(model, from))}</p><p>${rich(`${set} ${changes}`.trim(), ro(model, from))}</p></dd>`;
+          // Headed by its name, or by what it records where it has none, never by its id (4d item 2: the page headed each
+          // flag "letter_found", a word from the workshop).
+          const said = f.name === undefined ? "" : `<p>${rich(f.meaning, ro(model, from))}</p>`;
+          return `<dt id="flag-${esc(f.slug)}">${rich(f.name ?? f.meaning, ro(model, from))}</dt><dd>${said}<p>${rich(`${set} ${changes}`.trim(), ro(model, from))}</p></dd>`;
         })
         .join("");
       const list2 = `<dl class="glossary">${items}</dl>`;

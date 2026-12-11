@@ -20,7 +20,7 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import { ActorView, depthOf, inRow } from "./actors.ts";
-import type { DirectorEnv, Who } from "./director.ts";
+import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
 import { FxLayer, inkFill, paperFlash } from "./effects.ts";
@@ -480,6 +480,15 @@ export class StageApp {
     const light = pixiColor(skin.stage.pool);
     const lamp = d.lampHolder();
     const spots = new Map<Who, Spot>();
+    // A person's old painting, fading as a beat repaints them, keeps the view that drew it, so it never blinks out
+    // while a fresh view loads it; the new painting loads under the person's own key.
+    for (const r of d.rigs.values()) {
+      const from = repaintedFrom(r.who);
+      const v = from === null || this.views.has(r.who) ? undefined : this.views.get(from);
+      if (from === null || v === undefined || v.id !== r.id) continue;
+      this.views.set(r.who, v);
+      this.views.delete(from);
+    }
     for (const [who, v] of this.views) {
       if (d.rigs.has(who)) continue;
       v.destroy();

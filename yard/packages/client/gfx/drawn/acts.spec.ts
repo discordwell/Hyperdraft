@@ -67,7 +67,8 @@ test("the won run's ending, picture by picture, then Room 9's win", async ({ pag
   for (const [n, p] of ending.entries()) {
     await page.evaluate((i) => (window as unknown as Hooks).__yard.ending(i), n);
     await shoot(page, `ending-${n + 1}-${p.panel.replace("panel.", "")}`);
-    await expect(page.locator(`[data-ending-panel="${p.panel}"]`)).toBeVisible();
+    // The ending plays through the cutscene player (story v2 K7).
+    await expect(page.locator(`[data-cutscene="ending"][data-panel-id="${p.panel}"]`)).toBeVisible();
     // The ending's front page in the words table's words (2026-12-09).
     if (p.panel === "panel.ledger") await expect(page.locator("[data-ledger=headline]")).toContainText("ASHWORTH TRUST CLOSES ITS DOORS");
   }

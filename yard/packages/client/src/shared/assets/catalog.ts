@@ -10,7 +10,7 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./draw/hub.ts";
@@ -67,6 +67,11 @@ export const SEAM_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.
 /** Room 9's scenes, one thing on the table each (BUILD-WORDS W10 and W13, 2026-12-09; Room9.tsx `Room9Thing`). */
 export const ROOM9_THINGS = ["room9.coffee", "room9.tag", "room9.statement", "room9.face_down", "room9.last_page"] as const;
 export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone", ...SEAM_PANELS, ...ROOM9_THINGS] as const;
+/**
+ * Things the stage lays over a plate that its painting lacks (look.ts PLATE_PROPS), each drawn in code until the art run
+ * paints it (draw/stage-props.ts): Dunne's green hat on the water by Sluice Gate Nine's wheel (Her Mark 4d, item 5).
+ */
+export const STAGE_PROPS = [{ key: "fx/dunnes_hat", kind: "fx", id: "dunnes_hat", act: 2 }] as const;
 /** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
 export const OVERLAYS = [
   { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },
@@ -196,7 +201,6 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   driver: "left",
   dot: "right",
   rosa: "right",
-  chairman: "left",
   inspector: "right",
   men_in_the_forms: "right",
   hale: "left",
@@ -215,8 +219,9 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   chairman_seated: "right",
   dot_clerk: "right",
   old_miner: "left",
+  // The old miner's own figure is the old miner's painting (cast.ts FIGURE_FILE; Her Mark 4d), and faces as it does.
+  old_sandhog: "left",
   // Act 3's people and figures (Her Mark 4c, W13), as the finals' manifest paints them.
-  ashworth: "left",
   hale_crepe: "left",
   laundry_driver: "left",
   marked_man: "left",
@@ -249,7 +254,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${FIGURE_FILE[p as (typeof FIGURES)[number]] ?? p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
   // A cast enemy's figure while its wave waits (cast.ts WAITING_FIGURES: the Forty-First), drawn only where painted.
   for (const { figure, facing } of Object.values(WAITING_FIGURES)) rows.push(row({ key: `person/${figure}`, kind: "person", contentId: figure, file: `person.${figure}`, standin: null, facing, poseScale: 1, role: null, act: 3 }));
   for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
@@ -279,6 +284,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const a of [1, 2, 3]) rows.push(row({ key: `bg/act/${a}`, kind: "bgAct", contentId: String(a), file: `bg.act.${a}`, standin: ACT_PLATE[a] ?? null, facing: "right", poseScale: 1, role: null, act: a }));
   for (const c of cases) rows.push(row({ key: `scene/${c.id}`, kind: "scene", contentId: c.id, file: `scene.${c.id}`, standin: null, facing: "left", poseScale: 1, role: null, act: c.act }));
   for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
+  for (const o of STAGE_PROPS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: o.act }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));

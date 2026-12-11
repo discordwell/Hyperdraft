@@ -1,8 +1,15 @@
 # Between cases: the office, the city and the story that joins the cases
 
-Four Dollars' screens between fights, redesigned around Augie's office and a painted map of Harrow, and the story text that says why one case leads to the next. A painter can paint from sections 2 to 6 and 10 alone; a builder can build from sections 1 to 9 alone; a writer for Acts 2 and 3 works from section 11. **No rule changes.** A day is still one lead followed or one day off (rules 106 to 122, 147, 149, 185, ruling 22), one new lead still arrives each day from day 3 to 10 as rule 149 draws it, and every number stays. This is how the same choices are shown and told.
+Her Mark's screens between fights, redesigned around Augie's office and a painted map of Harrow, and the story text that says why one case leads to the next. A painter can paint from sections 2 to 6 and 10 alone; a builder can build from sections 1 to 9 alone; a writer for Acts 2 and 3 works from section 11. **No rule changes.** A day is still one lead followed or one day off (rules 106 to 122, 147, 149, 185, ruling 22), one new lead still arrives each day from day 3 to 10 as rule 149 draws it, and every number stays. This is how the same choices are shown and told.
 
 Sources: the owner's words of 2026-12-06 (below), story bible §3, §5, §7, §8, §12; mechanics rules 96 to 122, 147, 149, 150, 185; `content-noir/src/act1`; the client's run screens (`Board.tsx`, `Calendar.tsx`, `LeadCard.tsx`, `Rest.tsx`, `Fence.tsx`, `Study.tsx`, `Reward.tsx`, `IntroCard.tsx`, `ActCard.tsx`); `yard/notes/screen-r4.notes.md`; the style B art set (`art-runs/yard-noir/final/B`, manifest.json). Sketches: `sketches/*.svg`, each 1440 by 900, drawn by `sketches/gen.py` from the same coordinates as `hotspots.json`.
+
+**What the game does now (Her Mark stage 4, wave d, 2026-12-11).** This file is the hub's design of 2026-12-06; the owner's rebuild of the story (BRIEF 5.14, 5.17) and the words build (BRIEF 5.21, 5.22; `../../words/BUILD-WORDS.md`, `../../words/VOICE.md`) changed what its screens say and some of what they show. Where this file and the game differ, the game is right, and these are its sources:
+- **No case card.** FOLLOW goes straight to the fight; a case no lead card names shows its name over the fight's first frame (BUILD-WORDS section 3). Sections 1.1, 1.2 and 7's case card is history.
+- **The run's opening** is the black beat with no words, then the intro's four panels, Ida's lines under panels 2 to 4 and Augie's one line on panel 4 (`../../story-v3/STORY.md` 7.1; `yard/packages/content-noir/src/story/channels.ts` `intro`). Section 1.2 and 12.2 say so now.
+- **The office's prop** is Ida's paper on the blotter in Acts 1 and 2 ("Ida's paper" under the pointer, opening to its witness line) and the bare blotter with the kit in Act 3 (`yard/packages/client/src/run/hub/Office.tsx`; STORY.md 10.4). Section 2 says so now.
+- **Arrivals are pictures in the office with no words, and an act's first day has no office page** (BUILD-WORDS W4; `channels.ts`). A lead card carries one short speech by whoever brought it, beside their face (`leadHooks` in the words table). Section 11's passages, captions and lead texts, and section 12.3's captions and calls, are the first design's: the lines a player reads are the words table's (`../../words/words.json`).
+- **Acts 2 and 3** are Black Water (the Hale Colliery) and The Long Night as built (`../02-story.md` section 5; STORY.md sections 5 to 7); the act cards show their numbers only.
 
 ## The owner's direction (binding, 2026-12-06)
 
@@ -26,7 +33,7 @@ Standing direction that still binds: few words on screen, read by eye, symbols a
 
 ```
 NEW RUN
- ├ first run of a profile:  FREEZE (cold open's first frame) → "Start with the four dollars." → 4 PANELS → CASE CARD (cold open) → FIGHT
+ ├ first run of a profile:  BLACK (no words) → 4 PANELS (Ida's paper; story v3 7.1) → ACT CARD → the cold open's FIGHT (its name over its first frame)
  ├ after a death:           ROOM 9 (story §12, as today) → FREEZE → CASE CARD → FIGHT
  └ after a win:             FREEZE → CASE CARD → FIGHT
 
@@ -52,8 +59,8 @@ The rules engine sees exactly the actions it sees today: `followLead`, `offDuty`
 The owner half-liked landing in the middle of a case. The opening keeps the shock and then answers who, where and why, the way a noir film opens on the crisis and cuts back.
 
 1. **Freeze (1.6 s).** The run starts on the cold open's first frame as the fight will show it: the place, the actors standing, graded to gray, the case's opening line typed in its usual place ("Two of them went up an hour ago. Said they were cousins."). Nothing is clickable. This is the shock.
-2. **Black (1.4 s).** One line, Augie's: *Start with the four dollars.* (He is telling it to Lieutenant Strand, story §12; Room 9 later says so, and Strand's "Again, from the four dollars" answers this line.)
-3. **Four panels (3 s each).** Painted, full 16:9 on ink, one line each under the picture (section 12.2 has the copy and section 10 the art): the city from the lake; Ida's hands untying the handkerchief on Augie's desk; Dot's photograph; Augie on the stairs.
+2. **Black (1.4 s).** No words (VOICE.md, "What each screen carries"); Strand is first seen in Room 9.
+3. **Four panels (3 s each).** Painted, full 16:9 on ink (section 12.2 has the copy and section 10 the art): Harrow from the lake, with no line; Ida at Augie's desk with her paper; Dot's photograph; 1921 at the Ragman's stove, the paper's foot painted large. Ida speaks under panels 2 to 4, beside her face, and Augie's one line follows hers on panel 4.
 4. **The case card** (section 7) of the chosen cold open: its place, its name, two lines of why, its steps in symbols. The card's kicker is HARROW, 1931 · DAY 1.
 5. **The freeze thaws.** The card's picture grows back into the stage and turn 1 starts from the frame the player saw first.
 
@@ -115,7 +122,7 @@ Augie's office: one room above a Cable Street shoe repair in the Flats (story §
 | The cot | under the window: x 0.72–0.99, y 0.60–0.86 | **Rest**, every act. |
 | The green desk lamp and a stack of books | desk, left: x 0.18–0.27, y 0.50–0.70 | **Study**, every act. |
 | The deck: index cards under a rubber band | x 0.28–0.34, y 0.72–0.82 | The deck drawer (as the run bar's deck button). |
-| Four dollars on the blotter | x 0.36–0.44, y 0.65–0.71 | Act 1 only. Tooltip: "Ida Pruitt's four dollars." |
+| Ida's paper on the blotter | x 0.36–0.44, y 0.65–0.71 | Acts 1 and 2. Under the pointer: "Ida's paper"; a click opens it to its witness line. In Act 3 the blotter is bare and the kit stands on the desk. |
 | The notebook | x 0.45–0.56, y 0.70–0.84 | Today's passages (section 11) rise from it; a click opens every passage of the run (the Log). |
 | The case file, a manila folder | x 0.57–0.66, y 0.66–0.80 | The open leads as today's lead cards in a row, each with FOLLOW: the board, kept as the fast path. |
 | The telephone | x 0.66–0.72, y 0.60–0.74 | Rings when a lead arrives by telephone. No click. |
@@ -125,7 +132,7 @@ The run bar stays on top (its words unchanged: 4). Keys: M the map, F the case f
 **A day in the office.** The page of the day's arrivals rises from the notebook (section 11.4 says what is on it); a click folds it back into the notebook, the new pins already on the wall map. The office is then still: the player clicks the map (or presses M). A returning player does it in one click: the passages only show what is new, and a click dismisses them.
 
 **The office by act** (section 10 has the paintings; section 12.3 the words):
-- Act 1: dusk, dry; four dollars on the blotter; the cot made; the window shows the Flats' roofs and the shoe repair's hanging boot sign.
+- Act 1: dusk, dry; Ida's paper on the blotter; the cot made; the window shows the Flats' roofs and the shoe repair's hanging boot sign.
 - Act 2: night rain on the glass (it rains in Act 2 on Cable Street and Lantern Row only); Coyle's sedan across the street with its parking lights on; the blotter bare. Doc comes up the stairs to sew on a Rest day; Dot brings her reading to the desk lamp on a Study day.
 - Act 3: night, dry; a gas lamp lit on an iron post outside the window, where the Flats never had one (the League's lamps have come down the Hill, A3-2). Rest and Study stay at the cot and the desk lamp.
 
@@ -736,20 +743,21 @@ Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 
 
 ### 12.2 The intro's copy
 
+As built (`yard/packages/content-noir/src/story/channels.ts` `intro`; the words table's `noirStory.intro`):
+
 | Beat | Picture | Line |
 |---|---|---|
-| Freeze | the cold open's first frame | its own opening line |
-| Black | — | "Start with the four dollars." |
-| Panel 1 | `panel/intro/city` | "Harrow, 1931. Hale's face on every wall. Men in every boxcar." |
-| Panel 2 | `panel/intro/four_dollars` | "Ida Pruitt paid me four dollars. It was what there was." |
-| Panel 3 | `panel/intro/dot` | "Her girl, Dot. Nineteen, red hair, eleven days gone." |
-| Panel 4 | `panel/intro/stairs` | "The police wrote her off. I used to be the police." |
+| Black | — | none |
+| Panel 1 | `panel/intro/city` | none: Harrow from the lake, Hale on the billboard |
+| Panel 2 | `panel/intro/desk` | Ida: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" |
+| Panel 3 | `panel/intro/dot` | Ida: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" |
+| Panel 4 | `panel/intro/stove` | Ida: "I put my X on that paper, and a policeman signed it for me." Then Augie: "I read her all of it but my name." |
 
 ### 12.3 Each act's office
 
 | Act | Caption (first visit of the act, then gone) | The act's call (before the cold open's card) |
 |---|---|---|
-| 1 | "Cable Street, over the shoe repair. Four dollars on the blotter." | (the intro) |
+| 1 | (cut by the words build: no office page on an act's first day) | (the intro) |
 | 2 | "Rain on Cable Street. Coyle's car across the way, motor running." | phone: "The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'" |
 | 3 | "A gas lamp outside my window. The Flats never had one." | window: "The lamp outside my window lit itself at dusk. Nobody climbed the pole." (story v3 7.3: the papers to serve come from Act 3's opening cutscene, where Dot files her case) |
 

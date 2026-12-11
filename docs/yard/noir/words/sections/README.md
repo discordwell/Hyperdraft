@@ -12,13 +12,13 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
-| [act1](act1.keys.json) | 366 / 2237 | 13 / 214 | 379 / 2451 | 90 | 90 |
-| [act2](act2.keys.json) | 299 / 1423 | 21 / 342 | 320 / 1765 | 93 | 0 |
+| [act1](act1.keys.json) | 370 / 2257 | 13 / 214 | 383 / 2471 | 90 | 90 |
+| [act2](act2.keys.json) | 305 / 1480 | 21 / 342 | 326 / 1822 | 93 | 0 |
 | [act3](act3.keys.json) | 382 / 1797 | 22 / 368 | 404 / 2165 | 81 | 0 |
 | [seams](seams.keys.json) | 38 / 220 | 5 / 72 | 43 / 292 | 12 | 10 |
-| [chrome](chrome.keys.json) | 1161 / 5347 | 0 / 0 | 1161 / 5347 | 140 | 92 |
-| **All five** | **2246 / 11024** | **61 / 996** | **2307 / 12020** | **416** | **192** |
-| Rules and glossary, in none | | | 758 / 11280 | | |
+| [chrome](chrome.keys.json) | 1164 / 5358 | 0 / 0 | 1164 / 5358 | 140 | 92 |
+| **All five** | **2259 / 11112** | **61 / 996** | **2320 / 12108** | **416** | **192** |
+| Rules and glossary, in none | | | 758 / 11278 | | |
 
 ## How a row is placed
 
@@ -92,9 +92,9 @@ Act 1: every case in its pool on every outcome and flag (lead cards, openings, l
 | Act 1, day 9 | 83–94 | a passage; The School on Cable Street | 12 | 0 | 93 |
 | Act 1, day 11 | 100–108 | Chalk on the Water Tower | 8 | 0 | 69 |
 | Act 1, day 12 | 109–114 | The Ragman's Vault | 11 | 0 | 64 |
-| Act 1, not on the walk |  | not on the walk | 0 | 286 | 1752 |
+| Act 1, not on the walk |  | not on the walk | 0 | 290 | 1772 |
 
-Not met on the walk, by what each row is part of (289 rows):
+Not met on the walk, by what each row is part of (293 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -150,7 +150,7 @@ Not met on the walk, by what each row is part of (289 rows):
 | STORY.md §10.4, planned | Act 1, not on the walk | 1 | 9 |
 | Enemy kinds and their intents | Act 1, not on the walk | 34 | 67 |
 | People's names | Act 1, not on the walk | 8 | 16 |
-| Flags, as the Casebook says them | Act 1, not on the walk | 10 | 74 |
+| Flags, as the Casebook says them | Act 1, not on the walk | 14 | 94 |
 
 ### act2
 
@@ -169,9 +169,9 @@ Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 2, day 10 | 194–202 | Down Number Nine | 10 | 0 | 60 |
 | Act 2, day 11 | 203–208 | The Last Rally | 7 | 0 | 42 |
 | Act 2, day 12 | 209–214 | Sluice Gate Nine | 10 | 0 | 34 |
-| Act 2, not on the walk |  | not on the walk | 0 | 226 | 1249 |
+| Act 2, not on the walk |  | not on the walk | 0 | 232 | 1306 |
 
-Not met on the walk, by what each row is part of (227 rows):
+Not met on the walk, by what each row is part of (233 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -216,7 +216,7 @@ Not met on the walk, by what each row is part of (227 rows):
 | STORY.md §10.4, planned | Act 2, not on the walk | 1 | 11 |
 | Enemy kinds and their intents | Act 2, not on the walk | 38 | 76 |
 | People's names | Act 2, not on the walk | 11 | 29 |
-| Flags, as the Casebook says them | Act 2, not on the walk | 9 | 43 |
+| Flags, as the Casebook says them | Act 2, not on the walk | 15 | 100 |
 
 ### act3
 
@@ -346,9 +346,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 10 | 289–299 | a passage; Ashworth's Mirrors | 3 | 0 | 8 |
 | Act 3, not on the walk |  | not on the walk | 0 | 1 | 3 |
 | After the run | 318 | the summary of a won run | 2 | 8 | 30 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 973 | 4780 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 976 | 4791 |
 
-Not met on the walk, by what each row is part of (1021 rows):
+Not met on the walk, by what each row is part of (1024 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -386,7 +386,7 @@ Not met on the walk, by what each row is part of (1021 rows):
 | client/src/encounter/WayChips.tsx | Anywhere, not on the walk | 2 | 13 |
 | client/src/encounter/WindowList.tsx | Anywhere, not on the walk | 3 | 16 |
 | client/src/encounter/band.ts | Anywhere, not on the walk | 18 | 86 |
-| client/src/encounter/chips.ts | Anywhere, not on the walk | 44 | 235 |
+| client/src/encounter/chips.ts | Anywhere, not on the walk | 46 | 246 |
 | client/src/encounter/cues.ts | Anywhere, not on the walk | 18 | 38 |
 | client/src/encounter/drag.ts | Anywhere, not on the walk | 3 | 14 |
 | client/src/encounter/fx/fx.ts | Anywhere, not on the walk | 1 | 2 |
@@ -409,7 +409,7 @@ Not met on the walk, by what each row is part of (1021 rows):
 | client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 119 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 1 | 3 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
-| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 802 |
+| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 799 |
 | client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 13 | 41 |
 | client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 6 | 43 |
 | client/src/shared/ui/card/keywords.ts | Anywhere, not on the walk | 4 | 4 |
@@ -434,7 +434,7 @@ Not met on the walk, by what each row is part of (1021 rows):
 | protocol/src/narrate.ts | Anywhere, not on the walk | 53 | 312 |
 | Card names | Anywhere, not on the walk | 45 | 100 |
 | Relic names | Anywhere, not on the walk | 36 | 67 |
-| Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 10 |
-| The log's words | Anywhere, not on the walk | 26 | 49 |
+| Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 12 |
+| The log's words | Anywhere, not on the walk | 27 | 50 |
 | The map's names and tags | Anywhere, not on the walk | 4 | 9 |
 | The wiki | Anywhere, not on the walk | 38 | 821 |

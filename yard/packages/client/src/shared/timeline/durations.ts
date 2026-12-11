@@ -27,6 +27,8 @@ export type TimingCtx = {
   readonly actor?: Actor;
   /** An enemy's weight class (theme/weight.ts) by its uid, while it is on the board. */
   readonly weight?: (uid: number) => Weight | null;
+  /** Whether the fight's own start goes on to fill a step that speaks or open a beat, before any action of yours. */
+  readonly startMoves?: boolean;
 };
 
 /** Who throws a hit, by class: Augie in his play (a man), the acting enemy in its act, nobody otherwise (a trigger, the room). */
@@ -97,7 +99,9 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   rewritten: () => fixed(600),
   meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),
   meterFull: () => fixed(800),
-  encounterStarted: () => fixed(300),
+  // The opening line holds long enough to read when the start itself goes on past it (Head Start serving the papers at
+  // the Ball): else the next line took its place within a second (the 4d look, finding 2).
+  encounterStarted: (e, c) => fixed(c.startMoves === true && e.opening !== null ? Math.max(300, wordsIn([e.opening.says]) * READ_MS_PER_WORD) : 300),
   turnStarted: () => fixed(300),
   encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
   gold: () => fixed(300),
@@ -164,6 +168,9 @@ export const CASE_NAME_MS = 2000;
  * (hub/Prologue.tsx); a cutscene's panel holds this long a word where its lines run longer (Seam.tsx).
  */
 export const READ_MS_PER_WORD = 250;
+
+/** How many words `lines` hold, as a reader counts them. */
+export const wordsIn = (lines: readonly string[]): number => lines.join(" ").split(/\s+/).filter((w) => w !== "").length;
 
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),

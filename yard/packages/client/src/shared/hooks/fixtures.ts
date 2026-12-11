@@ -4,7 +4,7 @@
 // sessions never write the save unless asked.
 
 import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -36,7 +36,9 @@ export type FixtureSpec =
   /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
   | { readonly reference: ReferenceId }
   /** The last act's boss won on day 12, at its reward (seamSession): the step into `act` is the seam (rule 186). */
-  | { readonly seam: { readonly act: 2 | 3; readonly hp?: number } };
+  | { readonly seam: { readonly act: 2 | 3; readonly hp?: number } }
+  /** The last boss case one blow from won (endingSession): the blow plays the ending (R9; story v2 K7). */
+  | { readonly ending: { readonly hp?: number } };
 
 function act(s: Session, key: string): void {
   const r = s.act(key);
@@ -163,15 +165,7 @@ const NIGHT_COURT = "night_court" as CaseId;
  * Built by the engine's own run, encounter start and close, so everything after is the engine's.
  */
 export function seamState(game: Game, act: 2 | 3, hp?: number): GameState {
-  const before = game.content.acts.find((a) => a.act === act - 1);
-  if (before === undefined) throw new Error(`no act before act ${act}`);
-  const run = initialRun(game, { seed: seed(1), difficulty: "regular", forced: {}, hp: hp ?? Math.floor(game.content.economy.maxHp / 2), gold: 99, relics: [], flags: [] });
-  run.act = before.act;
-  run.day = game.content.economy.daysPerAct;
-  run.closed = [NIGHT_COURT];
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  const sim = { game, state, log: createLog(false) };
-  startEncounter(sim, { caseId: before.boss.fallback, soured: false, street: null });
+  const { state, sim } = bossCase(game, act - 1, hp);
   if (state.screen.screen !== "encounter") throw new Error("the boss case did not start");
   state.screen.enc.outcome = "victory";
   finishEndedEncounters(sim);
@@ -179,8 +173,40 @@ export function seamState(game: Game, act: 2 | 3, hp?: number): GameState {
   return state;
 }
 
+/**
+ * The last act's boss case one blow from won: its fallback form on its first turn, one of its men left, at 1 HP, and
+ * every wave come in as often as it can (rule 182), so clearing the room wins. A hit on him wins the run (rule 102), and
+ * that step's events carry the ending's pictures (R9), so a test plays the ending as a player meets it (story v2 K7).
+ */
+export function endingState(game: Game, hp?: number): GameState {
+  const { state } = bossCase(game, game.content.acts[game.content.acts.length - 1]!.act, hp);
+  if (state.screen.screen !== "encounter") throw new Error("the last boss case did not start");
+  const enc = state.screen.enc;
+  enc.enemies = [{ ...enc.enemies[0]!, hp: 1 }];
+  enc.waves = enc.waves.map((w) => ({ ...w, due: null, came: LAST_WAVE_AGAIN + 1 }));
+  return state;
+}
+
+/** Act `act`'s boss case started on day 12, its fallback form, by the engine's own run and encounter start. */
+function bossCase(game: Game, act: number, hp?: number): { readonly state: GameState; readonly sim: { readonly game: Game; readonly state: GameState; readonly log: ReturnType<typeof createLog> } } {
+  const before = game.content.acts.find((a) => a.act === act);
+  if (before === undefined) throw new Error(`no act ${act}`);
+  const run = initialRun(game, { seed: seed(1), difficulty: "regular", forced: {}, hp: hp ?? Math.floor(game.content.economy.maxHp / 2), gold: 99, relics: [], flags: [] });
+  run.act = before.act;
+  run.day = game.content.economy.daysPerAct;
+  run.closed = [NIGHT_COURT];
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: before.boss.fallback, soured: false, street: null });
+  return { state, sim };
+}
+
 export function seamSession(game: Game, act: 2 | 3, hp?: number): Session {
   return new Session(game, seamState(game, act, hp), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+export function endingSession(game: Game, hp?: number): Session {
+  return new Session(game, endingState(game, hp), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
 /**

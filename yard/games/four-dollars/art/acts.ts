@@ -514,10 +514,23 @@ export const ACT_REUSED_PLATES: Readonly<Record<ActId, readonly string[]>> = {
 
 // -------------------------------------------------------------------------------------------- overlays and panels
 
-/** A cut-out laid over a plate (act3-staged §8, Overlays): `fx/<id>` or `scene/<id>`, painted on a clear ground in Act 3's core. */
-export type Overlay = { readonly kind: "fx" | "scene"; readonly frame: string; readonly subject: string };
+/**
+ * A cut-out laid over a plate (act3-staged §8, Overlays): `fx/<id>` or `scene/<id>`, painted on a clear ground in its
+ * act's core (Act 3's unless `act` says).
+ */
+export type Overlay = { readonly kind: "fx" | "scene"; readonly frame: string; readonly subject: string; readonly act?: number };
 
 export const OVERLAYS: Readonly<Record<string, Overlay>> = {
+  // Her Mark 4d (item 5; act2.read.md screen 435, BUILD-WORDS section 4's Act 2): Dunne's green hat by Sluice Gate Nine's
+  // open valve wheel, and no Dunne. The client lays it on its drawn water (stage/look.ts PLATE_PROPS), a stand-in drawn
+  // in code until this is painted.
+  dunnes_hat: {
+    kind: "fx",
+    act: 2,
+    frame: "One small cut-out object for a game overlay, seen from a little above, centred, filling about 80% of the canvas's width, with clear margins above and below.",
+    subject:
+      "A man's soft felt hat afloat: a wide-brimmed fedora of a strong bottle green, the green of a florid union boss's three-piece suit, a black band round its crown, the crown pinched at the front, the brim tipped a little as if turning. Its lower quarter is under the water, cut off flat and level along the bottom; no water, ripple, reflection, head or anything else is painted.",
+  },
   mirror_door: {
     kind: "fx",
     frame: "One flat cut-out shape for a game overlay, seen straight on, centred, filling about 85% of a tall canvas's height, with clear margins: the glass of a tall mirror, tall as a door, its top edge a round arch, with no frame, no wall and nothing around it.",

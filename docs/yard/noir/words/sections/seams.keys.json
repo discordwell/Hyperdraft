@@ -47,14 +47,14 @@
   {"key":"content.acts[2].opening[1][0].says[0].says","kind":"seam panel","act":3,"status":"built","words":12,"stretch":"Between Acts 2 and 3","met":null,"firstRunNew":null,"text":"We can sue the Ashworth Trust over Ma's paper. You're the witness."},
   {"key":"plan:STORY.md §7.3 [the act card]","kind":"act card","act":3,"status":"planned","words":5,"stretch":"Between Acts 2 and 3","met":null,"firstRunNew":null,"text":"ACT THREE · THE LONG NIGHT"},
   {"key":"plan:STORY.md §5.3 [Arrives]","kind":"office passage","act":3,"status":"planned","words":24,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"The Trust's lawyers said Mr. Ashworth was abroad. The court ordered its books produced anyway, at the Athenaeum at midnight. Dot was already there."},
-  {"key":"yard/packages/client/src/run/Over.tsx:198","kind":"won screen","act":null,"status":"built","words":2,"stretch":"After the run","met":318,"firstRunNew":null,"text":"You won."},
-  {"key":"yard/packages/client/src/run/Over.tsx:39","kind":"won screen","act":null,"status":"built","words":8,"stretch":"After the run","met":null,"firstRunNew":null,"text":"That'll do, Mr. Sloane. We'll keep this one."},
-  {"key":"yard/packages/client/src/run/Over.tsx:113","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:113:2","kind":"loss screen","act":null,"status":"built","words":5,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:114","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You died here."},
-  {"key":"yard/packages/client/src/run/Over.tsx:114:2","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"Closed the case."},
-  {"key":"yard/packages/client/src/run/Over.tsx:122","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpOut}."},
-  {"key":"yard/packages/client/src/run/Over.tsx:198:2","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You lost."},
-  {"key":"yard/packages/client/src/run/Over.tsx:235","kind":"loss screen","act":null,"status":"built","words":1,"stretch":"After the run","met":null,"firstRunNew":null,"text":"×{g.n}"}
+  {"key":"yard/packages/client/src/run/Over.tsx:142","kind":"won screen","act":null,"status":"built","words":2,"stretch":"After the run","met":318,"firstRunNew":null,"text":"You won."},
+  {"key":"yard/packages/client/src/run/Over.tsx:36","kind":"won screen","act":null,"status":"built","words":8,"stretch":"After the run","met":null,"firstRunNew":null,"text":"That'll do, Mr. Sloane. We'll keep this one."},
+  {"key":"yard/packages/client/src/run/Over.tsx:59","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:59:2","kind":"loss screen","act":null,"status":"built","words":5,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:60","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You died here."},
+  {"key":"yard/packages/client/src/run/Over.tsx:60:2","kind":"loss screen","act":null,"status":"built","words":3,"stretch":"After the run","met":null,"firstRunNew":null,"text":"Closed the case."},
+  {"key":"yard/packages/client/src/run/Over.tsx:68","kind":"loss screen","act":null,"status":"built","words":4,"stretch":"After the run","met":null,"firstRunNew":null,"text":"HP {l.hpIn} to {l.hpOut}."},
+  {"key":"yard/packages/client/src/run/Over.tsx:142:2","kind":"loss screen","act":null,"status":"built","words":2,"stretch":"After the run","met":null,"firstRunNew":null,"text":"You lost."},
+  {"key":"yard/packages/client/src/run/Over.tsx:179","kind":"loss screen","act":null,"status":"built","words":1,"stretch":"After the run","met":null,"firstRunNew":null,"text":"×{g.n}"}
  ]
 }

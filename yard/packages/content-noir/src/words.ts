@@ -74,4 +74,7 @@ export const noirWords: Words = {
   totals: "to",
   // When the story between cases first speaks, for the text game's `story` before it has (HH).
   storyStarts: "when the first case closes",
+  // A Rewrite told by its step's name and what it turns into or asks now (4d item 3): "Rewrite step 2 to 4 of book" in
+  // the Ball's tip read as a note from the workshop (BRIEF 5.21, WORDS rule 7).
+  rewriteBy: "name",
 };

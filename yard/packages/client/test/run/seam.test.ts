@@ -7,8 +7,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { legalActions, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { legalActions, observe, step } from "@yard/core";
+import { narrate } from "@yard/protocol";
+import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
+import { relicId } from "@yard/core";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
 import { scenesOf } from "../../src/shared/app/seam.ts";
@@ -176,6 +178,63 @@ describe("from Act 2's boss to Act 3's cold open", () => {
     expect(pressThrough(store)).toEqual(["close", "2-closing:0", "2-closing:1", "2-closing:2", "heal", "act", "3-opening:0", "3-opening:1", "3-opening:2", "3-opening:3"]);
     expect(store.getSnapshot().seam).toBeNull();
     expect(store.getSnapshot().caseName?.name).toBe((store.getSnapshot().obs!.screen as { case: { name: string } }).case.name);
+  });
+});
+
+// The 4d look, finding 2: with Act 2's lamp pin, three exhibits and Head Start, the Ball's papers were served before its
+// first frame. Its start played under the cutscenes, so the fight opened on its second beat, the eulogy said under the
+// seam and Ashworth never seen at the lectern.
+describe("the Ball when its start serves the papers", () => {
+  it("opens on Ashworth at the lectern with his eulogy, held to be read, then his thanks and the dark room", () => {
+    const state = bossReward(40, 3);
+    state.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
+    state.run.relics.push(relicId("float"));
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
+    store.setSettings({ speed: "instant" });
+    store.load(saveSession(noir, state));
+    answerReward(store);
+    expect(store.getSnapshot().obs!.screen).toMatchObject({ view: "encounter", case: { name: "The Civic Improvement Ball" } });
+    // The papers served by the start, as the engine played it.
+    expect(store.getSnapshot().obs!.screen).toMatchObject({ stage: { line: { says: "Thank you, Mr. Sloane. I'll read every word." } } });
+    store.setSettings({ speed: "normal" });
+    pressThrough(store);
+    const first = store.getSnapshot();
+    expect(first.seam).toBeNull();
+    expect(first.stage?.place.plate).toBe("bg/case/the_civic_improvement_ball");
+    expect(first.stage?.people.map((p) => p.who)).toContain("ashworth");
+    expect(first.stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
+    expect(first.caseName?.name).toBe("The Civic Improvement Ball");
+    // Nine words at a reader's pace before anything takes the line's place.
+    clock.advance(2000);
+    expect(store.getSnapshot().stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
+    for (let i = 0; i < 40 && store.getSnapshot().stage?.line?.says !== "Thank you, Mr. Sloane. I'll read every word."; i++) clock.advance(100);
+    expect(store.getSnapshot().stage?.place.dark).toBeUndefined();
+    for (let i = 0; i < 100; i++) clock.advance(100);
+    const after = store.getSnapshot();
+    expect(after.stage?.line?.says).toBe("Thank you, Mr. Sloane. I'll read every word.");
+    expect(after.stage?.place.dark).toBe(true);
+    expect(after.stage?.people.map((p) => p.who)).not.toContain("ashworth");
+  });
+
+  // The 4d look, smaller things: the log called him "Ashworth" for the eulogy (his id: the start's fill had taken him
+  // off the stage it named speakers from) and "Alderman Ashworth" for the thanks.
+  it("logs the eulogy and the thanks under the one name the stage gives him", () => {
+    let s = bossReward(40, 3);
+    s.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
+    s.run.relics.push(relicId("float"));
+    let lines: string[] = [];
+    while (s.screen.screen === "reward") {
+      const legal = legalActions(noir, s);
+      const a = (legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard"))!.action;
+      const r = step(noir, s, a);
+      if (!r.ok) throw new Error("reward");
+      lines = narrate(r.events, observe(noir, s), observe(noir, r.state));
+      s = r.state;
+    }
+    expect(lines).toContain("Alderman Ashworth: “Ambrose Hale gave his whole life to this city.”");
+    expect(lines).toContain("Alderman Ashworth: “Thank you, Mr. Sloane. I'll read every word.”");
+    expect(lines.filter((l) => /^ashworth: /i.test(l))).toEqual([]);
   });
 });
 

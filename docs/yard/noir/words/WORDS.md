@@ -31,11 +31,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 25 | 10 | 2 | 322 | 226 |
-| act1 | 221 | 149 | 9 | 1 | 2444 | 2303 |
-| act2 | 160 | 139 | 20 | 3 | 1754 | 1429 |
+| act1 | 221 | 149 | 13 | 1 | 2464 | 2260 |
+| act2 | 160 | 145 | 20 | 3 | 1811 | 1486 |
 | act3 | 239 | 143 | 22 | 1 | 2165 | 1801 |
-| chrome | 878 | 279 | 0 | 0 | 5335 | 5346 |
-| **All** | **1511** | **735** | **61** | **7** | **12020** | **11105** |
+| chrome | 878 | 282 | 0 | 0 | 5346 | 5357 |
+| **All** | **1511** | **744** | **65** | **7** | **12108** | **11130** |
 
 ## The story, in play order
 
@@ -772,10 +772,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | The Ragman kept Dot in a wire cage in his loft. I went up to read his book. | *cut* |
 | case opening | Sorkin's tickets put the Ragman's vault under his loft, and Dot in it. I went in under. | *cut* |
 | case opening | Somebody had warned the Ragman. He waited on the roofs in the rain, Dot in his pigeon loft. | *cut* |
-| tooltip | The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money. | The Ragman's men have Dot. One of them joins every case. |
-| case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
-| case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
-| case line | Come about a debt, Mr. Sloane? You witnessed hers, at my stove. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
+| tooltip | The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money. | *cut* |
+| case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | *cut* |
+| case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | *cut* |
+| case line | Come about a debt, Mr. Sloane? You witnessed hers, at my stove. | *cut* |
 | case line | Principal ain't the debt, Mr. Sloane. Interest is. | *cut* |
 | case opening | The cellar door sticks, she said, and the one below it doesn't open. | *cut* |
 | case close | Lucky ones learn pockets. The rest went up the Hill in a laundry truck. | *cut* |
@@ -910,15 +910,24 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | tooltip | The Ashworth butler burned the Alderman's papers. | The butler burned the letter. |
-| tooltip | Augie has the letter Fritz Haller wanted out of the Ashworth study. | Mr. Ashworth's letter |
+| tooltip | Augie has the letter Fritz Haller wanted out of the Ashworth study. | You have Mr. Ashworth's letter. |
 | tooltip | Augie pocketed the cufflink in the Ashworth study. | You took a cufflink off Mr. Ashworth's desk. |
 | tooltip | Nobody answered the fire on Tar Street. | *kept* |
 | tooltip | Old Tuesday taught Augie the hobo marks. | Old Tuesday taught you the chalk marks. |
 | tooltip | Augie copied the chalk mark off the Kessler yards water tower. | You copied the chalk mark off the water tower. |
-| tooltip | Augie read Abe Sorkin's pawn tickets. | Sorkin's pawn tickets |
+| tooltip | Augie read Abe Sorkin's pawn tickets. | You went through Sorkin's pawn tickets. |
+| tooltip |  | You tore Ida's page out of Big Sal's ledger. |
 | tooltip | Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up. | Word is out that you're looking for Dot. Cases have more enemies now. |
-| tooltip | The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money. | The Ragman has put a price on you. One of his men joins every case. |
+| tooltip | The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money. | The Ragman's men have Dot. One of them joins every case. |
 | tooltip | The Ragman was warned. | *kept* |
+
+### once the flag is set, or on a step it starts
+
+| | Before | After |
+|---|---|---|
+| label |  | Mr. Ashworth's letter |
+| label |  | Sorkin's pawn tickets |
+| label |  | Big Sal's ledger page |
 
 ## Between Acts 1 and 2
 
@@ -1694,14 +1703,25 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One more man joins every case. |
-| tooltip | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. | One more man joins every case. |
-| tooltip | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station. | Walt Pacek's reports |
-| tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | The special police's pay |
-| tooltip | Augie has read Ostrow's plates of Section Four. | Ostrow's plates |
-| tooltip | Augie picked up a brass lamp pin under the union hall's seats. | A brass lamp pin |
+| tooltip | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. | Hale wants the strike broken before the vote. One more man joins every case. |
+| tooltip | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station. | You found Walt Pacek's reports. |
+| tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | You found out what the special police are paid. |
+| tooltip | Augie has read Ostrow's plates of Section Four. | You kept Ostrow's plates. |
+| tooltip | Augie picked up a brass lamp pin under the union hall's seats. | You found a brass lamp pin under the seats at the union hall. |
 | tooltip |  | Walt Pacek is home. |
-| tooltip |  | C. Ashworth's signature |
-| tooltip |  | Coyle's payroll pages |
+| tooltip |  | You found C. Ashworth's signature in the deposit books. |
+| tooltip |  | You pulled Coyle's payroll pages out of his furnace. |
+
+### once the flag is set, or on a step it starts
+
+| | Before | After |
+|---|---|---|
+| label |  | Walt Pacek's reports |
+| label |  | The special police's pay |
+| label |  | Ostrow's plates |
+| label |  | A brass lamp pin |
+| label |  | C. Ashworth's signature |
+| label |  | Coyle's payroll pages |
 
 ## Between Acts 2 and 3
 

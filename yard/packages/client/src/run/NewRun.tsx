@@ -59,7 +59,7 @@ export function NewRun() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red." });
+  const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <TitleBackdrop region="new-run">

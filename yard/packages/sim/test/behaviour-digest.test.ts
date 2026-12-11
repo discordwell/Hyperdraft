@@ -86,8 +86,10 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     // 32 on the joined game (the retune's cards and teeth; 30 on the trunk before the join, 2026-12-07); 6 since Her Mark
     // 4b (2026-12-10): Act 2's renamed and new flags and cases move the sampled draw, and 7300001 is now the Shell Game,
     // which the expert closes in 6 decisions where the School on Cable Street took 32; 12 since Her Mark 4c (2026-12-10):
-    // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's).
-    expect(seen.length).toBe(12);
+    // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
+    // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
+    // with another set of flags (12 with sal_page taken out, measured).
+    expect(seen.length).toBe(9);
   });
 });
 

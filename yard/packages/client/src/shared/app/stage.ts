@@ -15,7 +15,8 @@
 // positions relative to what they're doing", and "often this might mean
 // changing the background."
 
-import type { Content, EncounterView, GameEvent, Line, Observation, Person, PersonId, Place, StageView, TellView, WaitingView } from "@yard/core";
+import type { CaseId, Content, EncounterView, GameEvent, Line, Observation, Person, PersonId, Place, StageView, TellView, WaitingView } from "@yard/core";
+import { peopleIn, placeAt } from "@yard/core";
 
 export type StagePerson = { readonly who: PersonId; readonly name: string; readonly at: Person["at"]; readonly figure?: string };
 
@@ -42,6 +43,14 @@ export function stageAtReplay(before: Observation | null): PresentedStage | null
   return s === null ? null : { ...s, line: null };
 }
 
+/** The stage as case `id` opens, before anything is filled: its first beat's picture and people and its opening line. */
+function openingStage(newest: PresentedStage | null, id: CaseId, content: Content): PresentedStage | null {
+  const def = content.cases[id];
+  if (newest === null || def === undefined) return newest;
+  const people = peopleIn(def, 0, () => false).map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
+  return { ...newest, place: placeAt(def, 0), people, line: def.opening === null ? null : { who: def.opening.who, name: speakerName(content, def.opening), says: def.opening.says } };
+}
+
 function speakerName(content: Content, line: Line): string {
   const w = line.who;
   if (w.by === "augie") return "Augie";
@@ -54,8 +63,10 @@ function speakerName(content: Content, line: Line): string {
 export function stageOnEvent(s: PresentedStage | null, e: GameEvent, newest: Observation | null, content: Content): PresentedStage | null {
   switch (e.e) {
     case "encounterStarted":
-      // A new case: its picture, its people and its opening line (rule 175), as the observation it starts on has them.
-      return stageOf(newest);
+      // A new case: its picture, its people and its opening line (rule 175) as its first beat has them, whatever the
+      // start's own triggers then fill: a run with Head Start and the evidence came to the Ball with "Serve the papers"
+      // full, and the fight opened on its second beat, Ashworth never seen at the lectern (the 4d look, finding 2).
+      return openingStage(stageOf(newest), e.case, content);
     case "beatOpened": {
       if (s === null) return stageOf(newest);
       const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));

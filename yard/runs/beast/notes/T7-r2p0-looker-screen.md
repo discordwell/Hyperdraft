@@ -1,0 +1,43 @@
+# T7 r2 p0 looker-screen notes
+
+- 2026-12-11T20:19:27Z started. Read worker.md, brief, late-notes (LN6..LN44, LN115, LN116, LN119 = 42 rows). No notes file before. r1 p1 report and notes read.
+- Setup: lane graphics clean at 5977ef64, build.json 5977ef64 (built 20:17Z). Copied to scratch build/, served on 4993; driver (persistent profile) on 4994. Scratch: yard-trunk-lanes/beast/scratch/T7/r2/p0/looker-screen.
+- Title: whole at 5 sizes; cover's lower third still a flat blue band (r1 S19a, not mended, not in fixer's open list). New-run page still bare.
+- F (new): during the intro and every row scene, the bar's deck/map/settings buttons are drawn live above the overlay, but the overlay (shell Intro.tsx data-region=intro / Frame.tsx ScenePanel scene-over, inset 0, onClick go) takes the click: clicking Settings turned intro 1 to intro 2; clicking the deck turned the row-1 scene to its page 2. Lines skipped unread. Shots 02-intro1-click-settings, 05b-scene-click-deck.
+- Row-1 scene still repeats intro 3 (LN119 is this round's fixer's). Counting Man speaks, not in picture.
+- F (new?): fight 1 first aimed play (Surprise! on moth 1, 1280): 200 ms after the click the row-1 scene's first page was drawn over the fight (09-play-anim-1.png); gone by 450 ms. Not seen on later plays (region recorder). Try to repeat at next fight's first play.
+- F (new): after Undo of a card played by click, its hover preview stays (→10 Block chip at his feet, →4 in the pen) with the pointer elsewhere; same card redrawn a turn later brings its stale preview back (Duck →6 on turn 4, 21-t4-1280.png). Clears only by hovering the card and leaving.
+- END TURN tooltip now opens above the pen, over the third thing's plate, and stays for the whole enemy turn while the pointer rests on the disc (16-end-anim-*).
+- Fight 1 Regular at 1280 won turn 5: 2 moths shut on t4 (bars 14 vs push 12), third on t5. Shut and caged states whole at 5 sizes. Cells glyph now has a tag (r1 S11 partly mended).
+- Win -> reward: hard cut ~1.2 s; reward page still a bare field; bar swaps prize money (left in fight) to health (left) and money right. Offered faces carry a "SKILL" tag the hand's faces never show. Tips for deck/map/money worded two ways between fight and run pages.
+- Took Take Cover. Row-2 scene: Nan stand-in.
+- Map 1 whole at 5 sizes; Beast behind the plan at 1024 (r1 S17, not mended). Took 2c Unknown (one moth). Caption "This man's been in his cell for eleven years. He's reading the paper," over a moth; close "I've shut his door for him, and he waved." (tenant's lines over a moth; cold read lists it).
+- Reward 2: Everybody Back In (rare) taken. Rare faces wear the same pink ring as a picked card.
+- Row-3 scene (Director, Ruth) went straight from the reward (one way on).
+- F (worst so far, 3): fight 3 at 1024, hand of 6 narrow cards: "SURPRI/SE!", "EVER/YBO/DY" (BACK IN cut off). At 1280-2560 "EVERYBO/DY BACK/IN", rare pin over the title. Shots z-ebi-1024/1440/1920.
+- F confirmed (3): row scene flashes back over the fight on the fight's first play after a scene: region recorder [587 ms scene-over ... 1533 ms gone] (40-f3-play1-b.png). Cause: games/beast/client/views.tsx:727 over reads scenePictures(pageObs(m)), pageObs = m.shown ?? m.obs; slice.tsx:47 onStep resets scene to 0; while the step plays, m.shown is the before-obs that still holds run.map.scenes.
+- Fight 3 (rats + moth, 1280) won t3. Reward 3 took Crowd Barrier. Then 4F Read page: bare field, 13 cards drawn only as their improved (+) versions, no before; one click improves and leaves (no pick-then-confirm). Mid-word break again: "EVERYBO/DY BACK +/IN" at 1024.
+- F (2): the step from the Read went 4F Read -> 5F Rest -> row-6 scene -> lockers fight: health 45 -> 66 with no rest page and no note (RestedNote drawn only on run/reward/hatch pages, views.tsx 320/403/475; a step ending in a fight never shows it). r1 S5 class on a new path.
+- Lockers fight (chair, drain hands, moth) at 1280 won t3. Scene flash on first play reproduced a third time (672-1665 ms). Code-drawn cage over the office chair: the chair's back pokes out past the bars (55-lockers-t3).
+- At 1024 a hand of 7 still fans to nameless spines (ask T7-fan-names).
+- Map at row 6: hard stop 7D marked by its glyph, but its pay (a trophy) only in the tooltip (B5.24-harder-shown). Grey walked-past rooms' pink underline still not in the key.
+- Deck drawer at 1024 and 1280: "HELLO, EVERYBOD/Y!", "EVERYB/ODY/BACK IN", "CROWD/BARRIE+/R" (the + inside the word). Fine at 2560.
+- Hard fight 7D (thousand eyes 0/29 Keter 18 + moth) at 1280. Stale previews seen again (→26 on the eyes' plate, →12 Block at his feet) for cards redrawn after a click play: 4 sightings.
+- F (2): a thing that reaches half its nerve mid-turn hits softer at once (hit chip 6->4, its tip says Shaken) but no Shaken chip is drawn under it until the next turn (moth fight 1 t1 too: 10-after-surprise-1280).
+- F (2): pen row overflows its plate whenever bars reach two digits with the pot and Everybody Back In's chips: 303 px in a 294 px box at every size; the cells count "1" is drawn past the edge, dark on dark, glyph cut (70-pen-*.png, z-pen-overflow-1024.png). screen.clipping misses it (nothing clips; it overflows).
+- Thousand eyes at 1280: its eyes read as a leaf pattern at stage size; attack = a lean with claws.
+- Hard fight won t6; trophy page (Bullhorn/Biscuit Tin, no leave: known chassis ask), then a card (Head Count). Bullhorn in the bar = ringed left triangle, reads as a video player's back button next to real buttons.
+- 7D -> 8A Rest (one way): run page with "rest +13" drawn white over the hall's cream ceiling band, lower half ~1.1:1 contrast (z-rest-note.png). Walked-past mark (pink arrow) and bar count "↑2" have tips; the key names neither the arrow nor the underline.
+- Row 9A: three night guards. Played every card -> burst (76-burst-*). Pen row overflow again after a burst: 339 px in 294, the bursts count cut (77-f9-t2). Lost on t4 at 1280: the killing hits are never drawn; the fight cuts from 7/70 to the ending (80-lose-*). Lost ending: Beast caged and locked, bell keeps 11, "Locked up: 11, in 10 cells" true. Whole at 5 sizes.
+- Title with a save: CONTINUE is the disc (mend 15 ok). Hard run at 1024: intro skipped, row-1 scene still plays; hand of 6 stands side by side at 98 px with name+glyph, peek on pick works (mend 29). "SURPRI/SE!", "HELLO, EVERYB/ODY!" broken mid-word in the narrow hand at 1024.
+- Dead Air drawn faded with its own glyph and a why-tip (mend 12 ok).
+- Shaken shown out of step: t1 the hit chip drops to 3 "It's Shaken" with no chip; t2 the Shaken chip shows and the hit chip's tip (Dive at the Light 7 -> 5) gives no why.
+- Scene flash on first play: 4th sighting (22-960 ms) at 1024 Hard.
+- Hard fight 1 at 1024: two moths ran in together on t2 -> burst; t3 every bar card 16 vs push 21; t4 hand holds no bar card, push 21: forced bursts to the loss on t7 (dull turns 3-7). Tuning (LN37/LN43 S21), as r1 S9.
+- Hard lost ending at 1024: bell 1 -> 0 SUBSCRIBED (the lost fight's caged moth forgotten), no "Locked up" line at all, TITLE SCREEN on the left (right in the Regular ending).
+- Third run (Regular, 1440): tooltips audited at 1024 (36 targets) and 2560 (36): all present and inside the window (one 2560 miss re-hovered fine). Resize sweep mid-fight with a card picked (8 sizes, 0 and 120 ms): no blank, no jump, the pick kept. Settings drawer whole at 5 sizes. NAMES on: pen row named; pile counts and the hits-coming count unnamed.
+- Motion off (fourth run, 1024): the row scene's picture flashed over the fight on END TURN too (109-offb-00): the flash is the first step after a scene, any step. Hit numbers at off not settled (first shot took 1.2 s); left.
+- The third run's record was lost when I restarted my driver (abrupt browser close; my tool, not the game). sim:runlog on my logs: 3 runs, 142 decisions, 0 refused.
+- rest +13 note: text (250,250,242) on the cream band (244,234,190) 1.15:1; on the green 4.40:1.
+- Browser and server closed. Late notes reread: 42 rows (LN6..LN44, LN115, LN116, LN119), none new. Next: report.
+- 2026-12-11T21:03:09Z report written to results/T7/r2/p0/looker-screen.md; late notes reread at finish: 42 rows, none new.

@@ -211,7 +211,8 @@ describe("the Ashworth Study screen", () => {
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
     // The flags' meanings in the words table's words (2026-12-09).
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
-    expect(lines).toContain("  Rival: The butler burns the letter: Rewrite step 2 to 3 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 4");
+    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3).
+    expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 3 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 4');
   });
 
   it("shows the Scene doing nothing on turn 1", () => {

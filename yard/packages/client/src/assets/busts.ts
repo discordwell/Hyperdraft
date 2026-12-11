@@ -83,7 +83,7 @@ const BUSTS: { readonly [P in PersonId | SpeakerId]: Bust } = {
   dunne: { hat: null, hair: "silver", shoulders: 52, collar: "suit", beard: true, extra: (k, [x, y]) => path(`M${x - 30} ${y + 44} q 14 10 28 0`, "none", ` stroke="${k.spot}" stroke-width="2.4"`) },
   // Alderman Ashworth at the Ball (Her Mark 4c, C8): silver hair, a white tie, a dove-grey glove at his lapel. A
   // stand-in: no bust is painted (`bust/ashworth`, for the art run); his face beside his two lines at the lectern is cut
-  // from his figure (Face.tsx, heads.ts PERSON_HEADS).
+  // from his lectern figure (Face.tsx, heads.ts PERSON_FACE_FIGURE; Her Mark 4d, item 1).
   ashworth: { hat: null, hair: "slick", shoulders: 40, collar: "suit", extra: (k, [x, y]) => poly([[x - 7, y + 28], [x + 7, y + 34], [x - 7, y + 34], [x + 7, y + 28]], k.paper) + rect(x + 16, y + 38, 12, 8, k.spot) },
 };
 
@@ -163,7 +163,6 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGUR
   driver: { bust: "benny", dress: "coat", apron: false, seated: false, stout: 1.1 },
   dot: { bust: "dot", dress: "coat", apron: false, seated: false, stout: 0.85 },
   rosa: { bust: "rosa", dress: "dress", apron: false, seated: false, stout: 1 },
-  chairman: { bust: "chairman", dress: "coat", apron: false, seated: false, stout: 1.2 },
   inspector: { bust: "ostrow", dress: "coat", apron: false, seated: false, stout: 0.9 },
   men_in_the_forms: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.4 },
   hale: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.05 },
@@ -178,13 +177,14 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGUR
   chairman_seated: { bust: "chairman", dress: "coat", apron: false, seated: true, stout: 1.2 },
   dot_clerk: { bust: "dot", dress: "coat", apron: false, seated: true, stout: 0.85 },
   old_miner: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.18 },
+  // The old miner's own figure is his painting's (cast.ts FIGURE_FILE), drawn as that painting is until it is synced.
+  old_sandhog: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.18 },
   // Dot behind the Ragman's bars, his wire and in the last pigeon loft, one painting for each boss form (W13).
   dot_vault: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   dot_cage: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   dot_loft: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   landlady_word: { bust: "ida", dress: "dress", apron: true, seated: false, stout: 1.3 },
   // Act 3's (Her Mark 4c, W13): each told apart by its bust and build until its painting is synced.
-  ashworth: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.12 },
   ashworth_lectern: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.14 },
   hale_crepe: { bust: "hale", dress: "coat", apron: false, seated: true, stout: 1.07 },
   laundry_driver: { bust: "benny", dress: "coat", apron: true, seated: false, stout: 1.08 },
