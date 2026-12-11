@@ -833,8 +833,11 @@ doubler then doubles (6). Nan's hatch spends the block's prize money. The pen ad
 > - **`aimed` leads** every card aimed at a thing. The operations that need the target (`scare`, `frightByPot`,
 >   `frightByHype`, `frightByStatuses`) carry `target: chosen` too, so they share the card's one target. `loud` is
 >   always a card's last operation. Block and draw are core's.
-> - **Hype and Hiding are pen state** (`PenState.hype`; a thing's `hides` and the pen's `found`), not statuses. The
->   probe's statuses are Shaken (`dealsLess`, core's `shakenBps` 7500) and Riled (`hitBonus`, for one turn).
+> - **Hype and Hiding are pen state** (`PenState.hype`; a thing's `hides` or its case's list of hiders, and the pen's
+>   `found`), not statuses. The probe's statuses are Shaken (`dealsLess`, core's `shakenBps` 7500) and Riled
+>   (`hitBonus`, for one turn). The pack also states Grit, Exposed and Bleeding, which nothing applies, because the
+>   search's leaf reads them (ask `T4-leaf-statuses`). `pen.check` refuses an over-time status that a card or a thing
+>   puts on a thing.
 > - **The trophies that change the press** (The One with the High Ceiling, The Old Padlock, the Tally Stick) reach it
 >   as `PressRules`. Indoor Voice, the Biscuit Tin and the Bullhorn are read in the card words, and Mixed Bag at
 >   `run.close`.
@@ -842,8 +845,9 @@ doubler then doubles (6). Nan's hatch spends the block's prize money. The pen ad
 > - **The Hall Monitor shuts and the guard cuts.** The Hall Monitor's heaviest move also shuts the door (`enemyOp`
 >   `shut`), and the night guard's second move cuts 2 bars (`cut`).
 > - **Smaller.** `power` is two words, `megaphone` and `chain`. The press's events are `ran`, `lured`, `locked`,
->   `burst`, `shut`, `held`, `rattled` and `chalked`. `writes` also names the hand. `endTurn.name` is 2.4's ("End
->   turn: shut the door on two"). `endTurnPlan` keeps `about`.
+>   `burst`, `shut`, `held`, `rattled`, `chalked` and `walked` (the High Ceiling's walk-out). `writes` also names the
+>   hand. `endTurn.name` says "End turn: hold the door" and "End turn: shut the door": it is given no fight to count
+>   heads from (ask `T4-door-heads`). `endTurnPlan` keeps `about`.
 > - **11.4's asks.** The harness closed every one but `T3-map-rules`; core's answers are X4-contract's "What HR-A
 >   added". Graphics' `T3-pen-screen`, `T3-pen-cage` and `T3-pen-push` are open, for T7.
 
@@ -1563,8 +1567,9 @@ T4 makes each break and shows the check that catches it.
 > **As built (T4).** The plan is `yard/games/beast/bible/plan.ts`; where this table and the file differ, the file
 > holds. It adds `scalesSaid`: for each count the pen's `scales` names, the words a card's text says it grows with,
 > which `mechanic.scales-said` reads at every tier. For the statuses row: the probe pack's status table is Shaken and
-> Riled, Hype and Hiding are the pen's own counts, and a held thing loses its move by core's `hesitate`. Jumpy,
-> Jitters and Netted come with A3's cards that apply them.
+> Riled (with Grit, Exposed and Bleeding stated for the search's leaf, ask `T4-leaf-statuses`), Hype and Hiding are
+> the pen's own counts, and a held thing loses its move by core's `hesitate`. Jumpy, Jitters and Netted come with A3's
+> cards that apply them.
 
 What the next stage writes as data in `yard/games/beast/bible/plan.ts` (export `plan`, a `Plan` of
 `yard/harness/checks/types.ts`), where the checks read it. No identifier carries the title or the hook: the modules
