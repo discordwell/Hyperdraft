@@ -22,7 +22,7 @@ const own = new Map<string, string>();
 const rest: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
-  if (["--width", "--margin", "--turn-share", "--headline", "--every"].includes(f)) {
+  if (["--width", "--margin", "--turn-share", "--headline", "--every", "--summary"].includes(f)) {
     const v = argv[++i];
     if (v === undefined) throw new Error(`${f} needs a value`);
     own.set(f, v);
@@ -63,3 +63,6 @@ if (flags.out !== null) {
   writeFileSync(out, `${JSON.stringify(own.has("--rows") ? { ...stamped, rows } : stamped, null, 1)}\n`);
   console.log(`JSON: ${out}`);
 }
+// A job chunk's summary (harness/jobs/T5.job.ts causeChunk): the verdict and its two numbers.
+const summary = own.get("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "sim:cause", file: flags.out, verdict: reading.verdict, turnsBeaten: reading.turns.share, headline: { name: hd.name, diff: hd.diff, lo: hd.lo, hi: hd.hi } })}\n`);

@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
+import { LIMITS } from "../../targets.ts";
 import { runsOf } from "../players/job-result.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
@@ -109,16 +110,22 @@ export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly
 export async function makePlayerCause(ctx: Ctx): Promise<void> {
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
   const { rungsOf } = await import("../../jobs/ladder.ts");
-  const { LIMITS } = await import("../../targets.ts");
-  const rungs = rungsOf(readManifest(ctx.gameId)).rungs;
-  const rung = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
-  if (rung === undefined) return;
+  const flags = censusPlayerFlags(rungsOf(readManifest(ctx.gameId)).rungs);
+  if (flags === null) return;
   const out = playerCausePath(ctx);
   mkdirSync(dirname(out), { recursive: true });
-  const argv = [join(ctx.root, "packages", "sim", "bin", "cause.ts"), "--game", ctx.gameId, ...rung.flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", String(Math.max(1, ctx.workers)), "--out", out];
+  const [bin, ...rest] = causeArgv(ctx.gameId, flags, String(Math.max(1, ctx.workers)), out);
+  const argv = [join(ctx.root, bin!), ...rest];
   const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
 }
+
+/** The census's strongest player as the ladder states it: its top rung (packages/discover/bin/players.ts censusPlayers). */
+export const censusPlayerFlags = (rungs: readonly { readonly id: string; readonly flags: readonly string[] }[]): readonly string[] | null =>
+  (rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search"))?.flags ?? null;
+
+/** The player-cause reading's command from yard/: the census's player on Hard over the census's runs, written to `out`. */
+export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["packages/sim/bin/cause.ts", "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
 
 /**
  * The reading of whether the measuring player is the cause, made first when the gate reads the game itself and the
