@@ -1,133 +1,179 @@
-// The scaffold's pack: the smallest honest game a new game's folder starts with (docs/yard/harness/DESIGN.md 8.1,
-// BUILD.md Y1). `pnpm yard new` copies this file to `yard/games/<id>/content/index.ts`. It is not the game: five plain
-// cards, a junk card and one enemy, in one act, on the engine's current rules. It exists so the game's folder compiles,
-// plays in the text game and passes `pnpm game` from its first commit. The mechanic stages (T3, T4) and the pool (A3)
-// replace it.
+// The probe pack (stage T4; docs/yard/beast/mechanic/synthesis.md 19.1, item 4): the 32 card kinds of section 3 at round
+// 3's numbers and one junk card, the simulation's eight things, Act 1's pieces on the Site's plan (10.6), the ten
+// trophies, and the two modules, `pen` (defining) and `dare` (risk). It replaces the scaffold's stand-in; A3 writes the
+// game's pool and A4 its acts. Every number of a card, a thing or a rule here is a draft's.
 //
-// It is marked as scaffold three ways, so no later check mistakes it for content: the content's name is
-// `SCAFFOLD_NAME`, every key of its content tables starts with `SCAFFOLD_PREFIX`, and this module exports `scaffold`. A check that counts a
-// game's content reads `scaffoldIn` (harness/scaffold/mark.ts).
-//
-// It imports the engine by path, not by package name: the game's folder is not a workspace package, so a lane made
-// before the game existed runs it with the modules it has.
+// It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActionCardDef, CardFace, CaseDef, Content, Economy, EnemyDef, Game, LeadDef, Op, StatusTable, Tuning, Words } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionId, cardId, caseId, enemyId, indexById, leadId, stepKey } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, CaseId, Content, Economy, Game, JunkCardDef, LeadDef, LeadKind, Words } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, leadId } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
+import { dare } from "../mechanics/dare/index.ts";
+import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
+import { KINDS, STARTER, cardDefOf, kindId } from "../mechanics/pen/cards.ts";
+import type { KindKey } from "../mechanics/pen/cards.ts";
+import { pen } from "../mechanics/pen/index.ts";
+import { PEN_TUNING } from "../mechanics/pen/tuning.ts";
+import type { BeastTuning } from "../mechanics/types.ts";
+import { CASES, FLAGS, HARD, casesOf } from "./fights.ts";
+import { PREFIX, fightId } from "./keys.ts";
+import { PEOPLE, PLAN } from "./map.ts";
+import { RELICS } from "./relics.ts";
+import { STATUSES } from "./statuses.ts";
+import { ENEMIES } from "./things.ts";
 
-/** The content's name while the pack is the scaffold's. */
-export const SCAFFOLD_NAME = "scaffold";
-/** Every key of the scaffold's content tables (cards, enemies, cases, leads) starts with this. */
-export const SCAFFOLD_PREFIX = "scaffold_";
+export { PREFIX };
 
-/** The mark a check reads: this module is the scaffold's stand-in, not the game's content. */
-export const scaffold = { by: "yard new", replacedBy: ["T4", "A3"] } as const;
+/** Rule 135's junk, added to the starter on Hard: a card that does nothing, the host's worst moment. */
+const DEAD_AIR: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}dead_air`), name: "Dead Air", rarity: "special", leaves: "never" };
 
-const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
-const chosen = { sel: "chosen" } as const;
-const hit = (amount: number): Op => ({ op: "damage", amount, times: 1, target: chosen });
-const guard = (amount: number): Op => ({ op: "block", amount });
-const draw = (n: number): Op => ({ op: "draw", n });
-const face = (cost: number, effect: Op[]): CardFace => ({ cost, keywords: [], effect });
+const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(cardDefOf), DEAD_AIR];
 
-function card(key: string, name: string, type: "attack" | "skill", rarity: "starter" | "common" | "uncommon", base: CardFace, upgraded: CardFace): ActionCardDef {
-  return { id: cardId(id(key)), name: `Scaffold ${name}`, rarity, archetype: rarity === "starter" ? "starter" : "neutral", type, symbols: [], base, upgraded };
-}
-
-const CARDS = [
-  card("strike", "Strike", "attack", "starter", face(1, [hit(6)]), face(1, [hit(9)])),
-  card("guard", "Guard", "skill", "starter", face(1, [guard(5)]), face(1, [guard(8)])),
-  card("look", "Look", "skill", "common", face(1, [draw(2)]), face(0, [draw(2)])),
-  card("heavy", "Heavy", "attack", "common", face(2, [hit(12)]), face(2, [hit(16)])),
-  card("brace", "Brace", "skill", "uncommon", face(1, [guard(4), draw(1)]), face(1, [guard(6), draw(1)])),
-  { type: "junk" as const, id: cardId(id("junk")), name: "Scaffold Junk", rarity: "special" as const, leaves: "never" as const },
-];
-
-const DUMMY = enemyId(id("dummy"));
-
-const ENEMY: EnemyDef = {
-  id: DUMMY,
-  name: "Scaffold Dummy",
-  acts: [1],
-  role: "regular",
-  hp: 30,
-  pattern: {
-    actions: [
-      { id: actionId("swing"), name: "Swing", effect: [{ op: "attack", amount: 6, times: 1 }], how: "fist" },
-      { id: actionId("brace"), name: "Brace", effect: [{ op: "attack", amount: 3, times: 1 }, { op: "gainBlock", amount: 4, target: { sel: "self" } }], how: "fist" },
-    ],
-    opener: [],
-    then: { kind: "cycle", order: [actionId("swing"), actionId("brace")] },
-    swaps: [],
-  },
-  triggers: [],
-};
-
-/** A fight against the dummy, won by defeating it. */
-function fight(key: string, name: string, tier: "normal" | "elite" | "boss", count: number): CaseDef {
-  const slot = { enemy: DUMMY, cast: null, ownStep: null };
-  return {
-    id: caseId(id(key)), name, act: 1, tier, street: false,
-    place: { plate: `bg/case/${id(key)}`, mirror: false, ways: [] },
-    opening: null, people: [], enemies: [slot, ...Array.from({ length: count - 1 }, () => slot)], waves: [],
-    scene: { name: "Scaffold", pattern: null },
-    beats: [{ steps: [{ key: stepKey("end"), name: "End", goals: [{ goal: "defeat", enemy: DUMMY }], onFill: [], startProgress: [], at: 0.2, pose: "boot" }] }],
-    optional: null, rival: null, onClose: [], followUps: [],
-  };
-}
-
-const CASES = [fight("first", "Scaffold First", "normal", 1), fight("pair", "Scaffold Pair", "elite", 2), fight("last", "Scaffold Last", "boss", 3)];
-
-const lead = (key: string, kind: LeadDef["kind"], target: string): LeadDef => ({
-  id: leadId(id(key)), act: 1, kind, title: `Scaffold ${key}`, text: `Scaffold ${key}`, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(id(target)) }, reads: [],
-});
-
-const LEADS = [lead("midpoint", "midpoint", "first"), lead("elite", "elite", "pair"), lead("street", "street", "first")];
+/** The Beast's health (synthesis 10.5: 70 in every act). */
+const MAX_HP = 70;
+/** Above any hand the probe's decks draw: half a deck of every kind is 16, and its cards that draw add 8 at most (2.2). */
+const HAND_CAP = 40;
 
 const economy: Economy = {
-  maxHp: 60, startGold: 99, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
-  healAfterCase: { regular: 6, hard: 3 }, bossHealMissing: { regular: 0, hard: 0 }, restHeal: 3000,
-  gold: { normal: 15, elite: 30, boss: 100 }, cardPrice: { common: 50, uncommon: 75, rare: 150 }, relicPrice: { common: 150, uncommon: 250, rare: 300 },
-  removal: { base: 75, step: 25 }, fence: { cards: 3, relics: 0, halfPrice: 0 },
-  offerOdds: { normal: { common: 6000, uncommon: 4000, rare: 0 }, elite: { common: 5000, uncommon: 5000, rare: 0 } },
-  rarePity: { start: 0, perCommon: 0 }, upgradedOfferByAct: [0, 0, 0], offerSize: 3, eliteRelicOffer: 0,
-  daysPerAct: 6, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
-  hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
+  maxHp: MAX_HP,
+  // Prize money is what a cell, a dare and a story's pockets pay (10.2), a few a fight: the chassis's prices and its
+  // purse at a fifth, so a card costs about what three fights pay, as on the chassis.
+  startGold: 20,
+  // A card's price is its Loud number (promise 2): no energy.
+  energy: 0,
+  // He draws half his deck (2.2): a hand cap and a cap on plays a turn that no deck of the probe reaches.
+  handCap: HAND_CAP,
+  playsPerTurn: { limit: 60, shownFrom: 50 },
+  // Health carries from fight to fight (story 6.5): the plan's Rest rooms heal (10.6). The heal between acts is full on
+  // Regular and near-full on Hard (story section 8, the seams; A6 sets the share); the probe has one act.
+  healAfterCase: { regular: 0, hard: 0 },
+  bossHealMissing: { regular: 10000, hard: 7500 },
+  // A Rest room heals three tenths, as the simulation's rest before the boss (14.1).
+  restHeal: 3000,
+  // A fight's tier pays nothing: a cell pays prize money by the square of its head count, and nothing else (promise 19).
+  gold: { normal: 0, elite: 0, boss: 0 },
+  cardPrice: { common: 10, uncommon: 15, rare: 30 },
+  relicPrice: { common: 30, uncommon: 50, rare: 60 },
+  removal: { base: 15, step: 5 },
+  // Nan's hatch sells cards and takes one off his hands; trophies come from Hard rooms, Stores and bosses (10.2).
+  fence: { cards: 5, relics: 0, halfPrice: 0 },
+  offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
+  rarePity: { start: 0, perCommon: 0 },
+  upgradedOfferByAct: [0, 0, 0],
+  offerSize: 3,
+  // A Hard fight pays a trophy among its reward (10.6): a choice of two, as the chassis's elite.
+  eliteRelicOffer: 2,
+  // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
+  daysPerAct: 12,
+  offDutyPerAct: 0,
+  offDutyWhen: "afterLead",
+  leadsOnDay2: 3,
+  leadCap: 4,
+  // Ruth reads one card its page at a Read room (story 6.4).
+  studyUpgrades: 1,
+  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
 
-// The engine's tuning fields are the first game's (BUILD.md X3, X4 make them a game's own); every one is at its off value.
-const tuning: Tuning = {
-  spendLimit: 2, draw: 5, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10,
-  missByDrunk: Array.from({ length: 11 }, () => 0), deadByDrunk: Array.from({ length: 11 }, () => 0),
-  margin: null, substitution: null, pairs: false, waveOffset: 0,
+/**
+ * The chassis's fields at their off values (no spend limit, so no screen shows one); a card's better face is tier 1
+ * and the starter starts at 0; a played card stays out of a shuffle until the turn ends (2.2); Shaken hits a quarter
+ * softer (2.1); each module's numbers and switches under `mech.<id>`, every key stated so an override or a fork's arm
+ * reaches it by path (`tuning.mech.pen.hand`).
+ */
+const tuning: BeastTuning = {
+  spendLimit: 0,
+  draw: 5,
+  hunch: { threshold: 99, wilds: 0, allFive: 0 },
+  floor: null,
+  drunkCap: 10,
+  missByDrunk: Array.from({ length: 11 }, () => 0),
+  deadByDrunk: Array.from({ length: 11 }, () => 0),
+  margin: null,
+  substitution: null,
+  pairs: false,
+  waveOffset: 0,
+  topTier: 1,
+  starterTier: 0,
+  playedStaysOut: true,
+  shakenBps: 7500,
+  mech: { pen: PEN_TUNING, dare: DARE_TUNING },
+};
+
+// ---- the act -------------------------------------------------------------------------------------------------------
+
+/** Act 1's cold opens (story 7.1: *Hall Moths*, *Two Guards*, *The Drain*); the plan's first row deals one of them. */
+const COLD_OPENS = [fightId("moths"), fightId("guards"), fightId("drain")] as const;
+
+/**
+ * The lead board's three leads an act must name (core `ActDef`: its midpoint, its elite, its street lead). A run on the
+ * plan reads none of them (ask T4-map-act-leads); each points at the plan's own piece of its kind, so none names a case
+ * the act does not hold.
+ */
+function boardLead(key: string, kind: LeadKind, target: CaseId): LeadDef {
+  return { id: leadId(`${PREFIX}lead_${key}`), act: 1, kind, title: key, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] };
+}
+
+const LEADS: readonly LeadDef[] = [
+  boardLead("middle", "midpoint", casesOf("middle")[0]!),
+  boardLead("hard", "elite", HARD[0]!),
+  boardLead("street", "street", COLD_OPENS[0]),
+];
+
+const ACT: ActDef = {
+  act: 1,
+  name: "The Deep Cells",
+  coldOpens: COLD_OPENS,
+  boss: { variants: [], fallback: fightId("boss") },
+  midpoint: LEADS[0]!.id,
+  elites: [LEADS[1]!.id],
+  pool: [],
+  street: [LEADS[2]!.id],
 };
 
 const content: Content = {
-  name: SCAFFOLD_NAME,
+  name: "beast-probe",
   economy,
   tuning,
   cards: indexById(CARDS),
-  relics: {},
-  enemies: indexById([ENEMY]),
+  relics: indexById(RELICS),
+  enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  people: {},
+  // Those who speak in the plan's scenes and are never in a fight: Ruth, Nan, the Director, Gus.
+  people: indexById(PEOPLE),
   leads: indexById(LEADS),
-  flags: {},
-  acts: [{ act: 1, name: "Scaffold", coldOpens: [caseId(id("first"))], boss: { variants: [], fallback: caseId(id("last")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [], street: [leadId(id("street"))] }],
-  starterDeck: ["strike", "strike", "strike", "strike", "strike", "guard", "guard", "guard", "guard", "guard"].map((k) => cardId(id(k))),
-  hardJunk: cardId(id("junk")),
+  flags: indexById(FLAGS),
+  acts: [ACT],
+  starterDeck: STARTER.map(kindId),
+  hardJunk: DEAD_AIR.id,
+  map: PLAN,
 };
 
-// The game's statuses and words (BUILD.md X3), beside the content as the rules are. The scaffold states the engine's
-// stand-ins: the classic four (core statuses.ts) and the chassis's plain words (core text/words.ts). The game states its
-// own here: each status a behaviour from core's list under the game's id, name and note; its hero, its word for a
-// fight, its days off and their actions, its card that stays in play. An operation that applies a status of the game's
-// own id writes `status: ownStatus("<id>")` until the client shell (X5) widens the operation's type.
-const statuses: StatusTable = CLASSIC_STATUSES;
-// A game says here how its text names health, a lone foe and a status's first note (core text/words.ts `health`,
-// `foeNumbers`, `notesOnIntent`, `storyStarts`); the scaffold keeps the chassis's, which the mechanic contract's
-// fixture reads (packages/sim/test/contract).
-const words: Words = CHASSIS_WORDS;
+/**
+ * The chassis's sentences in the game's words (synthesis 11; story 6.4): a thing's health is its nerve, a fight is won
+ * by caging the last thing standing, a caught thing is shut in, and a held thing loses its next move. A lone thing is
+ * named without a number. The plan's Rest, Read and Shop rooms name the chassis's three acts between fights.
+ *
+ * Health has one word for every figure, so the Beast's own reads "Nerve 70/70" on the run line and "off your nerve"
+ * under a hit (ask T4-hero-health).
+ */
+const words: Partial<Words> = {
+  hero: "the Beast",
+  pass: "win",
+  passed: "won",
+  // Clearing the room is the one way a fight is won (2.7): no second way to name apart from it.
+  fightPassed: "Fight won",
+  ruleNumbers: false,
+  health: "nerve",
+  caged: "is shut in",
+  beat: "cage",
+  hesitates: "loses its next move",
+  foeNumbers: "twins",
+  junkRefused: "Dead Air cannot be played",
+  dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
+  dayOffAction: { rest: "rest", study: "read", fence: "shop" },
+  finishUpgrades: "close the book",
+  leaveShop: "leave the hatch",
+};
 
-/** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules, statuses, words };
+/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, and the pen and the dare. */
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, statuses: STATUSES, words };
