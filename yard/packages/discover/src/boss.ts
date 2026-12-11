@@ -24,10 +24,11 @@ import { fightStart } from "./lab.ts";
 import { scalersOf } from "./scalers.ts";
 
 /**
- * What one foe turn took or threatened: each kind it did, none for a turn where nothing landed. And what stood before
- * it: whether any foe stood (above zero health) as the player's turn began, and whether a standing foe showed a move
- * that threatens the player. A turn no foe stood in (every foe down or held by the player, waiting for the fight's rule to
- * take it) is nobody's turn. A turn whose shown move the player answered (blocked, made to hesitate) threatened.
+ * What one foe turn took or threatened: each kind it did, none for a turn where nothing landed (a hit counts for what
+ * passed standing defence: a wall laid turns before that took it whole asked nothing of the turn). And what stood
+ * before it: whether any foe stood (above zero health) as the player's turn began, and whether a standing foe showed a
+ * threatening move that the player stopped before any of it was thrown (made to hesitate). A turn no foe stood in
+ * (every foe down or held by the player, waiting for the fight's rule to take it) is nobody's turn.
  */
 export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board")[]; readonly standing?: boolean; readonly shown?: boolean };
 
@@ -167,16 +168,18 @@ export type BossMeasured = {
 };
 
 /** A foe turn booked by the sim (fight-asks.ts FoeTurn), read for what it did. */
-export function didOf(t: { readonly turn: number; readonly hit: number; readonly hpLost: number; readonly statuses: number; readonly cards: number; readonly lost: number; readonly arrived: number; readonly moved: number }, before?: { readonly standing: boolean; readonly shown: boolean }): BossTurn {
+export function didOf(t: { readonly turn: number; readonly hit: number; readonly held: number; readonly hpLost: number; readonly statuses: number; readonly cards: number; readonly lost: number; readonly arrived: number; readonly moved: number }, before?: { readonly standing: boolean; readonly shown: boolean }): BossTurn {
   const did: BossTurn["did"][number][] = [];
-  if (t.hit > 0) did.push("hit");
-  if (t.hpLost > 0 && t.hit === 0) did.push("health");
+  // A hit standing defence took whole (a wall laid turns ago) asked nothing of this turn; what passed it, Block met.
+  if (t.hit - t.held > 0) did.push("hit");
+  if (t.hpLost > 0 && t.hit - t.held <= 0) did.push("health");
   if (t.statuses > 0) did.push("status");
   if (t.cards > 0) did.push("card");
   if (t.lost > 0) did.push("lost");
   if (t.arrived > 0) did.push("arrived");
   if (t.moved > 0) did.push("board");
-  return { turn: t.turn, did, ...(before === undefined ? {} : before) };
+  // A shown move counts as the threat only when nothing of it was thrown: the player stopped it before it landed.
+  return { turn: t.turn, did, ...(before === undefined ? {} : { standing: before.standing, shown: before.shown && t.hit === 0 }) };
 }
 
 /**
@@ -288,7 +291,7 @@ export function kindsSaid(kinds: Readonly<Record<string, number>>): string {
 
 export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: BossLine): string {
   const L: string[] = [`# What each boss does on its turns: ${m.game}`, ""];
-  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when a standing foe showed a move that threatens (a hit, a status, someone called, a card given, a module's move; not Block or mending) as the player's turn began (whatever the player then did to it), or when it aimed a hit at the player, took health, gave a status or a card, put a card out of play, brought someone in, or changed the board; a turn no foe stood in (every foe down or held by the player) is nobody's turn and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
+  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when a standing foe showed a move that threatens (a hit, a status, someone called, a card given, a module's move; not Block or mending) and the player stopped it before it was thrown, or when a hit passed standing defence (Block met it or it landed), took health, gave a status or a card, put a card out of play, brought someone in, or changed the board; a turn no foe stood in (every foe down or held by the player) is nobody's turn and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
   L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | Waits before its first threat | What its turns did | Felled on the first turn |", "|---|---|---|---|---|---|---|---|");
   for (const r of reads)
     L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);

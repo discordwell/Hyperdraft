@@ -125,3 +125,8 @@ the two players are near one. Boss reading: as predicted, act 1 and 2 read, all 
   owner's run held them. The lab now reads a boss twice, as dealt and holding every flag the content keeps, and a boss
   fails on any route (of at least 20 turns after set-up) over the line. Theory for the rerun: holding every flag Aldous
   idles well over the line, and today's King does not.
+- Wrong again: holding every flag, Aldous Stowe idles on 10% of 212 turns (21), overall 5%: his other moves still hit,
+  break walls and rime blocks, all threats by LN74's words. Counting a hit only for what passed standing defence moved
+  nothing. So content.boss-threatens passes the boss the owner called idle; fights.boss-acts (the careless player,
+  63%) is what fails him. Not reproduced: the control the line should sit beside. The idle line stays proposed with the
+  plants as its only failing controls.
