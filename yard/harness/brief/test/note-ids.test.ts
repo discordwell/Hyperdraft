@@ -40,12 +40,12 @@ async function quiet(fn: () => Promise<number>): Promise<{ readonly code: number
 describe("one counter for every game's late notes", () => {
   it("numbers a new note past every game's notes in the runs folder and the ledger", () => {
     const runs = join(scratch, "a", "runs");
-    const beast = game(runs, "beast", ["LN6", "LN40"]);
-    game(runs, "delve", ["LN1", "LN109"]);
-    expect(nextId(beast, null)).toBe("LN110");
+    const north = game(runs, "north", ["LN6", "LN40"]);
+    game(runs, "south", ["LN1", "LN109"]);
+    expect(nextId(north, null)).toBe("LN110");
     const ledgerFile = join(scratch, "a", "rows.json");
     writeFileSync(ledgerFile, JSON.stringify([{ id: "LN120" }, { id: "LN121-part" }, { id: "L200" }]));
-    expect(nextId(beast, ledgerFile)).toBe("LN122");
+    expect(nextId(north, ledgerFile)).toBe("LN122");
   });
 
   // Regression (2026-12-10): a test fixture copied the live ledger and wrote a note in a game of its own; the note was
@@ -67,26 +67,26 @@ describe("one counter for every game's late notes", () => {
 
   it("finds a clash past the ids numbered within each game, and none among them", () => {
     const runs = join(scratch, "c", "runs");
-    game(runs, "beast", ["LN20", "LN112", "LN115"]);
-    game(runs, "delve", ["LN20", "LN115"]);
+    game(runs, "north", ["LN20", "LN112", "LN115"]);
+    game(runs, "south", ["LN20", "LN115"]);
     const rows = [
       { id: "LN20", scope: "every-game", rule: "x.", quote: "" },
-      { id: "LN112", scope: "game:delve", rule: "x.", quote: "" },
-      { id: "LN113-part", scope: "game:beast", rule: "x.", quote: "" },
+      { id: "LN112", scope: "game:south", rule: "x.", quote: "" },
+      { id: "LN113-part", scope: "game:north", rule: "x.", quote: "" },
     ];
     expect(noteIdClashes(runs, rows)).toEqual([
-      "LN112 is a ledger row of delve, and LN112 is a late note of beast: an id names one note",
-      "LN115 is a late note of beast and delve: one counter numbers every game's notes, so two notes never share an id",
+      "LN112 is a ledger row of south, and LN112 is a late note of north: an id names one note",
+      "LN115 is a late note of north and south: one counter numbers every game's notes, so two notes never share an id",
     ]);
   });
 
   it("fails the ledger check on a clash past them, and passes the live runs", async () => {
     const runs = join(scratch, "d", "runs");
-    game(runs, "beast", ["LN130"]);
-    game(runs, "delve", ["LN130"]);
+    game(runs, "north", ["LN130"]);
+    game(runs, "south", ["LN130"]);
     const bad = await quiet(() => ledger(["check", "--runs", runs]));
     expect(bad.code).toBe(1);
-    expect(bad.out).toContain("note ids: LN130 is a late note of beast and delve");
+    expect(bad.out).toContain("note ids: LN130 is a late note of north and south");
     const live = await quiet(() => ledger(["check"]));
     expect(live.out).toMatch(/late-note ids: one counter for every game's notes and the ledger past LN109 .*; 0 clashes past it/);
     expect(live.code).toBe(0);
@@ -98,17 +98,17 @@ describe("one counter for every game's late notes", () => {
 describe("a late note written as the owner's that is the maintainer's", () => {
   it("is marked the maintainer's, once, its words kept; a note with the owner's words in its quote is refused", async () => {
     const runs = join(scratch, "e", "runs");
-    const dir = join(runs, "beast");
-    initRun(dir, { game: "beast", theme: "a test", stops: [], created: AT });
-    appendLateNote(dir, "beast", { id: "LN33", at: AT, by: "owner", rule: "The map stage writes the hard rooms as a count.", quote: null, mark: null, binding: null, placed: "A1" }, null);
-    appendLateNote(dir, "beast", { id: "LN34", at: AT, by: "owner", rule: "The map shows every stop ahead.", quote: "you can see roughly what's ahead", mark: "instruction", binding: "kept", placed: "A1" }, null);
+    const dir = join(runs, "north");
+    initRun(dir, { game: "north", theme: "a test", stops: [], created: AT });
+    appendLateNote(dir, "north", { id: "LN33", at: AT, by: "owner", rule: "The map stage writes the hard rooms as a count.", quote: null, mark: null, binding: null, placed: "A1" }, null);
+    appendLateNote(dir, "north", { id: "LN34", at: AT, by: "owner", rule: "The map shows every stop ahead.", quote: "you can see roughly what's ahead", mark: "instruction", binding: "kept", placed: "A1" }, null);
     const why = "HP's step for the map stage, filed by the maintainer when yard note defaulted to the owner.";
-    const r = await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]));
+    const r = await quiet(() => note(["--game", "north", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]));
     expect([r.code, r.out]).toEqual([0, "LN33 is the maintainer's now: its words, time and place are as written"]);
     const [a] = (await import("../late-notes.ts")).readLateNotes(dir);
     expect(a).toMatchObject({ id: "LN33", by: "maintainer", rule: "The map stage writes the hard rooms as a count.", placed: "A1", at: AT });
-    expect((await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]))).out).toBe("LN33 is the maintainer's already; nothing was written");
-    const own = await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN34", "--why", why]));
+    expect((await quiet(() => note(["--game", "north", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]))).out).toBe("LN33 is the maintainer's already; nothing was written");
+    const own = await quiet(() => note(["--game", "north", "--runs", runs, "--now", AT, "--maintainers", "LN34", "--why", why]));
     expect(own.code).toBe(2);
     expect(own.out).toMatch(/LN34 carries the owner's words in its quote/);
     const journal = (await import("../../run/journal.ts")).readJournal(dir).filter((x) => x.key === "note-by|LN33|maintainer");
