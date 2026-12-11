@@ -79,3 +79,9 @@ Scratch: yard-ht-scratch/check/.
   A1): passes, no fight that cannot end, a few slow (the Barricade, Cell Nine) as B read at 40; on dev 216 (run seed
   1001515) the measuring player dies before Cell Nine, and the expert meets it and it cannot end (A); the first game,
   the expert, Regular, dev 7 (1000052): Ashworth's Mirrors cannot end, the Guest's health comes back (A).
+- Asks: drafted 40 answers (scratch answers.md). Found two answered by C without a command: delve T7-loop-projects and
+  beast T7-scaffold-projects (C's 62f13649a). beast T5-relic-value NOT answered: the measuring player takes the hub kind
+  alone, so the measures and the cheap run policy still never take a trophy; A's claim holds only for a P4 given
+  --la-kinds relic,fence, which no measure plays. beast T5-unknown-passed is built twice (A in core map.ts `hidden`, C
+  in protocol text.ts `hiddenAhead`), the same count: consistent, C's copy could read `m.hidden`.
+- The stop tests run inside harness/intake/test's config (it includes stop/test): the 129 count them.
