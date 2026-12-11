@@ -63,8 +63,12 @@ export function traceLabel(it: TraceItem): string {
 const specOf = (skill: SkillName) => parseFlags(splitFlags(SKILLS[skill].flags)).spec;
 
 /** The stats without what the clock measures. */
+/**
+ * The stats as the digest reads them. The count of stalled runs (2026-12-11) is left out: it is read from each run's
+ * result, which the digest holds, so a gate recorded before it keeps its lines while the play is the same.
+ */
 function statsResult(s: Stats): unknown {
-  const { cost, seconds, botSeconds, ...rest } = s;
+  const { cost, seconds, botSeconds, stalled: _stalled, ...rest } = s;
   return { ...rest, cost: { decisions: cost.decisions, searches: cost.searches } };
 }
 
@@ -91,7 +95,9 @@ function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Diffic
       d.update(`${seen.decision.key}|${s === null ? "-" : `${s.plans},${s.best},${s.second},${s.greedy},${s.capHit},${s.turnStart}`}|${JSON.stringify(seen.events)}\n`);
     },
   });
-  const { seconds, botSeconds, ...result } = row;
+  // A run's growth (growth.ts) is read from the keys of its actions, which the digest holds, and a watch reads again
+  // what was played: both are left out, so a gate recorded before them keeps its lines while the play is the same.
+  const { seconds, botSeconds, growth: _growth, watch: _watch, ...result } = row;
   d.update(JSON.stringify(last.state));
   d.update(JSON.stringify(result));
   d.update(JSON.stringify(statsResult(stats)));
