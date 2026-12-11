@@ -1,0 +1,353 @@
+// The pen's words (11.1 `cardOp.text`, `tell`, `observe`, `narrate`, the door's names): every card's text is rendered
+// from its operations through `penCardOpText`, so a card's words are its data's (engine.text-from-data), and a scaler's
+// words say its count as the plan's `scalesSaid` gives it while an adder's never do. Owned by the T4 unit "words".
+//
+// A card reads one sentence an operation, as core renders a face (text/render.ts): "Pick a thing. Frighten it 5. Loud
+// 1." `aimed` leads every card aimed at a thing and says "pick a thing", so the "it" of the operations after it has
+// something to point at: core makes an empty clause a sentence of its own (a stray "."), so `aimed` cannot say nothing.
+// `cardOp.text` is given no game, so a card's words follow the decided rules (`days: "held"`, `megaphone: "aimed"`):
+// the forks' other arms are measured by players, never read by a person.
+
+import type { Amount, EncSim, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import type { Door, PenCardEv, PenEvent, PenState, PenTuning, PressPort, PressRules, ThingClass, ThingView } from "../types.ts";
+import { PEN, key } from "../types.ts";
+import { pushOf } from "./fright.ts";
+import { pressRules } from "./index.ts";
+import { penPort } from "./port.ts";
+import { holdsOf, press } from "./press.ts";
+import { penTuning } from "./tuning.ts";
+
+// ---- numbers and lists as a person says them ---------------------------------------------------------------------
+
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/** A whole number in words, to 999 ("forty", "one hundred and three"); figures past it. */
+export function numberWord(n: number): string {
+  if (!Number.isInteger(n) || n < 0 || n > 999) return String(n);
+  if (n < 20) return ONES[n]!;
+  if (n < 100) return n % 10 === 0 ? TENS[n / 10]! : `${TENS[Math.floor(n / 10)]!}-${ONES[n % 10]!}`;
+  const rest = n % 100;
+  return `${ONES[Math.floor(n / 100)]!} hundred${rest === 0 ? "" : ` and ${numberWord(rest)}`}`;
+}
+
+/** "Chair 1", "Chair 1 and Night Guard 3", "Chair 1, Chair 2 and Night Guard 3". */
+function nameList(names: readonly string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+}
+
+const bars = (k: number): string => (k === 1 ? "bar" : "bars");
+
+// ---- a card's words ----------------------------------------------------------------------------------------------
+
+/**
+ * A pen operation's clause on a card (core `cardOp.text`), lower case, as core makes each a sentence: "pick a thing",
+ * "frighten it 5", "put up 6 bars", "Loud 1", "double the pot", "frighten it by the pot plus 2; the pot is not spent",
+ * "chalk 7 days on the door while someone is behind it", "put up 6 bars for each different kind in the pen". `said`
+ * words an amount as core words every amount. A scaler's clause says its count in the plan's words (`plan.scalesSaid`);
+ * an adder's never does. `loud` 0 is never written (the card carries no `loud` operation then; cards.ts). An event the
+ * pen does not know is said as its name, which the pen's check reports.
+ */
+export function penCardOpText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
+  const num = said(() => "");
+  const zero = typeof n === "number" && n === 0;
+  switch (ev as PenCardEv) {
+    case "aimed":
+      return "pick a thing";
+    case "scare":
+      return `frighten it ${num}`;
+    case "loud":
+      return zero ? "" : `Loud ${num}`;
+    case "bars":
+      return `put up ${said(bars)}`;
+    case "days":
+      return `chalk ${said((k) => (k === 1 ? "day" : "days"))} on the door while someone is behind it`;
+    case "pot":
+      return `put ${num} in the pot`;
+    case "hype":
+      return `gain ${num} Hype`;
+    case "daysDouble":
+      return "double the days on the door while someone is behind it";
+    case "potDouble":
+      return "double the pot";
+    case "still":
+      return "nothing rattles this turn";
+    case "megaphone":
+      return "for the rest of the fight, each card you aim at a thing also frightens it by your Hype";
+    case "chain":
+      return `for the rest of the fight, each thing that runs in frightens every loose thing ${num} for each thing in the pen`;
+    case "barsByHype":
+      return `put up ${said(bars)} for each Hype`;
+    case "barsByHeld":
+      return `put up ${said(bars)} for each thing in the pen`;
+    case "barsByKinds":
+      return `put up ${said(bars)} for each different kind in the pen`;
+    case "drawByHeld":
+      return `draw a card for each thing in the pen, at most ${said((k) => (k === 1 ? "card" : "cards"))}`;
+    case "frightByDays":
+      return `frighten every loose thing by the days on the door${zero ? "" : ` plus ${num}`}`;
+    case "frightByPot":
+      return `frighten it by the pot${zero ? "" : ` plus ${num}`}; the pot is not spent`;
+    case "frightByHype":
+      return `frighten it ${num} for each Hype`;
+    case "frightByStatuses":
+      return `frighten it ${num} for each different status on it`;
+    default:
+      return ev;
+  }
+}
+
+// ---- the narration's lines ---------------------------------------------------------------------------------------
+
+/**
+ * The words for one of the pen's events, naming the things it is about where `names` gives them (the port's `say` for
+ * `emitMech`, which can read the board), else "a thing". What `n` is, by event, as the press emits them (press.ts):
+ * `ran` (about a thing) what it pushes with as it goes in, `lured` (about a thing) what it took of the prize, `locked`
+ * and `shut` the head count, `burst` the things let out, `held` (about a thing) 1, `rattled` (about a thing) the bars it
+ * took, `chalked` the days on the door after the chalk ("Day forty."). Null for an event the pen does not have.
+ */
+export function penSay(ev: string, n: number, names: readonly string[] = []): string | null {
+  const who = names.length > 0 ? nameList(names) : null;
+  const one = names.length <= 1;
+  const verb = (single: string, more: string): string => (one ? single : more);
+  switch (ev as PenEvent) {
+    case "ran":
+      return `${who ?? "A thing"} ${verb("runs", "run")} into the pen, pushing ${n}.`;
+    case "lured":
+      return `${who ?? "A thing"} ${verb("comes", "come")} in for the prize${n > 0 ? `, and ${verb("takes", "take")} ${n} of it` : ""}.`;
+    case "locked":
+      return `The door locks by itself on ${who ?? numberWord(n)}.`;
+    case "burst":
+      if (who !== null) return `The pen bursts, and ${who} ${verb("gets", "get")} out.`;
+      return n === 0 ? "The pen bursts." : `The pen bursts, and ${n === 1 ? "the thing in it gets" : `the ${numberWord(n)} in it get`} out.`;
+    case "shut":
+      return `The door shuts on ${numberWord(n)}${who === null ? "" : `: ${who}`}.`;
+    case "held":
+      return `${who ?? "A thing"} behind the door ${verb("loses its", "lose their")} next move.`;
+    case "rattled":
+      return `${who ?? "A thing"} ${verb("rattles", "rattle")} ${n} ${bars(n)} off the pen.`;
+    case "chalked":
+      return `Day ${numberWord(n)}.`;
+    default:
+      return null;
+  }
+}
+
+/** A thing by its name and number, as the text game names it ("Night Guard 2"); "thing 2" once it is off the board. */
+export function thingName(es: EncSim, uid: number): string {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  return e === undefined ? `thing ${uid}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${uid}`;
+}
+
+/**
+ * An event's words with the things it is about named, for the port's `say` (core `emitMech`): the thing an event is
+ * about, or for `shut` and `locked` everything behind the door as it shuts ("The door shuts on two: Chair 1 and Night
+ * Guard 3."). `pen` is the state the press runs on.
+ */
+export function penSayIn(es: EncSim, pen: PenState, ev: string, n: number, foe?: number): string | null {
+  const who = foe !== undefined ? [foe] : ev === "shut" || ev === "locked" ? pen.inside : [];
+  return penSay(ev, n, who.map((u) => thingName(es, u)));
+}
+
+/** The pen's line for one of its events (core `tell`): "A thing runs into the pen, pushing 9." "The door shuts on two." "The pen bursts." "Day forty." Null for another module's. */
+export function penTell(ev: MechEvent, words: Words): string | null {
+  void words;
+  return ev.by === PEN ? penSay(ev.ev, ev.n) : null;
+}
+
+/** The door's name as the play control says it: "End turn: hold the door", "End turn: shut the door on two". */
+export function doorName(door: Door, heads: number): string {
+  if (door === "hold") return "End turn: hold the door";
+  return heads > 0 ? `End turn: shut the door on ${numberWord(heads)}` : "End turn: shut the door";
+}
+
+// ---- what a player sees of the pen -------------------------------------------------------------------------------
+
+/** How a thing comes into the pen at the next press: its Fright has reached its nerve, or the pot covers what it is short. */
+export type Runs = "frightened" | "prize";
+
+/** One thing as the pen shows it: its Fright against its nerve, what it pushes with and why, and where it is. */
+export type ThingLine = {
+  readonly uid: number;
+  readonly name: string;
+  readonly cls: ThingClass;
+  readonly nerve: number;
+  /** Its Fright, panic included. */
+  readonly fright: number;
+  /** Fright past its nerve, which it pushes with (2.1). */
+  readonly panic: number;
+  readonly strain: number;
+  /** What it took of the prize, which it does not push with: now, or at the press for a thing the pot brings in. */
+  readonly took: number;
+  /** What it pushes the bars with: in the pen now, or as it runs in at the press; a thing that stays loose, were it in. */
+  readonly push: number;
+  readonly inside: boolean;
+  /** How it runs in at the next press, or null. */
+  readonly runs: Runs | null;
+  readonly porter: boolean;
+};
+
+/** The pen as a player sees it (11.1 `observe`; ask T3-pen-push): what the screen and the text game draw. */
+export type PenView = {
+  readonly bars: number;
+  /** What the bars meet at the press: the bars, and under the hundred days' variant a bar for every ten days, which the rattle cannot take. */
+  readonly holds: number;
+  /** What everything in the pen pushes with now. */
+  readonly push: number;
+  /** What it will push with at the press, with the things that run in. */
+  readonly pushAtPress: number;
+  /** At the press, held: the pen bursts; the door locks by itself. */
+  readonly bursts: boolean;
+  readonly locks: boolean;
+  readonly days: number;
+  /** The hundred (as given), or null under the variant, where nothing happens at any number. */
+  readonly lockAt: number | null;
+  readonly pot: number;
+  readonly hype: number;
+  readonly megaphone: boolean;
+  /** The chain's Fright for each thing in the pen, 0 while it is not down. */
+  readonly chain: number;
+  /** Hold the Door was played: nothing rattles this turn. */
+  readonly still: boolean;
+  /** The cells shut this fight, and the things caught in them. */
+  readonly cells: number;
+  readonly caught: number;
+  /** Every thing on the board, in board order. */
+  readonly things: readonly ThingLine[];
+};
+
+/**
+ * A port onto a copy of the board, so the press can be run to see what it would do: it lowers and raises nerve on its
+ * own copy, records what each thing pushes with as it runs in, and every other write does nothing. `pen` is the copy
+ * the press runs on, whose panic it reads.
+ */
+function dryPort(things: readonly ThingView[], pen: PenState, ranWith: Map<number, number>): PressPort {
+  const left = new Map(things.map((x) => [x.uid, x.nerve - x.fright + (pen.past[key(x.uid)] ?? 0)]));
+  const caged = new Set<number>();
+  return {
+    things: () => things.filter((x) => !caged.has(x.uid)).map((x) => ({ ...x, fright: x.nerve - left.get(x.uid)! + (pen.past[key(x.uid)] ?? 0) })),
+    loseNerve: (uid, n) => {
+      const was = left.get(uid) ?? 0;
+      const took = Math.max(0, Math.min(n, was));
+      left.set(uid, was - took);
+      return took;
+    },
+    restoreNerve: (uid, to) => void left.set(uid, Math.max(left.get(uid) ?? 0, to)),
+    hold: () => {},
+    rile: () => {},
+    shake: () => {},
+    cage: (uids) => uids.forEach((u) => caged.add(u)),
+    emit: (ev: PenEvent, n, foe) => {
+      if (ev === "ran" && foe !== undefined) ranWith.set(foe, n);
+    },
+  };
+}
+
+/**
+ * The pen's view from the things on the board (their names by uid), the pen and its rules. Who runs in at the next
+ * press, what they push with and whether the pen holds are read by running the press itself on a copy, the door held,
+ * so what is shown is what the press does (2.4, promise 11).
+ */
+export function penView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: PenState, t: PenTuning, r: PressRules): PenView {
+  const copy = JSON.parse(JSON.stringify(s)) as PenState;
+  const ranWith = new Map<number, number>();
+  const at = press(copy, "hold", dryPort(things, copy, ranWith), t, r);
+  const lured = new Map(at.lured.map((l) => [l.uid, l.took]));
+  const lines = things.map((x): ThingLine => {
+    const prize = lured.get(x.uid);
+    const ran = ranWith.get(x.uid);
+    const inside = s.inside.includes(x.uid);
+    // A thing the pot brings in comes in at its nerve, with its share; one that runs pushes as the press read it.
+    const took = prize ?? (inside ? (s.took[key(x.uid)] ?? 0) : 0);
+    const push = ran ?? pushOf({ ...s, took: { ...s.took, [key(x.uid)]: took } }, x, t);
+    return {
+      uid: x.uid,
+      name: names.get(x.uid) ?? `thing ${x.uid}`,
+      cls: x.cls,
+      nerve: x.nerve,
+      fright: x.fright,
+      panic: s.past[key(x.uid)] ?? 0,
+      strain: x.strain,
+      took,
+      push,
+      inside,
+      runs: ran !== undefined ? "frightened" : prize !== undefined ? "prize" : null,
+      porter: x.porter,
+    };
+  });
+  const sum = (xs: readonly ThingLine[]): number => xs.reduce((a, x) => a + x.push, 0);
+  return {
+    bars: s.bars,
+    holds: holdsOf(s, t),
+    push: sum(lines.filter((x) => x.inside)),
+    pushAtPress: sum(lines.filter((x) => x.inside || x.runs !== null)),
+    bursts: at.burst.length > 0,
+    locks: at.locked,
+    days: s.days,
+    lockAt: t.hundredDays === "as-given" ? t.hundred : null,
+    pot: s.pot,
+    hype: s.hype,
+    megaphone: s.megaphone,
+    chain: s.chain,
+    still: s.still,
+    cells: s.cells.length,
+    caught: s.cells.reduce((a, c) => a + c.heads, 0),
+    things: lines,
+  };
+}
+
+/** What a player sees of the pen (11.1 `observe`): bars over the push inside, the days, the pot, Hype, the powers down, each thing's push and whether it runs at the press. */
+export function penObserve(es: EncSim, s: PenState): Json {
+  const names = new Map(es.enc.enemies.map((e) => [Number(e.uid), thingName(es, e.uid)]));
+  return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es)) as unknown as Json;
+}
+
+// ---- the text game's lines ---------------------------------------------------------------------------------------
+
+const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
+
+/** Where a thing stands and what it does at the press, said for its line. */
+function whereLine(x: ThingLine): string {
+  if (x.inside) return "in the pen";
+  if (x.porter) return x.runs === null ? "loose, and never frightened" : "walks into the empty pen at the press";
+  if (x.runs === "frightened") return "runs in at the press";
+  if (x.runs === "prize") return `comes in at the press for the prize, taking ${x.took}`;
+  return "loose";
+}
+
+/** One thing's line: "Chair 1 (Safe): Fright 11 of nerve 8, 3 past it; pushes 8; runs in at the press." */
+function thingLine(x: ThingLine, nerve: string): string {
+  if (x.porter) return `${x.name}: ${whereLine(x)}.`;
+  const past = x.panic > 0 ? `, ${x.panic} past it` : "";
+  const took = x.took > 0 && x.runs !== "prize" ? ` (it took ${x.took} of the prize)` : "";
+  return `${x.name} (${CLASS_NAMES[x.cls]}): Fright ${x.fright} of ${nerve} ${x.nerve}${past}; pushes ${x.push}${took}; ${whereLine(x)}.`;
+}
+
+/**
+ * The text game's lines for the pen's view: the pen, what the press will do, the door, the pot and Hype, the powers
+ * down, the cells shut, and each thing. `words.health` names a thing's nerve.
+ */
+export function penNarrate(view: Json, words: Words): readonly string[] {
+  const v = view as unknown as PenView;
+  const nerve = words.health ?? "nerve";
+  const inside = v.things.filter((x) => x.inside).length;
+  const fixed = v.holds > v.bars ? `, and ${v.holds - v.bars} more the rattle cannot take` : "";
+  const lines = [`Pen: ${v.bars} ${bars(v.bars)}${fixed}; ${inside === 0 ? "nothing in it" : `${numberWord(inside)} in it, pushing ${v.push}`}.`];
+  const coming = v.things.filter((x) => !x.inside && x.runs !== null).length;
+  if (inside + coming > 0) {
+    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : "it holds";
+    const runs = coming === 0 ? "nothing more runs in" : `${numberWord(coming)} ${coming === 1 ? "runs" : "run"} in`;
+    lines.push(`  At the press: ${runs}; the push will be ${v.pushAtPress} against ${v.holds} ${bars(v.holds)}: ${outcome}.`);
+  }
+  const lock = v.lockAt === null ? "" : `; at ${v.lockAt} it locks by itself`;
+  lines.push(`  Door: ${v.days} ${v.days === 1 ? "day" : "days"} chalked${lock}. Pot: ${v.pot}. Hype: ${v.hype}.`);
+  const down = [
+    v.megaphone ? "each card you aim at a thing also frightens it by your Hype" : null,
+    v.chain > 0 ? `each thing that runs in frightens every loose thing ${v.chain} for each thing in the pen` : null,
+    v.still ? "nothing rattles this turn" : null,
+  ].filter((x): x is string => x !== null);
+  if (down.length > 0) lines.push(`  For now: ${down.join("; ")}.`);
+  if (v.cells > 0) lines.push(`  Shut this fight: ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}, ${v.caught} caught.`);
+  for (const x of v.things) lines.push(`  ${thingLine(x, nerve)}`);
+  return lines;
+}
