@@ -4140,10 +4140,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.boss-threatens-census",
-      "told": "A boss that must act is a boss that threatens the player on his own turns (he starts at once, or gives a short time to set up and then ramps his damage, burns slowly or raises the danger, and never idles), and a very strong deck may still fell him on the first turn, which is rare and welcome: no rule or check forbids a first-turn kill."
+      "kind": "check",
+      "id": "content.boss-threatens"
     },
     "proposed": [],
     "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4157,10 +4155,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.thin-decks-are-sound",
-      "told": "A small deck being stronger than a large one, and a second copy of a card adding less than the first, is how a deckbuilder plays and no fault: a route is never failed because more copies of its own cards do not lift it."
+      "kind": "check",
+      "id": "balance.growth-pays"
     },
     "proposed": [],
     "otherReading": "Or an example: \"I don't know\", \"generally\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4190,10 +4186,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.growing-a-deck-pays",
-      "told": "Growing a deck is made worth it by design: the starter's cards are weak basic attacks and blocks that any deck could hold, so a card taken is better than the cards it sits among, and the game holds a means that lessens what a larger deck costs."
+      "kind": "check",
+      "id": "balance.growth-pays"
     },
     "proposed": []
   },
@@ -4223,10 +4217,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-dud-cards-census",
-      "told": "No card offered to the player is a dud: a measure adds each offered card to the decks it is meant for and fails the build when a card lowers every one of them."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4256,10 +4248,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.play-when-ahead-cards",
-      "told": "A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead: a measure of weak cards counts what that resource buys before it calls the card a dud."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4287,10 +4277,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.weak-card-is-data-census",
-      "told": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": [],
     "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4304,10 +4292,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.theory-of-why-census",
-      "told": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4321,10 +4307,8 @@
     "scope": "game:delve",
     "alone": "it reports one card of this game's own pool as he played it",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.light-the-room-broken-census",
-      "told": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row."
+      "kind": "check",
+      "id": "page.says-true"
     },
     "proposed": []
   },
@@ -4337,10 +4321,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.a-place-is-a-cost",
-      "told": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4370,10 +4352,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-make-the-plain-play-census",
-      "told": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended."
+      "kind": "check",
+      "id": "content.player-cause"
     },
     "proposed": []
   },
@@ -4492,8 +4472,8 @@
     "scope": "game:delve",
     "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: session"
+      "kind": "check",
+      "id": "page.says-true"
     },
     "proposed": []
   },
@@ -4507,8 +4487,8 @@
     "scope": "game:delve",
     "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: session"
+      "kind": "check",
+      "id": "page.every-card-renders"
     },
     "proposed": []
   },
@@ -4524,6 +4504,63 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-page-says",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud.",
+    "rule": "What a game's page says an action will do (what stays or leaves, what it costs, what it hits) is what the engine's own step does, so the page keeps no rule of its own.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.says-true"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-renders",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Every card a game can deal is drawn in hand, laid and offered with no page that throws or goes blank, and a stage whose merge changes a game's rules runs that game's client typecheck and suite before it reaches the trunk.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.every-card-renders"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-look-alike",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud.",
+    "rule": "Two cards that look alike, by the glyph they wear once played or the words they open with, and differ in what stays or leaves are flagged before a person plays them.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.look-alike"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-round-kept",
+    "date": "2026-12-11",
+    "quote": "So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.",
+    "rule": "A round whose findings are tuning is kept: the session's judgment of a gate fails it only on the gate's own words it names, carries every other finding forward as a late note placed at the stage that does it, and the fix ladder starts fresh drafts only after the gate's own words failed twice running.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/advance.ts",
+      "example": "`advance --judged T3=fail` with no `--unmet <n>` naming the gate's words is refused; `--judged T3=pass --carry \"T5: <finding>\"` writes the finding as a late note placed at T5; run/state.ts fixLoop takes the new-drafts rung only when this failure and the one before were of the gate's words"
     },
     "proposed": []
   },

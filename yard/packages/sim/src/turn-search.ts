@@ -20,7 +20,7 @@
 // A scry's answer is never in the tree: the window is arranged where the
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
-import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
+import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
 import { cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
@@ -196,36 +196,59 @@ export type Leaf = { readonly value: number; readonly payload: string; readonly 
  */
 export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam): Leaf {
   const es = simIn(game, state);
-  const { seeds, grow } = payloadsOf(game).search;
-  type Scored = { readonly value: number; readonly payload: string; readonly sim: EncSim };
-  let best: Scored | null = null;
-  const score = (payload: string): Scored => {
+  const scored = new Map<string, EncSim>();
+  const best = growUnderBeam(es, payloadsOf(game).search, all, beam, (payload) => {
     const leaf = simOf(game, state);
     endTurnThroughEnemyTurn(leaf, payload);
     counter.steps++;
-    const r: Scored = { value: evaluate(leaf, w, ctx), payload, sim: leaf };
+    scored.set(payload, leaf);
+    return evaluate(leaf, w, ctx);
+  });
+  if (best === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  return { value: best.value, payload: best.payload, kind: outcomeKey(scored.get(best.payload)!) };
+}
+
+/** A payload and its value at the leaf. */
+export type ScoredPayload = { readonly value: number; readonly payload: string };
+
+/**
+ * The payload search the leaf runs (ask T3-contract 2), with the leaf given as `score`: every seed is scored; with
+ * `grow`, the best `beam` of each round are grown and the new payloads scored, until none grows. The best of all, the
+ * first of equals, or null when the module offered none. `found` stops the search at the first payload it accepts.
+ * The growth contract's check (grow-order.ts) runs this same search on a planted leaf.
+ */
+export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean): ScoredPayload | null {
+  let best: ScoredPayload | null = null;
+  let done = false;
+  const scoreOne = (payload: string): ScoredPayload => {
+    const r: ScoredPayload = { value: score(payload), payload };
     if (best === null || r.value > best.value + 1e-9) best = r;
+    if (found?.(r) === true) done = true;
     return r;
   };
-  let round = seeds(es, all).map(score);
+  let round: ScoredPayload[] = [];
+  for (const p of search.seeds(es, all)) {
+    round.push(scoreOne(p));
+    if (done) return best;
+  }
+  const grow = search.grow;
   if (grow !== undefined) {
     const seen = new Set(round.map((r) => r.payload));
     while (round.length > 0) {
       const kept = [...round].sort((a, b) => b.value - a.value).slice(0, beam);
-      const next: Scored[] = [];
+      const next: ScoredPayload[] = [];
       for (const r of kept) {
         for (const p of grow(es, r.payload)) {
           if (seen.has(p)) continue;
           seen.add(p);
-          next.push(score(p));
+          next.push(scoreOne(p));
+          if (done) return best;
         }
       }
       round = next;
     }
   }
-  if (best === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
-  const b: Scored = best;
-  return { value: b.value, payload: b.payload, kind: outcomeKey(b.sim) };
+  return best;
 }
 
 // ---------------------------------------------------------------------------

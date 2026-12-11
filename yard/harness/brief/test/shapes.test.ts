@@ -53,7 +53,7 @@ describe("the nine shapes", () => {
   // The runner reads an open item's `ask` and `band` and never its words (harness/run/state.ts placeOpen; the HH check's
   // finding 2, 2026-12-09). A schema that lets a fixer leave them out leaves the item to be read as the lane's own.
   it("require every open item to say what it waits on, `ask` and `band`", () => {
-    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: \{ type: 'number' \}, ask: STRS, band: STR \}$/m);
+    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: \{ type: 'number' \}, ask: STRS, band: STR, of: \{ type: 'string', enum: \['gate', 'tuning'\] \} \}$/m);
     expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask', 'band'\], properties: ITEM \} \}$/m);
     expect(commonText()).toMatch(/^ {4}open: OPEN,$/m);
   });

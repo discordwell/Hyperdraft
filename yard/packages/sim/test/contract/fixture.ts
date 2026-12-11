@@ -53,6 +53,27 @@ export function stackOf(payload: string): CardUid[] | null {
 
 const stackable = (es: EncSim): CardUid[] => es.enc.piles.hand.map((h) => h.uid).filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 
+/** Every stack one stone taller: each card in hand not stacked yet, put under, between or on the stones (growth in every order). */
+export function growStack(es: EncSim, payload: string): string[] {
+  const stack = stackOf(payload) ?? [];
+  if (stack.length === 0 || stack.length >= WIDTH) return [];
+  const out: string[] = [];
+  for (const u of stackable(es)) {
+    if (stack.includes(u)) continue;
+    for (let i = 0; i <= stack.length; i++) out.push([...stack.slice(0, i), u, ...stack.slice(i)].join(","));
+  }
+  return out;
+}
+
+/** The fixture's growth before it grew in every order: a stone put on top only (grow-order.test.ts's one-order module). */
+export function growStackUpward(es: EncSim, payload: string): string[] {
+  const stack = stackOf(payload) ?? [];
+  if (stack.length === 0 || stack.length >= WIDTH) return [];
+  return stackable(es)
+    .filter((u) => !stack.includes(u))
+    .map((u) => `${payload},${u}`);
+}
+
 /** A card's weight on the cairn by its own data (X4b: CardDef.mech), 1 when it states none. */
 const heft = (def: CardDef): unknown => (def.type === "junk" ? undefined : (def.mech?.["cairn"] as { heft?: unknown } | undefined)?.heft);
 
@@ -187,14 +208,10 @@ export const cairn: Mechanic = {
       workStack(es, cairnState(es.enc.mech?.["cairn"] ?? null), stackOf(payload) ?? [], (f) => void fires.push(f));
       return fires;
     },
-    search: {
-      seeds: (es) => ["", ...stackable(es).map(String)],
-      grow: (es, payload) => {
-        const stack = stackOf(payload) ?? [];
-        if (stack.length === 0 || stack.length >= WIDTH) return [];
-        return stackable(es).filter((u) => !stack.includes(u)).map((u) => `${payload},${u}`);
-      },
-    },
+    // A stack grows by a stone put in every place, under, between and on the stones in it (X4-contract.md, "Growth in
+    // every order"): a guard is worth little alone and pays by lifting the strike stacked on it, so a stack grown only
+    // upward lost the guard to the beam before the strike came (grow-order.test.ts).
+    search: { seeds: (es) => ["", ...stackable(es).map(String)], grow: (es, payload) => growStack(es, payload) },
   },
   beforeBlock: (es, s, hit) => {
     const c = cairnState(s);
@@ -225,7 +242,8 @@ export const cairn: Mechanic = {
   // Its words for its events in the narration (X4b).
   tell: (ev) => (ev.ev === "stacked" ? `The cairn rises ${ev.n}.` : ev.ev === "chilled" ? `The chill takes ${ev.n} off the cairn.` : null),
   // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.
-  value: (_es, s) => STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height,
+  // Both are carried into the run, so both are priced at the game's `runWorth` (HS-a).
+  value: (_es, s, runWorth = 1) => runWorth * (STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height),
   intentHidden: (es, s, enemy) => {
     const last = es.enc.enemies.at(-1);
     return es.enc.enemies.length > 1 && last !== undefined && last.uid === enemy && cairnState(s).height < 4;

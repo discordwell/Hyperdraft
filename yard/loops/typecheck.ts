@@ -30,8 +30,10 @@ const NAMED = [
   "packages/lock",
   "packages/lint",
   "tools/audio",
+  "tools/words",
   "packages/shell",
   "harness/scaffold/client",
+  "harness/scaffold/client/test",
   "packages/shell/test/bench",
 ];
 
