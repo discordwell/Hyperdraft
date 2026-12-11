@@ -34,7 +34,11 @@ export function fightStart(game: Game, build: Build, fight: Fight, seed: number)
       caseId: fight.case as CaseIdOf<Game>,
       difficulty: fight.difficulty,
       soured: false,
-      deck: build.deck.map(([card, upgraded]) => ({ card: card as CardId, upgraded })),
+      // A slot may name its tier (a card at the tier a run's growth reaches; ask delve T5-strength-tier): read where given.
+      deck: build.deck.map((slot) => {
+        const [card, upgraded, tier] = slot as readonly [string, boolean, number?];
+        return { card: card as CardId, upgraded, ...(tier === undefined ? {} : { tier }) };
+      }),
       relics: build.relics as RelicId[],
       flags: [] as FlagId[],
       hp: fight.hp,
