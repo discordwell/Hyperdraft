@@ -129,6 +129,11 @@ export type Words = {
    * text game say it: "is caged". Absent: "is caught".
    */
   readonly caged?: string;
+  /**
+   * What the player does to the foes left standing to win a fight by clearing its room, as a verb: "beat the 1 standing".
+   * Absent: "beat". A game whose foes are not killed says its own ("cage"; HR check).
+   */
+  readonly beat?: string;
 };
 
 /** The player's Block by the game's word for it. */
@@ -136,6 +141,9 @@ export const blockWord = (w: Words): string => w.block ?? "Block";
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
+
+/** What the player does to the last standing, as a verb (Words.beat). */
+export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
 
 /** What a caged foe does, after its name (Words.caged). */
 export const cagedWord = (w: Pick<Words, "caged">): string => w.caged ?? "is caught";

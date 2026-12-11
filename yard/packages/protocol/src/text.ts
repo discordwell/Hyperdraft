@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, blockWord, cagedWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -193,8 +193,8 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   const ft = v.fightThrough;
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
-  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: beat the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
-  if (ft !== null && ft.coming !== undefined) out.push(`Beat the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
+  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: ${beatWord(w)} the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
+  if (ft !== null && ft.coming !== undefined) out.push(`${beatWord(w).replace(/^./, (c) => c.toUpperCase())} the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
   return out;
 }
 

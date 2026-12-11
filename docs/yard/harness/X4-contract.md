@@ -337,7 +337,8 @@ batch (never into it), victory is checked once (the last cage wins the fight at 
 and `enemyDefeated` fires once for each, on your turn. The `defeated` event of a cage is `{ how: "killed", caged: true
 }`: drawn as a foe down where it stood (the shell's `fall`, T6-cage-stays's look), told apart by the field, `defeatHow`
 reads the three ways back. A field and not a third `how`: the first game's client names the two ways in its tables.
-The narration says the game's word (`Words.caged`, after a foe's name: "is caged"; absent "is caught"); the
+The narration says the game's word (`Words.caged`, after a foe's name: "is caged"; absent "is caught"), and the room's
+line says what the player does to the last standing (`Words.beat`: "cage the 1 standing"; absent "beat"); the
 observation lists the caged of the fight (`EncounterView.caged`: uid, enemy, name, cast) and the text game prints them,
 so a screen drawn from a save draws their cages; the view's fold keeps them (`View.encounter.caged`).
 
