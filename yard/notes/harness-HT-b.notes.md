@@ -75,3 +75,19 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
 - Each card failing in the bare starter read again with the census's own table drafter (whole runs; table = bare pay);
   verdict "grown" passes. Set aside: freezing the deck at act 1's end; the routes' decks (already read where a routes
   result is passed).
+
+## Item 5 and 6
+
+- 8e02fa5d6: LN73 -> bold.routes, LN78 and LN80 -> content.dud-census, LN89 -> content.player-cause (gameRows on each);
+  LN76 -> T1's brief line, observed in balance.growth-pays's evidence. The boss and tier harvests now hold one lock slot.
+- 7f9433cb5: beast T5-strength-out (madeRuns: a gate's made measures go to the game's scratch in a lane).
+- d4be8ea5b: delve T3-rides-by-damage (partner beyond the starter's copies), T4-routes-copies (a partner's next copy).
+- Not built: T3-routes-tier (a partner search over raises; the tiered slots of item 3 are its base), T5-census-smith.
+
+### Theories before the remaining readings (trunk games, scratch outputs)
+
+- discover:tiers delve (starter tier 1, top 4): Temper carries the raised starter at tiers 2 to 4, failing far-stronger
+  there, while it reads weak at the starter's tier (the ask's -1.7). beast (0 to 1) and four-dollars (0 to 1): no card
+  carries at tier 1.
+- sim:ends (40 runs each): beast fails as the game's (Cell Nine's loop, S21); delve ends (no stall reported on the
+  trunk); four-dollars lists Graves as slow (20 to 79 turns), not as the game's that cannot end.
