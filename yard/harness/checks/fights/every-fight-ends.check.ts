@@ -148,14 +148,9 @@ const check: Check = {
       blind = await makeEnds(ctx);
       r = readEnds(game, ctx);
     } else if (r.ends === null) {
-      // A planted game is read on this thread, when the reading is in this tree.
-      const sim = (await import("../../../packages/sim/src/index.ts")) as Record<string, unknown>;
-      const read = sim["readFightEnds"] as ((arm: unknown, o: unknown) => Promise<FightEnds>) | undefined;
-      if (read === undefined) blind = "the reading of fights that cannot end (`readFightEnds`, builder A's) is not in this tree";
-      else {
-        const { readPlanted } = await import("./ends-planted.ts");
-        r = { ends: await readPlanted(game, ctx, read), why: null };
-      }
+      // A planted game is read on this thread.
+      const { readPlanted } = await import("./ends-planted.ts");
+      r = { ends: await readPlanted(game, ctx), why: null };
     }
     const stamp = { ...ctx.stamp, player: r.ends?.arm ?? "none", difficulty: "hard", acts: "whole runs", seeds: r.ends === null ? "none" : `${r.ends.fights} fights` };
     if (r.ends === null)

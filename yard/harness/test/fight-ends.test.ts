@@ -12,7 +12,6 @@ import endsCheck, { FIX } from "../checks/fights/every-fight-ends.check.ts";
 import causeCheck from "../checks/content/player-cause.check.ts";
 import onlyWide, { longFight, plantEnds } from "../plants/fights/only-wide-ends.plant.ts";
 import bothBlockPlant, { bothBlock } from "../plants/fights/both-block.plant.ts";
-import * as sim from "../../packages/sim/src/index.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const game = scaffold as unknown as Game;
@@ -86,8 +85,8 @@ describe("the fixture fight where both sides only block", () => {
     }
   });
 
-  // The reading is builder A's (`readFightEnds`, harness unit HT-A): until it is in this tree the plant reads blind.
-  it.skipIf(typeof (sim as Record<string, unknown>)["readFightEnds"] !== "function")("fails the gate as the game's", async () => {
+  // The reading is builder A's (`readFightEnds`, harness unit HT-A).
+  it("fails the gate as the game's", async () => {
     const { loadGame } = await import("../cmd/check.ts");
     const stub = await loadGame("stub");
     const made = await bothBlockPlant.make(stub, { ...ctx, root: join(import.meta.dirname, "..", ".."), plant: null });
