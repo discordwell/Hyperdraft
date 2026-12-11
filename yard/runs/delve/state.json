@@ -157,25 +157,25 @@
       }
     },
     "T3": {
-      "status": "gating",
-      "round": 6,
+      "status": "ready",
+      "round": 7,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.)",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (47.1 s): Test Files 1 failed | 15 passed (16); Tests 2 failed | 116 passed (118) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log))",
       "work": [
         "several"
       ],
-      "run": "wf_f1943843-4fe",
-      "started": "2026-12-11T00:37:01.001Z",
-      "progress": "2026-12-11T02:35:30.533Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-11T02:36:28.484Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,

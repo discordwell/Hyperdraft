@@ -835,3 +835,14 @@
 {"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN88","event":"note","row":"LN88","state":"taken","by":["T3 r6 p0"]}
 {"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN89","event":"note","row":"LN89","state":"taken","by":["T3 r6 p0"]}
 {"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN90","event":"note","row":"LN90","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:36:25.655Z","key":"note|LN92","event":"note","row":"LN92","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T02:36:25.655Z","key":"bind|LN92|2026-12-11T02:36:25.655Z","event":"note","what":"bound in the ledger","row":"LN92","holder":"a judge, no check: session"}
+{"at":"2026-12-11T02:36:26.535Z","key":"note|LN93","event":"note","row":"LN93","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T02:36:26.535Z","key":"bind|LN93|2026-12-11T02:36:26.535Z","event":"note","what":"bound in the ledger","row":"LN93","holder":"a judge, no check: session"}
+{"at":"2026-12-11T02:36:28.484Z","key":"by-hand|judged|T3|r6","event":"by hand","stage":"T3","round":6,"what":"judged T3's gate pass, with no check registered: By the gate's own words, which the referee reads as met: the contract fits with no member added, five growth systems are named, and the risk module writes none of the course's state. The round's numbers are run and reproduced to the digit on seeds it did not use. What stands against it is tuning and four decisions that LN73 to LN91 overtook three minutes after the round ended (Struck Lode and Light the Room withdrawn, promise 34, Temper's wait): these go to the module stage as LN92 and to the slice as LN93 with their theories, under LN85: the round is kept."}
+{"at":"2026-12-11T02:36:28.484Z","key":"load|T3|r6","event":"load","stage":"T3","round":6,"load":39.95}
+{"at":"2026-12-11T02:36:28.484Z","key":"cell|T3|r6|session.judged","event":"cell","stage":"T3","round":6,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T02:36:28.484Z","key":"cell|T3|r6|run.stage-end","event":"cell","stage":"T3","round":6,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-11T02:36:28.484Z","key":"gate|T3|r6","event":"gate","stage":"T3","round":6,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T3.json"}
+{"at":"2026-12-11T02:36:28.484Z","key":"round|T3|r7","event":"round","stage":"T3","round":7,"role":"revise","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (47.1 s): Test Files 1 failed | 15 passed (16); Tests 2 failed | 116 passed (118) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log))"}
+{"at":"2026-12-11T02:36:28.484Z","key":"ready|T3|r7|p0","event":"ready","stage":"T3","round":7,"part":0,"work":"several","role":"revise"}
