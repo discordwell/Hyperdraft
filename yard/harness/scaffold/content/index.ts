@@ -128,9 +128,12 @@ const statuses: StatusTable = CLASSIC_STATUSES;
 // `foeNumbers`, `notesOnIntent`, `storyStarts`). A new game starts from the words a player reads plainly: "health" for
 // health, a lone foe with no number, a status's note from the turn an intent names it (HH, ask T5-chassis-text: the
 // second game's text printed "HP 20/20" beside its own "20 health", "The Great Tor 1" for a lone foe, and an intent a
-// turn before its status's note). The chassis's defaults are the first game's ways, so its text never moves. A game
-// whose story speaks says when in `storyStarts`.
-const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true };
+// turn before its status's note), a status that ends as over ("Your Exposed ends.", ask T5-status-zero) and a hit by
+// what reached health ("The Rat hits for 6: 5 into Block, and you take 1.", asks T5-take-partial and T5-hit-forms). The
+// chassis's defaults are the first game's ways, so its text never moves. A game whose story speaks says when in
+// `storyStarts`; one whose money is not gold names it in `money`, and one whose foes are not killed says why a move the
+// coming blow stops does nothing in `outFirst`.
+const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
 
 /** The game, as the manifest's `pack.export` names it. */
 export const game: Game = { content, rules, statuses, words };

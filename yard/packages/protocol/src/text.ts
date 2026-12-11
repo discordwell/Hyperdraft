@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -143,7 +143,7 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
 function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
   switch (why) {
     case "falls":
-      return "it will not live to act";
+      return w.outFirst ?? "it will not live to act";
     case "closes":
       return `the ${w.fight} closes first`;
     case "noEffect":
@@ -391,6 +391,23 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
  * then what each kind holds and pays. A stop hidden on purpose says its kind is unknown; one behind you says taken or
  * passed.
  */
+/**
+ * The hidden stops the player can still reach from where they stand, along the paths (ask beast T5-unknown-passed: every
+ * stop ahead was known and the line said "6 stops are unknown until reached", counting the rows' stops off the way).
+ */
+function hiddenAhead(m: MapView): number {
+  const reach = new Set<string>(m.at === null ? m.stops.filter((s) => s.row === 0).map((s) => s.id) : [m.at]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [a, b] of m.paths)
+      if (reach.has(a) && !reach.has(b)) {
+        reach.add(b);
+        grew = true;
+      }
+  }
+  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
+}
+
 export function mapLines(m: MapView): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
@@ -414,7 +431,8 @@ export function mapLines(m: MapView): string[] {
     says.set(word, (says.get(word) ?? new Set()).add(s.says));
   }
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
-  if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
+  const hidden = hiddenAhead(m);
+  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
   return lines;
 }
 
@@ -475,9 +493,9 @@ function reward(v: RewardView): string[] {
 function fence(v: FenceView, w: Words): string[] {
   return [
     `${w.dayOffName.fence}:`,
-    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
-    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} gold`}: ${r.text}`),
-    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} gold`}`,
+    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`),
+    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
+    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
   ];
 }
 
@@ -497,7 +515,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   // Rule 189: the kit, in the act that keeps one, each piece with its kind.
   const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
   const s = obs.screen;
   // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No

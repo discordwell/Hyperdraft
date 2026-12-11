@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, moneyWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -288,6 +288,37 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
 }
 
 /**
+ * A hit told by what reached health (Words.hits "reached"; asks delve T5-take-partial, beast T5-hit-forms): "you take N"
+ * always means N off health, one form whatever stopped part of it. "The Great Tor 1 hits for 16: 13 taken by your walls,
+ * and you take 3.", "Night Guard 2 hits for 6 and you take 6.", "Sewer Rat 1 is hit for 6: 5 into Block, and it takes 1."
+ */
+function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words): string {
+  const you = target === "you";
+  const kind = e.attack ? "" : " (not an attack)";
+  const hp = e.amount - (e.taken ?? 0) - e.absorbed;
+  const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
+  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? `taken before ${bw}`}`] : [];
+  const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
+  // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
+  const head = you ? (actor !== "" ? `${actor} hits for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} is hit for ${e.amount}`;
+  const reached = hp === 0 ? `${you ? "you take" : "it takes"} nothing` : `${you ? "you take" : "it takes"} ${hp}`;
+  return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;
+}
+
+/**
+ * Health lost that is no hit: an over-time status's (rule 77), or one a module takes and names (core `loseHp`'s `by`),
+ * told by what took it and never by a status that did not (ask beast T4-fright-say: a scare read "loses 5 to Bleeding",
+ * and "loses 5 to ." where the game has no over-time status).
+ */
+function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
+  const lose = e.unit.unit === "player" ? "lose" : "loses";
+  const health = e.unit.unit === "player" ? heroHealthWord(w) : healthWord(w);
+  const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
+  if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
+  return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
+}
+
+/**
  * The line a screen's log draws as a rule between turns (`narrate`'s `turns: "rule"`): the owner, 2026-12-04, "I don't
  * want a timer", so a log a player looks at says when a turn starts without its number. The text game keeps "Turn 6.".
  */
@@ -316,10 +347,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     if (after.screen.view !== "encounter") return;
     lines.push(...marksLines(after.screen, n.card));
   };
+  // A card whose name holds a comma ("Hello, Everybody!") is told apart by semicolons (beast T5 r3, S13: "You draw Duck,
+  // Hello, Everybody!, Surprise!." read as two cards called Hello and Everybody!); a turn with none keeps its commas. The
+  // separator is the turn's, not the line's: a shuffle in the middle of a draw splits it in two lines, and the second,
+  // holding no such card, went back to commas (beast T5 r4, S27; ask T7-draw-separator).
+  // Each turn's draw, by its place (the events before the step's first turn starts are the first): whether it says ";".
+  const semis: boolean[] = [false];
+  let turnAt = 0;
   const flushDraws = () => {
-    // A card whose name holds a comma ("Hello, Everybody!") is told apart by semicolons (beast T5 r3, S13: "You draw Duck,
-    // Hello, Everybody!, Surprise!." read as two cards called Hello and Everybody!); a list with none keeps its commas.
-    if (drawn.length > 0) lines.push(`You draw ${drawn.join(drawn.some((d) => d.includes(",")) ? "; " : ", ")}.`);
+    if (drawn.length > 0) lines.push(`You draw ${drawn.join(semis[turnAt] === true ? "; " : ", ")}.`);
     drawn = [];
   };
   // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.
@@ -336,6 +372,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const arrivedNow = new Set<number>();
   const log = playerEvents(events, before, after);
   const flat = flatten(log, "", [], [], actingNames(log, before, after, w.actorLead === "name"));
+  for (const { e } of flat) {
+    if (e.e === "turnStarted") semis.push(false);
+    else if (e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen") && n.card(e.card).includes(",")) semis[semis.length - 1] = true;
+  }
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
@@ -389,6 +429,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const bw = blockWord(w);
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
+        if (w.hits === "reached") {
+          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w));
+          break;
+        }
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
@@ -401,7 +445,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "hp":
-        if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to ${overTime}.`);
+        if (e.cause === "bleeding") lines.push(lossLine(e, n, overTime, w));
         if (e.cause === "heal") lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.`);
         break;
       case "status":
@@ -409,8 +453,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.delta !== 0) {
           // HG: a foe's own status is not led by its name again ("Salt-Eel 2 has 2 Rise.") where its acts are led by name.
           const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
-          const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
-          lines.push(`${lead}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
+          // A status that ends, said as a person says a state that is over, where the game says so (Words.statusEnds).
+          if (e.after === 0 && w.statusEnds === "ends") lines.push(`${lead}${e.unit.unit === "player" ? (lead === "" ? "Your" : "your") : `${n.unit(e.unit)}'s`} ${statusNameIn(statuses, e.status)} ends.`);
+          else {
+            const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
+            lines.push(`${lead}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
+          }
         }
         break;
       case "drunk":
@@ -487,6 +535,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push("The rival's meter is full.");
         break;
       case "turnStarted":
+        turnAt += 1;
         triggeredThisTurnStart = false;
         marksDue = true;
         missing.clear();
@@ -499,7 +548,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "gold":
-        lines.push(`${e.delta >= 0 ? "+" : ""}${e.delta} gold, ${e.after} in all.`);
+        // A gain of nothing is not told (ask beast T4-money-words: a fight that pays no gold said "+0 gold" every time; the
+        // maintainer's ruling 20: words that say something happened when nothing did are a lie). The money by the
+        // game's word (Words.money).
+        if (e.delta !== 0) lines.push(`${e.delta > 0 ? "+" : ""}${e.delta} ${moneyWord(w)}, ${e.after} in all.`);
         break;
       case "flag": {
         // Players saw only the flag's id (tier 2 pilot 1, missing information 4).

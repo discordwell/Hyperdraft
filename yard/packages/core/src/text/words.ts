@@ -139,7 +139,29 @@ export type Words = {
    * Absent: "beat". A game whose foes are not killed says its own ("cage"; HR check).
    */
   readonly beat?: string;
+  /**
+   * How a status that falls to 0 is said (ask beast T5-status-zero): absent, "has no", the first game's ("Goon 2 has no
+   * Grit."); "ends", as a person says a state that is over ("Lake Eel 1's Ravenous ends.", "Your Exposed ends.").
+   */
+  readonly statusEnds?: "has no" | "ends";
+  /**
+   * How a hit is told (asks delve T5-take-partial, beast T5-hit-forms): absent, "taken", the first game's ("you take 16:
+   * 13 into Block, 3 off your HP", and "you take 6." when nothing stopped it); "reached", one form that says what reached
+   * health every time, as a person would ("The Great Tor 1 hits for 16: 13 into Guard, and you take 3.").
+   */
+  readonly hits?: "taken" | "reached";
+  /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
+  readonly money?: string;
+  /**
+   * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
+   * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
+   * first").
+   */
+  readonly outFirst?: string;
 };
+
+/** The run's money by the game's word for it (Words.money). */
+export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
