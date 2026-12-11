@@ -112,6 +112,10 @@ const content: Content = {
   // The course's rule light.order (LN53; LN67, 2026-12-10; promise 27): the dark hides a foe's next move, never the
   // order of its moves, so the text game lists each foe's moves in order.
   movesShown: true,
+  // LN94 (2026-12-11, the maintainer; ask T5-moves-first-turn): a foe whose moves repeat opens on the first of them
+  // (light.order), so before it has moved the text game marks that first move as its next, though its intent is unread.
+  // Core's member is harness unit HR's: the lane holds it once it takes the trunk at the gate.
+  firstMoveShown: true,
 };
 
 /** The chassis's sentences in delve's words: every fight is won by clearing the room, so "fighting through" says nothing. */
