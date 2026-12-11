@@ -20,7 +20,7 @@ import { contentHash } from "@yard/core";
 import { DiskCache, Pool, censusDeck, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import type { CensusPart, CensusParts } from "../src/census.ts";
-import { playerHash } from "../src/census.ts";
+import { packArms, playerHash } from "../src/census.ts";
 import type { CensusMeasured, CensusPlayer } from "../src/census-read.ts";
 import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
 import { censusLine, censusPlayers } from "./players.ts";
@@ -83,7 +83,7 @@ const result: CensusMeasured = {
   spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result)}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
 const line = censusLine();
 const judged = judgeCensus(result, line);
 writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judged, line));

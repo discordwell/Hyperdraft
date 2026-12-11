@@ -17,7 +17,7 @@ import { contentHash } from "@yard/core";
 import { DiskCache, GROWTH_SIZES, Pool, censusDeck, engineOf, gameRefOf, growthArms, judgeCensus, judgeGrowth, liveCards, loadGame, playArms, renderGrowth, rewardPool, startOf } from "../src/index.ts";
 import type { CensusMeasured, GrowthMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
-import { playerHash } from "../src/census.ts";
+import { packArms, playerHash, unpackArms } from "../src/census.ts";
 import { censusLine, censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -50,7 +50,8 @@ const hash = contentHash(game.content);
 let table: Record<string, number> = {};
 let tableSaid = "none: no census of this content, so the table drafter takes nothing";
 if (existsSync(censusFile)) {
-  const c = JSON.parse(readFileSync(censusFile, "utf8")) as CensusMeasured;
+  const raw = JSON.parse(readFileSync(censusFile, "utf8")) as CensusMeasured;
+  const c: CensusMeasured = { ...raw, arms: unpackArms(raw.arms) };
   if (c.contentHash === hash) {
     const j = judgeCensus(c, censusLine());
     table = Object.fromEntries(j.cards.filter((x) => x.player === c.players[0]!.name).map((x) => [x.card, x.pay.mean] as const));
@@ -84,7 +85,7 @@ const result: GrowthMeasured = {
   spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
 };
 mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(result)}\n`);
+writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
 const judged = judgeGrowth(result);
 writeFileSync(out.replace(/\.json$/, ".md"), renderGrowth(result, judged));
 const summary = flag("--summary");

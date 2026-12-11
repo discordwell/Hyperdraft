@@ -413,3 +413,37 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
  */
 export const playerHash = (yardRoot: string, gameDir: string | null): string =>
   sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"]);
+
+// ---- on disk ------------------------------------------------------------------------------------------------------------
+
+/**
+ * An arm as a result file keeps it: each run a row of numbers, so a census of ten thousand runs, which a run's record
+ * commits whole, is a fraction of its objects' size. A row: seed, result (0 lost, 1 won, 2 capped), act, fights won,
+ * score, the acts whose boss was won as bits, then each act's end as act, raises, gold, health, most health, fights won.
+ */
+export type PackedArm = { readonly arm: CensusArm; readonly agg: ArmAgg; readonly rows: readonly (readonly number[])[] };
+
+const RESULTS = ["lost", "won", "capped"] as const;
+
+export function packArms(arms: readonly ArmResult[]): PackedArm[] {
+  return arms.map((a) => ({
+    arm: a.arm,
+    agg: a.agg,
+    rows: a.runs.map((r) => [r.seed, RESULTS.indexOf(r.result), r.act, r.fights, r.score, r.bosses.reduce((m, b) => m | (1 << b), 0), ...r.acts.flatMap((x) => [x.act, x.raises, x.gold, x.hp, x.maxHp, x.fights])]),
+  }));
+}
+
+/** Arms read from a result file: packed rows made runs again; arms kept as runs pass through. */
+export function unpackArms(arms: readonly (ArmResult | PackedArm)[]): ArmResult[] {
+  return arms.map((a) => {
+    if (!("rows" in a)) return a;
+    const runs = a.rows.map((row): CensusRun => {
+      const [seed, result, act, fights, score, bits] = row as readonly number[];
+      const acts: ActEnd[] = [];
+      for (let i = 6; i + 5 < row.length; i += 6) acts.push({ act: row[i]!, raises: row[i + 1]!, gold: row[i + 2]!, hp: row[i + 3]!, maxHp: row[i + 4]!, fights: row[i + 5]! });
+      const bosses = Array.from({ length: 30 }, (_, b) => b).filter((b) => (bits! & (1 << b)) !== 0);
+      return { seed: seed!, result: RESULTS[result!]!, act: act!, fights: fights!, score: score!, acts, bosses };
+    });
+    return { arm: a.arm, agg: a.agg, runs };
+  });
+}

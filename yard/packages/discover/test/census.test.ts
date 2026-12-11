@@ -8,7 +8,7 @@ import type { CardDef, CardUid, Game, Mechanic } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { newRun, seed } from "@yard/core";
 import { join } from "node:path";
-import { Pool, censusDeck, judgeCensus, knownGame, measureCensus, whyOf } from "../src/index.ts";
+import { Pool, censusDeck, judgeCensus, knownGame, measureCensus, packArms, unpackArms, whyOf } from "../src/index.ts";
 import type { CensusMeasured } from "../src/index.ts";
 
 const DUD = "scaffold_look";
@@ -42,7 +42,10 @@ async function census(game: Game, name: string, runs = 24, parts?: { readonly fi
 
 describe("the dud census, played", () => {
   it("fails a card never playable and passes a plain heavy hit", async () => {
-    const j = judgeCensus(await census(dud, "dud"), { pay: 0, flips: true });
+    const m = await census(dud, "dud");
+    // As a result file keeps it: packed rows read back as the same runs.
+    expect(unpackArms(JSON.parse(JSON.stringify(packArms(m.arms))))).toEqual(m.arms);
+    const j = judgeCensus(m, { pay: 0, flips: true });
     expect(j.duds.map((c) => c.card)).toEqual([DUD]);
     expect(j.duds[0]!.pay.mean).toBe(0);
     expect(j.cards.find((c) => c.card === "scaffold_heavy")!.verdict).toBe("pays");
