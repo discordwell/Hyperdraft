@@ -80,10 +80,10 @@ const check: Check = {
       faults,
       evidence: [
         m === null ? `no result at ${strengthPath(ctx)}` : `the strength measure ${r.file} (seed ${m.seed}, ${m.spent.threadHours} thread-hours)`,
-        `the line: ${LIMITS["strength.times"].value} times the next strongest (strength.times†), bound ${LIMITS["strength.bound"].value} (strength.bound†), ${Math.round(LIMITS["strength.share"].value * 100)}% of the starting health a fight (strength.share†), at most ${LIMITS["strength.group"].value} cards together (strength.group†); a starter card's damage share over its effort share by ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work†)`,
-        j === null || j.work.fights === 0 ? "the starter's work: not read" : `the starter's work over ${j.work.fights} fights: ${j.work.cards.slice(0, 3).map((x) => `${x.name} ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort`).join(", ")}`,
+        `the line: ${LIMITS["strength.times"].value} times the next strongest (strength.times†), bound ${LIMITS["strength.bound"].value} (strength.bound†), ${Math.round(LIMITS["strength.share"].value * 100)}% of the starting health a fight (strength.share†), ${LIMITS["strength.group"].value === 1 ? "one card at a time" : `at most ${LIMITS["strength.group"].value} cards together`} (strength.group†); a starter card's damage share over its effort share by ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work†)`,
+        j === null || j.work.fights === 0 ? "the starter's work: not read" : `the starter's work over ${j.work.fights} fights: ${j.work.cards.filter((x) => x.dealt > 0).slice(0, 3).map((x) => `${x.name} ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort`).join(", ")}`,
         ctxLine(starter, "in the starter"),
-        ctxLine(drafts, "in random drafts"),
+        ctxLine(drafts, "in random drafts (printed; they decide nothing)"),
         faults.length === 0 ? "no card carries a deck" : `${faults.length} faults`,
       ].join("; "),
     };
