@@ -92,3 +92,11 @@ the two players are near one. Boss reading: as predicted, act 1 and 2 read, all 
   never ends spends the step cap one slow search at a time. A census fight now stops at 100 player turns as stalled and
   is scored as it stood (f5e8d4a77); the stalled runs are printed. Stopped my run (pid 81118 and its script) and ran the
   rest again: the WHY build, beast's census and boss, then both growth measures.
+- The WHY build (f4ed0f17b, the old first-hand rule), Light the Room and Struck Lode read, 2,600 runs, 88 s: Light the
+  Room pays +0.23 [-0.08, +0.53] fights a run over a dead card (expert +0.50): not a dud for today's player, against my
+  theory. The rule lowers the deck when it deals it first: -0.32 [-0.53, -0.11] (in the first hand 58% of fights, an even
+  deal 52%), and Struck Lode -0.62 [-1.04, -0.21]: the census finds WHY's cause, the first-hand rule, beyond the noise,
+  as the rule's fault. A place costs 1.48 fights a run. WHY's fourteen points are runs won by the mended player: 0% here.
+- Theory, the King and the Shield-bearer read in the lab (cfd4fbd0a: the starter at ten times its health): the King is
+  the boss the owner called idle in the build he played; the trunk's sixth mechanic round set out to make the last boss
+  act, so I expect him under the idle line now, and the Shield-bearer under it too.

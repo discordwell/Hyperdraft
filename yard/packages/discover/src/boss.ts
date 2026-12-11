@@ -21,7 +21,6 @@ import { startOf } from "./harvest.ts";
 import { fightStart } from "./lab.ts";
 import { scalersOf } from "./scalers.ts";
 
-
 /** What one foe turn took or threatened: each kind it did, none for a turn that did nothing. */
 export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board")[] };
 
@@ -69,8 +68,6 @@ function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: st
   }
   return out;
 }
-
-
 
 export type BossMeasured = {
   readonly tool: "discover:boss";
