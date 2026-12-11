@@ -136,7 +136,10 @@ export type StopInput = {
 };
 
 const QUESTIONS_AT_THE_THEME = 5;
-const PICTURE_BUDGET = 12 * 1024 * 1024;
+// The bytes of pictures a page embeds, before base64 makes four bytes of three: 10 MB of pictures is 13.4 MB in the
+// page, which with its words stays under the 16 MB a published page may be (the third game's theme page at a budget
+// of 12 MB was 16.5 MB once its screens were read, 2026-12-11).
+const PICTURE_BUDGET = 10 * 1024 * 1024;
 
 /** The proxies of 3.8: what cannot be measured, printed on every page and never as a pass. */
 export const NOT_MEASURABLE = [

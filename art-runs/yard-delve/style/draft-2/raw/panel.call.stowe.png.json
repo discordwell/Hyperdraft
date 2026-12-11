@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/panel.call.stowe.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/panel.call.stowe.png",
  "prompt": "A wide picture for a story panel. No frame, no border, no text, no letters, no numbers, no speech bubbles. The reference image is a model sheet of Aldous Stowe; draw him exactly as there. Aldous Stowe, seventy, the old master digger: very tall, thin and slightly stooped, with long arms. A long, narrow, clean-shaven face with deep lines, high cheekbones, deep-set pale eyes under heavy white brows, and a calm, gentle half smile. White hair cropped close to the skull. A long coat to his ankles, painted bleached chalk white, with wide turned-back cuffs lined in pale lemon yellow, and a pale lemon sash at the waist. Under it a high-collared smock of pale lilac grey. Soft white boots. His right hand is wrapped in a white bandage from the knuckles to the wrist. In his left hand he carries a round pail painted pale lemon yellow, with a white cloth tied over its top. His face and hands are painted a pale, cool peach, as if he has not seen a night in years. He climbs up out of the village well at night, one long leg over its rim, and holds up his pail with the cloth pulled back: white light spills from it onto the frosty slates and onto three villagers in lilac-grey and sage coats who lean toward it. The well is blue-grey slate with a chalk-white winding frame. A deep blue night sky. Style: a small tabletop diorama of hand-carved, hand-painted wooden pieces, painted as a soft, clean illustration and seen from slightly above. Smooth, rounded carved forms with softened edges that catch the light; matte chalky paint in flat areas of local colour with soft tonal shading; never bare wood. Soft, even, cool white light; gentle shading, no hard shadows, no outlines. The near and far edges of the scene are softly out of focus, like a photograph of a miniature, with the subject sharp. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": false,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
    "sha256": "591a6be330d6bd59b56c712c2038ca0ff202fdaf2e4d77f1cd188b6397a737f1"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGB",
  "sha256": "818e5306ef9e78370da5f88906595ffbac2c56a61a86370988b27a8c7e098362",
  "generation_id": "45809d6b-6ba6-43f1-966c-f911ad64bd6a",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-34-02-01a25500-bf77-7372-8999-e25e9b2378df.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25500-bf77-7372-8999-e25e9b2378df/exec-ce89d119-9282-4e69-9da2-6789e448cd56.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-34-02-01a25500-bf77-7372-8999-e25e9b2378df.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25500-bf77-7372-8999-e25e9b2378df/exec-ce89d119-9282-4e69-9da2-6789e448cd56.png",
  "wall_seconds": 53.1,
  "tool_seconds": 27.7
 }

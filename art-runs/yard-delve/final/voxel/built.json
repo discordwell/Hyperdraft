@@ -55,6 +55,36 @@
    "pose": null,
    "facing": "right"
   },
+  "char.delve_bear.attack": {
+   "from": "figures/delve_bear.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_bear.defeat": {
+   "from": "figures/delve_bear.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_bear.hit": {
+   "from": "figures/delve_bear.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_bear.idle": {
+   "from": "figures/delve_bear.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_bear.recover": {
+   "from": "figures/delve_bear.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
   "char.delve_crawler.attack": {
    "from": "figures/delve_crawler.vox",
    "pose": "attack",
@@ -121,6 +151,72 @@
    "facing": "left",
    "below": 0
   },
+  "char.delve_noonman.attack": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_noonman.contact": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_noonman.defeat": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_noonman.hit": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_noonman.idle": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_noonman.recover": {
+   "from": "figures/delve_noonman.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.attack": {
+   "from": "figures/delve_stone.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.defeat": {
+   "from": "figures/delve_stone.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.hit": {
+   "from": "figures/delve_stone.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.idle": {
+   "from": "figures/delve_stone.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.recover": {
+   "from": "figures/delve_stone.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
   "char.delve_stowe.attack": {
    "from": "figures/delve_stowe.vox",
    "pose": "attack",
@@ -153,6 +249,72 @@
   },
   "char.delve_stowe.recover": {
    "from": "figures/delve_stowe.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_thaw.attack": {
+   "from": "figures/delve_thaw.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_thaw.defeat": {
+   "from": "figures/delve_thaw.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_thaw.hit": {
+   "from": "figures/delve_thaw.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_thaw.idle": {
+   "from": "figures/delve_thaw.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_thaw.recover": {
+   "from": "figures/delve_thaw.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.attack": {
+   "from": "figures/delve_tor.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.contact": {
+   "from": "figures/delve_tor.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.defeat": {
+   "from": "figures/delve_tor.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.hit": {
+   "from": "figures/delve_tor.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.idle": {
+   "from": "figures/delve_tor.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_tor.recover": {
+   "from": "figures/delve_tor.vox",
    "pose": "recover",
    "facing": "left",
    "below": 0
@@ -235,8 +397,18 @@
    "facing": "left",
    "below": 0
   },
+  "panel.intro_dusk": {
+   "from": "scenes/panel.intro_dusk.scene",
+   "pose": null,
+   "facing": "right"
+  },
   "panel.intro_meadow": {
    "from": "scenes/panel.intro_meadow.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "panel.intro_night": {
+   "from": "scenes/panel.intro_night.scene",
    "pose": null,
    "facing": "right"
   },
@@ -255,5 +427,34 @@
    "pose": null,
    "facing": "right"
   }
+ },
+ "sources": {
+  "figures/delve_bear.vox": "549291db51d15ad9",
+  "figures/delve_crawler.vox": "24c0e7d632ba4e30",
+  "figures/delve_household.vox": "87cadd3d430ec6fd",
+  "figures/delve_noonman.vox": "736018894e6ac272",
+  "figures/delve_stone.vox": "56394dc7bc37c3cc",
+  "figures/delve_stowe.vox": "6592a7eec61887ef",
+  "figures/delve_thaw.vox": "ce98de055747a516",
+  "figures/delve_tor.vox": "808ca78434570469",
+  "figures/delve_wolf.vox": "b1dda8458d8fcab2",
+  "figures/player.vox": "bd053da13ab22da6",
+  "figures/smith.vox": "1e399684cdb899ff",
+  "scenes/bg.caves.stair.scene": "6cb538a3bffeed72",
+  "scenes/bg.home.day.scene": "188500127daa9bf3",
+  "scenes/bg.meadow.night.scene": "6b5c8446dd20102b",
+  "scenes/bg.oldcountry.hall.scene": "e4be05023a7d92cf",
+  "scenes/bg.run.section.scene": "676e4e2d889928b0",
+  "scenes/card.delve_cairn.scene": "48d1386ae41aec48",
+  "scenes/card.delve_lamp.scene": "0b8ae44b7a7eb4c8",
+  "scenes/card.delve_lode.scene": "8b2d86f45b681d9b",
+  "scenes/card.delve_pick.scene": "3048cba1dbcd5c9c",
+  "scenes/card.delve_wall.scene": "6c4e892bd884b7ec",
+  "scenes/panel.intro_dusk.scene": "a4d0e640bc3228e1",
+  "scenes/panel.intro_meadow.scene": "5a8af9ee687393a7",
+  "scenes/panel.intro_night.scene": "f87cde426ea59bb0",
+  "scenes/panel.the_door.scene": "dd8cfd6e813866f6",
+  "scenes/relic.horn.scene": "b2219976e2901ccc",
+  "scenes/relic.keystone.scene": "1902c8d3555e8387"
  }
 }

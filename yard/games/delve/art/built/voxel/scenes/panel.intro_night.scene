@@ -1,0 +1,15 @@
+# The intro's third picture: night. The crag has got up out of the hole on top of the hill and stands on the shelf it
+# broke off, and the King is climbing out of the hole after it, looking down at the little door; his things are coming
+# down the hill toward it, where Wren stands by her lampstone.
+size plate
+camera px 7 turn 10 pitch 15 ss 2
+origin -0.30 1.02
+sky #1f3478 #4f78c4 horizon 0.7 moon 0.12 0.18 30 stars
+point 141 7 -111 #c8ffe0 40 strength 1.2
+point 171 62 -141 #fff3b8 26 strength 0.5
+object ../props/panel_night.vox fog #3f5ea6 40 300 0.6
+object ../figures/delve_stowe.vox pose contact at 170 40 -142 scale 1 keyline creases ground face left
+object ../figures/delve_tor.vox pose idle at 192 48 -142 scale 1 keyline creases ground face left
+object ../figures/delve_wolf.vox pose attack at 148 36 -132 scale 1 keyline creases ground face left
+object ../figures/delve_wolf.vox pose idle at 124 18 -140 scale 1 keyline creases ground face left
+object ../figures/player.vox pose idle at 110 0 -104 scale 1 keyline creases ground

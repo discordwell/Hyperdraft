@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/relic.lamp.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/relic.lamp.png",
  "prompt": "A square picture of one small object, centred with clear space on every side, in three-quarter view. Transparent background. No ground, no cast shadow, no glow, no text, no letters, no numbers. A small round glass jar with a wire handle and a pale lilac lid, holding a soft cushion of bright mint-green and sage moss flecked with pale lemon. The glass is clear with a faint cyan tint. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGBA",
  "sha256": "1cd3effe3b428e86e484418accb32d38218270380cf517af2344f8befc60b93e",
  "generation_id": "45c2769a-ee95-495e-bfa9-341371e0f914",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-27-25-01a254fa-b05e-7002-85d5-f35f5b19968c.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fa-b05e-7002-85d5-f35f5b19968c/exec-50d5669e-3a73-4247-8aed-85f90dd7e700.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-27-25-01a254fa-b05e-7002-85d5-f35f5b19968c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fa-b05e-7002-85d5-f35f5b19968c/exec-50d5669e-3a73-4247-8aed-85f90dd7e700.png",
  "wall_seconds": 64.3,
  "tool_seconds": 35.7
 }

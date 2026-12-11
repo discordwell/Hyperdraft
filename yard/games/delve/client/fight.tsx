@@ -9,11 +9,12 @@
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { walkMs } from "../../../packages/shell/src/stage/director.ts";
-import type { EnemyView, IntentView } from "../../../packages/core/src/index.ts";
+import type { EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -27,15 +28,16 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusChip, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { figureAspect, look } from "./art.tsx";
+import { oneOf } from "../mechanics/noise/index.ts";
+import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
-import { Chip, Course } from "./course.tsx";
-import type { CourseTurn, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
+import { Chip, Course, workPressed } from "./course.tsx";
+import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -45,6 +47,15 @@ type Props = ViewProps<Shape>;
  * figures' band counted (T7 r7 fixer, 2026-12-10, looker-screen 1); the after tag's arrow still says it is the Work's.
  */
 export const ON_PLATE = { "--chip": "var(--plate)", "--chip-frame": "var(--plate)", "--on-chip": "var(--on-plate)" } as CSSProperties;
+
+/**
+ * A plate's own inks: its chips as ON_PLATE gives them, but the Guard shield (the shell's BlockShield, filled with the
+ * chip's ink) in Guard's own blue with its number in the text ink, the one chip a plate holds in delve (no foe puts a
+ * status on Wren, and a foe's statuses are on its line). In the plate's ink the shield was the plate's own colour, so
+ * "10 123/123" read as one number and nothing said the 10 was Guard (T7 r9 p1 fixer, 2026-12-11, looker-screen 2;
+ * L74). One shield a plate is a few edges in the figures' band, not the row of framed chips r7 took out.
+ */
+export const PLATE_INKS = { ...ON_PLATE, "--chip": "var(--game-ink-guard)", "--on-chip": "var(--game-ink-text)" } as CSSProperties;
 
 /** A move lost, as its intent draws it. */
 const LOST_INTENT = { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false } as const;
@@ -172,11 +183,13 @@ export const afterDigits = (a: After): number =>
   digitsOf(a.hp) + (a.block > 0 ? 2 + digitsOf(a.block) : 0) + (a.lost && !a.down ? 2 : 0) + (a.hit !== null && !a.lost ? a.hit.reduce((n, h) => n + 2 + digitsOf(h.n) + (h.times > 1 ? 1 + digitsOf(h.times) : 0), 0) : 0);
 
 /**
- * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on): the keyline on the pale
- * grounds of the Salt and the Noon Hall, where the page's own pale words could not be read (T7 r2 fixer, 2026-12-09,
- * looker-first-timer F5: the names were white on the Salt's pale ground).
+ * The ink of words drawn on a place's stage (a glyph's name under an intent, when Names is on). The print's Salt and
+ * Noon Hall were pale grounds, where the page's pale words could not be read, and took the keyline (T7 r2 fixer,
+ * 2026-12-09, looker-first-timer F5). The voxel plates are dark in all three places (the upper stage's mean lightness
+ * 86, 86 and 92 of 255 in bg.meadow.night, bg.caves.stair and bg.oldcountry.hall), so every place takes the page's own
+ * pale ink (T7 r9 fight unit, 2026-12-11).
  */
-export const stageWordsInk = (place: Place): string | undefined => (place === "fell" ? undefined : "var(--game-ink-key)");
+export const stageWordsInk = (_place: Place): string | undefined => undefined;
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place }) {
@@ -261,9 +274,12 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1 }} />;
 }
 
-/** A foe's figure's hover: who it is, its health, and what it will do, the move named once (table.tsx `intentLine`). */
-export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false): TipWords {
-  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? ""].join(" ").trim() };
+/**
+ * A foe's figure's hover: who it is, its health, what it will do, the move named once (table.tsx `intentLine`), and its
+ * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
+ */
+export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): TipWords {
+  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? "", movesLine(moves) ?? ""].join(" ").replace(/ +/g, " ").trim() };
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
@@ -272,8 +288,10 @@ const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number 
   return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
 };
 
-/** "a Starving Wolf" or "an Eel". */
-const an = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+/** "a Starving Wolf", "an Eel", "one of the King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names). */
+const an = (name: string): string => oneOf(name);
+/** A title opens on a capital: "A Starving Wolf is coming", "One of the King's Folk is coming". */
+const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** When a told arrival comes in, from the fewest and the most turns from now. */
 function when(soonest: number, latest: number): string {
@@ -304,14 +322,13 @@ export function waitingWords(t: Waiting, won: boolean, clears = false): string {
 const NAMED_ON_STAGE: CSSProperties = { background: "var(--tip)", color: "var(--on-tip)", borderRadius: 6, padding: "0 2px 2px" };
 
 /** A figure waiting past the light, its chip over its head: what it is, and its health for an arrival told. It waits for its figure. */
-function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; readonly y: number }; readonly line: string; readonly boxW: number; readonly fight: string }) {
+function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; readonly y: number }; readonly line: string }) {
   const { t } = props;
   const arrived = useArrived(t.id);
-  const glide = useGlide(props.p.x, props.boxW, props.fight);
   const names = useSnap().shell.settings.labels;
   return (
-    <div ref={glide} data-waiting={t.id} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={{ title: `${an(t.name)} is coming`, line: props.line }} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
+    <div data-waiting={t.id} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+      <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={{ title: `${upperFirst(an(t.name))} is coming`, line: props.line }} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
     </div>
   );
 }
@@ -338,7 +355,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
         return f === undefined ? null : (
           <span key={t.id}>
             <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: `It waits past the light. ${line}` }} />
-            <Told t={t} p={f.intent} line={line} boxW={l.size.w} fight={fightKey(props.m)} />
+            <Told t={t} p={f.intent} line={line} />
           </span>
         );
       })}
@@ -350,43 +367,6 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
     </>
   );
 }
-
-/**
- * A figure's parts on the page glide to a new place as its figure walks there, never standing apart from it: a ref for
- * the element that holds them, which on a move (the window's size unchanged) is set back to where it stood and slides
- * to its new place over a walk's time (the shell's director, `walkMs`). A new size moves them at once, as it moves the
- * figures (T7 r3 fixer, 2026-12-09, looker-screen 1: when the foes took new places their plates and intents jumped
- * there while the figures walked, about 115 px apart for 0.4 s).
- */
-function useGlide(x: number, boxW: number, fight: string): (el: HTMLElement | null) => void {
-  const was = useRef<{ readonly x: number; readonly w: number; readonly fight: string } | null>(null);
-  const el = useRef<HTMLElement | null>(null);
-  const settings = useSnap().shell.settings;
-  const motion = levelOf(settings.motion);
-  useLayoutEffect(() => {
-    const prev = was.current;
-    was.current = { x, w: boxW, fight };
-    const node = el.current;
-    // Only a move inside one fight glides: never a new fight's foe of the same uid, never on a frozen page (the graphics
-    // loop's photographs), at Instant or with motion off, as the shell's own glide (ui/glide.ts).
-    const still = settings.speed === "instant" || motion === "off" || document.documentElement.dataset["frozen"] !== undefined;
-    if (prev === null || node === null || prev.fight !== fight || prev.w !== boxW || Math.abs(prev.x - x) < 1 || still || typeof node.animate !== "function") return;
-    node.animate([{ translate: `${prev.x - x}px 0` }, { translate: "0 0" }], { duration: Math.max(GLIDE_MIN_MS, walkMs(x - prev.x, boxW)), easing: "ease-in-out" });
-  }, [x, boxW, fight, motion, settings.speed]);
-  return (node) => {
-    el.current = node;
-  };
-}
-
-/** Which fight a page shows: its case, on its day of its act; "" off a fight. */
-function fightKey(m: Model): string {
-  const o = pageObs(m);
-  const enc = encounterOf(o?.inner ?? null);
-  return o === null || enc === null ? "" : `${o.inner.run.act}:${o.inner.run.day}:${enc.case.id}`;
-}
-
-/** The shortest glide: the shell's director's slide (`beat.slide`). */
-const GLIDE_MIN_MS = 350;
 
 /** How long a fight's opening stands over its stage, fading in and out, in ms. */
 export const OPENING_MS = 3200;
@@ -453,11 +433,14 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   );
 }
 
-/** A foe's parts on the page (its hover, intent, plate, marks and Guard), held together so they glide as its figure walks. */
-function FoeParts(props: { readonly figure: FigureId; readonly x: number; readonly boxW: number; readonly fight: string; readonly children: ReactNode }) {
-  const glide = useGlide(props.x, props.boxW, props.fight);
+/**
+ * A foe's parts on the page (its hover, intent, plate, marks and Guard), held together. They stand where its figure
+ * stands: the shell's stage waits for a figure on its way, so the page keeps no glide of its own (LN39 (2); T7 r9 fight
+ * unit, 2026-12-11).
+ */
+function FoeParts(props: { readonly figure: FigureId; readonly children: ReactNode }) {
   return (
-    <div ref={glide} data-parts-of={props.figure} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
+    <div data-parts-of={props.figure} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
       {props.children}
     </div>
   );
@@ -524,12 +507,23 @@ export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, f
  */
 export const PICK_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
 
-function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+/**
+ * What a hand card's width, its only cost (the first glyphs of its face), says a lay takes (page.ts `Says`): that many of
+ * the course's blocks no laid card lies on, on each of its lays (LN114, page.says-true). None while no lay of it is open.
+ */
+export function costSays(o: DelveObs, uid: number): Says | null {
+  const width = o.turn?.widths[uid];
+  const lays = o.legal.flatMap((l) => (l.action.t === "lay" && l.action.card === uid ? [l.key] : []));
+  return width === undefined || lays.length === 0 ? null : { what: "costs", of: VALUE.free, n: width, on: lays };
+}
+
+function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useTip(props.faced.said);
   const [over, setOver] = useState(false);
   return (
     <div
       {...tip}
+      {...(props.says === null ? {} : saysAttrs(props.says))}
       role="button"
       aria-label={props.faced.face.title}
       aria-pressed={props.aimed}
@@ -568,10 +562,23 @@ export function pressCard(turn: CourseTurn | null, aim: number | null, uid: numb
 }
 
 /** The shown line under the course when a block refuses a card: the course's own words. */
-type Refusal = { readonly why: string; readonly at: number; readonly n: number };
+export type Refusal = { readonly why: string; readonly at: number; readonly n: number };
 
 const REFUSAL_MS = 2600;
 const REFUSAL_W = 300;
+
+/**
+ * What says a refusal: the line by the block, and the tooltip then open shut, so the two do not stack. T7 r11 fixer
+ * (2026-12-11, looker-first-timer F6): at 1024 by 768, the Lampstone dropped on a block the Drystone Wall held, the
+ * block's tooltip, opened as the card was dragged over it and saying the same, stood over the line and left "...ock 1"
+ * of it.
+ */
+export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number) => void {
+  return (why, block) => {
+    tips.clear();
+    set((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+  };
+}
 
 /** Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page. */
 function refusalBox(l: FightLayout, block: number): { readonly left: number; readonly top: number; readonly width: number } {
@@ -605,12 +612,28 @@ export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => 
  */
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
+/**
+ * The ground's cut face under the stage, from the stage's foot to the page's, in the place's strata (packet sections 3
+ * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
+ * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
+ */
+function CutFace(props: { readonly place: Place; readonly l: FightLayout }) {
+  const { l } = props;
+  const top = l.stage.y + l.stage.h;
+  const w = l.size.w;
+  const h = Math.max(0, l.size.h - top);
+  const block = cutFaceBlock(l.stage);
+  const svg = useMemo(() => cutFace(props.place, block)({ w, h }), [props.place, block, w, h]);
+  return <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
   const latest = useRef(m);
   latest.current = m;
   const store = useStore();
+  const names = useSnap().shell.settings.labels;
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   useEffect(() => {
     if (refusal === null) return;
@@ -633,7 +656,7 @@ export function Fight(props: Props) {
   const after = fired === 0 ? (o.turn?.after ?? null) : null;
   const turn = m.obs?.turn ?? null;
   const act = (key: ActionKey) => send({ kind: "act", key });
-  const say = (why: string, block: number) => setRefusal((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+  const say = refuser(setRefusal);
   const foes = standing(m);
   // Whether the row as laid holds a light: a night thing's mark on the Fell says what it does to it.
   const lights = rowLights(o);
@@ -653,7 +676,9 @@ export function Fight(props: Props) {
   const hand = v.hand.flatMap((h) => {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
-    return onCourse.has(uid) || c === undefined ? [] : [{ uid, faced: faceOf(c, uid, o.inner, widths[uid]) }];
+    if (onCourse.has(uid) || c === undefined) return [];
+    const f = faceOf(c, uid, o.inner, widths[uid]);
+    return [{ uid, faced: { ...f, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
   const dealt = v.turn > 0;
@@ -672,10 +697,11 @@ export function Fight(props: Props) {
   const others = o.legal.filter((x) => x.action.t === "inner");
   return (
     <div data-region="fight" style={FIGHT}>
+      <CutFace place={place} l={l} />
       {bar}
       <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={{ title: "Wren", line: `You have ${hp} of ${o.inner.run.maxHp} health.` }} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
-      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block)} name="Wren" rect={hero.plate} style={ON_PLATE} />
+      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
       {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
@@ -691,10 +717,10 @@ export function Fight(props: Props) {
         const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) };
         const next = after?.foes.find((x) => x.uid === uid) ?? null;
         return (
-          <FoeParts key={uid} figure={fig} x={f.feet.x} boxW={l.size.w} fight={fightKey(m)}>
-            <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn)} />
+          <FoeParts key={uid} figure={fig}>
+            <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
             <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
-            <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={ON_PLATE} />
+            <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             <FoeLine figure={fig} statuses={plate.statuses} marks={marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true })} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
           </FoeParts>
         );
@@ -708,14 +734,15 @@ export function Fight(props: Props) {
         </div>
       )}
       {/* The hand's band meets the course's by its tone alone: a pale line across the whole screen was a double edge in
-          the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). */}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)" }} />
+          the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). It is the place's last stratum,
+          flat, the ink under the hand (packet section 4; T7 r9 integrator, 2026-12-11). */}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: `var(--game-${place}-under)` }} />
       <Pile glyph="draw" n={dealt ? v.unseen.length : null} title="Draw pile" line="Cards still to draw. When it runs out, the discard pile is shuffled in." field={VALUE.draw} zone={ZONE.draw} r={l.piles.draw} open={{ control: CONTROL.draw, go: () => send({ kind: "drawer", open: "draw" }) }} />
       <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards laid and Worked, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
       <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
         {hand.map((h, i) => (
-          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
         ))}
       </div>
       <UndoButton style={{ ...at(l.undo) }} />
@@ -742,6 +769,7 @@ export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
+  workPressed();
   send({ kind: "act", key: KEY.work });
   return true;
 };

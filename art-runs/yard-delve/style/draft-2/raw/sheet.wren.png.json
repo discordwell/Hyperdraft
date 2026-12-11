@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
  "prompt": "A wide character model sheet of one carved, painted figurine: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-right, and in profile facing screen-right. Each view shows the whole figure from the top of the head to the bottom of its round base, standing in a relaxed pose and holding every prop the description names, with clear space between the views and nothing cut off. A plain, flat, even mid-grey ground. No text, no labels, no letters. Wren, seventeen, a digger's daughter from a frozen hill village: slight and straight-backed, with a round face, a small straight nose, coral-pink painted cheeks, two small dark slate-indigo eyes and short straight brows. Short, blunt-cut hair of deep slate indigo to the jaw, with a straight fringe. A knitted cap of chalk white with a sea-glass teal band. A long knitted scarf of sea-glass teal wound twice round her neck, its one long tail hanging down over her left shoulder to her waist. A quilted coat of lilac grey to mid-thigh, fastened with three chalk-white toggles and belted with a slate-blue belt. Sage-green trousers tucked into tall felt boots of pale grey. Fingerless mittens of chalk white. She carries a digging pick with a slate-blue painted handle and a pale blue-silver head, pointed at one end and flat at the other. On a cord round her neck hangs a tiny wire cage holding a small white shard, painted pure white with a touch of pale lemon at its tip. Her face and hands are painted a light warm peach. It stands on a thin round base painted chalk white. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "3d27b8ae7727aebdeae01854ef5d6e65ff8507baaec1b0c568def8bfbf245a4b",
  "generation_id": "3525cf2e-1d9f-471d-8ae2-3662edfe6419",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-24-52-01a254f8-5dc8-7711-8147-ad8e4f9609d9.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254f8-5dc8-7711-8147-ad8e4f9609d9/exec-6952dde0-48df-487a-8a16-f022456fa98e.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-24-52-01a254f8-5dc8-7711-8147-ad8e4f9609d9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254f8-5dc8-7711-8147-ad8e4f9609d9/exec-6952dde0-48df-487a-8a16-f022456fa98e.png",
  "wall_seconds": 48.2,
  "tool_seconds": 25.8
 }

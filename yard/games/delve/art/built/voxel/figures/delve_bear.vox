@@ -1,0 +1,92 @@
+# A Woken Bear (Act 1, Bear in the Hill): a great bear of the hill woken out of its winter by the night. Heavy and
+# humped at the shoulder, slate-blue fur with a paler muzzle and chest, small dark ears, frost in its coat from the
+# hill, pale lit eyes and pale claws. Bigger and heavier than the wolves. Faces +x. (T7 r11 fixer, 2026-12-11,
+# looker-first-timer F1: it stood as a flat stand-in beside the voxel cast; LN48.)
+model delve_bear
+use palette
+
+part body pivot 0 12 0
+  box -9 8 -4  16 9 8  slatedeep
+  box  1 9 -4  6 11 8  slatedeep           # the hump of the shoulders
+  box  2 18 -3  4 2 6  slatedeep
+  paint 3 9 -4  4 3 8  slate               # the paler chest
+  paint -9 8 -4  16 1 8  nslatedeep        # the belly in shade
+  box -10 11 -2  1 4 4  slatedeep          # a stub of a tail
+  box -4 17 -1  1 1 1  rime                # frost in its coat
+  box  3 20 1  1 1 1  rime
+  box -7 16 -3  1 1 1  rime
+
+part head parent body pivot 7 15 0
+  box  7 12 -3  6 6 6  slatedeep
+  box 13 12 -2  3 3 4  slate               # the muzzle
+  box 16 13 -1  1 1 2  eye                 # the nose
+  box  8 18 -3  2 2 1  nslatedeep          # small ears
+  box  8 18  2  2 2 1  nslatedeep
+  box 12 16 1  1 1 1  beasteye
+  box 12 16 -2  1 1 1  beasteye
+
+part jaw parent head pivot 13 12 0
+  box 13 11 -2  3 1 4  slate
+  box 15 12 -2  1 1 1  fang
+  box 15 12 1  1 1 1  fang
+
+part legFrontNear parent body pivot 4 10 2
+  box 2 1 2  4 9 3  slatedeep
+  box 2 0 2  5 1 3  slate
+  box 6 0 2  1 1 1  fang                   # claws
+  box 6 0 4  1 1 1  fang
+
+part legFrontFar like legFrontNear mirror
+  paint 2 1 -5  4 9 3  nslatedeep
+
+part legBackNear parent body pivot -6 10 2
+  box -8 1 2  4 9 3  slatedeep
+  box -8 0 2  5 1 3  slate
+
+part legBackFar like legBackNear mirror
+  paint -8 1 -5  4 9 3  nslatedeep
+
+# idle: on all fours, the head low and swinging, the weight forward.
+pose idle
+  head      rz -10
+  legFrontNear rz 4
+  legFrontFar  rz -4
+  legBackNear  rz -3
+  legBackFar   rz 4
+
+# attack: up on its hind legs, the forepaws raised, the jaws open.
+pose attack
+  body      rz 34 dx -2 dy 1
+  head      rz -20
+  jaw       rz -26
+  legFrontNear rz 70
+  legFrontFar  rz 56
+  legBackNear  rz -30
+  legBackFar   rz -24
+
+# hit: flinched back, the head flung aside, a roar.
+pose hit
+  body      rz 10 dx -2
+  head      rz 24
+  jaw       rz -20
+  legFrontNear rz -18
+  legFrontFar  rz -10
+  legBackNear  rz 8
+  legBackFar   rz 12
+
+# recover: down on all fours again, the head low.
+pose recover
+  body      rz 3
+  head      rz -6
+  legFrontNear rz -4
+  legBackNear  rz 3
+
+# defeat: it slumps down onto its belly and comes apart at the joints: never tipped on its side, no smoke.
+pose defeat
+  body      rz -4 dy -4
+  head      rz -30 dx 2 dy -5
+  jaw       rz -10
+  legFrontNear rz 70 dx 3 dy 2
+  legFrontFar  rz 56 dx 2 dy 2
+  legBackNear  rz -60 dx -2 dy 2
+  legBackFar   rz -46 dx -2 dy 2

@@ -6,6 +6,8 @@
 
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { tierName } from "../mechanics/course/words.ts";
+import { TIER_NAMES } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
 import { cues } from "./beats.tsx";
 import { engine } from "./engine.tsx";
@@ -23,14 +25,18 @@ const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads delve's id for both the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "delve";
 
+/** The tiers by name, low to high, and the first past the top, read off the module (ask T4-tier-names). */
+const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, then ${tierName(TIER_NAMES.length)} and on`;
+
 /**
- * Every string here is a player's, held to docs/yard/harness/WORDS.md (LN34, the owner 2026-12-09).
+ * Every string here is a player's, held to docs/yard/harness/WORDS.md (LN34, the owner 2026-12-09), in the pack's names
+ * (story synthesis section 12; T2 r3, T4 r4).
  *
  * `keywords` are the course's terms in the cards' own text (course/words.ts `cardText`), each a tooltip away: the shell
- * marks a keyword wherever a card's text says it, any case, with a plural s (packages/shell/src/ui/card/keywords.ts). A
- * term no card says is left out, since nothing would ever show it: the statuses (Rise, Ravenous) carry their own words
- * on their chips, and the cards spell out what "stands" and "used up" meant (T5 r4). "the Fell" keeps its article, so
- * the verb ("fells it") is never marked.
+ * marks a keyword wherever a card's text says it, any case, with a plural s (packages/shell/src/ui/card/keywords.ts), and
+ * nowhere else. A term no card says is left out, since nothing would ever show it (test/words.test.tsx holds it): so no
+ * "worked edge" (Temper's words name the cards, T5 r4 looker-screen S31) and no "King's Folk" (the run page counts them).
+ * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
 export const words: GameWords = {
   intro: INTRO,
@@ -38,22 +44,23 @@ export const words: GameWords = {
   hook: env["VITE_YARD_HOOK"] ?? null,
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
-  block: { word: "Guard", line: "Hits take Guard before health." },
+  block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
     // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
     course: "The row of blocks along the floor. You lay your cards on it, and Work fires everything on it from the left.",
+    "beside the course": "A card standing beside the course takes up no block, and it keeps working at every Work.",
     Width: "How many blocks of the course the card takes. It's the only thing a card costs.",
     Work: "Press Work and everything on the course fires, left to right. Then the foes take their turn.",
     Guard: GUARD_LINE,
-    tier: "From low to high, the tiers are bare, slate, bluesilver, salt-iron and roots-metal. The higher a card's tier, the bigger its numbers.",
+    tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
+    Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     seam: "The vein of ore in the last block of the course. Digging it makes noise.",
     ore: "You keep the ore you dig. Between fights the forge can spend it to raise a card a tier.",
-    noise: "Digging and some built things make noise. Make enough and the dark hears you, and something comes a turn or two later.",
-    lit: "Standing in your light, where the dark can't help it.",
-    "night thing": "A creature the dark woke, like the wolves. Some lights and daylight work only on night things.",
-    "built thing": "A card that stays standing after it fires, like a wall or a Lampstone. It fires again at every Work.",
-    "the Fell": "The hill your village stands on, where the first fights are. Only the front foe stands in your light there. The ones behind it hide what they will do, and only a wall stops their hits.",
+    noise: "Digging and some cards that stand make noise. Make enough and something down below hears it, and comes a turn or two later.",
+    lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it.",
+    "night thing": "A thing that comes out at night, like a wolf or a risen stone. Some cards work only on night things.",
+    meadow: "The Long Meadow, where the first act's fights are all at night. Only the front foe stands in your light there. You can't see what the ones behind it will do, and their hits get past your Guard, though walls still stop them.",
   },
 };
 

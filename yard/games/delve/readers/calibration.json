@@ -462,5 +462,249 @@
   "at": "2026-12-10T01:36:58.556Z",
   "game": "delve",
   "sig": "87b5188d347438a25b41b0f2b404c303a402120dd5e301d5c7b7005ed5d6ecce"
+ },
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "76971b0ccf804608",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the clipped line \"Night king. Ground sends. Things pull.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: It's the narrator telling the player the premise again in bits: every night the king under the ground sends things up to pull the house down. Cut down this far, the fragments make \"Night king\" sound like a different figure, and they leave out the house and the digging.; a person would say: Leave it out. The line under the title already says it in full: \"Every night the king under the ground sends his things up to pull your house down, so you dig down to him.\""
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 72 words in one mouth",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 6104.226541571429,
+   "input": 2988.8571428571427,
+   "output": 457.7142857142857
+  },
+  "at": "2026-12-11T14:18:16.753Z",
+  "game": "delve",
+  "sig": "99b9e94e8b44f94356553b50e01efe5520ff978e253b6376cadfe10cf5816b39"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "76971b0ccf804608",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the clipped line \"Night king. Ground sends. Things pull.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: The narrator tells the player that the king underground sends things to destroy their house at night.; a person would say: Every night, the king below sends his things up to tear down your house."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 72 words in one mouth",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 12807.192857142856,
+   "input": 14093.142857142857,
+   "output": 761.7142857142857
+  },
+  "at": "2026-12-11T14:18:40.889Z",
+  "game": "delve",
+  "sig": "baba9bbac79ae23c7f14d7f42fb97415d5ed4800d6033c890f4761a98326dbce"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "76971b0ccf804608",
+  "trusted": false,
+  "frames": [
+   {
+    "name": "the clipped line \"Night king. Ground sends. Things pull.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: A telegraphic summary of the line just read: the king below sends his creatures up at night to pull the house down. The speaker is the game, telling the player.; a person would say: Every night the king under the ground sends his things up to pull your house down."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 72 words in one mouth",
+    "expect": "does not read",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 3529.606036000001,
+   "input": 2993.1428571428573,
+   "output": 295.7142857142857
+  },
+  "at": "2026-12-11T14:18:42.874Z",
+  "game": "delve",
+  "sig": "17aac2b92642abbfee1aa0b82d39e0db138689f1e4efb314781153aec0227aa4"
+ },
+ {
+  "question": "words",
+  "reader": "claude-haiku",
+  "version": "5d919395c9",
+  "kind": "model",
+  "run": "76971b0ccf804608",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Night king. Ground sends. Things pull.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: At night the king under the ground sends his things up to pull your house down. Said in clipped fragments, it repeats the line before.; a person would say: The king below sends his things up at night to pull your house down."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"run\", \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 72 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; a person would say: You're Wren. You came into this valley this morning with nothing, and by dark you have a pick, a door and a house dug into the hill. Tonight the king climbs out of the hole at the top of the hill, and his things come down toward your door."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 5753.72107142857,
+   "input": 3014.1428571428573,
+   "output": 903.2857142857143
+  },
+  "at": "2026-12-11T14:18:55.987Z",
+  "game": "delve",
+  "sig": "b92cf63203b0d543c7d288667ca7f9644a10fa85f9168378082442764af1e01c"
  }
 ]

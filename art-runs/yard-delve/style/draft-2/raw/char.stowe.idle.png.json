@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.stowe.idle.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.stowe.idle.png",
  "prompt": "The reference image is a model sheet of this figure from three sides. Draw the same figure exactly as on the sheet, with the same proportions, colours and every detail, in the pose below. A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. Aldous Stowe, seventy, the old master digger: very tall, thin and slightly stooped, with long arms. A long, narrow, clean-shaven face with deep lines, high cheekbones, deep-set pale eyes under heavy white brows, and a calm, gentle half smile. White hair cropped close to the skull. A long coat to his ankles, painted bleached chalk white, with wide turned-back cuffs lined in pale lemon yellow, and a pale lemon sash at the waist. Under it a high-collared smock of pale lilac grey. Soft white boots. His right hand is wrapped in a white bandage from the knuckles to the wrist. In his left hand he carries a round pail painted pale lemon yellow, with a white cloth tied over its top. His face and hands are painted a pale, cool peach, as if he has not seen a night in years. It stands on a thin round base painted chalk white. Pose: he stands tall and calm in three-quarter view facing screen-left, the covered pail held low in his left hand, his bandaged right hand open and held out a little, palm up, as if inviting. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/sheet.stowe.png",
    "sha256": "591a6be330d6bd59b56c712c2038ca0ff202fdaf2e4d77f1cd188b6397a737f1"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "25978cb33a4e9a682da9b84eaffafe2ce6c24d36e7b333f6affd23346d789837",
  "generation_id": "017aef60-88ba-4a8b-95af-72ae53611791",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-30-49-01a254fd-d0e5-74b3-b370-c5dcfdc12028.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fd-d0e5-74b3-b370-c5dcfdc12028/exec-fae27cd5-8bc3-487d-98a8-f46c23c6ed7e.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-30-49-01a254fd-d0e5-74b3-b370-c5dcfdc12028.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fd-d0e5-74b3-b370-c5dcfdc12028/exec-fae27cd5-8bc3-487d-98a8-f46c23c6ed7e.png",
  "wall_seconds": 57.3,
  "tool_seconds": 30.6
 }

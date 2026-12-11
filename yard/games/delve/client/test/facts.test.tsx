@@ -5,14 +5,16 @@
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
-import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import { introScreens } from "../../../../packages/shell/src/game.ts";
+import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { engine } from "../engine.tsx";
-import { facts, frames, script } from "../facts.tsx";
+import { RUN_SEED, facts, frames, script } from "../facts.tsx";
+import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
-import { COMPOSED, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { COMPOSED, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -51,16 +53,71 @@ describe("the scripted frames", () => {
     for (const name of COMPOSED) expect(all.filter((f) => f.tags.includes(composeTag(name))).map((f) => f.id), name).toHaveLength(1);
   });
 
-  it("open the run on its introduction, over the first fight", () => {
+  // Round 9 (2026-12-11): the frames other units' tests read by id (shape.tsx FRAME).
+  it("make each frame the contract names once", () => {
+    for (const id of Object.values(FRAME)) expect(all.filter((f) => f.id === id), id).toHaveLength(1);
+  });
+
+  // screen.intro-pictured (B5.24-intro-pictured): one frame of each of the intro's screens, in order, tagged with it.
+  it("open the run on its introduction, one frame a screen in order, over the first fight", () => {
     const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
-    expect(intro.map((f) => f.id)).toEqual(["intro"]);
-    expect(intro[0]!.tags).toContain("page:fight");
+    const n = introScreens(INTRO).length;
+    expect(intro.map((f) => f.tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`)))).toEqual(Array.from({ length: n }, (_, i) => `${INTRO_SCREEN_TAG}:${i + 1}`));
+    expect(intro[0]!.id).toBe("intro");
+    for (const f of intro) {
+      expect(f.tags, f.id).toContain("page:fight");
+      expect(f.save, f.id).toEqual(byId("fight").save);
+    }
   });
 
   // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`).
-  it("draw first the fullest page of each kind: the fight bare of the intro, the reward with the forge", () => {
+  it("draw first the fullest page of each kind: the fight bare of the intro, the reward with the forge, the run page", () => {
     expect(all.find((f) => f.tags.includes("page:fight"))?.id).toBe("fight");
     expect(all.find((f) => f.tags.includes("page:reward"))?.id).toBe("reward");
+    expect(all.find((f) => f.tags.includes("page:run"))?.id).toBe("run");
+  });
+
+  // Ask T5-frames-starter (2026-12-11): the opening is a real new run on LN109's starter, never a deck of the script's own.
+  it("open on a new run of the game's own starter", () => {
+    const s = stateOf("fight");
+    expect(s).toEqual(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    expect(Object.values(s.inner.run.deck).map((d) => d.card).sort()).toEqual([...game.content.starterDeck].sort());
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-screen 8): the discard drawer's frame opened the pile empty, "No cards are in the
+  // discard pile.", a page no player sees: the pile's drawer opens only while it holds a card.
+  it("open the discard pile's drawer only on a pile that holds a card", () => {
+    for (const f of all.filter((x) => x.tags.includes("drawer:discard"))) {
+      const o = screenOf(f.id);
+      expect(o.view === "encounter" && o.discard.length > 0, f.id).toBe(true);
+    }
+    expect(all.some((f) => f.tags.includes("drawer:discard"))).toBe(true);
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): on Hard a run page offered one way, which no check
+  // saw. LN117 (2) (2026-12-11, the maintainer): the run goes straight on from the reward before it, so the frame is
+  // that reward, and no frame is a run page with one way on.
+  it("record the reward before a day with one way on, on Hard, and no run page with one way", () => {
+    const s = stateOf(FRAME.rewardOneWay);
+    expect(s.inner.run.difficulty).toBe("hard");
+    expect(s.inner.screen.screen).toBe("reward");
+    expect(byId(FRAME.rewardOneWay).tags).toContain("page:reward");
+    // Drawn with Wren's own health, not the health the walk there was fought with.
+    expect(s.inner.run.maxHp).toBeLessThan(999);
+    // Its choice goes straight on to a fight of this act that is not its boss, and the page names it.
+    const next = obsOf(FRAME.rewardOneWay).next!;
+    expect(next).toMatchObject({ boss: false, act: null });
+    const skip = obsOf(FRAME.rewardOneWay).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    const on = engine.step(s, skip.key);
+    if (!on.ok) throw new Error(on.reason);
+    const fight = engine.observe(on.state).inner.screen;
+    expect(fight.view === "encounter" && fight.case.name).toBe(next.name);
+    for (const v of variants)
+      for (const fr of scripts.get(v)!.frames) {
+        if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
+        const ways = engine.observe(fr.save as DelveState).legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "follow" || l.action.action.t === "walkBeat"));
+        expect(ways.length, `${fr.id} offers more than one way on`).toBeGreaterThan(1);
+      }
   });
 
   it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {
@@ -87,13 +144,44 @@ describe("the scripted frames", () => {
     expect(fightOf("fight").enemies.map((e) => e.intentHidden === true)).toEqual([false, true]);
     // Hard's Rubble in the hand, where the player first meets it.
     expect(fightOf("fight-hard").hand.some((c) => c.card === game.content.hardJunk)).toBe(true);
+    // The aim's card is two blocks wide.
+    const aim = Number(byId("fight-aim").tags.find((t) => t.startsWith("aim:"))!.slice(4));
+    expect(obsOf("fight-aim").turn!.widths[aim]).toBe(2);
+    // The full row: every block taken, the last on the seam's face.
+    expect(obsOf("fell-row").row.map((l) => l.at)).toEqual([0, 1, 2, 3]);
+    // The Lampstone gone beside the course, every foe lit, and the third wolf shied as it came in: it hesitates.
+    expect(course("fell-lit").beside.map((b) => b.name)).toEqual(["Lampstone"]);
+    expect(course("fell-lit").lit).toBe(true);
+    expect(fightOf("fell-lit").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
+    // The dig told of an arrival, and the wall still stands.
+    expect(obsOf("fell-told").turn!.noise!.told.length).toBeGreaterThan(0);
+    expect(course("fell-told").blocks.some((b) => b.stands?.wall === true)).toBe(true);
     // The wall broken: no drystone wall stands; and the told wolf came in under the light and shied: it hesitates.
     expect(course("fell-broken").blocks.some((b) => b.stands?.wall === true)).toBe(false);
     expect(fightOf("fell-broken").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
-    expect(obsOf("fell-row").row.map((l) => l.at)).toEqual([0, 1, 2, 3]);
-    expect(obsOf("fell-told").turn!.noise!.told.length).toBeGreaterThan(0);
-    expect(course("fell-lit").lit || course("fell-lit").beside.length > 0).toBe(true);
     expect(course("fell-rime").blocks.some((b) => b.rime)).toBe(true);
+    // A foe's moves in order (ask T3-moves-order): one read, its next move marked; one unread, its moves with none marked.
+    const moves = fightOf(FRAME.moves).enemies;
+    expect(moves.some((e) => e.intentHidden === true && e.moves !== undefined && e.moves.next === undefined)).toBe(true);
+    expect(moves.some((e) => e.intentHidden !== true && e.moves?.next !== undefined)).toBe(true);
+    // Three things beside the course, each firing on its own as the Work starts, and Light the Room's number grown.
+    const beside = obsOf(FRAME.beside).turn!;
+    expect(beside.beside.map((b) => b.name)).toEqual(["Lampstone", "Temper", "Light the Room"]);
+    expect(beside.beside.map((b) => b.fires.length)).toEqual([1, 1, 1]);
+    expect(beside.fires.filter((f) => f.at === -1)).toHaveLength(3);
+    expect(beside.beside.find((b) => b.name === "Light the Room")!.n).toBeGreaterThan(1);
+    // Two Folds standing among two drystone walls, and the Work counts one of them (ask T5-fold-chip).
+    const folds = obsOf(FRAME.twoFolds).turn!;
+    const standing = folds.course.blocks.flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
+    expect(standing.filter((x) => x.spike)).toHaveLength(2);
+    expect(standing.filter((x) => !x.spike)).toHaveLength(2);
+    const fold = standing.filter((x) => x.spike).map((x) => folds.scales[x.uid]);
+    expect(fold.map((x) => x?.op)).toEqual(["foldMend", "foldMend"]);
+    expect(fold.filter((x) => x?.op === "foldMend" && x.counts)).toHaveLength(1);
+    // The run page offering the harder way beside a plain one.
+    const ways = obsOf(FRAME.runElite).legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [game.content.leads[l.action.action.lead]?.kind === "elite"] : []));
+    expect(ways).toContain(true);
+    expect(ways).toContain(false);
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks and the hand's cap of cards.
@@ -113,13 +201,20 @@ describe("the scripted frames", () => {
   });
 });
 
+// Round 9 (2026-12-11, ask T5-frames-starter): the example runs on a deck of its own, its first hand 9.1's, since LN109's
+// starter holds no Cairn and no Drive Home; Drive Home's count is the Cairns standing (synthesis 9.0: "one Cairn
+// standing makes it 2M, 16 at bluesilver").
 describe("synthesis 9.1, the first fight on the real module, as the frames show it", () => {
   // "The Cairn stands; every card to its right gains a tier. The wall stands at bluesilver with health 16 ... Drive Home
-  // fires at bluesilver after two fires: 24, and the front wolf falls."
-  it("turn 1: Drive Home fires once at bluesilver, and the front wolf falls in the Work", () => {
-    const t = facts.truth(obsOf("example-1"));
+  // fires at bluesilver ... The front wolf falls."
+  it("turn 1: Drive Home fires once at bluesilver, counting one Cairn, and the front wolf falls in the Work", () => {
+    const o = obsOf("example-1");
+    const t = facts.truth(o);
     expect([t[VALUE.fireTier(2)], t[VALUE.fireTimes(2)]]).toEqual([2, 1]);
-    const front = obsOf("example-1").turn!.course.foes.find((f) => f.front)!;
+    const drive = o.row.find((l) => l.at === 2)!.uid;
+    expect(o.turn!.scales[drive]).toMatchObject({ op: "hitStanding", count: 1 });
+    expect(t[VALUE.scale(drive)]).toBe(1);
+    const front = o.turn!.course.foes.find((f) => f.front)!;
     expect(t[VALUE.afterHp(foeFigure(front.uid))]).toBe(0);
   });
 
@@ -156,8 +251,26 @@ describe("the facts", () => {
       want.push(VALUE.afterHp(HERO), VALUE.afterBlock(HERO));
       for (const x of turn!.after.foes) want.push(VALUE.afterHp(foeFigure(x.uid)), VALUE.afterBlock(foeFigure(x.uid)));
       for (const m of courseTuning(game).seamMetal) want.push(VALUE.ore(m));
+      // Round 9: each thing beside the course by its own number, and each count a card reads in the Work as laid.
+      for (const b of turn!.beside) want.push(VALUE.besideN(b.uid));
+      for (const uid of Object.keys(turn!.scales)) want.push(VALUE.scale(Number(uid)));
       expect(want.filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
     }
+  });
+
+  it("say each number beside the course and each count as the turn holds it", () => {
+    let beside = 0;
+    let scales = 0;
+    for (const f of fightFrames) {
+      const turn = engine.observe(f.save as DelveState).turn!;
+      const t = facts.truth(engine.observe(f.save as DelveState));
+      for (const b of turn.beside) expect(t[VALUE.besideN(b.uid)], `${f.id} ${b.name}`).toBe(b.n);
+      for (const [uid, s] of Object.entries(turn.scales)) expect(t[VALUE.scale(Number(uid))], `${f.id} ${uid}`).toBe(s.count);
+      beside += turn.beside.length;
+      scales += Object.keys(turn.scales).length;
+    }
+    expect(beside, "a thing beside the course").toBeGreaterThan(0);
+    expect(scales, "a card that reads a count").toBeGreaterThan(0);
   });
 
   it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {

@@ -3,6 +3,7 @@
 // from the game's manifest, the villain from its bible; at the theme, the story's one page and the picked style's
 // composed screens next, before anything else. A game without one of them says so in its place.
 
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -113,6 +114,34 @@ describe("the picked style's composed screens", () => {
     expect(sc.pictures.map((p) => [p.file, p.uri === null])).toEqual([["fight-act1-1440.png", false], ["home-1024.png", true]]);
     expect(used).toBe(PNG.length);
     expect((await storyHeadOf(m, "x", 2, PNG.length)).head.screens).toBeNull();
+  });
+
+  // Regression (the third game's theme page, 2026-12-11): the trunk's checkout keeps no art run, so the page said "no
+  // composed screens" beside 41 of them in the head's tree. A folder the checkout leaves out is read from the tree.
+  it("are read from the head's tree where the checkout does not hold the art run", async () => {
+    const root = mkdtempSync(join(tmpdir(), "yard-ha-story-tree-"));
+    dirs.push(root);
+    const shown = "art-runs/yard-x/style/print/screens";
+    mkdirSync(join(root, shown), { recursive: true });
+    writeFileSync(join(root, shown, "fight-act1-1440.png"), PNG);
+    writeFileSync(join(root, shown, "notes.txt"), "not a picture\n");
+    // A second size of a screen already shown is left out.
+    writeFileSync(join(root, shown, "the-run.1024x768.png"), PNG);
+    writeFileSync(join(root, shown, "the-run.2560x1440.png"), PNG);
+    // A picture kept in LFS whose object this machine does not hold: named, with no bytes.
+    writeFileSync(join(root, shown, "home-1024.png"), "version https://git-lfs.github.com/spec/v1\noid sha256:" + "0".repeat(64) + "\nsize 5\n");
+    const git = (...a: string[]) => execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { stdio: "pipe" });
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "the screens");
+    rmSync(join(root, "art-runs"), { recursive: true, force: true });
+    const m: Manifest = { id: "x", title: "The Lamp", hook: "A lamp goes out, and you must light it.", pack: { module: "m.ts", export: "game" }, art: { run: "art-runs/yard-x", style: "print", references: null, table: "content" }, root };
+    const { head, used } = await storyHeadOf(m, "x", 1, PNG.length * 4);
+    const sc = head.screens;
+    if (sc === null || "missing" in sc) throw new Error(`no screens read: ${JSON.stringify(sc)}`);
+    expect(sc.pictures.map((p) => [p.file, p.uri === null])).toEqual([["fight-act1-1440.png", false], ["home-1024.png", true], ["the-run.1024x768.png", false]]);
+    expect(sc.pictures[0]!.uri).toBe(`data:image/png;base64,${PNG.toString("base64")}`);
+    expect(used).toBe(PNG.length * 2);
   });
 
   it("takes the one page's section only, up to the next heading", () => {
