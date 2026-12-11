@@ -14,7 +14,7 @@
 
 import type { CardId, CaseId, Difficulty, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import {
-  SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, step,
+  SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, starterTier, step,
 } from "../../../packages/core/src/index.ts";
 import type { Bot, EvalWeights, LeafContext, PublicModel, T2Params } from "../../../packages/sim/src/index.ts";
 import { evaluate, flat, hpAfterFight, leafValue, publicModel, rootContext, simOf } from "../../../packages/sim/src/index.ts";
@@ -130,7 +130,7 @@ export const holdsLight = (d: CourseCardData | undefined): boolean => d?.ops.som
 /** The card is a wall (Drystone Wall, Raise the Fold). */
 export const isWall = (d: CourseCardData | undefined): boolean => d?.wall !== undefined;
 
-/** The work rules of the course in this game and place (types.ts `WorkRules`), for work.ts's readers. */
+/** The work rules of the course in this game and place (types.ts `WorkRules`), for work.ts's readers: the starter's tier is core's (Temper's worked edge is above it). */
 export function workRules(game: Game, place: Place): WorkRules {
   return {
     place,
@@ -140,6 +140,7 @@ export function workRules(game: Game, place: Place): WorkRules {
       if (d === undefined) throw new Error(`card ${card} has no course data`);
       return d;
     },
+    starterTier: starterTier(game),
   };
 }
 
@@ -286,11 +287,54 @@ const DECISION_CAP = 2000;
 
 const quiet = createLog(false);
 
-const courseOf = (es: EncSim): CourseState => {
+/** The course's state in this fight; throws for a fight with none. */
+export const courseOf = (es: EncSim): CourseState => {
   const c = es.enc.mech?.[COURSE];
   if (c === undefined || c === null) throw new Error("the fight has no course state: is the defining module the course?");
   return c as unknown as CourseState;
 };
+
+/** A card of the row as the recorders read it: its block, its card and instance tier, its key (card@tier), its course data and width. */
+export type RowCard = OrderCard & { readonly card: string; readonly tier: number; readonly data: CourseCardData };
+
+/**
+ * A turn's row against the course as the turn starts: the course, its rules, the blocks a card may be laid in, the row's
+ * cards, the cards in hand and those of them the course can lay (with course data and not in the tuning's `dead`).
+ * Both recorders read a row through this, so a fork's turn and a whole run's Work count alike.
+ */
+export function rowFacts(game: Game, es: EncSim, payload: string): {
+  readonly c: CourseState;
+  readonly rules: WorkRules;
+  readonly free: boolean[];
+  readonly laid: readonly RowCard[];
+  readonly drawn: number;
+  readonly layable: number;
+} {
+  const c = courseOf(es);
+  const rules = workRules(game, c.place);
+  const row = rowOf(payload);
+  if (row === null) throw new Error(`the player's row "${payload}" does not parse`);
+  const laid = row.map((l): RowCard => {
+    const inst = es.run.deck[cardUid(l.uid)];
+    if (inst === undefined) throw new Error(`the row lays card ${l.uid}, which is not in the deck`);
+    const data = courseData(game, inst.card);
+    if (data === undefined) throw new Error(`the row lays ${inst.card}, which has no course data`);
+    return { ...l, card: inst.card, tier: inst.tier, key: `${inst.card}@${inst.tier}`, data, width: widthOn(game, rules.t, inst.card) };
+  });
+  const dead = new Set(rules.t.dead);
+  const hand = es.enc.piles.hand;
+  return {
+    c,
+    rules,
+    free: freeBlocks(c, es.enc.turn, rules),
+    laid,
+    drawn: hand.length,
+    layable: hand.filter((h) => {
+      const card = es.run.deck[h.uid]?.card;
+      return card !== undefined && !dead.has(card) && courseData(game, card) !== undefined;
+    }).length,
+  };
+}
 
 /**
  * What stands on the course at a turn's start: something stands in a block (a flat wall does not: it lies in its
@@ -311,21 +355,8 @@ export function courseFacts(c: CourseState, turn: number, data: (card: string) =
 function recordTurn(seat: Seat, state: GameState, model: PublicModel, payload: string, arrivals: ReadonlySet<number>): TurnRecord {
   const { game } = seat;
   const es = encSim({ game, state, log: quiet });
-  const c = courseOf(es);
-  const rules = workRules(game, c.place);
-  const free = freeBlocks(c, es.enc.turn, rules);
+  const { c, free, laid, drawn, layable } = rowFacts(game, es, payload);
   const face = faceOf(c);
-  const row = rowOf(payload);
-  if (row === null) throw new Error(`the player's row "${payload}" does not parse`);
-  const laid = row.map((l) => {
-    const inst = es.run.deck[cardUid(l.uid)];
-    if (inst === undefined) throw new Error(`the row lays card ${l.uid}, which is not in the deck`);
-    const data = courseData(game, inst.card);
-    if (data === undefined) throw new Error(`the row lays ${inst.card}, which has no course data`);
-    return { ...l, key: `${inst.card}@${inst.tier}`, data, width: widthOn(game, rules.t, inst.card) };
-  });
-  const dead = new Set(rules.t.dead);
-  const hand = es.enc.piles.hand;
 
   // The turn's end on a copy of the true state: the step's own Work and foes' turn, with each foe's hits counted.
   const dry = encSim({ game, state: cloneState(state), log: quiet });
@@ -342,11 +373,8 @@ function recordTurn(seat: Seat, state: GameState, model: PublicModel, payload: s
     turn: es.enc.turn,
     len: c.len,
     free: free.filter(Boolean).length,
-    drawn: hand.length,
-    layable: hand.filter((h) => {
-      const card = es.run.deck[h.uid]?.card;
-      return card !== undefined && !dead.has(card) && courseData(game, card) !== undefined;
-    }).length,
+    drawn,
+    layable,
     laid: laid.length,
     widths: laid.reduce((a, l) => a + l.width, 0),
     ...courseFacts(c, es.enc.turn, (card) => courseData(game, card)),
