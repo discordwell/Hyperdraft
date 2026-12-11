@@ -50,3 +50,11 @@ Scratch: yard-ht-scratch/check/.
 - Item 1 so far: driver on the trunk 0/200 (34 s), on the T4 r4 copy 91/200 (283 s on a loaded machine); the strongest
   player (P4 hub beam 60 probes) on the trunk 0/200 (310 s, 3.07 s a run a thread; every run dies by fight 7,
   delve_lead_5 kills all 200).
+- Item 1 READ (bare, Hard, dev 0-199): T4 r4 copy: driver 91, strongest (P4 hub, beam 60, probes) 95, paired +2.0
+  [-3.4, +7.4]: within (A's numbers exactly; theory right). Trunk (T5 r10): driver 0, strongest at 60 0, measuring at
+  the default beam 0, old census player (t2 prior 10) 0 (theory right). On the trunk the driver's runs end at its
+  fight_6/7, the strongest player's reach act 2 in 189 of 200 (the old player's in 54): the driver's named lists are
+  T4 r4's, and on T5 r10 the harness's player outplays it. Cost: the measuring player 0.82 s a run a thread at beam 10
+  on the trunk, 3.07 at beam 60; 2.20 at 60 on T4 r4; the old player 0.09.
+- THEORY sim:cause: trunk, the measuring player at the default beam: 1.5 to 3% of turns beaten (line 2%), runs won 0
+  both ways: borderline, "player" more likely than not. T4 r4 at beam 60: trusted near 1.1% (A).
