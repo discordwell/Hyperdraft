@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/card.lampstone.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/card.lampstone.png",
  "prompt": "A card picture: a fist-sized lump of lampstone, ripened quartz, pale green-white and lit from within by its own cold light, set down on blue-grey slate at the edge of a tunnel; its light falls on the near rock face and fades into the dark beyond. The Fell at night: frost-white turf over blue-grey slate, seams of white quartz, a deep Prussian-blue night sky with green curtains of light at its edge and a pale moon. The dark is printed in deep indigo and violet, never black. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "b9f175ff8f3e6f6772788af51aade90fc439af66c7e5d7558dccee25db798e5e",
  "generation_id": "b1a2e6d3-af0c-47c4-93c7-ae6a78847dd0",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-28-35-01a254fb-c27b-72c1-9c9d-9f09305d1ef7.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fb-c27b-72c1-9c9d-9f09305d1ef7/exec-b53eb414-372c-4d79-890d-68c23f8e2560.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-28-35-01a254fb-c27b-72c1-9c9d-9f09305d1ef7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fb-c27b-72c1-9c9d-9f09305d1ef7/exec-b53eb414-372c-4d79-890d-68c23f8e2560.png",
  "wall_seconds": 44.9,
  "tool_seconds": 22.5
 }

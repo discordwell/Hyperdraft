@@ -225,6 +225,105 @@
    "below": 0,
    "height": 1382
   },
+  "char.delve_thaw.attack": {
+   "sha": "718ab36c728181fab752f0e38f416abacf47478d974011d8136aa0ed7a49c26e",
+   "from": "figures/delve_thaw.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 942.92,
+   "below": 0,
+   "height": 967
+  },
+  "char.delve_thaw.defeat": {
+   "sha": "d5a025a7a88a933d0b11d63fb974860213478afe36fa8bb3d32517f644ff09aa",
+   "from": "figures/delve_thaw.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 710.69,
+   "below": 0,
+   "height": 713
+  },
+  "char.delve_thaw.hit": {
+   "sha": "cd3dbd7a849cad3730d1cc8762ba809b80b782b3c996d54a3a88462dd8460e32",
+   "from": "figures/delve_thaw.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 942.92,
+   "below": 0,
+   "height": 939
+  },
+  "char.delve_thaw.idle": {
+   "sha": "f1cb41dcab9e4ae124b6bdf4c2a235776529d537a9ec24b9e72e1b712ba3eee0",
+   "from": "figures/delve_thaw.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 828.41,
+   "below": 0,
+   "height": 956
+  },
+  "char.delve_thaw.recover": {
+   "sha": "8989c43bf4504d6f09b8eaef0fb4f64df8f8af13078a22c7728a29428e33a841",
+   "from": "figures/delve_thaw.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 848.05,
+   "below": 0,
+   "height": 946
+  },
+  "char.delve_tor.attack": {
+   "sha": "9b3e0261fe13c1f5b73d823725d109166269e2041691bb8eae5a49f6fa5bfcd6",
+   "from": "figures/delve_tor.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 1052.11,
+   "below": 0,
+   "height": 1485
+  },
+  "char.delve_tor.contact": {
+   "sha": "b508de29097d25874983a8c2eafad37a48b548eebfad9d532d3cf952d3f5c34a",
+   "from": "figures/delve_tor.vox",
+   "pose": "contact",
+   "facing": "left",
+   "feetX": 915.19,
+   "below": 0,
+   "height": 1164
+  },
+  "char.delve_tor.defeat": {
+   "sha": "2f65a2b25e4590352d218fdd415bfb55da0248920dc52b3328e3de4eb6cbe76d",
+   "from": "figures/delve_tor.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 1187.42,
+   "below": 0,
+   "height": 1188
+  },
+  "char.delve_tor.hit": {
+   "sha": "e23c8e46029ff512480c44246151a81bd02b7f86cb9d0ee5752269e95c7350e9",
+   "from": "figures/delve_tor.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 1109.82,
+   "below": 0,
+   "height": 1199
+  },
+  "char.delve_tor.idle": {
+   "sha": "a655c8c7fe996fdb5e3b39dde110d976819d8d3ab4798462c6944e7a0e1a0f64",
+   "from": "figures/delve_tor.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 1010,
+   "below": 0,
+   "height": 1214
+  },
+  "char.delve_tor.recover": {
+   "sha": "e6bd94ba42b198e513a3ae77bc4bcca5775100f7cec7ddb2c3c35d606d82f4a5",
+   "from": "figures/delve_tor.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 1024.63,
+   "below": 0,
+   "height": 1212
+  },
   "char.delve_wolf.attack": {
    "sha": "385486f6ca8a57b0320b86eed692ab35a7a8af98746813d9b0988608203fb3a4",
    "from": "figures/delve_wolf.vox",
@@ -342,9 +441,23 @@
    "below": 0,
    "height": 925
   },
+  "panel.intro_dusk": {
+   "sha": "4f7026ffb3af77903b499c0b26798dd6b7f5f0d987b4abc4c45769305e2fc6e5",
+   "from": "scenes/panel.intro_dusk.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 941
+  },
   "panel.intro_meadow": {
    "sha": "b59d5ce71dc0bc0986dcbb427377ac9b4bf88a22256ebf23e45d15ee117f7379",
    "from": "scenes/panel.intro_meadow.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 941
+  },
+  "panel.intro_night": {
+   "sha": "79325bc26901b651ec3252e0a8a99d68d1f7465f79b7d84092f58c1077888702",
+   "from": "scenes/panel.intro_night.scene",
    "pose": null,
    "facing": "right",
    "height": 941

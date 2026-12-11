@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
  "prompt": "A character model sheet of one girl, shown three times side by side at the same height: from the front, in three-quarter view, and in profile facing right; full figure, standing in a neutral pose, arms relaxed. Wren, a girl of seventeen, a digger's daughter: slim and quick, with a round face, straight dark brows, a small determined mouth and dark brown hair cut short at the jaw under a close-fitting knitted cap of Prussian blue with a pale sky-blue band. She wears a hip-length padded wool jacket of azure with a high collar and a row of wooden toggles, a long frost-white scarf wound once round her neck with its end thrown over her LEFT shoulder, dark Prussian-blue breeches, thick lilac-grey stockings and laced boots. A belt with a small canvas pouch on her RIGHT hip. In her RIGHT hand a short digging pick with a pale ash handle and a steel-blue head. On a cord round her neck hangs a little iron cage the size of a walnut holding the splinter of the sun, a white sliver of light. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; no gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The splinter of the sun is pure white with a tiny touch of soft gold (#E8C35A) at its heart, kept small, with no rays and no glow around it. Background: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "ec2559a10667478d23ab4f4f13ce6f699d2eaf9d41bb9dbb2a8cccf983366f79",
  "generation_id": "17f14374-fb9b-4193-8ceb-05f6624990da",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-23-48-01a254f7-6360-7622-b15a-784206dcd73a.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254f7-6360-7622-b15a-784206dcd73a/exec-20cade72-dad1-40a2-bcd1-da16cbeeeca9.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-23-48-01a254f7-6360-7622-b15a-784206dcd73a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254f7-6360-7622-b15a-784206dcd73a/exec-20cade72-dad1-40a2-bcd1-da16cbeeeca9.png",
  "wall_seconds": 60.9,
  "tool_seconds": 38.4
 }

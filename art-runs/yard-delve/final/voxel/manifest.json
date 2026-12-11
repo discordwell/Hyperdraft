@@ -66,6 +66,41 @@
     "contact"
    ]
   },
+  "delve_thaw": {
+   "height": 0.5076,
+   "canvas": [
+    1517,
+    974
+   ],
+   "baseline": 970,
+   "anchor": 943,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "delve_tor": {
+   "height": 0.6446,
+   "canvas": [
+    1440,
+    1492
+   ],
+   "baseline": 1488,
+   "anchor": 916,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
   "delve_wolf": {
    "height": 0.3404,
    "canvas": [

@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/intro.well.v2.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/intro.well.v2.png",
  "prompt": "The opening picture, at midnight: Wren, a girl of seventeen in a Prussian-blue knitted cap, an azure jacket and a white scarf, kneels at the stone ring of a village well on a frozen hillside and lifts a wooden bucket from it with both hands. In the bucket lies a splinter of the sun, a white sliver of light, and its white light falls up on her face and the well's stones. Behind her, Amos, an old winder in a long grey-blue coat, leans on the well's windlass. A few cottages with blue-grey slate roofs stand around, their windows lit green by the moss-lamps inside. The bucket and the windlass are of grey weathered wood. Seen from the side, the girl on the left, the well in the middle. The Fell at night: frost-white turf over blue-grey slate, seams of white quartz, a deep Prussian-blue night sky with green curtains of light at its edge and a pale moon. The dark is printed in deep indigo and violet, never black. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The splinter of the sun is pure white with a tiny touch of soft gold (#E8C35A) at its heart, kept small, with no rays and no glow around it. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
+   "path": "art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
    "sha256": "8d1452ca756b473f3619c1193c6dde32d3a0a89678d23b3e91e1ea8303ca5f9b"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGB",
  "sha256": "1103ba56ea51be679bb5c1d892261629fe26fd04f77cec1741521abb175b5614",
  "generation_id": "5894555d-b253-4667-8a06-e290f0b4d791",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-47-19-01a2550c-e85e-7a21-af3e-05bfbd4d386a.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2550c-e85e-7a21-af3e-05bfbd4d386a/exec-4ef0c86d-fa40-4267-abe5-9221b30b7a9a.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-47-19-01a2550c-e85e-7a21-af3e-05bfbd4d386a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2550c-e85e-7a21-af3e-05bfbd4d386a/exec-4ef0c86d-fa40-4267-abe5-9221b30b7a9a.png",
  "wall_seconds": 80.6,
  "tool_seconds": 49.1
 }

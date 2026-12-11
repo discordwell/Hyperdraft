@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/card.wall.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/card.wall.png",
  "prompt": "A square picture for a playing card: one subject, close and clear, filling the middle of the picture, against a simple ground of one clear colour. No frame, no border, no text, no letters, no numbers. A drystone wall: flat stones of blue-grey slate laid without mortar into a low, gently curved wall standing on frost-white turf, with pale sage lichen on its top stones. Behind it, softly out of focus, the tall carved shape of a standing stone with long arms. The ground of the picture is a pale lilac-grey night mist. Style: a small tabletop diorama of hand-carved, hand-painted wooden pieces, painted as a soft, clean illustration and seen from slightly above. Smooth, rounded carved forms with softened edges that catch the light; matte chalky paint in flat areas of local colour with soft tonal shading; never bare wood. Soft, even, cool white light; gentle shading, no hard shadows, no outlines. The near and far edges of the scene are softly out of focus, like a photograph of a miniature, with the subject sharp. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "ce481280da85a4c499d0d418c81194e50dee778a90c786abadb071ee7fff344e",
  "generation_id": "da45b489-8841-4f21-afcc-0904f10df590",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-26-41-01a254fa-06f0-7111-a3f1-ea27463e2609.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fa-06f0-7111-a3f1-ea27463e2609/exec-14c194b3-c6ce-4d40-a33a-1159a41f95a0.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-26-41-01a254fa-06f0-7111-a3f1-ea27463e2609.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fa-06f0-7111-a3f1-ea27463e2609/exec-14c194b3-c6ce-4d40-a33a-1159a41f95a0.png",
  "wall_seconds": 43.3,
  "tool_seconds": 25.1
 }

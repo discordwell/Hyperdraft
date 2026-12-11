@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.eel.hit.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.eel.hit.png",
  "prompt": "The reference image is this same figure standing still. Draw the same figure exactly as in the reference, with the same proportions, colours and every detail, in the pose below. A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. A salt-eel of a dried-up sea: a long, thick eel painted salt white, with a soft sea-glass green fin along its back and a pale lilac belly. Its head is blunt and round, with small, milky, blind pale-cyan eyes. Its body rises upright in a tall S curve out of a round mound of white salt crust that serves as its base, its tail curled round the mound. Pose: it recoils, its head thrown back toward screen-right and its body bent into a tight curl, mouth shut. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.eel.idle.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/char.eel.idle.png",
    "sha256": "aaa2893916ed1400e1e9833b4f0d88c116ec052d7b04f253c933e3bdee4ed6b3"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "2ffa1edf84109fc25624d82f4a4815561a3b2b3c2792b0e49da8b3e7a927f266",
  "generation_id": "983ef5a4-fac2-4aca-9b59-44cb771ad5c5",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-32-01-01a254fe-e87d-7ae3-b45a-281d7613a76a.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fe-e87d-7ae3-b45a-281d7613a76a/exec-98781a6f-2bf1-494d-9b5e-6b2f15a3ed93.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-32-01-01a254fe-e87d-7ae3-b45a-281d7613a76a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fe-e87d-7ae3-b45a-281d7613a76a/exec-98781a6f-2bf1-494d-9b5e-6b2f15a3ed93.png",
  "wall_seconds": 60.5,
  "tool_seconds": 34.6
 }

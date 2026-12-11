@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/wren.attack.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/wren.attack.png",
  "prompt": "The reference image is a character model sheet showing one girl from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference. A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing right. The wind-up of a blow: she has swung the pick high over her right shoulder with both hands, body coiled back, front foot planted, eyes on the target ahead. Wren, a girl of seventeen, a digger's daughter: slim and quick, with a round face, straight dark brows, a small determined mouth and dark brown hair cut short at the jaw under a close-fitting knitted cap of Prussian blue with a pale sky-blue band. She wears a hip-length padded wool jacket of faded, chalky azure with a high collar and a row of bone toggles, a long frost-white scarf wound once round her neck with its end thrown over her LEFT shoulder, dark slate-blue breeches, thick lilac-grey stockings and laced boots. A belt with a small pale grey canvas pouch on her RIGHT hip. In her RIGHT hand a short digging pick with a pale ash handle and a steel-blue head. On a cord round her neck hangs a little iron cage the size of a walnut holding the splinter of the sun, a white sliver of light. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The splinter of the sun is pure white with a tiny touch of soft gold (#E8C35A) at its heart, kept small, with no rays and no glow around it. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
+   "path": "art-runs/yard-delve/style/draft-1/raw/sheet.wren.png",
    "sha256": "8d1452ca756b473f3619c1193c6dde32d3a0a89678d23b3e91e1ea8303ca5f9b"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "6c3dbea5e6d02720e3463ddc1b637f8b727a0d8397cf743b9680645d0a643cd9",
  "generation_id": "34d21468-3505-4714-9edc-9ae1764c5c46",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-40-54-01a25507-0ad9-7ce3-9dcb-e9c33c2275f2.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25507-0ad9-7ce3-9dcb-e9c33c2275f2/exec-48af9917-e7a7-4431-882d-d6589dc87ced.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-40-54-01a25507-0ad9-7ce3-9dcb-e9c33c2275f2.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25507-0ad9-7ce3-9dcb-e9c33c2275f2/exec-48af9917-e7a7-4431-882d-d6589dc87ced.png",
  "wall_seconds": 57.7,
  "tool_seconds": 33.3
 }
