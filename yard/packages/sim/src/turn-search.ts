@@ -197,14 +197,35 @@ export type Leaf = { readonly value: number; readonly payload: string; readonly 
 export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam): Leaf {
   const es = simIn(game, state);
   const scored = new Map<string, EncSim>();
-  const best = growUnderBeam(es, payloadsOf(game).search, all, beam, (payload) => {
-    const leaf = simOf(game, state);
-    endTurnThroughEnemyTurn(leaf, payload);
-    counter.steps++;
-    scored.set(payload, leaf);
-    return evaluate(leaf, w, ctx);
-  });
+  const value = new Map<string, number>();
+  const leafOf = (payload: string): EncSim => {
+    let leaf = scored.get(payload);
+    if (leaf === undefined) {
+      leaf = simOf(game, state);
+      endTurnThroughEnemyTurn(leaf, payload);
+      counter.steps++;
+      scored.set(payload, leaf);
+      value.set(payload, evaluate(leaf, w, ctx));
+    }
+    return leaf;
+  };
+  const search = payloadsOf(game).search;
+  let best = growUnderBeam(es, search, all, beam, (payload) => (leafOf(payload), value.get(payload)!));
   if (best === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
+  // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
+  // were such rows: 9.2% of turns beaten at a beam of 10, 5.6% with the probe). The same growth again at the same beam,
+  // ranked by what the row leaves of the foes, a felled room first; its rows are judged by the leaf as every row is.
+  if (search.grow !== undefined) {
+    growUnderBeam(es, search, all, beam, (payload) => {
+      const leaf = leafOf(payload);
+      const v = value.get(payload)!;
+      if (v > best!.value + 1e-9) best = { value: v, payload };
+      if (leaf.enc.outcome === "victory") return Number.MAX_VALUE;
+      if (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) return -Number.MAX_VALUE;
+      return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
+    });
+  }
   return { value: best.value, payload: best.payload, kind: outcomeKey(scored.get(best.payload)!) };
 }
 
