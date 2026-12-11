@@ -126,8 +126,11 @@ const NAME_TABLES: readonly { readonly file: string; readonly name: string; read
 
 const tablesFound = new Set<(typeof NAME_TABLES)[number]>();
 
-/** A template's expression that prints one of the game's words (core's Words, `w`): "{w.passed}", "{blockWord(w)}". */
-const GAME_WORD = /^\{(?:w\.\w+|\w+\(w\))\}$/;
+/** A template's expression that prints one of the game's words (core's Words, `w`): "{w.passed}", "{blockWord(w)}", or
+ *  one of two by who is hit: "{you ? heroHealthWord(w) : healthWord(w)}" (the trunk's log, 2026-12-11; read as no word,
+ *  the hit line lost its third fixed word and left the census). */
+const ONE_WORD = String.raw`(?:w\.\w+|\w+\(w\))`;
+const GAME_WORD = new RegExp(String.raw`^\{(?:${ONE_WORD}|\w+ \? ${ONE_WORD} : ${ONE_WORD})\}$`);
 
 /** Where a found string stands in its file: a string literal, a template, or a run of JSX children (text and simple
  *  expressions read as one string), from its first character to its last (apply.ts writes a new text there). */
