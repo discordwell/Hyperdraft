@@ -4,7 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Action, GameState, Observation } from "@yard/core";
-import { observe } from "@yard/core";
+import { contentHash, migrateSave, observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Frame } from "../frames.ts";
 import { framePaths, hasTags, readFrames } from "../frames.ts";
@@ -52,6 +52,19 @@ export function allFrames(): readonly Frame[] {
 /** Opens a save in the page as loadFrame does, from a frame's save a spec has edited. */
 export async function loadState(page: Page, save: GameState, opts: { readonly save?: boolean } = {}): Promise<void> {
   await page.evaluate(([s, o]) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, o), [save as unknown, opts] as const);
+}
+
+/**
+ * An act's office with every day off open (Rest, Study and the Fence): its first office frame, on day 8 at the latest
+ * (before every forced day: rule 132's day 10, or 9 in an act with a late case, and rule 120's last free day), a lead
+ * followed this act, a day off left and none yesterday; read as this build's save (migrated, this content's hash), so a
+ * spec opens the office it checks whatever the record keeps. Her Mark 4c: the record of 2026-12-10 kept no Act 1 office
+ * with a day off open, and its first Act 1 office is Hard's forced day 10.
+ */
+export function officeWithDaysOff(act: number): GameState {
+  const s = migrateSave(frameObs(["screen:office", `act:${act}`], (o) => o.screen.view === "board").save);
+  const run = { ...s.run, day: Math.min(s.run.day, 8), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
+  return { ...s, contentHash: contentHash(noir.content), run };
 }
 
 /**

@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { waitIdle } from "../../e2e/drive.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
-import { frameObs, frameWhere, loadFrame } from "./frames.ts";
+import { frameObs, frameWhere, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
 async function ready(page: Page, size: { readonly width: number; readonly height: number }): Promise<string[]> {
   const errors = watchErrors(page);
@@ -92,8 +92,7 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }])
 test("the office's plaques press their things: STUDY opens Study's look, DECK the deck, CASE FILE the file", async ({ page }) => {
   // Regression: the plaques hung below their things' boxes and let presses through to the painting.
   const errors = await ready(page, { width: 1440, height: 900 });
-  const office = frameWhere(["screen:office", "act:1"], (a) => a.t === "offDuty" && a.what === "study");
-  await loadFrame(page, [office.id], { save: true });
+  await loadState(page, officeWithDaysOff(1), { save: true });
   await hooks(page, (y) => y.settle());
   await page.keyboard.press("Escape");
   const plaque = async (thing: string) => {

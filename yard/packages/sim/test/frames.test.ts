@@ -13,8 +13,8 @@ import { everyFrames, frameTags, framesOf, scanRuns, seedsOf } from "../src/inde
 // notes/one-tuning-lab lists seeds 30 to 35).
 const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 31)[0]!, difficulty: "regular", at: 0 };
 /** Tags a state's own observation gives, without those only the step into it shows. */
-const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false });
-const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && t !== "meter-down" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:office" : t));
+const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false }, s.screen.screen === "board" ? (s.run.lastEncounter?.case ?? null) : null);
+const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && t !== "meter-down" && !t.startsWith("act-card:") && !t.startsWith("found:")).map((t) => (t === "screen:rest" ? "screen:office" : t));
 
 describe("frames", () => {
   it("tags a run's cold open as its case's first turn: beat 1, its tier, the hand, the enemies, Drunk 0, day 1", () => {
@@ -64,6 +64,23 @@ describe("frames", () => {
       expect(f.tags, f.id).toContain(`people:${o.screen.stage.people.length}`);
       if (f.tags.includes("meter-down")) expect(before === null ? null : filled! < before, f.id).toBe(true);
       before = filled;
+    }
+  }, 60_000);
+
+  // Her Mark 4c (K4): the Ashworth House's frames carry its kit (`kit:<n>`), the rite's pieces on the open beat
+  // (`rite:<n>`) and how many of them are set (`set:<n>`, never more than the rite), and who stands in the fight.
+  it("tags the house's states with the kit, the rite and its pieces set, and the foes", () => {
+    const house = noir.content.acts.at(-1)!.boss.variants.find((v) => v.case.endsWith("bell_candle_chalk"))!.case;
+    const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_201, difficulty: "regular", at: 0, case: house };
+    const scanned = scanRuns(noir, [w]);
+    expect(scanned.length).toBeGreaterThan(3);
+    const first = scanned[0]!.tags;
+    expect(first).toEqual(expect.arrayContaining([`case:${house}`, "beat:1", "rite:4", "set:0"]));
+    for (const t of scanned) {
+      const rite = Number(t.tags.find((x) => x.startsWith("rite:"))?.slice(5) ?? 4);
+      const set = Number(t.tags.find((x) => x.startsWith("set:"))!.slice(4));
+      expect(set, t.where.at.toString()).toBeLessThanOrEqual(rite);
+      expect(t.tags.some((x) => x.startsWith("foe:")) || t.tags.includes("enemies:0")).toBe(true);
     }
   }, 60_000);
 

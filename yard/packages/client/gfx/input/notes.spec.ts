@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
 import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
-import { frameObs, frameWhere, loadFrame } from "./frames.ts";
+import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
 const note = "[data-region=margin-note]";
 
@@ -44,8 +44,7 @@ test("no note stands over a day off's look: Rest and Study over the office, the 
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   // An Act 1 office whose cot can be rested on today (Rest and Study are in the office, the Fence on the map).
-  const office = frameWhere(["screen:office", "act:1"], (a) => a.t === "offDuty" && a.what === "rest");
-  await loadFrame(page, [office.id], { save: true });
+  await loadState(page, officeWithDaysOff(1), { save: true });
   await hooks(page, (y) => y.settle());
   await page.keyboard.press("Escape");
   // The office teaches its way out.
