@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 305 / 1480 | 21 / 342 | 326 / 1822 | 93 | 0 |
 | [act3](act3.keys.json) | 382 / 1797 | 22 / 368 | 404 / 2165 | 81 | 0 |
 | [seams](seams.keys.json) | 38 / 220 | 5 / 72 | 43 / 292 | 12 | 10 |
-| [chrome](chrome.keys.json) | 1163 / 5354 | 0 / 0 | 1163 / 5354 | 140 | 92 |
-| **All five** | **2258 / 11108** | **61 / 996** | **2319 / 12104** | **416** | **192** |
+| [chrome](chrome.keys.json) | 1164 / 5358 | 0 / 0 | 1164 / 5358 | 140 | 92 |
+| **All five** | **2259 / 11112** | **61 / 996** | **2320 / 12108** | **416** | **192** |
 | Rules and glossary, in none | | | 758 / 11278 | | |
 
 ## How a row is placed
@@ -346,9 +346,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 10 | 289–299 | a passage; Ashworth's Mirrors | 3 | 0 | 8 |
 | Act 3, not on the walk |  | not on the walk | 0 | 1 | 3 |
 | After the run | 318 | the summary of a won run | 2 | 8 | 30 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 975 | 4787 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 976 | 4791 |
 
-Not met on the walk, by what each row is part of (1023 rows):
+Not met on the walk, by what each row is part of (1024 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -386,7 +386,7 @@ Not met on the walk, by what each row is part of (1023 rows):
 | client/src/encounter/WayChips.tsx | Anywhere, not on the walk | 2 | 13 |
 | client/src/encounter/WindowList.tsx | Anywhere, not on the walk | 3 | 16 |
 | client/src/encounter/band.ts | Anywhere, not on the walk | 18 | 86 |
-| client/src/encounter/chips.ts | Anywhere, not on the walk | 45 | 239 |
+| client/src/encounter/chips.ts | Anywhere, not on the walk | 46 | 246 |
 | client/src/encounter/cues.ts | Anywhere, not on the walk | 18 | 38 |
 | client/src/encounter/drag.ts | Anywhere, not on the walk | 3 | 14 |
 | client/src/encounter/fx/fx.ts | Anywhere, not on the walk | 1 | 2 |
@@ -409,7 +409,7 @@ Not met on the walk, by what each row is part of (1023 rows):
 | client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 119 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 1 | 3 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
-| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 802 |
+| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 799 |
 | client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 13 | 41 |
 | client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 6 | 43 |
 | client/src/shared/ui/card/keywords.ts | Anywhere, not on the walk | 4 | 4 |
