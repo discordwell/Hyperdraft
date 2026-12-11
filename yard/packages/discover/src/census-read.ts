@@ -15,7 +15,7 @@
 import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
 import { chunk, seedsOf } from "@yard/sim";
 import type { Difficulty, Game } from "@yard/core";
-import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusRun, Drafter } from "./census.ts";
+import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun, Drafter } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreOf, wonOf } from "./census.ts";
 import type { Pool } from "./pool.ts";
 import type { Est } from "./stats.ts";
@@ -68,14 +68,18 @@ export type CensusInput = {
   /** Runs a job. */
   readonly per: number;
   readonly engine: readonly string[];
+  /** A card whose pay is not above this is read for its parts. */
+  readonly payLine: number;
+  /** The game's stated parts (census.ts CensusParts): its file and the parts it states. */
+  readonly parts?: { readonly file: string; readonly names: readonly CensusPart[] };
   readonly log: (line: string) => void;
 };
 
 /** Plays the arms through the pool (each chunk kept in its cache): their runs in seed order, their readings summed. */
-export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec; readonly watch: string | null }[]): Promise<ArmResult[]> {
+export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec; readonly watch: string | null }[]): Promise<ArmResult[]> {
   const seeds = seedsOf(x.seedPool, x.runs, x.from);
   const blocks = chunk(seeds, Math.max(1, x.per));
-  const jobs = arms.flatMap((a) => blocks.map((s): CensusJob => ({ game: x.ref, bot: a.bot, difficulty: x.difficulty, arm: a.arm, seeds: s, watch: a.watch, engine: x.engine })));
+  const jobs = arms.flatMap((a) => blocks.map((s): CensusJob => ({ game: x.ref, bot: a.bot, difficulty: x.difficulty, arm: a.arm, seeds: s, watch: a.watch, engine: x.engine, ...(a.arm.part === undefined || x.parts === undefined ? {} : { parts: x.parts.file }) })));
   const out: CensusChunk[] = await x.pool.all("census", jobs);
   return arms.map((a, i) => {
     const mine = out.slice(i * blocks.length, (i + 1) * blocks.length);
@@ -106,7 +110,13 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
     ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: specOf.get(first.name)!, watch: c })),
   ];
   if (again.length > 0) x.log(`census: a rule deals cards first; ${again.length} arms read each card it reached dealt as any other (${[...reachedStarter, ...reachedCards].join(", ")})`);
-  return [...arms, ...(again.length === 0 ? [] : await playArms(x, again))];
+  // Each card that does not pay, read again in each part the game states.
+  const dead = byId.get(armId(first.name, "dead"))!;
+  const failing = x.cards.filter((c) => pairBy(byId.get(armId(first.name, `card:${c}`))!, dead, scoreOf).mean <= x.payLine);
+  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: specOf.get(first.name)!, watch: c })));
+  if (parts.length > 0) x.log(`census: ${failing.length} cards do not pay; ${parts.length} arms read each in the parts the game states (${x.parts!.names.join(", ")})`);
+  const more = [...again, ...parts];
+  return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
 }
 
 // ---- the judgement ----------------------------------------------------------------------------------------------------
@@ -125,6 +135,8 @@ export type Parts = {
   readonly byTurn: { readonly early: number; readonly late: number; readonly half: number };
   /** The act its extra runs are lost in, and how many more than the dead card's. */
   readonly lostIn: { readonly act: number; readonly extra: number } | null;
+  /** Its pay in each part its game states: holding no place on the board, silent to the risk module. */
+  readonly stated: Readonly<Partial<Record<CensusPart, Est>>>;
 };
 
 export type CardRead = {
@@ -173,7 +185,7 @@ export function halfLength(agg: ArmAgg): number {
 }
 
 /** Why a card pays what it pays (Parts). */
-export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | null): Parts {
+export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | null, stated: Readonly<Partial<Record<CensusPart, ArmResult>>> = {}): Parts {
   const reached = (card.agg.movedUp[card.arm.added[0] ?? ""] ?? 0) > 0;
   const half = halfLength(dead.agg);
   const lostC = lostByAct(card.runs);
@@ -189,6 +201,7 @@ export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | nul
         : { share: r2(card.agg.firstWith / card.agg.fights), even: r2(card.agg.firstExpected / card.agg.fights), asAny: reached && asAny !== null ? pairBy(asAny, dead, scoreOf) : null },
     byTurn: { early: r2(meanBy(card.agg, 0, half) - meanBy(dead.agg, 0, half)), late: r2(meanBy(card.agg, half, 99) - meanBy(dead.agg, half, 99)), half },
     lostIn: extra === undefined || extra.extra <= 0 ? null : extra,
+    stated: Object.fromEntries(Object.entries(stated).map(([k, a]) => [k, pairBy(a, dead, scoreOf)] as const)),
   };
 }
 
@@ -223,7 +236,12 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
       const feeds = feedsOf(arm, dead);
       const verdict: CardRead["verdict"] = pay.mean > line.pay ? "pays" : feeds !== null ? "feeds" : "dud";
       const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
-      cards.push({ card, name, player: p.name, pay, payWins: pairBy(arm, dead, wonOf), feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny) });
+      const stated: Partial<Record<CensusPart, ArmResult>> = {};
+      for (const part of ["beside", "silent"] as const) {
+        const a = byId.get(armId(p.name, `card:${card}:${part}`));
+        if (a !== undefined) stated[part] = a;
+      }
+      cards.push({ card, name, player: p.name, pay, payWins: pairBy(arm, dead, wonOf), feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated) });
     }
   }
   const first = m.players[0]?.name;
@@ -272,6 +290,8 @@ export function whyOf(c: CardRead): string {
   else if (p.first !== null) out.push(`it is in the first hand in ${pct(p.first.share)} of fights, about what an even deal gives (${pct(p.first.even)})`);
   out.push(`it adds ${f1(p.byTurn.early)} damage a turn up to turn ${p.byTurn.half} and ${f1(p.byTurn.late)} after, and half the fights are over by turn ${p.byTurn.half}`);
   if (p.lostIn !== null) out.push(`its extra lost runs fall in act ${p.lostIn.act} (${p.lostIn.extra} more than with the dead card)`);
+  if (p.stated.beside !== undefined) out.push(`holding no place on the board it pays ${est(p.stated.beside)}`);
+  if (p.stated.silent !== undefined) out.push(`silent to the risk module it pays ${est(p.stated.silent)}`);
   return out.join("; ");
 }
 

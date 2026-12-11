@@ -1,23 +1,25 @@
 // pnpm discover:census --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
 //                      [--workers N] [--cards a,b] [--players strongest,expert] [--out FILE] [--cache DIR] [--no-cache]
-//                      [--summary FILE]
+//                      [--parts FILE] [--summary FILE]
 //
 // The dud census (ledger LN79, LN81, LN85, LN86, LN88; src/census-read.ts): every card a player can be offered, read in
 // whole runs by the game's strongest player and by the shipped expert, each arm on the same seeds: the starter; the
 // starter and the card; the starter and a card that is never played. Then every card a rule that deals cards first
 // reached, dealt as any other card. Writes FILE (default <runs>/<game>/lab/census.json for a game id,
 // packages/discover/out/<export>-census.json otherwise), the runs a check reads, and FILE with .md: the judgement at the
-// line in targets.ts, card by card, with why each card that fails does, as measured. Each arm holds its slots of the
+// line in targets.ts, card by card, with why each card that fails does, as measured. A card that fails is read again in
+// each part its game states (src/census.ts CensusParts: games/<id>/players/census.ts, or --parts FILE). Each arm holds its slots of the
 // machine's worker lock; chunks are kept in the cache folder (default beside FILE), so a stopped census starts again
 // where it was. The result is stale when the game's content, its engine or the players' code changes.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { DiskCache, Pool, censusDeck, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
+import type { CensusPart, CensusParts } from "../src/census.ts";
 import { playerHash } from "../src/census.ts";
 import type { CensusMeasured, CensusPlayer } from "../src/census-read.ts";
 import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
@@ -58,7 +60,12 @@ const log = (l: string): void => console.log(l);
 const t0 = performance.now();
 log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${runs} runs an arm on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers`);
 const engineCards = engineOf(game, starter);
-const arms = await measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, log });
+// The parts the game states for a card that does not pay.
+const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
+const stated = partsFile !== null && existsSync(partsFile) ? ((await import(pathToFileURL(partsFile).href)) as { readonly censusParts?: CensusParts }).censusParts : undefined;
+const parts = stated === undefined ? undefined : { file: partsFile!, names: (["beside", "silent"] as const).filter((n): n is CensusPart => typeof stated[n] === "function") };
+log(`census: the game states ${parts === undefined || parts.names.length === 0 ? "no parts" : `the parts ${parts.names.join(", ")}`} for a card that does not pay`);
+const arms = await measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), log });
 const result: CensusMeasured = {
   tool: "discover:census",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,

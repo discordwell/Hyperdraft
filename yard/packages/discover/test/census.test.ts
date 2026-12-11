@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, CardUid, Game, Mechanic } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { newRun, seed } from "@yard/core";
-import { Pool, censusDeck, judgeCensus, knownGame, measureCensus } from "../src/index.ts";
+import { join } from "node:path";
+import { Pool, censusDeck, judgeCensus, knownGame, measureCensus, whyOf } from "../src/index.ts";
 import type { CensusMeasured } from "../src/index.ts";
 
 const DUD = "scaffold_look";
@@ -29,13 +30,13 @@ const defining: Mechanic = {
 // A hand of three and little health, so a card dealt first in every fight is a third of the first turn and costs runs.
 const dealt: Game = { ...dud, content: { ...dud.content, economy: { ...dud.content.economy, maxHp: 24 }, tuning: { ...dud.content.tuning, draw: 3 } }, rules: { ...dud.rules, mechanics: { ...dud.rules.mechanics, defining } } };
 
-async function census(game: Game, name: string, runs = 24): Promise<CensusMeasured> {
+async function census(game: Game, name: string, runs = 24, parts?: { readonly file: string; readonly names: readonly ("beside" | "silent")[] }): Promise<CensusMeasured> {
   const ref = { module: `test:${name}`, export: "game" };
   knownGame(ref, game);
   const pool = new Pool(0);
   const players = [{ name: "strongest", what: "the search", spec: { bot: "t2" as const } }];
   const offered = ["scaffold_look", "scaffold_heavy"];
-  const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: offered, runs, seedPool: "dev", from: 0, per: 12, engine: [], log: () => {} });
+  const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: offered, runs, seedPool: "dev", from: 0, per: 12, engine: [], payLine: 0, ...(parts === undefined ? {} : { parts }), log: () => {} });
   return { tool: "discover:census", game: name, contentHash: "t", engineHash: "t", playerHash: "t", difficulty: "hard", players, seeds: { pool: "dev", from: 0, runs }, starter: [], deck: [], cards: offered.map((c) => ({ card: c, name: c })), engine: [], arms, spent: { runs: 0, threadHours: 0 } };
 }
 
@@ -69,4 +70,12 @@ describe("the dud census, played", () => {
     expect(tiers.length).toBe(raised.content.starterDeck.length + 1);
     expect(new Set(tiers)).toEqual(new Set([1]));
   });
+
+  it("reads a card that does not pay in a part its game states", async () => {
+    const file = join(import.meta.dirname, "fixtures", "census-parts.ts");
+    const m = await census(dud, "parts", 24, { file, names: ["silent"] });
+    const c = judgeCensus(m, { pay: 0, flips: true }).duds.find((x) => x.card === DUD)!;
+    expect(c.parts!.stated.silent!.mean).toBeGreaterThan(0);
+    expect(whyOf(c)).toMatch(/silent to the risk module it pays \+/);
+  }, 120_000);
 });

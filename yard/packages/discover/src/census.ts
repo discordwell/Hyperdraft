@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
@@ -51,7 +52,18 @@ export type CensusArm = {
   readonly draft: Drafter;
   /** Cards kept out of every rule that deals cards first. */
   readonly dealAny: readonly string[];
+  /** One of the parts a game states (CensusParts), played on the card it names. */
+  readonly part?: { readonly name: CensusPart; readonly card: string };
 };
+
+/**
+ * The parts of a card's pay only its game can make (the second game's WHY, part 3: the dud reader's switches): the card
+ * taking no place on the game's board (`beside`: laid, it stands beside the row and holds no place), and the card silent
+ * to the game's risk module (`silent`). Each is the game changed for that one card, its id kept. A game states them in
+ * `games/<id>/players/census.ts`, exported as `censusParts`; a part a game does not state is not read.
+ */
+export type CensusPart = "beside" | "silent";
+export type CensusParts = { readonly [K in CensusPart]?: (game: Game, card: string) => Game };
 
 export type CensusJob = {
   readonly game: GameRef;
@@ -63,6 +75,8 @@ export type CensusJob = {
   readonly watch: string | null;
   /** The starter's engine: the cards that count or lift others; a turn whose hand and standing cards hold them all "meets". */
   readonly engine: readonly string[];
+  /** The file that states the game's parts (CensusParts), for an arm that plays one. */
+  readonly parts?: string;
 };
 
 /** At an act's end: raises (tiers over the starting tier, summed over the deck), gold, health, and the fights won so far. */
@@ -309,9 +323,18 @@ const bots = new Map<string, Bot>();
 
 /** A census job on a worker: the arm's game (made once a thread), its player, and its runs. */
 export async function censusJob(job: CensusJob): Promise<CensusChunk> {
-  const gk = `${job.game.module}#${job.game.export}|${[...job.arm.dealAny].sort().join(",")}`;
+  const part = job.arm.part;
+  const gk = `${job.game.module}#${job.game.export}|${[...job.arm.dealAny].sort().join(",")}|${part === undefined ? "" : `${part.name}:${part.card}`}`;
   let game = games.get(gk);
-  if (game === undefined) games.set(gk, (game = dealShaped(withDead(await loadGame(job.game)), new Set(job.arm.dealAny))));
+  if (game === undefined) {
+    let g = withDead(await loadGame(job.game));
+    if (part !== undefined) {
+      const said = job.parts === undefined ? undefined : ((await import(pathToFileURL(job.parts).href)) as { readonly censusParts?: CensusParts }).censusParts?.[part.name];
+      if (said === undefined) throw new Error(`census: the arm ${job.arm.id} plays the part ${part.name}, which the game does not state (${job.parts ?? "no parts file"})`);
+      g = said(g, part.card);
+    }
+    games.set(gk, (game = dealShaped(g, new Set(job.arm.dealAny))));
+  }
   const bk = `${gk}|${JSON.stringify(job.bot)}`;
   let bot = bots.get(bk);
   if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
