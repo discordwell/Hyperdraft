@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EncounterWay, EventBlock, LogEntry, Observation, PartView, RelicId } from "@yard/core";
+import type { EncounterWay, EventBlock, FindDef, KitPiece, LogEntry, Observation, PartView, RelicId } from "@yard/core";
 
 export type CaseReceipt = {
   readonly caseName: string;
@@ -20,6 +20,11 @@ export type CaseReceipt = {
    * Learn the marks' card came as a second offer with nothing to say why, and the night wire's 15 gold never showed.
    */
   readonly optional?: { readonly name: string; readonly parts: readonly PartView[] };
+  /**
+   * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit and the one that went out for it, or
+   * the find the kit did not take and the gold paid for it (counted apart from `gold`). Absent for a case with none.
+   */
+  readonly find?: { readonly took: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number };
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -48,14 +53,26 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   let heal = 0;
   let gold = 0;
   const relics: RelicId[] = [];
+  let found: CaseReceipt["find"];
+  // A refused find's gold follows it as its own gold event (rule 190): it is the find's, not the case's.
+  let refusedGold = false;
   for (const x of walk(end.children)) {
     if ("block" in x) continue;
     if (x.e === "encounterEnded") {
       way = x.way ?? "cracked";
       victory = x.result === "victory";
     } else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "heal") heal += x.delta;
-    else if (x.e === "gold" && x.delta > 0) gold += x.delta;
-    else if (x.e === "relic") relics.push(x.relic);
+    else if (x.e === "gold" && x.delta > 0) {
+      if (refusedGold && found !== undefined && "refused" in found) {
+        found = { refused: found.refused, gold: x.delta };
+        refusedGold = false;
+      } else gold += x.delta;
+    } else if (x.e === "relic") relics.push(x.relic);
+    else if (x.e === "piece") found = { took: x.piece, replaced: x.replaced };
+    else if (x.e === "pieceRefused") {
+      found = { refused: x.find, gold: 0 };
+      refusedGold = true;
+    }
   }
   if (!victory) return null;
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
@@ -63,5 +80,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
   const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
   const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }) };
 }

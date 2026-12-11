@@ -70,3 +70,37 @@ describe("the flood's level", () => {
     expect(lookOf(input(1)).level!.top).toBeGreaterThan(lookOf(input(2)).level!.top);
   });
 });
+
+// Her Mark 4c (K4, rule 193): at the Ashworth House each of the rite's steps, as it fills, sets its piece on the floor
+// at its mark, so the run's rite stands assembled before the glass opens; none in the reverse shot behind the glass.
+describe("the rite's pieces", () => {
+  const step = (key: string, kind: string, at: number, filled: boolean) => ({ key, at, faces: "right", filled, piece: { kind, name: kind, picture: `piece/${kind}`, from: "x", elite: false } });
+  const input = (mirror: boolean, filled: readonly boolean[]) =>
+    ({
+      layout: { picture: { x: 0, y: 0, w: 1440, h: 810 }, floor: 600 },
+      enc: { meter: null, scene: { name: "The Mirror" }, turn: 1, beats: [{ steps: [step("read_the_names", "book", 0.16, filled[0]!), step("ring_the_bell", "bell", 0.26, filled[1]!), step("chalk_a_door", "chalk", 0.36, filled[2]!)] }] },
+      act: 3,
+      plateKey: "bg/case/under_crown_hill",
+      mirror,
+      dark: false,
+      ways: [],
+      people: [],
+      augieHeight: 340,
+    }) as unknown as LookInput;
+
+  it("sets each filled step's piece at its mark on the floor, a little toward the glass, and no other", () => {
+    expect(lookOf(input(false, [false, false, false])).pieces).toEqual([]);
+    const some = lookOf(input(false, [true, false, true])).pieces;
+    expect(some.map((p) => [p.kind, p.key])).toEqual([["book", "piece/book"], ["chalk", "piece/chalk"]]);
+    expect(some[0]!.x).toBeCloseTo((0.16 + 0.035) * 1440, 6);
+    expect(some[1]!.x).toBeCloseTo((0.36 + 0.035) * 1440, 6);
+    for (const p of some) {
+      expect(p.foot).toBeGreaterThanOrEqual(600);
+      expect(p.h).toBeGreaterThan(0.1 * 340);
+      expect(p.h).toBeLessThan(0.25 * 340);
+    }
+    expect(lookOf(input(false, [true, true, true])).pieces).toHaveLength(3);
+    // The reverse shot behind the glass looks the other way: the dais is not in it.
+    expect(lookOf(input(true, [true, true, true])).pieces).toEqual([]);
+  });
+});

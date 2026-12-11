@@ -5,7 +5,7 @@
 //
 // Loaded on demand by `__yard.check()` (test-hooks.ts), so a player's page never fetches it.
 
-import { PAINTED_IN } from "../../assets/cast.ts";
+import { PAINTED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
 import type { EncounterView, Mark, Observation } from "@yard/core";
 import type { Snapshot, Store } from "../app/store.ts";
 import { assetErrors, catalogRow, rainsOn } from "../assets/resolve.ts";
@@ -380,7 +380,13 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
       if (Math.abs(f.y - feetAt(plate, x.at, true)) > 1.5) out.push(`${x.who}'s feet at ${f.y}, not upstage at ${Math.round(feetAt(plate, x.at, true))}`);
     });
   const waiting = p.figures.filter((f) => f.kind === "waiting" && String(f.who).startsWith("w:"));
-  if (waiting.map((f) => f.id).sort().join() !== e.stage.waiting.map((w) => w.enemy).sort().join()) out.push(`the waiting figures drawn (${waiting.map((f) => f.id).join(", ")}) are not the stage's (${e.stage.waiting.map((w) => w.enemy).join(", ")})`);
+  // A cast enemy painted waiting as a person stands as that painting where it is on disk (cast.ts WAITING_FIGURES: the
+  // Forty-First on `person.forty_first`; Her Mark 4c, W13), else as its kind.
+  const waitsAs = (w: (typeof e.stage.waiting)[number]): string => {
+    const fig = w.cast === null ? undefined : WAITING_FIGURES[w.cast]?.figure;
+    return fig !== undefined && real(`person.${fig}`) ? fig : w.enemy;
+  };
+  if (waiting.map((f) => f.id).sort().join() !== e.stage.waiting.map(waitsAs).sort().join()) out.push(`the waiting figures drawn (${waiting.map((f) => f.id).join(", ")}) are not the stage's (${e.stage.waiting.map(waitsAs).join(", ")})`);
   for (const w of waiting) {
     const st = e.stage.waiting.find((x) => x.enemy === w.id);
     if (st === undefined) continue;

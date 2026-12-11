@@ -46,8 +46,11 @@ class Clipped {
 export class LookLayer {
   /** Over the plate, under every figure: the overlays, the Landlord and the lamps. */
   readonly back = new Container();
-  /** Over the figures, under the band's shade: the level. */
+  /** Over the figures, under the band's shade: the level, and the rite's pieces set on the floor. */
   readonly front = new Container();
+  private readonly pieces = new Container();
+  /** The picture each set piece's sprite shows. */
+  private readonly pieceKeys = new WeakMap<Sprite, string>();
   private readonly grade = new ColorMatrixFilter();
   private gradeKey = "";
   private readonly overlays: Clipped[] = [];
@@ -66,7 +69,7 @@ export class LookLayer {
     this.plate = plate;
     this.back.addChild(this.lamps, this.landlord.root, this.wading);
     this.lamps.blendMode = "add";
-    this.front.addChild(this.level);
+    this.front.addChild(this.level, this.pieces);
   }
 
   /** Lays the look out, the plate's filter included. */
@@ -104,6 +107,7 @@ export class LookLayer {
       this.lamps.circle(p.x, p.y, p.r).fill({ color: LAMP, alpha: 0.22 });
       this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
     }
+    this.drawPieces(look, act);
     this.level.clear();
     this.wading.clear();
     const v = look.level;
@@ -122,11 +126,41 @@ export class LookLayer {
     }
   }
 
-  /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level. */
-  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean } {
+  /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level, the set pieces. */
+  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean; readonly pieces: readonly string[] } {
     const l = this.look;
     // The level as drawn (K5's check: it matches the meter both ways): the meter's boxes it is drawn at, and its top.
-    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "" };
+    const pieces = this.pieces.children.filter((c) => c.visible && (c as Sprite).texture !== Texture.EMPTY).map((c) => c.label);
+    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "", pieces };
+  }
+
+  /** The rite's pieces on the floor at their marks (look.ts `pieces`), each its own picture standing on its foot. */
+  private drawPieces(look: StageLook, act: number): void {
+    while (this.pieces.children.length < look.pieces.length) {
+      const s = new Sprite();
+      s.anchor.set(0.5, 1);
+      this.pieces.addChild(s);
+    }
+    this.pieces.children.forEach((c, n) => {
+      const sprite = c as Sprite;
+      const p = look.pieces[n];
+      sprite.visible = p !== undefined;
+      if (p === undefined) return;
+      if (this.pieceKeys.get(sprite) !== p.key) {
+        this.pieceKeys.set(sprite, p.key);
+        sprite.label = p.kind;
+        sprite.texture = Texture.EMPTY;
+        void this.track(loadPlate(p.key, act)).then((t) => {
+          if (t === null || this.pieceKeys.get(sprite) !== p.key) return;
+          sprite.texture = t.texture;
+          if (this.look !== null) this.drawPieces(this.look, act);
+        });
+      }
+      const t = sprite.texture;
+      if (t === Texture.EMPTY || t.height === 0) return;
+      sprite.scale.set(p.h / t.height);
+      sprite.position.set(p.x, p.foot);
+    });
   }
 
   private texture(c: Clipped, key: string, act: number): void {

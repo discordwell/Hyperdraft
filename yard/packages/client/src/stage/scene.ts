@@ -7,13 +7,13 @@
 
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { catalogRow, drawnPose, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
+import { catalogRow, drawnPose, isReal, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { faceOf } from "../shared/assets/heads.ts";
-import { PAINTED_IN } from "../assets/cast.ts";
+import { PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
@@ -49,7 +49,24 @@ export type StagePerson = {
  * An enemy of a wave still to come, standing where it waits (rule 184), or, for a wave told at a way in, at the way's
  * opening (`clip`, on screen: ui-v2 D12); `due` while its wave's tell shows (rule 179).
  */
-export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean; readonly clip: readonly Point[] | null; readonly face: Point | null };
+export type StageWaiting = {
+  readonly key: string;
+  readonly wave: number;
+  readonly id: string;
+  /**
+   * The person figure it stands as while its wave waits (`person/<drawn>`: the Forty-First, cast.ts WAITING_FIGURES);
+   * absent, its own kind's idle. `id` stays the enemy's: its moves and its plate are its kind's.
+   */
+  readonly drawn?: string;
+  readonly role: string;
+  readonly name: string;
+  readonly cast: string | null;
+  readonly feet: Point;
+  readonly height: number;
+  readonly due: boolean;
+  readonly clip: readonly Point[] | null;
+  readonly face: Point | null;
+};
 
 export type StageScene = {
   readonly width: number;
@@ -177,8 +194,12 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   const waiting = stage.waiting.map((w): StageWaiting => {
     const n = counts.get(w.wave) ?? 0;
     counts.set(w.wave, n + 1);
-    const share = enemyShare(content, w.enemy);
-    const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
+    // A cast enemy painted waiting as a person (the Forty-First on the choir's risers) stands as that painting until his
+    // wave comes in, then fights as his kind (cast.ts WAITING_FIGURES; Her Mark 4c, W13).
+    const fig = w.cast === null ? undefined : WAITING_FIGURES[w.cast]?.figure;
+    const asPerson = fig !== undefined && isReal(`person/${fig}`) ? fig : null;
+    const share = asPerson !== null ? personShare(asPerson) : enemyShare(content, w.enemy);
+    const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, ...(asPerson === null ? {} : { drawn: asPerson }), role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
     spots.set(base.key, { at: w.at, share });
     const opening = openingOf(w.wave);
     if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(w.enemy) ?? { down: 0.1, across: 0 } }) };

@@ -460,7 +460,7 @@ describe("an attack", () => {
   // in its own figure (art top-up 4), whose first attack reaches out at full stretch. As a raise it showed that reach
   // through the wind-up, drawn back and leaning away. It blows as the Ragman does: its idle through the wind-up.
   it("winds Ashworth's Reflection up in its idle and shows its attack painting on the blow, as the Ragman", () => {
-    for (const id of ["hales_shadow", "ragman"]) {
+    for (const id of ["ashworths_reflection", "ragman"]) {
       const { d, t } = blow({ uid: 1, id, role: "boss" }, { how: "club" });
       expect(look(d, 1, t - 41).pose, id).toBe("idle");
       expect(look(d, 1, t).pose, id).toBe("attack1");
@@ -471,7 +471,8 @@ describe("an attack", () => {
   // raised gavel the whole 600 ms and the -5 drew no flinch. The tick now flinches him in his hurt painting, he stands in
   // his idle until his wind-up, and the raise shows for its last 220 ms at most.
   it("flinches a raise painter at a tick before its blow, then winds up and raises only for the blow", () => {
-    const d = stage([{ uid: 1, id: "hale", role: "boss", x: within({ uid: 1, id: "hale", role: "boss" }) }], { how: "club" });
+    // Act 2's Mayor Hale, in Hale's paintings (the hale kind went with Act 3's old boss, Her Mark 4c).
+    const d = stage([{ uid: 1, id: "mayor_hale", role: "boss", x: within({ uid: 1, id: "mayor_hale", role: "boss" }) }], { how: "club" });
     const r = rig(d, 1);
     const slot = r.slot.final();
     d.blowAt = 600;

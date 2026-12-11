@@ -30,6 +30,7 @@ import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
+import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
 const MAP_H = 2000;
@@ -63,7 +64,7 @@ export function TipMark(props: { readonly size: number }) {
 }
 
 /** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
-function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
+function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
@@ -79,6 +80,8 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
       {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
+      {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
+      {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
       {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} />}
       {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: "Later it comes back harder, with no card." }} />}
       {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
@@ -132,7 +135,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} />
         </span>
       )}
-      <PinTag lead={l} day={props.day} />
+      <PinTag lead={l} day={props.day} act={props.act} />
     </button>
   );
 }

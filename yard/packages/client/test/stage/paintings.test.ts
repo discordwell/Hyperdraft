@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { initAssets, morePoses } from "../../src/shared/assets/resolve.ts";
+import { initAssets, morePoses, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { AUGIE_POSES, artIdOf } from "../../src/shared/assets/catalog.ts";
 import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
@@ -59,6 +59,7 @@ const POSES: Readonly<Record<string, readonly string[]>> = {
   bouncer: ["idle", "attack", "hit", "defeat"],
   gus: ["idle", "attack", "hit", "defeat"],
   ashworth: ["idle", "attack", "hit", "attack2", "defeat"],
+  butler: ["idle", "attack", "hit"],
   ...Object.fromEntries(RECOVERERS.map((id) => [id, ["idle", "attack", "hit", "recover"]])),
 };
 
@@ -383,6 +384,18 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     }
   });
 
+  // Her Mark 4c (W13): Graves is the butler's painting (catalog.ts ART_OF), which has no fall (`char.butler.defeat`, for
+  // the art run): he loads the butler's three paintings and dies in his hit painting, as any figure without a defeat.
+  it("kills Graves in the butler's hit painting, the butler's poses his and no fall", async () => {
+    await art();
+    expect(posesOf("graves", "elite")).toEqual(["idle", "attack", "hit"]);
+    expect(resolveAsset("char/graves/hit", 3)).toMatchObject({ status: "real", url: "art/B/char.butler.hit.webp" });
+    const d = stage([{ uid: 1, id: "graves", role: "elite" }], { painted: true });
+    const t = kill(d, 1);
+    expect(look(d, 1, t).pose).toBe("hit");
+    expect(look(d, 1, t + FALL_MS).pose).not.toBe("defeat");
+  });
+
   it("changes no kill of a figure without a defeat painting: a Goon, and each heavy without its own", async () => {
     await art();
     const goon = (painted: boolean) => {
@@ -446,13 +459,20 @@ describe("Act 2's new kinds' paintings", () => {
 });
 
 describe("Ashworth's second attack", () => {
+  // Her Mark 4c (C10): Ashworth is the last boss. He was painted as an elite, his first blow `char.ashworth.attack` and
+  // art top-up 4's reciting one `attack2`; as the boss, and his Reflection drawn on him, the first is his `attack1`
+  // (catalog.ts POSE_FILE). Regression: the boss's `attack1` named a file nobody painted, so it drew in code.
   it("takes his two attack paintings by turns from blow to blow, his own and the reciting one", async () => {
     await art();
-    const d = stage([{ uid: 1, id: "ashworth", role: "elite" }], { painted: true, how: "knife" });
-    const a = blow(d, 1, 10);
-    const b = blow(d, 1, 10, 0, 1000);
-    const c = blow(d, 1, 10, 0, 2000);
-    expect([a, b, c].map((x) => look(d, 1, x.t).pose)).toEqual(["attack", "attack2", "attack"]);
+    for (const id of ["ashworth", "ashworths_reflection"]) {
+      const d = stage([{ uid: 1, id, role: "boss" }], { painted: true, how: "knife" });
+      const a = blow(d, 1, 10);
+      const b = blow(d, 1, 10, 0, 1000);
+      const c = blow(d, 1, 10, 0, 2000);
+      expect([a, b, c].map((x) => look(d, 1, x.t).pose), id).toEqual(["attack1", "attack2", "attack1"]);
+      expect(resolveAsset(`char/${id}/attack1`, 3), id).toMatchObject({ status: "real", url: "art/B/char.ashworth.attack.webp" });
+      expect(resolveAsset(`char/${id}/attack2`, 3), id).toMatchObject({ status: "real", url: "art/B/char.ashworth.attack2.webp" });
+    }
   });
 });
 
@@ -494,7 +514,8 @@ describe("a figure whose manifest lacks a new pose", () => {
         return d;
       },
     },
-    ...[...FALLERS, "ashworth"].map((id) => ({
+    // Ashworth's defeat painting was a new pose while he was an elite; the last boss's (Her Mark 4c) is a catalog pose.
+    ...FALLERS.map((id) => ({
       id,
       role: "elite",
       pose: "defeat",
@@ -514,17 +535,8 @@ describe("a figure whose manifest lacks a new pose", () => {
         return d;
       },
     })),
-    {
-      id: "ashworth",
-      role: "elite",
-      pose: "attack2",
-      run: (painted) => {
-        const d = stage([{ uid: 1, id: "ashworth", role: "elite" }], { painted, how: "knife" });
-        blow(d, 1, 10);
-        blow(d, 1, 10, 0, 1000);
-        return d;
-      },
-    },
+    // Ashworth's reciting `attack2` was a new pose while he was an elite; as the last boss (Her Mark 4c) it is a boss's
+    // second attack, a catalog pose like any boss's, so no stage goes without it.
   ];
 
   it("moves exactly as a stage that knows no new painting, with the pose out of the manifest's list or its file off the disk", async () => {

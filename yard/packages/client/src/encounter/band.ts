@@ -42,6 +42,13 @@ export type Tile = {
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
   /** The staged spend fills it (its last pips are ghosts). */
   readonly ghostDone: boolean;
+  /** Rule 193 (Her Mark 4c, K4): the kit's piece the step is worked with, worn on its tile; null for a step with none. */
+  readonly piece: { readonly kind: string; readonly name: string; readonly picture: string } | null;
+  /**
+   * Rules 105, 141 (BUILD-WORDS C8): what gave the step its start, each by its name, under the pointer (the exhibits on
+   * Serve the papers); empty when nothing did.
+   */
+  readonly startedBy: readonly string[];
   readonly tip: TipWords;
   /** The engine's sentence for a screen reader: its name, its text, its state and its on-fill line. */
   readonly label: string;
@@ -220,6 +227,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         tab: tabOf(s.onFillParts),
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
+        piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
+        startedBy: s.startedBy ?? [],
         tip: tileTip(enc, s, state, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
       };
@@ -244,6 +253,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             ways: w,
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
+            piece: null,
+            startedBy: [],
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
             tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },

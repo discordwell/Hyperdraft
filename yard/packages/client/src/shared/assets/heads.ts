@@ -54,7 +54,8 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   hollow_man: [0.53, 0.11, 0.075],
   guest_from_below: [0.46, 0.11, 0.075],
   pale_crawler: [0.13, 0.68, 0.12],
-  ashworth: [0.28, 0.11, 0.075],
+  // Read again on the boss's idle by eye on a 0.05 grid (Her Mark 4c, W13): the old disc stood left of his face.
+  ashworth: [0.335, 0.125, 0.06],
   vail: [0.41, 0.18, 0.065],
   penhallow: [0.27, 0.36, 0.06],
   hale: [0.45, 0.12, 0.075],
@@ -62,6 +63,8 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   // diver's helmet (its faceplate is his face).
   deep_shift: [0.36, 0.09, 0.065],
   diver: [0.47, 0.11, 0.085],
+  // Act 3's Graves is the butler's painting (catalog.ts ART_OF; Her Mark 4c, W13), his face read off its idle.
+  butler: [0.445, 0.085, 0.055],
 };
 
 /**
@@ -71,6 +74,8 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
  */
 export const PERSON_HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
   dunne: [0.45, 0.084, 0.068],
+  // Alderman Ashworth at the Ball's lectern (Her Mark 4c, C8), read off `person.ashworth` (the lectern figure's face).
+  ashworth: [0.43, 0.083, 0.048],
 };
 
 /**

@@ -257,6 +257,8 @@ describe("Her Mark on the client", () => {
       if (act === 3) {
         expect(spot, "Act 3").toHaveLength(0);
         expect(prop, "Act 3").toHaveLength(0);
+        // Her Mark 4c (K4): the bare blotter carries the kit's pieces, one each.
+        expect(markup.match(/data-blotter-piece="/g) ?? [], "Act 3's kit").toHaveLength(f.save.run.kit?.length ?? 0);
       } else {
         expect(spot, `Act ${act}`).toHaveLength(1);
         expect(spot[0]).toContain(`aria-label="Ida&#x27;s paper"`);

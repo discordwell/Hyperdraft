@@ -14,7 +14,8 @@ import { expect, test } from "@playwright/test";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../../src/shared/hooks/reference.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
-import type { Observation } from "@yard/core";
+import type { CaseId, GameState, KitPiece, Observation } from "@yard/core";
+import { SCHEMA, contentHash, createLog, initialRun, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Measure } from "../../e2e/palette.ts";
 import { GREY_PICTURES, measure, oneHue, skinOf } from "../../e2e/palette.ts";
@@ -137,3 +138,95 @@ test("Hale's and the Divers' traits stand in their status rows from turn 1, with
   expect(errors).toEqual([]);
 });
 
+
+// Her Mark 4c (K4; rules 189-193): every piece the kit can hold names itself under the pointer on the run bar's slot
+// (its name is where it came from, the content's words), and a lead's find on its pin goes the day the kit would no
+// longer take it (rule 190: a full kit refuses a non-elite's find).
+async function openKit(page: Page, kit: readonly KitPiece[], leads: readonly string[]): Promise<void> {
+  const run = initialRun(noir, { seed: seed(5), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: [] });
+  run.act = 3;
+  run.day = 4;
+  run.kit = [...kit];
+  run.leads = leads.map((lead) => ({ lead: lead as GameState["run"]["leads"][number]["lead"], lastDay: 7, soured: false }));
+  run.offered = run.leads.map((l) => l.lead);
+  run.actLog = { ...run.actLog, followed: 1 };
+  const save: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), save as unknown);
+  await hooks(page, (y) => y.settle());
+}
+
+/** Every piece content can put in the kit: each case's find, each carried piece, the boss's top-up. */
+function everyPiece(): KitPiece[] {
+  const c = noir.content;
+  const out: KitPiece[] = [];
+  for (const k of Object.values(c.cases)) if (k.find !== undefined) out.push({ ...k.find, from: k.id, elite: k.tier === "elite" });
+  for (const a of c.acts) for (const x of a.carried ?? []) out.push({ ...x.find, from: "carried", elite: false });
+  for (const a of c.acts) for (const [kind, name] of Object.entries(a.boss.topUp ?? {})) out.push({ kind: kind as KitPiece["kind"], name, from: "topUp", elite: false });
+  return out;
+}
+
+test("every piece of the kit names itself under the pointer on the run bar, and a pin's piece goes the day the kit fills", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  const pieces = everyPiece();
+  expect(pieces.length).toBeGreaterThanOrEqual(16);
+  for (const p of pieces) {
+    await openKit(page, [p], []);
+    const slot = page.locator(`[data-region=kit] [data-kit-piece="${p.kind}"]`);
+    await expect(slot, p.name).toHaveCount(1);
+    await expect(slot.locator("img"), p.name).toHaveAttribute("data-asset-status", "real");
+    await slot.hover();
+    await expect(tip(page), p.name).toHaveAttribute("data-tip-open", p.name);
+    await page.mouse.move(2, 2);
+  }
+  // A lead whose case gives a chalk, with room in the kit: its pin carries the chalk beside its pay, named.
+  const book = pieces.find((p) => p.kind === "book")!;
+  const [bell, candle, chant] = (["bell", "candle", "chant"] as const).map((k) => pieces.find((p) => p.kind === k && !p.elite)!);
+  const rain = "a3_1_the_man_in_the_rain";
+  await openKit(page, [book, bell!], [rain]);
+  await page.keyboard.press("m");
+  const find = page.locator(`[data-pin="${rain}"] [data-pin-find="chalk"]`);
+  await expect(find).toHaveCount(1);
+  await shot(page, "kit-pin-find");
+  // The kit full (three besides the book): the same lead's pin has no piece, its 15 gold the receipt's.
+  await openKit(page, [book, bell!, candle!, chant!], [rain]);
+  await page.keyboard.press("m");
+  await expect(page.locator(`[data-pin="${rain}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-pin="${rain}"] [data-pin-find]`)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await hooks(page, (y) => y.settled());
+  await shot(page, "kit-office-four");
+  expect(errors).toEqual([]);
+});
+
+// Her Mark 4c (R5, K4; BUILD-WORDS C8: no case card lists them): the exhibits that started Serve the papers are named
+// under its pointer, each by its name, and the Ball's step wears no piece.
+test("names the exhibits that started Serve the papers under its pointer", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  const flags = ["letter_found", "sorkin_tickets", "survey_read", "lapel_lamp"].filter((f) => noir.content.flags[f as keyof typeof noir.content.flags] !== undefined);
+  const run = initialRun(noir, { seed: seed(3), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: flags as GameState["run"]["flags"] });
+  run.act = 3;
+  run.day = 1;
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+  startEncounter({ game: noir, state, log: createLog(false) }, { caseId: "the_civic_improvement_ball" as CaseId, soured: false, street: null });
+  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(s), state as unknown);
+  await hooks(page, (y) => y.settle());
+  const o = await page.evaluate(() => (window as unknown as { __yard: { observation(): Observation } }).__yard.observation());
+  if (o.screen.view !== "encounter") throw new Error("not the Ball");
+  const serve = o.screen.beats[0]!.steps.find((s) => s.key === "serve_the_papers")!;
+  expect(serve.startedBy?.length ?? 0).toBeGreaterThan(0);
+  const tile = page.locator('[data-step-key="serve_the_papers"]');
+  await expect(tile).toHaveAttribute("data-started", String(serve.startedBy!.length));
+  await expect(tile.locator("[data-tile-piece]")).toHaveCount(0);
+  await tile.hover();
+  for (const name of serve.startedBy!) await expect(tip(page).locator(`[data-started-by="${name}"]`), name).toHaveCount(1);
+  await shot(page, "ball-exhibits");
+  expect(errors).toEqual([]);
+});

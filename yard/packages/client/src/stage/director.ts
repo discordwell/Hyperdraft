@@ -13,6 +13,7 @@
 import type { HowDone, Mark, Place, StatusId } from "@yard/core";
 import type { Stand } from "../shared/layout/stand.ts";
 import { standAt } from "../shared/layout/stand.ts";
+import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
@@ -210,9 +211,17 @@ const WINCE_MIN = 60;
 
 /**
  * Who paints the attack as a raise, the weapon still up (4.6): it shows from the wind-up, and the contact is a chop.
- * Not Hale's Shadow since it has its own figure (art top-up 4): its attacks reach out, so it blows as the Ragman does.
+ * Act 2's Mayor Hale raises his gavel (the hale kind went with Act 3's old boss, Her Mark 4c). Ashworth's Reflection, as
+ * Hale's Shadow was, reaches out: it blows as the Ragman does.
  */
-const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale"]);
+const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "mayor_hale"]);
+/**
+ * A boss whose two attack paintings are two blows, not the two hits of one (Her Mark 4c, C10): Ashworth, painted as an
+ * elite with a reciting second attack, takes them by turns from blow to blow as he did, his Reflection with him. By the
+ * art the figure is drawn as.
+ */
+const BLOW_BY_BLOW: ReadonlySet<string> = new Set(["ashworth"]);
+
 /** Who carries a long rigid prop (a pole, a pick, a staff): no coat hem lags on them (4.3). */
 const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman", "dunne", "sandhog", "yard_bull", "benny", "benny_lusk", "flatfoot", "professor", "deep_shift"]);
 
@@ -604,7 +613,8 @@ export class Director {
       if (this.cameIn.has(w.wave)) continue;
       const key = w.key as Who;
       live.add(key);
-      this.putExtra(key, "waiting", w.id, w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t);
+      // A cast enemy painted waiting as a person (the Forty-First) stands as that painting (scene.ts `drawn`).
+      this.putExtra(key, "waiting", w.drawn ?? w.id, w.drawn !== undefined ? "person" : w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t);
       Object.assign(this.rigs.get(key)!, { clip: w.clip, face: w.face });
     }
     for (const [who, r] of this.rigs) {
@@ -1396,6 +1406,7 @@ export class Director {
     // The owner, 2026-12-07 (BRIEF 5.16): the raise through the wind-up, the contact painting on the blow's number.
     if ((throws === "raise" || throws === "throw") && this.has(a, "contact")) return "contact";
     if (a.id === "dunne") return "attack2";
+    if (a.role === "boss" && BLOW_BY_BLOW.has(artIdOf(a.id))) return (a.blows + ahead) % 2 === 1 ? "attack1" : "attack2";
     if (a.role === "boss") return hits % 2 === 1 ? "attack1" : "attack2";
     if (this.has(a, "attack2")) return (a.blows + ahead) % 2 === 1 ? "attack" : "attack2";
     return "attack";
@@ -1404,6 +1415,7 @@ export class Director {
   /** A raise painting's wind-up frame: Dunne's raised one, a boss's next, else the attack painting. */
   private raisePose(a: Rig): string {
     if (a.id === "dunne") return "attack1";
+    if (a.role === "boss" && BLOW_BY_BLOW.has(artIdOf(a.id))) return (a.blows + 1) % 2 === 1 ? "attack1" : "attack2";
     if (a.role === "boss") return (a.hits + 1) % 2 === 1 ? "attack1" : "attack2";
     return "attack";
   }

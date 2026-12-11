@@ -31,6 +31,7 @@ import { Fact } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
+import { PieceMark } from "../shared/ui/Piece.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
@@ -147,7 +148,7 @@ export function takeLine(slots: readonly OfferSlot[]): string {
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
-function Facts(props: { readonly lead: LeadView; readonly day: number }) {
+function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
@@ -185,6 +186,12 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
           </span>
         ))}
       </span>
+      {/* The piece its case would give if it closed today (rule 190; Her Mark 4c, K4), beside the pay, its name under the pointer. */}
+      {l.find !== undefined && (
+        <span className="lead-find" data-lead-find={l.find.kind}>
+          <PieceMark piece={l.find} size={24} act={props.act} />
+        </span>
+      )}
       <span style={{ flex: 1 }} />
       {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
@@ -344,7 +351,7 @@ export function LeadCard(props: LeadCardProps) {
             </span>
           )}
         </div>
-        <Facts lead={l} day={obs.run.day} />
+        <Facts lead={l} day={obs.run.day} act={act} />
         {go.length > 0 && (
           <div className="lead-go" data-split={split ? "true" : undefined}>
             {!split ? (

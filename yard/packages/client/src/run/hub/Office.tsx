@@ -9,7 +9,7 @@
 // gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
-import type { ActNo, BoardView, LeadId, Observation } from "@yard/core";
+import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
 import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noir";
 import type { ReactNode } from "react";
@@ -24,6 +24,7 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
+import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar } from "../Calendar.tsx";
 import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
@@ -464,6 +465,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
         {act !== 3 && <IdasPaper pic={pic} act={act} />}
+        {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
         {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" layout={layout} />}
         {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" layout={layout} />}
@@ -623,6 +625,29 @@ function PaperFoot() {
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
   const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
   return <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+}
+
+/**
+ * Where the kit stands on the desk in Act 3 (Her Mark 4c, K4), as shares of the office picture: across the bare blotter
+ * and the desk to its left, above the deck's box (y 0.72) and right of the lamp's (x 0.27), so no thing's press is under
+ * it, bottoms on the blotter's foot.
+ */
+const BLOTTER_KIT = { x0: 0.29, x1: 0.445, top: 0.62, foot: 0.71 } as const;
+
+/** Act 3's bare blotter carrying the kit's pieces (K4), the book first, each its name under the pointer. */
+function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic: Rect; readonly act: number }) {
+  if (props.kit.length === 0) return null;
+  const b = BLOTTER_KIT;
+  const r: Rect = { x: b.x0 * props.pic.w, y: b.top * props.pic.h, w: (b.x1 - b.x0) * props.pic.w, h: (b.foot - b.top) * props.pic.h };
+  const size = Math.min(r.h, r.w / 4.4);
+  const pieces = [...props.kit.filter((p) => p.kind === "book"), ...props.kit.filter((p) => p.kind !== "book")];
+  return (
+    <span className="blotter-kit" data-region="blotter-kit" style={pos(r)}>
+      {pieces.map((p) => (
+        <PieceMark key={p.kind} piece={p} size={size} act={props.act} data={{ "blotter-piece": p.kind }} />
+      ))}
+    </span>
+  );
 }
 
 /** Act 2 from day 7: a gray kid glove across Ida's paper, over its witness line; pointed at, it names itself alone. */

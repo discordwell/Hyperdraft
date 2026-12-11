@@ -23,6 +23,7 @@ import { figureOf } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
 import { buildingsOf, pinsOf } from "./places.ts";
+import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 /** The stations' x on the floor (§3.4): the city's six slots, or for fewer stations an even spread across them. */
 export function stationXs(n: number): number[] {
@@ -122,6 +123,8 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
           {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
+          {/* The piece its case would give today (rule 190; Her Mark 4c, K4), beside its pay. */}
+          {l.find !== undefined && <PieceMark piece={l.find} size={18} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
           {l.soured && <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "Harder, and it pays no card." }} />}
         </span>
       </span>
