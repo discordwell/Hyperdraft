@@ -26,7 +26,7 @@ function atRoom(n: number): GameState | null {
     const map = s.run.map;
     if (s.screen.screen === "board" && map !== undefined) {
       const next = legalActions(rooms, s).filter((l) => l.action.t === "travel");
-      const room = next.find((l) => l.action.t === "travel" && map.stops.find((x) => x.id === l.action.stop)?.kind === "rest");
+      const room = next.find((l) => { const a = l.action; return a.t === "travel" && map.stops.find((x) => x.id === a.stop)?.kind === "rest"; });
       if (room !== undefined) return act(s, room.key);
     }
     s = act(s, legalActions(rooms, s)[0]!.key);
