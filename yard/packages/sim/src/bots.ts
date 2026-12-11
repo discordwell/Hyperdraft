@@ -187,7 +187,9 @@ export class SearchBot implements Bot {
     this.o = o;
     this.greedy = greedy;
     this.name = greedy ? "greedy" : "t2";
-    this.params = greedy ? { ...o.t2, maxNodes: 1, chanceSamples: 0 } : o.t2;
+    // G1 grows the turn's end one card at a time too (a beam of 1): on a game whose whole turn is the end-turn payload
+    // (delve's row) it played the searching player's rows exactly (ask T3-greedy-turn).
+    this.params = greedy ? { ...o.t2, maxNodes: 1, chanceSamples: 0, beam: 1 } : o.t2;
   }
 
   reset(): void {

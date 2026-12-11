@@ -549,8 +549,14 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
 // ---------------------------------------------------------------------------
 // The leaf
 
+/**
+ * A status's stacks, 0 where the game's status table has no such status (beast's ask T4-leaf-statuses: a table without
+ * the classic four read undefined here, every leaf was NaN, and the searching players lost every fight in a turn).
+ */
+const stacks = (n: number | undefined): number => n ?? 0;
+
 function statusValue(s: Statuses, w: Statuses): number {
-  return s.grit * w.grit + s.exposed * w.exposed + s.shaken * w.shaken + s.bleeding * w.bleeding;
+  return stacks(s.grit) * w.grit + stacks(s.exposed) * w.exposed + stacks(s.shaken) * w.shaken + stacks(s.bleeding) * w.bleeding;
 }
 
 /**
@@ -562,7 +568,7 @@ function statusValue(s: Statuses, w: Statuses): number {
 function enemyStatusValue(e: { readonly hp: number; readonly block: number; readonly statuses: Statuses }, w: Statuses, pace: Pace): number {
   const life = enemyLife(e, pace);
   const s = e.statuses;
-  return s.grit * w.grit + Math.min(s.exposed, life) * w.exposed + Math.min(s.shaken, life) * w.shaken + Math.min(s.bleeding, life) * w.bleeding;
+  return stacks(s.grit) * w.grit + Math.min(stacks(s.exposed), life) * w.exposed + Math.min(stacks(s.shaken), life) * w.shaken + Math.min(stacks(s.bleeding), life) * w.bleeding;
 }
 
 function stepGoalCount(def: StepDef): { symbols: number | null } {

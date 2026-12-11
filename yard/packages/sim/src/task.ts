@@ -120,7 +120,7 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   const o: BotOptions = { ...botOptions(spec), draft: spec.draft === undefined ? null : makeDrafter(game, spec.draft) };
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy")) {
     const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
-    return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0 } : wider, spec.watch.margin, spec.watch.every ?? 1);
+    return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
   }
   switch (spec.bot) {
     case "random":
