@@ -109,3 +109,11 @@ Scratch: yard-ht-scratch/check/.
 - Item 9 READ (tools/item9.ts, the registry, stub): every plant fails its check (both-block, boss-waits, boss-walled,
   the four far-stronger, dud-card, dealt-first-dud, growth-never-pays); the two controls pass (only-wide-ends listed,
   player-is-cause an advisory). Right.
+- sim:growth READ (--rows, against the owner's 5 Hard delve runs in big-fluffy's playtests/runlogs): the strongest
+  player's T4 r4 rows TRUSTED (95/200 47.5% against his 2/5; 15.5 growth acts against 24.0, hub 15.5 against 16.4).
+  The measuring player's trunk rows read "player" (0/200; 3.9 acts): his runs are of another build (2e351b611), and
+  on T5 r10 nobody wins; sim:growth does not check the build of the runs it compares (a command, held by no check).
+- Text digest sample at the head: 2 of 2. The trace: no file that plays the first game changed since A's reading at
+  0905f7872 (only core/text, protocol text words and the bible), so A's trace reading stands (1 item moved, by HS's
+  stall cap meeting Act 3, a pre-existing record).
+- 4dda163c7: the player-cause listing names its mend (the beam file) at every stage it gates; T5's text alone did.
