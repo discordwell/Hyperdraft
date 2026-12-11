@@ -1,6 +1,6 @@
 // The `summon` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rules 54-55: encounter.addEnemy up to `upTo` of that enemy on the board.
-// Text, for example: 1 Sewer Rat arrives; a Goon arrives, up to 2 Goons
+// Text, for example: 1 Sewer Rat arrives; a Goon arrives, up to 2 Goons; Big Sal arrives, unless already in the fight
 //
 // An arrival takes the slot data the case gives its enemy type: the step "its
 // case's step" means for that type (rule 142). It shows a cast name only when
@@ -36,7 +36,10 @@ export const summon: OpModule<"summon"> = {
     const n = now === null ? op.count : arriving(now, op);
     const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : enemyCount(tc, op.enemy, n);
     const verb = n === 1 ? "arrives" : "arrive";
-    const cap = now === null && op.upTo !== null ? `, up to ${enemyCount(tc, op.enemy, op.upTo)}` : "";
+    // One of a kind (an elite, a boss, a "The" name) reads by name, so a cap of one is said as what it means: "Ashworth's
+    // Reflection arrives, up to Ashworth's Reflection" said its name twice (the Her Mark 4c look, finding 7).
+    const oneOfAKind = !enemyCount(tc, op.enemy, 1).startsWith("1 ");
+    const cap = now === null && op.upTo !== null ? (oneOfAKind && op.upTo === 1 ? ", unless already in the fight" : `, up to ${enemyCount(tc, op.enemy, op.upTo)}`) : "";
     return `${who} ${verb}${cap}`;
   },
 };

@@ -13,6 +13,8 @@ import {
   caseIsPlayable,
   firstEliteBy,
   followLead,
+  fresh,
+  freshStreet,
   goCold,
   isForcedElite,
   isMidpoint,
@@ -223,14 +225,15 @@ function dayActions(game: Game, state: GameState): Action[] {
   return out;
 }
 
-/** Rule 111: a random street case, rolled with rngKeys.street(act, day). */
+/** Rule 111: a random street case, rolled with rngKeys.street(act, day): a fresh one while one is left (rule 122). */
 function walkBeat(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
-  const cases = actDef(game, run).street.flatMap((id) => {
+  const all = actDef(game, run).street.flatMap((id) => {
     const def = leadDef(game.content, id);
     return def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
   });
+  const cases = fresh(all, (c) => freshStreet(game, run, c));
   playCase(sim, cases[rollIndex(run, rngKeys.street(run.act, run.day), cases.length)]!, false);
 }
 

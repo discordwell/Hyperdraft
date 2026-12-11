@@ -447,6 +447,13 @@ export type CaseDef = {
   readonly tier: CaseTier;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
+  /**
+   * Rule 122: a street case that tells one event (one named person, one night: the laundry truck off Pier Nine) is not
+   * offered (rule 149) or walked (rule 111) again while a street case of its act that has not been played is left, so a
+   * run does not meet the same truck go off the same pier twice (the Her Mark 4c look, finding 3). Absent on a street
+   * case that can happen any night.
+   */
+  readonly once?: true;
   /** The picture as the encounter opens; a beat may change it. */
   readonly place: Place;
   /**

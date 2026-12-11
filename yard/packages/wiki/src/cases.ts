@@ -284,6 +284,7 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     if (act.lateCase === c.id) out.push(`Act ${act.act}'s late case, on day 11 (rule 107).`);
   }
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
+  if (c.once === true) out.push("It tells one event: once played, it is not offered or walked again while a street case of its act that has not been played is left (rule 122).");
   return out;
 }
 

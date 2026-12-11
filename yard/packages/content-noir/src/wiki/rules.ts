@@ -191,7 +191,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
-  122: "Each case is played at most once in a run, except street cases.",
+  122: "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).

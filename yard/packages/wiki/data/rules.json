@@ -1363,7 +1363,7 @@
     {
       "n": 122,
       "section": "2.11",
-      "text": "Each case is played at most once in a run, except street cases.",
+      "text": "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
       "order": false,
       "terms": [],
       "cites": []
