@@ -1,0 +1,35 @@
+# HS-b notes (builder B: the card and boss measures)
+
+Goal: the harness reads each offered card's pay and a place's price (dud census), on two players; whether taking
+cards pays; whether a deal-first rule lowers the deck; whether a boss threatens. Each a measure any game runs, a
+target, a check bound to its ledger row, gating stages, fault text in the owner's terms.
+
+## Progress
+
+- 2026-12-11: started. Read worker.md, SKILL.md, WHY.md, BRIEF 5.24 to 5.29, ledger rows LN74 to LN93, HQ.md, HR.md.
+
+## The data shape (named before code)
+
+One run recorder in `packages/discover/src/census.ts`, a worker job kind `census`, three commands, three stamped files in
+`runs/<game>/lab/`: `census.json` (items 1, 2, 4), `growth.json` (item 3), `boss.json` (item 5).
+
+- `CensusArm` = { id, player, added: card ids put in the starter at the found tier, draft: "none" | "first" | "random" |
+  { table } | "own", dealAny: card ids kept out of every module's first-hand rule }. Whole runs on Hard, paired by seed.
+- A run row: { seed, result: won | lost | capped, act reached, fights won, score, lostIn act | null, acts: raises and gold
+  at each act's end, boss: the act's boss won by act }. score = fights won + health left / max health at the run's end:
+  runs won where the base wins between the ceiling and the floor would not show a card's pay.
+- An arm's aggregates (never per fight on disk): first hands with the watched card, dealt by turn (sum, fights reaching
+  the turn), fight lengths, the cards each first-hand rule moved up (by id), and turns whose hand and standing cards hold
+  the starter's engine (the starter's scalers and the cards touching their counts), by act.
+- The dead card is a junk card the census adds to the content (never played, never named by a module), not the game's own
+  junk, which a game may give a rule.
+- Pay = score(deck and card) - score(deck and dead card), paired by seed; price of a place = score(deck) - score(deck and
+  dead card). A card fails when its pay's mean is not above 0, unless it feeds the run (LN81): more raises at an act's end
+  than with the dead card, interval above 0, and no more gold left beyond the noise.
+- "Dealt as any other card": a wrapper on each module's `init` takes the card's uids out of the draw pile before the rule
+  runs and puts them back at the shuffle's place after it. A rule that moves any card up is a first-hand rule; the cards
+  it moved are the cards it can reach. Generic: no game names it.
+
+Set aside: "beside its block" and "silent" for a failing card need the game's module to say how (a game-stated transform
+in the game's own folder); the strongest player's wider search and selective drafter are A's: until A lands, the
+strongest is the ladder's top rung as built and the table drafter is the census's own pay table.

@@ -11,11 +11,14 @@ import type { HarvestJob, RunRecord } from "./harvest.ts";
 import { harvestRuns } from "./harvest.ts";
 import type { RegretJob, RegretRow } from "./regret.ts";
 import { regretJob } from "./regret.ts";
+import type { CensusChunk, CensusJob } from "./census.ts";
+import { censusJob } from "./census.ts";
 
 export type JobMap = {
   lab: [LabJob, FightOut[]];
   harvest: [HarvestJob, RunRecord[]];
   regret: [RegretJob, RegretRow[]];
+  census: [CensusJob, CensusChunk];
 };
 export type JobKind = keyof JobMap;
 export type Job = { [K in JobKind]: { readonly kind: K; readonly input: JobMap[K][0] } }[JobKind];
@@ -57,5 +60,7 @@ export function runJob(job: Job): Promise<unknown> {
       return harvestRuns(job.input);
     case "regret":
       return regretJob(job.input);
+    case "census":
+      return censusJob(job.input);
   }
 }

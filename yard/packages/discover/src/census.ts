@@ -1,0 +1,377 @@
+// What a card is worth in whole runs, and what a place in the deck costs (ledger LN79, LN81, LN85, LN86, LN88; the owner,
+// 2026-12-10: "it's still not doing that much and it's taking up space. Something that's taking up space is not great";
+// "maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad").
+//
+// Whole runs on one difficulty, every arm on the same seeds, so two arms pair run by run. An arm is a deck (the starter
+// with cards added at the tier a found card arrives at), a way of taking cards between fights, and the cards kept out of
+// any rule that deals cards first. Three arms make a card's numbers: the deck; the deck and the card; the deck and a
+// card that is never played (a junk card the census adds to the content, which no module names). Pay is the second
+// less the third, the price of a place the first less the third.
+//
+// A rule that deals cards first is read from the engine, not named: every module's `init` runs on a draw pile it may
+// reorder before the first hand, and a wrapper here sees which cards it moved up. Kept out, a card's uids leave the
+// pile before the rule runs and come back at the shuffle's place after it, so the rule deals as if the card were not
+// there and the card is dealt as any other.
+//
+// A run's score is the fights it won and the health it ended with, as a share of its most: runs won where nearly
+// every run is won or nearly every run lost would not show a card's pay. Runs won are kept beside it.
+
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
+import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
+import type { Bot, BotSpec, GameRef } from "@yard/sim";
+import { flat, makeBot, publicModel } from "@yard/sim";
+import { loadGame } from "./game.ts";
+import { kindOf } from "./harvest.ts";
+import type { Est } from "./stats.ts";
+import { paired, rng } from "./stats.ts";
+
+// ---- the arms ---------------------------------------------------------------------------------------------------------
+
+/** The card the census puts in a card's place: junk, never played, named by no module. */
+export const CENSUS_DEAD = "census_dead";
+
+/**
+ * How an arm takes cards between fights. `none` takes no card (a reward is skipped, the shop's cards are not bought);
+ * `first` takes the first card of every reward; `random` one of every reward's cards, drawn from the run's seed; a
+ * `table` the offered card of the highest worth above 0, else skips; `own` leaves every choice to the player. Every
+ * drafter but `own` buys no card at the shop: the deck grows only as the drafter says.
+ */
+export type Drafter = "none" | "first" | "random" | "own" | { readonly table: Readonly<Record<string, number>> };
+
+export type CensusArm = {
+  /** Unique in a measure: what the result and the cache name it by. */
+  readonly id: string;
+  /** The player's name in the measure's list of players. */
+  readonly player: string;
+  /** Cards put in the starter, at the tier a found card arrives at. */
+  readonly added: readonly string[];
+  readonly draft: Drafter;
+  /** Cards kept out of every rule that deals cards first. */
+  readonly dealAny: readonly string[];
+};
+
+export type CensusJob = {
+  readonly game: GameRef;
+  readonly bot: BotSpec;
+  readonly difficulty: Difficulty;
+  readonly arm: CensusArm;
+  readonly seeds: readonly number[];
+  /** The card whose first hands and damage by turn are read (the card an arm is about), or null. */
+  readonly watch: string | null;
+  /** The starter's engine: the cards that count or lift others; a turn whose hand and standing cards hold them all "meets". */
+  readonly engine: readonly string[];
+};
+
+/** At an act's end: raises (tiers over the starting tier, summed over the deck), gold and health. */
+export type ActEnd = { readonly act: number; readonly raises: number; readonly gold: number; readonly hp: number };
+
+export type CensusRun = {
+  readonly seed: number;
+  readonly result: "won" | "lost" | "capped";
+  /** The act the run ended in. */
+  readonly act: number;
+  /** Fights won. */
+  readonly fights: number;
+  /** Fights won and the health left at the run's end as a share of the most (0 for a lost run). */
+  readonly score: number;
+  readonly acts: readonly ActEnd[];
+  /** The acts whose boss fight was won. */
+  readonly bosses: readonly number[];
+};
+
+/** An arm's readings beside its runs, summed over its fights. */
+export type ArmAgg = {
+  readonly fights: number;
+  /** Fights whose first hand held the watched card, and the fights a uniform deal would give it (sum of chances). */
+  readonly firstWith: number;
+  readonly firstExpected: number;
+  /** Health taken off foes on each player turn (index 0 is turn 1), summed, and the fights that reached the turn. */
+  readonly dealt: readonly number[];
+  readonly reach: readonly number[];
+  /** Fights by their length in player turns (index 0 is one turn). */
+  readonly lengths: readonly number[];
+  /** The cards a rule that deals cards first moved up, by id, in fights; and the fights such a rule reordered. */
+  readonly movedUp: Readonly<Record<string, number>>;
+  readonly reorders: number;
+  /** Player turns, and those whose hand and standing cards held the whole engine, by act. */
+  readonly meet: readonly { readonly act: number; readonly turns: number; readonly met: number }[];
+};
+
+export type CensusChunk = { readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
+
+export const emptyAgg = (): ArmAgg => ({ fights: 0, firstWith: 0, firstExpected: 0, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [] });
+
+/** Two arms' readings summed. */
+export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
+  const add = (x: readonly number[], y: readonly number[]): number[] => Array.from({ length: Math.max(x.length, y.length) }, (_, i) => (x[i] ?? 0) + (y[i] ?? 0));
+  const moved: Record<string, number> = { ...a.movedUp };
+  for (const [k, v] of Object.entries(b.movedUp)) moved[k] = (moved[k] ?? 0) + v;
+  const meet = new Map<number, { act: number; turns: number; met: number }>();
+  for (const m of [...a.meet, ...b.meet]) {
+    const t = meet.get(m.act) ?? { act: m.act, turns: 0, met: 0 };
+    t.turns += m.turns;
+    t.met += m.met;
+    meet.set(m.act, t);
+  }
+  return {
+    fights: a.fights + b.fights,
+    firstWith: a.firstWith + b.firstWith,
+    firstExpected: a.firstExpected + b.firstExpected,
+    dealt: add(a.dealt, b.dealt),
+    reach: add(a.reach, b.reach),
+    lengths: add(a.lengths, b.lengths),
+    movedUp: moved,
+    reorders: a.reorders + b.reorders,
+    meet: [...meet.values()].sort((x, y) => x.act - y.act),
+  };
+}
+
+// ---- the game an arm plays --------------------------------------------------------------------------------------------
+
+/** The game with the census's dead card in its content. */
+export function withDead(game: Game): Game {
+  if ((game.content.cards as Record<string, CardDef>)[CENSUS_DEAD] !== undefined) return game;
+  const dead: CardDef = { type: "junk", id: CENSUS_DEAD as CardId, name: "Nothing", rarity: "special", leaves: "never" };
+  return { ...game, content: { ...game.content, cards: { ...game.content.cards, [CENSUS_DEAD]: dead } as Game["content"]["cards"] } };
+}
+
+/** What the first-hand rules did in the fights this thread opened since the last read: the cards each moved up. */
+const moves: string[][] = [];
+
+/**
+ * Each module's `init` wrapped: the cards in `keep` leave the draw pile before it runs and come back at the shuffle's
+ * place after it; the cards it moved up are written down.
+ */
+export function dealShaped(game: Game, keep: ReadonlySet<string>): Game {
+  const wrap = (m: Mechanic | undefined): Mechanic | undefined => {
+    const init = m?.init;
+    if (m === undefined || init === undefined) return m;
+    return {
+      ...m,
+      init: (es, run) => {
+        const piles = es.enc.piles as { unseen: CardUid[] };
+        const cardOf = (u: CardUid): string => es.run.deck[u]?.card ?? "";
+        const shuffled = [...piles.unseen];
+        const held = shuffled.flatMap((u, i) => (keep.has(cardOf(u)) ? [[u, i] as const] : []));
+        const rest = shuffled.filter((u) => !keep.has(cardOf(u)));
+        piles.unseen = rest;
+        const s = init(es, run);
+        const after = [...piles.unseen];
+        const at = new Map(rest.map((u, i) => [u, i] as const));
+        const up = after.flatMap((u, i) => ((at.get(u) ?? i) > i ? [cardOf(u)] : []));
+        if (up.length > 0) moves.push(up);
+        for (const [u, i] of held) after.splice(Math.min(i, after.length), 0, u);
+        piles.unseen = after;
+        return s;
+      },
+    };
+  };
+  const { defining, risk } = game.rules.mechanics;
+  const mechanics = { defining: wrap(defining)!, ...(risk === undefined ? {} : { risk: wrap(risk)! }) };
+  return { ...game, rules: { ...game.rules, mechanics } };
+}
+
+// ---- one run ------------------------------------------------------------------------------------------------------------
+
+/** Steps a run may take before it counts as capped. */
+export const CENSUS_CAP = 40_000;
+
+const starterTierOf = (game: Game): number => game.content.tuning.starterTier ?? 0;
+
+/** The starting deck: the game's own (Hard's junk included) with `added` after it, every card at the starter's tier. */
+function deckOf(game: Game, difficulty: Difficulty, added: readonly string[]): { card: CardId; upgraded: boolean; tier: number }[] {
+  const t = starterTierOf(game);
+  const c = game.content;
+  return [...c.starterDeck.map((card) => ({ card, upgraded: false, tier: t })), ...(difficulty === "hard" ? [{ card: c.hardJunk, upgraded: false, tier: 0 }] : []), ...added.map((card) => ({ card: card as CardId, upgraded: false, tier: t }))];
+}
+
+/** The drafter's action on a card reward, or null to leave it to the player. `own` is the player's choice. */
+function drafted(game: Game, state: GameState, legal: readonly { readonly key: ActionKey; readonly action: Action }[], draft: Drafter, pick: () => number): ActionKey | null {
+  if (draft === "own") return null;
+  const takes = legal.filter((l) => l.action.t === "takeCard");
+  const skip = legal.find((l) => l.action.t === "skipCard");
+  if (draft === "none") return skip?.key ?? null;
+  if (draft === "first") return takes[0]?.key ?? skip?.key ?? null;
+  if (draft === "random") return takes.length === 0 ? (skip?.key ?? null) : takes[Math.floor(pick() * takes.length)]!.key;
+  const best = takes.map((l) => ({ l, v: draft.table[kindOf(game, state, l.action).item ?? ""] ?? -Infinity })).sort((a, b) => b.v - a.v)[0];
+  return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
+}
+
+type Tally = { fights: number; firstWith: number; firstExpected: number; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }> };
+
+/** Plays one run of an arm and adds what its fights showed to `t`. */
+export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "difficulty" | "arm" | "watch" | "engine">, s: number, t: Tally): CensusRun {
+  let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty, deck: deckOf(game, job.difficulty, job.arm.added) });
+  bot.reset();
+  moves.length = 0;
+  const pick = rng(s ^ 0x5eed);
+  const base = starterTierOf(game);
+  const acts: ActEnd[] = [];
+  const bosses: number[] = [];
+  const engine = new Set(job.engine);
+  let fights = 0;
+  let turn = 0;
+  let dealt: number[] = [];
+  let result: CensusRun["result"] = "capped";
+  const actEnd = (st: GameState): ActEnd => ({
+    act: st.run.act,
+    raises: Object.values(st.run.deck).reduce((n, c) => n + Math.max(0, c.tier - base), 0),
+    gold: st.run.gold,
+    hp: st.run.hp,
+  });
+  let encKey: string | null = null;
+  const opened = (st: GameState): void => {
+    if (st.screen.screen !== "encounter") {
+      encKey = null;
+      return;
+    }
+    if (st.screen.enc.key === encKey) return;
+    encKey = st.screen.enc.key;
+    turn = 0;
+    dealt = [];
+    for (const up of moves.splice(0)) {
+      t.reorders++;
+      for (const c of new Set(up)) t.movedUp[c] = (t.movedUp[c] ?? 0) + 1;
+    }
+    if (job.watch === null) return;
+    const piles = st.screen.enc.piles;
+    const cardOf = (u: CardUid): string => st.run.deck[u]?.card ?? "";
+    const n = piles.hand.length + piles.unseen.length + piles.window.length + piles.discard.length;
+    const copies = Object.values(st.run.deck).filter((c) => c.card === job.watch && c.lifetime === "run").length;
+    if (piles.hand.some((h) => cardOf(h.uid) === job.watch)) t.firstWith++;
+    t.firstExpected += n === 0 ? 0 : Math.min(1, (piles.hand.length * copies) / n);
+  };
+  const turnStart = (st: GameState): void => {
+    if (st.screen.screen !== "encounter" || st.screen.enc.turn === turn) return;
+    turn = st.screen.enc.turn;
+    if (engine.size === 0) return;
+    const deck = st.run.deck;
+    const here = new Set<string>(st.screen.enc.piles.hand.map((h) => deck[h.uid]?.card ?? ""));
+    const obs = observe(game, st);
+    const standing = obs.screen.view === "encounter" ? ((obs.screen as { readonly standing?: readonly CardUid[] }).standing ?? []) : [];
+    for (const u of standing) here.add(deck[u]?.card ?? "");
+    const m = t.meet.get(st.run.act) ?? { act: st.run.act, turns: 0, met: 0 };
+    m.turns++;
+    if ([...engine].every((c) => here.has(c))) m.met++;
+    t.meet.set(st.run.act, m);
+  };
+  opened(state);
+  turnStart(state);
+  for (let i = 0; i < CENSUS_CAP; i++) {
+    if (state.screen.screen === "over") {
+      result = state.screen.result === "won" ? "won" : "lost";
+      break;
+    }
+    const obs = observe(game, state);
+    let key = bot.decide(obs, publicModel(game, state)).key;
+    const own = legalAction(game, state, key);
+    if (own === null) throw new Error(`census: the player chose ${key}, which is not legal`);
+    if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && (own.action.t === "takeCard" || own.action.t === "skipCard")) key = drafted(game, state, obs.legal, job.arm.draft, pick) ?? key;
+    else if (own.action.t === "buyCard" && job.arm.draft !== "own") key = obs.legal.find((l) => l.action.t === "leaveFence")?.key ?? obs.legal.find((l) => l.action.t !== "buyCard")?.key ?? key;
+    const legal = legalAction(game, state, key);
+    if (legal === null) throw new Error(`census: the drafter chose ${key}, which is not legal`);
+    const inFight = state.screen.screen === "encounter";
+    const r = step(game, state, legal.action, { events: inFight });
+    if (!r.ok) throw new Error("census: a legal action was rejected");
+    if (inFight && state.screen.screen === "encounter") {
+      const at = Math.max(0, state.screen.enc.turn - 1);
+      for (const ev of flat(r.events)) if (ev.e === "hp" && ev.unit.unit === "enemy" && ev.delta < 0) dealt[at] = (dealt[at] ?? 0) - ev.delta;
+      if (r.state.screen.screen !== "encounter" || r.state.screen.enc.key !== state.screen.enc.key) {
+        const won = r.state.run.lastEncounter?.result === "victory";
+        if (won) fights++;
+        if (won && state.screen.enc.tier === "boss") bosses.push(state.run.act);
+        t.fights++;
+        const len = Math.max(1, state.screen.enc.turn);
+        t.lengths[len - 1] = (t.lengths[len - 1] ?? 0) + 1;
+        for (let k = 0; k < len; k++) {
+          t.dealt[k] = (t.dealt[k] ?? 0) + (dealt[k] ?? 0);
+          t.reach[k] = (t.reach[k] ?? 0) + 1;
+        }
+      }
+    }
+    if (r.state.run.act > state.run.act) acts.push(actEnd(state));
+    state = r.state;
+    opened(state);
+    turnStart(state);
+  }
+  acts.push(actEnd(state));
+  const hpShare = result === "lost" ? 0 : state.run.hp / Math.max(1, state.run.maxHp);
+  return { seed: s, result, act: state.run.act, fights, score: Math.round((fights + hpShare) * 1000) / 1000, acts, bosses };
+}
+
+const games = new Map<string, Game>();
+const bots = new Map<string, Bot>();
+
+/** A census job on a worker: the arm's game (made once a thread), its player, and its runs. */
+export async function censusJob(job: CensusJob): Promise<CensusChunk> {
+  const gk = `${job.game.module}#${job.game.export}|${[...job.arm.dealAny].sort().join(",")}`;
+  let game = games.get(gk);
+  if (game === undefined) games.set(gk, (game = dealShaped(withDead(await loadGame(job.game)), new Set(job.arm.dealAny))));
+  const bk = `${gk}|${JSON.stringify(job.bot)}`;
+  let bot = bots.get(bk);
+  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
+  if (games.size > 32) games.clear();
+  if (bots.size > 32) bots.clear();
+  const t: Tally = { fights: 0, firstWith: 0, firstExpected: 0, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map() };
+  const runs = job.seeds.map((s) => playCensusRun(game!, bot!, job, s, t));
+  const r1 = (x: number): number => Math.round(x * 1000) / 1000;
+  return {
+    runs,
+    agg: { fights: t.fights, firstWith: t.firstWith, firstExpected: r1(t.firstExpected), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act) },
+  };
+}
+
+// ---- reading arms -------------------------------------------------------------------------------------------------------
+
+/** An arm as a measure keeps it: its spec, its runs in seed order, its readings. */
+export type ArmResult = { readonly arm: CensusArm; readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
+
+/** Two arms' runs paired by seed, by a reading of a run. */
+export function pairBy(a: ArmResult, b: ArmResult, f: (r: CensusRun) => number): Est {
+  const bs = new Map(b.runs.map((r) => [r.seed, r] as const));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const r of a.runs) {
+    const o = bs.get(r.seed);
+    if (o === undefined) continue;
+    xs.push(f(r));
+    ys.push(f(o));
+  }
+  return paired(xs, ys);
+}
+
+export const scoreOf = (r: CensusRun): number => r.score;
+export const wonOf = (r: CensusRun): number => (r.result === "won" ? 100 : 0);
+
+/** The raises at the end of act `a` (the last reading for a run that ended in it). */
+export const raisesBy = (a: number) => (r: CensusRun): number => (r.acts.find((x) => x.act === a) ?? r.acts.at(-1))?.raises ?? 0;
+export const goldBy = (a: number) => (r: CensusRun): number => (r.acts.find((x) => x.act === a) ?? r.acts.at(-1))?.gold ?? 0;
+
+/** Runs lost in each act. */
+export function lostByAct(runs: readonly CensusRun[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const r of runs) if (r.result === "lost") out[r.act] = (out[r.act] ?? 0) + 1;
+  return out;
+}
+
+// ---- the stamp ----------------------------------------------------------------------------------------------------------
+
+/** A hash of every source file under `dirs` (tests left out), named from the yard folder. */
+export function sourceHash(yardRoot: string, dirs: readonly string[]): string {
+  const h = createHash("sha256");
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue;
+    const files = readdirSync(dir, { withFileTypes: true, recursive: true })
+      .filter((e) => e.isFile() && e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"))
+      .map((e) => join(e.parentPath, e.name))
+      .sort();
+    for (const f of files) h.update(relative(yardRoot, f)).update("\0").update(readFileSync(f)).update("\0");
+  }
+  return h.digest("hex").slice(0, 16);
+}
+
+/** The players' code and the census's own: a result read by other players is stale. */
+export const playerHash = (yardRoot: string): string => sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/discover/src")]);
