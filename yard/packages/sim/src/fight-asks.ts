@@ -46,6 +46,8 @@ export type FoeTurn = {
   readonly arrived: number;
   /** Status stacks put on the player. */
   readonly statuses: number;
+  /** Status stacks a foe put on itself or another foe: its strength raised, the danger grown. */
+  readonly raised: number;
   /** Cards put into the player's deck or piles. */
   readonly cards: number;
   /** The player's cards put out of play or out of the piles (a wall broken to the discard pile). */
@@ -95,9 +97,9 @@ export function asks(t: FoeTurn): boolean {
 const PILES = new Set(["hand", "discard", "window", "unseen", "exhausted", "habits", "resolving"]);
 const OUT = new Set(["discard", "exhausted", "gone"]);
 
-type Acc = { hpLost: number; hit: number; blocked: number; held: number; arrived: number; statuses: number; cards: number; lost: number; moved: number; mech: Record<string, number>; acts: string[] };
+type Acc = { hpLost: number; hit: number; blocked: number; held: number; arrived: number; statuses: number; raised: number; cards: number; lost: number; moved: number; mech: Record<string, number>; acts: string[] };
 
-const empty = (): Acc => ({ hpLost: 0, hit: 0, blocked: 0, held: 0, arrived: 0, statuses: 0, cards: 0, lost: 0, moved: 0, mech: {}, acts: [] });
+const empty = (): Acc => ({ hpLost: 0, hit: 0, blocked: 0, held: 0, arrived: 0, statuses: 0, raised: 0, cards: 0, lost: 0, moved: 0, mech: {}, acts: [] });
 
 /** Every event of an enemy turn, depth first, into `acc`; the foes that acted are its `enemyAct` blocks. */
 function foeEvents(entries: readonly LogEntry[], acc: Acc, end: (won: boolean) => void): void {
@@ -123,6 +125,7 @@ function foeEvents(entries: readonly LogEntry[], acc: Acc, end: (won: boolean) =
         break;
       case "status":
         if (x.unit.unit === "player" && x.delta > 0) acc.statuses += x.delta;
+        else if (x.unit.unit === "enemy" && x.delta > 0) acc.raised += x.delta;
         break;
       case "cardGained":
         acc.cards++;

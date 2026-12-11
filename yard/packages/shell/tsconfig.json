@@ -6,7 +6,7 @@
     "jsx": "react-jsx",
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "bin/**/*.ts", "node/**/*.ts", "gfx/**/*.ts", "vite.config.ts", "vitest.config.ts", "vitest.soak.config.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "bin/**/*.ts", "node/**/*.ts", "node/**/*.tsx", "gfx/**/*.ts", "vite.config.ts", "vitest.config.ts", "vitest.soak.config.ts"],
   "//exclude": "The bench fixture is a game's client folder with its own project (test/bench/tsconfig.json), as the client template is.",
   "exclude": ["test/bench"]
 }

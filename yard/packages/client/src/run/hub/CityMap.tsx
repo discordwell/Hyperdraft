@@ -22,13 +22,15 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, useCardWords } from "../LeadCard.tsx";
+import { dayWayOn } from "./way-on.ts";
 import { Fact } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
 import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, containIn, onPicture, pinsOf, separate } from "./places.ts";
+import { PieceMark } from "../../shared/ui/Piece.tsx";
 
 const MAP_W = 3200;
 const MAP_H = 2000;
@@ -62,7 +64,7 @@ export function TipMark(props: { readonly size: number }) {
 }
 
 /** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
-function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
+function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
@@ -78,6 +80,8 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
       {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
+      {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
+      {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
       {l.goesCold.cold === "vanishes" && <Fact sym="vanish" size={14} focusable={false} tip={{ title: "Goes cold", line: `After day ${l.lastDay} it comes off the map.` }} />}
       {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: "Later it comes back harder, with no card." }} />}
       {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
@@ -131,7 +135,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
           <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} />
         </span>
       )}
-      <PinTag lead={l} day={props.day} />
+      <PinTag lead={l} day={props.day} act={props.act} />
     </button>
   );
 }
@@ -371,16 +375,15 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
-  // Another lead must be followed today: this one's FOLLOW is closed, and the line under the card says why.
-  const other = !props.must && props.obs.screen.view === "board" && props.obs.screen.mustFollow !== null;
-  const top = Math.max(44, Math.min(H - props.h - 8 - (other ? 30 : 0), props.y - props.h / 2));
+  const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
+  // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
+  const follow = dayWayOn(props.obs, store.game.content) === null;
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
       <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} {...(other ? { followWhy: "pop-must-follow" } : {})} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
-        {other && <MustFollowLine id="pop-must-follow" style={{ position: "absolute", left: 0, top: props.h + 6, width: props.w, textAlign: "center", textShadow: "0 1px 2px var(--ink)" }} />}
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
       </div>
     </>
   );

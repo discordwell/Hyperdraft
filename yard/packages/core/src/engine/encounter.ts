@@ -3,7 +3,7 @@
 import { initEncMech, mechAimable, mechRefusal, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
-import type { ActNo, CardFace, CastRef, Mark } from "../content.ts";
+import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
@@ -27,6 +27,7 @@ import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
+import { kitHolds } from "../run/kit.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -57,19 +58,19 @@ export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string |
   return chosen.name;
 }
 
-/** Rule 139: flag swaps are in force from the start of the encounter when their flag is set then. */
+/**
+ * Rules 139, 193: flag and piece swaps are in force from the start of the encounter when their flag is set then, or
+ * the kit holds a piece of their kind then, in each pattern's order.
+ */
 function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
   const { content } = sim.game;
-  const flags = sim.state.run.flags;
+  const run = sim.state.run;
+  const holds = (s: PatternSwap): boolean => (s.when.swap === "flag" ? run.flags.includes(s.when.flag) : s.when.swap === "piece" && kitHolds(run.kit, s.when.kind));
   const out: ActiveSwap[] = [];
   const scene = caseDef(content, caseId).scene.pattern;
-  for (const s of scene?.swaps ?? []) {
-    if (s.when.swap === "flag" && flags.includes(s.when.flag)) out.push({ actor: { actor: "scene" }, from: s.from, to: s.to });
-  }
+  for (const s of scene?.swaps ?? []) if (holds(s)) out.push({ actor: { actor: "scene" }, from: s.from, to: s.to });
   for (const def of Object.values(content.enemies)) {
-    for (const s of def.pattern.swaps) {
-      if (s.when.swap === "flag" && flags.includes(s.when.flag)) out.push({ actor: { actor: "enemy", enemy: def.id }, from: s.from, to: s.to });
-    }
+    for (const s of def.pattern.swaps) if (holds(s)) out.push({ actor: { actor: "enemy", enemy: def.id }, from: s.from, to: s.to });
   }
   return out;
 }

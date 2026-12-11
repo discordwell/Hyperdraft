@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
+import { actionText as renderAction, andList, buildExampleState, cardUid, caseDef, caseSteps, enemyUid, examplePayload, observe, runExample, runRunExample, statusName, step, withVoice, wordsOf } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -315,6 +315,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `${check.left} ${check.left === 1 ? "upgrade is" : "upgrades are"} left to make.`;
     case "pity":
       return `The rare pity bonus is ${check.is} points.`;
+    case "kit":
+      return check.pieces.length === 0 ? "The kit is empty." : `The kit holds ${andList(check.pieces)}.`;
   }
 }
 
@@ -435,16 +437,17 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
   const run = start?.run;
   const s = setup.start;
   const hard = setup.difficulty === "hard" ? "Hard" : "Regular";
+  const act = `Act ${setup.act ?? 1}`;
   const where =
     s.at === "board"
-      ? `day ${s.day} of Act 1, on the board`
+      ? `day ${s.day} of ${act}, on the board`
       : s.at === "morning"
-        ? `the morning of day ${s.day} of Act 1`
+        ? `the morning of day ${s.day} of ${act}`
         : s.day === 1
-          ? `day 1 of Act 1, the cold open: ${caseName(game, s.case)}`
+          ? `day 1 of ${act}, the cold open: ${caseName(game, s.case)}`
           : s.day === game.content.economy.daysPerAct
-            ? `day ${s.day} of Act 1, the boss: ${caseName(game, s.case)}`
-            : `day ${s.day} of Act 1, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
+            ? `day ${s.day} of ${act}, the boss: ${caseName(game, s.case)}`
+            : `day ${s.day} of ${act}, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
   lines.push(`${hard}. It is ${where}.`);
   if (setup.coldOpen !== undefined) lines.push(`The run's cold open is named: ${caseName(game, setup.coldOpen)}.`);
   if (setup.profile !== undefined) {
@@ -463,6 +466,7 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
   } else lines.push(`Deck: ${deck.map((d) => names(d.label)).join(", ")}.`);
   if ((setup.relics ?? []).length > 0) lines.push(`Relics: ${setup.relics!.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if ((setup.flags ?? []).length > 0) lines.push(`Flags set: ${flagText(game, setup.flags!)}.`);
+  if (setup.kit !== undefined) lines.push(setup.kit.length === 0 ? "The kit is empty." : `The kit: ${setup.kit.map((p) => p.name).join(", ")}.`);
   const board = setup.board ?? [];
   if (s.at !== "case" || board.length > 0) {
     const label = s.at === "morning" ? "Leads left from the day before" : "The board";
@@ -520,7 +524,7 @@ function viewRunExample(game: Game, ex: RunExample): ExampleView {
     example: ex,
     ok: report.ok,
     failures: report.failures,
-    where: s.at === "case" ? caseName(game, s.case) : `Day ${s.day} of Act 1`,
+    where: s.at === "case" ? caseName(game, s.case) : `Day ${s.day} of Act ${ex.setup.act ?? 1}`,
     act,
     setup: runSetupLines(game, names, ex.setup, ex.setup.deck ?? deck, start, report.start?.events ?? []),
     steps,

@@ -38,6 +38,18 @@ export async function followSeam(page: Page): Promise<void> {
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
 }
 
+/** Whether today's board has one way on, as the office reads it (hub/way-on.ts dayWayOn): the beat, or one lead's one route. */
+async function oneWayOn(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    type Obs = { screen: { view: string }; legal: { action: { t: string } }[] };
+    const o = (window as unknown as { __yard: { observation(): Obs } }).__yard.observation();
+    if (o.screen.view !== "board") return false;
+    const day = o.legal.filter((l) => l.action.t === "follow" || l.action.t === "offDuty" || l.action.t === "walkBeat");
+    const only = day.length === 1 ? day[0]! : null;
+    return only !== null && (only.action.t === "walkBeat" || only.action.t === "follow");
+  });
+}
+
 export async function perform(page: Page, key: string, action: Action): Promise<void> {
   await waitIdle(page);
   if (await visible(page, "body[data-seam]")) await followSeam(page);
@@ -110,6 +122,16 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "follow":
     case "offDuty":
     case "walkBeat": {
+      // A day with one way on (client/src/run/hub/way-on.ts): walking the beat, or one lead's one route (a forced day's,
+      // or the board's only lead with no day off open; Her Mark 4c, item 4), whose case file and map carry no FOLLOW. The office's door takes it: home to the office, the case file shut,
+      // and the door, the one control that carries the key.
+      if (await oneWayOn(page)) {
+        const office = "[data-region=office]:not(:has([data-region=case-file]))";
+        for (let i = 0; i < 3 && !(await visible(page, office)); i++) await page.keyboard.press("Escape");
+        await expect(page.locator(`${sel(key)}.hot-lit`), `the office's door carries ${key}`).toHaveCount(1);
+        await pressKey(page, key);
+        return;
+      }
       // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
       // Esc), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
       // A day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) asks before the key shows.

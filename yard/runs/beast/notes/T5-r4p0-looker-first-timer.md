@@ -1,0 +1,58 @@
+# T5 r4 p0 looker-first-timer: notes
+
+- Started 2026-12-11. Lane: yard-trunk-lanes/harness (branch yard/beast/T5), head ba1375752, clean.
+- Scratch: yard-trunk-lanes/beast/scratch/T5/r4/p0/looker-first-timer
+- Late notes read at start: LN6..LN42 (37 rows; LN42 added after the brief's launch list).
+- Read before play: r3 looker-first-timer report (N1..N14), r3 fixer report (fixes, open items), lab/strength.md, LN42 (new: route decks vs strongest plain; pot-deck bursts are the search's, ask to harness).
+- Run A: seed 1005393 (dev index 770), hard, blind. Dir: scratch/run-1005393. LOST on fight 1 (Hall Moths, 3 moths nerve 8), turn 8, 25 log lines.
+  - First screen: opens straight in a fight, no map. Starter is 11 cards incl. Dead Air ("Can never be removed. [cannot play: nothing plays it]"); nothing says what it is or why it is in the deck.
+  - First screen has one note (Loud). Nothing says a thing runs in when its Fright reaches its nerve, at the end of the turn (the press), or that a push above the bars bursts. Those notes show only once a thing is at its nerve (A[4]).
+  - A[1]-A[4]: PUB (6), Lean (8 bars), Surprise moth1 (7 of 8). Row said "it would push 6 in the pen"; 6 < 8 bars, so I played Hello (Loud 4). Moth1 went to 11, "takes 3 Fright past its nerve, and pushes 3 harder" -> push 9 vs 8 bars: burst. The rule that each Fright past nerve adds 1 push is first shown in the log line after the overshoot. (worst 3)
+  - Then the loop: moth1 keeps Fright 11 forever; every PUB (Loud 1) adds 1 push; moths 2/3 sat at 6 of 8, so two PUBs bring them in too (A[19]: 23 vs 14). Max starter bars 16. Only PUB+Lean+Lean in one hand (10 vs 10, equal unknown) could have held. Lost 70 health over 8 turns to Safe moths.
+  - Note "runs straight back in at the next press, against no bars" is wrong: bars put up that turn count (A[7]: "the push will be 9 against 2 bars"). (worst 2)
+  - Riled count: "has 3 Riled", "has 4 Riled", "has no Riled", forecasts "counts its Riled 4 by then" while the note says "half again as hard": the count still means nothing (r3 N10 not mended).
+  - Still seen: Fright as "loses N to Bleeding"; "Clear the room" beside "The last of them are in"; "the Beast:" lower case; "counts its Shaken 1 by then"; "you take 5" vs "you take 5: 3 into Block, 2 off".
+  - Equality (push = bars) never shown: no line says whether a push equal to the bars holds.
+- Run B: seed 1005400 (dev index 771), hard. Dir: scratch/run-1005400.
+  - The Drain (2 Drain Hands + moth) won T4, cell of 3, +9, health 56. Took Room for One More. The Laundry (3 moths) won T3, cell of 3, no damage; took Take Cover. The Barricade (3 Night Guards nerve 14) won T3, cell of 3, health 47; took Tally. Shop 4c: bought Read Me the Rules, A Week Goes By, removed a Surprise. The Showers (3 Drain Hands) won T3, cell of 3. Skipped (Crowd Barrier / Raise the Stakes / Never Seen).
+  - Seen:
+    - "19 against 19: it holds" (B[42]): equal holds, shown only when it happens.
+    - Days chalked per held turn = the sum of what is in the pen rattles (1 -> 4 with moth+hand; 2 per moth pair; +4 per two Euclids). No line says rattles chalk days; the Door line says only "at 100 it locks by itself".
+    - Holding has a hidden next-turn price: rattles and "Cut the Bars" lower the bars between turns, so a pen that "holds" now reads "bursts" at the start of the next turn (B[44]: 19 vs 13). The forecast is this press only.
+    - Surprise is the starter's Fright card, but in every fight from turn 2 on, playing it overshot into a burst: 3 Surprises left in hand in the Laundry turn 2, 2 in the Barricade turn 1-2, 2 in the Showers. A first-timer holds them as dead cards (bars are the scarce side; strength.md: Surprise -0.7).
+    - Story/mechanic clash: the Barricade's win line "They've each got a cell of their own" after "The door shuts on three" (one cell of 3).
+    - Trophies now show their words in the shop (r3 R4 mended). "The Biscuit Tin: The first prize you put in the pot each fight counts twice": the pot still never shown or explained; reward screens offer Raise the Stakes, Crowd Barrier, Hype Man, Wait For It, Megaphone, The Unboxing with Hype/pot unexplained (ask T5-offer-gloss).
+    - Leaving a shop with one road walks into the next fight with no map (B[55]).
+- Late notes re-read: LN6..LN42, none new.
+  - Lockers (chair, hands, moth) won T2 cell of 3; took Day One Hundred. Hard fight The Hall Monitor (Keter nerve 38 push 21 + Night Guard) won T3, cell of 2 (+4); relic offer had words, no leave; took The One with the High Ceiling; took Read Me the Rules. Rest 8b auto (heal 21). 9b Unknown = "One Wish" (one Drain Hands; "something very old in a cell lined with gold"; win line "It has to give me what I wished for"): story names a thing the fight lacks. Walking past 9a/9d printed "Side by Side, loose ahead ... climbs the stairs ahead of you to the front gate" (known, later content). Cell Nine won T2 with I Bet I Can (dare won at once, +10). Took Squeeze In. Read 11b: upgraded PUB; the Read ended and walked into the boss with no map.
+  - Boss: Counting Man + Hall Moth 2 + Hall Moth 3 (no Hall Moth 1 on screen: numbering by slot). Moves 14, Seek 19 (14 after Shaken), Peek 9x2; every one blocked; I lost 0 health. Caged on T3: moths held from T1, Day One Hundred 11, three Surprises, Squeeze In 10 bars, then 77 Fright vs 57 bars. Two I Bet I Can dares open on the shut turn: both won (+20 gold). Second dare's forfeit read 10 (first 7): rising forfeit shown only once played.
+  - RUN B WON: 64/70, 83 gold unspent, 9 cells, 18 log lines of story only.
+  - Seen:
+    - Hall Monitor intent "Shut the Door: 13 damage and shuts the door" (B[111]): no line says what a shut door does to the pen or the fight.
+    - High Ceiling's rule is on the offer only; the fight screen never shows it (not tested: never short).
+    - Dare stakes ("Won, it pays 10 gold. Lost, a forfeit of 7 health") show only after the card is played; the card text in hand and on the reward screen has none.
+    - Squeeze In on an empty pen would put up 0 (B[160]); the card never shows its count (r3 N13 class).
+- Late notes re-read: LN6..LN42, none new.
+- Run C: seed 1005407 (dev index 772), hard. Dir: scratch/run-1005407.
+  - Two Guards won T4 (cell of 2): T3 was a whole turn of dead cards (hand of four Surprises + Hello + Dead Air; any Fright burst the pen: NG2 at 11 of 14, bars 12, push 9). Took Wait For It.
+  - Unknowns 2c, 3c, 4c, 5c were all one-thing fights (The Tenant, The Prize Cupboard, The Padded Cell, One Wish).
+  - Pot: once a pot card is in the deck, the pen shows "Pot: N. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in." (C[27]). Hype the same: "Hype: 0. The cards that read Hype grow with it."
+  - Pot-pulled push: the chair came in "for 5 of the prize, pushing 0" (C[30]); the Drain Hands "for 3 of the prize, pushing 4" (C[37]): push = its push less what the pot paid. No line says the pot softens the push; the row's "it would push 7" drops to 4 with no cause.
+  - A pot pull can burst the pen (C[37]-[38]: push 4 vs 2 bars): the thing got out with Fright 10 = its nerve and ran in again next press at push 7.
+  - Hype reset to 0 at the next fight (2 at the end of The Padded Cell, 0 at One Wish's start); no line says Hype lasts one fight.
+  - Megaphone shows "For the rest of the fight: each card you aim at a thing also frightens it by your Hype." in the pen block (good); Surprise's text still says "Frighten it 5" with Hype 7 on (r3 N13 class).
+- Late notes re-read: LN6..LN42, none new.
+  - Lockers won T3 (cell of 3, 24 vs 24 with You Haven't Heard the Prize at pot 0). Took Last to Leave. Hard fight The Hall Monitor won T4: Night Guard shut alone on T2 (dare met), Hall Monitor pulled in by the pot on T4 (short 3, "for 3 of the prize, pushing 18" vs 26 bars) and shut. Took The Biscuit Tin, Raise the Stakes.
+  - Seen:
+    - A shut empties the bars: 24 bars before the mid-fight shut, "Pen: 0 bars" after (C[86]). No line says a shut spends the bars (the note says only "shut catches all of it as one cell"). (worst 2)
+    - Hall Monitor "Shut the Door": told after his move as "at this press it shuts on whatever the pen holds" (C[92]), though that press had passed; the next screen shows no sign of it until a thing is set to run in (C[97]: "the door is shut on one whatever you choose").
+    - Intent line "“Patrol 14” does nothing now: it will not live to act" for a thing about to be caged (C[97]): death words in a game whose goal is to cage, not kill (LN12 (3)).
+    - Megaphone + Hype Man: each aimed card adds Hype (7, then 14) on top: Surprise did 13 to the Hall Monitor, 3 lines ("loses 7", "loses 5", "loses 1"). On small-nerve things Megaphone only overshoots; on a Keter it works.
+- Late notes re-read: LN6..LN42, none new.
+  - Shop 8c: bought Last to Leave, I Bet I Can, removed a Surprise; The Tally Stick's words read "Each thing you shut in chalks days on the door" (a shut empties the pen; unclear). The Gym (rats + guard) won T2 with three dares open on the shut turn: all won (5+5+10), forfeits shown rising 7, 10, 13. Pot 10 unspent at the fight's end vanished with no line. Cell Nine won T1: pot 10 (Biscuit Tin doubled) pulled the rats in "for 5 of the prize, pushing 6", 21 vs 31; two dares won. Took Steel Bars. Rest 11a (heal 15 to 70).
+  - Boss: caged on T2. T1 moths in, pot 20 (Prize x2, Raise the Stakes), You Haven't Heard the Prize did 22 to him. T2: Fright 61, pot paid 14, "pushing 24", 42 vs 52. He hit once for 1 health (10 into 9 Block).
+  - RUN C WON: 69/70, 81 gold unspent, 11 cells.
+  - Unknowns: 5 entered across B and C, all one-thing fights; the map hid 6 (B) and 10 (C) stops as Unknown at the start (LN22 asks the kind of every stop be seen ahead).
+  - Boss threat (LN74 data): B lost 0 health to him (caged T3), C lost 1 (caged T2). His moves 14, 19, 9x2, 10 sat under one hand's Block, and the moths beside him were held from T1.
+- Code read for causes: pen/words.ts:467 (loose push at no panic), :511 (burst note "against no bars"), :513-514 (pot, Hype lines), :517 (hold/shut note), :147 and :496 (forced shut); press.ts:182 (shut sets bars 0); fright.ts pushOf (prize off the push); content/statuses.ts:26 (Riled note); content/map.ts:92 (Unknown hidden); core run/new-run.ts:101 (hard junk). Counts: count.py (Surprise 38/94 played, Hello 10/27). Totals: 20 fights, 33 holds, 20 shuts, 9 bursts, 12 dares won.
+- Report written: run/results/T5/r4/p0/looker-first-timer.md (M1..M12, worst 3 to 1). Final late-notes read: LN6..LN42 (37 rows), none new. No code changed, no ask filed. Lane clean at ba1375752. Done.

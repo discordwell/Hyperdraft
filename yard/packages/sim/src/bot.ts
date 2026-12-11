@@ -4,7 +4,7 @@
 // each mechanic happens, so a counter stuck at zero points at dead code or
 // dead content.
 
-import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
+import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
 import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -392,6 +392,8 @@ export type EncounterSetup = {
   readonly relics: readonly RelicId[];
   readonly flags: readonly FlagId[];
   readonly hp: number;
+  /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
+  readonly kit?: readonly FindDef[];
 };
 
 /** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
@@ -436,6 +438,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
     relics: setup.relics,
     flags: setup.flags,
   });
+  if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
   const sim = { game, state, log };

@@ -233,7 +233,7 @@
       }
     },
     "T5": {
-      "status": "running",
+      "status": "done",
       "round": 10,
       "part": 0,
       "role": "look-fix",
@@ -243,9 +243,9 @@
       ],
       "run": "wf_73a72b6e-6c3",
       "started": "2026-12-11T11:51:50.783Z",
-      "progress": "2026-12-11T11:51:50.783Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-11T12:40:31.955Z",
+      "merged": "36e952401fc778ec39ff7784a7dcb54fb0e92b26",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -266,17 +266,19 @@
       "listed": {
         "bands": [],
         "defects": [
-          "The smith is all forge: with every edge worked it wins 98.0% of Hard runs with no card taken and 10.0% with two worked edges at most, so promise 34 fails for it (LN110 sends it to A2's tuning). (waits on ask T5-smith-forge)",
-          "bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan). (waits on ask T5-strength-tier)",
-          "The played game has no first morning: the chassis offers no run-start choice, so the road cards every whole-run measure and LN110's deck start with come only as rewards. (waits on ask T5-first-morning)",
-          "Light the Room is a card only the mason wants (mason +2.5, cairn road -5.0, smith -2.5) and saves no health in Act 3 (LN102); its retune is A3's by LN110. (waits on ask T5-lightroom-want)"
+          "Temper breaks the game from one forged edge with no plan (looker-first-timer F1): the Bear and the Great Tor fell to one Mattock; the gate reads cards at the starter's tier and cannot see it (waits on ask T5-strength-tier, T5-smith-forge)",
+          "A standing Fold's spike chip says its number grows, which it never does, and two Folds standing look alike with nothing marking the one that does not count (looker-screen S1) (waits on ask T5-fold-chip)",
+          "Promise 34 as worded (rewards other than copies of the road's own kind) fails for the cairn road and the mason: the seed alone and the seed with Read the Grain and Swing Through both win 0% (looker-rules R2) (waits on ask T5-p34-kind)",
+          "The played game has no first morning, so every whole-run measure holds a road's card that play deals only as a reward (r9's open item 3) (waits on ask T5-first-morning)",
+          "The forks' run player raises the Fold that does not count (FORGE_MASON with forgeChoice): with the rules fixed, raising only one Fold gives 85% against the plan's 78%, +7 [-1, +14] (waits on ask T5-forge-fold)",
+          "Incoming leaves out a hidden foe's move that the screen names (looker-first-timer F6): 20 came in where Incoming said 10 (waits on ask T5-hidden-incoming)"
         ],
         "pictures": [],
         "advisories": []
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 9,
       "part": 0,
       "role": "following",
@@ -285,15 +287,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T20:13:57.173Z",
+      "run": "wf_7e410044-5f8",
+      "started": "2026-12-11T12:43:29.481Z",
+      "progress": "2026-12-11T12:43:29.481Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -369,7 +371,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,

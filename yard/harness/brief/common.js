@@ -10,7 +10,9 @@ const STRS = { type: 'array', items: STR }
 // An item left open says what else it waits on by two fields, never by its words: `ask`, the ids of filed asks only
 // another lane or the harness can answer; `band`, the id of a band check whose own fault it is. Both empty: the lane's
 // own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
-const ITEM = { what: STR, worst: { type: 'number' }, ask: STRS, band: STR }
+// A referee marks each finding `of`: "gate" when it fails the gate's own words, "tuning" when it is data for a later
+// stage (the judge line prints the two lists apart: harness/cmd/advance.ts refereeLists).
+const ITEM = { what: STR, worst: { type: 'number' }, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
 const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
 const RESULT = {

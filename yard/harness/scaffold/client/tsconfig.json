@@ -11,5 +11,5 @@
     "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
   },
   "include": ["**/*.tsx"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "test"]
 }

@@ -1,0 +1,109 @@
+// pnpm discover:census --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
+//                      [--workers N] [--cards a,b] [--players strongest,expert] [--out FILE] [--cache DIR] [--no-cache]
+//                      [--parts FILE] [--routes FILE] [--summary FILE]
+//
+// The dud census (ledger LN79, LN81, LN85, LN86, LN88; src/census-read.ts): every card a player can be offered, read in
+// whole runs by the game's strongest player and by the shipped expert, each arm on the same seeds: the starter; the
+// starter and the card; the starter and a card that is never played. Then every card a rule that deals cards first
+// reached, dealt as any other card. Writes FILE (default <runs>/<game>/lab/census.json for a game id,
+// packages/discover/out/<export>-census.json otherwise), the runs a check reads, and FILE with .md: the judgement at the
+// line in targets.ts, card by card, with why each card that fails does, as measured. A card that fails is read again in
+// each part its game states (src/census.ts CensusParts: games/<id>/players/census.ts, or --parts FILE), and in the deck
+// of each route that holds it (the routes measure's result beside FILE, or --routes FILE, when it read this content). Each arm holds its slots of the
+// machine's worker lock; chunks are kept in the cache folder (default beside FILE), so a stopped census starts again
+// where it was. The result is stale when the game's content, its engine or the players' code changes.
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import type { CardDef, Difficulty, Game } from "@yard/core";
+import { contentHash } from "@yard/core";
+import { DiskCache, Pool, censusDeck, gameRefOf, judge as judgeRoutes, loadGame, rewardPool, startOf } from "../src/index.ts";
+import type { RoutesMeasured } from "../src/index.ts";
+import { engineHash } from "../src/strength.ts";
+import type { CensusPart, CensusParts } from "../src/census.ts";
+import { packArms, playerHash } from "../src/census.ts";
+import type { CensusMeasured, CensusPlayer, CensusRoute } from "../src/census-read.ts";
+import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
+import { censusLine, censusPlayers } from "./players.ts";
+import { LIMITS, TARGETS } from "../../../harness/targets.ts";
+
+const argv = process.argv.slice(2);
+const flag = (name: string): string | undefined => {
+  const i = argv.indexOf(name);
+  return i < 0 ? undefined : argv[i + 1];
+};
+const has = (name: string): boolean => argv.includes(name);
+const gameArg = flag("--game") ?? "";
+const ref = gameRefOf(gameArg);
+const isId = !gameArg.includes("#");
+const difficulty: Difficulty = has("--regular") ? "regular" : "hard";
+const workers = Number(flag("--workers") ?? 2);
+const runs = Number(flag("--runs") ?? LIMITS["census.runs"].value);
+const seedPool = flag("--seeds") === "confirm" ? "confirm" : "dev";
+const from = Number(flag("--from") ?? 0);
+const per = Number(flag("--per") ?? 10);
+const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+const out = resolve(flag("--out") ?? (isId ? join(YARD, "runs", gameArg, "lab", "census.json") : join(YARD, "packages", "discover", "out", `${ref.export}-census.json`)));
+const cacheDir = flag("--cache") ?? join(dirname(out), "census-cache");
+
+const game: Game = await loadGame(ref);
+const defs = game.content.cards as Readonly<Record<string, CardDef>>;
+const start = startOf(game, difficulty);
+const starter = [...new Set(start.build.deck.map(([c]) => c))].filter((c) => defs[c]?.type !== "junk");
+const only = flag("--cards")?.split(",") ?? null;
+const cards = rewardPool(game).filter((c) => only === null || only.includes(c));
+const players: CensusPlayer[] = (await censusPlayers(isId ? gameArg : null)).filter((p) => flag("--players") === undefined || flag("--players")!.split(",").includes(p.name));
+const hash = contentHash(game.content);
+const engine = engineHash(YARD, isId ? join(YARD, "games", gameArg) : null);
+const players_ = playerHash(YARD, isId ? join(YARD, "games", gameArg) : null);
+const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `census|${hash}|${engine}|${players_}`);
+const log = (l: string): void => console.log(l);
+const t0 = performance.now();
+log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${runs} runs an arm on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers`);
+const engineCards = engineOf(game, starter);
+// The parts the game states for a card that does not pay.
+const partsFile = flag("--parts") === undefined ? (isId ? join(YARD, "games", gameArg, "players", "census.ts") : null) : resolve(flag("--parts")!);
+const stated = partsFile !== null && existsSync(partsFile) ? ((await import(pathToFileURL(partsFile).href)) as { readonly censusParts?: CensusParts }).censusParts : undefined;
+const parts = stated === undefined ? undefined : { file: partsFile!, names: (["beside", "silent"] as const).filter((n): n is CensusPart => typeof stated[n] === "function") };
+log(`census: the game states ${parts === undefined || parts.names.length === 0 ? "no parts" : `the parts ${parts.names.join(", ")}`} for a card that does not pay`);
+// The decks a card is meant for: each route the routes measure found on this content, its scalers and their partners.
+const routesFile = resolve(flag("--routes") ?? join(dirname(out), "routes.json"));
+const routesRead = existsSync(routesFile) ? (JSON.parse(readFileSync(routesFile, "utf8")) as RoutesMeasured) : null;
+const routes: CensusRoute[] | undefined =
+  routesRead === null || routesRead.contentHash !== hash
+    ? undefined
+    : judgeRoutes(routesRead, TARGETS["routes.line"].value, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value).routes.map((r) => ({ id: r.id, cards: [...new Set([...r.scalers, ...r.partners])] }));
+log(`census: ${routes === undefined ? "no routes measure of this content, so a failing card is read in the starter alone" : `${routes.length} routes, each the deck its cards are meant for`}`);
+const arms = await measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes === undefined ? {} : { routes }), log });
+const result: CensusMeasured = {
+  tool: "discover:census",
+  game: isId ? gameArg : `${ref.module}#${ref.export}`,
+  contentHash: hash,
+  engineHash: engine,
+  playerHash: players_,
+  difficulty,
+  players,
+  seeds: { pool: seedPool, from, runs },
+  starter,
+  deck: censusDeck(game, difficulty, []).map((c) => c.card),
+  cards: cards.map((c) => ({ card: c, name: defs[c]?.name ?? c })),
+  names: Object.fromEntries(Object.values(defs).map((d) => [d.id, d.name] as const)),
+  engine: engineCards,
+  arms,
+  spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
+};
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, `${JSON.stringify({ ...result, arms: packArms(result.arms) })}\n`);
+const line = censusLine();
+const judged = judgeCensus(result, line);
+writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judged, line));
+// A stage's job (harness/jobs/T5.job.ts) folds what a chunk writes: where the result is, and what it fails.
+const summary = flag("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:census", file: out, threadHours: result.spent.threadHours, duds: judged.duds.map((c) => c.card), rules: judged.rules.filter((r) => r.lowers).map((r) => r.card), flips: judged.flips.map((f) => f.card) })}\n`);
+// The selective drafter's table (the sim's LiftTable), beside the result: lift.json beside census.json.
+const liftOut = /census\.json$/.test(out) ? out.replace(/census\.json$/, "lift.json") : out.replace(/\.json$/, "-lift.json");
+writeFileSync(liftOut, `${JSON.stringify(liftTable(result))}\n`);
+log(`census: wrote ${out} and its .md; ${result.spent.runs} runs, ${result.spent.threadHours} thread-hours, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+await pool.close();
+process.exit(0);

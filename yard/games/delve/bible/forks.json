@@ -1,5 +1,5 @@
 {
-  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts). With X4b wired (T4 r2) the reference player's leaf prices ore and a told arrival: at dev seed 0 it touched the seam in 52.5% of seam-pay's 80 fights (23.75% in part, 28.75% whole), against 12.5% at one seed before. T5 r1 settled them (each fork's `settled`): eight closed, spike-bill open as the variant ring-and-a-half. A closed fork's picked arm is now the pack's own, so its arms are measured from it: the arm that sets round 2's value back takes the picked arm's place. T4 round 4 (2026-12-10) added mason-blow, temper-step and light-room, read on whole runs (T3 rounds 5 and 6, 16.4; LN92 (2) and (4)), and a note to spike-bill.",
+  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts). With X4b wired (T4 r2) the reference player's leaf prices ore and a told arrival: at dev seed 0 it touched the seam in 52.5% of seam-pay's 80 fights (23.75% in part, 28.75% whole), against 12.5% at one seed before. T5 r1 settled them (each fork's `settled`): eight closed, spike-bill open as the variant ring-and-a-half. A closed fork's picked arm is now the pack's own, so its arms are measured from it: the arm that sets round 2's value back takes the picked arm's place. T4 round 4 (2026-12-10) added mason-blow, temper-step and light-room, read on whole runs (T3 rounds 5 and 6, 16.4; LN92 (2) and (4)), and a note to spike-bill. T5 r8 (2026-12-11) settled the three: mason-blow on strike-base and temper-step on two-a-step by their directions, read again on LN109's starter by the fixer and written back (the arms strike-whole and three-a-step set round 6's values back), and light-room on its one arm after the fixer's retune of the card (results/T5/r8/p1/triage.md and fixer.md in the run). The fixer read every fork again on LN109's starter; each fork's `settled.why` ends with that reading.",
   "forks": [
     {
       "id": "fell-turn",
@@ -52,7 +52,7 @@
         "state": "closed",
         "arm": "flat-wall-leaves",
         "by": "T5 r1 triage",
-        "why": "No arm meets either line (a) >= 44.8%, (b) < 8%. flat-wall-leaves is best on both: (a) 16.3% against 13.6% as decided (13.4 to 14.7 in the other arms), (b) 24.6% against 38.0% (37.5 to 41.5), free blocks 3.44 against 2.54, over 700 fights a arm at 20 dev seeds. With the other closed picks on, (a) 17.9% and (b) 17.5% against 11.3% and 28.2% keeping the wall (the triage's probe, 20 dev seeds). Round 2 kept the wall because, in the simulation, a leaving wall left nothing built in about 12% of the Fell's turns; on the real module keeping it leaves 38%. The lines stay unmet: a broken promise of the plan (LN20 (1), LN23 (1)). T5 r2 (LN27) met both lines at the starter and the Fell's first foes (the Cairn and Drive Home for the two Braces; a wolf struck in the open snaps back): this arm reads (a) 46.8% and (b) 3.4% over 700 fights at 20 dev seeds, against 17.9% and 22.9% before (the runner now counts a Lampstone beside the course as not on it, as the measure words it; it read 17.5% the old way). Every arm reads (b) under 8%; fell-five-blocks reads (a) 48.9%, 2.1 points over this arm and inside the interval, so the pick stands. results/T5/r2/p0/fixer.md in the run. T5 r3 (LN32 (1)) sized the Fell's foes (each 1.3 of its health but the boss's; the Tor, the stone, the Noonmen, the bear and the ice-cave thing strike harder; the Tor snaps; Wolves at the Fold brings a third wolf on turn 2): this arm reads (a) 50.2% and (b) 2.2% at Regular and 47.9% and 2.7% at Hard (the runner's --difficulty hard, Hard's Rubble in every deck), 700 fights each at 20 dev seeds; before the sizing Hard read 44.4%. fell-five-blocks reads 57.0%, and over 40 dev seeds 55.7% against 49.3%: 6.4 points, inside the interval, so the pick stands. results/T5/r3/p0/fixer.md in the run.",
+        "why": "No arm meets either line (a) >= 44.8%, (b) < 8%. flat-wall-leaves is best on both: (a) 16.3% against 13.6% as decided (13.4 to 14.7 in the other arms), (b) 24.6% against 38.0% (37.5 to 41.5), free blocks 3.44 against 2.54, over 700 fights a arm at 20 dev seeds. With the other closed picks on, (a) 17.9% and (b) 17.5% against 11.3% and 28.2% keeping the wall (the triage's probe, 20 dev seeds). Round 2 kept the wall because, in the simulation, a leaving wall left nothing built in about 12% of the Fell's turns; on the real module keeping it leaves 38%. The lines stay unmet: a broken promise of the plan (LN20 (1), LN23 (1)). T5 r2 (LN27) met both lines at the starter and the Fell's first foes (the Cairn and Drive Home for the two Braces; a wolf struck in the open snaps back): this arm reads (a) 46.8% and (b) 3.4% over 700 fights at 20 dev seeds, against 17.9% and 22.9% before (the runner now counts a Lampstone beside the course as not on it, as the measure words it; it read 17.5% the old way). Every arm reads (b) under 8%; fell-five-blocks reads (a) 48.9%, 2.1 points over this arm and inside the interval, so the pick stands. results/T5/r2/p0/fixer.md in the run. T5 r3 (LN32 (1)) sized the Fell's foes (each 1.3 of its health but the boss's; the Tor, the stone, the Noonmen, the bear and the ice-cave thing strike harder; the Tor snaps; Wolves at the Fold brings a third wolf on turn 2): this arm reads (a) 50.2% and (b) 2.2% at Regular and 47.9% and 2.7% at Hard (the runner's --difficulty hard, Hard's Rubble in every deck), 700 fights each at 20 dev seeds; before the sizing Hard read 44.4%. fell-five-blocks reads 57.0%, and over 40 dev seeds 55.7% against 49.3%: 6.4 points, inside the interval, so the pick stands. results/T5/r3/p0/fixer.md in the run. T5 r6 (the renamed pack, Drive Home counting what stands; T3 r4, T4 r3): every arm but flat-wall-keeps holds both lines at 20 dev seeds; this arm reads (a) 49.96% and (b) 4.52% with 3.21 free blocks over 700 fights. fell-five-blocks reads 58.12% and 2.34%, 8.2 points over, past the job's interval of about 7, so it is said here (LN27). On confirm seeds 100 to 299 (7,000 fights, the fork's runner, player-model-a): this arm 49.14% and 5.35% at Regular, 45.92% and 5.26% at Hard, over LN30's 44.8% by 1.1, so the first foes stay as they are (LN65); five blocks 56.07% and 2.94% at Regular, 6.9 points over. The written direction would take five blocks. The pick stays at four by the owner's rows, which outrank the direction: LN43 (Act 1's curve on Hard is right as it stands, and a fifth block makes the meadow easier for the blind first run he approved) and LN20 (2) (growth the player feels between acts: four, five, six); and by this stage's routes rule: a fifth block gives Drive Home, the route that already wins every strong run, a fourth thing standing in Act 1. Three players favour four blocks; three read the measure for five, two of them naming LN43 against it. Overrule: set tuning.mech.course.lengths to [5, 5, 6] (this fork's arm fell-five-blocks). results/T5/r6/p1/triage.md in the run. T5 r6 fixer (LN65): the Ice Cave's Thaw sized to 0.9 of its health (content/foes.ts FELL_SIZE); this arm then reads (a) 50.02% and (b) 4.56% with 3.22 free blocks at Regular and 46.21% and 4.61% on Hard, fell-five-blocks 58.21% and 2.43%, 700 fights each at 20 dev seeds: no line and no arm moved. T5 r8 (the job at 20 dev seeds, on the lane before LN109's starter): this arm reads (a) 51.32% and (b) 1.77% with 2.97 free blocks over 700 fights; fell-five-blocks 67.57% and 1.55% with 4.17, 16.3 points over, past the interval; first-hand-one 53.05% and 2.83%, first-hand-none 53.16% and 2.91%, flat-wall-keeps 40.58% and 1.57%, flat-wall-open 50.44% and 1.99%. Every arm holds both lines. The pick stays at four blocks for round 6's reasons (LN43, LN20 (2)); all six players favour four blocks, and at four the starter's Cairn and Drive Home already fell meadow fights on turn 1 (player-model-b A L13, player-model-d line 28). Overrule: tuning.mech.course.lengths [5, 5, 6]. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter (pick x3, Mattock, Chisel, Brace x3, Drystone Wall, Lampstone), the same 20 dev seeds: as decided (a) 28.8%, (b) 22.7%, free 3.47; five blocks 38.9 / 13.6; first hand one 31.0 / 21.7; none 31.1 / 21.4; flat wall keeps 19.2 / 41.8; open 21.6 / 42.6. The change moved the fork far past its interval and no arm holds either line: both lines were a property of a starter that is the row's engine (LN96), which LN109 removes. Kept at four blocks by LN43 and LN20 (2); the broken lines are the fixer's open item, and first-minute.test.ts and first-minute.soak.test.ts hold them as known failures. Overrule: set tuning.mech.course.lengths to [5, 5, 6] (the best arm on both lines, still under them).",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -86,7 +86,7 @@
         "state": "closed",
         "arm": "lamp-free",
         "by": "T5 r1 triage",
-        "why": "The one arm whose light lowers health lost against both controls: 11.86 against 13.05 never laid and 12.78 with a Brace (-1.19, -0.92), the light laid in 64.7% of fights, 600 fights a control at 40 dev seeds. As decided the light cost 4.19 and 4.46; lit-takes-a-tier cost 0.39 and 0.69. All six players favour it. T5 r2: on the fixed tree (round 1's nine fixes) no arm meets the direction at 20 dev seeds: the light costs 2.05 health more than a Brace in its slot before round 2's starter and 3.71 after (the new starter holds no Brace, so the control's Brace is Wren's only Guard). lamp-free stays better than lamp-keeps-its-block against both controls; lit-takes-a-tier, on top of lamp-free, is 1.0 better against the Brace before and 2.6 after. A2 re-reads it (LN29 (2)). T5 r3, on the sized Fell: still no arm meets the direction; as decided the light costs 0.79 health more than never laying it and 7.31 more than a Brace in its slot (20 dev seeds); lamp-keeps-its-block is 0.13 under never laying it and 6.39 over the Brace. A2's (LN29 (2)).",
+        "why": "The one arm whose light lowers health lost against both controls: 11.86 against 13.05 never laid and 12.78 with a Brace (-1.19, -0.92), the light laid in 64.7% of fights, 600 fights a control at 40 dev seeds. As decided the light cost 4.19 and 4.46; lit-takes-a-tier cost 0.39 and 0.69. All six players favour it. T5 r2: on the fixed tree (round 1's nine fixes) no arm meets the direction at 20 dev seeds: the light costs 2.05 health more than a Brace in its slot before round 2's starter and 3.71 after (the new starter holds no Brace, so the control's Brace is Wren's only Guard). lamp-free stays better than lamp-keeps-its-block against both controls; lit-takes-a-tier, on top of lamp-free, is 1.0 better against the Brace before and 2.6 after. A2 re-reads it (LN29 (2)). T5 r3, on the sized Fell: still no arm meets the direction; as decided the light costs 0.79 health more than never laying it and 7.31 more than a Brace in its slot (20 dev seeds); lamp-keeps-its-block is 0.13 under never laying it and 6.39 over the Brace. A2's (LN29 (2)). T5 r6: still no arm meets the direction (40 dev seeds, 600 fights a control). As decided the light is 0.03 under never laying it and 6.41 over a Brace in its slot, laid in 61.3% of fights; lamp-keeps-its-block 0.44 under and 6.00 over; lit-takes-a-tier 0.34 under and 2.76 over, and it lowers health lost in every control, never-laid included, so what it buys is a hit's tier, not the light. Stays closed on lamp-free, which T3 round 3 made every place's rule; the unmet direction is A2's (LN29 (2)). T5 r8 (600 fights a control at 40 dev seeds): health lost with the light laid 5.69, never laid 5.60, a Brace in its slot 1.41, the light laid in 46.5% of fights; lamp-keeps-its-block 5.97, 5.60, 1.41; lit-takes-a-tier 2.10, 2.53, 0.40, the one arm whose light beats never laying it (by 0.43), and no arm beats the Brace. The direction is unmet in every arm, a broken promise that stays A2's (LN29 (2)). Four players favour lamp-free, two lit-takes-a-tier (its tier lifts every hit, Drive Home's most). Stays closed. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter (40 dev seeds): as decided the light loses 1.25 less than never laid and 0.29 more than a Brace (round 8's job on the old starter: 0.10 more and 4.28 more); lamp keeps its block 10.36 and 11.90 more; lit takes a tier 0.45 less and 0.72 more. Closer to the direction than before, still unmet by every arm; kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -119,7 +119,7 @@
         "state": "open",
         "variant": "ring-and-a-half",
         "by": "T5 r1 triage",
-        "why": "No arm holds for all four spikes: Raise the Fold's and Light the Room's bills are below zero in every arm (-2.85 and -3.25 as decided), because on the Fell their walls and their light answer their own arrivals, and the Pick's deck clears no Fell act (0 of 20) for the spikes' acts to fall below. Players found the bill where this population does not look: in the Salt and the Hall, through the act's count, and in Works rather than health. T5 r3, on the sized Fell, as decided: the Pick's deck clears 65% of Fell acts; Temper 15%, Raise the Fold 100%, Light the Room 50%, Struck Lode 15% (20 dev seeds). A snap answers only a card laid this Work since T5 r3: when every standing spike's strike drew one, Light the Room and Struck Lode cleared 5%. The settling run in order stays A2's (LN29 (3)).",
+        "why": "No arm holds for all four spikes: Raise the Fold's and Light the Room's bills are below zero in every arm (-2.85 and -3.25 as decided), because on the Fell their walls and their light answer their own arrivals, and the Pick's deck clears no Fell act (0 of 20) for the spikes' acts to fall below. Players found the bill where this population does not look: in the Salt and the Hall, through the act's count, and in Works rather than health. T5 r3, on the sized Fell, as decided: the Pick's deck clears 65% of Fell acts; Temper 15%, Raise the Fold 100%, Light the Room 50%, Struck Lode 15% (20 dev seeds). A snap answers only a card laid this Work since T5 r3: when every standing spike's strike drew one, Light the Room and Struck Lode cleared 5%. The settling run in order stays A2's (LN29 (3)). T5 r6: on the meadow every spike's bill is below zero in every arm: as decided -2.5 to -3.55, ring-and-a-half -0.85 to -2.05, spike-two-blocks -1.3 to -3.8, which also drops Temper's, Light the Room's and Struck Lode's acts cleared under the Pick's 0.55. Players found the bill past the meadow and in Works: player-model-b's run on ring-and-a-half died in Act 3 to arrivals one level heavier every Work while the course never filled (LN55's class), and two first-timers' last fights ran on after the King fell. A kill to a spike's left ends the Work before it rings (player-model-d), which no arm measures. Stays open as ring-and-a-half; under it the words said 1 noise (the triage's finding F4), and since its fixer they say 1.5, all but the noise rule's text; the run in order stays A2's (LN29 (3)). T5 r8 (the meadow, 20 dev seeds an arm): as decided bills Temper -0.25, Raise the Fold +15.15, Light the Room -2.65 and Struck Lode -1.65, the Pick's deck clearing 0.85 of acts; ring-and-a-half bills the Fold +41.0 but leaves its deck 0.10 of acts against the Pick's 0.85 (Struck Lode +2.9, the other two below zero); spike-two-blocks bills the Fold +27.0 at 0.10. So ring-and-a-half now fails the direction's second clause on the Fold and leaves the mason's road, which LN73 accepts, unable to clear the meadow. Players paid the Fold's bill in Works and arrivals, not health (player-model-a run 2: 37 arrivals woken in 104 Works against 11 in 49; player-model-b run B: 31 against 10). Stays open as ring-and-a-half for A2's run in order (LN29 (3)); the meadow now reads for as decided. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: the meadow's act in order now clears 0 of 20 acts for the Pick, Temper and the Fold, 0.30 for Struck Lode and 0.65 for Light the Room (its old card, before the fixer's retune), so (b)'s second clause reads nothing; bills: Fold +30.75, Lode +6.60, Temper -2.15, Light the Room -5.65 (ring-and-a-half: +52.55, +9.95, -2.15, +3.00). Stays open as the variant ring-and-a-half for A2's run in order (LN29 (3)).",
         "settles": "The run in order over all three acts (the forge between fights, health and the act's count carried) for the reference player, each spike against a Pick in its place: health lost to arrivals and Works added by arrivals a run, and acts cleared. Above zero for every spike, with acts cleared not below the Pick's, settles it toward the larger bill; ring-and-a-half if it holds there.",
         "report": "results/T5/r1/p1/triage.md in the run"
       },
@@ -148,7 +148,7 @@
         "state": "closed",
         "arm": "guard-first",
         "by": "T5 r1 triage",
-        "why": "The direction is flat between the arms: walls are built in 89.5%, 100%, 91.25% and 99.25% of the edge, mason, lamplight and lode decks' fights in both, and the mason's fights last 7.66 turns against 7.61. Taken for the larger swing in what a turn can do: a Brace and a wall both count in one turn, and a wall stands in 47.0% of turns against 37.0%, taller for Topple and the Fold.",
+        "why": "The direction is flat between the arms: walls are built in 89.5%, 100%, 91.25% and 99.25% of the edge, mason, lamplight and lode decks' fights in both, and the mason's fights last 7.66 turns against 7.61. Taken for the larger swing in what a turn can do: a Brace and a wall both count in one turn, and a wall stands in 47.0% of turns against 37.0%, taller for Topple and the Fold. T5 r6: as round 1 read it: walls are built in the same share of each deck's fights in both arms (edge 81.5%, mason 99.75%, lamplight 77.25%, lode 90.5%), and guard-first keeps a wall standing in 38.0% of turns against 32.8%, the mason's fights 5.67 turns against 5.84. Stands. T5 r8: a wall stands in 43.2% of turns against 37.6% under walls-first, mason fights last 3.78 turns against 3.70, and each deck builds walls in the same share of its fights in both arms: inside the interval. No player held a Guard card. Stays closed. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: a wall stands in 42.3% of turns, mason 4.86 turns (walls first 31.4%, 4.49). Inside the interval on its first clause; kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -170,7 +170,7 @@
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r1 triage",
-        "why": "Its one arm: 9.2% of the 1,019 dig turns are on the winning turn, 0.36 health to arrivals an ore. Its other arm has no switch (ask T4-won-fight), so it cannot be kept as a variant. Players found the measure undercounts the free dig: a dig the turn before the win is free too, as the win cancels what was told (model-a 39 told arrivals cancelled over two runs, model-d 29). A core path for ask T4-won-fight reopens it with that count as its measure.",
+        "why": "Its one arm: 9.2% of the 1,019 dig turns are on the winning turn, 0.36 health to arrivals an ore. Its other arm has no switch (ask T4-won-fight), so it cannot be kept as a variant. Players found the measure undercounts the free dig: a dig the turn before the win is free too, as the win cancels what was told (model-a 39 told arrivals cancelled over two runs, model-d 29). A core path for ask T4-won-fight reopens it with that count as its measure. T5 r6: 10.4% of 896 dig turns are on the winning turn, 0.096 health to arrivals an ore. No player dug on a winning Work (the face is the last block and the Work ends at the kill); the free dig is the Work before, as round 1 found (player-model-c: 9 of 13 digs; 29 told arrivals cancelled). The waiting arm can now be wired through Mechanic.cleared: A1 wires it and A2 decides it (LN36). Stays closed here. T5 r8: 11.4% of 519 dig turns are on the winning turn, 0.046 health to arrivals an ore. No player dug on a winning Work; the free dig is the Work before (told arrivals a win cancelled: player-model-a 21 and 15, player-model-b 15 and 12, player-model-c 12, player-first-timer-a 17 and 9). The waiting arm stays A1's and A2's (LN36). results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: 4.4% of 835 dig turns dig on the winning turn (11.4% before), 0.032 health to arrivals an ore. Fewer free digs, the direction's way; kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -197,7 +197,7 @@
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r1 triage",
-        "why": "Nearer the middle on every share: in part 28.0%, whole 25.75%, not at all 46.25%, against 21.6%, 26.5% and 51.9% paying only a whole seam, over 1,600 fights an arm. T5 r2: the new starter wins some Fell fights before any dig, so the share of fights not dug rose from 39.8% to 53.1% as decided (61.1% paying whole); as decided stays nearer the middle on every share.",
+        "why": "Nearer the middle on every share: in part 28.0%, whole 25.75%, not at all 46.25%, against 21.6%, 26.5% and 51.9% paying only a whole seam, over 1,600 fights an arm. T5 r2: the new starter wins some Fell fights before any dig, so the share of fights not dug rose from 39.8% to 53.1% as decided (61.1% paying whole); as decided stays nearer the middle on every share. T5 r6: in part 17.7%, whole 28.5%, none 53.8%, against 11.7%, 28.75% and 59.6% paying only a whole seam (1,600 fights an arm); as decided stays nearer the middle on every share. T5 r8: in part 11.1%, whole 17.6%, none 71.3% over 1,600 fights; pays-whole 7.6%, 18.2%, 74.2%. Every player who dug a seam in part was paid for it (player-model-c 3 times, player-first-timer-b and player-model-d twice), which pays-whole would not pay. Stays closed. The reference player leaves 71% of seams undug where winning players dug in 13 to 17 of 18 fights (player-model-b finding 6): A2's (LN105). results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: part 32.7%, whole 13.5%, none 53.8% (pays whole 27.4 / 14.4 / 58.2). Moved past the interval toward the direction (a middle share of each); kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -264,7 +264,7 @@
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r1 triage",
-        "why": "Lower budget share (Salt 1.7% against 2.0%, Hall 2.35% against 3.2%) and higher order share (14.6% against 9.7%, 29.2% against 24.1%), with 7 and 8 cards drawn a turn against 6 and 7. The beam's share falls (86.7% against 95.1%, 63.5% against 77.4%): the reference player's search reaches less of a longer course, which the tuning stages' player must answer, not the rules.",
+        "why": "Lower budget share (Salt 1.7% against 2.0%, Hall 2.35% against 3.2%) and higher order share (14.6% against 9.7%, 29.2% against 24.1%), with 7 and 8 cards drawn a turn against 6 and 7. The beam's share falls (86.7% against 95.1%, 63.5% against 77.4%): the reference player's search reaches less of a longer course, which the tuning stages' player must answer, not the rules. T5 r6: as decided wins both of its own measures again: a budget turn 2.39% and 0.61% against 3.24% and 2.10%, order 23.8% and 43.3% against 17.8% and 37.4%, with 7 and 8 cards a turn. The beam's share still falls (80.2% and 53.3% against 90.1% and 64.6%): the reference player's gap (A2, LN29 (1), LN56). T5 r8: the caves read budget 3.74%, order 44.41%, 7 cards, beam 93.5%; the Old Country 2.17%, 66.27%, 8, 88.7%; four-four-five 4.75%, 29.21%, 6, 96.5% and 2.97%, 51.84%, 7, 92.2%. As decided wins its first two measures by more than the interval; the beam's fall is the reference player's (A2). Six players favour as decided. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: unchanged (its decks are the caves' and the Old Country's, which hold no starter card).",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -291,7 +291,7 @@
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r1 triage",
-        "why": "The blocks bind more at every length: 73.1%, 49.8% and 37.5% at four, five and six blocks against 65.7%, 34.3% and 18.4% at a fixed five, and the hand never runs short. Neither arm binds in most turns at five and six for the reference player; the model players' blocks bound in 79% to 100% of their turns, so the gap is the reference player's search on long rows.",
+        "why": "The blocks bind more at every length: 73.1%, 49.8% and 37.5% at four, five and six blocks against 65.7%, 34.3% and 18.4% at a fixed five, and the hand never runs short. Neither arm binds in most turns at five and six for the reference player; the model players' blocks bound in 79% to 100% of their turns, so the gap is the reference player's search on long rows. T5 r6: as decided the blocks now bind in most turns at every length, which round 1 did not reach: 64.6%, 52.5%, 54.1% and 51.0% at four to seven blocks, against 51.8%, 27.6%, 16.4% and 9.1% at a fixed five, where the hand runs short in 2.0% of six-block turns. The direction holds. T5 r8: the blocks bind in 76.2%, 71.1% and 74.8% of turns at four, five and six blocks with no hand short; fixed-five 68.7%, 45.9% and 35.1%, a hand short in 4.9% of six-block turns. Stays closed. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: blocks bind on the meadow's four blocks in 66.9% of turns (76.2% before), 71.1% and 74.8% on five and six; fixed five 57.0 / 45.9 / 35.1. Still binds in most turns; kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -344,7 +344,7 @@
         "state": "closed",
         "arm": "forge-cheaper",
         "by": "T5 r1 triage",
-        "why": "Every arm but act-step-eight keeps the best policy's share strictly between none and all in every act. forge-cheaper is the one where the dig is sometimes right past the Fell: the Salt's best policy takes 44.4% of its ore (ore-twice; about 6% in every other arm), the Fell's best 48.3% with 0.29 more acts cleared than ore-none, and the forge raises the most tiers (3.3 an act on the Fell as priced). The Hall's best stays at ore-none (4.3%) in every arm: its ore comes too late in the run to pay.",
+        "why": "Every arm but act-step-eight keeps the best policy's share strictly between none and all in every act. forge-cheaper is the one where the dig is sometimes right past the Fell: the Salt's best policy takes 44.4% of its ore (ore-twice; about 6% in every other arm), the Fell's best 48.3% with 0.29 more acts cleared than ore-none, and the forge raises the most tiers (3.3 an act on the Fell as priced). The Hall's best stays at ore-none (4.3%) in every arm: its ore comes too late in the run to pay. T5 r6: every arm keeps the best policy's share strictly between none and all in every act. As decided: the meadow 80.2% (ore-twice, 0.21 more acts cleared than ore-none), the caves 53.8% (ore-twice, +0.025), the Old Country 4.7% (ore-none). act-step-sixteen moves the Old Country's best to 37.1% (ore-as-priced) on 17 acts cleared of 80 against ore-none's 16, one act, inside the noise; it also cuts the caves' best to 24.6% and lightens every spike's bill through the act's count. Stands on forge-cheaper. Players dug the Old Country's seam and forged roots-metal with it (player-model-a, player-model-b, player-first-timer-b), so the reference player's 4.7% is its own gap (A2, LN29 (1), LN56). T5 r8: the best policy's share, as decided: the meadow 78.1% (ore-twice, +0.19 acts over ore-none), the caves 12.5% (ore-as-priced, +0.075), the Old Country 46.9% (ore-twice, +0.025, two acts of 80: noise); forge-dearer 33.0%, 12.1%, 3.1%; forge-at-a-seam 14.6%, 12.2%, 21.1%; act-step-eight 69.2%, 13.0%, 14.0%; act-step-sixteen 80.7%, 25.2%, 50.6%. Every arm holds the direction. Players found ore stranded once the numbered cards reach the place's metal (player-model-a, player-model-d, player-first-timer-b): the forge's reach, ask T7-forge-one-piece's sibling, A1's. Stays closed. results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: the meadow's best share is ore at half, 40.5% (78.1% before), the meadow's acts cleared 0.21 to 0.41 by policy against 0.75 to 0.94 before; every arm still holds the direction (strictly between none and all); kept.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -384,7 +384,14 @@
             "tuning.mech.course.toppleFold": 1
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "strike-whole",
+        "by": "T5 r9 fixer (re-read with the mended player, LN90; before: T5 r8 fixer, strike-base)",
+        "why": "200 dev seeds a road, Hard, whole runs, the strong player (beam 60, ore at 3, the insertion search; LN105), on LN109's starter (T5 r8 fixer): as decided (foldFresh whole) the mason wins (a) 90.5%, (b) 31.24% of 4,623 Works at height lay no card, (c) +9.0 over the cairn road's 81.5% (the smith with two worked edges at most 49.0%); strike-base 83.0%, 28.98% of 5,446, +1.5; strike-none 23.0%, (a) under 81.5%; fold-squares 90.0%, (b) 35.46% above as decided's; topple-fold 93.0%, (b) 32.95% above. strike-base is the one arm that holds both clauses with a lower (c), as the triage read it on the old starter (89.0%, 48.42%, +8.0). The mason's own cards take 90.1% of its damage (walls 53.4%, the Fold 21.9%, Topple 14.8%). Written back: tuning foldFresh base, promise 28, rule course.fold-strike; arm strike-whole sets round 6's value back. Every arm leaves all three roads; strike-base asks the mason to stand its walls before they hit. Overrule: tuning.mech.course.foldFresh \"whole\". T5 r9 fixer (looker-rules R1, LN90: a reading from a player that misses the plain play is not trusted until the play is mended): with the search trying a card that lifts the cards to its right before them, the leaf paying a road's scaler once and the first hand dealing a spike only where it counts something (the run's results/T5/r9/p0/fixer.md), 200 dev seeds a road, Hard: as decided (strike-base) the mason wins (a) 79.0%, (b) 28.07% of 5,216 Works at height lay no card, (c) -13.0 under the cairn road's 92.0% (the smith with two worked edges at most 10.0%); strike-whole 90.0%, 30.87% of 4,578, -2.0. Neither arm holds clause (a) (not below the larger of the other two roads); strike-base misses it by 13 points and strike-whole by 2, inside the noise of 200 runs, at 2.8 points more of (b). Taken: strike-whole, the arm that keeps the mason a rival road that wins beside the cairn road (LN73) and the larger swing in what a turn does where the measure does not settle. The mason's own cards take 91.0% of its damage (walls 60.3%, the Fold 18.9%, Topple 11.9%). Written back: tuning foldFresh whole, promise 28, rule course.fold-strike (read off the tuning); arm strike-base sets T5 r8's value back. Every arm leaves all three roads. Overrule: tuning.mech.course.foldFresh \"base\".",
+        "report": "results/T5/r9/p0/fixer.md in the run"
+      }
     },
     {
       "id": "temper-step",
@@ -411,9 +418,9 @@
           }
         },
         {
-          "name": "two-a-step",
+          "name": "three-a-step",
           "sets": {
-            "tuning.mech.course.temperPer": 2
+            "tuning.mech.course.temperPer": 3
           }
         },
         {
@@ -428,13 +435,20 @@
             "tuning.mech.course.temperBar": "place"
           }
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "two-a-step",
+        "by": "T5 r8 fixer (the triage's pick, re-read on LN109's starter)",
+        "why": "200 dev seeds a road, Hard, whole runs, the strong player, the smith with every edge it draws worked, on LN109's starter (T5 r8 fixer): as decided (3 a step) the smith wins (a) 99.5% and fells the Great Tor, the Mason and the King on their first Work in (b) 4.0%, 7.0% and 18.5% of runs; two-a-step 97.5%, 5.5%, 3.0% and 0%; waits 93.0% and never (the never end); whole 96.0%, 39.0%, 28.5%, 29.5%; quiet 100% and as decided's (b), noise an act 22.5, 24.5, 43.3 against 26.1, 27.6, 48.1, so the ring costs no runs and quiet does not lower (b); bar-by-place 0.5%, under the band. The band the other two roads span is 81.5% (the cairn road) to 89.5% (the mason with two walls). two-a-step is the arm with the lowest (b) above none whose (a) holds, as the triage read it on the old starter: a first-Work kill stays possible and rare (LN74). The smith now wins above the band: LN109's starter is five edges, the partners Temper counts once the forge works them (the fixer's open item, A2's Hard tuning). Written back: tuning temperPer 2, promise 29, rule course.temper-row; arm three-a-step sets round 6's value back. Overrule: tuning.mech.course.temperPer 3. T5 r9 fixer, read again with the mended player (LN90; the run's results/T5/r9/p0/fixer.md): as decided (two-a-step) the smith wins (a) 98.0% and fells the Great Tor, the Mason and the King on their first Work in 4.5%, 2.0% and 0% of runs; the band the other two roads span is 78.0% (the mason on strike-base) to 92.0% (the cairn road). The pick holds.",
+        "report": "results/T5/r8/p1/fixer.md in the run"
+      }
     },
     {
       "id": "light-room",
       "from": "LN92 (2), LN99; LN78, LN82, LN84, LN87, LN88, LN91; the T3 r6 referee's finding 2",
       "measure": "Whole runs on Hard: each road's deck from its seed with its kind granted after fights 3 and 6 won, with Light the Room given at the starter's tier after the third fight won, against the same deck and seeds without it: (a) runs won with it less without it, by road; (b) the share of the Works after it is set in which a card was left in hand while no block was free (what the place it holds costs, LN88); (c) its share of the health taken off foes in the runs that hold it.",
-      "direction": "(a) higher is better, and at or above none for at least one road (LN78: a card a deck wants); (b) lower is better. One arm: LN99 (the maintainer, 2026-12-11) settled LN92 (2)'s question by measure, so Light the Room keeps its block for the fight as decided, and the fork reads the card for its retune (LN102).",
+      "direction": "(a) higher is better, and at or above none for at least one road (LN78: a card a deck wants); (b) lower is better. One arm: LN99 (the maintainer, 2026-12-11) settled LN92 (2)'s question by measure on the starter of the time, and the fork reads the card for its retune (LN102); since T5 r8 Light the Room holds its block only for the Work it is set, then stands beside the course (promise 33, rule course.stands; T5 r10 looker-rules R5).",
       "player": "the reference player at the strong player's settings (makeBot t2, the module's leaf with its road and wave terms: the planning player of synthesis 13.15), drafting and forging by the population's lists (players/runs.ts)",
       "population": "the three roads' decks from their seeds with their kind granted after fights 3 and 6 won, each with and without Light the Room granted after fight 3 x 200 dev seeds (0 to 199), Hard, whole runs",
       "arms": [
@@ -442,7 +456,14 @@
           "name": "as-decided",
           "sets": {}
         }
-      ]
+      ],
+      "settled": {
+        "state": "closed",
+        "arm": "as-decided",
+        "by": "T5 r8 fixer",
+        "why": "Its one arm, 200 dev seeds a road, Hard, whole runs, the strong player. On LN109's starter (T5 r8 fixer), as T4 built the card (it kept its block for the fight), Light the Room given after the third fight won lowered every road: the cairn road 81.5% to 67.0% (gained 15, lost 44), the mason 89.5% to 80.0%, the smith with two worked edges at most 49.0% to 24.0%; after it was set a card waited in hand with no block free in 81.2%, 66.6% and 54.4% of Works. Theory, tested (LN86): its block is its cost, since every road wants each block for its own partners (Cairns, walls, worked edges laid in one Work). Moved beside the course after the Work it is set, as Temper is, it reads, on the forks as written back (strike-base, two-a-step): the cairn road 81.5% to 80.5% (gained 20, lost 22), the mason 80.0% to 83.0% (gained 25, lost 19), the smith 7.5% to 5.0% (gained 9, lost 14); (b) 70.5%, 63.9%, 42.4%; (c) 8.5%, 15.1%, 20.2%. The direction holds: (a) at or above none for the mason, and (b) lower on every road. LN102's Guard at every Work was read too: Guard 6 gave +3.5, +13.5 and +5.0 points but carried the starter with nothing arranged in bold.far-stronger (+23.6 health a fight, 2.1 times the Cairn; Guard 3 1.8 times), so it is not taken (LN44, LN70). Its block's move is written into the card (mechanics/course/kinds.ts `beside`), promises 5 and 33 and rule course.stands. Before the fixer, on the starter of T5 r8's job: the cairn road 81.0% to 68.0%, the mason 98.0% to 91.5%, the smith 47.5% to 26.0% (the triage's reading). T5 r9 fixer, read again with the mended player and mason-blow on strike-whole (LN90; the run's results/T5/r9/p0/fixer.md): the cairn road 92.0% to 87.0% (gained 10, lost 20), the mason 89.5% to 92.0% (16, 11), the smith with two worked edges at most 10.0% to 7.5% (13, 18); (b) 70.8%, 61.2%, 47.2%; (c) 7.4%, 11.9%, 20.7%. The direction holds on the mason; LN110 sends the card's retune to A3 (ask T5-lightroom-want).",
+        "report": "results/T5/r8/p1/fixer.md in the run"
+      }
     }
   ],
   "job": {
@@ -2890,14 +2911,14 @@
         "to": 200
       },
       {
-        "id": "temper-step-two-a-step-0",
+        "id": "temper-step-three-a-step-0",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -2913,14 +2934,14 @@
         "to": 20
       },
       {
-        "id": "temper-step-two-a-step-1",
+        "id": "temper-step-three-a-step-1",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -2936,14 +2957,14 @@
         "to": 40
       },
       {
-        "id": "temper-step-two-a-step-2",
+        "id": "temper-step-three-a-step-2",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -2959,14 +2980,14 @@
         "to": 60
       },
       {
-        "id": "temper-step-two-a-step-3",
+        "id": "temper-step-three-a-step-3",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -2982,14 +3003,14 @@
         "to": 80
       },
       {
-        "id": "temper-step-two-a-step-4",
+        "id": "temper-step-three-a-step-4",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -3005,14 +3026,14 @@
         "to": 100
       },
       {
-        "id": "temper-step-two-a-step-5",
+        "id": "temper-step-three-a-step-5",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -3028,14 +3049,14 @@
         "to": 120
       },
       {
-        "id": "temper-step-two-a-step-6",
+        "id": "temper-step-three-a-step-6",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -3051,14 +3072,14 @@
         "to": 140
       },
       {
-        "id": "temper-step-two-a-step-7",
+        "id": "temper-step-three-a-step-7",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -3074,14 +3095,14 @@
         "to": 160
       },
       {
-        "id": "temper-step-two-a-step-8",
+        "id": "temper-step-three-a-step-8",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",
@@ -3097,14 +3118,14 @@
         "to": 180
       },
       {
-        "id": "temper-step-two-a-step-9",
+        "id": "temper-step-three-a-step-9",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "two-a-step",
+          "three-a-step",
           "--pool",
           "dev",
           "--from",

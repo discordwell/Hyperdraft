@@ -10,7 +10,7 @@ import type { ActionCardDef, Game } from "../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import type { EchoState } from "../../packages/sim/test/contract/fixture.ts";
-import { DUMMY, MASON, TENDER, cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { DUMMY, MASON, TENDER, cairn, echo, fixture, growStackUpward } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
@@ -62,6 +62,15 @@ describe("the mechanic contract's check", async () => {
     expect(two.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.growth", "L9"]]);
     const other = await check.run(fixture, ctxOf("x4-fixture", { ...PLAN, mechanics: { defining: "course", risk: "noise" } }));
     expect(other.faults?.map((f) => f.code)).toEqual(["mechanic.load", "mechanic.load"]);
+  });
+
+  it("fails a defining module whose search grows a payload in one order: the beam prunes a set-up laid first (WHY.md ask 1, LN90)", async () => {
+    const upward = { ...cairn, endTurn: { ...cairn.endTurn!, search: { ...cairn.endTurn!.search, grow: growStackUpward } } };
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: upward, risk: echo } } };
+    const v = await check.run(game, ctxOf("x4-fixture", PLAN));
+    expect(v.state).toBe("fail");
+    expect(v.faults?.map((f) => f.code)).toEqual(["search.one-order"]);
+    expect(v.faults?.[0]?.message).toContain("adds no card before the cards a payload holds");
   });
 
   it("fails a defining module with no end-turn payload", async () => {

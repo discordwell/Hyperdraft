@@ -10,6 +10,8 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace } from "../../game.ts";
+import type { Says } from "../../page.ts";
+import { saysAttrs } from "../../page.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
@@ -44,6 +46,11 @@ export type CardProps = {
    * whole face is shown when it is pointed at, focused or picked (the hand's peek).
    */
   readonly spine?: boolean | undefined;
+  /**
+   * What its cost mark says playing it takes (page.ts `Says`: `costs`, of the field the cost is paid from, on its play
+   * keys), so the generated sweep holds the mark to what a play takes; none for a face that is not played from here.
+   */
+  readonly says?: Says | null | undefined;
   /** The press that picks it up or drags it (ui/drag.ts). */
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly onClick?: (() => void) | undefined;
@@ -255,11 +262,19 @@ export function Card(props: CardProps) {
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
+  // The claim rides on the mark that shows it, the skin's own mark or the shell's.
+  const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
   const cost =
     slots?.cost !== undefined ? (
-      slots.cost(f)
+      props.says === null || props.says === undefined ? (
+        slots.cost(f)
+      ) : (
+        <span {...says} style={{ display: "contents" }}>
+          {slots.cost(f)}
+        </span>
+      )
     ) : f.cost === null ? null : (
-      <span className="card-cost display" data-playable={knocked ? "false" : "true"} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
+      <span className="card-cost display" {...says} data-playable={knocked ? "false" : "true"} aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}>
         {f.cost}
       </span>
     );

@@ -100,9 +100,12 @@ describe("variants", () => {
     expect(share(forced, "book")).toBeGreaterThan(share(base, "book"));
   }, 600_000);
 
+  // On Act 1 as the run, as the ladder plays (Her Mark 4c): the expert's whole three-act runs now end in the Ashworth
+  // House, a fight of 20 to 113 turns of its search, and two of them on three seeds passed this test's 600 s on one
+  // thread (750 s under load, 682 s alone). The variant's own behaviour does not need the last act.
   it("the fallible variant plays differently but legally", () => {
-    const fallible = runTaskWith(noir, { ...task("t2", seeds.slice(0, 3)), spec: { bot: "t2", fallible: { epsilon: 6, salt: 3 } } });
-    const sharp = runTaskWith(noir, task("t2", seeds.slice(0, 3)));
+    const fallible = runTaskWith(noirAct1, { ...task("t2", seeds.slice(0, 3)), spec: { bot: "t2", fallible: { epsilon: 6, salt: 3 } } });
+    const sharp = runTaskWith(noirAct1, task("t2", seeds.slice(0, 3)));
     expect(fallible.rows).toHaveLength(3);
     expect(JSON.stringify(untimed(fallible))).not.toBe(JSON.stringify(untimed(sharp)));
   }, 600_000);

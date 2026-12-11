@@ -16,6 +16,7 @@ import type { Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { BUILD_COMMIT } from "../../run/variant.ts";
 import { Art } from "./Art.tsx";
+import { KitSlots } from "./Piece.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -157,6 +158,8 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
           </span>
         ))}
       </button>
+      {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
+      {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} />}
       <span style={{ flex: 1 }} />
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open

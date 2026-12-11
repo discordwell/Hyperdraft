@@ -126,6 +126,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       // Once an encounter, if it gets there; a per-turn hook fires `turns` times, so the share of fires is reach / turns.
       return (rates.reach[c.turn] ?? 0) / Math.max(1, rates.turns);
     case "flag":
+    case "piece":
       return 0.5;
     case "statusesOnEnemies":
       return 0.4 ** c.statuses.length;

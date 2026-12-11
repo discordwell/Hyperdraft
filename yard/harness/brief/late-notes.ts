@@ -16,8 +16,8 @@
 // was written that returns without listing it fails its stage's end (`unlistedFaults`, which `stage end` reads), and
 // the last stage does not close while a row is owed (`owedRows`, which `advance` reads).
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
 import type { Fault } from "../run/guard.ts";
 import type { Tx } from "../run/state.ts";
@@ -104,13 +104,85 @@ function write(dir: string, game: string, rows: readonly LateRow[]): void {
   renameSync(`${file}.tmp`, file);
 }
 
-/** The next free id: `LN<n>`, one past the highest in the file. */
-export const nextId = (rows: readonly LateRow[]): string => `LN${rows.reduce((n, r) => Math.max(n, Number(/^LN(\d+)$/.exec(r.id)?.[1] ?? 0)), 0) + 1}`;
+// ---- the id space of late notes ----------------------------------------------------------------------------------
+//
+// One counter for every game's late notes and the ledger (found 2026-12-10). A late note was numbered within its game,
+// LN<n> one past the highest of that game's file, while the ledger's ids are one space for all games: the second game's
+// LN35 and the third game's LN35 were two notes, a game's note bound to the ledger could take an id another game's row
+// held, and a test fixture that copied the live ledger met a real id and refused a stage's end. Now a new note is LN<n>
+// one past the highest LN number in every game's late-notes file and in the ledger, so no two notes and no note and
+// row of different games share an id again. The ids numbered within a game before that (LN1 to `PER_GAME_UNTIL`) keep
+// their meaning: a ledger row of them says its game by its scope, and each game's briefs and stop pages print its own
+// notes, as before. `pnpm yard ledger check` fails a clash above them (`noteIdClashes`).
 
-/** Appends one row, journals it, and returns it. The id is the next free `LN<n>` unless one is given. */
-export function appendLateNote(dir: string, game: string, row: Omit<LateRow, "id"> & { readonly id?: string }): LateRow {
+/** The highest id numbered within its game, before one counter: the second game's last at the change (LN109). */
+export const PER_GAME_UNTIL = 109;
+
+const lnOf = (id: string): number => Number(/^LN(\d+)(?:-[a-z0-9-]+)?$/.exec(id)?.[1] ?? 0);
+
+/**
+ * The ledger beside a run folder `dir` (`<yard>/runs/<game>`): `<yard>/harness/ledger/rows.json`, the one a note's id is
+ * counted against unless another is named; null for a runs folder with none beside it (a test's).
+ */
+export function ledgerBeside(dir: string): string | null {
+  const f = join(dirname(dirname(dir)), "harness", "ledger", "rows.json");
+  return existsSync(f) ? f : null;
+}
+
+/** Every game's late notes in the runs folder that holds `dir`, by game. */
+export function everyGamesNotes(runs: string): ReadonlyMap<string, readonly LateRow[]> {
+  const out = new Map<string, readonly LateRow[]>();
+  if (!existsSync(runs)) return out;
+  for (const g of readdirSync(runs, { withFileTypes: true })) if (g.isDirectory() && existsSync(lateNotesFile(join(runs, g.name)))) out.set(g.name, readLateNotes(join(runs, g.name)));
+  return out;
+}
+
+/** The ids of a ledger file, or none when it cannot be read. */
+function ledgerIds(ledger: string | null): readonly string[] {
+  if (ledger === null || !existsSync(ledger)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(ledger, "utf8")) as unknown;
+    return Array.isArray(raw) ? raw.flatMap((r) => (typeof r === "object" && r !== null && typeof (r as { id?: unknown }).id === "string" ? [(r as { id: string }).id] : [])) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The next free id: `LN<n>`, one past the highest LN number in this game's file, every other game's in the runs folder
+ * that holds it, and the ledger (`ledger`: the one beside the runs folder, or a test's copy; null for none).
+ */
+export function nextId(dir: string, ledger: string | null = ledgerBeside(dir)): string {
+  const ids = [...readLateNotes(dir).map((r) => r.id), ...[...everyGamesNotes(dirname(dir)).values()].flat().map((r) => r.id), ...ledgerIds(ledger)];
+  return `LN${Math.max(0, ...ids.map(lnOf)) + 1}`;
+}
+
+/** A ledger row as the clash check reads it. */
+export type LedgerId = { readonly id: string; readonly scope: string; readonly rule: string; readonly quote: string };
+
+/**
+ * Every clash of note ids above `PER_GAME_UNTIL`: one id that is a late note of two games, or a ledger row of one game
+ * (its scope) that another game's late note also numbers. Each a sentence. Below it, the ids were numbered within each
+ * game, and their clashes keep their meaning.
+ */
+export function noteIdClashes(runs: string, rows: readonly LedgerId[]): string[] {
+  const byId = new Map<string, string[]>();
+  for (const [game, notes] of everyGamesNotes(runs)) for (const n of notes) if (lnOf(n.id) > PER_GAME_UNTIL) byId.set(n.id, [...(byId.get(n.id) ?? []), game]);
+  const out: string[] = [];
+  for (const [id, games] of byId) if (new Set(games).size > 1) out.push(`${id} is a late note of ${[...new Set(games)].sort().join(" and ")}: one counter numbers every game's notes, so two notes never share an id`);
+  for (const r of rows) {
+    const base = r.id.replace(/-.*$/, "");
+    if (lnOf(base) <= PER_GAME_UNTIL || !r.scope.startsWith("game:")) continue;
+    const others = (byId.get(base) ?? []).filter((g) => g !== r.scope.slice("game:".length));
+    if (others.length > 0) out.push(`${r.id} is a ledger row of ${r.scope.slice("game:".length)}, and ${base} is a late note of ${[...new Set(others)].sort().join(" and ")}: an id names one note`);
+  }
+  return out.sort();
+}
+
+/** Appends one row, journals it, and returns it. The id is the next free `LN<n>` (`nextId`) unless one is given. */
+export function appendLateNote(dir: string, game: string, row: Omit<LateRow, "id"> & { readonly id?: string }, ledger: string | null = ledgerBeside(dir)): LateRow {
   const rows = readLateNotes(dir);
-  const id = row.id ?? nextId(rows);
+  const id = row.id ?? nextId(dir, ledger);
   if (!ROW_ID.test(id)) throw new Error(`'${id}' is not a row id (LN<n>, L<n>, B<section>-<name>)`);
   if (rows.some((r) => r.id === id)) throw new Error(`${id} is in the late-notes file already`);
   if (one(row.rule).length < 10) throw new Error("the row needs its rule, one sentence");
@@ -118,6 +190,26 @@ export function appendLateNote(dir: string, game: string, row: Omit<LateRow, "id
   write(dir, game, [...rows, added]);
   appendJournal(dir, [{ at: row.at, key: `note|${id}`, event: "note", row: id, by: row.by, what: "appended to late-notes.md", ...(row.placed ? { placed: row.placed } : {}) }]);
   return added;
+}
+
+/**
+ * Marks a late note already written as the maintainer's (harness unit HR's "not built": `yard note` once defaulted to the
+ * owner, and the third game's late notes still hold the maintainer's steps as the owner's words, which a stop page's "you
+ * said" and a send-back's warrant read as his). Its words, time and place stay; who wrote it changes, and the journal
+ * says why. A note that carries the owner's words in its quote is his, and is refused: his words a maintainer files are
+ * a ledger row (`yard note --bind`). Run twice, it changes nothing.
+ */
+export function noteIsMaintainers(dir: string, game: string, id: string, why: string, at: string): { readonly row: LateRow; readonly changed: boolean } {
+  const rows = readLateNotes(dir);
+  const row = rows.find((r) => r.id === id);
+  if (row === undefined) throw new Error(`no row ${id} in ${lateNotesFile(dir)}`);
+  if (row.by === "maintainer") return { row, changed: false };
+  if ((row.quote ?? "").trim() !== "") throw new Error(`${id} carries the owner's words in its quote ("${one(row.quote!).slice(0, 80)}"), so it is his: bind it in the ledger (pnpm yard note --game ${game} --bind ${id} --held "<holder>") rather than mark it the maintainer's`);
+  if (why.trim().length < 10) throw new Error("say why the note is the maintainer's, in a sentence");
+  const mine: LateRow = { ...row, by: "maintainer" };
+  write(dir, game, rows.map((r) => (r.id === id ? mine : r)));
+  appendJournal(dir, [{ at, key: `note-by|${id}|maintainer`, event: "note", row: id, by: "maintainer", what: `${id} was written as the owner's and is the maintainer's: ${one(why)}` }]);
+  return { row: mine, changed: true };
 }
 
 /** Records where intake or the sweep placed a row (a stage, a check, a path). Run twice, it changes nothing. */

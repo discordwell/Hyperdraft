@@ -77,6 +77,23 @@ describe("bold.far-stronger", () => {
     expect(v.faults![0]!.message).toMatch(new RegExp(`${a} takes 8\\d% of the health the starter takes off foes for 25% of the effort`));
   });
 
+  it("fails a reward card that does the work of the starter it joins, and says it is a reward card added to the starter", async () => {
+    const sound = await soundStrength(game, "stub");
+    const inStarter = sound.result.cards.filter((c) => c.inStarter);
+    const reward = sound.result.cards.find((c) => !c.inStarter)!;
+    const [a] = inStarter.map((c) => c.name) as [string];
+    const even = Array.from({ length: 60 }, () => ({ [a]: 10 }));
+    const ones = Array.from({ length: 60 }, () => ({ [a]: 1 }));
+    const ids = inStarter.map((c) => ({ card: c.card, name: c.name, copies: 1 }));
+    const withReward = { fights: 60, dealt: Array.from({ length: 60 }, (_, i) => ({ [a]: 10, [reward.name]: 48 + (i % 5) })), effort: Array.from({ length: 60 }, () => ({ [a]: 3, [reward.name]: 1 })), cards: [...ids, { card: reward.card, name: reward.name, copies: 1 }] };
+    const v = await farStronger.run(game, plantStrength(ctx, "reward", { ...sound.result, work: { fights: 60, dealt: even, effort: ones, cards: ids }, rewardWork: [{ card: reward.card, work: withReward }] }));
+    expect(codes(v)).toEqual(["bold.does-the-work"]);
+    const message = v.faults![0]!.message;
+    expect(message).toMatch(new RegExp(`^${reward.name} \\(a reward card, one copy added to the starter\\) takes 8\\d% of the health the starter with it takes off foes`));
+    expect(message).toContain("it carries any starter that takes it");
+    expect(message).not.toContain("the starter carries it into every deck");
+  });
+
   it("fails a starter whose damage the game's log leaves on no card: a module that hides what a card does", async () => {
     const sound = await soundStrength(game, "stub");
     const [a] = sound.result.cards.filter((c) => c.inStarter).map((c) => c.name) as [string];

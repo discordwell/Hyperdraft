@@ -9,6 +9,7 @@ import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -37,6 +38,16 @@ const CARD = { w: 120, h: 170 } as const;
 /** The plays of a card: its keys, each with its target (null: none). */
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
+}
+
+/**
+ * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
+ * its plays. The mark shows the engine's cost for the card as it stands; the generated sweep holds it to what a play
+ * takes. None for a card with no play now, no cost, or a game with no energy pool.
+ */
+export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }): Says | null {
+  if (h.cost === null || plays.length === 0 || enc.unused?.includes("energy") === true) return null;
+  return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
 }
 
 /** END TURN with nothing spent. */
@@ -212,7 +223,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...at, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
             const control =

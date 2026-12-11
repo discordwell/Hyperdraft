@@ -16,14 +16,13 @@ const forks = (JSON.parse(readFileSync(FORKS_FILE, "utf8")) as ForkFile).forks;
 const DIR = new URL("../variants/", import.meta.url);
 
 /**
- * The forks T4 round 4 opened for T5 (T3 rounds 5 and 6, synthesis 16.4; LN92 (2) and (4)): each written with its
- * measure and direction before anything is measured, so none is settled yet, and none is a variant until T5 keeps it
- * open. Every other fork is settled.
+ * The forks T4 round 4 opened for T5 (T3 rounds 5 and 6, synthesis 16.4; LN92 (2) and (4)). T5 r8 settled all three
+ * (mason-blow on strike-base, strike-whole again in T5 r9; temper-step on two-a-step; light-room on its one arm), so every fork is settled.
  */
-const OPENED_FOR_T5 = ["mason-blow", "temper-step", "light-room"];
+const OPENED_FOR_T5: readonly string[] = [];
 
 describe("the variants: as decided, and each fork T5 kept open", () => {
-  it("every fork is settled but the three T4 round 4 opened for T5, and at most two stay open, each with what would settle it", () => {
+  it("every fork is settled, and at most two stay open, each with what would settle it", () => {
     expect(forks.filter((f) => f.settled === undefined).map((f) => f.id)).toEqual(OPENED_FOR_T5);
     const open = forks.filter((f) => f.settled?.state === "open");
     expect(open.length).toBeLessThanOrEqual(2);

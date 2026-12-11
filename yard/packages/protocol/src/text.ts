@@ -181,7 +181,10 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
-  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;
+  // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
+  const piece = "piece" in s && s.piece !== undefined ? `, with ${s.piece.name} (${s.piece.kind})` : "";
+  const started = "startedBy" in s && s.startedBy !== undefined ? `. Started by: ${s.startedBy.join("; ")}` : "";
+  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${onFill}`;
 }
 
 /**
@@ -439,7 +442,9 @@ function board(v: BoardView, w: Words): string[] {
     const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed${ruleCited(w, `rule ${l.redPencil ? 132 : 120}`)}.` : ` Cold: ${sentence(l.cold)}`;
     // A case that names no symbol has no hint (T5 r1: "Hints: boot." on every lead of a game with no steps).
     const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
-    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
+    // Rule 190: the piece its case would put in the kit if it closed today.
+    const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
+    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
@@ -490,7 +495,9 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
   // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
+  // Rule 189: the kit, in the act that keeps one, each piece with its kind.
+  const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
   const s = obs.screen;
   // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No

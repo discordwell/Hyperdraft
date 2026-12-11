@@ -28,11 +28,12 @@ const patternEffects = (p: PatternDef | null): Effect[] => (p === null ? [] : p.
 const triggerEffects = (ts: readonly Trigger[]): Effect[] => ts.map((t) => t.effect);
 const stepEffects = (s: StepDef): Effect[] => [s.onFill];
 
-/** Every effect a case holds: its Scene, steps, optional step, rival and on-close effect. */
+/** Every effect a case holds: its Scene, steps, what its beats do as they open (rule 183), optional step, rival and on-close effect. */
 export function caseEffects(def: CaseDef): Effect[] {
   return [
     ...patternEffects(def.scene.pattern),
     ...caseSteps(def).flatMap(stepEffects),
+    ...def.beats.flatMap((b) => (b.onOpen === undefined ? [] : [b.onOpen])),
     ...(def.optional === null ? [] : [def.optional.reward]),
     ...(def.rival === null ? [] : [def.rival.result]),
     def.onClose,

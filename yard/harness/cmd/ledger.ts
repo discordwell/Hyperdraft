@@ -5,6 +5,7 @@
 //
 // --zero-pending    also fails while any row is pending (the acceptance run starts at zero)
 // --harness <dir>   another harness folder (a planted copy of rows.json and targets.ts, a toy registry)
+// --runs <dir>      the runs folder whose late notes' ids are read against the ledger (default yard/runs)
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -16,6 +17,7 @@ import { DESIGN_READINGS, heldAs, ledgerCheck } from "../ledger/check.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import type { Registry } from "../checks/registry.ts";
 import { readCarry } from "../intake/carry.ts";
+import { PER_GAME_UNTIL, noteIdClashes } from "../brief/late-notes.ts";
 
 export const about = "check: the ledger as a test; every row held, no † a gate or a band (DESIGN 3.8)";
 
@@ -100,9 +102,9 @@ export function printReport(report: LedgerReport, registry: Registry, counts: { 
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { harness: { type: "string" }, "zero-pending": { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { harness: { type: "string" }, runs: { type: "string" }, "zero-pending": { type: "boolean" } } });
   if (positionals.length !== 1 || positionals[0] !== "check") {
-    console.error("usage: pnpm yard ledger check [--zero-pending] [--harness <dir>]");
+    console.error("usage: pnpm yard ledger check [--zero-pending] [--harness <dir>] [--runs <dir>]");
     return 2;
   }
   const dir = resolve(values.harness ?? HARNESS);
@@ -124,8 +126,14 @@ export async function main(argv: readonly string[]): Promise<number> {
   const carry = existsSync(carryFile) ? readCarry(carryFile) : null;
   if (carry === null) console.log(`not checked: the stages a told row is carried to (${carryFile} does not exist)`);
   const untold = carry === null ? [] : report.pending.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined && carry[r.id] === undefined);
+  // One counter numbers every game's late notes and the ledger (brief/late-notes.ts): an id above those numbered within a
+  // game that names two notes, or a row of one game and another game's note, is a clash.
+  const runs = resolve(values.runs ?? join(YARD, "runs"));
+  const clashes = noteIdClashes(runs, h.rows.map((r) => ({ id: r.id, scope: r.scope, rule: r.rule, quote: r.quote })));
+  console.log(`late-note ids: one counter for every game's notes and the ledger past LN${PER_GAME_UNTIL} (the ids to it were numbered within each game, and keep their meaning); ${clashes.length} clashes past it`);
   const fails = [
     ...missing.map((p) => `sources: cannot read ${p}`),
+    ...clashes.map((c) => `note ids: ${c}`),
     ...report.fails,
     ...untold.map((r) => `${r.id}: is told while it waits, and harness/intake/carry.json names no stage whose briefs carry it`),
     ...(values["zero-pending"] && report.pending.length > 0 ? [`pending: ${report.pending.length} rows wait on a unit; --zero-pending needs none`] : []),

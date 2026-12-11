@@ -13,6 +13,8 @@ import {
   caseIsPlayable,
   firstEliteBy,
   followLead,
+  fresh,
+  freshStreet,
   goCold,
   isForcedElite,
   isMidpoint,
@@ -31,16 +33,22 @@ import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
 import { dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
+import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
   return run.act === game.content.acts[0].act ? run.coldOpen : actDef(game, run).coldOpens[0];
 }
 
-/** Rule 107: the boss case, by the first variant whose flags all hold (rule 105). */
+/**
+ * Rule 107: the boss case, by the first variant whose conditions all hold (rule 105), the kit read as rule 192's top-up
+ * leaves it (rule 193), so a probe before the boss's day reads the form the day will choose.
+ */
 export function bossCase(game: Game, run: RunState): CaseId {
   const boss = actDef(game, run).boss;
-  const variant = boss.variants.find((v) => v.when.every((c) => runCondition(run, c)));
+  const topUp = topUpPieces(game, run);
+  const read = topUp.length === 0 ? run : { ...run, kit: [...(run.kit ?? []), ...topUp] };
+  const variant = boss.variants.find((v) => v.when.every((c) => runCondition(read, c)));
   return variant === undefined ? boss.fallback : variant.case;
 }
 
@@ -79,6 +87,8 @@ export function startDay(sim: Sim): void {
   if (run.day === 2) openingLeads(sim);
   // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
   else if (run.day >= 3 && run.day <= lastDay - 2) newLeadArrives(sim);
+  // Rule 192: as the last act's boss case starts, before its form is chosen (rule 107), a thin kit is topped up.
+  if (run.day === lastDay) topUpKit(sim);
   sim.log.close();
   const late = actDef(game, run).lateCase;
   if (run.day === 1) playCase(sim, coldOpen(game, run), false);
@@ -115,6 +125,8 @@ export function endDay(sim: Sim): void {
     run.day = 1;
     // Rule 186: the act card (its number and name) and the opening, before day 1.
     sim.log.emit({ e: "actStarted", act: next.act, name: next.name, panels: panelsOf(game, run, next.opening ?? []) });
+    // Rules 189, 190: the act that keeps the kit starts it, with the pieces carried in from earlier acts (Act 1's chalk).
+    if (actKeepsKit(game, run)) startKit(sim, next);
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
@@ -213,14 +225,15 @@ function dayActions(game: Game, state: GameState): Action[] {
   return out;
 }
 
-/** Rule 111: a random street case, rolled with rngKeys.street(act, day). */
+/** Rule 111: a random street case, rolled with rngKeys.street(act, day): a fresh one while one is left (rule 122). */
 function walkBeat(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
-  const cases = actDef(game, run).street.flatMap((id) => {
+  const all = actDef(game, run).street.flatMap((id) => {
     const def = leadDef(game.content, id);
     return def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
   });
+  const cases = fresh(all, (c) => freshStreet(game, run, c));
   playCase(sim, cases[rollIndex(run, rngKeys.street(run.act, run.day), cases.length)]!, false);
 }
 

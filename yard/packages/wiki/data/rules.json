@@ -197,7 +197,12 @@
         186,
         103,
         104,
-        105
+        105,
+        189,
+        190,
+        191,
+        192,
+        193
       ]
     },
     {
@@ -1205,7 +1210,7 @@
     {
       "n": 105,
       "section": "2.10",
-      "text": "A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.",
+      "text": "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1221,11 +1226,12 @@
     {
       "n": 107,
       "section": "2.11",
-      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss.",
+      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
       "order": false,
       "terms": [],
       "cites": [
-        150
+        150,
+        193
       ]
     },
     {
@@ -1357,7 +1363,7 @@
     {
       "n": 122,
       "section": "2.11",
-      "text": "Each case is played at most once in a run, except street cases.",
+      "text": "Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1504,7 +1510,7 @@
     {
       "n": 139,
       "section": "2.15",
-      "text": "A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts, and a shown intent of the old action changes to the new one at once.",
+      "text": "A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set, or the kit holds a named piece, as it starts, and a shown intent of the old action changes to the new one at once.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1520,10 +1526,12 @@
     {
       "n": 141,
       "section": "2.15",
-      "text": "A step can start the encounter with symbols on it, up to its size, for each named flag that is set.",
+      "text": "A step can start the encounter with symbols on it, up to its size: for each named flag that is set; for the flags of a named group, no more than the number the step names; and, in the last act, for a named piece the kit holds (rule 193).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        193
+      ]
     },
     {
       "n": 142,
@@ -1900,7 +1908,7 @@
     {
       "n": 183,
       "section": "2.4",
-      "text": "**Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
+      "text": "**Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled. A beat may do something as it opens, before its line.",
       "order": false,
       "terms": [
         "Beats"
@@ -1954,6 +1962,55 @@
         "Traits"
       ],
       "cites": []
+    },
+    {
+      "n": 189,
+      "section": "2.10",
+      "text": "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only as rule 191 replaces it.",
+      "order": false,
+      "terms": [
+        "The kit"
+      ],
+      "cites": [
+        191
+      ]
+    },
+    {
+      "n": 190,
+      "section": "2.10",
+      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 191,
+      "section": "2.10",
+      "text": "An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 192,
+      "section": "2.10",
+      "text": "As the last act's boss case starts, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).",
+      "order": true,
+      "terms": [],
+      "cites": [
+        1,
+        107
+      ]
+    },
+    {
+      "n": 193,
+      "section": "2.10",
+      "text": "The last boss's form is the one for the kit's kinds: each piece is one step of its first beat, and a piece can swap an action for the whole encounter, as a flag does (rule 139).",
+      "order": false,
+      "terms": [],
+      "cites": [
+        139
+      ]
     }
   ]
 }

@@ -110,6 +110,14 @@ describe("content names no character the catalog lacks", () => {
     expect(AUGIE_POSES).toContain("look");
   });
 
+  // Her Mark 4c: the Ashworth House's glass opened on `panel.mirror_open`, a key the catalog lacked, so the beat's panel
+  // was a blank screen for its hold.
+  it("knows every wordless panel a beat opens on", () => {
+    const named = Object.values(content.cases).flatMap((c) => c.beats.flatMap((b) => (b.panel === undefined ? [] : [b.panel.replace(".", "/")])));
+    expect(named).toContain("panel/mirror_open");
+    for (const k of named) expect(keys.has(k), k).toBe(true);
+  });
+
   it("stages every case, with a plate for it and for its district", () => {
     for (const c of Object.values(content.cases)) {
       expect(CASE_SETTINGS[c.id], `${c.id} has no setting in src/assets/settings.ts`).toBeDefined();

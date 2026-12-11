@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-11T10:26:39.142Z",
+  "at": "2026-12-11T12:01:53.874Z",
   "machine": {
     "mechanicsHash": "5640766c05bfb69d",
-    "contentHash": "d2ee9c255b3a50ad",
-    "commit": "ba1375752e99",
-    "load": 7.89
+    "contentHash": "80f1b0b7fcefb838",
+    "commit": "27572b3a3ace",
+    "load": 7.44
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -96,12 +96,12 @@
         "acts": "25 cases at full health",
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
         "mechanicsHash": "5640766c05bfb69d",
-        "contentHash": "d2ee9c255b3a50ad",
-        "commit": "ba1375752e99",
-        "load": 7.89
+        "contentHash": "80f1b0b7fcefb838",
+        "commit": "27572b3a3ace",
+        "load": 7.44
       },
       "faults": [],
-      "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.231 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: no card of the starter is credited with any damage; in the starter: Steel Bars +6.3 [+4.3, +8.3], Lean on It +4.8 [+1.7, +7.8], Hold the Door +4.3 [+2.3, +6.2], Room for One More +4.1 [+2.3, +6.0]; the strongest 1.3 times the next (bound 0.6); the median card +3.1; 100 fights a card; in random drafts (printed; they decide nothing): Steel Bars +6.7 [+4.0, +9.7], A Week Goes By +5.3 [+2.8, +8.0], Last to Leave +5.0 [+2.8, +7.7], Hold the Door +4.6 [+1.7, +7.5]; the strongest 1.3 times the next (bound 1.1); the median card +0.5; 100 fights a card; the starter's work is untrusted: 100% of the health it takes off foes is put on no card of the starter (0% in events that name no card, the rest as lost health or a status's ticks, which the balance read's crediting names apart from every card), over the 10% the reading allows (strength.unnamed); no card carries a deck"
+      "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.221 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: no card of the starter is credited with any damage; in the starter: Steel Bars +6.2 [+4.3, +8.4], Lean on It +4.8 [+1.6, +7.9], Hold the Door +4.3 [+2.3, +6.3], Room for One More +4.1 [+2.4, +6.0]; the strongest 1.3 times the next (bound 0.6); the median card +3.1; 100 fights a card; in random drafts (printed; they decide nothing): Steel Bars +6.6 [+3.8, +9.9], Hold the Door +5.4 [+2.9, +8.6], Last to Leave +5.1 [+2.7, +8.2], Lean on It +4.7 [+2.4, +7.2]; the strongest 1.2 times the next (bound 1.1); the median card +0.3; 100 fights a card; the starter's work is untrusted: 100% of the health it takes off foes is put on no card of the starter (0% in events that name no card, the rest as lost health or a status's ticks, which the balance read's crediting names apart from every card), over the 10% the reading allows (strength.unnamed); no card carries a deck"
     }
   ],
   "refused": [],

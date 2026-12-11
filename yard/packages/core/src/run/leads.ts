@@ -201,6 +201,21 @@ export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
   return !Object.values(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
 }
 
+/**
+ * Rule 122: a street case is fresh unless it tells one event (`once`) and has closed. A once case that has closed comes
+ * back only when no fresh street case is left to offer or walk (`fresh`).
+ */
+export function freshStreet(game: Game, run: RunState, c: CaseId): boolean {
+  const def = caseDef(game.content, c);
+  return def.once !== true || !run.closed.includes(c);
+}
+
+/** Rule 122: the street leads or cases whose case is fresh, or all of them when none is. */
+export function fresh<T>(all: readonly T[], isFresh: (x: T) => boolean): readonly T[] {
+  const out = all.filter(isFresh);
+  return out.length > 0 ? out : all;
+}
+
 /** Every flag a case reads (rules 105, 139, 141): Scene and enemy swaps, enemies there only with a flag, start progress, and `if` conditions. */
 function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const content = game.content;
@@ -208,7 +223,10 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
   for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
-  for (const s of caseSteps(def)) for (const sp of s.startProgress) out.add(sp.flag);
+  for (const s of caseSteps(def)) {
+    for (const sp of s.startProgress) out.add(sp.flag);
+    for (const from of s.startFrom ?? []) if ("flags" in from) for (const f of from.flags) out.add(f);
+  }
   const conditions = [
     ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>
       opsIn(e).flatMap((op) => (op.op === "if" ? [op.cond] : [])),
@@ -364,7 +382,8 @@ export function leadsGoCold(sim: Sim): void {
 
 /**
  * Rule 149: a lead from the act's pool not yet offered (and whose case can
- * still be played, rule 122), else a street lead not already on the board.
+ * still be played, rule 122), else a street lead not already on the board
+ * whose case can still be played (a fresh one while one is left, rule 122).
  * A pool lead whose case is already on the board, under another of its texts,
  * is not drawn: the day's lead is a street lead in its place (act1-rulings
  * item 18: two texts of one case shared the board on a fifth of days, and the
@@ -382,8 +401,14 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
   const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
   const drawn = draw(pool) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
-  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id)).map((id) => leadDef(game.content, id));
-  return draw(street) ?? null;
+  // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
+  // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case
+  // of the first game is playable at all times, so its draw is unchanged.
+  const street = act.street
+    .filter((id) => !run.leads.some((l) => l.lead === id))
+    .map((id) => leadDef(game.content, id))
+    .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
+  return draw(fresh(street, (l) => routeCases(l).some((c) => freshStreet(game, run, c)))) ?? null;
 }
 
 const leadIdOf = (l: LeadDef): string => l.id;

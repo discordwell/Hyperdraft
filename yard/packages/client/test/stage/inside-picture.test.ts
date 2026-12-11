@@ -74,3 +74,25 @@ describe("a wave to come", () => {
     for (const w of waiting) expect(w.feet.x - HALF_W * w.height, w.id).toBeGreaterThanOrEqual(layout.picture.x - 0.5);
   });
 });
+
+// Her Mark 4c (W13; the split's ruling 14): the Forty-First, a Guest from Below under that name, waits on the choir's
+// risers as his own painting (`person.forty_first`) and fights as his kind. Regression: standing him as the person
+// changed the waiting figure's enemy id to the figure's, and the fight screen threw «unknown enemy forty_first» reading
+// his moves, a blank screen.
+describe("the Forty-First waiting", () => {
+  it("stands as his painting while his wave waits, his id still his kind's", async () => {
+    const choir = content.cases["the_athenaeum_choir" as CaseId]!;
+    const real = { "person.forty_first": "person.forty_first.webp" };
+    const { initAssets } = await import("../../src/shared/assets/resolve.ts");
+    await initAssets(content, async () => ({ style: "B", source: "test", real, standins: {} }));
+    const fit = frameFor({ w: 1440, h: 900 });
+    if (!fit.ok) throw new Error("no frame");
+    const layout = encounterLayout(fit.frame, { ...figureCounts(content, choir.id, []), hand: 5, spendSlots: 2, augie: 0.3, pose: "idle" });
+    const wait: Standing = { place: choir.place, people: [], waiting: [{ wave: 0, enemy: "guest_from_below" as EnemyId, name: "Guest from Below", cast: "the Forty-First", at: { x: 0.85, lift: 0.2 }, due: false }], tell: null, room: { at: null, arrivals: [] } };
+    const [w] = standersOf(layout, wait, content, choir.id).waiting;
+    expect(w).toMatchObject({ id: "guest_from_below", drawn: "forty_first", cast: "the Forty-First" });
+    // Unpainted, he waits as his kind.
+    await assets();
+    expect(standersOf(layout, wait, content, choir.id).waiting[0]!.drawn).toBeUndefined();
+  });
+});

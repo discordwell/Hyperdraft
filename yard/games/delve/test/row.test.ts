@@ -38,7 +38,8 @@ describe("what makes a row legal (2.2)", () => {
     expect(rowProblem(v, [{ uid: 9, at: 0 }])).toBe("card #9 is not in your hand");
     expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 1, at: 1 }])).toBe("card #1 is in the row twice");
     expect(rowProblem(v, [{ uid: 1, at: 2 }, { uid: 3, at: 0 }])).toBe("card #3 on block 1 is left of card #1, which ends on block 3: a row is laid left to right");
-    expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 1 }])).toBe("card #2 is already on block 2");
+    expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 1 }])).toBe("card #2 on block 1 is 2 blocks wide, so it takes block 2 too");
+    expect(rowProblem(v, [{ uid: 2, at: 0 }, { uid: 3, at: 0 }])).toBe("card #2 is already on block 1");
     expect(rowProblem(v, [{ uid: 1, at: 4 }])).toBe("the course has 4 blocks, so there is no block 5 for card #1");
     expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 3 }])).toBeNull();
   });

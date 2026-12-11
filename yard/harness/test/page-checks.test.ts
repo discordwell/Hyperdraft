@@ -1,0 +1,115 @@
+// The page checks (harness/checks/page/) on the frame fixture, as it is and planted: each registers and catches its
+// plant; the fixture's page passes; a page that keeps its own rule for a cost, a page that throws on a card it has no line
+// for, and two cards that look alike and differ in what stays or leaves are each found, by name.
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Registry } from "../checks/registry.ts";
+import { openHarness } from "../checks/registry.ts";
+import type { Ctx, Verdict } from "../checks/types.ts";
+import { pageAlike, wordsAlike, wordsOf } from "../checks/page/look-alike.check.ts";
+import { STAMP } from "../checks/screen/test/ctx.ts";
+import { game as scaffold } from "../scaffold/content/index.ts";
+import { game as alike } from "../plants/page/alike-pack.ts";
+
+const HARNESS = join(import.meta.dirname, "..");
+const PAGE = ["page.every-card-renders", "page.look-alike", "page.says-true"];
+
+let registry: Registry;
+let root: string;
+const ctx = (): Ctx => ({ gameId: "stub-frame", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: null });
+beforeAll(async () => {
+  registry = (await openHarness(HARNESS)).registry;
+  root = mkdtempSync(join(tmpdir(), "yard-page-"));
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const run = (id: string): Promise<Verdict> => registry.checks.get(id)!.run(scaffold, ctx());
+const onPlant = async (id: string, plant: string): Promise<Verdict> => {
+  const made = await registry.plants.get(plant)!.make(scaffold, ctx());
+  return registry.checks.get(id)!.run(made.game, made.ctx);
+};
+
+describe("the page checks in the registry", () => {
+  it("registers each, refused by nothing, each catching its plant", async () => {
+    expect([...registry.checks.keys()].filter((id) => id.startsWith("page.")).sort()).toEqual(PAGE);
+    expect(registry.refused.filter((r) => r.id.startsWith("page."))).toEqual([]);
+    for (const id of PAGE)
+      for (const p of registry.checks.get(id)!.plants) {
+        const v = await onPlant(id, p);
+        expect(v.state, `${id} on ${p}: ${v.evidence}`).toBe("fail");
+      }
+  }, 300_000);
+});
+
+describe("the frame fixture's page, as it is", () => {
+  it("says only what the engine's step does: every cost mark held, none unread", async () => {
+    const v = await run("page.says-true");
+    expect(v.faults ?? [], v.evidence).toEqual([]);
+    expect(v.state).toBe("pass");
+    expect(v.examined).toBeGreaterThan(100);
+  }, 300_000);
+
+  it("draws every card in hand, laid and offered", async () => {
+    const v = await run("page.every-card-renders");
+    expect(v.faults ?? [], v.evidence).toEqual([]);
+    expect(v.state).toBe("pass");
+  }, 300_000);
+
+  it("holds no look-alike pair: cards that open alike end their turn in one place", async () => {
+    const v = await run("page.look-alike");
+    expect(v.entries ?? [], v.evidence).toEqual([]);
+  }, 300_000);
+});
+
+describe("the frame fixture's page, planted", () => {
+  it("a cost mark kept by the page's own rule is found on the card whose play costs otherwise", async () => {
+    const v = await onPlant("page.says-true", "page.says-own-rule");
+    const wrong = (v.faults ?? []).filter((f) => f.code === "page.says-wrong");
+    expect(wrong.length).toBeGreaterThan(0);
+    expect(wrong.every((f) => f.path.includes("Scaffold Look+"))).toBe(true);
+    expect(wrong[0]!.message).toMatch(/says it costs 1 of energy on .*energy went from 3 to 3/);
+  }, 300_000);
+
+  it("a page that throws on a card is found on that card, with the line that threw", async () => {
+    const v = await onPlant("page.every-card-renders", "page.card-throws");
+    const kinds = new Set((v.faults ?? []).map((f) => f.path.replace(/ (in hand|laid|offered)$/, "")));
+    expect([...kinds].sort()).toEqual(["Scaffold Brace", "Scaffold Brace+", "Scaffold Look", "Scaffold Look+"]);
+    expect(v.faults![0]!.message).toMatch(/no line for the operation draw .*games\/stub-frame\/client\/index\.tsx/);
+  }, 300_000);
+
+  it("two cards that open alike and differ in what stays or leaves are flagged from the words and from the page", async () => {
+    const v = await onPlant("page.look-alike", "page.look-alike-pack");
+    const paths = (v.entries ?? []).map((e) => e.path);
+    expect(paths.some((p) => p.startsWith("words: Scaffold Strike and Scaffold Heavy open alike"))).toBe(true);
+    expect(paths.some((p) => p.startsWith("page: Scaffold Strike and Scaffold Heavy"))).toBe(true);
+  }, 300_000);
+});
+
+describe("look-alike readings", () => {
+  it("reads the engine's fate of each card from the chassis's own play", async () => {
+    const seen = await wordsOf(alike);
+    expect(seen.find((s) => s.name === "Scaffold Heavy")?.fate).toBe("exhausted");
+    expect(seen.find((s) => s.name === "Scaffold Strike")?.fate).toBe("discard");
+    expect(wordsAlike(await wordsOf(scaffold))).toEqual([]);
+  });
+
+  it("flags words that open alike and differ only later in what stays or leaves", () => {
+    const seen = [
+      { id: "a", name: "Lampstone", text: "Stays on its block and fires at every Work. Leaves its block after the Work it is laid.", fate: null },
+      { id: "b", name: "Light the Room", text: "Stays on its block and fires at every Work. Lights the room.", fate: null },
+    ];
+    expect(wordsAlike(seen)).toEqual([`words: Lampstone and Light the Room open alike ("Stays on its block and fires at every Work."), and only later do their words differ on what stays or leaves (Lampstone: "Leaves its block after the Work it is laid."; Light the Room: nothing)`]);
+  });
+
+  it("flags a glyph two cards wear once laid when they end the turn in different places", () => {
+    const kinds = [
+      { name: "Lampstone", opening: "{lamp}", board: ["lamp"], fate: "exhausted" },
+      { name: "Light the Room", opening: "{spike}", board: ["lamp"], fate: "block:5" },
+      { name: "Cairn", opening: "{stands}", board: ["stands"], fate: "block:0" },
+    ];
+    expect(pageAlike(kinds)).toEqual(["page: Lampstone and Light the Room wear the same glyph (lamp) once laid, and once the turn has ended Lampstone is at exhausted and Light the Room at block:5"]);
+  });
+});

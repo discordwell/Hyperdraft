@@ -21,6 +21,7 @@ import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
@@ -143,10 +144,40 @@ function Joiner(props: { readonly sym: "chevron" | "plus"; readonly done: boolea
   );
 }
 
+/**
+ * Under a step's pointer, after its words (Her Mark 4c, K4): the kit's piece it is worked with, by its picture and name,
+ * and what gave it its start, each by its name (the exhibits on Serve the papers; BUILD-WORDS C8: no case card lists
+ * them).
+ */
+function tileExtra(t: Tile, act: number): { readonly key: string; readonly node: ReactNode } | undefined {
+  if (t.piece === null && t.startedBy.length === 0) return undefined;
+  return {
+    key: `${t.key}:${t.piece?.kind ?? ""}:${t.startedBy.join("|")}`,
+    node: (
+      <span className="tile-extra" data-tile-extra={t.key}>
+        {t.piece !== null && (
+          <span className="tile-extra-piece" data-tip-piece={t.piece.kind}>
+            <span style={{ display: "inline-block", width: 28, height: 28 }}>
+              <Art assetKey={t.piece.picture} act={act} fit="contain" />
+            </span>
+            {t.piece.name}
+          </span>
+        )}
+        {t.startedBy.map((n) => (
+          <span key={n} className="tile-extra-start" data-started-by={n}>
+            {n}
+          </span>
+        ))}
+      </span>
+    ),
+  };
+}
+
 function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly onInspect: () => void }) {
   const { t, m } = props;
   const u = m.layout.u;
-  const tip = useTip(t.tip, { reduced: props.reduced });
+  const extra = tileExtra(t, m.act);
+  const tip = useTip(extra === undefined ? t.tip : { ...t.tip, extra }, { reduced: props.reduced });
   const optional = props.optional === true;
   const tone = t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   return (
@@ -158,6 +189,8 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
       data-filled={t.state === "done" ? "true" : undefined}
       data-tone={optional && t.state !== "done" ? "optional" : tone}
       data-ghost-done={t.ghostDone ? "true" : undefined}
+      data-step-piece={t.piece?.kind}
+      data-started={t.startedBy.length > 0 ? t.startedBy.length : undefined}
       role="group"
       aria-label={t.label}
       {...tip}
@@ -188,6 +221,12 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
           </div>
           {t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
         </>
+      )}
+      {/* Rule 193: the step wears the kit's piece it is worked with, in its corner, filled or not (K4). */}
+      {t.piece !== null && (
+        <span className="enc-tile-piece" data-tile-piece={t.piece.kind} aria-hidden="true" style={{ width: 22 * u, height: 22 * u }}>
+          <Art assetKey={t.piece.picture} act={m.act} fit="contain" />
+        </span>
       )}
       {props.coming !== undefined && t.state !== "done" ? (
         // A Rewrite the Scene makes as this turn ends: the dashed pencil and how many more the step will take.

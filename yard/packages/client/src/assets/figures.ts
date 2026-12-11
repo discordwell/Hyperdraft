@@ -699,13 +699,13 @@ const ACT_BUILDS: Readonly<Record<string, Build>> = {
   hollow_man: { hat: "shapeless", prop: "none", wide: 0.8, coat: true, tall: 1.1 },
   guest_from_below: { hat: "hood", prop: "claws", wide: 1, coat: true },
   pale_crawler: { hat: "hood", prop: "claws", wide: 1.3, coat: false, tall: 0.7 },
-  hales_shadow: { hat: null, prop: "sash", wide: 1.15, coat: true, tall: 1.05, spot: "hat" },
   ashworth: { hat: "topper", prop: "quill", wide: 1.1, coat: true, head: { specs: true } },
   vail: { hat: "cloche", prop: "fan", wide: 0.9, coat: true },
   penhallow: { hat: "mortar", prop: "pad", wide: 0.95, coat: true, head: { beard: true } },
   hale: { hat: null, prop: "gavel", wide: 1.15, coat: true, tall: 1.05 },
   // Act 2's (Her Mark 4b): the deep shift with his pick, the company diver in his dress and helmet. Act 2's Hale and
-  // Pale Crawler are drawn as the kinds whose art they wear (catalog.ts ART_OF), below.
+  // Pale Crawler, Act 3's Graves and Ashworth's Reflection are drawn as the kinds whose art they wear (catalog.ts ART_OF),
+  // below. Hale's Shadow went with Act 3's old boss (Her Mark 4c, C10).
   deep_shift: { hat: "watch", prop: "shovel", wide: 1.05, coat: false, tall: 1.02, spot: "hat" },
   diver: { hat: "hood", prop: "fists", wide: 1.45, coat: false, tall: 1.06 },
 };
@@ -798,7 +798,7 @@ const augie: Figure = (pose, k) => {
 
 // ---------------------------------------------------------------------------
 
-const FIGURES: Readonly<Record<string, Figure>> = {
+const OWN_FIGURES: Readonly<Record<string, Figure>> = {
   augie,
   sewer_rat: sewerRat,
   pickpocket,
@@ -818,7 +818,12 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   ragman,
   chorister,
   ...Object.fromEntries(Object.entries(ACT_BUILDS).map(([id, b]) => [id, townsman(b)])),
-  ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, townsman(ACT_BUILDS[art]!)])),
+};
+
+/** Every drawn figure: each kind's own, and a kind painted as another's drawn as that one (catalog.ts ART_OF). */
+const FIGURES: Readonly<Record<string, Figure>> = {
+  ...OWN_FIGURES,
+  ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, OWN_FIGURES[art]!])),
 };
 
 /** Every character id with its own drawing. A test fails when content has an enemy missing here. */

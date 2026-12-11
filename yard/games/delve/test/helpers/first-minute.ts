@@ -23,16 +23,32 @@ import { workRules } from "../../mechanics/course/data.ts";
  */
 export const FIRST_MINUTE = { order: 0.448, budget: 0.08 } as const;
 
+/**
+ * LN110 (2026-12-11, the maintainer's ruling for T5 round 9): the first minute's two lines are read on the deck a player
+ * holds from the second fight on, not on the bare starter, whose plain hits and guards (LN109) cannot care for their
+ * order: the starter with each road's first-morning card (content/seeds.ts) and its first reward that is not a copy of
+ * it, the reward the road's whole-run plan takes first (players/forks.ts `ROAD_PLANS`; T5 r8's promise-34 arms: a
+ * Cairn, a drystone wall, a Pick). The bare starter's reading is kept beside them as information.
+ */
+export const SECOND_FIGHT_DECKS = ["starter+drive+cairn", "starter+fold+wall", "starter+temper+pick"] as const;
+
 type Slice = { readonly fights?: readonly string[]; readonly decks?: readonly string[]; readonly seeds: number; readonly difficulty?: Difficulty };
 
-/** Fork fell-turn's arm as decided, and the fight units of its population in the slice (its population plays no whole run). */
+/**
+ * Fork fell-turn's arm as decided, and the fight units of its population in the slice (its population plays no whole
+ * run). A deck the population does not hold (a "starter+..." deck, LN110) is played on the population's own fights and
+ * seeds, in the bare starter's units.
+ */
 function slice(o: Slice) {
   const fork = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8"))).find((f) => f.id === "fell-turn")!;
   const game = armGame(fork, fork.arms.find((a) => a.name === "as-decided")!);
   const pop = POPULATIONS["fell-turn"]!;
-  const units = pop.units(game, seedsOf("dev", o.seeds, 0))
-    .filter((u): u is FightUnit => u.kind !== "run")
-    .filter((u) => (o.fights === undefined || o.fights.includes(u.caseId ?? "")) && (o.decks === undefined || o.decks.includes(u.deck)));
+  const all = pop.units(game, seedsOf("dev", o.seeds, 0)).filter((u): u is FightUnit => u.kind !== "run");
+  const held = new Set(all.map((u) => u.deck));
+  const decks = o.decks ?? [...held];
+  const units = decks
+    .flatMap((d) => (held.has(d) ? all.filter((u) => u.deck === d) : all.filter((u) => u.deck === "starter").map((u): FightUnit => ({ ...u, deck: d, pair: d }))))
+    .filter((u) => o.fights === undefined || o.fights.includes(u.caseId ?? ""));
   return { game, pop, units };
 }
 

@@ -3,11 +3,11 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 61.6 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T5 11.4 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
+Bill: 62.4 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 111 rows; 100 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness not made yet.
+Late notes: 111 rows; 102 taken, 9 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -17,10 +17,10 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
-| T5 | running | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | pending | 9 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
+| T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
+| T7 | running | 9 | following |  |  | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 3 | following |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |
+| A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 29 to the harness, 11 a stage must close, 13 with no stage named, 0 to the owner
+## Open asks: 30 to the harness, 13 a stage must close, 14 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-greedy-turn (to harness, about yard/packages/sim/src/task.ts): The sim's greedy bot (makeBot bot 'greedy', packages/sim/src/task.ts: SearchBot with its greedy flag) plays exactly the rows its searc
@@ -76,6 +76,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-offscreen-marks (to harness, about yard/packages/shell/gfx/facts.ts): The off-window check reads only controls (results/T5/r9/p0/looker-screen.md V6): offScreenProblems walks button, [control] and 
 - T5-status-zero (to harness, about yard/packages/protocol/src/narrate.ts): When a status falls to 0 the chassis says 'Lake Eel 1 has no Ravenous.' (results/T5/r9/p0/looker-first-timer.md F9; delve on H
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
+- T5-hidden-incoming (to harness, about yard/packages/protocol/src/text.ts): T5 r10 looker-first-timer F6 (results/T5/r10/p0/looker-first-timer.md, R1[11] to [12]): a foe whose intent is hidden while it
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
@@ -89,6 +90,8 @@ A stage must close (each blocks that stage's end):
 - T5-first-minute (to gameplay, for A3, about yard/games/delve/test/helpers/first-minute.ts): LN110: the first minute's two lines (LN30, LN65; fork fell-turn's runner, as decided, the reference player) 
 - T5-smith-forge (to gameplay, for A2, about yard/games/delve/mechanics/course/tuning.ts): LN110: promise 34 fails for the smith, which wins more Hard runs with no card taken than with any. On the lane 
 - T5-lightroom-want (to gameplay, for A3, about yard/games/delve/mechanics/course/kinds.ts): LN110: Light the Room's reading, for the pool's tuning (LN78, LN83, LN102). On the lane at T5 r9 (results/T5/
+- T5-p34-kind (to gameplay, for A3, about yard/games/delve/bible/plan.ts): T5 r10 looker-rules R2 (results/T5/r10/p0/looker-rules.md; LN84, LN110, LN75, LN77, LN93): promise 34's words, 'a deck that tak
+- T5-forge-fold (to gameplay, for A2, about yard/games/delve/players/forks.ts): T5 r10 (LN111; looker-rules R1): the forks' run player raises a Fold that does not count. FORGE_MASON puts 'fold' first an
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-moves-order (to graphics, about yard/games/delve/client/facts.tsx): Rule light.order (docs/yard/delve/mechanic/synthesis.md 2.11, promise 27; LN53): the dark hides a foe's next move and never the o
@@ -104,3 +107,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T5-frames-starter (to graphics, about yard/games/delve/client/facts.tsx): The client's frame script and tests pin T5 r2's starter (results/T5/r9/p0/looker-screen.md V1): since LN109 (T5 r8) the starte
 - T5-beside-marks (to graphics, about yard/games/delve/client/table.tsx): Things beside the course are drawn as one card firing three times, off the window (results/T5/r9/p0/looker-screen.md V4; ask T4-
 - T5-loosed-beat (to graphics, about yard/games/delve/client/beats.tsx): The course's event 'loosed' (T5 r8 F4: Struck Lode shakes n ore loose as it fires, before its ring; mechanics/types.ts COURSE_EVE
+- T5-fold-chip (to graphics, about yard/games/delve/client/course.tsx): T5 r10 looker-screen S1 (results/T5/r10/p0/looker-screen.md; LN111): on the fight page a standing Raise the Fold wears a spike chi

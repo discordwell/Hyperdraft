@@ -15,6 +15,7 @@ import type {
   GameState,
   Goal,
   Op,
+  PieceKind,
   RelicDef,
   RelicId,
   StepGoals,
@@ -145,6 +146,8 @@ export function start(game: Game, opts: {
   picks?: { actor: "scene" | number; turn: number; action: string }[];
   /** Rule 178's coins, by the wave's place in its case's waves. */
   coins?: { wave: number; later: boolean }[];
+  /** Rules 189-193 (Her Mark 4c): the kit's pieces as the encounter starts, by kind, each named for its kind. */
+  kit?: PieceKind[];
 }): GameState {
   const deck = opts.deck.map((d, i) => {
     const e = typeof d === "string" ? { card: d, upgraded: false } : d;
@@ -165,6 +168,7 @@ export function start(game: Game, opts: {
     shuffles: [labels, ...(opts.shuffles ?? []).map((order) => order.map((i) => `c${i + 1}`))],
     picks: (opts.picks ?? []).map((p) => ({ actor: p.actor === "scene" ? "scene" : `e${p.actor}`, turn: p.turn, action: actionId(p.action) })),
     ...(opts.coins === undefined ? {} : { coins: opts.coins }),
+    ...(opts.kit === undefined ? {} : { kit: opts.kit.map((kind) => ({ kind, name: kind })) }),
     enemies,
   });
 }
