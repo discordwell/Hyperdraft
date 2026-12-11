@@ -52,7 +52,7 @@ export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
       `${ended.stage}'s job (round ${ended.round}, process ${ended.plan.pid}) has exited ${result ? "with its result written" : "with no result: advance launches it again, and it continues from its chunks"}`,
       tail.length === 0 ? `its log is empty (${relative(o.dir, ended.plan.log)})` : `its last lines (${relative(o.dir, ended.plan.log)}):`,
       ...tail.map((l) => `  ${l}`),
-      ...others.map((j) => `${j.stage}'s job still runs (process ${j.plan.pid}): run \`pnpm yard wait --game ${o.game}\` in the background again`),
+      ...others.map((j) => `${j.stage}'s job still runs (process ${j.plan.pid}): once \`pnpm yard advance --game ${o.game}\` has read ${ended.stage}'s, run \`pnpm yard wait --game ${o.game}\` in the background again`),
       next(o.game),
     ],
   };

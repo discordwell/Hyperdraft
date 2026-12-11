@@ -65,7 +65,10 @@ describe("pnpm yard wait", () => {
     const dir = runWith("two", { T5: { ms: 200 }, T6: { ms: 4000 } });
     const out = await waitForJob({ dir, game: "g", poll: 100 });
     expect(out.lines[0]).toMatch(/^T5's job/);
-    expect(out.lines.some((l) => /^T6's job still runs \(process \d+\): run `pnpm yard wait --game g` in the background again$/.test(l))).toBe(true);
+    // HR check: run again at once, before advance has read the job that ended, the wait reports that job again and
+    // exits; so the line says advance first, then the wait again.
+    expect(out.lines.some((l) => /^T6's job still runs \(process \d+\): once `pnpm yard advance --game g` has read T5's, run `pnpm yard wait --game g` in the background again$/.test(l))).toBe(true);
+    expect((await waitForJob({ dir, game: "g", poll: 100 })).lines[0]).toMatch(/^T5's job/);
     expect(gone(dir, "T6")).toBe(false);
   });
 
