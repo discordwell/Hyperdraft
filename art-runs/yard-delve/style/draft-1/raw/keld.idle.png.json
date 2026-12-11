@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/keld.idle.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/keld.idle.png",
  "prompt": "A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing right, in three-quarter view. Standing firm and steady, watching, a little smile. Agnes Keld, the smith, a woman of fifty: short, very broad and strong, with cropped grey hair, a strong jaw, a broken nose and forearms like a digger's. She wears a heavy slate-blue leather apron over a sea-glass green work shirt with the sleeves rolled to the elbow, thick gauntlets tucked into her belt, and heavy boots. In her RIGHT hand she holds a long pair of forge tongs resting on her shoulder; her LEFT hand is on her hip. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGBA",
  "sha256": "726df300422fa26f3fb0552cbcfe531db8f1db0279660c731eed2cd300e2c272",
  "generation_id": "67c92e1a-4dbb-4c20-b4e0-093fdf9cc152",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-37-04-01a25503-8612-7f90-acca-8aa2a2500bc4.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25503-8612-7f90-acca-8aa2a2500bc4/exec-aa49bc2e-6b74-4cf1-b3ee-05c47a759d47.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-37-04-01a25503-8612-7f90-acca-8aa2a2500bc4.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25503-8612-7f90-acca-8aa2a2500bc4/exec-aa49bc2e-6b74-4cf1-b3ee-05c47a759d47.png",
  "wall_seconds": 55.0,
  "tool_seconds": 33.0
 }

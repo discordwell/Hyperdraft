@@ -9,7 +9,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { JournalRow } from "../../run/journal.ts";
-import { whereStage } from "../../run/stage.ts";
+import { checkpoint, whereStage } from "../../run/stage.ts";
 import { DryRun, digest, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
 
@@ -53,6 +53,13 @@ describe("a stage refused at its end by a fault of the harness", () => {
     await expect(run.advance({ regate })).rejects.toThrow(/\("a fix round's commit"\) was committed after the round's checkpoint/);
     git(lane, ["reset", "-q", "--hard", checkpointed]);
     expect(digest(run.dir)).toBe(before);
+    // Regression (the third game's slice, 2026-12-11): a reason stated after the round's checkpoint is a commit that
+    // changes no file (`checkpoint --shrinks` with nothing staged). The gate reads the same tree, so it is not other
+    // work; the regate below goes through with it on the lane.
+    const stated = checkpoint({ repo: run.lanes.repo, game: run.game, stage: "T1", unit: "a shrink reason", paths: ["yard/games/probe/wiki"], shrinks: [["yard/games/probe/wiki/moved.ts", "its tests moved to another file"]] });
+    expect(stated.ok).toBe(true);
+    expect(stated.files).toEqual([]);
+    expect(git(lane, ["rev-parse", "HEAD"]).trim()).not.toBe(checkpointed);
     // A stage that has not failed a gate has nothing to read again.
     await expect(run.advance({ regate: { stage: "T2", why: WHY } })).rejects.toThrow(/T2 has not been gated/);
 

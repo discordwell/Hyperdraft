@@ -1,0 +1,25 @@
+# T7 r1 p0: unit-8-frames notes
+
+- Unit: frames. Paths: `games/beast/client/facts.tsx`, `games/beast/client/test/facts.test.tsx`.
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T7/r1/p0/unit-8-frames
+- Late notes read at start: LN6 to LN44.
+- Probes (scratch p1 to p6): the run opens on the cold open with scene a1-call (2 pictures); scenes by row a1-call@0, a1-home@1, a1-shut-out@2, a1-mid@5, a1-late@9.
+- Synthesis 9 reproduces exactly on the real module: beast_eyes, starter + Last to Leave, Regular, seed 2670 (first hand and turn 3's hand as written; turns 1-3 numbers match).
+- A greedy pen policy (score each play by the press's outcome: caught, held, burst, hits after Block) wins Act 1 on seed 8 (moths open) with a route through rest, stores, the eyes, shop and Read; loses on seeds 1-3, 5-7. Runs in about 1 s.
+- Decided: row scene pictures go on by a tag of my own (`scene-past:<k>`), since shape.tsx gives `scene:<name>` to pictures shown whole (the screens tool reads it).
+- Decided: staging frames are moment frames (page.ts: "A frame tagged staging should be one of these"), for the eight measured fights at three motion levels; every case has an at-rest first turn.
+- Gap: the observation does not say which discard cards were played this turn (core keeps `turnState.out`), so `played` has no truth.
+- Engine unit landed engine.tsx and turn.tsx (door persists through plays; press via door step then endTurn:<door>).
+- Late notes re-read: LN6 to LN44, no new rows.
+- Wrote facts.tsx (facts, frames, script, endingLost/endingWon) and test/facts.test.tsx: 28 tests green, script 0.5 s, 106 frames, nothing missed under as-decided or count-up.
+- Found: a run on the plan opens on the cold open its plan deals on the seed, not `run.coldOpen` (seed 8 with coldOpen guards opens on moths; run.coldOpen says guards). Core run/map.ts. Filing ask T7-cold-open-plan to harness.
+- Found: a Rest stop with one way on goes straight into the next room (core days.ts, no page with one choice), so the rest page is drawn over the next fight's state; the rest frame carries no case tag.
+- Found: the Hall Monitor's forced shut is offered alone only when someone is in the pen and the pen will hold; the frame plays a quiet turn first.
+- Late notes re-read: LN6 to LN44, no new rows.
+- Restructured: playBy/turnBy, choiceOf, restAside, routeTo; endingLost/endingWon exported and tested (a deck of 4 Steel Bars lost the boss on seed 8; 6 Steel Bars + 3 Take Cover + Found You! wins on 1, 2, 8).
+- Found: most Rest stops lead one way on (seed 8: both), so the run goes straight into the next room and views.tsx `route` (rest page only over a board) never shows the heal. Rest frame taken from REST_SEED 4 (4b, two ways on). Reported for the integrator; not my paths.
+- Found: dress.tsx draws `in-cells`, a field outside VALUE, read from an `inCells` the observation lacks. Reported.
+- Added fight-hard (Dead Air in the hand) and the burst count check (burstsSoFar has landed in the module).
+- 28 tests green against the module unit's current changes; 107 frames, about 0.7 s a variant.
+- Late notes re-read: LN6 to LN44, no new rows. Next: the report.
+- Late notes re-read before finishing: LN6 to LN44. Report written.

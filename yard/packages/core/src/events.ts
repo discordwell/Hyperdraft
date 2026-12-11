@@ -13,7 +13,7 @@ import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, Lead
 import type { ActNo, ColdOutcome, FindDef, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CardLifetime, KitPiece } from "./state.ts";
+import type { CardLifetime, EffectSource, KitPiece } from "./state.ts";
 import type { Trigger } from "./ops.ts";
 
 /** What owns a firing trigger: a relic by id, a Habit by its card, an enemy by uid. */
@@ -71,7 +71,11 @@ export type GameEvent =
    * says (HG; ask T7-mech-about), so a screen can stamp, fly and count it on its own cue.
    */
   | { readonly e: "mech"; readonly by: MechanicId; readonly ev: string; readonly n: number; readonly told?: string; readonly about?: MechAbout }
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
+  /**
+   * `by`: what made a loss that is no hit (core `loseHp`), where its caller names it: a module's card (the third game's
+   * press takes a foe's nerve) is credited to that card, not to Bleeding (HS-a; HQ's not-built 3). Absent otherwise.
+   */
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }

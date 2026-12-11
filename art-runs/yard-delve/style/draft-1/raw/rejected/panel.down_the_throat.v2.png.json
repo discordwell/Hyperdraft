@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/panel.down_the_throat.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/panel.down_the_throat.png",
  "prompt": "A cutscene panel: a small house of weathered grey-blue planks with a slate roof hangs on a long iron chain inside a deep round well bored straight down through the rock, seen as a cut-away. It goes down past a giant of grey stone, frozen into the wall of the shaft with one great hand still reaching. Below, the shaft opens into a white floor of salt and the cold cyan glow of brine pools. The Salt, the floor of a sea that dried long ago, deep underground: white salt, sea-glass green brine crusts, lilac shadows, and pools of brine that glow a cold cyan. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "478f0155def8a3dbd1725d28c1cdb3855d58008ebba4d93820bcba244b91910e",
  "generation_id": "eb2ad771-549b-4873-8605-9869ffe28ca6",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-46-01-01a2550b-bb56-7812-a73d-06a6c70dc294.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2550b-bb56-7812-a73d-06a6c70dc294/exec-d1e90314-ec5a-47b1-af94-cd6701820b9f.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-46-01-01a2550b-bb56-7812-a73d-06a6c70dc294.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2550b-bb56-7812-a73d-06a6c70dc294/exec-d1e90314-ec5a-47b1-af94-cd6701820b9f.png",
  "wall_seconds": 71.3,
  "tool_seconds": 43.4
 }

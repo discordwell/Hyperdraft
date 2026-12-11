@@ -1,39 +1,52 @@
-// The look unit's tests (T7, 2026-12-09): every glyph is drawn; every final the art run keeps is named and loads its own
-// file; every foe of the pack draws its poses as a final or as a silhouette that is no box-built figure (LN9); each
-// place's room and the course's parts draw in the skin's inks alone; and the skin reads (its text on its fills) and is
-// led by no orange and no near-black (LN9). Run from yard/:
+// The look unit's tests (T7, 2026-12-09; round 9, 2026-12-11, the voxel): every glyph is drawn; every final the art
+// run keeps for the manifest's style is named and loads its own file; every foe of the pack draws its poses as finals or
+// as a cube-built stand-in; each place's plate is its fight's backdrop; everything built on the course draws differently
+// (LN108); the course, the cut face and the stand-ins draw in the skin's inks alone; the skin reads (its text on its
+// fills) and is led by no orange and no near-black (LN9); and the art catalog reads the voxel packet by the manifest's
+// style (LN31 (1)). Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/look.test.tsx
 
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
+import { readManifest } from "../../../../packages/core/node/manifest.ts";
+import { packetFile } from "../../../../tools/art/catalog.ts";
+import { readPacket } from "../../../../tools/art/packets.ts";
 import { game } from "../../content/index.ts";
-import { FINAL_ASPECTS, FINAL_NAMES, art, look, materialOfMetal, stage, standInFamily } from "../art.tsx";
+import { TIER_NAMES } from "../../mechanics/types.ts";
+import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, look, stage, standInFamily } from "../art.tsx";
+import { BAR_INK } from "../bar.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
-import { GLYPHS } from "../shape.tsx";
-import { GROUND, GROUND_MORE, INK, SANS, SLAB, print, skins } from "../skin.tsx";
-import { BAR_INK } from "../bar.tsx";
-
-/** Node's fs, read without node's types (the client's project has none): only what this test asks of it. */
-type Fs = { existsSync(path: string): boolean; readdirSync(path: string): string[] };
-const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): Fs } }).process.getBuiltinModule("node:fs");
+import { GLYPHS, INTRO_PANELS, RUN_ART, panelKey } from "../shape.tsx";
+import { GROUND, INK, METAL, ROUND, RUN, SANS, skins, voxel } from "../skin.tsx";
+import { PLATE_INKS } from "../fight.tsx";
+import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {
-  if (url.startsWith("/@fs/")) return decodeURIComponent(url.slice("/@fs".length));
+  if (url.startsWith("/@fs/")) return decodeURIComponent(url.slice("/@fs".length).split("?")[0]!);
   return decodeURIComponent(new URL(url).pathname);
 }
 
-/** The art run's folder of the kept style, from the folder a final is served from. */
-const FINAL_DIR = fileOf(art.figure("hero", "idle")!).replace(/\/[^/]+$/, "");
+const MANIFEST = readManifest("delve");
+const STYLE = MANIFEST.art?.style ?? "";
+/** The art run's folder of the kept style, as the manifest names it. */
+const FINAL_DIR = join(MANIFEST.root, MANIFEST.art?.run ?? "", "final", STYLE);
 
 const PLACES: readonly Place[] = ["fell", "salt", "hall"];
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const ENEMIES = Object.keys(game.content.enemies);
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
+const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 
 /** Every ink the skin names. */
-const INKS = new Set([...Object.values(INK), ...Object.values(GROUND).flatMap((g) => Object.values(g).flatMap((l) => Object.values(l))), ...Object.values(GROUND_MORE).flatMap((v) => (typeof v === "string" ? [v] : Object.values(v)))].map((c) => c.toUpperCase()));
+const INKS = new Set(
+  [...Object.values(INK), ...Object.values(METAL), ...Object.values(GROUND).flatMap((g) => [g.sky, g.skyLow, g.far, g.top, g.course, g.lip, g.under, ...g.strata.map(([ink]) => ink)]), ...Object.values(RUN).flatMap((v) => (typeof v === "string" ? [v] : [...v]))].map((c) => c.toUpperCase()),
+);
 const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
 
 // ---- colour, as the art check measures it (tools/art/check/measure.py) -------------------------------------------
@@ -107,6 +120,11 @@ function leads(s: Skin): readonly string[] {
 }
 
 const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
+/** The picture the shell's stage draws for a backdrop key, as `backdropSource` reads it, or null for a drawing. */
+const drawnOf = (key: string): string | null => {
+  const s = backdropSource(stage, art, key, { w: 1440, h: 520 });
+  return s.kind === "picture" ? s.url : null;
+};
 
 // ---- the tests ----------------------------------------------------------------------------------------------------
 
@@ -120,6 +138,8 @@ describe("the glyphs", () => {
     }
     const pictures = GLYPHS.map((n) => glyphs[n].svg);
     expect(new Set(pictures).size).toBe(pictures.length);
+    const titles = GLYPHS.map((n) => glyphs[n].title);
+    expect(new Set(titles).size).toBe(titles.length);
   });
 
   it("says Guard for Block, as every screen of this game does (LN32 (3))", () => {
@@ -127,17 +147,36 @@ describe("the glyphs", () => {
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
   });
 
-  // T7 r1 fixer, 2026-12-09 (the verifier's finding 6): the front mark was a bar and a chevron in the keyline's colour
-  // alone, and beside three more marks over every foe on the Fell it read as the letter K. A mark drawn only in the
-  // keyline is a letter's shape; each takes an ink of the print beside it.
+  // Packet section 8: a falling pick-head for a hit, three stones for Guard, a horn for the call, a shut eye for an
+  // intent the dark hides.
+  it("draws the intents as the packet gives them, each in an ink of its own", () => {
+    expect(coloursIn(glyphs.hit.svg)).toContain(INK.hit);
+    expect(glyphs.guard.svg.split(`fill="${INK.guard}"`).length - 1).toBe(3);
+    expect(coloursIn(glyphs.arrive.svg)).toContain(INK.gold);
+    expect(coloursIn(glyphs.unread.svg)).toContain(INK.unread);
+    expect(glyphs.unread.svg).not.toMatch(/\?|<text/);
+  });
+
+  // T7 r1 fixer, 2026-12-09 (the verifier's finding 6): a mark drawn only in the keyline read as a letter's shape.
   it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
-    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c)).length, name).toBeGreaterThan(0);
+    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
+  });
+
+  // LN108 (the maintainer, 2026-12-11): the laid lamp glyph was shared by the light that stays and the light that leaves.
+  it("tells Light the Room from the Lampstone by its glyph and its name", () => {
+    expect(glyphs["light-room"].svg).not.toBe(glyphs.lamp.svg);
+    expect(glyphs["light-room"].title).not.toBe(glyphs.lamp.title);
   });
 });
 
 describe("the finals", () => {
+  it("serves the manifest's kept style", () => {
+    expect(STYLE).toBe("voxel");
+    expect(existsSync(FINAL_DIR)).toBe(true);
+  });
+
   it("names every final the art run keeps, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const kept = fs.readdirSync(FINAL_DIR).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
+    const kept = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
     expect([...FINAL_NAMES].sort()).toEqual(kept.sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
@@ -145,36 +184,66 @@ describe("the finals", () => {
       const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : art.picture(call!.key);
       expect(url, name).not.toBeNull();
       expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
-      expect(fs.existsSync(fileOf(url!)), name).toBe(true);
+      expect(fileOf(url!), name).toBe(join(FINAL_DIR, `${name}.webp`));
     }
   });
 
-  it("draws the style stage's figures under the content ids they are", () => {
-    for (const [content, fin] of [["delve_stone", "risen_stone"], ["delve_eel", "salt_eel"], ["delve_hungry", "heat_hungry"], ["delve_stowe", "villain"]] as const) {
-      for (const pose of stage.poses(look.figureArt(content))) expect(loadsFinal(art.figure(look.figureArt(content), pose) ?? "", `char.${fin}.${pose}`), `${content} ${pose}`).toBe(true);
+  it("stands each fight on its place's plate, and the run page on the run's layer", () => {
+    for (const p of PLACES) {
+      // Through the shell's own reading (T7 r9 integrator, 2026-12-11: the stage table handed the shell a URL where it
+      // reads a key, so every fight drew the missing picture's box while this read the URL and passed).
+      const url = drawnOf(look.backdrop(p));
+      expect(url, p).not.toBeNull();
+      expect(loadsFinal(url!, PLATE[p]), p).toBe(true);
     }
-    expect(stage.poses("hero")).toEqual(["idle", "attack", "contact", "hit"]);
-    expect(stage.poses(look.figureArt("delve_stowe"))).toEqual(["idle", "attack", "contact", "hit"]);
+    expect(new Set(PLACES.map((p) => look.backdrop(p))).size).toBe(3);
+    expect(loadsFinal(art.picture(RUN_ART)!, "bg.run.section")).toBe(true);
+  });
+
+  it("serves each intro picture, as a final or as its stand-in in the packet's palette", () => {
+    for (const id of INTRO_PANELS) {
+      const key = panelKey(id);
+      const url = art.picture(key);
+      if (url !== null) expect(loadsFinal(url, `panel.${id}`), id).toBe(true);
+      else {
+        const svg = art.standIn(key)({ w: 800, h: 450 });
+        expect(svg, id).toMatch(/^<svg /);
+        expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
+      }
+    }
+    // the night's stand-in holds the crag climbing out; the morning's does not
+    expect(art.standIn("panel/intro_night")({ w: 800, h: 450 })).not.toBe(art.standIn("panel/intro_dusk")({ w: 800, h: 450 }));
   });
 
   it("gives a card the picture the art run has for it, and none for a card it lacks", () => {
     const cards = Object.keys(game.content.cards);
     const pictured = cards.filter((c) => look.cardArt(c) !== null);
-    expect(pictured.sort()).toEqual(["delve_chisel", "delve_lamp", "delve_pick", "delve_wall"]);
-    for (const c of pictured) expect(fs.existsSync(fileOf(art.picture(look.cardArt(c)!)!)), c).toBe(true);
+    expect(pictured.sort()).toEqual(FINAL_NAMES.filter((n) => n.startsWith("card.")).map((n) => n.slice("card.".length)).filter((c) => cards.includes(c)).sort());
+    expect(pictured.length).toBeGreaterThan(0);
+    for (const c of pictured) expect(loadsFinal(art.picture(look.cardArt(c)!)!, `card.${c}`), c).toBe(true);
   });
 });
 
 describe("the figures", () => {
   // The fight sizes a foe by how wide its idle stands (table.tsx fightLayout): a kept figure with no measured aspect
-  // would stand at a guess (T7 integrator, 2026-12-09).
+  // stands as its stand-in would (T7 integrator, 2026-12-09).
   it("has a measured aspect for every kept figure's idle", () => {
     const kept = FINAL_NAMES.flatMap((n) => /^char\.(.+)\.idle$/.exec(n)?.slice(1, 2) ?? []);
     expect(kept.length).toBeGreaterThan(0);
     for (const id of kept) expect(FINAL_ASPECTS[id], id).toBeGreaterThan(0);
+    expect(figureAspect("hero")).toBe(FINAL_ASPECTS["player"]);
   });
 
-  it("draws every foe of the pack in idle, attack and hit, each as a final or a stand-in, idle first", () => {
+  // T7 r11 fixer, 2026-12-11 (looker-first-timer F1; LN48: the figures are voxel-built): Act 1's Digger, Risen Stone
+  // and Woken Bear stood as flat stand-ins beside the voxel cast in the act the owner plays first. Every foe Act 1 deals
+  // is built, its idle, attack and hit each a final; the later acts' stand-ins are the art run's (G1, G3).
+  it("draws every foe of Act 1 from its built model, idle, attack and hit", () => {
+    const act1 = new Set(Object.values(game.content.cases).filter((c) => c.act === 1).flatMap((c) => c.enemies.map((e) => e.enemy as string)));
+    expect(act1.size).toBeGreaterThan(0);
+    for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
+  });
+
+  it("draws every foe of the pack idle first, with its attack and its hit, each as a final or a stand-in", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);
       const poses = stage.poses(key);
@@ -182,68 +251,106 @@ describe("the figures", () => {
       for (const p of ["attack", "hit"]) expect(poses, id).toContain(p);
       for (const pose of poses) {
         const url = art.figure(key, pose);
-        if (url !== null) expect(fs.existsSync(fileOf(url)), `${id} ${pose}`).toBe(true);
-        else expect(art.standIn(key)(STAND_IN_BOX), `${id} ${pose}`).toMatch(/^<svg [^>]*width="240" height="480"[^>]*>.*<path /s);
+        if (url !== null) expect(loadsFinal(url, `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
+        else expect(art.standIn(key)(STAND_IN_BOX), `${id} ${pose}`).toMatch(/^<svg [^>]*width="240" height="480"[^>]*>.*<rect /s);
       }
     }
   });
 
-  it("stands in for a figure with an organic silhouette, never one built from boxes (LN9)", () => {
-    const drawings = [...ENEMIES.map((id) => look.figureArt(id)), "hero"].map((key) => [key, art.standIn(key)(STAND_IN_BOX)] as const);
-    for (const [key, svg] of drawings) {
-      expect(svg, key).not.toMatch(/<rect\b/);
-      expect(svg, key).toMatch(/d="M[^"]*[CQA]/);
-    }
-    expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);
-    expect(art.standIn("enemy/delve_wolf")(STAND_IN_BOX)).toBe(art.standIn("enemy/delve_wolf")(STAND_IN_BOX));
+  // Packet section 9: every pose the style built is played, a contact frame only where one was built.
+  it("plays every pose the style built for a figure, in the shell's order", () => {
+    expect(stage.poses("hero")).toEqual(["idle", "attack", "contact", "hit", "recover", "defeat"]);
+    expect(stage.poses(look.figureArt("delve_wolf"))).toEqual(["idle", "attack", "hit", "recover", "defeat"]);
+    expect(stage.poses(look.figureArt("delve_stowe"))).toContain("contact");
   });
 
-  it("takes each foe down as its kind goes: stone again, a person's print lifting, a beast's ink (packet section 8)", () => {
+  // LN48 (the owner, 2026-12-10): the figures are voxel-built, and LN9's rule against box creatures is withdrawn; packet
+  // section 7: a head is a rounded mass of cubes, never one box with a face drawn on it.
+  it("stands in for a figure with no final with cubes in its own inks, the same for its key every time", () => {
+    const missing = ENEMIES.filter((id) => art.figure(look.figureArt(id), "idle") === null);
+    expect(missing.length).toBeGreaterThan(0);
+    const drawings = missing.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
+    for (const [id, svg] of drawings) {
+      expect(svg, id).toMatch(/<rect /);
+      expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
+    }
+    expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);
+    expect(art.standIn("enemy/delve_tor")(STAND_IN_BOX)).toBe(art.standIn("enemy/delve_tor")(STAND_IN_BOX));
+  });
+
+  it("gives each foe a stand-in of its own kind: the bear is no wolf, the Tor a crag", () => {
+    expect(standInFamily("enemy/delve_bear")).toBe("bear");
+    expect(standInFamily("enemy/delve_wolf")).toBe("beast");
+    expect(standInFamily("enemy/delve_tor")).toBe("stone");
+    expect(standInFamily("enemy/delve_thaw")).toBe("thaw");
+    expect(standInFamily("enemy/delve_stowe")).toBe("person");
+  });
+
+  // Packet section 7: a struck figure is never tinted red; a stone thing goes back to stone, the rest fall into their
+  // defeat pose and fade.
+  it("takes each foe down as its kind goes, and flashes a struck figure toward pale rime", () => {
     const defeat = (id: string) => stage.looks(look.figureArt(id)).defeat;
     expect(["delve_stone", "delve_tor"].map(defeat)).toEqual(["stone", "stone"]);
-    expect(["delve_noonman", "delve_watch", "delve_maren", "delve_household", "delve_tender", "delve_stowe"].map(defeat)).toEqual(Array(6).fill("split"));
-    expect(["delve_wolf", "delve_bear", "delve_eel", "delve_serpent", "delve_hungry"].map(defeat)).toEqual(Array(5).fill("ink"));
-    expect(stage.looks("hero")).toEqual({ hit: "flash", defeat: "split" });
+    expect(["delve_noonman", "delve_household", "delve_stowe", "delve_wolf", "delve_bear", "delve_crawler"].map(defeat)).toEqual(Array(6).fill("fade"));
+    expect(stage.looks("hero")).toEqual({ hit: "flash", defeat: "fade" });
+    expect(redOrOrange(voxel.tokens.stage.flash)).toBe(false);
   });
 });
 
 describe("the drawings made in code", () => {
-  it("draws each place's room in its own inks, the same for a size every time", () => {
-    const rooms = PLACES.map((p) => stage.backdrop(look.backdrop(p)));
-    for (const r of rooms) expect("drawn" in r).toBe(true);
-    const at = (i: number, w: number, h: number): string => (rooms[i] as { drawn: Drawn }).drawn({ w, h });
-    expect(at(0, 1440, 520)).toBe(at(0, 1440, 520));
-    expect(new Set(PLACES.map((_, i) => at(i, 1024, 420))).size).toBe(3);
-    expect(at(0, 1440, 520)).toContain(INK.night);
-    expect(at(1, 1440, 520)).toContain(INK.brineRing);
-    expect(at(2, 1440, 520)).toContain(INK.sun);
+  // LN108: a player tells Light the Room from the Lampstone, Temper and Struck Lode at a glance.
+  it("draws every thing built on the course differently, in every place", () => {
+    for (const p of PLACES) {
+      const drawn = BUILT.map((b) => draw(look.built(b, p)));
+      expect(new Set(drawn).size, p).toBe(BUILT.length);
+    }
   });
 
-  it("draws every block, built thing and ring of the course, and every stand-in and glyph, in the skin's inks alone", () => {
-    const materials: readonly Material[] = ["slate", "salt", "stone", "lampstone", "bluesilver", "salt-iron", "gem-rock", "roots-metal"];
-    const built: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "spike", "stands"];
+  it("draws the course's blocks in each place's lit stone with no keyline, and the seam as a vein of its metal", () => {
+    for (const p of PLACES) {
+      const plain = draw(look.block({ place: p, face: null, frozen: false }));
+      expect(plain).toContain(GROUND[p].course);
+      expect(plain, p).not.toMatch(/stroke=/);
+      for (const m of MATERIALS) expect(draw(look.block({ place: p, face: m, frozen: false })), `${p} ${m}`).toContain(m === "lampstone" ? INK.lamp : METAL[m]);
+      expect(draw(look.block({ place: p, face: null, frozen: true }))).toContain(INK.rime);
+    }
+    expect(new Set(PLACES.map((p) => draw(look.block({ place: p, face: null, frozen: false })))).size).toBe(3);
+  });
+
+  it("draws the cut face under the stage in the place's strata, a different ink under each hand", () => {
+    expect(new Set(PLACES.map((p) => GROUND[p].under)).size).toBe(3);
+    for (const p of PLACES) {
+      const svg = draw(cutFace(p, 40), 1440, 520);
+      for (const ink of [GROUND[p].lip, GROUND[p].under, ...GROUND[p].strata.map(([i]) => i)]) expect(svg, `${p} ${ink}`).toContain(ink);
+      expect(svg, p).not.toMatch(/stroke=/);
+    }
+  });
+
+  it("shows the noise toward its next mark as rings, a part ring as its arc, never a number (ask T5-ring-half)", () => {
+    const full = draw(look.rings(2, 5, "fell"));
+    expect(full.match(/<circle /g)?.length).toBe(2 * 2 + 3);
+    expect(full.match(/data-ring="heard"/g)?.length).toBe(2);
+    expect(full).not.toMatch(/data-ring="part"|<text/);
+    const half = draw(look.rings(1.5, 3, "salt"));
+    expect(half.match(/data-ring="heard"/g)?.length).toBe(1);
+    expect(half.match(/data-ring="part"/g)?.length).toBe(1);
+  });
+
+  it("draws every block, built thing, ring, cut face, stand-in and glyph in the skin's inks alone", () => {
     const drawn: string[] = [
-      ...PLACES.flatMap((p) => [...materials.map((m) => draw(look.block({ place: p, face: m, frozen: false }))), draw(look.block({ place: p, face: null, frozen: true })), ...built.map((b) => draw(look.built(b, p))), draw(look.rings(2, 4, p))]),
-      ...PLACES.map((p) => (stage.backdrop(look.backdrop(p)) as { drawn: Drawn }).drawn({ w: 1024, h: 420 })),
-      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace"].map((k) => art.standIn(k)(STAND_IN_BOX)),
+      ...PLACES.flatMap((p) => [
+        ...MATERIALS.map((m) => draw(look.block({ place: p, face: m, frozen: false }))),
+        draw(look.block({ place: p, face: null, frozen: true })),
+        ...BUILT.map((b) => draw(look.built(b, p))),
+        draw(look.rings(1.5, 4, p)),
+        draw(cutFace(p, 40), 1024, 400),
+        art.standIn(PLATE[p].replaceAll(".", "/"))({ w: 1024, h: 420 }),
+      ]),
+      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace", RUN_ART, "relic/anything", ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
       ...Object.values(glyphs).map((g) => g.svg),
     ];
     const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
     expect(strays).toEqual([]);
-  });
-
-  it("shows the noise toward its next mark as rings, the rung ones in rose, never a number", () => {
-    const svg = draw(look.rings(2, 5, "fell"));
-    expect(svg.match(/<path /g)?.length).toBe(5);
-    expect(svg.split(INK.rose).length - 1).toBe(2);
-    expect(svg).not.toMatch(/<text/);
-  });
-
-  it("reads a seam's metal by its block and frost on a frozen block", () => {
-    expect([2, 3, 4].map(materialOfMetal)).toEqual(["bluesilver", "salt-iron", "roots-metal"]);
-    expect(draw(look.block({ place: "fell", face: "bluesilver", frozen: false }))).toContain(INK.azure);
-    expect(draw(look.block({ place: "salt", face: "salt-iron", frozen: false }))).toContain(INK.rose);
-    expect(draw(look.block({ place: "fell", face: null, frozen: true }))).toContain(INK.frost);
   });
 });
 
@@ -257,64 +364,45 @@ const EDGE_STEP = 20;
 describe("the figures' band (art.screens, L57)", () => {
   // T7 r7 fixer, 2026-12-10 (looker-screen 1): paper plates framed on the night band were 3 to 4 points of the composed
   // fights' figure band, and the band was out on 15 of 20 screens.
-  it("draws a plate on the night band with no box: its fill, its frame and its trough are within an edge step of the band", () => {
-    const t = print.tokens;
+  it("draws a plate with no box: its fill, its frame and its trough are within an edge step of the page's ground", () => {
+    const t = voxel.tokens;
     expect(Math.abs(luma(t.plate.fill) - luma(t.ground))).toBeLessThan(EDGE_STEP);
     expect(t.plate.frame).toBe(t.plate.fill);
     expect(t.plate.back).toBe(t.plate.fill);
     expect(Math.abs(luma(t.plate.trough) - luma(t.plate.fill))).toBeLessThan(EDGE_STEP);
   });
 
-  // T7 r7 fixer, 2026-12-10 (looker-screen 1): the run bar in the keyline's strong blue was the largest share of the
-  // Noon Hall boss screen's blue, which held 3.56 to 3.79 hues against the least of 3.83.
-  it("draws the run bar in the hand band's muted night, which the hue count does not read as blue", () => {
+  // T7 r7 fixer, 2026-12-10 (looker-screen 1): the run bar in a strong blue was the largest share of a screen's blue.
+  it("draws the run bar in the furniture's dark slab, which the hue count does not read as a colour", () => {
     expect(BAR_INK).toBe("var(--game-band)");
-    expect(lab(print.game["band"]!).C).toBeLessThan(20);
-    expect(lab(print.tokens.ink).C).toBeGreaterThanOrEqual(20);
+    expect(lab(voxel.game["band"]!).C).toBeLessThan(20);
+    expect(lab(voxel.tokens.ink).C).toBeGreaterThanOrEqual(20);
   });
 });
 
 describe("the skin", () => {
-  it("is the print, and its text reads on every fill the tokens allow", () => {
-    expect(skins.skins.map((s) => s.id)).toEqual(["print"]);
-    expect(contrastFaults(print)).toEqual([]);
+  it("is the voxel, and its text reads on every fill the tokens allow", () => {
+    expect(skins.skins.map((s) => s.id)).toEqual([STYLE]);
+    expect(contrastFaults(voxel)).toEqual([]);
   });
 
-  it("is led by no orange and no near-black: no ink is near-black, and none is red or orange but the sun's (LN9)", () => {
+  // L61: the control touched most is drawn in the game's own character: Work in Wren's mustard.
+  it("draws the buttons in Wren's mustard with the text's ink on them", () => {
+    expect(voxel.tokens.button.fill).toBe(INK.work);
+    expect(voxel.tokens.button.text).toBe(INK.text);
+  });
+
+  it("gives each metal of the ladder its own ink, and each place its ink under the hand", () => {
+    expect(Object.keys(METAL)).toEqual([...TIER_NAMES]);
+    expect(new Set(Object.values(METAL)).size).toBe(TIER_NAMES.length);
+    for (const t of TIER_NAMES) expect(voxel.game[`metal-${t}`], t).toBe(METAL[t]);
+    for (const p of PLACES) expect(voxel.game[`${p}-under`], p).toBe(GROUND[p].under);
+  });
+
+  it("is led by no orange and no near-black, and no ink is near-black or red or orange at strong colour (LN9)", () => {
     for (const s of skins.skins) expect(leads(s).filter((c) => redOrOrange(c) || nearBlack(c)), s.id).toEqual([]);
     expect([...INKS].filter(nearBlack)).toEqual([]);
-    expect([...INKS].filter((c) => redOrOrange(c) && c !== INK.sun && c !== INK.sunRing)).toEqual([]);
-    expect(redOrOrange(INK.sun)).toBe(true);
-  });
-
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): Rockwell's capitals rise
-  // past its ascent, so a card's title in a box one line high lost their tops, and a button's word sat high. The display
-  // face is the slab with a line box that holds its capitals, centred.
-  it("draws its display in a face whose capitals stand inside a line box one size high, centred", () => {
-    expect(print.fonts.faces.display.startsWith(`"${SLAB.family}"`)).toBe(true);
-    // In a box one size high the baseline stands at the ascent plus half of what the face's box leaves over.
-    const baseline = SLAB.ascent + (1 - SLAB.ascent - SLAB.descent) / 2;
-    expect(baseline - SLAB.cap).toBeGreaterThanOrEqual(0.05);
-    expect(Math.abs(baseline - SLAB.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
-  });
-
-  // T7 r2 fixer, 2026-12-09 (looker-screen 5): Gill Sans kerns a space after a full stop shut before W, T and Y, so the
-  // intro read "You'reWren.Where". The words' face takes every glyph from Gill Sans but the space, which comes from the
-  // next face of the list as a run of its own, so no kerning pair reaches it.
-  it("draws its words in a face whose spaces no kerning pair closes", () => {
-    expect(print.fonts.faces.body.startsWith(`"${SANS.family}", "Gill Sans"`)).toBe(true);
-    const ranges = SANS.range.split(",").map((r) => r.trim().replace(/^U\+/, "").split("-").map((h) => Number.parseInt(h, 16)));
-    const covers = (cp: number) => ranges.some(([a, b]) => cp >= a! && cp <= (b ?? a!));
-    for (const space of [0x20, 0xa0]) expect(covers(space), space.toString(16)).toBe(false);
-    for (const ch of "Wren.'TY,?0") expect(covers(ch.codePointAt(0)!), ch).toBe(true);
-  });
-
-  // T7 r2 fixer, 2026-12-09 (looker-rules 10, looker-first-timer F6; LN9: no creature built from boxes): the Woken Bear's
-  // stand-in was the wolf's beast at heft 1, a slab on straight legs with a long tail and a pointed ear, read as a horse.
-  it("draws the bear's stand-in as a bear of its own, not the wolf's beast", () => {
-    expect(standInFamily("enemy/delve_bear")).toBe("bear");
-    expect(standInFamily("enemy/delve_wolf")).toBe("beast");
-    expect(art.standIn("enemy/delve_bear")({ w: 160, h: 130 })).not.toBe(art.standIn("enemy/delve_wolf")({ w: 160, h: 130 }));
+    expect([...INKS].filter(redOrOrange)).toEqual([]);
   });
 
   it("finds a near-black or an orange planted in the skin's lead", () => {
@@ -322,7 +410,44 @@ describe("the skin", () => {
     const hex = (...c: readonly number[]): string => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
     const ember = hex(200, 100, 30);
     const soot = hex(22, 24, 29);
-    const planted = { ...print, tokens: { ...print.tokens, ground: ember, ink: soot } };
+    const planted = { ...voxel, tokens: { ...voxel.tokens, ground: ember, ink: soot } };
     expect(leads(planted).filter((c) => redOrOrange(c) || nearBlack(c))).toEqual([soot, ember]);
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
+  // shell's BlockShield, filled with the chip's ink) was the plate's colour, and "10 123/123" read as one number.
+  it("draws Guard's shield apart from its plate, its number readable on it", () => {
+    const vars = skinVars(voxel);
+    const resolve = (v: string): string => {
+      const ref = /^var\((--[a-z0-9-]+)\)$/.exec(v);
+      return ref === null ? v : resolve(vars[ref[1]!] ?? "");
+    };
+    const inks = PLATE_INKS as Readonly<Record<string, string>>;
+    const shield = resolve(inks["--chip"]!);
+    const number = resolve(inks["--on-chip"]!);
+    expect(ratio(shield, voxel.tokens.plate.fill), `the shield ${shield} on the plate ${voxel.tokens.plate.fill}`).toBeGreaterThanOrEqual(3);
+    expect(ratio(number, shield), `Guard's number ${number} on its shield ${shield}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): a display face whose
+  // capitals rise past its ascent lost their tops in a box one line high. The rounded face's line box holds them, centred.
+  it("draws its display in the rounded face, its capitals inside a line box one size high, centred", () => {
+    expect(voxel.fonts.faces.display.startsWith(`"${ROUND.family}"`)).toBe(true);
+    const baseline = ROUND.ascent + (1 - ROUND.ascent - ROUND.descent) / 2;
+    expect(baseline - ROUND.cap).toBeGreaterThanOrEqual(0.05);
+    expect(Math.abs(baseline - ROUND.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
+    expect(voxel.fonts.faces.body.startsWith(`"${SANS.family}"`)).toBe(true);
+  });
+});
+
+describe("the packet", () => {
+  // LN31 (1): the art catalog finds a style's packet by the manifest's `art.style`, and the packet is in its one format.
+  it("is read by the art catalog under the manifest's style", () => {
+    const file = packetFile(MANIFEST, STYLE);
+    expect(file).toBe(join(MANIFEST.root, "docs", "yard", "delve", "style", `packet-${STYLE}.md`));
+    const recipe = readPacket(file!, STYLE);
+    expect(recipe.id).toBe(STYLE);
+    expect(recipe.style("figure", 1, { hero: true, accent: "" }).join(" ")).toMatch(/small cubes/);
+    expect(readFileSync(file!, "utf8")).toMatch(/^## 8\. The furniture/m);
   });
 });

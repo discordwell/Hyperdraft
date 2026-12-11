@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/stone.idle.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/stone.idle.png",
  "prompt": "A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing left. Standing still, hunched forward, arms hanging to the ground, its eye-hollows turned toward the viewer's left. A risen stone: one of the ridge's standing stones, a night thing that every dawn once turned to stone, now walking. A tall, tapering, lopsided standing stone of blue-grey slate about twice a man's height, rounded and worn at the top like an old tooth, leaning forward, with frost-white rime and pale green lichen in patches and a narrow seam of white quartz running down its face. Near the top, two small round hollows for eyes and a long crack for a mouth. Two long thin arms of the same stone hang almost to the ground and end in broad flat hands. Its base is split into two short stumps of rock that it shuffles on. A bold flat organic silhouette, uneven and weathered. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGBA",
  "sha256": "6dfda86f582503af51ce72ad1b971ac1950810abc2d68b7eacec993f09ec8be1",
  "generation_id": "a076ecdb-cd28-494f-adea-1cb1e827522f",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-36-06-01a25502-a3ca-70d1-a217-4573d0d093eb.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25502-a3ca-70d1-a217-4573d0d093eb/exec-5517c6ad-cf54-4ded-a82d-45488edb96d6.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-36-06-01a25502-a3ca-70d1-a217-4573d0d093eb.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25502-a3ca-70d1-a217-4573d0d093eb/exec-5517c6ad-cf54-4ded-a82d-45488edb96d6.png",
  "wall_seconds": 57.9,
  "tool_seconds": 31.6
 }

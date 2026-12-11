@@ -905,3 +905,38 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: Round 10 has one defect: a second Raise the Fold drops the mason from 78.0% to 21.5%. A second copy need not lift a road (LN75), but a fall that large is a rule working against itself or the player misplaying it, so the fixer tests the cause directly (the Fold the Work does not count holding a wall's block, against the deck place's cost, against the player's order of play) with a probe per theory before any change, and changes the one thing the probe names; if the cause is the player's search, it is filed as an ask and the item waits.
 - placed: T5
+
+## LN112
+
+- at: 2026-12-11T14:05:58.183Z
+- by: maintainer
+- rule: The course's value passes the run's price to its ore (value: (es, s, runWorth) => courseValue(es, s, runWorth ?? 1)) and the content sets tuning.runWorth to 3, so every harness player prices ore as the lane's strong player does: with it the census's player wins 25 of 200 bare Hard runs, where it wins none.
+- placed: A1
+
+## LN113
+
+- at: 2026-12-11T14:05:58.518Z
+- by: maintainer
+- rule: Tuning data from the harness's census, to be read beside T5 round 10's own probes before any change: the first-hand rule deals Raise the Fold first in every fight, where an even deal gives 52%, and the census reads it 0.87 fights a run under a dead card dealt so and 0.50 over one dealt as any other card; the census's player is still far weaker than the lane's strong player, so the reading is held and no card moves from it alone.
+- placed: A3
+
+## LN114
+
+- at: 2026-12-11T14:05:58.857Z
+- by: maintainer
+- rule: The fight page declares what it says with the shell's claim attributes (cost marks, the forecast's words, what stays or leaves), the engine gives pack.enter and its facts a where for laid and standing cards, and client/test/pages.test.tsx comes from the template, so page.says-true and page.every-card-renders can read the page, which today declares no claim and throws on every Drive Home page; both checks gate this stage from this round's gate on.
+- placed: T7
+
+## LN117
+
+- at: 2026-12-11T17:56:00.989Z
+- by: maintainer
+- rule: From round 10 on: the gate's one red check, screen.harder-way, fails on two things the content decides (asks T7-elite-pay and T7-hard-one-way), and both are mended in this stage and not left to A1 and A4, since the page a person plays at the stop must not show them. The round names in games/delve/game.json's lanes the content and module paths it needs for the graphics lane, as the third game's T7 did for its module, and mends each at its cause with a test: (1) a harder fight pays something a player sees and wants beyond a plain one (LN45 (3)): ore worth about one working at the forge, named on the reward and on its way before it is taken, a first number that A2 tunes; if the harness's reading of a fight's pay cannot count the game's own run resource, that is an ask to the harness and the item waits on it. (2) No page offers one way on and nothing else (WORDS rule 8): where the design has a second thing to do it is offered, and where the day is forced, as before a boss, the run goes straight on with the fight's name over its first frame. Neither is a cap or a skipped fight, and each keeps every earlier note's work.
+- placed: T7
+
+## LN118
+
+- at: 2026-12-11T19:33:01.073Z
+- by: maintainer
+- rule: From round 11: the harness now reads a module's own pay for a fight (trunk 9e543a8a3; ask T7-pay-module is answered). The course module says what a harder fight pays in Mechanic.pays (core mechanic.ts, type ModulePay: what 'ore', n, words), read from the same harderPay its close pays so the two cannot drift, and the game's test holds that the close pays what pays says. Its words are words the harder way already draws on the run page where a player reads them (its tile, label or tooltip), so screen.harder-way passes on what a player sees and not on words added for the check. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

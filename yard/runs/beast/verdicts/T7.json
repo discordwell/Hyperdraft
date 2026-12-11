@@ -1,0 +1,2895 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T7"
+  },
+  "at": "2026-12-11T20:18:41.829Z",
+  "machine": {
+    "mechanicsHash": "4fdf450b51f82ac3",
+    "contentHash": "8076a17d9d028a8e",
+    "commit": "5977ef64678f",
+    "load": 6.47
+  },
+  "plan": {
+    "source": "yard/games/beast/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 16,
+      "bosses": 3,
+      "archetypes": 3,
+      "scalers": 11,
+      "growth": 4,
+      "promises": 25,
+      "forks": 7,
+      "cards": 32,
+      "enemies": 8,
+      "encounters": 25,
+      "relics": 10
+    },
+    "mechanics": {
+      "defining": "pen",
+      "risk": "dare"
+    },
+    "growth": [
+      "the deck: cards of each route, found and bought, all of it coming round every two turns",
+      "Ruth's pages: a card's better face, so a doubler doubles more",
+      "trophies: what feeds a count, lifts a limit of the pen, or leans into dares",
+      "the block: cells that pay prize money by the square of their head count"
+    ],
+    "scalesSaid": {
+      "the pot": {},
+      "days on the door": {},
+      "your Hype": {},
+      "things in the pen": "for each thing in the pen",
+      "kinds in the pen": "for each different kind in the pen"
+    },
+    "archetypes": [
+      "pot",
+      "days",
+      "hype"
+    ],
+    "hub": [
+      "the bunk room",
+      "the tray lift's hatch",
+      "the block and Cell One"
+    ],
+    "promises": [
+      "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
+      "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too.",
+      "At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left.",
+      "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press.",
+      "A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move.",
+      "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
+      "At each turn's start each loose thing takes one Fright for each thing in the pen.",
+      "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
+      "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen.",
+      "A thing at half its nerve or more hits a quarter softer, read as it acts.",
+      "What the screen shows before the press is what the press does.",
+      "The fight is won only when the last thing is shut in. A held thing is not caught.",
+      "The first hand of a fight holds a quiet Block card when the deck has one.",
+      "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
+      "Megaphone works only through a card he aims at a thing.",
+      "A dare names its bet. It is judged at the end of the turn after it is taken, or as the room clears. Won, it pays prize money. Lost, its forfeit lands at the start of the turn after, or at the first turn of the next fight.",
+      "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare.",
+      "`dare` writes none of `pen`'s state.",
+      "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the days on a door or the turns a fight took.",
+      "`progress` never falls.",
+      "The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose.",
+      "Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next.",
+      "No card is played twice in a turn: a card played joins the discard pile as the turn ends.",
+      "Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright.",
+      "What a thing takes of the prize, it does not push with."
+    ]
+  },
+  "classes": {
+    "art.screens": "band",
+    "page.every-card-renders": "gate",
+    "page.look-alike": "advisory",
+    "page.says-true": "gate",
+    "research.entries-list": "advisory",
+    "research.names-list": "advisory",
+    "screen.clipping": "gate",
+    "screen.covered": "advisory",
+    "screen.dress": "gate",
+    "screen.figure-size": "gate",
+    "screen.glyphs": "gate",
+    "screen.hand-veiled": "gate",
+    "screen.harder-way": "gate",
+    "screen.intro-pictured": "gate",
+    "screen.map-shows-ahead": "gate",
+    "screen.pending-choice": "gate",
+    "screen.resize-sweep": "gate",
+    "screen.scene-shown": "gate",
+    "screen.text-contrast": "gate",
+    "screen.text-size": "gate",
+    "screen.truth": "gate",
+    "screen.words-at-rest": "advisory",
+    "screen.words-at-rest-fight": "gate",
+    "words.cold-read-list": "advisory"
+  },
+  "verdicts": [
+    {
+      "check": "art.screens",
+      "state": "fail",
+      "examined": 40,
+      "value": 3.48,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [
+        {
+          "code": "art.screens",
+          "path": "boss-1024x768.png",
+          "message": "figure band 16.3% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1280x720.png",
+          "message": "holds 3.74 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1280x720.png",
+          "message": "figure band 16.5% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1440x900.png",
+          "message": "figure band 12.9% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-1920x1080.png",
+          "message": "figure band 12.8% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "boss-2560x1440.png",
+          "message": "figure band 12.8% edges, over the accepted screens' 10.7% at 2560 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-1024x768.png",
+          "message": "figure band 13.3% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-1280x720.png",
+          "message": "holds 3.48 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-1280x720.png",
+          "message": "figure band 14.7% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-1440x900.png",
+          "message": "figure band 12.1% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-1920x1080.png",
+          "message": "figure band 12.6% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "caged-2560x1440.png",
+          "message": "figure band 12.6% edges, over the accepted screens' 10.7% at 2560 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "cells-1024x768.png",
+          "message": "figure band 19.8% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "cells-1280x720.png",
+          "message": "figure band 18.2% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "cells-1440x900.png",
+          "message": "figure band 16.7% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "cells-1920x1080.png",
+          "message": "figure band 15.8% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "cells-2560x1440.png",
+          "message": "figure band 15.8% edges, over the accepted screens' 10.7% at 2560 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-1024x768.png",
+          "message": "figure band 14.8% edges, over the accepted screens' 12.1% at 1024 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-1280x720.png",
+          "message": "holds 3.54 hues, under the accepted screens' least 3.83",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-1280x720.png",
+          "message": "figure band 13.2% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-1440x900.png",
+          "message": "figure band 12.6% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-1920x1080.png",
+          "message": "figure band 12.0% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "eyes-2560x1440.png",
+          "message": "figure band 12.0% edges, over the accepted screens' 10.7% at 2560 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-1024x768.png",
+          "message": "holds 3.67 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-1280x720.png",
+          "message": "holds 3.44 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-1440x900.png",
+          "message": "holds 3.70 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-1920x1080.png",
+          "message": "holds 3.68 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-1-2560x1440.png",
+          "message": "holds 3.67 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-2-1024x768.png",
+          "message": "holds 4.34 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-3-1024x768.png",
+          "message": "holds 3.92 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-3-1280x720.png",
+          "message": "holds 3.90 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-3-1440x900.png",
+          "message": "holds 3.97 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-3-1920x1080.png",
+          "message": "holds 3.95 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-3-2560x1440.png",
+          "message": "holds 3.94 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        }
+      ],
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 40 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 20 of 25 out: fail\n  boss-1024x768.png: 4.83 hues, figure band 16.3% at 1024 wide (line 12.1%), strong colour 34.3%\n  boss-1280x720.png: 3.74 hues, figure band 16.5% at 1280 wide (line 11.4%), strong colour 30.8%\n  boss-1440x900.png: 4.22 hues, figure band 12.9% at 1440 wide (line 11.2%), strong colour 37.8%\n  boss-1920x1080.png: 4.21 hues, figure band 12.8% at 1920 wide (line 10.5%), strong colour 33.8%\n  boss-2560x1440.png: 4.20 hues, figure band 12.8% at 2560 wide (line 10.7%), strong colour 33.9%\n  caged-1024x768.png: 4.78 hues, figure band 13.3% at 1024 wide (line 12.1%), strong colour 35.3%\n  caged-1280x720.png: 3.48 hues, figure band 14.7% at 1280 wide (line 11.4%), strong colour 33.1%\n  caged-1440x900.png: 4.28 hues, figure band 12.1% at 1440 wide (line 11.2%), strong colour 40.0%\n  caged-1920x1080.png: 4.28 hues, figure band 12.6% at 1920 wide (line 10.5%), strong colour 35.8%\n  caged-2560x1440.png: 4.26 hues, figure band 12.6% at 2560 wide (line 10.7%), strong colour 35.9%\n  cells-1024x768.png: 5.22 hues, figure band 19.8% at 1024 wide (line 12.1%), strong colour 36.3%\n  cells-1280x720.png: 4.25 hues, figure band 18.2% at 1280 wide (line 11.4%), strong colour 32.7%\n  cells-1440x900.png: 4.80 hues, figure band 16.7% at 1440 wide (line 11.2%), strong colour 40.3%\n  cells-1920x1080.png: 4.81 hues, figure band 15.8% at 1920 wide (line 10.5%), strong colour 36.0%\n  cells-2560x1440.png: 4.80 hues, figure band 15.8% at 2560 wide (line 10.7%), strong colour 36.1%\n  eyes-1024x768.png: 4.80 hues, figure band 14.8% at 1024 wide (line 12.1%), strong colour 35.7%\n  eyes-1280x720.png: 3.54 hues, figure band 13.2% at 1280 wide (line 11.4%), strong colour 33.5%\n  eyes-1440x900.png: 4.31 hues, figure band 12.6% at 1440 wide (line 11.2%), strong colour 40.3%\n  eyes-1920x1080.png: 4.31 hues, figure band 12.0% at 1920 wide (line 10.5%), strong colour 36.0%\n  eyes-2560x1440.png: 4.28 hues, figure band 12.0% at 2560 wide (line 10.7%), strong colour 36.2%\n  run-1024x768.png: 4.13 hues, figure band 10.6% at 1024 wide (line 12.1%), strong colour 32.8%\n  run-1280x720.png: 4.84 hues, figure band 10.6% at 1280 wide (line 11.4%), strong colour 35.0%\n  run-1440x900.png: 4.85 hues, figure band 9.2% at 1440 wide (line 11.2%), strong colour 38.8%\n  run-1920x1080.png: 4.83 hues, figure band 8.5% at 1920 wide (line 10.5%), strong colour 34.6%\n  run-2560x1440.png: 4.83 hues, figure band 8.7% at 2560 wide (line 10.7%), strong colour 34.5%\nscenes: 15 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 15 out: fail\n  scenes/intro-1-1024x768.png: 3.67 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.44 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.68 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.58 hues, figure band 12.0% at 1440 wide, strong colour 58.5%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.54 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
+    },
+    {
+      "check": "page.every-card-renders",
+      "state": "pass",
+      "examined": 16900,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "16900 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+    },
+    {
+      "check": "page.look-alike",
+      "state": "pass",
+      "examined": 66,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "entries": [],
+      "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
+    },
+    {
+      "check": "page.says-true",
+      "state": "pass",
+      "examined": 148,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "16900 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 148 claims read, 148 held to the engine's step, 0 not, 0 unread"
+    },
+    {
+      "check": "research.entries-list",
+      "state": "pass",
+      "examined": 4673,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "evidence": "4673 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
+    },
+    {
+      "check": "research.names-list",
+      "state": "pass",
+      "examined": 4673,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "entries": [
+        {
+          "path": "yard/games/beast/content/fights.ts:105: Augie Sloane, the ex-cop detective (a YARD game: Her Mark, the first game (id four-dollars), house-2); use instead: beast's own hero, the Beast"
+        }
+      ],
+      "evidence": "4673 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 263 rows of docs/yard/beast/research: 1 hit"
+    },
+    {
+      "check": "screen.clipping",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault"
+    },
+    {
+      "check": "screen.covered",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "entries": [],
+      "evidence": "535 pages, client build 03264a2f78d2, walker fec8626f4ead; no control under another (advisory: a list, it blocks nothing)"
+    },
+    {
+      "check": "screen.dress",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 535 pages drawn on the shell: 3525 dress parts and 555 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+    },
+    {
+      "check": "screen.figure-size",
+      "state": "pass",
+      "examined": 355,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
+    },
+    {
+      "check": "screen.glyphs",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 1025 intent chips and 130 status chips read"
+    },
+    {
+      "check": "screen.hand-veiled",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
+    },
+    {
+      "check": "screen.harder-way",
+      "state": "fail",
+      "examined": 70,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-6a @1024x768",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-6a @1280x720",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-6a @1440x900",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-6a @1920x1080",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-6a @2560x1440",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-unmarked",
+          "path": "run-7c @1024x768",
+          "message": "the harder way Go to the Hard fight draws no word or mark saying it is harder (\"red pencil\", \"elite\", \"hard fight\"), or a plain way draws one too",
+          "row": "B5.24-harder-shown",
+          "fix": "mark the harder way where a glance sees it, in words its label or tooltip title says as well"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-7c @1024x768",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-unmarked",
+          "path": "run-7c @1280x720",
+          "message": "the harder way Go to the Hard fight draws no word or mark saying it is harder (\"red pencil\", \"elite\", \"hard fight\"), or a plain way draws one too",
+          "row": "B5.24-harder-shown",
+          "fix": "mark the harder way where a glance sees it, in words its label or tooltip title says as well"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-7c @1280x720",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-unmarked",
+          "path": "run-7c @1440x900",
+          "message": "the harder way Go to the Hard fight draws no word or mark saying it is harder (\"red pencil\", \"elite\", \"hard fight\"), or a plain way draws one too",
+          "row": "B5.24-harder-shown",
+          "fix": "mark the harder way where a glance sees it, in words its label or tooltip title says as well"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-7c @1440x900",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-unmarked",
+          "path": "run-7c @1920x1080",
+          "message": "the harder way Go to the Hard fight draws no word or mark saying it is harder (\"red pencil\", \"elite\", \"hard fight\"), or a plain way draws one too",
+          "row": "B5.24-harder-shown",
+          "fix": "mark the harder way where a glance sees it, in words its label or tooltip title says as well"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-7c @1920x1080",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        },
+        {
+          "code": "screen.harder-unmarked",
+          "path": "run-7c @2560x1440",
+          "message": "the harder way Go to the Hard fight draws no word or mark saying it is harder (\"red pencil\", \"elite\", \"hard fight\"), or a plain way draws one too",
+          "row": "B5.24-harder-shown",
+          "fix": "mark the harder way where a glance sees it, in words its label or tooltip title says as well"
+        },
+        {
+          "code": "screen.harder-pay-undrawn",
+          "path": "run-7c @2560x1440",
+          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
+          "row": "B5.24-harder-shown",
+          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
+        }
+      ],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; 15 faults on 10 pages; 70 pages offer ways on; a harder way on 10 of them"
+    },
+    {
+      "check": "screen.intro-pictured",
+      "state": "pass",
+      "examined": 15,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
+    },
+    {
+      "check": "screen.map-shows-ahead",
+      "state": "pass",
+      "examined": 75,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
+    },
+    {
+      "check": "screen.pending-choice",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (405), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
+    },
+    {
+      "check": "screen.resize-sweep",
+      "state": "pass",
+      "examined": 7,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "7 screens, 3415 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-11T19:34:24.520Z, client build 03264a2f78d2; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+    },
+    {
+      "check": "screen.scene-shown",
+      "state": "pass",
+      "examined": 55,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; 5 scenes declared by row; 55 pages play one, 55 of them draw it"
+    },
+    {
+      "check": "screen.text-contrast",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 3568 of 27135 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+    },
+    {
+      "check": "screen.text-size",
+      "state": "fail",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.03 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.38 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.06 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-light @2560x1440",
+          "message": "the smallest words drawn are 5.41 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.5 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_boss-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.13 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-light @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.63 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_chairs-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.54 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-light @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.37 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drain-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.54 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-light @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.54 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_drains-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.73 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.13 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.23 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-light @1920x1080",
+          "message": "the smallest words drawn are 3.87 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-light @2560x1440",
+          "message": "the smallest words drawn are 5.16 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.55 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.63 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.73 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.47 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_eyes-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 5.97 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.42 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.41 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.55 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.26 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-light @2560x1440",
+          "message": "the smallest words drawn are 5.68 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.26 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.25 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.38 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.06 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_guards-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 5.41 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.64 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.06 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.59 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.31 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-light @2560x1440",
+          "message": "the smallest words drawn are 5.75 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.46 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.54 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.42 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.11 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_monitor-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 5.47 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-light @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-light @1280x720",
+          "message": "the smallest words drawn are 3.06 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-light @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-light @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-light @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-lively @1024x768",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-lively @1280x720",
+          "message": "the smallest words drawn are 3.54 px (\"Surprise!\"), under the floor of 7.5 px at 1280x720",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-lively @1440x900",
+          "message": "the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1440x900",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-lively @1920x1080",
+          "message": "the smallest words drawn are 4.53 px (\"Surprise!\"), under the floor of 9.5 px at 1920x1080",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        },
+        {
+          "code": "screen.text-small",
+          "path": "encounter-beast_moths-scare-lively @2560x1440",
+          "message": "the smallest words drawn are 6.04 px (\"Surprise!\"), under the floor of 13 px at 2560x1440",
+          "row": "L100",
+          "fix": "draw the words larger at this size, or scale the design box less far down"
+        }
+      ],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; 80 faults on 80 pages; the smallest text by size: 1024x768 3.26 px (floor 8), 1280x720 3.03 px (floor 7.5), 1440x900 3.23 px (floor 8), 1920x1080 3.87 px (floor 9.5), 2560x1440 5.16 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+    },
+    {
+      "check": "screen.truth",
+      "state": "fail",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [
+        {
+          "code": "screen.truth",
+          "path": "burst @1024x768",
+          "message": "the intent of e1 holds 10 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1024x768",
+          "message": "the intent of e2 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1024x768",
+          "message": "the intent of e3 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1280x720",
+          "message": "the intent of e1 holds 10 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1280x720",
+          "message": "the intent of e2 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1280x720",
+          "message": "the intent of e3 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1440x900",
+          "message": "the intent of e1 holds 10 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1440x900",
+          "message": "the intent of e2 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1440x900",
+          "message": "the intent of e3 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1920x1080",
+          "message": "the intent of e1 holds 10 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1920x1080",
+          "message": "the intent of e2 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @1920x1080",
+          "message": "the intent of e3 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @2560x1440",
+          "message": "the intent of e1 holds 10 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @2560x1440",
+          "message": "the intent of e2 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "burst @2560x1440",
+          "message": "the intent of e3 holds 7 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-light @1024x768",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-light @1280x720",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-light @1440x900",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-light @1920x1080",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-light @2560x1440",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-off @1024x768",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-off @1280x720",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-off @1440x900",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-off @1920x1080",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-off @2560x1440",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-lively @1024x768",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-lively @1280x720",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-lively @1440x900",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-lively @1920x1080",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_chairs-scare-lively @2560x1440",
+          "message": "the intent of e1 holds 4 and draws 6",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-light @1024x768",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-light @1280x720",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-light @1440x900",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-light @1920x1080",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-light @2560x1440",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-off @1024x768",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-off @1280x720",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-off @1440x900",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-off @1920x1080",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-off @2560x1440",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-lively @1024x768",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-lively @1280x720",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-lively @1440x900",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-lively @1920x1080",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_drain-scare-lively @2560x1440",
+          "message": "the intent of e1 holds 2×2 and draws 2×3",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-light @1024x768",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-light @1280x720",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-light @1440x900",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-light @1920x1080",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-light @2560x1440",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-off @1024x768",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-off @1280x720",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-off @1440x900",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-off @1920x1080",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-off @2560x1440",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-lively @1024x768",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-lively @1280x720",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-lively @1440x900",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-lively @1920x1080",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        },
+        {
+          "code": "screen.truth",
+          "path": "encounter-beast_moths-scare-lively @2560x1440",
+          "message": "the intent of e1 holds 3 and draws 5",
+          "row": "L74",
+          "fix": "draw what the state holds; a control takes only a legal action"
+        }
+      ],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; 60 faults on 50 pages; 535 pages: 1395 figures and 2205 controls with an action held to the state; 0 pages whose facts say nothing of the state"
+    },
+    {
+      "check": "screen.words-at-rest",
+      "state": "pass",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "entries": [],
+      "evidence": "535 pages, client build 03264a2f78d2, walker fec8626f4ead; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+    },
+    {
+      "check": "screen.words-at-rest-fight",
+      "state": "fail",
+      "examined": 535,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_boss-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_chairs-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drain-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_drains-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_eyes-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_guards-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_monitor-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-light @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-light @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-light @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-light @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-light @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-lively @1024x768",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-lively @1280x720",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-lively @1440x900",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-lively @1920x1080",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        },
+        {
+          "code": "screen.words-at-rest",
+          "path": "encounter-beast_moths-scare-lively @2560x1440",
+          "message": "a block of 6 words: Pick a thing. Frighten it Loud",
+          "row": "L108",
+          "fix": "put the words behind a hover or turn them into a glyph and a number"
+        }
+      ],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 03264a2f78d2, walker fec8626f4ead; 80 faults on 80 pages; 355 fight pages, the most words at rest 30 against 30"
+    },
+    {
+      "check": "words.cold-read-list",
+      "state": "fail",
+      "examined": 314,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "8076a17d9d028a8e",
+        "commit": "5977ef64678f",
+        "load": 6.47
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "title @1440x900: \"Everybody Back In\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "title @1440x900: \"Like & shut the door\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "title @1440x900: \"Like & shut the door\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): nobody says it this way; a name, place or word in it is not yet known; a person would say: Lock everyone back up before you leave."
+        },
+        {
+          "path": "title-settings @1440x900: \"Close\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "new-run @1440x900: \"REGULAR: Play at normal difficulty.\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"Door stays open\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"Like & subscribe\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"No, no. After you.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"The Beast\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"One. Two. Three.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"The Counting Man\" (a name the game gives: a person, an enemy, a card, a place or a step) does not read cold (3 of 3 trusted readers): \"The Counting Man\" is not yet known; a person would say: The Counting Man"
+        },
+        {
+          "path": "intro-2 @1440x900: \"Every door in the Site just opened at once, and there's a little old man holding mine.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Deck: 10 cards\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Health 65 of 70\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"subscribed\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Subscribers"
+        },
+        {
+          "path": "reward @1440x900: \"Route\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Everybody's back in their cells, and they're all still staring at the door."
+        },
+        {
+          "path": "reward @1440x900: \"The Beast\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Take Steel Bars\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Take Turn It Up\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Take A Week Goes By\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Key\" (words on the screen: a heading, a button or a note): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Boss\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Rest\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Read\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Stores\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): \"Stores\" is not yet known; a person would say: Stores"
+        },
+        {
+          "path": "run-1a @1440x900: \"Guard post\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"guard post\"): they stay plain"
+        },
+        {
+          "path": "run-1a @1440x900: \"Unknown\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Go to the Fight on the right\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"You are here: Fight\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-home @1440x900: \"Nan\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-home-2 @1440x900: \"I told him to go first.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-home-3 @1440x900: \"Then he'll be ahead of you all night. I've kept these for sixty years. Take one.\" (a line of the story) does not read cold (3 of 3 trusted readers): \"these\" is not yet known; a person would say: Then he'll be ahead of you all night. I've kept these for sixty years. Take one."
+        },
+        {
+          "path": "scene-a1-shut-out @1440x900: \"the Director\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-shut-out @1440x900: \"Ruth! You came back.\" (a line of the story) does not read cold (3 of 3 trusted readers): \"Ruth\" is not yet known; a person would say: Ruth! You came back."
+        },
+        {
+          "path": "scene-a1-shut-out-2 @1440x900: \"Ruth\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-4a @1440x900: \"Go to the Fight\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-4a @1440x900: \"Go to the Fight\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Go to this fight"
+        },
+        {
+          "path": "run-6a @1440x900: \"Go to the Hard fight\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-6a @1440x900: \"Go to the Stores\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "stores @1440x900: \"Hard rooms walked past: 1\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; \"Hard rooms\" is not yet known; a person would say: Hard rooms skipped: 1"
+        },
+        {
+          "path": "stores @1440x900: \"Gus is back in his locker, and he's holding the door shut from the inside.\" (a line of the story) does not read cold (3 of 3 trusted readers): \"Gus\" is not yet known; a person would say: Gus is back in his locker, and he's holding the door shut from the inside."
+        },
+        {
+          "path": "stores @1440x900: \"Crowd PleaserAt the start of your turn, each open dare frigh\" (a button) does not read cold (3 of 3 trusted readers): \"open dare\", \"loose thing\", \"frightens\" is not yet known; a person would say: Crowd Pleaser: At the start of your turn, each open dare frightens every loose thing by 1."
+        },
+        {
+          "path": "run-7c @1440x900: \"Crowd Pleaser\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-7c @1440x900: \"Go to the Shop\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-7c @1440x900: \"You are here: Stores\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"The Old PadlockThe first door you shut each fight leaves its\" (a button) does not read cold (3 of 3 trusted readers): nobody says it this way; \"leaves its bars standing\", \"door you shut\" is not yet known; a person would say: The Old Padlock: in each fight, the first door you shut stays shut, so the monster behind it can't break back out."
+        },
+        {
+          "path": "reward-trophy @1440x900: \"Take The Old Padlock\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"The BullhornThe first Hype you gain each fight counts twice.\" (a button) does not read cold (2 of 3 trusted readers): \"Hype\" is not yet known; a person would say: The Bullhorn: the first Hype you gain each fight counts twice."
+        },
+        {
+          "path": "reward-trophy @1440x900: \"Take The Bullhorn\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"The Bullhorn\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-8c @1440x900: \"The Old Padlock\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-8c @1440x900: \"You are here: Hard fight\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Read Me the Rules for 10\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Squeeze In for 15\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Head Count for 15\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Hype Man for 10\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Never Seen Anything Like It for 15\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy The Bullhorn for 30\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Double or Nothing50\" (a button) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Buy Double or Nothing for 50"
+        },
+        {
+          "path": "shop @1440x900: \"Double or Nothing\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Surprise!\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Put Up Bars\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Lean on It\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Duck\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Hello, Everybody!\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Steel Bars\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Read Me the Rules\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Wait For It\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Raise the Stakes\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick A Prize Nobody Asked For\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Head Count\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Leave the shop\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-10a @1440x900: \"Go to the Read\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-10a @1440x900: \"Go to the Rest on the right\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-10a @1440x900: \"You are here: Guard post\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"guard post\"): they stay plain"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Lean on It\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Steel Bars\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Wait For It\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Raise the Stakes\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Turn It Up\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Close the book\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Close the book\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Close this card list and go back"
+        },
+        {
+          "path": "rest @1440x900: \"You are here: Rest\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-reward @1440x900: \"Mixed BagA cell of two kinds or more pays double.\" (a button) does not read cold (3 of 3 trusted readers): \"kinds\", \"pays\" is not yet known; a person would say: Mixed Bag: a cell holding two or more kinds of monster pays double."
+        },
+        {
+          "path": "example-reward @1440x900: \"Take Mixed Bag\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Mixed Bag\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Take Day One Hundred\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Take You Haven't Heard the Prize!\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"There are moths as big as dogs on my block,\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"You, health 70 of 70\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Safe. Once it's in the pen, it will push on the bars with 6. While you hold the door, i...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the pen\", \"hold the door\" is not yet known; a person would say: Safe. Once it's in the pen, it pushes on the bars with 6. While you hold the door, it knocks off 1 bar each turn."
+        },
+        {
+          "path": "fight @1440x900: \"Bars: 0. The pen holds as long as its bars are at least as strong as the push of what's...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Bars: 0. The pen holds as long as you have at least as many bars as the push of whatever's inside. Right now you have no bars and nothing is pushing."
+        },
+        {
+          "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Play Hello, Everybody!\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Play Lean on It\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Nothing is in the pen or running in, so there's nothing to shut.\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Undo\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-call-2 @1440x900: \"I had one day to go!\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-call-2 @1440x900: \"Right. Everybody back in.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Roll Into: it hits you for 6.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Roll Into\" is not yet known; a person would say: Roll Into: you take 6 damage."
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Drain Hands, Fright 0 out of 10\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Drain Hands\" is not yet known; a person would say: Drain Hands, Fright 0 out of 10"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Euclid. Once it's in the pen, it will push on the bars with 7. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"The pot: 0. When you end the turn, it pays a loose thing what it is still short of its ...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"The pot\", \"nerve\", \"loose thing\" is not yet known; a person would say: Pot: 0. At the end of your turn, the pot gives the nearest loose monster whatever it still needs to reach its Fright limit, and that monster goes into the pen."
+        },
+        {
+          "path": "example-1 @1440x900: \"Keter. Once it's in the pen, it will push on the bars with 18. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
+        },
+        {
+          "path": "example-1 @1440x900: \"Play Last to Leave\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 6. While ...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Harmless. At the end of your turn it goes into the pen and pushes on the bars with 6 strength. While you hold the door, it removes 1 bar each turn."
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Bars: 10. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Bars: 10. The pen holds while it has at least as many bars as the push of what's inside. If you hold the door, it'll have 9 bars next turn against a push of 6."
+        },
+        {
+          "path": "example-1-scared @1440x900: \"The door will be held when you end the turn\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-1-laid @1440x900: \"Block 5\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-1-laid @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 7. That's...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: It won't attack you. At the end of your turn it goes into the pen and pushes on the bars for 7 (6 base, +1 because its fear is over its limit). While you hold the door, it breaks 1 bar each turn."
+        },
+        {
+          "path": "example-2 @1440x900: \"with about a thousand eyes,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-2 @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 1 bar off, and you chalk...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Caged: on its turn it only removes 1 bar. You gain 1 day for each bar it removes."
+        },
+        {
+          "path": "example-2 @1440x900: \"Shaken 1. With its Fright at half its nerve or more, it hits a quarter softer.\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Shaken\" is not yet known; a person would say: Shaken 1: once its Fright reaches half its nerve, it deals 25% less damage."
+        },
+        {
+          "path": "example-2 @1440x900: \"Safe. In the pen, it pushes on the bars with 7. That's 6 for its kind, 1 more for being...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Safe. In the pen it pushes on the bars for 7: 6 as usual, plus 1 because it's frightened. While you hold the door, it knocks 1 bar off each turn."
+        },
+        {
+          "path": "example-2-laid @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: End turn: lock up the monster you picked."
+        },
+        {
+          "path": "example-2-laid @1440x900: \"The door will be shut when you end the turn\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-4-laid @1440x900: \"Keter. It runs into the pen when you end the turn, and pushes on the bars with 23. That...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
+        },
+        {
+          "path": "cells @1440x900: \"Safe. In the pen, it pushes on the bars with 6. While you hold the door, it knocks 1 ba...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Safe for now. The moth in the pen pushes on the bars for 6. If you hold the door, it knocks one bar off each turn."
+        },
+        {
+          "path": "burst-forecast @1440x900: \"Batter: it hits you for 6. It's Shaken, so it hits a quarter softer. It will be Riled 3...\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Batter: hits you for 6. It's Shaken, so it hits a quarter softer. Next turn it'll be Riled 3, so each hit lands 3 harder."
+        },
+        {
+          "path": "burst-forecast @1440x900: \"The pen breaks open\" (what a control says when the player points at it): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "burst-forecast @1440x900: \"The pen breaks open\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: If the bars run out, the cage opens and the monsters in it get out."
+        },
+        {
+          "path": "burst-forecast @1440x900: \"End turn: the pen bursts\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "burst @1440x900: \"Riled 3. A burst at the press lets it out riled, and each of its hits that turn lands h...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; \"the press\" is not yet known; a person would say: Riled 3: it comes out riled when you burst at the press, and all its hits this turn do 3 more damage. Each burst in a fight riles it more than the last."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Hey. That's my job.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Shuts the door. Shut the Door: shuts the door as your next turn ends, catching whatever...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Shut the door at the end of your next turn, locking in whatever is inside the cage."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 2 bars off, and you chal...\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): nobody says it this way; a person would say: Held in the pen: on its turn it only removes 2 bars, and you gain 1 tally mark for each bar it removes."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Euclid. In the pen, it pushes on the bars with 14. That's 8 for its kind, 6 more for be...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+        },
+        {
+          "path": "boss @1440x900: \"It's at the end of the block\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "boss @1440x900: \"Ready or Not: it gives itself 2 Counted.\" (what a control says when the player points at it) does not read cold (3 of 3 trusted readers): \"Counted\" is not yet known; a person would say: Ready or Not: it gives itself 2 Counted."
+        },
+        {
+          "path": "boss-2 @1440x900: \"Seek: it gives itself 2 Counted.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Seek: it gives itself 2 Counted."
+        },
+        {
+          "path": "fight-hand-9 @1440x900: \"Play Lights Out\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): \"Lights Out\" is not yet known; a person would say: Play Lights Out"
+        },
+        {
+          "path": "encounter-beast_boss-scare-light @1440x900: \"Surprise!\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_boss-scare-light @1440x900: \"it 5.\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: Frighten an enemy for 5. Make it Loud 1."
+        },
+        {
+          "path": "encounter-beast_boss-scare-light @1440x900: \"Loud\" (words on the screen: a heading, a button or a note) does not read cold (2 of 3 trusted readers): \"Loud\" is not yet known; a person would say: Loud 1."
+        },
+        {
+          "path": "encounter-beast_chairs @1440x900: \"Two office chairs are rolling after me down the block,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_coat_rack @1440x900: \"Unread. What it will do cannot be seen from here.\" (what a control says when the player points at it) does not read cold (2 of 3 trusted readers): nobody says it this way; a person would say: You can't see what this one will do next turn."
+        },
+        {
+          "path": "encounter-beast_crates @1440x900: \"The deep store has a thousand crates,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_drain @1440x900: \"There are grey hands coming up\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_drains @1440x900: \"The drains are full of rats,\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_fire_door @1440x900: \"This room's got four blank walls,\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_guards @1440x900: \"Two night guards have come round the corner with nets,\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_laundry @1440x900: \"Every dryer in the laundry is still going round,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_monitor @1440x900: \"Something in a guard's cap is walking the block,\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_pair @1440x900: \"Two cells next to each other, both open,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_prizes @1440x900: \"This cupboard's full of things nobody wanted: forty left shoes,\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_tenant @1440x900: \"This man's been in his cell for eleven years.\" (a line of the story) does not read cold (2 of 3 trusted readers): \"This man\" is not yet known; a person would say: This man's been in his cell for eleven years."
+        },
+        {
+          "path": "encounter-beast_third_chair @1440x900: \"There were three chairs.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_years @1440x900: \"At the back of the old wing\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"Incident closed.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"The Beast is back in his cell.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"This time it has a lock.\" (a line of the story): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"Hey! Who locked this?\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene:beast_prizes: \"This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothin...\" (a line of the story, spoken, augie): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene:beast_coat_rack: \"There's a coat rack following me down the block, one step behind.\" (a line of the story, spoken, augie): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene:beast_boss: \"It's at the end of the block with its face to the wall, and it's nearly done.\" (a line of the story, spoken, augie): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
+        }
+      ],
+      "evidence": "314 lines on the route (107 recorded pages at 1440x900, client build 03264a2f78d2, walker fec8626f4ead; the telling, on one dealt run (seed 1): 9 scenes), 314 in the sample; 267 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, codex@2b54d02759, claude-sonnet@9b9e38a4d3); 47 not passed, 111 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "screen.harder-way",
+    "screen.text-size",
+    "screen.truth",
+    "screen.words-at-rest-fight"
+  ]
+}

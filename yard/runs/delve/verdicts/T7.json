@@ -3,37 +3,48 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-10T03:09:38.144Z",
+  "at": "2026-12-11T22:01:14.093Z",
   "machine": {
-    "mechanicsHash": "aaee1bafa0ae3043",
-    "contentHash": "bcb6d3d98d2a7de2",
-    "commit": "9fb60486ead7",
-    "load": 16.74
+    "mechanicsHash": "4fdf450b51f82ac3",
+    "contentHash": "f0da7b7fc78dcf01",
+    "commit": "baf140db8f70",
+    "load": 9.14
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
     "counts": {
       "acts": 3,
       "places": 3,
-      "people": 10,
+      "people": 7,
       "bosses": 3,
-      "archetypes": 4,
+      "archetypes": 5,
+      "roads": 3,
       "spikes": 4,
+      "seeds": 3,
       "seamsPerFight": 1,
-      "promises": 26
+      "promises": 34
     },
     "mechanics": {
       "defining": "course",
       "risk": "noise"
     },
+    "scalesSaid": {
+      "course:Cairns standing on the course": "each Cairn standing on the course",
+      "course:drystone walls standing on the course": "with more drystone walls on the course",
+      "course:worked edges laid this Work": {},
+      "course:ore dug this fight": "for each ore dug this fight",
+      "course:health of the walls to its left": {},
+      "turns": {}
+    },
     "growth": [
       "the course's length: four, five, six blocks by place, and props in a fight",
       "the ladder: a card's tier, raised at the forge, the last step a jump",
-      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
-      "what stands: walls, hones and spikes firing at every Work",
+      "the row: next and to the right, fire twice and gain a tier",
+      "what a road counts: the Cairns standing for Drive Home, the drystone walls standing for Raise the Fold, the worked edges laid for Temper, each count rising",
       "keepsakes and the house"
     ],
     "archetypes": [
+      "cairn",
       "edge",
       "mason",
       "lamplight",
@@ -42,46 +53,65 @@
     "hub": [
       "the bunk",
       "the forge",
-      "the counter",
-      "the thing raised on the house"
+      "Tansy at the door",
+      "the thing built on the house"
     ],
     "promises": [
       "The course fires from left to right, laid cards and built things alike.",
       "A card's width is its only cost; there is no energy.",
-      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
       "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
       "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
       "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
       "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
       "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
       "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
       "`noise` writes none of `course`'s state, and charges once.",
-      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
       "The draw is two more than the course's blocks.",
-      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
       "Everything heard goes on to the act's count: what was dug and what a spike rang.",
       "`progress` never falls.",
-      "Each piece of the morning takes one thing off Stowe's side.",
+      "Each keeper's thing takes one thing off the King's side.",
       "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
       "A thing built on the last block covers the face.",
-      "A fight's first hand holds up to two built things, in the shuffle's order.",
-      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+      "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
       "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
       "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
       "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
-      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
-      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+      "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
+      "The dark hides a foe's next move and never the order of its moves.",
+      "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
+      "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+      "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
+      "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
+      "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
+      "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+      "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it."
     ]
   },
   "classes": {
     "art.screens": "band",
+    "page.every-card-renders": "gate",
+    "page.look-alike": "advisory",
+    "page.says-true": "gate",
+    "research.entries-list": "advisory",
+    "research.names-list": "advisory",
     "screen.clipping": "gate",
     "screen.covered": "advisory",
+    "screen.dress": "gate",
+    "screen.figure-size": "gate",
     "screen.glyphs": "gate",
     "screen.hand-veiled": "gate",
+    "screen.harder-way": "gate",
+    "screen.intro-pictured": "gate",
+    "screen.map-shows-ahead": "gate",
     "screen.pending-choice": "gate",
     "screen.resize-sweep": "gate",
+    "screen.scene-shown": "gate",
     "screen.text-contrast": "gate",
     "screen.text-size": "gate",
     "screen.truth": "gate",
@@ -93,105 +123,835 @@
     {
       "check": "art.screens",
       "state": "pass",
-      "examined": 20,
-      "value": 4.06,
+      "examined": 40,
+      "value": 3.9,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "delve's composed screens (final/print/screens)\npictures: 20 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%); 0 of 20 out: pass\n  fell-1024x768.png: 4.70 hues, figure band 10.5% at 1024 wide (line 12.1%)\n  fell-1280x720.png: 4.88 hues, figure band 8.6% at 1280 wide (line 11.4%)\n  fell-1440x900.png: 4.78 hues, figure band 9.1% at 1440 wide (line 11.2%)\n  fell-1920x1080.png: 4.94 hues, figure band 7.8% at 1920 wide (line 10.5%)\n  fell-2560x1440.png: 4.90 hues, figure band 8.0% at 2560 wide (line 10.7%)\n  hall-6-1024x768.png: 4.72 hues, figure band 11.1% at 1024 wide (line 12.1%)\n  hall-6-1280x720.png: 4.91 hues, figure band 9.3% at 1280 wide (line 11.4%)\n  hall-6-1440x900.png: 4.87 hues, figure band 9.6% at 1440 wide (line 11.2%)\n  hall-6-1920x1080.png: 4.95 hues, figure band 8.0% at 1920 wide (line 10.5%)\n  hall-6-2560x1440.png: 4.83 hues, figure band 7.9% at 2560 wide (line 10.7%)\n  hall-8-1024x768.png: 4.17 hues, figure band 11.2% at 1024 wide (line 12.1%)\n  hall-8-1280x720.png: 4.06 hues, figure band 9.6% at 1280 wide (line 11.4%)\n  hall-8-1440x900.png: 4.16 hues, figure band 9.8% at 1440 wide (line 11.2%)\n  hall-8-1920x1080.png: 4.12 hues, figure band 8.2% at 1920 wide (line 10.5%)\n  hall-8-2560x1440.png: 4.07 hues, figure band 8.1% at 2560 wide (line 10.7%)\n  salt-1024x768.png: 5.19 hues, figure band 11.6% at 1024 wide (line 12.1%)\n  salt-1280x720.png: 5.21 hues, figure band 10.1% at 1280 wide (line 11.4%)\n  salt-1440x900.png: 5.17 hues, figure band 10.4% at 1440 wide (line 11.2%)\n  salt-1920x1080.png: 5.24 hues, figure band 9.0% at 1920 wide (line 10.5%)\n  salt-2560x1440.png: 5.16 hues, figure band 8.9% at 2560 wide (line 10.7%)"
+      "evidence": "delve's composed screens (final/voxel/screens)\npictures: 40 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 71.0% (the picked style's own kept screens); 0 of 25 out: pass\n  meadow-1024x768.png: 4.69 hues, figure band 8.8% at 1024 wide (line 12.1%), strong colour 81.5%\n  meadow-1280x720.png: 4.81 hues, figure band 7.8% at 1280 wide (line 11.4%), strong colour 77.6%\n  meadow-1440x900.png: 4.70 hues, figure band 7.8% at 1440 wide (line 11.2%), strong colour 84.0%\n  meadow-1920x1080.png: 4.71 hues, figure band 7.1% at 1920 wide (line 10.5%), strong colour 75.5%\n  meadow-2560x1440.png: 4.71 hues, figure band 7.1% at 2560 wide (line 10.7%), strong colour 75.5%\n  old-country-1024x768.png: 4.31 hues, figure band 8.9% at 1024 wide (line 12.1%), strong colour 77.2%\n  old-country-1280x720.png: 4.11 hues, figure band 8.5% at 1280 wide (line 11.4%), strong colour 75.1%\n  old-country-1440x900.png: 4.19 hues, figure band 8.0% at 1440 wide (line 11.2%), strong colour 80.5%\n  old-country-1920x1080.png: 4.19 hues, figure band 7.3% at 1920 wide (line 10.5%), strong colour 72.9%\n  old-country-2560x1440.png: 4.18 hues, figure band 7.3% at 2560 wide (line 10.7%), strong colour 72.9%\n  old-country-8-1024x768.png: 4.05 hues, figure band 9.8% at 1024 wide (line 12.1%), strong colour 77.8%\n  old-country-8-1280x720.png: 3.90 hues, figure band 9.6% at 1280 wide (line 11.4%), strong colour 75.9%\n  old-country-8-1440x900.png: 3.96 hues, figure band 9.0% at 1440 wide (line 11.2%), strong colour 81.3%\n  old-country-8-1920x1080.png: 3.95 hues, figure band 8.3% at 1920 wide (line 10.5%), strong colour 73.5%\n  old-country-8-2560x1440.png: 3.95 hues, figure band 8.4% at 2560 wide (line 10.7%), strong colour 73.5%\n  run-1024x768.png: 4.39 hues, figure band 10.4% at 1024 wide (line 12.1%), strong colour 82.5%\n  run-1280x720.png: 4.46 hues, figure band 8.2% at 1280 wide (line 11.4%), strong colour 74.7%\n  run-1440x900.png: 4.67 hues, figure band 8.1% at 1440 wide (line 11.2%), strong colour 81.7%\n  run-1920x1080.png: 4.66 hues, figure band 7.2% at 1920 wide (line 10.5%), strong colour 73.3%\n  run-2560x1440.png: 4.65 hues, figure band 7.2% at 2560 wide (line 10.7%), strong colour 73.3%\n  stair-1024x768.png: 4.34 hues, figure band 9.9% at 1024 wide (line 12.1%), strong colour 79.3%\n  stair-1280x720.png: 4.23 hues, figure band 9.3% at 1280 wide (line 11.4%), strong colour 76.3%\n  stair-1440x900.png: 4.31 hues, figure band 9.4% at 1440 wide (line 11.2%), strong colour 82.3%\n  stair-1920x1080.png: 4.33 hues, figure band 8.7% at 1920 wide (line 10.5%), strong colour 74.0%\n  stair-2560x1440.png: 4.33 hues, figure band 8.7% at 2560 wide (line 10.7%), strong colour 73.8%\nscenes: 15 scenes, hues at least 2.47 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 0 of 15 out: pass\n  scenes/intro-1-1024x768.png: 2.68 hues, figure band 5.7% at 1024 wide, strong colour 59.7%\n  scenes/intro-1-1280x720.png: 2.67 hues, figure band 6.2% at 1280 wide, strong colour 44.7%\n  scenes/intro-1-1440x900.png: 2.62 hues, figure band 5.9% at 1440 wide, strong colour 56.5%\n  scenes/intro-1-1920x1080.png: 2.61 hues, figure band 6.2% at 1920 wide, strong colour 51.1%\n  scenes/intro-1-2560x1440.png: 2.61 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-2-1024x768.png: 3.43 hues, figure band 6.1% at 1024 wide, strong colour 59.8%\n  scenes/intro-2-1280x720.png: 3.45 hues, figure band 6.3% at 1280 wide, strong colour 44.8%\n  scenes/intro-2-1440x900.png: 3.38 hues, figure band 6.0% at 1440 wide, strong colour 56.5%\n  scenes/intro-2-1920x1080.png: 3.36 hues, figure band 6.2% at 1920 wide, strong colour 51.0%\n  scenes/intro-2-2560x1440.png: 3.37 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-3-1024x768.png: 3.54 hues, figure band 4.9% at 1024 wide, strong colour 61.0%\n  scenes/intro-3-1280x720.png: 3.56 hues, figure band 6.0% at 1280 wide, strong colour 45.8%\n  scenes/intro-3-1440x900.png: 3.49 hues, figure band 4.7% at 1440 wide, strong colour 57.6%\n  scenes/intro-3-1920x1080.png: 3.48 hues, figure band 5.1% at 1920 wide, strong colour 52.1%\n  scenes/intro-3-2560x1440.png: 3.49 hues, figure band 5.3% at 2560 wide, strong colour 51.9%"
+    },
+    {
+      "check": "page.every-card-renders",
+      "state": "pass",
+      "examined": 9760,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "9760 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+    },
+    {
+      "check": "page.look-alike",
+      "state": "fail",
+      "examined": 46,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "entries": [
+        {
+          "path": "words: Pick and Drive Home open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Pick and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Pick and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Pick and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Pick and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Pick and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Pick and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Pick and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Pick and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Pick and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Pick and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Pick and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Pick: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Mattock and Drive Home open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Mattock and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Mattock and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Mattock and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Mattock and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Mattock and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Mattock and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Mattock and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Mattock and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Mattock and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Mattock and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Mattock and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Mattock: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Sledge and Drive Home open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Sledge and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Sledge and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Sledge and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Sledge and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Sledge and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Sledge and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Sledge and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Sledge and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Sledge and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Sledge and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Sledge and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Sledge: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Chisel and Drive Home open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Chisel and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Chisel and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Chisel and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Chisel and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Chisel and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Chisel and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Chisel and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Chisel and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Chisel and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Chisel and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Chisel and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Chisel: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Drive Home and Brace open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Brace: nothing)"
+        },
+        {
+          "path": "words: Drive Home and Swing Through open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Swing Through: nothing)"
+        },
+        {
+          "path": "words: Drive Home and Read the Grain open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Read the Grain: nothing)"
+        },
+        {
+          "path": "words: Drive Home and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Drive Home and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Drive Home and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Drive Home and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Drive Home and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Drive Home and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Drive Home and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Drive Home and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Drive Home and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Drive Home and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Drive Home and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Drive Home and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Drive Home and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Drive Home and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drive Home: \"Each Cairn standing on the course makes it hit harder: # with one, # with two, # with three, # with four, and more with each one after.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Brace and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Brace and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Brace and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Brace and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Brace and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Brace and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Brace and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Brace and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Brace and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Brace and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Brace and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Brace: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Swing Through and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Swing Through and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Swing Through and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Swing Through and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Swing Through and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Swing Through and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Swing Through and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Swing Through and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Swing Through and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Swing Through and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Swing Through and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Swing Through: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Read the Grain and Set a Prop open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Set a Prop: \"Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Read the Grain and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Read the Grain and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Read the Grain and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Read the Grain and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Read the Grain and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Read the Grain and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Read the Grain and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Read the Grain and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Read the Grain and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Read the Grain and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Read the Grain: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Set a Prop and Drystone Wall open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\")"
+        },
+        {
+          "path": "words: Set a Prop and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Set a Prop and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Set a Prop and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Set a Prop and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Set a Prop and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Set a Prop and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Set a Prop and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Set a Prop and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Set a Prop and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Set a Prop and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Set a Prop and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Set a Prop and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Set a Prop: \"Once it fires, it is gone for the rest of the fight.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Lampstone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Drystone Wall and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Drystone Wall and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Drystone Wall and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Drystone Wall and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Drystone Wall: \"At # health it breaks and goes to the discard pile. Stays on its block as a wall with # health.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Lampstone and Cairn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Cairn: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Lampstone and Hone open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Hone: \"Stays on its block and fires at every Work.\")"
+        },
+        {
+          "path": "words: Lampstone and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Lampstone and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Lampstone and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Lampstone and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Lampstone and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Lampstone and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Lampstone and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Lampstone and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Lampstone and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Lampstone: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Cairn and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Cairn and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Cairn and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Cairn and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Cairn and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Cairn and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Cairn and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Cairn and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Cairn and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Cairn: \"Stays on its block and fires at every Work.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Hone and Topple open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\")"
+        },
+        {
+          "path": "words: Hone and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Hone and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Hone and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Hone and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Hone and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Hone and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Hone and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Hone and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Hone: \"Stays on its block and fires at every Work.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Topple and Dazzle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Dazzle: nothing)"
+        },
+        {
+          "path": "words: Topple and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Topple and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: Topple and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: Topple and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Topple and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Topple and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Topple and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Topple: \"They go to the discard pile and their blocks are free. Throw down every drystone wall to the left: hit the front foe for their health.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Dazzle and False Dawn open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Dazzle: nothing; False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\")"
+        },
+        {
+          "path": "words: Dazzle and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Dazzle: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Dazzle and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Dazzle: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Dazzle and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Dazzle: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Dazzle and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Dazzle: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: False Dawn and Muffle open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Muffle: nothing)"
+        },
+        {
+          "path": "words: False Dawn and Burst the Vein open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Burst the Vein: nothing)"
+        },
+        {
+          "path": "words: False Dawn and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: False Dawn and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: False Dawn and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: False Dawn and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (False Dawn: \"Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes #. Once it fires, it is gone for the rest of the fight.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Muffle and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Muffle: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Muffle and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Muffle: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Muffle and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Muffle: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Muffle and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Muffle: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Burst the Vein and Temper open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Burst the Vein: nothing; Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\")"
+        },
+        {
+          "path": "words: Burst the Vein and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Burst the Vein: nothing; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Burst the Vein and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Burst the Vein: nothing; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Burst the Vein and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Burst the Vein: nothing; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Temper and Raise the Fold open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\"; Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\")"
+        },
+        {
+          "path": "words: Temper and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Temper and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Temper: \"If two stand, only one counts. It holds its block only for the Work you lay it in, then stands beside the course.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Raise the Fold and Light the Room open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\"; Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\")"
+        },
+        {
+          "path": "words: Raise the Fold and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Raise the Fold: \"A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. At # health it lies flat and keeps its block, and stands again only when it next fires. If two of these stand, only the larger counts, and the other is a plain wall that makes no noise. Stays on its block as a wall with # health. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course, not counting this one: # more with two, # with three, # with four, and more with each one after.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "words: Light the Room and Struck Lode open alike (\"Width #.\"), and only later do their words differ on what stays or leaves (Light the Room: \"It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. On the meadow, a night thing in the dark loses its next move when this light first reaches it.\"; Struck Lode: \"Stays on its block and fires at every Work. While it stands, every ore dug from the seam also hits every foe for #.\")"
+        },
+        {
+          "path": "page: Mattock and Struck Lode wear the same glyph (ore) once laid, and once the turn has ended Mattock is at hand and Struck Lode at block:0"
+        },
+        {
+          "path": "page: Burst the Vein and Struck Lode wear the same glyph (ore) once laid, and once the turn has ended Burst the Vein is at hand and Struck Lode at block:0"
+        }
+      ],
+      "evidence": "23 card kinds read from the engine's words, 0 played by the chassis's own play; 23 card kinds drawn, 22 with their place once the turn has ended; 187 look-alike pairs"
+    },
+    {
+      "check": "page.says-true",
+      "state": "pass",
+      "examined": 108970,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "9760 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 108970 claims read, 108970 held to the engine's step, 0 not, 0 unread"
+    },
+    {
+      "check": "research.entries-list",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
+    },
+    {
+      "check": "research.names-list",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
     },
     {
       "check": "screen.clipping",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Cairn # +# →→ (5), text:Drive Home # # +#← (5), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Brace # #~# (10), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
     },
     {
       "check": "screen.covered",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "entries": [],
-      "evidence": "260 pages, client build ac93ef51e00d, walker 1b22157e7936; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "320 pages, client build b57ee71c01db, walker fec8626f4ead; no control under another (advisory: a list, it blocks nothing)"
+    },
+    {
+      "check": "screen.dress",
+      "state": "pass",
+      "examined": 320,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 320 pages drawn on the shell: 0 dress parts and 0 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+    },
+    {
+      "check": "screen.figure-size",
+      "state": "pass",
+      "examined": 220,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 220 fight pages read; the least tallest figure stands 30.3% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; 420 intent chips and 60 status chips read"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 515 intent chips and 90 status chips read"
     },
     {
       "check": "screen.hand-veiled",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; 0 cards in reach read under a pending choice; 1185 cards in reach read on a play turn, the least shown 1"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 0 cards in reach read under a pending choice; 1245 cards in reach read on a play turn, the least shown 1"
+    },
+    {
+      "check": "screen.harder-way",
+      "state": "pass",
+      "examined": 10,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 10 pages offer ways on; a harder way on 5 of them"
+    },
+    {
+      "check": "screen.intro-pictured",
+      "state": "pass",
+      "examined": 15,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the intro: 3 screens; words a screen 1: 11, 2: 18, 3: 30"
+    },
+    {
+      "check": "screen.map-shows-ahead",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; no run page declares a map of branching paths: the rule asks nothing of this run"
     },
     {
       "check": "screen.pending-choice",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (215)"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (250)"
     },
     {
       "check": "screen.resize-sweep",
@@ -202,98 +962,115 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "6 screens, 2711 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-10T03:09:37.309Z, client build ac93ef51e00d; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "6 screens, 2681 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-11T21:29:19.145Z, client build b57ee71c01db; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+    },
+    {
+      "check": "screen.scene-shown",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
+      },
+      "faults": [],
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the game declares no scene by row and no page plays one: nothing to read"
     },
     {
       "check": "screen.text-contrast",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; the faintest text 7.47:1 (\"NEW RUN\", title @1024x768) against a floor of 2.5:1; 295 of 9374 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the faintest text 3.75:1 (\"Hidden\", names-faces @1280x720) against a floor of 2.5:1; 670 of 11964 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; the smallest text by size: 1024x768 9.97 px (floor 8), 1280x720 10.16 px (floor 7.5), 1440x900 10.84 px (floor 8), 1920x1080 13 px (floor 9.5), 2560x1440 17.34 px (floor 13)"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the smallest text by size: 1024x768 8.06 px (floor 8), 1280x720 7.56 px (floor 7.5), 1440x900 8.93 px (floor 8), 1920x1080 10.71 px (floor 9.5), 2560x1440 14.28 px (floor 13); with Names on (30 pages): 1024x768 8.66 px, 1280x720 8.12 px, 1440x900 8.66 px, 1920x1080 10.4 px, 2560x1440 13.86 px"
     },
     {
       "check": "screen.truth",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; 260 pages: 595 figures and 495 controls with an action held to the state; 0 pages whose facts say nothing of the state"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 320 pages: 725 figures and 780 controls with an action held to the state; 0 pages whose facts say nothing of the state"
     },
     {
       "check": "screen.words-at-rest",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "entries": [],
-      "evidence": "260 pages, client build ac93ef51e00d, walker 1b22157e7936; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "320 pages, client build b57ee71c01db, walker fec8626f4ead; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
       "state": "pass",
-      "examined": 260,
+      "examined": 320,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
-      "evidence": "260 pages (52 frames at 5 sizes), client build ac93ef51e00d, walker 1b22157e7936; no fault; 195 fight pages, the most words at rest 20 against 30"
+      "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 220 fight pages, the most words at rest 24 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -304,12 +1081,12 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "aaee1bafa0ae3043",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9fb60486ead7",
-        "load": 16.74
+        "mechanicsHash": "4fdf450b51f82ac3",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
-      "evidence": "0 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game delve --question words); not read: the game's period and trade: no voice page at docs/yard/delve/words/VOICE.md, so no reader is told them and the game's own words are held to no list of them",
+      "evidence": "1 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game delve --question words)",
       "faults": [
         {
           "code": "verdict.under-least",

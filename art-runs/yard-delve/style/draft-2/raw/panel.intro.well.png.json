@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/panel.intro.well.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/panel.intro.well.png",
  "prompt": "A wide picture for a story panel. No frame, no border, no text, no letters, no numbers, no speech bubbles. The reference image is a model sheet of Wren; draw her exactly as there. Wren, seventeen, a digger's daughter from a frozen hill village: slight and straight-backed, with a round face, a small straight nose, coral-pink painted cheeks, two small dark slate-indigo eyes and short straight brows. Short, blunt-cut hair of deep slate indigo to the jaw, with a straight fringe. A knitted cap of chalk white with a sea-glass teal band. A long knitted scarf of sea-glass teal wound twice round her neck, its one long tail hanging down over her left shoulder to her waist. A quilted coat of lilac grey to mid-thigh, fastened with three chalk-white toggles and belted with a slate-blue belt. Sage-green trousers tucked into tall felt boots of pale grey. Fingerless mittens of chalk white. She carries a digging pick with a slate-blue painted handle and a pale blue-silver head, pointed at one end and flat at the other. On a cord round her neck hangs a tiny wire cage holding a small white shard, painted pure white with a touch of pale lemon at its tip. Her face and hands are painted a light warm peach. Midnight in a frozen hill village. A round well of blue-grey slate with a chalk-white winding frame and chain. Wren leans over the well's rim, winding the bucket up; white light pours up out of the well and lights her face and the frosty slates around it. In the bucket, a small splinter of white light with a touch of pale lemon. Around the well, frost-white turf and a few small carved cottages with slate-blue roofs and dark windows; a deep blue night sky with a pale moon and faint green curtains of light at the sky's edge. Style: a small tabletop diorama of hand-carved, hand-painted wooden pieces, painted as a soft, clean illustration and seen from slightly above. Smooth, rounded carved forms with softened edges that catch the light; matte chalky paint in flat areas of local colour with soft tonal shading; never bare wood. Soft, even, cool white light; gentle shading, no hard shadows, no outlines. The near and far edges of the scene are softly out of focus, like a photograph of a miniature, with the subject sharp. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": false,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/sheet.wren.png",
    "sha256": "3d27b8ae7727aebdeae01854ef5d6e65ff8507baaec1b0c568def8bfbf245a4b"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGB",
  "sha256": "e1987f1e7a8d05481badaa63b08d633d96f18e58d3fb9284e9583c00f62a1fcb",
  "generation_id": "6d88fe39-b7ee-4f0b-a9b0-a520a884b30f",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-34-02-01a25500-bf78-7743-b9cb-00cabee323cc.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25500-bf78-7743-b9cb-00cabee323cc/exec-fe66822c-444b-4387-b89c-4837ce9136f3.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-34-02-01a25500-bf78-7743-b9cb-00cabee323cc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25500-bf78-7743-b9cb-00cabee323cc/exec-fe66822c-444b-4387-b89c-4837ce9136f3.png",
  "wall_seconds": 53.4,
  "tool_seconds": 23.6
 }

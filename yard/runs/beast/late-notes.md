@@ -319,3 +319,24 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: Tuning data carried from T5's round 4, each with its cause still to be found and tested before any change (LN85, LN86): the hundred days' scalers are dead until a thing is held, which comes halfway through a fight of two or three things (best days deck loses 10.16 health a fight at Act 2's size against the quiet Block deck's 4.34), and no card number moved it; the pot loses 1.6 to 1.9 more health a fight than the quiet Block deck and pays only at the Act 3 boss; a card that draws leads the reference player into a burst (Tally Stick 143 fights against a dead card's 150) and the cause is not found; the starter's Fright cards mostly stay in hand (Surprise! played 40% of the time); Everybody Back In reads level with a dead card in the starter; the last boss cost a new player's two winning decks 0 and 1 health, which is a boss that does not threaten (LN74).
 - placed: A2
+
+## LN115
+
+- at: 2026-12-11T14:05:59.203Z
+- by: maintainer
+- rule: The pen's press names its card as loseHp's source (mechanics/pen/port.ts loseNerve, { src: card, card, attack: false }), so the strength measure and the balance page credit the press's work to its card and bold.far-stronger stops reading the starter's work as untrusted.
+- placed: T7
+
+## LN116
+
+- at: 2026-12-11T14:05:59.533Z
+- by: maintainer
+- rule: The client is copied from the template as the trunk now holds it, which declares a cost claim on every hand card and carries test/pages.test.tsx, and its facts give a where for anything its page says stays or leaves, such as a cage; page.says-true and page.every-card-renders gate this stage from this round's gate on.
+- placed: T7
+
+## LN119
+
+- at: 2026-12-11T20:19:01.194Z
+- by: maintainer
+- rule: From round 2: the call told twice (ask T7-call-twice) is mended in this stage and not left to A1, because the page a person plays at the first stop must not open on it. The call is told once, as the intro's third picture, where the bible puts it; the first row's scene does not say it again. Name in games/beast/game.json's lanes the content path this needs (content/map.ts), as the stage named its module. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

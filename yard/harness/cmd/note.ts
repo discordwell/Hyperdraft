@@ -29,6 +29,8 @@
 //                  the ledger or rebound there
 //   pnpm yard note --game <id> --place <row id>=<stage, check or path>   where intake or the sweep placed a row
 //   pnpm yard note --game <id> --list                                    every row, and where it stands
+//   pnpm yard note --game <id> --maintainers <row id> --why "<why>"      a note written as the owner's that is the
+//                                                                        maintainer's: who wrote it changes, its words stay
 //
 // --held: check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> |
 //         default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> (harness/ledger/held.ts)
@@ -45,7 +47,7 @@ import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
-import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
+import { appendLateNote, lateNotesFile, ledgerBeside, nextId, noteIsMaintainers, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
 import { bindRow, carryOf, filedAs, holderRefusal, ledgerRows, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
@@ -99,6 +101,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       placed: { type: "string" },
       id: { type: "string" },
       place: { type: "string" },
+      maintainers: { type: "string" },
+      why: { type: "string" },
       bind: { type: "string" },
       held: { type: "string" },
       carry: { type: "string" },
@@ -112,7 +116,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const usage = () => {
-    console.error('usage: pnpm yard note --game <id> --by owner|maintainer [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --list');
+    console.error('usage: pnpm yard note --game <id> --by owner|maintainer [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --maintainers <id> --why "<why>" | --list');
     return 2;
   };
   const game = values.game;
@@ -134,6 +138,12 @@ export async function main(argv: readonly string[]): Promise<number> {
       else for (const n of states) console.log(`${n.row.id}\t${n.state}\t${n.row.rule}${n.taken.length ? `\ttaken by ${n.taken.join(", ")}` : ""}${n.waiting.length ? `\twaiting on ${n.waiting.join(", ")}` : ""}${n.row.placed ? `\tplaced at ${n.row.placed}` : ""}`);
       return 0;
     }
+    if (values.maintainers !== undefined) {
+      if (positionals.length > 0 || values.why === undefined) return usage();
+      const r = noteIsMaintainers(dir, game, values.maintainers.trim(), values.why, at);
+      console.log(r.changed ? `${r.row.id} is the maintainer's now: its words, time and place are as written` : `${r.row.id} is the maintainer's already; nothing was written`);
+      return 0;
+    }
     if (values.place !== undefined) {
       const m = /^([^=]+)=(.+)$/.exec(values.place);
       if (!m || positionals.length > 0) return usage();
@@ -143,6 +153,9 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     const harness = resolve(YARD, "harness");
     const places = { dir, ledger: resolve(values.ledger ?? join(harness, "ledger", "rows.json")), carry: resolve(values["carry-file"] ?? CARRY) };
+    // A new note's id is one past every game's notes and the ledger beside the runs folder, or the one named (one
+    // counter for every game, brief/late-notes.ts `nextId`).
+    const counted = values.ledger !== undefined ? places.ledger : ledgerBeside(dir);
     const carry = values.carry === undefined ? undefined : values.carry.split(",").map((x) => x.trim()).filter(Boolean);
     const mark = values.mark as Mark | undefined;
     if (mark !== undefined && !(MARKS as readonly string[]).includes(mark)) {
@@ -190,7 +203,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     // written and then refused reached running stages with no row, and the corrected command wrote it again.
     if (values.held !== undefined && mark !== undefined) {
       const holder = parseHeld(values.held);
-      const id = values.id ?? nextId(readLateNotes(dir));
+      const id = values.id ?? nextId(dir, counted);
       const { registry } = await openHarness(harness);
       const row = { id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), ...(alone ? { scope: `game:${game}` as const, alone } : { scope: "every-game" as const }), holder: toldWhileWaiting(holder, mark, rule, null), proposed: [] };
       const refused = holderRefusal(row, registry);
@@ -222,7 +235,10 @@ export async function main(argv: readonly string[]): Promise<number> {
       if (values.held !== undefined) await bound(again.id, undefined);
       return 0;
     }
-    const row = appendLateNote(dir, game, {
+    const row = appendLateNote(
+      dir,
+      game,
+      {
       ...(values.id ? { id: values.id } : {}),
       at,
       by: values.by,
@@ -231,7 +247,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       mark: values.mark ?? null,
       binding: (values.binding as "kept" | "loose" | undefined) ?? null,
       placed: values.placed ?? null,
-    });
+      },
+      counted,
+    );
     // The owner's kept row or complaint placed on a stage already done reaches nobody there: say so, and how the run goes back.
     const back = row.by === "owner" ? backHint(readState(dir), game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
     if (values.json && values.held === undefined) console.log(JSON.stringify({ ...row, back }));

@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/hungry.attack.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/hungry.attack.png",
  "prompt": "The reference image shows one heat-hungry. Draw that same creature, matching its shape, proportions, markings and colours exactly, in a new pose. This is a new image, not an edit of the reference. A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing left. Striking: reared up on its back legs, one great spade claw swung down and forward at the moment it lands, feelers flared. One of the heat-hungry: a blind crawling thing of the world's first floor, as big as a bear, long and low like a giant mole crossed with a salamander. Soft pale violet skin; a broad eyeless head whose snout ends in a star of pale pink-lilac feelers, always sniffing; huge spade-like front claws; a short thick tail; its back ridged with a crust of violet and indigo gem-rock veined with thin lines of pale metal. A bold flat organic silhouette. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/hungry.idle.png",
+   "path": "art-runs/yard-delve/style/draft-1/raw/hungry.idle.png",
    "sha256": "60195d538b8f55be515dd78f900dd65a4ca5d6140247a357bd6eb32aad536bee"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "e88ca9830d705f2bfb3c651e7532504b2354f86cae1b8c716ded132d482767ea",
  "generation_id": "44bf1882-e833-4fb3-be88-9f78fd8d9322",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-43-45-01a25509-a777-7062-94d5-0474bd63e3be.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25509-a777-7062-94d5-0474bd63e3be/exec-f21685f7-fc7a-49dd-9fe1-f1932a21aba0.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-43-45-01a25509-a777-7062-94d5-0474bd63e3be.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25509-a777-7062-94d5-0474bd63e3be/exec-f21685f7-fc7a-49dd-9fe1-f1932a21aba0.png",
  "wall_seconds": 64.3,
  "tool_seconds": 33.6
 }

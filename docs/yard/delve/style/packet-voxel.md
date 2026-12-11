@@ -7,8 +7,9 @@ catalog finds it by its name, and reads the prompt blocks at its end from the fe
 
 It was picked in the style stage's fourth round, after the owner's words of 2026-12-10: "Maybe we should have the
 characters look like the visual voxel style ... I just expected more Minecraft reference." The print it replaces is
-recorded in `packet.md` and `packet-print.md`; the slice's client draws from the print's finals until the slice goes
-round.
+recorded in `packet.md` and `packet-print.md`. Since the slice's ninth round the client draws this packet: its skin,
+glyphs and drawings are `yard/games/delve/client/skin.tsx`, `glyphs.tsx` and `art.tsx`, and it serves every final of
+`final/voxel` by its name.
 
 ## 1. The look
 
@@ -50,7 +51,9 @@ in code and takes only the figure finals.
   - the figures, by hand, one `figures/<id>.vox` each, every pose a `pose` block;
   - each place's plate, the run's layer, the house, the card pictures, the relics and the panels, written as props and
     scenes by `art-runs/yard-delve/style/voxel/compose/world.py`, because a world of blocks is a grid and a grid is a
-    loop.
+    loop;
+  - the intro's dusk and night props, written by `props/intro_panels.py` from `world.py`'s pieces; their two scenes
+    are written by hand, because they place the cast in the valley.
 - **Drawn in code** (the client; `compose/screens.py` on the composed screens):
   - the cut face of the ground under the stage, as rows of blocks in the place's strata; the last stratum, the one
     under the hand, is the place's own ground colour (section 4);
@@ -94,6 +97,16 @@ hue is azure on the meadow, with emerald within five points of it, cyan on the S
 | Crawler (Act 2) | `figures/delve_crawler.vox` | low and wide; three pale rose shell segments, six legs, a tuft of glowing moss on its back | 0.55 |
 | King's folk (Act 3) | `figures/delve_household.vox` | tall and narrow, dark stone; a hood and sash of the King's green; a pale mask with two lit eyes; a stone maul | 1.26 |
 | Keld | `figures/smith.vox` | broad; a plum dress with the sleeves rolled, a teal apron, a grey bun, a hammer | 1.17 |
+| The Great Tor (Act 1's boss) | `figures/delve_tor.vox` | a crag with shoulders: a hunched heap of stepped slate-blue rock on two short pillars; its shoulders are two boulders above a face that is only a brow ledge with the King's gold eyes under it; short forelimbs end in fists of blocks; a pale stepped peak on its crown, the hill's turf over its shoulders, moss in its lee; the King's rose ore glows in the crack down its middle | 1.54 |
+| The Thaw (Act 1's elite) | `figures/delve_thaw.vox` | a low, long-headed beast whose hind half is still frozen in a block of the cave's ice, which it drags; deep teal hide, a pale ruff, a ridge of ice shards leaning back along its spine, ice claws and teeth, pale lit eyes, melt running down the block | 1.21 tall, about 1.5 long |
+| Risen Stone (Act 1) | `figures/delve_stone.vox` | a standing stone got up to walk: a tall stepped slab of slate-blue rock on two short block legs, a smaller slab askew for a head with one pale lit eye in a crack, frost on its top, moss in its seams, block fists; it goes back to stone when it falls | 1.07 |
+| Digger (Act 1) | `figures/delve_noonman.vox` | stooped and pale lilac, long in the arm, a hood of dark violet hair, eyes shut in a pale face, a stone pick on a dark haft (with a contact frame) | 0.94 |
+| Woken Bear (Act 1) | `figures/delve_bear.vox` | heavy and humped at the shoulder, slate-blue with a paler chest and muzzle, small dark ears, frost in its coat, pale lit eyes and claws; rears up to strike | 0.86 tall, about 1 long |
+
+Every foe of Act 1 is built (T7 r11, 2026-12-11: the Risen Stone, the Digger and the Woken Bear were the last three
+stand-ins of the act the owner plays first). The foes of Acts 2 and 3 but the crawler and the King's folk still stand
+in (section 8): the eels, the Lake Serpent, the Stair Watch, the Coiled Shell-Beast, the Mason, the Menders and the
+Lamp-eater.
 
 A figure's file is named for its content id, so the art check's coverage counts it. The King's content id is still
 `delve_stowe`; the story keeps every foe's key.
@@ -161,6 +174,37 @@ Every part of a fight stands where the game's own layout puts it (`fightLayout` 
 
 The cards' words on the composed screens are stand-ins for the mechanic stage's.
 
+**What the slice's client adds** (round 9, 2026-12-11). Each is drawn in code in this palette, with the keyline round
+it, and each tells at a glance from the others:
+
+- **What a fight builds**, on its block or beside the course:
+  - a drystone wall: blocks laid with no mortar in three courses; knocked flat, one low course;
+  - a Lampstone: a block of lampstone with a moss heart, on a short post;
+  - Light the Room, the light that grows: a pane of lampstone in a frame of four posts, its rays out past the frame,
+    never the Lampstone's block on a post;
+  - Temper: a grindstone of cubes on a wooden frame, a bluesilver blade laid to it;
+  - Struck Lode: a pillar of ore blocks, rose and bluesilver, with no top, loose ore at its foot;
+  - any other spike: a shard of pale violet ore narrowing as it rises, on a block of stone;
+  - a Cairn or a prop: stones stacked smaller up, a cube of lampstone on top.
+- **A frozen block**: a toothed cap of rime along its top and a six-armed frost star.
+- **The seam's vein** carries its metal's own ink, lit pale along its top, with the keyline round it and its shadow on
+  the rock, so lake-iron still reads on the Stair's teal.
+- **The noise**: rings round the seam's face, each heard ring rose, a part ring as its arc, a ring still to come a faint
+  dashed line.
+- **The roads' marks**: a Cairn standing (three stones stacked), a worked edge (a bluesilver blade), Light the Room's
+  growing light (the framed pane); between fights, shut rock (a dark block barred) and a relic (a keystone).
+- **Buttons**: every button in Wren's mustard with its word in the text's ink, as Work and "Dig on" are.
+- **Health**: one rose bar for every figure, on the flat dark plate.
+- **Rarity**: the shell's printed corner, in azure for an uncommon card and rose for a rare one. The lozenges of the
+  composed screens wait on a card face that knows its metal.
+- **Letters**: Arial Rounded MT Bold for titles, numbers and Work, its line box set to hold its capitals; Avenir Next
+  for words.
+- **A hit and a fall**: a struck figure flashes toward pale rime. A figure falls into its built defeat pose, then a
+  stone thing turns back to stone and the rest fade.
+- **A figure not built yet** stands in as cubes in this palette, its head a rounded mass with its eyes in relief: a
+  person, a beast, a bear, a crag, a thaw, a serpent, a shell-beast, a crawler. The style's built figure replaces it as
+  soon as its final is in `final/voxel`.
+
 ## 9. Motion
 
 The pose plan is data, `yard/games/delve/style/poses.json`. A built pose is one `pose` block and one render, so every
@@ -173,7 +217,7 @@ enemy is built in five poses, and a figure with a weapon adds a contact frame.
 | contact | the blow landing: the blade or the maul down at a foe's chest height | Wren, a boss, the King's folk |
 | hit | knocked back; Wren's eyes swap for a wince, the King's eyes shut | every fighter |
 | recover | halfway back to idle | every fighter |
-| defeat | Wren sits down hard; the King goes to one knee, his crown slipped; a beast comes apart at the joints; the folk kneel and drop the maul | every fighter |
+| defeat | Wren sits down hard; the King goes to one knee, his crown slipped; a beast comes apart at the joints; the folk kneel and drop the maul; the Great Tor splits down its middle into blocks; the Thaw's shards fall off its back and it slumps on its block | every fighter |
 
 The shell makes the rest in code: the walk, the lunge, the knock, the shake, a bystander's flinch and the idle bob. It
 shows stills; an in-between is one more pose and a render, never a tween.
@@ -295,6 +339,8 @@ these lines say what must not drift.
 - **Starving Wolf**: lean and long-legged with its ribs showing, lilac with a darker violet mane, frost along its back, pale lit eyes.
 - **Crawler**: low and wide, three pale rose shell segments on six legs, small sea-green lit eyes on feelers, a tuft of glowing green moss on its back.
 - **King's Folk**: tall and narrow, dark violet-grey stone, a hood and a sash of moss green, a pale mask with two pale gold lit eyes, a stone maul on a dark haft.
+- **The Great Tor**: a crag that walks, slate-blue stone in stepped blocks, the pale peak of the hill's crag on its crown, green turf and a flower over its shoulders, teal moss in its lee, two pale gold lit eyes under a heavy brow ledge, a glowing rose crack down its middle.
+- **The Thaw**: a long low beast with a deep teal hide and a pale sea-green ruff, its hind half frozen in a block of pale blue ice with blue melt running down it, a ridge of white-blue ice shards along its back, ice claws and teeth, pale lit eyes.
 
 ## Pose words
 
@@ -307,14 +353,14 @@ these lines say what must not drift.
 
 ## 13. Cost at the full count
 
-Nothing from the image plan. All 44 finals render in under a minute, and a change renders only what it touches.
+Nothing from the image plan. All 57 finals render in under a minute, and a change renders only what it touches.
 The cost is modelling.
 
 | Part | Made | Left | Cost each |
 |---|---|---|---|
-| A figure kind, all its poses | 6 | 13 enemy kinds, Tansy, Marl, the keepers | 45 to 160 lines, 20 to 40 minutes with looking |
+| A figure kind, all its poses | 8 | 11 enemy kinds, Tansy, Marl, the keepers | 45 to 160 lines, 20 to 40 minutes with looking |
 | A card picture | 5 | 18 | a prop of 10 to 20 lines and a scene, about 5 minutes |
 | A fight's place | 3 kinds | the catalog's 20 fights, as variants of the three | a variant is a seed and a few props |
-| A panel | 2 | the intro's other two, four seam cutscenes, the ending's house | a prop and a scene, 15 to 30 minutes |
+| A panel | 4 | four seam cutscenes, the ending's house | a prop and a scene, 15 to 30 minutes |
 
 The rest of the game is about two working days of modelling.

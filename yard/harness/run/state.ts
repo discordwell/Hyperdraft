@@ -856,7 +856,19 @@ export type GateInput = {
   /** The verdict file's path, for decisions' evidence. */
   readonly evidence: string;
   readonly commit: string;
+  /**
+   * How many failures of the gate's own words in a row end with this gate (cmd/advance.ts `gateWordsRun`): a fix round
+   * that would start fresh drafts waits for 2 (`fixLoop`). Absent: 2, every failure counted, as before judgments named
+   * the gate's words.
+   */
+  readonly gateWordsRun?: number;
 };
+
+/**
+ * The fix rungs that throw a round's work out and start again from fresh drafts (graph.ts, a stage's fix ladder). Reached
+ * only on a failure of the gate's own words twice running (BRIEF 5.29, LN85: "It doesn't mean throw the round out").
+ */
+export const FRESH_DRAFTS: ReadonlySet<string> = new Set(["new-drafts"]);
 
 const LOOK_ROUNDS = LIMITS["rounds.look-fix"].value;
 const [REDO_ROUNDS, REDO_SHARE] = LIMITS["rounds.art-redo"].value;
@@ -1013,7 +1025,17 @@ function fixLoop(s: RunState, tx: Tx, input: GateInput, why: string): void {
   const L = st.loop;
   if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
   if (L.fix < g.fix.length) {
-    const role = g.fix[L.fix]!;
+    let role = g.fix[L.fix]!;
+    const run = input.gateWordsRun ?? 2;
+    if (FRESH_DRAFTS.has(role) && run < 2) {
+      // Fresh drafts throw the round's work out: only for the gate's own words, failed twice running. Else the round
+      // is kept and revised, its count spent as the rung's.
+      const kept = g.fix.slice(0, L.fix).reverse().find((r) => !FRESH_DRAFTS.has(r));
+      if (kept !== undefined) {
+        tx.log("listed", `kept|${id}|r${st.round}`, { stage: id, round: st.round, what: `the fix ladder's ${role} rung waits for a second failure of the gate's own words in a row (this is ${run === 0 ? "not a failure of the gate's words" : "the first"}): round ${st.round + 1} revises the round's work (${kept}) instead of throwing it out` });
+        role = kept;
+      }
+    }
     L.fix += 1;
     return nextRound(s, tx, id, role, why);
   }

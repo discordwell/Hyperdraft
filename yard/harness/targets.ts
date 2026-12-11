@@ -301,6 +301,61 @@ export const TARGETS = {
     on: { player: "lab", difficulty: "hard" },
     note: "Read by `bold.far-stronger` from `pnpm discover:strength` (harness unit HQ, 2026-12-10): two readings, each catching what the other misses (DESIGN 5.5, 'One card far stronger'). The slot: a card against the game's junk in its slot, in the starter as dealt, its excess over the median card. The starter's work: a starter card's share of the starter's damage against its share of the effort. At the lab's pilot (t2), every case at full health on Hard, dev pool (seed 1) and confirm (seed 2): the second game as the owner played it fails on its work, Drive Home 30.1 [28.2, 31.8] and 30.3 [28.7, 31.9] points against 18, where its slot reads only 1.31 and 1.34 times Cairn; the first game passes both, its top The Long Con 1.15 times Loose Thread in the slot and Jab's work 10.3 and 9.8 points. The research's split (docs/yard/research/card-craft.md R8.2): a card worth much in every deck with nothing arranged is an auto-pick, one whose worth swings with the deck around it is synergy. The free numbers are LIMITS `strength.*`, proposed, and every stop page lists them.",
   },
+  // 2026-12-11, ledger LN79, LN81, LN85, LN86, LN88 (the owner: "It's still not doing that much and it's taking up space.
+  // Something that's taking up space is not great"; "maybe you should figure out why it's bad"): no card offered pays
+  // less than the place it takes, and a card that fails is read for why.
+  "census.no-dud": {
+    what: "What each card a player can be offered pays in whole runs: the starter with it less the starter with a card that is never played, paired by seed, by the strongest player, the shipped expert's reading beside it (`pnpm discover:census`)",
+    line: "every card's pay is above `census.pay-line` fights a run, or it feeds the run (more raises at an act's end than the dead card in its place, and its gold spent: LN81); a card whose pay has one sign for one player and the other for the other is listed for the stage to explain",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    rows: ["LN79", "LN81", "LN85", "LN86", "LN88"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `content.dud-census` (harness unit HS-B). The owner gave the rule and no number: a card that holds a place and does little is a fault, and a weak card that feeds the run is sound. The line is in LIMITS `census.*`. The second game's WHY (yard/notes/delve-why/WHY.md) measured by hand what this reads: with the insertion search a place cost 14 points of Hard runs won, and Light the Room paid nothing over a second Rubble because a rule dealt it into the first hand.",
+  },
+  // 2026-12-11, ledger LN88 and the second game's WHY ask 6: a rule that deals cards first names the cards it deals.
+  "census.first-hand-rule": {
+    what: "What a rule that deals cards first does to each card it reaches: the deck with the card dealt first as built less the same deck with the card dealt as any other card, paired by seed (`pnpm discover:census`)",
+    line: "no card a first-hand rule reaches is dealt first to the deck's cost: the difference's interval is not wholly below zero",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    rows: ["LN88"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `content.dud-census`. The place a card takes is the first hand's as well as the deck's: the second game's first-hand rule dealt Light the Room in the place of the starter's built cards, 14.5 points of Hard runs won (WHY, part 3). A rule is found by what it does, not by name: any module's fight start that reorders the draw pile.",
+  },
+  // 2026-12-11, ledger LN75, LN77 (the owner: "generally small decks are stronger because they are more consistent";
+  // "this is why you have empty rubbles so the effect is lessened when you increase your deck size").
+  "growth.pays": {
+    what: "Whether taking cards pays: the second act's boss beaten by a player who takes none, against the same player taking every first offer, taking at random and taking by the census's table, paired by seed (`pnpm discover:growth`)",
+    line: "some drafter beats taking none at the second act's boss (`growth.act`), its interval above zero; more copies of a route's own card not lifting it fails nothing",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "To compensate for this and to force players to do things, this is why you have empty rubbles so the effect is lessened when you increase your deck size. This is also why the starter cards, at least inspired, are weak attacks and blocks that are sort of the basic for any deck.",
+    rows: ["LN75", "LN77"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `balance.growth-pays` (harness unit HS-B). The selective drafter is builder A's; until it lands the table drafter takes the offered card of the highest census pay above zero. Printed beside it: what the starter's next cards cost, live and dead, and how often the starter's engine meets in one hand by act. The second game's WHY measured taking every first offer at 88.5% to 9.0% of Hard runs won with the insertion search.",
+  },
+  // 2026-12-11, ledger LN74 (the owner: "It means that he has to do things to threaten you, the player").
+  "boss.threatens": {
+    what: "What each boss and elite does on its turns, over the strongest player's fights with it: turns that took or threatened something (a hit aimed at the player, whatever stopped it; health; a status; a card; someone brought in; a change on the board) and turns that did nothing (`pnpm discover:boss`)",
+    line: "no boss or elite leaves more than `boss.idle-line` of its turns after its first `boss.setup` doing nothing; a boss felled on the player's first turn fails nothing, and the share of such fights is printed by route and listed where it passes `boss.first-turn-line`",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "owner",
+    quote: "When I said the last boss must act, if you have a super powerful deck and you're able to win first turn, awesome. It should be rare but awesome. It means that he should be doing something. Instead he basically pauses for two turns and then he doesn't do stuff. He can give you time to get set up and then he just starts ramping up the damage. Or better yet he just starts. Maybe he's like a slow burn, maybe he increases the danger, or he just does final boss things. If you're kicking the rule that he must act, it does not mean that he can't die first turn. It means that he has to do things to threaten you, the player.",
+    rows: ["LN74"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "Read by `content.boss-threatens` (harness unit HS-B), beside `fights.boss-acts` (B5.24-boss-acts), which reads the quiet a careless player meets. Here a hit the strongest player blocked or a wall took still counts as a threat: the player answered it. The lines are LIMITS `boss.*`.",
+  },
   "status.not-dead": {
     what: "Each status, with its cards forced in against forced out",
     line: "an interval that excludes zero",
@@ -904,6 +959,13 @@ export const LIMITS = {
   "strength.share": { what: "The least excess a card that carries a deck has, as a share of the starting health a fight", value: 0.05, unit: "of the starting health†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "The probe that weighed a card against a plain one (2026-12-10) used it so that a pool of equal cards, whose noise makes one of them lead by a ratio, fails nothing: 3.5 health a fight on 70." },
   "strength.work": { what: "How far a starter card's share of the health its starter takes off foes may exceed its share of the effort of the starter's cards that take any", value: 0.18, unit: "of the damage†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "Measured 2026-12-10 (harness unit HQ) on the starter as dealt, every case at full health on Hard, the lab's pilot (t2), 100 fights (66 for the first game), 90% intervals by resampling fights, dev pool (seed 1) then confirm (seed 2). The first game as the owner played it, the pool he accepted (must pass): its top, Jab, 10.3 points [9.2, 11.4], confirm 9.8 [8.9, 10.6]. The second game as he played it (must fail): Drive Home 58% of the damage for 28% of the effort, 30.1 [28.2, 31.8], confirm 30.3 [28.7, 31.9]; the stages had read 65% of the damage with a stronger player, and with the search's beam at 60 this reads 70% for 30%, 40.2. The line is the geometric mean of 10.3 and 30.1, rounded to a point. The owner gave no number: move it here." },
   "strength.unnamed": { what: "The share of the starter's damage the game's log may leave on no card before the starter's work cannot be read", value: 0.1, unit: "of the damage", from: "design", proposed: false, section: "5.5", heldBy: "`bold.far-stronger` (`bold.strength-hidden`).", note: "A module that deals a card's damage in events that name no card hides that card from the reading: a fault, not a pass (the unit's ask). The second game's module names the card it fires and leaves none; the first game leaves 0.4 to 0.7%. Every share not on a starter card counts: events that name no card fail the check (the module can name the card); health a module takes as lost health, which reads as Bleeding whatever card its event names, leaves the work untrusted (no stage can mend it). Before 2026-12-10 such a module left the reading blind and passed. The measure plays no relic." },
+  // The dud census, the growth measure and the boss reading (harness unit HS-B; packages/discover/src/census*.ts)
+  "census.runs": { what: "Whole runs an arm in the dud census and the growth measure", value: 200, unit: "runs", from: "design", proposed: false, section: "5.5", heldBy: "`pnpm discover:census` and `pnpm discover:growth`; `--runs` changes it for one run, and the result records what it ran.", note: "The second game's WHY read its arms at 200 Hard runs: a difference of runs won then has an interval of about 5 to 7 points either way, and a place's price (14 points) and Light the Room's first-hand cost (14.5) stood clear of it on two seed sets." },
+  "census.pay-line": { what: "The pay, in fights a run, a card offered must be above: the starter with it less the starter with a card never played", value: 0.1, unit: "fights a run†", from: "proposed", proposed: true, section: "5.5", heldBy: "`content.dud-census`.", note: "The owner gave the rule and no number: a card that holds a place and does little is a fault (LN88). A tenth of a fight a run is little: the third game's Day One Hundred, whose count nothing in the starter feeds, read +0.02 [-0.00, +0.04] by the strongest player and +0.00 by the expert, a card never played to within a fiftieth of a fight; the first readings put every card that plainly works at +0.2 or more (2026-12-11, harness unit HS-B). A card at the noise's edge reads on whichever side its mean falls, and its interval is printed. Move it here." },
+  "growth.act": { what: "The act whose boss a drafter must beat taking none by", value: 2, unit: "act", from: "design", proposed: false, section: "5.5", heldBy: "`balance.growth-pays`.", note: "The unit's ask (the second game's WHY ask 5): growing a deck pays by the second act's boss. A game of one act built so far reads its last act's boss." },
+  "boss.setup": { what: "Turns a boss or elite may spend setting up before every turn counts", value: 2, unit: "turns†", from: "proposed", proposed: true, section: "BRIEF 5.29", heldBy: "`content.boss-threatens`.", note: "The owner: \"He can give you time to get set up and then he just starts ramping up the damage\", and of the boss he called idle, \"he basically pauses for two turns and then he doesn't do stuff\": a pause of two is allowed, what follows it is read. Move it here." },
+  "boss.idle-line": { what: "The share of a boss's or elite's turns after its set-up that do nothing, above which it fails", value: 0.25, unit: "of its turns†", from: "proposed", proposed: true, section: "BRIEF 5.29", heldBy: "`content.boss-threatens`.", note: "Proposed with no control on the failing side but the plants: read 2026-12-11 (harness unit HS-B, the ladder's search rung, Hard, 24 confirm runs and 3 shuffles a board; a boss no run reached fought in the lab from the starter at ten times its health, as dealt and holding every flag): the second game today 0 to 5% (the King 4%, in the lab), the third game's Counting Man 0%, and the second game's Aldous Stowe, the boss the owner called idle, 5% (10% holding every flag), so this reading does not fail him; `fights.boss-acts` (the careless player, 63%) does. Move it here." },
+  "boss.first-turn-line": { what: "The share of a route's fights with a boss felled on the player's first turn above which it is listed as common", value: 0.1, unit: "of its fights†", from: "proposed", proposed: true, section: "BRIEF 5.29", heldBy: "`content.boss-threatens` lists it; it fails nothing.", note: "The owner: \"if you have a super powerful deck and you're able to win first turn, awesome. It should be rare but awesome.\" Rare is under one fight in ten. Move it here." },
   "strength.group": { what: "The most cards that carry a deck together, each that many times the strongest card outside them", value: 1, unit: "cards†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "One: the owner's words are 'any one ability'. At two, the scaffold's ordinary pool failed its two guards together (Parry 7.3 and Bulwark 5.3 over Cleave 2.5), guards in a deck of strikes, not a free ride. So two equally broken cards hide each other in the slot; the starter's work still finds either one the starter deals." },
   // A map of branching paths, made from a game's rules (`content.map-made`; core run/map.ts)
   "map.seeds": { what: "Runs whose act maps `content.map-made` makes and reads, each act of each", value: 500, unit: "runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "A map is made in about a millisecond, so 500 runs of three acts cost about two seconds; at 500 a rule that fails one map in a hundred is seen with near certainty (1 - 0.99^500)." },

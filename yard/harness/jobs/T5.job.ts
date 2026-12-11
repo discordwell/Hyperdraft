@@ -12,6 +12,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { JobCtx } from "../cmd/job.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
+import { causeArgv, censusPlayerFlags } from "../checks/content/lab-result.ts";
+import { rungsOf } from "./ladder.ts";
 
 export type Fork = { readonly id: string; readonly measure: string; readonly direction: string };
 
@@ -40,7 +42,9 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
   const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
-  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null)] };
+  const flags = censusPlayerFlags(rungsOf(m).rungs);
+  const cause = flags === null ? [] : [causeChunk(m.id, ctx.runs ?? null, flags)];
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null)] };
 }
 
 /**
@@ -52,4 +56,26 @@ export function job(ctx: JobCtx): Record<string, unknown> {
 export function strengthChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
   return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
+}
+
+/**
+ * Whether the census's player is the cause (content.player-cause, LN90; the HS check, 2026-12-11), before the census,
+ * so the round reads it beside the numbers it would act on: a number its player is the cause of moves no card. Written
+ * where the gate reads it, as the census is.
+ */
+export function causeChunk(game: string, runs: string | null, flags: readonly string[]): { readonly id: string; readonly cmd: readonly string[] } {
+  const out = runs === null ? join("runs", game, "lab", "player-cause.json") : join(runs, game, "lab", "player-cause.json");
+  return { id: "player-cause", cmd: [process.execPath, ...causeArgv(game, flags, "{workers}", out), "--summary", "{out}"] };
+}
+
+/**
+ * The dud census, the growth measure and the boss reading (harness unit HS-B; content.dud-census, balance.growth-pays,
+ * content.boss-threatens), written where the gate reads them, as the strength measure is. The census goes first: the
+ * growth measure's table drafter reads it beside its own result.
+ */
+export function labChunks(game: string, runs: string | null): readonly { readonly id: string; readonly cmd: readonly string[] }[] {
+  return (["census", "growth", "boss"] as const).map((tool) => ({
+    id: tool,
+    cmd: [process.execPath, `packages/discover/bin/${tool}.ts`, "--game", game, "--workers", "{workers}", ...(runs === null ? [] : ["--out", join(runs, game, "lab", `${tool}.json`)]), "--summary", "{out}"],
+  }));
 }

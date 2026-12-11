@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/card.salt_wall.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/card.salt_wall.png",
  "prompt": "A card picture: a low drystone wall of rough-hewn slabs of white salt stacked across a salt tunnel, a cyan brine pool glowing beside it. The Salt, the floor of a sea that dried long ago, deep underground: white salt, sea-glass green brine crusts, lilac shadows, and pools of brine that glow a cold cyan. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "b6118b820cd7912f5a1ee4c2075fb698f7349ad53dcb88b5d04f5c36b02fcaa3",
  "generation_id": "5fb488d3-04cc-4475-a046-fa40aa96c4fe",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-47-01a25505-1886-7f83-af6b-b9101a9a29e3.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25505-1886-7f83-af6b-b9101a9a29e3/exec-906a25fd-0f14-436f-b510-7fbef2b00608.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-47-01a25505-1886-7f83-af6b-b9101a9a29e3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25505-1886-7f83-af6b-b9101a9a29e3/exec-906a25fd-0f14-436f-b510-7fbef2b00608.png",
  "wall_seconds": 41.5,
  "tool_seconds": 20.3
 }

@@ -1,0 +1,24 @@
+{
+ "tool": "test",
+ "game": "x4-fixture",
+ "contentHash": "read-on-other-content",
+ "difficulty": "regular",
+ "player": "a planted table",
+ "unit": "points of runs won",
+ "contexts": [
+  {
+   "deck": ["scaffold_strike", "scaffold_strike", "scaffold_strike", "scaffold_guard", "scaffold_guard", "scaffold_guard"],
+   "cards": {
+    "scaffold_heavy": { "lift": 6, "lo": 2, "hi": 10, "n": 200 },
+    "scaffold_look": { "lift": 9, "lo": -1, "hi": 19, "n": 200 },
+    "scaffold_brace": { "lift": -4, "lo": -8, "hi": 0, "n": 200 }
+   }
+  },
+  {
+   "deck": ["scaffold_heavy", "scaffold_heavy", "scaffold_heavy", "scaffold_heavy", "scaffold_heavy", "scaffold_heavy", "scaffold_heavy", "scaffold_heavy"],
+   "cards": {
+    "scaffold_brace": { "lift": 3, "lo": 1, "hi": 5, "n": 200 }
+   }
+  }
+ ]
+}

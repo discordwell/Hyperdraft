@@ -278,20 +278,74 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 9,
+      "status": "done",
+      "round": 11,
+      "part": 0,
+      "role": "look-fix",
+      "why": "the gate failed: screen.harder-way (fail: the harder way The Ice Cave pays nothing beyond a plain way that a word could draw (card choices 1))",
+      "work": [
+        "look-fix"
+      ],
+      "run": null,
+      "started": "2026-12-11T19:33:20.924Z",
+      "progress": "2026-12-11T21:58:13.409Z",
+      "merged": "baf140db8f700fc3625854c5a3ce60709d2ed96f",
+      "outcome": "listed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": true,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-11T12:43:29.481Z",
+        "cost": "taken"
+      },
+      "listed": {
+        "bands": [],
+        "defects": [
+          "The run page shows only the next row, so no route through an act can be planned (LN22, L20, B5.27-run-page); screen.map-shows-ahead and screen.scene-shown pass on examined 0 (waits on ask T7-map-ahead, T7-map-gate-zero)",
+          "An act's end has no picture or scene: the reward says 'Act one is over.' and the next act's card lies over its first fight (LN47, B5.14-scene-shown) (waits on ask T7-act-seam)",
+          "With Names on, False Dawn's five marks' names need more lines than a hand card holds at 1024x768 and 1280x720; its last line ('Hit 10') is cut. The shell's fit finds no more room (it fit on the reward and from 1440 up) (waits on ask T7-names-fit-room, T7-names-width)",
+          "Foes that walk to new places stand bare at rest for about 0.2 s (waits on ask T7-rest-bare)",
+          "The shell's own controls (NEW RUN, SETTINGS, BACK, START, SKIP, the intro's CONTINUE, a drawer's close) have no tooltip (waits on ask T7-tip-shell-more, T7-tip-every-control)",
+          "A boss fight opens with its name and no line of its own (LN46) (waits on ask T7-boss-opening)",
+          "The forge raises several cards in one visit (synthesis 4.2: one piece a visit) (waits on ask T7-forge-one-piece)",
+          "Set a Prop is offered on the meadow (synthesis 13.6) (waits on ask T7-prop-on-fell)",
+          "The Lampstone's and Light the Room's words promise a lost move with no condition, though a light laid behind the blow that fells the front foe silences nothing (waits on ask T7-lamp-words)",
+          "Temper's and the long cards' words are paragraphs (Temper 112 words; '12 tiers up' names no metal) (waits on ask T7-card-words-long)",
+          "The input loop's play.spec 'a figure flashes when hit' fails, as in the base at r9 and r10 (waits on ask T7-flash-turn)",
+          "The cold read seats one reader of the two it needs, so it asks no line and words.cold-read-list reads examined 0 (waits on ask T7-cold-read-seat-2)",
+          "page.look-alike (advisory) reads 46 look-alike pairs: every card's words open 'Width N.' (waits on ask T7-width-opening)"
+        ],
+        "pictures": [],
+        "advisories": [
+          "page.look-alike (187)",
+          "words.cold-read-list"
+        ]
+      }
+    },
+    "T8": {
+      "status": "done",
+      "round": 3,
       "part": 0,
       "role": "following",
       "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
       "work": [
-        "build",
-        "look-fix"
+        "page"
       ],
-      "run": "wf_7e410044-5f8",
-      "started": "2026-12-11T12:43:29.481Z",
-      "progress": "2026-12-11T12:43:29.481Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-11T21:58:13.409Z",
+      "progress": "2026-12-11T21:58:13.409Z",
+      "merged": "baf140db8f700fc3625854c5a3ce60709d2ed96f",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -306,45 +360,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T8": {
-      "status": "pending",
-      "round": 3,
-      "part": 0,
-      "role": "following",
-      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
-      "work": [
-        "page"
-      ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T20:13:57.173Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs T7",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
+        "since": "2026-12-11T21:58:13.409Z",
         "cost": null
       },
       "listed": {
@@ -355,7 +371,7 @@
       }
     },
     "A1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -371,7 +387,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -624,7 +640,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -640,7 +656,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1256,9 +1272,9 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-11T21:58:13.409Z",
       "left": null,
-      "visits": 1,
+      "visits": 2,
       "page": "stops/1/index.html"
     },
     "2": {
@@ -1283,85 +1299,5 @@
   "messages": [],
   "outbox": [],
   "finished": null,
-  "sentBack": [
-    {
-      "id": "T2",
-      "how": "again",
-      "kept": false,
-      "from": 2,
-      "round": 3,
-      "was": "done",
-      "keys": [
-        "back|T2,T6|keep:T3|LN48"
-      ]
-    },
-    {
-      "id": "T6",
-      "how": "again",
-      "kept": false,
-      "from": 3,
-      "round": 4,
-      "was": "done",
-      "keys": [
-        "back|T2,T6|keep:T3|LN48"
-      ]
-    },
-    {
-      "id": "T3",
-      "how": "again",
-      "kept": false,
-      "from": 4,
-      "round": 5,
-      "was": "done",
-      "keys": [
-        "back|T3,T4,T5|keep:|LN44,LN70"
-      ]
-    },
-    {
-      "id": "T4",
-      "how": "again",
-      "kept": false,
-      "from": 3,
-      "round": 4,
-      "was": "done",
-      "keys": [
-        "back|T3,T4,T5|keep:|LN44,LN70"
-      ]
-    },
-    {
-      "id": "T5",
-      "how": "again",
-      "kept": false,
-      "from": 6,
-      "round": 8,
-      "was": "ready",
-      "keys": [
-        "back|T3,T4,T5|keep:|LN44,LN70"
-      ]
-    },
-    {
-      "id": "T7",
-      "how": "following",
-      "kept": false,
-      "from": 7,
-      "round": 9,
-      "was": "pending",
-      "keys": [
-        "back|T2,T6|keep:T3|LN48",
-        "back|T3,T4,T5|keep:|LN44,LN70"
-      ]
-    },
-    {
-      "id": "T8",
-      "how": "following",
-      "kept": false,
-      "from": 1,
-      "round": 3,
-      "was": "pending",
-      "keys": [
-        "back|T2,T6|keep:T3|LN48",
-        "back|T3,T4,T5|keep:|LN44,LN70"
-      ]
-    }
-  ]
+  "sentBack": null
 }

@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/sheet.stowe.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/sheet.stowe.png",
  "prompt": "A character model sheet of one old man, shown three times side by side at the same height: from the front, in three-quarter view, and in profile facing right; full figure, standing in a neutral pose, arms relaxed. Aldous Stowe, a man of seventy, the old master digger: tall, broad-shouldered and a little stooped, with a long gentle face, deep-set pale eyes under heavy white brows, a short white beard and long white hair tied back. He wears a long digger's coat of dusky grey-violet wool down to his shins, patched at both elbows in lilac, over a lilac waistcoat, a wide belt hung with small chisels, and tall slate-blue boots. His LEFT hand is wrapped in a pale bandage where the splinter burned it, and holds by its handle a lidded tin pail with white daylight showing round the rim of its lid. His RIGHT hand holds a long-handled master's pick, its head worn bright. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "a6101373130bec828098b4547dc3faaf0b9d76fde57ac9dfe2c2ca877906ba34",
  "generation_id": "2efe4042-14b2-4550-9c38-70c26b53f0c9",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-28-35-01a254fb-c27a-71f2-bbab-286c83f3d973.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fb-c27a-71f2-bbab-286c83f3d973/exec-af0eacab-749e-4322-ba56-fcc0c0d2afdf.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-28-35-01a254fb-c27a-71f2-bbab-286c83f3d973.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fb-c27a-71f2-bbab-286c83f3d973/exec-af0eacab-749e-4322-ba56-fcc0c0d2afdf.png",
  "wall_seconds": 56.9,
  "tool_seconds": 35.1
 }

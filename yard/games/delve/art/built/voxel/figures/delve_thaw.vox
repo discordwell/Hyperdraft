@@ -1,0 +1,135 @@
+# The Thaw: Act 1's elite, the thing frozen in the ice cave, thawing. Its hind half is still sunk in a rough block of
+# the cave's ice, which it drags; its fore half has broken out: a low, long-headed beast with a deep teal hide and a
+# pale shaggy ruff, a ridge of ice shards leaning back along its spine, ice for claws and teeth, pale lit eyes, and the
+# melt running down the block. Nothing else in the game is half a block of ice. Faces +x.
+model delve_thaw
+use palette
+
+colour ice       #bfe6fb glow 0.12 jitter 0.05
+colour icedeep   #8cc3e6 glow 0.06 jitter 0.05
+colour iceclear  #e6f7ff glow 0.3
+colour thawhide  #2f8c8a jitter 0.05
+colour thawdeep  #22707a jitter 0.05
+colour thawfur   #8fd2c4 jitter 0.06
+colour melt      #4fa6e0 glow 0.25
+
+# The block of ice its hind half is still frozen in.
+part ice pivot -9 6 0
+  box -17 0 -9  13 10 18  ice
+  box -16 10 -7  10 2 14  ice
+  box -18 0 -6  2 7 10  icedeep
+  box -7 0 -10  4 6 3  icedeep
+  box -14 10 4  4 3 4  icedeep
+  paint -14 3 8  6 6 1  thawdeep            # the frozen haunch, dark in the ice
+  paint -12 1 8  2 3 1  thawdeep
+  paint -17 9 -9  13 1 18  iceclear         # the lit rim of the block
+  box -12 3 9  1 4 1  melt                  # the melt running down it
+  box -8 1 9  1 3 1  melt
+  box -15 5 9  1 2 1  melt
+  box -5 0 7  1 1 2  melt
+
+# The fore half, broken out of the block.
+part body parent ice pivot -4 10 0
+  box -7 7 -6  13 10 12  thawhide
+  box -5 5 -5  10 3 10  thawfur             # the shaggy belly
+  box 0 11 -7  7 9 14  thawhide             # the shoulders, a hump
+  box 3 12 -8  4 9 16  thawfur              # the ruff
+  paint 0 19 -7  7 1 14  thawdeep
+  paint -7 7 -6  13 1 12  thawdeep
+
+# A ridge of ice shards along its spine, leaning back.
+part shards parent body pivot 0 17 0 rz 14
+  box -6 17 -1  2 4 3  ice
+  box -3 17 -2  2 7 3  iceclear
+  box 0 19 -2  3 8 3  ice
+  box 3 20 -2  2 7 3  iceclear
+  box -1 18 3  2 4 2  ice
+  box 2 19 -5  2 5 2  icedeep
+  box 1 27 -1  1 2 1  iceclear
+
+# The neck and the long low head, ice on its brow and one shard for a horn.
+part head parent body pivot 6 15 0
+  box 6 11 -4  6 7 8  thawhide
+  box 11 10 -4  7 6 8  thawhide
+  box 17 10 -3  4 4 6  thawfur              # the snout
+  box 20 12 -1  1 1 2  thawdeep             # the nose
+  box 11 16 -4  6 1 8  ice                  # rime on its brow
+  box 13 17 -1  2 3 2  ice                  # a shard for a horn
+  box 14 20 0  1 2 1  iceclear
+
+part eyes parent head pivot 6 15 0
+  box 16 13 3  1 1 1  beasteye
+  box 16 13 -4  1 1 1  beasteye
+
+part shut parent head pivot 6 15 0 hidden
+  box 16 13 3  1 1 1  thawdeep
+  box 16 13 -4  1 1 1  thawdeep
+
+part jaw parent head pivot 12 10 0
+  box 12 8 -3  8 2 6  thawfur
+  box 15 10 -2  1 1 1  iceclear             # teeth of ice
+  box 18 10 1  1 1 1  iceclear
+  box 17 10 -2  1 1 1  iceclear
+
+# Its breath of rime, shown only when it breathes.
+part breath parent head pivot 20 11 0 hidden
+  box 21 10 -2  3 3 4  rime
+  box 24 9 -3  3 4 6  rime
+  box 27 9 -2  2 3 4  iceclear
+
+# The forelegs, planted, with claws of ice.
+part legNear parent body pivot 3 10 4
+  box 2 1 2  4 10 3  thawhide
+  box 2 7 2  4 3 3  thawfur
+  box 2 0 2  6 2 4  ice
+  box 7 0 2  1 1 1  iceclear
+  box 7 0 4  1 1 1  iceclear
+
+part legFar like legNear mirror
+  paint 2 1 -5  4 10 3  thawdeep
+
+# idle: crouched over its block, the head low and swinging, the breath held.
+pose idle
+  head     rz -6
+  jaw      rz -6
+  shards   rz -2
+
+# attack: the wind-up: it rears up out of the ice on its forelegs, the head flung back, the jaws open on a breath.
+pose attack
+  body     rz 18 dx -1
+  head     rz 22
+  jaw      rz -26
+  breath   show
+  shards   rz -8
+  legNear  rz 34
+  legFar   rz 22
+
+# hit: struck, it shrinks back into its block, the eyes shut, shards rattled loose.
+pose hit
+  body     rz 10 dx -2
+  head     rz 26
+  jaw      rz -12
+  eyes     hide
+  shut     show
+  shards   rz 12 dx -1
+  legNear  rz -18
+  legFar   rz -8
+
+# recover: down on its forelegs again, the head up.
+pose recover
+  body     rz 3
+  head     rz 8
+  jaw      rz -8
+  shards   rz 4
+
+# defeat: it comes apart at the joints: the shards fall off its back, the head drops onto the ice, the forelegs fold
+# under it, and the block it was frozen in stands with it. No smoke.
+pose defeat
+  body     rz -6 dy -2
+  head     rz -12 dx 1
+  jaw      rz -4
+  eyes     hide
+  shut     show
+  shards   rz 64 dx -5 dy -4
+  legNear  rz 64 dx 2 dy 1
+  legFar   rz 50 dx 1 dy 1
