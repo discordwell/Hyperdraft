@@ -401,3 +401,6 @@
 {"at":"2026-12-11T11:54:10.807Z","key":"merge|T5|r4","event":"merge","stage":"T5","round":4,"commit":"27572b3a3ace1a7fb70e282d4b4eb1cd37a0ebad","outcome":"listed"}
 {"at":"2026-12-11T11:54:10.807Z","key":"note-taken|LN42","event":"note","row":"LN42","state":"taken","by":["T5 r4 p0"]}
 {"at":"2026-12-11T11:54:10.807Z","key":"ready|T7|r1|p0","event":"ready","stage":"T7","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-11T12:05:22.464Z","key":"note|LN43","event":"note","row":"LN43","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-11T12:05:22.826Z","key":"note|LN44","event":"note","row":"LN44","by":"maintainer","what":"appended to late-notes.md","placed":"A2"}
+{"at":"2026-12-11T12:05:32.490Z","key":"started|T7|r1|p0|wf_54c3e413-581","event":"started","stage":"T7","round":1,"part":0,"work":"build","run":"wf_54c3e413-581"}
