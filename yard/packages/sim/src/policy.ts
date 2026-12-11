@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
 import { LAST_STOP, SYMBOLS, kindPools } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -491,10 +491,20 @@ function meanLoss(rates: PlayRates, tier: string): number {
 function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
   const def = game.content.map?.kinds[kind];
   if (def === undefined || kind === LAST_STOP) return { x: {}, hp };
+  return doesFeatures(game, b, def.does, row, rows, hp, p);
+}
+
+/** stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers. */
+function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
   const x: Features = {};
   const share = (row + 1) / Math.max(1, rows + 1);
   const at = { ...b, hp };
+  const def = { does };
   switch (def.does.does) {
+    case "either": {
+      const each = def.does.of.map((o) => doesFeatures(game, b, { does: o }, row, rows, hp, p));
+      return each.reduce((a, c) => (dot(p.weights, c.x) > dot(p.weights, a.x) ? c : a));
+    }
     case "fight": {
       x["follow"] = 1;
       if (def.does.tier !== "elite") return { x, hp: Math.max(1, hp - meanLoss(p.rates, "normal")) };

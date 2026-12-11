@@ -766,7 +766,16 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" };
+  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" }
+  /**
+   * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
+   * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
+   * that kind does.
+   */
+  | { readonly does: "either"; readonly of: readonly EitherDoes[] };
+
+/** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
+export type EitherDoes = "rest" | "study" | "fence";
 
 export type StopKindDef = {
   readonly does: StopDoes;
