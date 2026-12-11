@@ -4,16 +4,24 @@
 // fixture is (packages/shell/test/bench/engine.tsx): a fight is a row of cards laid on the course's blocks by gesture,
 // then one Work. Every other page is the chassis's own action, drawn in this game's look.
 //
-// The units of the slice each own their files (run/results/T7/r1/p0/architect.md) and change this file only by asking
-// for it in their report: a shape changed by one unit is a break for the others. Section numbers are
-// docs/yard/delve/mechanic/synthesis.md's.
+// The units of the slice each own their files (run/results/T7/r1/p0/architect.md; round 9's split,
+// run/results/T7/r9/p0/architect.md) and change this file only by asking for it in their report: a shape changed by one
+// unit is a break for the others. Section numbers are docs/yard/delve/mechanic/synthesis.md's.
+//
+// Round 9 (the T7 architect, 2026-12-11) follows the owner's send-back (LN44, LN48, LN70): the story is The King Below
+// (T2 r3), the look is the voxel packet (T6 r5, docs/yard/delve/style/packet-voxel.md), and the course's roads read
+// counts (T3 r6, T4 r4, T5 r10: Drive Home's Cairns, the Fold's walls, Temper's worked edges; Temper, Light the Room and
+// the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
+// to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
+// their `VALUE` fields, the glyphs they need, `Cell.pays` (screen.harder-way), the voxel `Material` and `BuiltLook`
+// (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 
 import type { Action, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import type { Laid, OreByMetal, Place } from "../mechanics/types.ts";
+import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 
@@ -128,6 +136,13 @@ export type Outcome = {
    */
   readonly walls: readonly { readonly at: number; readonly health: number }[];
   /**
+   * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
+   * the forecast's own Work, so the page keeps no rule of its own on which thing leaves its block (LN106; the owner,
+   * 2026-12-10, LN87: a light laid on the face was said to leave it open, and stood there for the fight). The fix is
+   * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
+   */
+  readonly onFace: number | null;
+  /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
    * the rings toward the next mark, and a tell owed if the row passes one. Null when the fight has no noise.
    */
@@ -135,10 +150,46 @@ export type Outcome = {
 };
 
 /**
- * A fire that changes nothing: its block, its card, and whether the next block or every block to its right was empty;
- * or a laid card that never fires, the fight over before its turn (`unfired`).
+ * A fire that changes nothing: its block, its card, and why. `nothing`: its word for the next block found nothing there.
+ * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
+ * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
+ * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
+ * nothing at all.
  */
-export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" | "unfired" | "empty" };
+export type Idle =
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
+  | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number };
+
+/**
+ * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a
+ * Lampstone, Temper and Light the Room after the Work each is set; asks T4-beside, T3-lamp-beside, T5-lightroom-leaves).
+ * `n` is its own number now (Light the Room's, which grows at each fire; 0 for a thing that grows by nothing), `grows`
+ * what it grows by. `fires` are its fires in the Work as laid (`Fire.at` is -1: it fires as the Work starts, before
+ * block 1), each its own, so two things beside the course are never drawn as one card firing twice (ask T5-beside-marks).
+ */
+export type Beside = {
+  readonly uid: number;
+  readonly card: string;
+  readonly name: string;
+  readonly n: number;
+  readonly grows: number;
+  readonly fires: readonly Fire[];
+};
+
+/**
+ * What a card that reads a count reads in the Work as laid, by its op (mechanics/types.ts CourseOp; asks T4-drive-op,
+ * T4-road-ops, T5-fold-chip): the count, what it gives at that count, and whether the Work counts it (one Fold and one
+ * Temper count, the larger; of two alike, the one to the left). Read off the forecast's own Work and the module's own
+ * functions (course/standing.ts `driveTimes`, `foldSteps`, `temperTiers`), never a copy of their rules.
+ *
+ * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
+ * - `foldMend` (Raise the Fold): `count` drystone walls standing; every wall mends `steps` times the Fold's own more.
+ * - `edgeTier` (Temper): `count` worked edges laid this Work; every edge laid fires `tiers` higher.
+ */
+export type Scale =
+  | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
+  | { readonly op: "foldMend"; readonly count: number; readonly steps: number; readonly counts: boolean }
+  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
@@ -165,6 +216,13 @@ export type CourseTurn = {
    * foe for in the Work as laid, the count as it stands when it fires (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
    */
   readonly counted: Readonly<Record<number, number>>;
+  /** Each thing beside the course, in the order the course view lists them (the order they fire as the Work starts). */
+  readonly beside: readonly Beside[];
+  /**
+   * Each card that reads a count, by uid: every one laid in the row, standing on a block, or standing beside the course,
+   * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
+   */
+  readonly scales: Readonly<Record<number, Scale>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };
@@ -185,6 +243,12 @@ export type DelveView = {
 
 /** A cell of the run layer: a fight a lead offers, a harder one, or the way down. Its words are its tooltip. */
 export type CellKind = "fight" | "elite" | "on";
+/**
+ * One thing a way on pays beyond a plain fight, as the run page draws it on the way before it is taken (BRIEF 5.24,
+ * B5.24-harder-shown; the owner, LN45 (3): "does that give you any reward?"): a glyph and its word, the word one of
+ * packages/sim/src/fight-pay.ts `payWords` of the way's case, so `screen.harder-way` reads it.
+ */
+export type Pay = { readonly glyph: GlyphName; readonly word: string };
 export type Cell = {
   readonly kind: CellKind;
   readonly glyph: GlyphName;
@@ -192,6 +256,11 @@ export type Cell = {
   readonly foe?: string;
   readonly tip: { readonly title: string; readonly line: string };
   readonly col: number;
+  /**
+   * What the way pays beyond a plain fight (a harder way's; empty for a plain one, and for a harder one whose case pays
+   * nothing more). A harder way draws the game's word for an elite (`Words.eliteLead`) and these beside it.
+   */
+  readonly pays: readonly Pay[];
 };
 /** A row of the run layer already dug: the column dug through and what the cell held (kept over a reload). */
 export type Dug = { readonly col: number; readonly what: CellKind };
@@ -262,7 +331,10 @@ export const ZONE = {
   exhausted: "exhausted",
   reward: "reward",
   deck: "deck",
-  /** Things that stand beside the course and hold no block (a Lampstone on the Fell). */
+  /**
+   * Things that stand beside the course and hold no block (a Lampstone, Temper, Light the Room after the Work each is
+   * set): a `beside` event flies the card from `block:<at>` to here (ask T4-beside).
+   */
   beside: "beside",
   block: (at: number) => `block:${at}`,
 } as const;
@@ -304,6 +376,10 @@ export const VALUE = {
   afterBlock: (fig: FigureId) => `after-block:${fig}`,
   /** What each hit of a foe's shown move lands for once the Work as laid is done, its first hit part, drawn only when the row changes it (`turn.after.foes[].hit`). */
   afterHit: (fig: FigureId) => `after-hit:${fig}`,
+  /** A thing beside the course: its own number (`Beside.n`), drawn only for a thing that grows (Light the Room). */
+  besideN: (uid: number) => `beside-n:${uid}`,
+  /** The count a card that reads one reads in the Work as laid (`Scale.count`), by its uid, wherever it is drawn. */
+  scale: (uid: number) => `scale:${uid}`,
 } as const;
 
 /**
@@ -317,51 +393,95 @@ export const GLYPHS = [
   "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
   // the chassis's four statuses, for a scripted frame only
   "grit", "exposed", "shaken", "bleeding",
-  // a foe's marks on the course (CourseView.foes): in the splinter's light, lit, in the dark, a night thing; turned to
-  // stone (a card's word); a move lost, whatever took it
+  // a foe's marks on the course (CourseView.foes): in Wren's lamp, lit, in the dark, a night thing; turned to stone (a
+  // card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",
   // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)
   "void",
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
+  // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
+  // the light that only lights); what the roads count (a Cairn standing, a worked edge laid; a wall is `wall`)
+  "light-room", "cairn", "edge",
   // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
   // whose name says what a foe's hit does to you)
   "far", "topple",
-  // between fights
-  "fight", "elite", "on", "forge", "card",
+  // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays (Cell.pays)
+  "fight", "elite", "on", "forge", "card", "shut", "relic",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
 /**
- * The tags the scripted frames carry beyond the shell's (`page:<kind>`, `case:<id>`, `act:<n>`, `intro`, `staging`,
- * `drawer:<name>`): `compose:<name>` marks the frames the screens tool (games/delve/art/screens.ts) photographs at every
- * size of the grid into the art run's `final/print/screens/` (one frame a name).
+ * The tags the scripted frames carry beyond the shell's (`page:<kind>`, `case:<id>`, `act:<n>`, `intro`,
+ * `intro-screen:<n>`, `staging`, `drawer:<name>`): `compose:<name>` marks the frames the screens tool
+ * (games/delve/art/screens.ts) photographs at every size of the grid into the art run's `final/<style>/screens/` (one
+ * frame a name). The intro's screens (`intro-screen:<n>`) are composed whole into `final/<style>/scenes/`.
  */
 export const COMPOSE_TAG = "compose";
-// A fight in each place, with the course on it (T7 integrator, 2026-12-09): the run layer is the chassis's board in a
-// grid until A1 builds the story's own (LN28), so it is no composed screen of the look; the art check asks for fights.
-export const COMPOSED = ["fell", "salt", "hall-6", "hall-8"] as const;
+// A fight in each place with the course on it, the widest course with ten cards, and the run page drawn as the place it
+// is (B5.27-run-page): the voxel packet's three places (T7 architect, round 9, 2026-12-11; the print's fell, salt,
+// hall-6 and hall-8 before).
+export const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
 
+/**
+ * Frames the script makes from round 9 (facts.tsx `script`) that other units' tests read by id, beside those it made
+ * before: things beside the course (a Lampstone, Temper and Light the Room, Light the Room's number grown), two Folds
+ * standing on a course with drystone walls (one counts, ask T5-fold-chip), a foe's moves in order while its intent is
+ * unread (ask T3-moves-order), and the run page offering the harder way beside plain ones (screen.harder-way: "record
+ * a frame of the run page with the harder way on offer"). Each moment the script misses is listed with why.
+ */
+export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite" } as const;
+
+/**
+ * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
+ * meadow in the morning, the door at dusk, the King at night. Each is the art table's `panel/<id>`, a final
+ * `panel.<id>` of the kept style; one not built yet is drawn as its stand-in, and the facts say so.
+ */
+export const INTRO_PANELS = ["intro_meadow", "intro_dusk", "intro_night"] as const;
+export type IntroPanel = (typeof INTRO_PANELS)[number];
+export const panelKey = (id: IntroPanel): string => `panel/${id}`;
+
+/**
+ * The art key the run page is drawn over (B5.27-run-page: the run between fights as a place of this world): the voxel
+ * run's cross-section, the final `bg.run.section`, which the art table serves under this key and stands in for in the
+ * packet's palette when it is missing.
+ */
+export const RUN_ART = "bg/run";
+
 // ---- the look's drawn parts (art.tsx) -------------------------------------------------------------------------------
 
-/** A material as the print reads it by its block (packet section 6). */
-export type Material = "slate" | "salt" | "stone" | "lampstone" | "bluesilver" | "salt-iron" | "gem-rock" | "roots-metal";
+/** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`: wood, stone, bluesilver, lake-iron, roots-metal). */
+export type TierName = (typeof TIER_NAMES)[number];
 
-/** How one block of the course is drawn: its place's ground; the seam's face, by its metal's ore; frozen by rime. */
+/**
+ * A material as the voxel look reads it by its block (packet-voxel.md sections 3, 4 and 8): a tier's metal (a seam's
+ * ore, a card's frame) or lampstone. A place's own ground is its `Place`, not a material.
+ */
+export type Material = TierName | "lampstone";
+
+/** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. */
 export type BlockLook = { readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
 
-/** What stands on a block: a drystone wall (standing or flat), a Lampstone with its rings, a spike, any other built thing. */
-export type BuiltLook = "wall" | "wall-flat" | "lamp" | "spike" | "stands";
+/**
+ * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Lampstone,
+ * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
+ * Temper, Struck Lode, any other spike, any other built thing (the Cairn, a prop).
+ */
+export type BuiltLook = "wall" | "wall-flat" | "lamp" | "light-room" | "temper" | "lode" | "spike" | "stands";
 
 /** The look's parts the fight and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {
   block(look: BlockLook): Drawn;
   built(look: BuiltLook, place: Place): Drawn;
-  /** The noise toward the next mark, as rings at the seam's face: `n` of `of`, never a number. */
-  rings(n: number, of: number, place: Place): Drawn;
+  /**
+   * The noise toward the next mark, as rings at the seam's face: `heard` of `of`, never a number. `heard` is the noise
+   * view's own (`NoiseView.heard`), and may hold a half ring under the variant where a ring makes one and a half (ask
+   * T5-ring-half): a part ring is drawn as a part ring.
+   */
+  rings(heard: number, of: number, place: Place): Drawn;
   /** `StageFigure.art` of a foe or a told arrival by its content id (`delve_wolf`): `enemy/<id>`. */
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight's place. */
