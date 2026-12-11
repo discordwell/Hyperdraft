@@ -13,14 +13,17 @@ Every number names its player and its build. "The driver" is the second game's l
 none). "The strongest player" is P4 with the run search over a module's acts at fights of beam 60 with the two probes
 (`--bot p4 --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --beam 60`). "The measuring player" is
 what the measures now play by (`measuringRung`, below): the same at the game's own beam, the search's default where
-the game states none. "The trunk's delve" is T5 r10's content (identical in this tree and the trunk's). "The T4 r4
+the game states none. "The trunk's delve" is its content as the trunk held it at `9e543a8a3` (T5 r10; T7 r11's merge since changed
+the forge's pay, `a0be77a63`, after every delve reading here). "The T4 r4
 copy" is `0ef57c4f9`'s delve with its T5 runWorth note applied (`games/zdelve4`, untracked, never committed, removed
 after).
 
 ## The merge
 
 - `85b358341` merged `origin/yard-ht-b`, `abeef7667` merged `origin/yard-ht-c`, both with no conflict. The trunk had
-  not moved past `9e543a8a3`, which A had merged. `a0be77a63` merged it again once it had (delve's T7 rounds 9 to 11, the regate and theme-page fixes, the live runs' records), with no conflict and no ledger change. The first game's last story wave (`origin/yard-her-acts`) had not landed on the trunk when this report was written.
+  not moved past `9e543a8a3`, which A had merged. `a0be77a63` merged it again once it had (delve's T7 rounds 9 to
+  11, the regate and theme-page fixes, the live runs' records), with no conflict and no ledger change. The first game's
+  last story wave (`origin/yard-her-acts`) had not landed on the trunk when this report was written.
 - The ledger, row by row: A touched no row. B bound LN73 (`bold.routes`), LN76 (T1's brief line, observed in
   `balance.growth-pays`), LN78 and LN80 (`content.dud-census`), LN89 (`content.player-cause`), each `pending` before,
   and added `B5.29-fights-end` (held by `fights.every-fight-ends`). C touched none. No row was bound twice. This seat
@@ -47,7 +50,7 @@ after).
 
 The census, the growth measure, the boss reading, the player-cause reading, the fight-ends reading and the tier
 reading played by the ladder's reference rung, else its search rung: on the second game that is the player that won
-18 of 200 where the driver won 91. `harness/jobs/ladder.ts measuringRung` now plays that rung as P4 on a module's acts
+0 of 200 bare Hard runs on the T4 r4 build (25 with runWorth) where the driver won 91. `harness/jobs/ladder.ts measuringRung` now plays that rung as P4 on a module's acts
 between fights, with the turn search's two probes (`RUN_SEARCH`), at the beam the game states in
 `games/<id>/players/search.json` (`{ "beam": N }`, the narrowest `pnpm sim:cause` reads trusted), else the search's own.
 `censusPlayers`, `censusPlayerFlags`, T5's job and the fight-ends maker take it. A game whose modules list no act
@@ -116,7 +119,7 @@ player, t2 on the prior run policy at beam 10, ore priced at 1, then on the trun
 |---|---|---|---|
 | The player-cause reading | "player": 12.5% of turns beaten | trusted: 0.5% | the run search and the two probes (and the build) |
 | The starter, runs won | 0 of 200 | 0 of 100 | T5 r10 kills every player by act 2 |
-| A place's price | 1.43 fights a run | 1.92 [1.41, 2.43] | a player that reaches act 2 loses more to a dead card |
+| A place's price | 1.43 fights a run | 1.92 [1.41, 2.43] | the player and the build both changed; not told apart |
 | Cards that fail | 8: Raise the Fold, Lampstone, Hone, Topple, Burst the Vein, Mattock, Sledge; Pick fed | 5: Raise the Fold -2.01, Hone -0.90, Lampstone -0.23, Topple -0.20, Sledge -0.14; Burst the Vein and Set a Prop pay in a grown deck | Mattock and Pick pay once the forge is used; B's grown deck |
 | Light the Room | pays +0.67 | pays +3.93, second best | T5 retuned it (LN78); the owner's verdict was on his build |
 | Struck Lode | pays +1.85 | pays +4.75, and +13.0 points of runs won [+6.4, +19.6], the only card that wins runs | ore the run search spends |
@@ -125,7 +128,7 @@ player, t2 on the prior run policy at beam 10, ore priced at 1, then on the trun
 | The tiers | (not read) | Temper carries at tier 2 (+25.5, 3.4 times Cairn), from 17 boards of act 2's boss | the measuring player reaches act 2's boss |
 
 **The failing cards, defended to the owner one by one.** Raise the Fold: yes, as harmful rather than weak: with it the
-starter loses 53 more runs of 100 in act 1 and two fights a run, and it is no first-hand cost (dealt as any other card
+starter's runs end in act 1 in 53 more of 100 and it costs two fights a run, and it is no first-hand cost (dealt as any other card
 it is worse, -3.42); the census names where it costs (act 1), not why, which LN111 asks a probe to find. Hone: yes: it
 takes a place in the row and the row deals 2 less a turn with it, so the runs die in act 1. Lampstone, Topple, Sledge:
 no: each interval reaches the line (+0.10, +0.13, +0.16) at 100 runs; at the census's own 200 they may pass. My theory
@@ -135,7 +138,8 @@ price.
 **What it costs at a stage** (thread-hours, delve, the measuring player at beam 10): the player-cause reading 0.14
 (247 s on two workers), the census 1.28 at 100 runs an arm for the strongest alone (about 2.6 at the census's 200, plus
 the expert's arms at t2's cost), growth 0.30 at 100 (0.6 at 200), the boss reading 0.02, the tiers 0.02, the fight-ends
-reading about 0.1 (200 runs; it was 0.52 on beast, 933 s on two workers, most of it the wider replays of 37 long fights). About 3.5 thread-hours a stage that reads them all, under two hours on two workers: about 9
+reading about 0.1 (200 runs; it was 0.52 on beast, 933 s on two workers, most of it the wider replays of 37 long
+fights). About 3.5 thread-hours a stage that reads them all, under two hours on two workers: about 9
 times the old player (0.09 s a run a thread against 0.82), which no stage could act on. At beam 60 (the T4 r4 build)
 it is 2.7 times that again. On beast and the first game the measuring player is the old one, seed for seed, so their
 costs do not move.
@@ -225,7 +229,7 @@ the first fight's own rewards, once). My theory, that every searching player tak
   when it names an open ask (defect 1, `6f9f5c481`).
 - The earlier placements hold: an item waiting on an ask is listed with it (`waiting`), a band the gate could not read
   waits with its asks, a passing band the item contests is `settled` (my probe; HS-era tests in `open-asks.test.ts`
-  pass, 28 of 28). The dry run's stub session carries a play-blocking defect through G4 (C's), 38 of 38 at the head.
+  pass, 26 of 26 with my two). The dry run's stub session carries a play-blocking defect through G4 (C's): DRYRUN.
 
 ### 7. The chassis's words (`tools/item7.ts`: the map fixture given its own words, 12 greedy runs, 2.07 M characters read)
 
@@ -285,10 +289,12 @@ holds this merge:
   ceiling, fails into a fix round (none of either is open now: the excuse scan reads none in T7's current rounds). At
   A1: `fights.every-fight-ends` (both games), made at the gate by the measuring player over 200 Hard runs. At A2:
   `content.player-cause` (delve's measuring player reads trusted at its default beam on today's build). At A3:
-  `bold.far-stronger` at the tiers (delve: Temper fails at tier 2), the census and growth bands. At A4: `content.boss-threatens`.
+  `bold.far-stronger` at the tiers (delve: Temper fails at tier 2), the census and growth bands. At A4:
+  `content.boss-threatens`.
 - **What the measures cost at a stage now** (the measuring player on delve, beam 10; the T4 r4 build at beam 60 for
-  comparison): as item 1 says, about 3.5 thread-hours a stage that reads them all, about 9 times the old player. On beast and the first game the measuring player is the old one seed for seed (no module lists an
-  act between fights or grows its rows), so their costs do not move.
+  comparison): as item 1 says, about 3.5 thread-hours a stage that reads them all, about 9 times the old player. On
+  beast and the first game the measuring player is the old one seed for seed (no module lists an act between fights
+  or grows its rows), so their costs do not move.
 - **By hand at the merge**: nothing is needed for a stage to run. The session files the answers and notes below. No
   live reading goes stale by hand: `runs/<game>/lab/` holds only `strength.json`, which this unit's sim changes make
   stale, and the next gate that reads it makes it again.
@@ -310,9 +316,9 @@ SUITES
 3. **On the second game's own build today, every number is read where nobody wins.** The driver, the strongest player
    and the measuring player win 0 of 200 bare Hard runs on T5 r10; pay is in fights a run. The driver's lists are T4
    r4's. The 95-to-91 parity is on T4 r4.
-4. **`noteExcuses` is a reading of words.** Eight paraphrases are read; a ninth may pass. The structural mend (a note
+4. **`noteExcuses` is a reading of words.** The fixer's own three phrasings and my eight paraphrases are read; a ninth may pass. The structural mend (a note
    named only in a field of its own, never in an item's words) is not built.
-5. **Asks not answered** (below): delve T3-routes-tier, T3-wave-leaf, T5-unless-held, T5-census-smith, T7-browser-slot
+5. **Asks not answered** (`harness-HT.md` lists each with what it waits on): delve T3-routes-tier, T3-wave-leaf, T5-unless-held, T5-census-smith, T7-browser-slot
    and thirteen T7 asks filed while this unit ran; beast T4-hero-speaker, T4-relic-words, T4-money-words (the map's and
    the plan's words), T4-map-act-leads, T4-owed-line, T4-door-heads, T4-probe-held, T4-probe-dares, T4-cage-words (the
    rest), T5-clear-line, T5-status-count, T5-trophy-leave, T5-close-speaker, T5-card-now, T5-offer-gloss, T5-relic-value,
