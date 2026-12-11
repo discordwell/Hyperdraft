@@ -1,9 +1,9 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 66.1 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 17 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
+Bill: 67.6 of 250 agent-hours planned; 105 model runs (not planned); most: T7 18.6 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 114 rows; 108 taken, 6 placed, 0 open, 0 red.
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | running | 9 | following | 3.6 h (over 3 h) |  | - report written: run/results/T7/r9/p0/verifier.md. Late notes re-read before finishing: LN1..LN114, |
+| T7 | ready | 10 | premise |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 25 to the harness, 14 a stage must close, 2 with no stage named, 0 to the owner
+## Open asks: 32 to the harness, 20 a stage must close, 2 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
@@ -72,6 +72,13 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-flash-turn (to harness, about yard/packages/shell/gfx/input/play.spec.ts): packages/shell/gfx/input/play.spec.ts checks 'a figure flashes when hit' on the first turn end it watches at LIGHT, the fi
 - T7-cold-read-seat-2 (to harness, about yard/harness/readers/words.ts): The cold read seats one reader on delve again, so it asks no line (node harness/readers/stage.ts --game delve --question words at
 - T7-tip-every-control (to harness, about yard/harness/checks/screen/): No screen check reads whether a control anchors a tooltip, though the slice's text asks for 'a tooltip on everything' (T7 r9 verif
+- T7-tip-press (to harness, about yard/packages/shell/src/ui/Tip.tsx): The shell's tooltip stays open through a Work's whole replay when the player presses Work and does not move the mouse (results/T7/r
+- T7-rest-bare (to harness, about yard/packages/shell/src/ui/presence.ts): Foes that walk to new places stand bare at rest for about 0.2 s (results/T7/r9/p1/looker-screen.md finding 5; B5.13-resize; ask
+- T7-tip-shell-more (to harness, about yard/packages/shell/src/app/Intro.tsx): More shell controls with no tooltip, beyond the title's and the new-run page's that ask T7-tip-every-control names (results
+- T7-card-words-budget (to harness, about yard/harness/targets.ts): No target holds a card's words to a budget (results/T7/r9/p1/looker-first-timer.md F5): delve's long cards grew from 50 to 60 words to
+- T7-plate-tip (to harness, about yard/packages/shell/src/ui/plate/Plate.tsx): The shell's Plate fixes its tooltip's line to 'Health N of M.' (packages/shell/src/ui/plate/Plate.tsx), so a game cannot sa
+- T7-names-width (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, a card face's words that run past its edge pass as fitting (results/T7/r9/p1/looker-screen.md finding 4; L14
+- T7-input-port (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The input loop fails a spec when another program holds one of its fixed ports (T7 r9 p1 fixer, pnpm gfx:input --game d
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
@@ -88,6 +95,12 @@ A stage must close (each blocks that stage's end):
 - T5-p34-kind (to gameplay, for A3, about yard/games/delve/bible/plan.ts): T5 r10 looker-rules R2 (results/T5/r10/p0/looker-rules.md; LN84, LN110, LN75, LN77, LN93): promise 34's words, 'a deck that tak
 - T5-forge-fold (to gameplay, for A2, about yard/games/delve/players/forks.ts): T5 r10 (LN111; looker-rules R1): the forks' run player raises a Fold that does not count. FORGE_MASON puts 'fold' first an
 - T7-elite-pay (to gameplay, for A4, about yard/games/delve/content/index.ts): screen.harder-way (a gate of T7, B5.24-harder-shown; the owner, LN45 (3): 'does that give you any reward?') fails delve on 
+- T7-hard-one-way (to gameplay, for A1, about yard/games/delve/content/index.ts): On Hard a run page offers one way on (results/T7/r9/p1/looker-screen.md finding 1, looker-rules.md finding 2; B5.24-hard
+- T7-act-seam (to gameplay, for A1, about yard/games/delve/content/index.ts): The act seam is played by the engine and drawn by nobody (results/T7/r9/p1/looker-rules.md finding 3; LN47, B5.14-scene-show
+- T7-boss-opening (to gameplay, for A1, about yard/games/delve/content/fights.ts): A boss fight opens with no line of its own (results/T7/r9/p1/looker-rules.md finding 4; LN46: 'the boss's day goes stra
+- T7-map-ahead (to gameplay, for A1, about yard/games/delve/content/index.ts): The run page shows only the row being dug, so no route through an act can be planned (results/T7/r9/p1/looker-first-timer.m
+- T7-refusal-fit (to gameplay, for A1, about yard/games/delve/mechanics/course/data.ts): A refused lay advises a lay that does not fit (results/T7/r9/p1/looker-rules.md finding 7; B5.21-words, LN31 (3))
+- T7-card-words-long (to gameplay, for A1, about yard/games/delve/mechanics/course/words.ts): The long cards' words are paragraphs a newcomer must judge in one look (results/T7/r9/p1/looker-first-timer.
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 

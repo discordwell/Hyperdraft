@@ -278,18 +278,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 9,
-      "part": 1,
-      "role": "following",
-      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
+      "status": "ready",
+      "round": 10,
+      "part": 0,
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "build",
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_b11ae302-4e2",
-      "started": "2026-12-11T12:43:29.481Z",
-      "progress": "2026-12-11T16:20:03.303Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-11T17:51:44.700Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -298,7 +297,7 @@
       "hold": null,
       "loop": {
         "fix": 0,
-        "premise": false,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -306,8 +305,8 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-11T12:43:29.481Z",
+        "cost": "taken"
       },
       "listed": {
         "bands": [],
