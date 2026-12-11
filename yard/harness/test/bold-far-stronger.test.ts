@@ -69,6 +69,17 @@ describe("bold.far-stronger", () => {
     expect(v.faults![0]!.message).toMatch(new RegExp(`${a} takes 8\\d% of the health the starter takes off foes for 25% of the effort`));
   });
 
+  it("fails a starter whose damage the game's log leaves on no card: a module that hides what a card does", async () => {
+    const sound = await soundStrength(game, "stub");
+    const [a] = sound.result.cards.filter((c) => c.inStarter).map((c) => c.name) as [string];
+    const dealt = Array.from({ length: 40 }, () => ({ [a]: 10, "something the log does not name": 30 }));
+    const effort = Array.from({ length: 40 }, () => ({ [a]: 1 }));
+    const ids = sound.result.cards.filter((c) => c.inStarter).map((c) => ({ card: c.card, name: c.name, copies: 1 }));
+    const v = await farStronger.run(game, plantStrength(ctx, "hidden", { ...sound.result, work: { fights: 40, dealt, effort, cards: ids } }));
+    expect(codes(v)).toContain("bold.strength-hidden");
+    expect(v.faults!.find((f) => f.code === "bold.strength-hidden")!.message).toMatch(/^75% of the health the starter takes off foes is dealt in events that name no card/);
+  });
+
   it("fails a result that is missing, of other content, or that left a card unread, and says how to make it", async () => {
     const missing = await farStronger.run(game, { ...ctx, plant: "none", runs: join(root, "nowhere") });
     expect(codes(missing)).toEqual(["bold.no-strength"]);

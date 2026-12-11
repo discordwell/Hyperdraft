@@ -140,6 +140,12 @@ export type ContextJudged = {
   readonly fights: number;
 };
 
+/**
+ * The names the balance read gives damage it cannot put on a card (harness/stop/balance.ts walkStep): a hit outside
+ * any play or module event that names one, or inside the play of a card the deck does not hold.
+ */
+export const UNNAMED = ["something the log does not name", "a card"] as const;
+
 /** A starter card's share of the health its deck took off foes, less its share of the effort of the cards that took any. */
 export type WorkJudged = { readonly card: string; readonly name: string; readonly dealt: number; readonly effort: number; readonly excess: number; readonly lo: number; readonly hi: number };
 
@@ -147,7 +153,7 @@ export type StrengthJudged = {
   readonly line: StrengthLine;
   readonly contexts: readonly ContextJudged[];
   /** The starter's work, strongest first; and the cards over `line.work`. */
-  readonly work: { readonly cards: readonly WorkJudged[]; readonly carries: readonly string[]; readonly uncredited: number; readonly fights: number };
+  readonly work: { readonly cards: readonly WorkJudged[]; readonly carries: readonly string[]; readonly uncredited: number; readonly unnamed: number; readonly fights: number };
   /** Every card that carries a deck, with the context it carries. */
   readonly fails: readonly { readonly card: string; readonly name: string; readonly inStarter: boolean; readonly context: Context; readonly excess: number; readonly next: string; readonly nextExcess: number; readonly times: number; readonly timesLo: number }[];
   /** Every starter card that does the starter's work. */
@@ -158,7 +164,7 @@ export type StrengthJudged = {
 export function judgeWork(w: StarterWork, line: Pick<StrengthLine, "work">, seed = 1): StrengthJudged["work"] {
   const names = new Map(w.cards.map((c) => [c.name, c.card]));
   const n = w.dealt.length;
-  if (n === 0) return { cards: [], carries: [], uncredited: NaN, fights: 0 };
+  if (n === 0) return { cards: [], carries: [], uncredited: NaN, unnamed: NaN, fights: 0 };
   const shares = (idx: readonly number[]): { dealt: Map<string, number>; effort: Map<string, number>; uncredited: number } => {
     const d = new Map<string, number>();
     const e = new Map<string, number>();
@@ -182,6 +188,12 @@ export function judgeWork(w: StarterWork, line: Pick<StrengthLine, "work">, seed
     return out;
   };
   const all = shares(Array.from({ length: n }, (_, i) => i));
+  let total = 0;
+  let unnamed = 0;
+  for (const d of w.dealt) for (const [k, v] of Object.entries(d)) {
+    total += v;
+    if ((UNNAMED as readonly string[]).includes(k)) unnamed += v;
+  }
   const draw = rng(seed * 31 + 5);
   const boots = Array.from({ length: RESAMPLES }, () => shares(Array.from({ length: n }, () => Math.floor(draw() * n))));
   const q = (xs: number[], p: number): number => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.max(0, Math.floor(p * xs.length)))]!;
@@ -189,7 +201,7 @@ export function judgeWork(w: StarterWork, line: Pick<StrengthLine, "work">, seed
     const ex = boots.map((b) => b.dealt.get(name)! - b.effort.get(name)!);
     return { card, name, dealt: all.dealt.get(name)!, effort: all.effort.get(name)!, excess: all.dealt.get(name)! - all.effort.get(name)!, lo: q(ex, 0.05), hi: q(ex, 0.95) };
   }).sort((a, b) => b.excess - a.excess);
-  return { cards, carries: cards.filter((c) => c.excess >= line.work && c.lo > 0).map((c) => c.card), uncredited: all.uncredited, fights: n };
+  return { cards, carries: cards.filter((c) => c.excess >= line.work && c.lo > 0).map((c) => c.card), uncredited: all.uncredited, unnamed: total > 0 ? unnamed / total : 0, fights: n };
 }
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length);

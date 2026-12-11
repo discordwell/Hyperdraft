@@ -22,7 +22,7 @@ export function renderStrength(m: StrengthMeasured, j: StrengthJudged): string {
   lines.push("", "## The starter's own work", "");
   if (w.fights === 0) lines.push("Not read.");
   else {
-    lines.push(`${w.fights} fights of the starter as dealt. A card's share of the health the starter took off foes, against its share of the effort (the steps it acted in, weighted by its cost) of the starter's cards that took any. ${Math.round(100 * w.uncredited)}% of the health was taken by no card (a status's ticks, a relic, what the log does not name). The line: a card whose share of the damage exceeds its share of the effort by ${Math.round(100 * j.line.work)} points or more, beyond the noise.`, "");
+    lines.push(`${w.fights} fights of the starter as dealt. A card's share of the health the starter took off foes, against its share of the effort (the steps it acted in, weighted by its cost) of the starter's cards that took any. ${Math.round(100 * w.uncredited)}% of the health was taken by no card of the starter (a status's ticks, a relic), ${Math.round(100 * w.unnamed)}% of it in events that name no card at all. The line: a card whose share of the damage exceeds its share of the effort by ${Math.round(100 * j.line.work)} points or more, beyond the noise.`, "");
     lines.push("| Card | Damage | Effort | Excess [90%] |", "|---|---|---|---|");
     for (const x of w.cards) lines.push(`| ${x.name}${w.carries.includes(x.card) ? " **does the work**" : ""} | ${Math.round(100 * x.dealt)}% | ${Math.round(100 * x.effort)}% | ${f1(100 * x.excess)} [${f1(100 * x.lo)}, ${f1(100 * x.hi)}] pts |`);
   }
