@@ -38,7 +38,7 @@ describe("looker-rules F5: the narration says what the rule does", () => {
 
   it("F5 (1): a spike that is a wall still lies flat and keeps its block", () => {
     const s = fightOf("pack", ["fold", ...BRACES]);
-    const at = edit(s, (es, c) => raise(es, c, deckOf(s, "fold")[0]!, 0, { health: 1, n: 1 }));
+    const at = edit(s, (es, c) => raise(es, c, deckOf(s, "fold")[0]!, 0, { health: 1 }));
     expect(courseEvents(work(at, "").events)).toContain("flat:1");
   });
 
@@ -73,9 +73,13 @@ describe("looker-screen S7: a status note names its status", () => {
 });
 
 describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what they do", () => {
+  // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes at
+  // every Work.
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise at every Work\./);
+    for (const k of ["fold", "lightroom"]) expect(course.cardText!(g, g.content.cards[`delve_${k}` as never]!, 1)).toMatch(/It makes 1 noise at every Work\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise when you lay it, and at each Work it lifts a card\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/The ore it shakes loose makes 1 noise, as dug ore does\.$/);
   });
   it("F9: rime says which blocks and for how long", () => {
     expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");

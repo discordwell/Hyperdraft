@@ -1,26 +1,29 @@
 // What each card the course fires grows with: the contract's `scales` member (docs/yard/harness/X4-contract.md, "What
 // HJ added"; LN57), which the scaling measure (`pnpm discover:routes`) and the gate's `mechanic.scales` read. It states
-// what a card reads, not how much. The T4 architect wrote the words and the signature (round 3, 2026-12-10); the unit
-// "course" writes the body and wires it as `course.scales`.
+// what a card reads, not how much. Round 5 gave each road's scaler the kind it counts (synthesis 6.1, "What round 5
+// changes in `course`"): the T4 architect wrote this file whole (round 4, 2026-12-10).
 //
-// The words are the ones round 4 measured with (docs/yard/delve/mechanic/synthesis/r4/scales.ts, with DRIVE_READS set
-// as r4/routes.sh sets it), so `pnpm discover:routes --game delve` on the module reads what section 13.13 printed. The
-// measure groups routes by these words: change one only with the reading again.
+// The measure groups routes by these words: change one only with the reading again.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
+import type { FeedKind } from "../types.ts";
 import { cardData } from "./data.ts";
 
 /** The counts a course card grows with, in the module's words (`course:`) or core's (`turns`). */
 export const SCALES = {
-  /** Drive Home: the things standing on the course as it fires (course/standing.ts `standingCount`). */
-  standing: "course:things standing on the course",
+  /** Drive Home (round 5): the Cairns standing on the course as it fires (standing.ts `fedCount`). */
+  cairn: "course:Cairns standing on the course",
+  /** Raise the Fold (round 5): the drystone walls standing on the course. */
+  wall: "course:drystone walls standing on the course",
+  /** Temper (round 5): the worked edges laid this Work (standing.ts `isWorked`). */
+  worked: "course:worked edges laid this Work",
   /** Burst the Vein: the ore dug this fight, the seam's and the loose (`hitPer` with the count `oreDug`). */
   oreDug: "course:ore dug this fight",
   /** Topple: the health of the drystone walls to its left, which it throws down (LN57: the measure's stand-in missed it). */
-  walls: "course:health of the walls to its left",
-  /** Every spike: its own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
+  toppled: "course:health of the walls to its left",
+  /** Light the Room and Struck Lode: their own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
   turns: "turns",
-} as const;
+} as const satisfies Record<FeedKind | "worked" | "oreDug" | "toppled" | "turns", string>;
 export type ScaleWord = (typeof SCALES)[keyof typeof SCALES];
 
 /**
@@ -33,11 +36,12 @@ export function courseScales(game: Game, card: CardDef): readonly ScaleWord[] {
   if (data === null) return [];
   const out: ScaleWord[] = [];
   for (const op of data.ops) {
-    if (op.op === "hitStanding") out.push(SCALES.standing);
+    if (op.op === "hitStanding" || op.op === "foldMend") out.push(SCALES[op.count]);
+    else if (op.op === "edgeTier") out.push(SCALES.worked);
     else if (op.op === "hitPer" && op.count === "oreDug") out.push(SCALES.oreDug);
-    else if (op.op === "topple") out.push(SCALES.walls);
+    else if (op.op === "topple") out.push(SCALES.toppled);
   }
-  // A spike's own number, which its ops read as the count `own`, rises at every Work by itself.
+  // A spike that grows: its own number, which its ops read as the count `own`, rises at every Work by itself.
   if (data.spike !== undefined && data.spike.grows > 0) out.push(SCALES.turns);
   return out;
 }

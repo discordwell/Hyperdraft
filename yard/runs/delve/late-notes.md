@@ -773,3 +773,112 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The slice's play rounds take findings 1, 3, 5 and 7 of round 6's referee (run/results/T3/r6/p0/referee.md) as tuning data, each with its theory tested before a number moves (LN85, LN86): almost no reward card is worth taking and a deck that takes every first offer wins 0% to 1%, the theory being that the starter already holds the row's movers so a card taken is a second copy, which is read by trying a starter of weak basic hits and guards (LN77); Raise the Fold taken alone on the first morning wins 72% of Hard runs where the other first cards win 24% and 0%, so the Fold is given a cost of its own and never a cap; Temper's size is set between felling a boss on the first Work in 43% of fights and never, so that it is rare (LN74); Light the Room is retuned from its tested cause (LN78); and no number of the cairn road is trusted until the players lay a Cairn in the first place of the row (LN89, LN90).
 - mark: instruction, kept
 - placed: T5
+
+## LN94
+
+- at: 2026-12-11T03:15:53.425Z
+- by: maintainer
+- rule: Set firstMoveShown: true in games/delve/content/index.ts with games/delve/test/course.test.ts's unlit case changed to the first move marked on the opening turn (ask T5-moves-first-turn), and give the plan's scalesSaid for mechanic.scales-said, read off the cards as they stand after T3 round 6.
+- placed: T4
+
+## LN95
+
+- at: 2026-12-11T04:46:15.959Z
+- by: maintainer
+- rule: The mechanic's document says the run grows at the forge and not in the deck: the strong player raises the starter 16.55 times a run and wins 61.0% of Hard runs, the same player pricing ore at 1 raises it 4.74 times and wins 3.0%, and with the insertion search any one card added costs 14 to 15 points of runs won, so a reward card has to buy back a deck place before it can lift a road (LN77, LN84, LN86).
+- placed: T5
+
+## LN96
+
+- at: 2026-12-11T04:46:16.296Z
+- by: maintainer
+- rule: The mechanic's document says the starter is the row's engine and not weak basics, since five of its ten cards raise, double or count the others and one added card cuts the Act 3 Works in which the Cairn, Drive Home, Read the Grain and Swing Through meet from 59.9% to 41.3%, so LN77's 'a card taken is better than the cards it sits among' cannot hold until the starter or the draw changes (LN75, LN77, LN84).
+- placed: T5
+
+## LN97
+
+- at: 2026-12-11T04:46:16.641Z
+- by: maintainer
+- rule: LN89's Cairn first is written in the mechanic's document as the wider play LN90 names, a card that lifts the cards to its right laid before them, because forcing only the Cairn first changed 138 Works and 0 of 200 runs for the strong player, while letting the search lay any card on any free block gained 55 runs and lost none (LN89, LN90).
+- placed: T4
+
+## LN98
+
+- at: 2026-12-11T04:46:16.983Z
+- by: maintainer
+- rule: The first hand that T4 builds from round 6's 2.12 ('two built things, a spike first') does not deal Light the Room or Struck Lode first, because with the insertion search Light the Room dealt into the opening hand by the trunk's rule costs the starter 14.5 and 18.0 points of Hard runs won on two seed sets and dealt like any other card costs 0.0 and 5.0, Struck Lode gets 11.5 points back the same way, and a spike-first rule would deal them into every opening hand they reach (LN78, LN88, LN92).
+- mark: instruction, kept
+- placed: T4
+
+## LN99
+
+- at: 2026-12-11T04:46:17.623Z
+- by: maintainer
+- rule: LN92's question whether Light the Room keeps its block or leaves it as a Lampstone does is answered by measure against LN88: moved beside the course after its first Work it wins the same 74.0% of Hard runs with the insertion search as when it keeps its block (+0.0 [-3.4, +3.4]), so its block is not what it costs, and it keeps its block (LN78, LN87, LN88, LN92).
+- placed: T4
+
+## LN100
+
+- at: 2026-12-11T04:46:17.961Z
+- by: maintainer
+- rule: The course module's turn search grows a row by laying the next card on any free block, before, between or after the cards laid (grownInto in yard/notes/delve-why/insertion-search.patch), since growth along one order prunes a set-up card before the cards it lifts are laid; with the strong player on Hard it takes the starter from 61.0% to 88.5% of runs won (55 gained, 0 lost) and leaves a deck with no set-up card as it was, and its regression test is that on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1, where the search as built keeps it in hand (LN89, LN90).
+- mark: instruction, kept
+- placed: T4
+
+## LN101
+
+- at: 2026-12-11T04:46:18.481Z
+- by: maintainer
+- rule: The Lampstone's words stop opening with 'Stays on its block and fires at every Work', the sentence Light the Room's words open with, since the Lampstone leaves its block after the Work it is laid, and Light the Room's words say that it keeps its block for the fight (LN87).
+- placed: T4
+
+## LN102
+
+- at: 2026-12-11T04:46:18.824Z
+- by: maintainer
+- rule: Light the Room is retuned from its measured cause (LN78, LN85, LN86, LN88): with the insertion search, dealt into the opening hand it costs the starter 14.5 and 18.0 points of Hard runs won on two seed sets, a second Rubble's cost, and dealt like any other card it costs 0.0 and 5.0, while moving it off its block and starting its count at 3 or 4, dealt either way, change nothing, so its retune starts from the opening-hand rule and then gives it something that saves health in Act 3's regular fights, where its runs are lost.
+- placed: T5
+
+## LN103
+
+- at: 2026-12-11T04:46:19.154Z
+- by: maintainer
+- rule: Struck Lode stays as built (LN80) and the weak-card measure counts its ore by the raises it buys (LN81): a player that digs makes 16.55 raises a run without it and 15.29 with it, so with the insertion search it costs 14.0 points of Hard runs won, a second Rubble's cost and 11.5 of them from the opening hand, while the same player pricing ore at 1 goes from 4.74 raises and 3.0% to 16.02 raises and 56.0% with it, so its worth is the digging a player does not do.
+- placed: T5
+
+## LN104
+
+- at: 2026-12-11T04:46:19.489Z
+- by: maintainer
+- rule: LN93's trial of a starter of plain hits and guards is read with the insertion search, because with it one added card of any kind costs the starter 14 to 15 points of Hard runs won and taking every first offer drops it from 88.5% to 9.0%, so a deck place's price is the game's and not only the player's (LN75, LN77, LN93).
+- placed: T5
+
+## LN105
+
+- at: 2026-12-11T04:46:19.812Z
+- by: maintainer
+- rule: No card or road number from the shipped expert, or from the strong player as built, is carried into tuning until it is read again with the insertion search and ore priced at 3, since those two alone move the starter from 3.0% to 88.5% of Hard runs won, halve the cost of every added card, and turn Struck Lode from the shipped expert's best card into a second Rubble's equal (LN86, LN90).
+- placed: T5
+
+## LN106
+
+- at: 2026-12-11T04:46:20.139Z
+- by: maintainer
+- rule: The fight page reads what will stand on the seam's face from the forecast's own Work, through a new Outcome.onFace, and keeps no copy of which light leaves its block, so Light the Room laid on the meadow's face is said to cover it and a Lampstone laid there in any place is said to leave it open; the fix is yard/notes/delve-why/fix-face-cover.patch and its regression test is client/test/light-leaves.test.tsx from yard/notes/delve-why/test-light-leaves.patch, red 3 of 6 on the trunk and green 6 of 6 with the fix (LN87).
+- mark: instruction, kept
+- placed: T7
+
+## LN107
+
+- at: 2026-12-11T04:46:20.646Z
+- by: maintainer
+- rule: The fight page renders a hand that holds Drive Home again: client/table.tsx opLine has no case for the hitStanding op that T4 round 3 gave Drive Home (bbf921057), so the page goes blank whenever Drive Home is drawn, and 44 of the delve client suite's 268 tests fail on the trunk at 9cbd0289a, those 44 being its regression test.
+- mark: instruction, kept
+- placed: T7
+
+## LN108
+
+- at: 2026-12-11T04:46:21.163Z
+- by: maintainer
+- rule: A built Light the Room is drawn as a light that keeps its block, not as the crystal Temper and Struck Lode wear, and the laid lamp glyph is no longer shared by the light that stays and the light that leaves, so a player tells the two apart at a glance (LN87).
+- placed: T7
