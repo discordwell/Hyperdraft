@@ -21,6 +21,7 @@ import { RUN_TABLE, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
+import { WatchedBot, widerSpec } from "./player-cause.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
@@ -50,6 +51,11 @@ export type BotSpec = {
   readonly lookahead?: Partial<LookaheadParams>;
   /** On a map, goes on along a path at random (route-gain.ts `RandomRoute`), everything else as the bot would. */
   readonly route?: { readonly salt: number };
+  /**
+   * Each turn the searching player searched is read again by a search `width` times as wide on the same sample, and a
+   * turn it beat by more than `margin` HP is kept (player-cause.ts WatchedBot; RunRow.watch). The plays are unchanged.
+   */
+  readonly watch?: { readonly width: number; readonly margin: number };
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -106,6 +112,10 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     return new RandomRoute(makeBot(game, own), route.salt);
   }
   const o = botOptions(spec);
+  if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy")) {
+    const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
+    return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0 } : wider, spec.watch.margin);
+  }
   switch (spec.bot) {
     case "random":
       return new RandomBot();

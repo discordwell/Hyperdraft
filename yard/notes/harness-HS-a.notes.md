@@ -17,3 +17,16 @@ Scratch: `yard-hs-scratch/a/`.
 ## Progress
 
 - 2026-12-11: read WHY.md, the patches, HQ and HR reports, X4-contract, turn-search, bots, run-policy, harness, lab.
+- Item 1 done, 1cafb493d: growUnderBeam factored out of leafValue unchanged; grow-order.ts plants both halves; fixture
+  cairn grows in every order. Delve on the trunk already grows by insertion (grownInto): 0 faults; with `grown`
+  (rightward, as the owner played) 1 fault, 444 pairs missed. Her Mark's case module has no grow: nothing to prune.
+
+## Item 2 theory, before running (sim:cause, delve, the shipped expert t2 beam 10, ore at the module's price, Hard)
+
+- Runs won: the expert wins 0 to 3 in 100 (WHY: 0 of 500 as built; insertion is on the trunk now, which may lift it a
+  little). The wider (beam 50) wins about as few: ore at 1 caps it (WHY: the strong player at ore 1 won 3.0%). So the
+  runs-won headline will not move beyond its interval.
+- Turns: rows of a 7-card hand on 4 to 6 blocks are thousands of payloads; beam 10 keeps ten a round. I expect 5 to 15%
+  of turns beaten by more than 1 HP at beam 50, so the verdict is "player" on the turns reading alone.
+- Her Mark (expert, regular): plays and chance nodes, no payload growth. I expect 1 to 4% beaten, partly chance-sample
+  noise (a chance play's samples are salted by the plan count, which differs between the two widths).

@@ -8,6 +8,7 @@ import type { Counters } from "./bot.ts";
 import { addCounters, newCounters } from "./bot.ts";
 import type { Coverage } from "./coverage.ts";
 import { mergeCoverage, newCoverage } from "./coverage.ts";
+import type { WatchRead } from "./player-cause.ts";
 
 export type RunRow = {
   readonly seed: number;
@@ -24,6 +25,8 @@ export type RunRow = {
   /** Seconds the bot spent deciding over the run, and in all (with stepping and metrics). */
   readonly botSeconds: number;
   readonly seconds: number;
+  /** With a watched player (BotSpec.watch): the turns read again by the wider search, and those it beat. */
+  readonly watch?: WatchRead;
 };
 
 export type EncounterStat = {

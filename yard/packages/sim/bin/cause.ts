@@ -1,0 +1,59 @@
+// Whether a measure's player is the cause of what it read (ledger LN86, LN90): the arm played by its player, each turn
+// it searched read again by a search several times as wide, and the arm played again by that wider player, paired by
+// seed (packages/sim/src/player-cause.ts).
+//
+//   pnpm sim:cause --game delve --skill expert --hard --runs 200 --seeds dev --workers 2 [--width 5] [--margin 1]
+//       [--turn-share 0.02] [--headline runs|fights] [--out FILE]
+//
+// Every other flag is sim:runs's (src/cli.ts). Writes the reading as JSON (the rows beside it with --rows) and prints
+// its verdict. Exits 0 whatever the verdict: a check reads the JSON.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { PLAYER_CAUSE_LIMITS, describeSpec, parseFlags, readRunsCause, seedsOf } from "../src/index.ts";
+import type { PlayerCauseLimits, RunsHeadline } from "../src/index.ts";
+
+const argv = process.argv.slice(2);
+const own = new Map<string, string>();
+const rest: string[] = [];
+for (let i = 0; i < argv.length; i++) {
+  const f = argv[i]!;
+  if (["--width", "--margin", "--turn-share", "--headline"].includes(f)) {
+    const v = argv[++i];
+    if (v === undefined) throw new Error(`${f} needs a value`);
+    own.set(f, v);
+  } else if (f === "--rows") own.set(f, "1");
+  else rest.push(f);
+}
+const flags = parseFlags(rest);
+const num = (f: string, d: number): number => {
+  const v = own.get(f);
+  if (v === undefined) return d;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${f} needs a number of 0 or more`);
+  return n;
+};
+const limits: PlayerCauseLimits = { width: num("--width", PLAYER_CAUSE_LIMITS.width), margin: num("--margin", PLAYER_CAUSE_LIMITS.margin), turnShare: num("--turn-share", PLAYER_CAUSE_LIMITS.turnShare) };
+const h = own.get("--headline") ?? "runs";
+if (h !== "runs" && h !== "fights") throw new Error("--headline takes runs or fights");
+const headline: RunsHeadline = h === "runs" ? "runs won" : "fights won";
+const seeds = seedsOf(flags.pool, flags.runs, flags.from);
+const arm = `${describeSpec(flags)}, ${flags.difficulty}, ${flags.pool} seeds ${flags.from} to ${flags.from + flags.runs - 1}`;
+
+const t0 = performance.now();
+const r = await readRunsCause({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm }, { workers: flags.workers, limits, headline });
+const wall = (performance.now() - t0) / 1000;
+const { rows, ...reading } = r;
+const hd = reading.headline;
+console.log(`player-cause on ${reading.game}: ${arm}`);
+console.log(`  turns: ${reading.turns.beaten} of ${reading.turns.read} beaten by more than ${limits.margin} HP (${(100 * reading.turns.share).toFixed(1)}%; line ${(100 * limits.turnShare).toFixed(1)}%), mean gain ${reading.turns.meanGain} HP`);
+console.log(`  ${hd.name}: ${hd.base.toFixed(3)} -> ${hd.wider.toFixed(3)} wider (x${limits.width}), ${hd.diff >= 0 ? "+" : ""}${hd.diff.toFixed(3)} [${hd.lo.toFixed(3)}, ${hd.hi.toFixed(3)}], ${hd.gained} gained, ${hd.lost} lost`);
+for (const g of reading.turns.worst.slice(0, 5)) console.log(`    seed ${g.seed} fight ${g.fight} turn ${g.turn}: +${g.gain} HP. Played: ${g.made}. Wider: ${g.wider}`);
+console.log(`  verdict: ${reading.verdict}${reading.reasons.map((x) => `\n    ${x}`).join("")}`);
+console.log(`  wall ${wall.toFixed(0)} s`);
+if (flags.out !== null) {
+  const out = resolve(flags.out);
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, `${JSON.stringify(own.has("--rows") ? { ...reading, rows } : reading, null, 1)}\n`);
+  console.log(`JSON: ${out}`);
+}

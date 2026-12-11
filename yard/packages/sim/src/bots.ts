@@ -169,6 +169,8 @@ export function followPlan(rest: PlanStep[], game: Game, sample: GameState): Act
  */
 export class SearchBot implements Bot {
   readonly name: string;
+  /** The plan its last search chose and the sample it searched (player-cause.ts names it beside a wider search's). */
+  last: { readonly plan: Plan; readonly sample: GameState } | null = null;
   private rest: PlanStep[] = [];
   private readonly params: T2Params;
   private readonly game: Game;
@@ -184,6 +186,7 @@ export class SearchBot implements Bot {
 
   reset(): void {
     this.rest = [];
+    this.last = null;
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
@@ -199,6 +202,7 @@ export class SearchBot implements Bot {
     const counter: SearchCounter = { steps: 0 };
     const result = searchTurn(this.game, sample, this.params, counter);
     const chosen = pickNear(result.plans, (p) => p.value, this.o.fallible, model.key);
+    this.last = { plan: chosen, sample };
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
     if (!this.greedy) this.rest = planRest(this.game, sample, actions, counter);

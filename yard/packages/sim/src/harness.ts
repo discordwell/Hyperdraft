@@ -10,6 +10,7 @@ import { recordStart, recordStep } from "./coverage.ts";
 import type { RunRow, Stats } from "./metrics.ts";
 import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, turnClass } from "./metrics.ts";
 import { publicModel } from "./model.ts";
+import { WatchedBot } from "./player-cause.ts";
 
 export type RunOptions = {
   readonly difficulty: Difficulty;
@@ -258,7 +259,8 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
 
   if (state.screen.screen === "over") result = state.screen.result;
   const seconds = (now() - t0) / 1e6;
-  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds };
+  const watched = bot instanceof WatchedBot ? { watch: bot.watch() } : {};
+  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds, ...watched };
   addRun(stats, row, held, offeredAhead);
   return row;
 }

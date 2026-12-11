@@ -12,7 +12,13 @@
 // with an interval that excludes 0. Either way the arm's number is the player's as much as the game's, and is not
 // trusted until the player is mended (LN90).
 
+import type { CardUid, Game, GameState, Observation } from "@yard/core";
+import { defOf, payloadsOf } from "@yard/core";
+import type { Bot, Decision, SearchBot } from "./bots.ts";
+import type { PublicModel } from "./model.ts";
 import type { BotSpec } from "./task.ts";
+import type { Plan, T2Params } from "./turn-search.ts";
+import { T2_DEFAULTS, searchTurn } from "./turn-search.ts";
 
 /** The lines a reading is judged by. */
 export type PlayerCauseLimits = {
@@ -91,3 +97,130 @@ export type PlayerCause = {
   readonly verdict: PlayerCauseVerdict;
   readonly reasons: readonly string[];
 };
+
+// ---------------------------------------------------------------------------
+// The wider player, and the arm's player watched by it
+
+/** The player searching `width` times as wide: its beam and node cap, in the play tree and in the payload growth. */
+export function widerSpec(spec: BotSpec, width: number): BotSpec {
+  const t2 = { ...T2_DEFAULTS, ...spec.t2 };
+  const { watch: _, ...own } = spec;
+  return { ...own, t2: { ...spec.t2, beam: t2.beam * width, maxNodes: t2.maxNodes * width } };
+}
+
+/** A beaten turn as the watching bot keeps it; the runner adds the run's seed. */
+export type WatchedGap = Omit<TurnGap, "seed">;
+
+/** What a watched player's run read: turns searched and read again, and the beaten ones. */
+export type WatchRead = { readonly read: number; readonly beaten: readonly WatchedGap[] };
+
+/** How a plan is named in a reading: its plays by card, then the turn's end as the screen names it. */
+function planWords(game: Game, sample: GameState, plan: Plan): string {
+  const card = (uid: CardUid) => sample.run.deck[uid] === undefined ? `#${uid}` : defOf(game, sample.run, uid).name;
+  const plays = plan.plays.map((a) => (a.t === "play" ? card(a.card) : a.t));
+  const end = plan.end === null ? (plan.chance ? "a draw" : "the fight's end") : payloadsOf(game).name(plan.end, card);
+  return [...plays, end].join(", then ");
+}
+
+/**
+ * The arm's player, with each turn it searched read again by the wider search on the same public sample (model.ts
+ * `sample(0)`, the one it searched). Its decisions are the arm's player's own: the watch changes no play.
+ */
+export class WatchedBot implements Bot {
+  readonly name: string;
+  private read = 0;
+  private beaten: WatchedGap[] = [];
+  private fight = -1;
+  private last: { readonly caseId: string; readonly turn: number } | null = null;
+  private readonly game: Game;
+  private readonly inner: SearchBot;
+  private readonly wider: T2Params;
+  private readonly margin: number;
+  constructor(game: Game, inner: SearchBot, wider: T2Params, margin: number) {
+    this.game = game;
+    this.inner = inner;
+    this.wider = wider;
+    this.margin = margin;
+    this.name = inner.name;
+  }
+
+  reset(): void {
+    this.inner.reset();
+    this.read = 0;
+    this.beaten = [];
+    this.fight = -1;
+    this.last = null;
+  }
+
+  /** What the run so far read. */
+  watch(): WatchRead {
+    return { read: this.read, beaten: [...this.beaten] };
+  }
+
+  decide(obs: Observation, model: PublicModel): Decision {
+    const d = this.inner.decide(obs, model);
+    if (obs.screen.view !== "encounter") {
+      this.last = null;
+      return d;
+    }
+    const sample = model.sample(0);
+    if (sample.screen.screen !== "encounter") return d;
+    const enc = sample.screen.enc;
+    if (this.last === null || this.last.caseId !== enc.caseId || enc.turn < this.last.turn) this.fight++;
+    this.last = { caseId: enc.caseId, turn: enc.turn };
+    const made = this.inner.last;
+    if (d.search === null || !d.search.turnStart || made === null) return d;
+    const best = searchTurn(this.game, sample, this.wider, { steps: 0 }).plans[0]!;
+    this.read++;
+    const gain = best.value - made.plan.value;
+    if (gain > this.margin) this.beaten.push({ fight: this.fight, turn: enc.turn, gain: Math.round(gain * 100) / 100, made: planWords(this.game, made.sample, made.plan), wider: planWords(this.game, sample, best) });
+    return d;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The judgement, a pure function of the readings
+
+/** The paired headline: wider less base, seed by seed, with a 95% interval (normal, as the routes measure's). */
+export function pairedHeadline(name: string, base: readonly number[], wider: readonly number[]): HeadlineRead {
+  if (base.length !== wider.length) throw new Error(`the headline's arms differ in length: ${base.length} and ${wider.length}`);
+  const n = base.length;
+  const d = base.map((b, i) => wider[i]! - b);
+  const mean = (xs: readonly number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+  const diff = mean(d);
+  const sd = n < 2 ? 0 : Math.sqrt(d.reduce((a, x) => a + (x - diff) ** 2, 0) / (n - 1));
+  const half = n < 2 ? 0 : (1.96 * sd) / Math.sqrt(n);
+  return { name, n, base: mean(base), wider: mean(wider), diff, lo: diff - half, hi: diff + half, gained: d.filter((x) => x > 0).length, lost: d.filter((x) => x < 0).length };
+}
+
+/** The turn-by-turn reading from each run's watch, the worst ten kept. */
+export function turnsRead(runs: readonly { readonly seed: number; readonly watch?: WatchRead | undefined }[]): TurnsRead {
+  let read = 0;
+  const all: TurnGap[] = [];
+  for (const r of runs) {
+    if (r.watch === undefined) continue;
+    read += r.watch.read;
+    for (const g of r.watch.beaten) all.push({ seed: r.seed, ...g });
+  }
+  all.sort((a, b) => b.gain - a.gain || a.seed - b.seed);
+  const meanGain = all.length === 0 ? 0 : all.reduce((a, g) => a + g.gain, 0) / all.length;
+  return { read, beaten: all.length, share: read === 0 ? 0 : all.length / read, meanGain: Math.round(meanGain * 100) / 100, worst: all.slice(0, 10) };
+}
+
+const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
+const signed = (x: number, digits = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
+
+/** The verdict and its reasons, from the two readings and the lines. */
+export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS): { verdict: PlayerCauseVerdict; reasons: string[] } {
+  if (turns.read === 0) return { verdict: "blind", reasons: ["the arm's player searched no turn, so no turn could be read again by a wider search"] };
+  const reasons: string[] = [];
+  if (turns.share > limits.turnShare)
+    reasons.push(
+      `a search ${limits.width} times as wide, scored by the same leaf, beat the play made by more than ${limits.margin} HP in ${turns.beaten} of ${turns.read} turns (${pct(turns.share)}, over the line of ${pct(limits.turnShare)}), by ${turns.meanGain} HP on average`,
+    );
+  if (headline.n > 1 && (headline.lo > 0 || headline.hi < 0))
+    reasons.push(
+      `${headline.name} moves from ${headline.base.toFixed(3)} to ${headline.wider.toFixed(3)} with the wider player, ${signed(headline.diff)} [${signed(headline.lo)}, ${signed(headline.hi)}] (${headline.gained} pairs gained, ${headline.lost} lost)`,
+    );
+  return { verdict: reasons.length === 0 ? "trusted" : "player", reasons };
+}
