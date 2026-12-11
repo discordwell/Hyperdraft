@@ -102,6 +102,13 @@ async function openPage(browser: Browser, url: string): Promise<Worker> {
   return { page, console };
 }
 
+/** The worker's page loaded again from its address, its hooks ready: what a frame that threw left is gone. */
+async function fresh(w: Worker): Promise<void> {
+  await w.page.reload();
+  await w.page.evaluate("window.__yard.ready()");
+  w.console.length = 0;
+}
+
 type Hooks = { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void>; errors(): readonly string[] } };
 
 /**
@@ -149,6 +156,12 @@ async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolea
   }
 }
 
+/**
+ * Whether a frame left its page broken: it did not load, or the page threw. Every frame drawn after it on that page
+ * failed for the throw (ask delve T5-frames-reload: 26 of 37 failing, 3 on fresh pages), so the page is loaded again.
+ */
+export const threw = (s: Shot): boolean => s.failed !== null || s.problems.some((p) => p.startsWith("page: "));
+
 export type PassResult = { readonly id: string; readonly frames: number; readonly shots: readonly Shot[]; readonly ms: number };
 
 export async function pass(argv: readonly string[]): Promise<PassResult> {
@@ -178,7 +191,11 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
     let next = 0;
     await Promise.all(
       pages.map(async (w) => {
-        for (let j = next++; j < jobs.length; j = next++) shots.push(await shoot(w, jobs[j]!.f, jobs[j]!.size, where.out, !values["no-shots"]));
+        for (let j = next++; j < jobs.length; j = next++) {
+          const shot = await shoot(w, jobs[j]!.f, jobs[j]!.size, where.out, !values["no-shots"]);
+          shots.push(shot);
+          if (threw(shot)) await fresh(w);
+        }
       }),
     );
   } finally {

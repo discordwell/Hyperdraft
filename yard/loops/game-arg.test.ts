@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gameIds, readManifest } from "../packages/core/node/manifest.ts";
 import { gameSteps } from "./game.ts";
-import { forGame, gameTableSteps, loopGame, needClient, tsc } from "./steps.ts";
+import { clientSteps, forGame, gameTableSteps, loopGame, needClient, tsc } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -50,6 +50,22 @@ describe("gameTableSteps", () => {
       ["tsc", "-p", "games/four-dollars/audio"],
     ]);
     for (const id of ["anchor", "probe"]) expect(gameTableSteps(readManifest(id)), id).toEqual([]);
+  });
+});
+
+// Regression (ask delve T5-client-loop, 2026-12-11): the loop compiled the shell and the template and never a game's
+// own client, so a gameplay change broke the second game's client types and 39 of its tests unseen.
+describe("clientSteps", () => {
+  it("typechecks a shell-drawn game's own client and its tests, and runs its tests; none for a client with its own build", () => {
+    const of = (id: string) => clientSteps(readManifest(id)).map((s) => [s.cmd.split("/").at(-1), ...s.args]);
+    expect(of("delve")).toEqual([
+      ["tsc", "-p", "games/delve/client"],
+      ["tsc", "-p", "games/delve/client/test"],
+      ["vitest", "run", "--config", "games/delve/client/vitest.config.ts"],
+    ]);
+    expect(of("stub-frame")).toEqual([["tsc", "-p", "games/stub-frame/client"]]);
+    expect(of("four-dollars")).toEqual([]);
+    expect(forGame(gameSteps(readManifest("delve"), 2), readManifest("delve")).some((s) => s.args.includes("games/delve/client/vitest.config.ts"))).toBe(true);
   });
 });
 

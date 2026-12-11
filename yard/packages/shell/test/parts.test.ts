@@ -47,6 +47,18 @@ describe("a card", () => {
     expect(m).not.toContain("data-rarity-mark");
   });
 
+  // Regression (ask delve T7-card-metal, 2026-12-11): an uncommon or rare face was stroked in its rarity's ink over the
+  // game's frame, so a game whose frame is its card's metal could not draw it.
+  it("strokes the frame in the game's ink where its skin keeps the frame, and marks the rarity by the corner alone", () => {
+    const own: Skin = { ...tinySkin, card: { frame: "game" } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [own], pick: () => own } } });
+    const frameInk = (html: string): string | undefined => /style="fill:var\(--card\);stroke:([^;"]+)/.exec(html)?.[1];
+    const kept = render(store, createElement(Card, { face: face({ rarity: "rare" }), w: 152, h: 212 }));
+    expect(frameInk(kept)).toBe("var(--card-frame)");
+    expect(tagsWith(kept, { "data-rarity-mark": "rare" })).toHaveLength(1);
+    expect(frameInk(render(testStore().store, createElement(Card, { face: face({ rarity: "rare" }), w: 152, h: 212 })))).toBe("var(--rarity-rare)");
+  });
+
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
     expect(textParts("Gain {glyph:guard} and blocks. block", { Block: "Off a hit." })).toEqual([
       { t: "text", text: "Gain " },

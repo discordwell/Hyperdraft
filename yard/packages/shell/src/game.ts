@@ -601,6 +601,12 @@ export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
   readonly rarity?: (face: CardFace) => ReactNode;
   readonly band?: (face: CardFace) => ReactNode;
+  /**
+   * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
+   * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
+   * rarity marked by its corner alone (ask delve T7-card-metal).
+   */
+  readonly frame?: "rarity" | "game";
 };
 
 export type IntentChip = {

@@ -188,6 +188,15 @@ export function RunMap(props: RunMapProps) {
 }
 
 /**
+ * A stop's tooltip line: its name or what became of it, then what it left behind and what waits there, each a sentence
+ * of its own (ask beast T7-stop-line: "The Hall Monitor Walked past. What was in it is loose up ahead now.").
+ */
+export function stopLine(s: Pick<MapStopFacts, "name" | "been" | "left" | "waits">): string {
+  const said = (x: string): string => (/[.!?”"]$/.test(x) ? x : `${x}.`);
+  return [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map(said).join(" ");
+}
+
+/**
  * A mark on a stop (page.ts `ATTR.stopMark`): a stop walked past that left something a later fight reads (`left`), or
  * the stop where it waits, with how many (`waits`). Its glyph is the game's; it says what it marks when pointed at, in
  * the game's words, as the stop's own tooltip does.
@@ -238,7 +247,7 @@ function Stop(props: {
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
   // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story.
-  const line = [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").join(" ");
+  const line = stopLine(s);
   const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
   const open = props.actionKey !== undefined;
   const size = open ? props.size * 1.12 : props.size;
