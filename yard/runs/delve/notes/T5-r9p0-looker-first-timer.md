@@ -1,0 +1,37 @@
+# T5 r9 p0 looker-first-timer: notes
+
+- 2026-12-11: started. Read worker.md, brief, late-notes (LN1..LN110; LN110 is new since launch). No prior notes file.
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T5/r9/p0/looker-first-timer
+- Lane head c50265e35 (checkpoint T5 r8 + trunk), tree clean. r8 fixer: LN109 plain starter (3 Pick, Mattock, Chisel, 3 Brace, Wall, Lampstone; +Rubble on Hard), Light the Room leaves its block, F3..F8 words.
+- Built wiki to scratch: front page says nothing on how to play; "0 things that are not" (W1's, known).
+- Run 1: dev index 900, seed 1006303, Hard, dir scratch/run1. Fight 1 Wolves at the Door won turn 5, 6 HP lost, healed to 70. Took Topple.
+  - seen: turn 1 "At the end of the enemy turn 1 Starving Wolf comes in." + "Clear the room and 1 Starving Wolf comes in." = one wolf (chassis, known).
+  - seen: "Exhausted: 2" counts the standing Wall + Lampstone beside the course (LN40, A1/chassis, known).
+  - seen: refusal "Mattock is already on block 4" when Mattock on 3 spans 3-4 (minor words).
+  - seen: no first-morning offer in the text game (seeds.ts: A1's run layer).
+  - fixed since r4: "The fight is over, so the card to the right does not fire." in forecast.
+- Fight 2 Three Wolves: won turn 7, 10 lost, healed to 70. Damage with plain starter is low (~10/turn); fights run 5-7 turns. Dug 4 on a turn when both wolves howled (free dig). Forged Mattock, Chisel to bluesilver; took Read the Grain. Mattock dropped off the forge list after one raise (place's metal cap) with no word why.
+  - seen: dug ore not shown on the top line until the fight closes ("ore: 2" while seam says "4 dug").
+  - seen: Topple throws the wall down -> next snaps; card does not warn.
+- Fight 3 Walking Rocks won t4, 0 lost. Took Hone; forged Pick #1. Fight 4 Ice Cave (elite, The Thaw 77) won t5, lost 39 (HP 70->31), healed 12 -> 43. Took Struck Lode.
+  - seen: a Drystone Wall laid on block 2 blocks the 2-wide Mattock from hitting all fight (only 3-4 = face -> digs). Nothing says "a card covering the face digs instead".
+  - seen: Lampstone useless vs a single foe (the front is always lit) - card says "Every foe is lit" with no hint.
+  - seen: Dark paragraph printed with one foe ("foes behind the front are in the dark") - screen line not needed.
+  - seen: day 4 + day 5 one-choice pages (A1, known).
+- Fight 5 Bear in the Hill won t2 (11 lost). Took 2nd Read the Grain. Fight 6 The Great Tor (136 HP): LOST on turn 7 (HP 44 at start; Tor 81 left). Run 1 over: 42 log lines. Never offered Drive Home, Cairn, Fold, Temper, Swing Through in 6 reward screens.
+- KEY: no first morning in the played game (content/seeds.ts used only by players/decks.ts seedDeck, runs.ts:366). Measured whole runs all start with a seed; the played game never does. T7 follows T5 and builds the owner's slice from this pack.
+- Printed every card's words at t1/t2 (scratch/cards.ts). Temper: "12 tiers up" past roots-metal (tiers line never says tiers go past the top: tierName -> "roots-metal +N"); "and at each Work it lifts a card" ambiguous.
+- Run 2: dev index 901, seed 1006310, Hard, dir scratch/run2. F1 Wolves won t5 (1 lost). Took Drystone Wall; forged Mattock. F2 Under the Floor (Diggers) won t4 (2 lost); took Topple, forged Wall. F3 Ice Cave won t7 (HP 70->47, healed 12 -> 59): two walls + Topple hit 26. Took Cairn (elite offered RtG, Hone, Cairn: no rare).
+  - seen: rewards offer starter copies often (run 2: Wall, Mattock, Brace, Lampstone; run 1: Lampstone x2, Chisel).
+  - seen: first-hand rule deals the Lampstone into every first hand of the starter (Wall+Lampstone are its two built things), where in single-foe fights (Rocks, Thaw, Bear, Tor) it does nothing.
+  - seen: hidden Digger turn 1: "intent hidden" but moves line "Strike (next)"; turn 2 "which is next is not seen".
+  - seen: "intends Hesitate" status word still (LN38, A1).
+- Run 2 cont: F4 Three Wolves won t4; skipped card (Dazzle/Brace/False Dawn), forged Pick+Chisel. F5 bear won t4 (8 lost); took Drive Home. F6 Great Tor WON t7 (HP 70->41, healed to 47); two walls + Topple hit 48. Boss reward: Fold/Temper/Light the Room; took Temper.
+  - Act 2 Out of the Lake: Temper with 2 worked edges (Chisel, Mattock forged in Act 1) -> "Mattock fires 6 tiers up, at roots-metal +4 ... takes 130"; Chisel 64. Fight won t3. No smith plan; partners = forged starter edges.
+  - Branch scratch/lr (run 2 cut at line 45, took Light the Room): LtR "leaves block 1 and stands beside the course" -> LN87 holds now.
+  - "Lake Eel 1 has no Ravenous." when the light settles it (chassis status line).
+  - Reward offers: 10 of 36 are starter copies (Brace x3, Wall x2, Lampstone x3, Mattock, Chisel). No road card before the Tor in run 1.
+- Gate at head: pass (verdicts/T5.json, 1.37, examined 22). Ask T5-strength-tier open.
+- Next: write report.
+- Report written: results/T5/r9/p0/looker-first-timer.md. Late notes re-read at finish: LN1..LN110, no new rows.
