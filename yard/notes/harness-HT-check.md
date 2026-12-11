@@ -135,7 +135,7 @@ price.
 **What it costs at a stage** (thread-hours, delve, the measuring player at beam 10): the player-cause reading 0.14
 (247 s on two workers), the census 1.28 at 100 runs an arm for the strongest alone (about 2.6 at the census's 200, plus
 the expert's arms at t2's cost), growth 0.30 at 100 (0.6 at 200), the boss reading 0.02, the tiers 0.02, the fight-ends
-reading about COSTENDS. About 3.5 thread-hours a stage that reads them all, under two hours on two workers: about 9
+reading about 0.1 (200 runs; it was 0.52 on beast, 933 s on two workers, most of it the wider replays of 37 long fights). About 3.5 thread-hours a stage that reads them all, under two hours on two workers: about 9
 times the old player (0.09 s a run a thread against 0.82), which no stage could act on. At beam 60 (the T4 r4 build)
 it is 2.7 times that again. On beast and the first game the measuring player is the old one, seed for seed, so their
 costs do not move.
@@ -157,8 +157,14 @@ record moves when the wave lands with HS's stall cap under it; the wave is not o
   times as wide fells it: "player"), B's planted reading (listed, passed), and the faults' own rule (`faultOf`: game
   only when neither ends it). I built no played one of my own on a manifest game: a narrow-only stall needs a module
   whose search a beam can miss, and the plant path changes content, not modules.
-- **The third game's S21** (`read/ends/`): BEAST200. On the seed the looker met it (dev 216, run seed 1001515, Hard):
-  S21RESULT.
+- **The third game's S21** (`read/ends/`). What the gate reads at A1 (the measuring player, 200 dev Hard runs, 933 s):
+  1,505 fights, the ordinary ones over by turn 3 (fence 10); none cannot end; 36 slow, listed as the game's (Cell Nine
+  five times, 19 to 53 turns; the Barricade 19 to 100; the Counting Man), 1 the player's: the gate passes. One slow
+  fight is a loop that bleeds the player out: the Barricade on run seed 1000703 is lost by both players in exactly 100
+  turns, its board at turn 83 the board at turn 81. On the seed the looker met S21 (dev 216, run seed 1001515, Hard),
+  the measuring player plays five fights and dies before Cell Nine (4 s); the expert, the looker's player, S21RESULT.
+  So the gate as built does not stop S21 on beast's content today: its player never meets the loop that a looker's
+  player meets. That is the first line under "Not held".
 - **The first game's Graves** (Regular, dev 7, run seed 1000052, the expert, the player A read it with): GRAVES.
 
 ### 3. The boss reading

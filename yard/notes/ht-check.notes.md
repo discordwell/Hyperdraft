@@ -147,3 +147,8 @@ Scratch: yard-ht-scratch/check/.
   idle on that build: Maren 77%, the Sea Serpent 51%, Two Cage-Tenders 89%, the Household 41% and most act-2/3 rooms
   ("set-up that never came due": t2's walls take every hit whole). Theory (fails, by his own fight) right.
 - Trunk merged (a0be77a63, no conflict): typecheck 37 projects clean (delve's client mended by its T7 r11); ledger ok.
+- Item 2, beast READ (sim:ends, the measuring player, 200 dev Hard runs: what the gate reads at A1; 933 s): 1,505
+  fights, fence 10 (median 3); 0 cannot end, 36 slow (Cell Nine 5 times, 19 to 53 turns; the Barricade 19 to 100
+  turns; the Counting Man), 1 the player's; verdict slow, the gate passes and lists them. One slow fight is odd: the
+  Barricade on 1000703 is lost by both players in exactly 100 turns with "the board at turn 83 is the board at turn
+  81": a loop that bleeds the player out at the cap's own turn. Theory (passes; a few slow) right.
