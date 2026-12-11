@@ -1,0 +1,1184 @@
+{
+ "pool": "dev",
+ "seeds": 40,
+ "spec": {
+  "seeds": 40,
+  "acts": 20,
+  "cfgs": {
+   "act 1": {
+    "labels": [
+     "act 1"
+    ],
+    "decks": [
+     "starter",
+     "+Found You!",
+     "+Steel Bars",
+     "+Take Cover",
+     "+Read Me the Rules",
+     "+Lights Out",
+     "+Hold the Door",
+     "+Squeeze In",
+     "+Head Count",
+     "+Mixed Company",
+     "+A Prize Nobody Asked For",
+     "+Raise the Stakes",
+     "+You Haven't Heard the Prize!",
+     "+A Week Goes By",
+     "+Tally",
+     "+Jump Cut",
+     "+Day One Hundred",
+     "+Turn It Up",
+     "+Hype Man",
+     "+Wait For It",
+     "+Megaphone",
+     "+The Unboxing",
+     "+Crowd Barrier",
+     "+Everybody Back In",
+     "+Room for One More",
+     "+Blank",
+     "+Blank|Blank",
+     "+Blank|Blank|Blank|Blank",
+     "+Blank|Blank|Blank|Blank|Blank|Blank|Blank"
+    ],
+    "players": [
+     "search"
+    ],
+    "fights": [
+     "ACT"
+    ]
+   },
+   "act 2": {
+    "labels": [
+     "act 2"
+    ],
+    "decks": [
+     "starter",
+     "+Found You!",
+     "+Steel Bars",
+     "+Take Cover",
+     "+Read Me the Rules",
+     "+Lights Out",
+     "+Hold the Door",
+     "+Squeeze In",
+     "+Head Count",
+     "+Mixed Company",
+     "+A Prize Nobody Asked For",
+     "+Raise the Stakes",
+     "+You Haven't Heard the Prize!",
+     "+A Week Goes By",
+     "+Tally",
+     "+Jump Cut",
+     "+Day One Hundred",
+     "+Turn It Up",
+     "+Hype Man",
+     "+Wait For It",
+     "+Megaphone",
+     "+The Unboxing",
+     "+Crowd Barrier",
+     "+Everybody Back In",
+     "+Room for One More",
+     "+Blank",
+     "+Blank|Blank",
+     "+Blank|Blank|Blank|Blank",
+     "+Blank|Blank|Blank|Blank|Blank|Blank|Blank"
+    ],
+    "players": [
+     "search"
+    ],
+    "fights": [
+     "moths",
+     "guards",
+     "drain",
+     "chairs",
+     "rats",
+     "eyes",
+     "monitor",
+     "boss"
+    ]
+   }
+  }
+ },
+ "rows": {
+  "act 1": {
+   "act 1": {
+    "+Steel Bars": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 54.0
+      }
+     }
+    },
+    "starter": {
+     "search": {
+      "act": {
+       "cleared": 18,
+       "of": 20,
+       "fights_cleared": 6.85,
+       "hp_left": 23.6
+      }
+     }
+    },
+    "+Found You!": {
+     "search": {
+      "act": {
+       "cleared": 10,
+       "of": 20,
+       "fights_cleared": 6.5,
+       "hp_left": 14.6
+      }
+     }
+    },
+    "+Take Cover": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 55.1
+      }
+     }
+    },
+    "+Read Me the Rules": {
+     "search": {
+      "act": {
+       "cleared": 18,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 37.5
+      }
+     }
+    },
+    "+Lights Out": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 32.2
+      }
+     }
+    },
+    "+Hold the Door": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 46.4
+      }
+     }
+    },
+    "+Squeeze In": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 42.9
+      }
+     }
+    },
+    "+Head Count": {
+     "search": {
+      "act": {
+       "cleared": 13,
+       "of": 20,
+       "fights_cleared": 6.65,
+       "hp_left": 18.2
+      }
+     }
+    },
+    "+Mixed Company": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 41.0
+      }
+     }
+    },
+    "+A Prize Nobody Asked For": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 43.8
+      }
+     }
+    },
+    "+Raise the Stakes": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 35.0
+      }
+     }
+    },
+    "+A Week Goes By": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 41.5
+      }
+     }
+    },
+    "+You Haven't Heard the Prize!": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.95,
+       "hp_left": 34.3
+      }
+     }
+    },
+    "+Jump Cut": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 35.0
+      }
+     }
+    },
+    "+Tally": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.95,
+       "hp_left": 37.1
+      }
+     }
+    },
+    "+Day One Hundred": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 23.4
+      }
+     }
+    },
+    "+Turn It Up": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 35.0
+      }
+     }
+    },
+    "+Hype Man": {
+     "search": {
+      "act": {
+       "cleared": 17,
+       "of": 20,
+       "fights_cleared": 6.85,
+       "hp_left": 26.9
+      }
+     }
+    },
+    "+Wait For It": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 45.5
+      }
+     }
+    },
+    "+Megaphone": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 39.9
+      }
+     }
+    },
+    "+The Unboxing": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 35.0
+      }
+     }
+    },
+    "+Crowd Barrier": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.9,
+       "hp_left": 35.0
+      }
+     }
+    },
+    "+Everybody Back In": {
+     "search": {
+      "act": {
+       "cleared": 9,
+       "of": 20,
+       "fights_cleared": 5.9,
+       "hp_left": 14.2
+      }
+     }
+    },
+    "+Blank": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 23.4
+      }
+     }
+    },
+    "+Room for One More": {
+     "search": {
+      "act": {
+       "cleared": 14,
+       "of": 20,
+       "fights_cleared": 6.7,
+       "hp_left": 22.1
+      }
+     }
+    },
+    "+Blank|Blank": {
+     "search": {
+      "act": {
+       "cleared": 20,
+       "of": 20,
+       "fights_cleared": 7,
+       "hp_left": 24.2
+      }
+     }
+    },
+    "+Blank|Blank|Blank|Blank": {
+     "search": {
+      "act": {
+       "cleared": 19,
+       "of": 20,
+       "fights_cleared": 6.95,
+       "hp_left": 17.9
+      }
+     }
+    },
+    "+Blank|Blank|Blank|Blank|Blank|Blank|Blank": {
+     "search": {
+      "act": {
+       "cleared": 17,
+       "of": 20,
+       "fights_cleared": 6.75,
+       "hp_left": 27.6
+      }
+     }
+    }
+   }
+  },
+  "act 2": {
+   "act 2": {
+    "starter": {
+     "search": {
+      "fights": 320,
+      "won": 144,
+      "win_rate": 0.45,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 44.2,
+      "turns_won": 12.1,
+      "turns_most": 24,
+      "bursts": 10,
+      "held_back_share": 0.66,
+      "hold_share": 0.57,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.59,
+      "stalled": 0,
+      "hand_most": 5,
+      "plays_a_turn": 2.8
+     }
+    },
+    "+Steel Bars": {
+     "search": {
+      "fights": 320,
+      "won": 230,
+      "win_rate": 0.719,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       49,
+       80
+      ],
+      "hp_lost_won": 31.4,
+      "turns_won": 7.0,
+      "turns_most": 18,
+      "bursts": 0,
+      "held_back_share": 0.44,
+      "hold_share": 0.73,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 3.55,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 4.0
+     }
+    },
+    "+Found You!": {
+     "search": {
+      "fights": 320,
+      "won": 151,
+      "win_rate": 0.472,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       17,
+       80
+      ],
+      "hp_lost_won": 44.8,
+      "turns_won": 12.6,
+      "turns_most": 30,
+      "bursts": 13,
+      "held_back_share": 0.77,
+      "hold_share": 0.35,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.82,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.7
+     }
+    },
+    "+Take Cover": {
+     "search": {
+      "fights": 320,
+      "won": 230,
+      "win_rate": 0.719,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       51,
+       80
+      ],
+      "hp_lost_won": 31.5,
+      "turns_won": 15.5,
+      "turns_most": 34,
+      "bursts": 8,
+      "held_back_share": 0.74,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.33,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.0
+     }
+    },
+    "+Lights Out": {
+     "search": {
+      "fights": 320,
+      "won": 132,
+      "win_rate": 0.412,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 44.5,
+      "turns_won": 12.9,
+      "turns_most": 26,
+      "bursts": 14,
+      "held_back_share": 0.77,
+      "hold_share": 0.43,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.52,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.7
+     }
+    },
+    "+Read Me the Rules": {
+     "search": {
+      "fights": 320,
+      "won": 201,
+      "win_rate": 0.628,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       40,
+       80
+      ],
+      "hp_lost_won": 33.9,
+      "turns_won": 12.2,
+      "turns_most": 30,
+      "bursts": 17,
+      "held_back_share": 0.73,
+      "hold_share": 0.52,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.18,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.9
+     }
+    },
+    "+Hold the Door": {
+     "search": {
+      "fights": 320,
+      "won": 235,
+      "win_rate": 0.734,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       44,
+       80
+      ],
+      "hp_lost_won": 33.5,
+      "turns_won": 7.2,
+      "turns_most": 14,
+      "bursts": 0,
+      "held_back_share": 0.42,
+      "hold_share": 0.59,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 3.34,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 4.2
+     }
+    },
+    "+Squeeze In": {
+     "search": {
+      "fights": 320,
+      "won": 138,
+      "win_rate": 0.431,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 44.7,
+      "turns_won": 12.3,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.7,
+      "hold_share": 0.61,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.7,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Head Count": {
+     "search": {
+      "fights": 320,
+      "won": 140,
+      "win_rate": 0.438,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 41.6,
+      "turns_won": 11.1,
+      "turns_most": 27,
+      "bursts": 7,
+      "held_back_share": 0.8,
+      "hold_share": 0.66,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.68,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.0
+     }
+    },
+    "+Mixed Company": {
+     "search": {
+      "fights": 320,
+      "won": 141,
+      "win_rate": 0.441,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       11,
+       80
+      ],
+      "hp_lost_won": 44.6,
+      "turns_won": 12.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.7,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.72,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.0
+     }
+    },
+    "+A Prize Nobody Asked For": {
+     "search": {
+      "fights": 320,
+      "won": 232,
+      "win_rate": 0.725,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       41,
+       80
+      ],
+      "hp_lost_won": 31.8,
+      "turns_won": 7.6,
+      "turns_most": 16,
+      "bursts": 21,
+      "held_back_share": 0.57,
+      "hold_share": 0.04,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.19,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.6
+     }
+    },
+    "+Raise the Stakes": {
+     "search": {
+      "fights": 320,
+      "won": 135,
+      "win_rate": 0.422,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 45.9,
+      "turns_won": 13.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.71,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.58,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+You Haven't Heard the Prize!": {
+     "search": {
+      "fights": 320,
+      "won": 148,
+      "win_rate": 0.463,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       13,
+       80
+      ],
+      "hp_lost_won": 44.6,
+      "turns_won": 12.5,
+      "turns_most": 26,
+      "bursts": 8,
+      "held_back_share": 0.7,
+      "hold_share": 0.44,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.73,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+A Week Goes By": {
+     "search": {
+      "fights": 320,
+      "won": 248,
+      "win_rate": 0.775,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       50,
+       80
+      ],
+      "hp_lost_won": 33.2,
+      "turns_won": 8.5,
+      "turns_most": 24,
+      "bursts": 2,
+      "held_back_share": 0.52,
+      "hold_share": 0.25,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.66,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 4.0
+     }
+    },
+    "+Tally": {
+     "search": {
+      "fights": 320,
+      "won": 172,
+      "win_rate": 0.537,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       18,
+       80
+      ],
+      "hp_lost_won": 39.1,
+      "turns_won": 11.7,
+      "turns_most": 30,
+      "bursts": 16,
+      "held_back_share": 0.69,
+      "hold_share": 0.52,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.98,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.6
+     }
+    },
+    "+Jump Cut": {
+     "search": {
+      "fights": 320,
+      "won": 136,
+      "win_rate": 0.425,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       9,
+       80
+      ],
+      "hp_lost_won": 45.9,
+      "turns_won": 13.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.71,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.59,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Day One Hundred": {
+     "search": {
+      "fights": 320,
+      "won": 143,
+      "win_rate": 0.447,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       5,
+       80
+      ],
+      "hp_lost_won": 44.3,
+      "turns_won": 12.1,
+      "turns_most": 28,
+      "bursts": 8,
+      "held_back_share": 0.82,
+      "hold_share": 0.55,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.66,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.8
+     }
+    },
+    "+Turn It Up": {
+     "search": {
+      "fights": 320,
+      "won": 135,
+      "win_rate": 0.422,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 45.9,
+      "turns_won": 13.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.71,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.58,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Hype Man": {
+     "search": {
+      "fights": 320,
+      "won": 136,
+      "win_rate": 0.425,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 45.5,
+      "turns_won": 12.9,
+      "turns_most": 28,
+      "bursts": 5,
+      "held_back_share": 0.72,
+      "hold_share": 0.5,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.51,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.8
+     }
+    },
+    "+Megaphone": {
+     "search": {
+      "fights": 320,
+      "won": 138,
+      "win_rate": 0.431,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       13,
+       80
+      ],
+      "hp_lost_won": 44.2,
+      "turns_won": 12.6,
+      "turns_most": 25,
+      "bursts": 2,
+      "held_back_share": 0.69,
+      "hold_share": 0.57,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.59,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Wait For It": {
+     "search": {
+      "fights": 320,
+      "won": 194,
+      "win_rate": 0.606,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       29,
+       80
+      ],
+      "hp_lost_won": 37.3,
+      "turns_won": 14.4,
+      "turns_most": 34,
+      "bursts": 6,
+      "held_back_share": 0.71,
+      "hold_share": 0.55,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.08,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.1
+     }
+    },
+    "+The Unboxing": {
+     "search": {
+      "fights": 320,
+      "won": 135,
+      "win_rate": 0.422,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 45.9,
+      "turns_won": 13.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.71,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.58,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Crowd Barrier": {
+     "search": {
+      "fights": 320,
+      "won": 135,
+      "win_rate": 0.422,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 45.9,
+      "turns_won": 13.0,
+      "turns_most": 28,
+      "bursts": 3,
+      "held_back_share": 0.71,
+      "hold_share": 0.54,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.58,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Everybody Back In": {
+     "search": {
+      "fights": 320,
+      "won": 123,
+      "win_rate": 0.384,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       8,
+       80
+      ],
+      "hp_lost_won": 45.3,
+      "turns_won": 13.2,
+      "turns_most": 25,
+      "bursts": 0,
+      "held_back_share": 0.71,
+      "hold_share": 0.62,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.35,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.8
+     }
+    },
+    "+Room for One More": {
+     "search": {
+      "fights": 320,
+      "won": 209,
+      "win_rate": 0.653,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       41,
+       80
+      ],
+      "hp_lost_won": 33.7,
+      "turns_won": 9.0,
+      "turns_most": 20,
+      "bursts": 8,
+      "held_back_share": 0.6,
+      "hold_share": 0.46,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 2.36,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 3.4
+     }
+    },
+    "+Blank": {
+     "search": {
+      "fights": 320,
+      "won": 145,
+      "win_rate": 0.453,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       9,
+       80
+      ],
+      "hp_lost_won": 43.5,
+      "turns_won": 11.8,
+      "turns_most": 26,
+      "bursts": 8,
+      "held_back_share": 0.83,
+      "hold_share": 0.57,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.7,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Blank|Blank": {
+     "search": {
+      "fights": 320,
+      "won": 142,
+      "win_rate": 0.444,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 44.5,
+      "turns_won": 11.7,
+      "turns_most": 25,
+      "bursts": 3,
+      "held_back_share": 0.92,
+      "hold_share": 0.56,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.64,
+      "stalled": 0,
+      "hand_most": 6,
+      "plays_a_turn": 2.8
+     }
+    },
+    "+Blank|Blank|Blank|Blank": {
+     "search": {
+      "fights": 320,
+      "won": 143,
+      "win_rate": 0.447,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       10,
+       80
+      ],
+      "hp_lost_won": 44.4,
+      "turns_won": 11.4,
+      "turns_most": 22,
+      "bursts": 4,
+      "held_back_share": 0.99,
+      "hold_share": 0.59,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.62,
+      "stalled": 0,
+      "hand_most": 7,
+      "plays_a_turn": 2.9
+     }
+    },
+    "+Blank|Blank|Blank|Blank|Blank|Blank|Blank": {
+     "search": {
+      "fights": 320,
+      "won": 141,
+      "win_rate": 0.441,
+      "boss": [
+       0,
+       40
+      ],
+      "hard": [
+       7,
+       80
+      ],
+      "hp_lost_won": 42.9,
+      "turns_won": 11.8,
+      "turns_most": 26,
+      "bursts": 7,
+      "held_back_share": 1.0,
+      "hold_share": 0.57,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 1.61,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 2.9
+     }
+    }
+   }
+  }
+ }
+}

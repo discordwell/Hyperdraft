@@ -1,33 +1,39 @@
 # The pen: beast's mechanic, decided
 
 Stage T3 (mechanic) of *Everybody Back In* (id `beast`), the synthesis of round 1, revised in round 2 against the nine
-findings of round 1's referee (LN31), 2026-12-10. One mechanic, built from the five drafts beside this file
+findings of round 1's referee (LN31) and in round 3 against the six findings of round 2's referee (LN32, LN33),
+2026-12-10. One mechanic, built from the five drafts beside this file
 (`draft-1.md` to `draft-4.md`, `draft-codex.md`), the three judges' reports (`run/results/T3/r1/p0/judge-*.md`) and a
 simulation of the result (section 14). It starts from caging (LN12 (3)): no fight is won by a kill, and nothing in a
-fight can be killed. Section 24 lists what round 2 changed, finding by finding, with its numbers beside round 1's.
+fight can be killed. Section 24 lists what round 2 changed, finding by finding, with its numbers beside round 1's,
+and section 25 what round 3 changed, with its numbers beside round 2's.
 
 Every number of a card, a thing or a rule here is a draft number, set so the simulation's players spread. T4 writes
 the probe pack at these numbers; A3, A4 and A6 set the game's. No target's number is written here: targets live in
 `yard/harness/targets.ts`, and the simulation reads them there.
 
-The simulation is beside this file, in `synthesis/`: `sim.py`, `show.py`, its two result files, one printed reading
-for each rule it tried the other way (`cmp-*.txt`), and the example fight. From the checkout's root, writing into a
-scratch folder and never the checkout:
+The simulation is beside this file, in `synthesis/`: `sim.py` (the rules, the players, the starter's readings, the long
+room and the dares), `show.py`, `beside.py` (the fights of grown things beside a plain deck, each rule tried the other
+way, the single finds, the cards that draw and the held room, from the specs in `specs/`), their result files, and
+the example fight. From the checkout's root, writing into a scratch folder and never the checkout:
 `YARD_TARGETS=yard/harness/targets.ts python3 docs/yard/beast/mechanic/synthesis/sim.py --pool dev --seeds 40 --out <scratch>/results-dev.json`,
-then `python3 docs/yard/beast/mechanic/synthesis/show.py <scratch>/results-dev.json`. One process; the whole of it is
-about forty minutes of one core, most of it the fights of grown things (`--only` names a part).
+then `python3 docs/yard/beast/mechanic/synthesis/show.py <scratch>/results-dev.json`; and
+`python3 -B docs/yard/beast/mechanic/synthesis/beside.py docs/yard/beast/mechanic/synthesis docs/yard/beast/mechanic/synthesis/specs/beside.json <scratch>/beside-dev.json`,
+which starts as many processes as `YARD_SLOTS` says (a lease of the yard's worker lock). The `cmp-*.txt` files are
+round 2's prints, on round 2's rules.
 
 ## On one page
 
 - **What is scarce in a turn.** Quiet. Every card the Beast plays is loud, and its loudness frightens everything in
   the room. Whatever is frightened to its nerve runs into his one open pen when he presses play, whether or not its
-  bars can hold it.
-- **The turn.** He goes through his deck every two turns: half of it each turn, five and five from the starter.
-  There is no energy: play any of them. A card does its act (frightens one thing, puts up bars, guards him) and is
-  **Loud** by a number, which is Fright on every loose thing. Set the door to **held** or **shut** and press play.
-  Everything at its nerve runs in. If the bars cover the strain of all of it, a shut door catches the lot as one
-  cell, and a held door keeps them in, out of the room's next move. If the bars fall short the pen **bursts**: the
-  bars are gone and everything in it is out and angry.
+  bars can hold it. Whatever is frightened past its nerve **panics**: it pushes the bars harder by every point past
+  (round 3). So every card played after a thing has reached its nerve costs bars, whatever the deck.
+- **The turn.** Each turn he draws half his deck: five and five from the starter. There is no energy: play any of
+  them. A card does its act (frightens one thing, puts up bars, guards him) and is **Loud** by a number, which is
+  Fright on every loose thing. Set the door to **held** or **shut** and press play. Everything at its nerve runs
+  in. If the bars cover what all of it pushes with, a shut door catches the lot as one cell, and a held door keeps
+  them in, out of the room's next move. If the bars fall short the pen **bursts**: the bars are gone and everything
+  in it is out and angry.
 - **A fight ends in a cage.** A thing leaves a fight only behind a shut door. The room is clear when the last one is
   shut in. Nothing has health to lose: a thing has **nerve**, a bar that Fright fills.
 - **Why hold the door.** Things in the pen frighten the loose ones, a point each a turn. The bars stay up, where a
@@ -36,29 +42,33 @@ about forty minutes of one core, most of it the fights of grown things (`--only`
   run in on top. A pen that falls short at the press bursts.
 - **The hundred days** (LN7, built as given, dated). A day is chalked on the door for each bar the rattle takes, and
   day cards add more while someone is behind it. A door with a hundred days on it locks by itself and catches
-  whatever is behind it, whatever the bars. The no-clock variant is beside it (section 4).
+  whatever is behind it, whatever the bars. The no-clock variant is beside it (section 4). Nothing is paid for the
+  days: a held room earns nothing by waiting (round 3).
 - **The risk module: dares.** A dare card is a strong card with a bet on it: "this door shuts on two by the end of my
   next turn". Won, it pays prize money. Lost, a forfeit lands a turn later, or in the next fight if the room clears
   first. A dare never touches the pen.
-- **Four routes that break it, each arranged** (section 7). Two break nerve: the pot (a prize in the pen that the
-  loose things run in for and take) and Hype (one thing at a time, louder every card). Two break strain: the
-  hundred days (the lock) and the full house (bars for every head held). The first two clear `routes.line` with
-  their partners in the measure's shape and read flat alone; the second two are read in fights of grown things,
-  where they win the most bosses.
+- **Three routes that break it, each arranged** (section 7): the pot (a prize the loose things run in for; what a
+  thing takes of it, it does not push with), the hundred days (the lock holds whatever the push) and Hype (one
+  aimed card does a turn's Fright, and Crowd Barrier turns Hype into bars).
+- **What a route gives that plain cards do not** (7.1): a count the fight keeps, which meets nerve or strain past
+  the noise. Plain cards frighten and build by the card, loudly, and under panic every extra card costs bars. In
+  fights beside a plain deck of its own size, each route deck wins more fights and more bosses at Act 2's and Act
+  3's sizes (7.2). A plain deck that keeps finding is the open case: at twenty-four cards it is level with them.
 - **Four growth systems that multiply** (section 6): the deck, Ruth's pages, trophies, and the block.
-- **What grows by act** (10.5): nerve and strain, half again and twice; hits by less. The number a deck must meet
-  is its bars in a cycle against the strain behind one door.
+- **What grows by act** (10.5): nerve and strain, three times and four times Act 1's; hits by less. The number a
+  deck must meet is its bars in a cycle against what stands behind one door.
 - **The run** is travelled on the Site's plan, written as the content's `map` (10.6): eleven rows of three or four
-  rooms, three rows every path runs through, a Rest row under the stair, Unknown hidden, a Hard room walked past
-  waiting at the gate.
+  rooms, three rows every path runs through, a Rest row under the stair, Unknown hidden, Hard rooms from the
+  seventh row, and a Hard room walked past waiting at the gate.
 - **What the simulation says** (dev seeds, then confirm; 320 fights a player a deck). With the starter the player
-  who plays every card wins 69.4% and 65.6% of fights, a one-ply greedy player 96.9% and 95.6%, the searching player
-  100% and 99.7%; with health carried through an act they clear 0, 2 and 20 acts of 20 (0, 4 and 19). Against Act
-  2's things the starter wins 76.9% of fights and no boss, and the four route decks Act 1 leaves win 95 to 99% and
-  25 to 36 bosses of 40. A card found no longer costs the deck by its size: one that does nothing cost the starter
-  11 acts of 20 in round 1 and costs it none now.
+  who plays every card wins 5.3% (3.4%) of fights, a one-ply greedy player 96.3% (95.9%), the
+  searching player 100% (99.1%); with health carried through an act they clear 0 (0), 4 (5) and
+  18 (17) acts of 20. Against Act 2's things a plain deck of seventeen wins 95.9% (95.3%) of fights and 27 (25) bosses of 40;
+  the pot deck 99.7% (99.7%) and 39 (39), the days 99.7% (100%) and 39 (40), Hype 99.1% (99.4%) and 37 (38). The player who plays every card wins at most
+  40.3% of an act's fights with any of those decks at Act 2's or Act 3's size, and clears no act. A card that draws
+  is worth more than a card that does nothing, and two more than one (14.9).
 - **What it costs.** Small asks of core (a "caged" defeat, a say at zero health, a card's word and its target to a
-  module, a played card kept out of the pile until the turn ends), the map's rules for this plan, one module of
+  module, a played card kept out of the pile until the turn ends), a Rest room's choice on the map, one module of
   middle size, one small one, and the pen on the fight's screen (section 12).
 
 ## 1. What is scarce, in one sentence
@@ -85,6 +95,11 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
   out (2.4).
 - **Shaken.** A thing at half its nerve or more hits a quarter softer. It is read as the thing acts, so a scare
   played this turn softens the hit that follows it. Frightening is also defence.
+- **Panic** (round 3). Fright does not stop at a thing's nerve, and **every point past its nerve is a point it
+  pushes the bars with**. A moth with a nerve of 8 and a strain of 6, frightened to 11, runs in and pushes with 9.
+  So the last scare is the one that counts: the cards he plays after a thing has reached its nerve, and all their
+  noise, make it harder to hold. Panic lasts while the Fright does: a burst that leaves a thing at half its nerve
+  takes its panic away.
 - **Class** is how hard a thing is to hold, never how hard it hits (research finding 2): its **strain**, what it
   pushes the bars with, and its **rattle**, the bars it takes each turn it is held. Safe rattles 1, Euclid 2, Keter 4.
   "Keter means it gets out" (story 13) is the rattle. Nerve is each thing's own and not its class's: the Director is
@@ -94,17 +109,19 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 
 ### 2.2 The hand
 
-**He goes through his whole deck every two turns.** From a freshly shuffled pile he draws half of what is in it,
-rounded up; on his next turn he draws what is left of it; then the discard pile is shuffled into a new one. He never
-draws fewer than five. So the starter's ten cards come as five and five, eleven as six and five, seventeen as nine
-and eight.
+**Each turn he draws half his deck.** His deck is every card he has in the fight. On the fight's first turn he draws
+half of it, rounded up; on the next turn half, rounded down; and so on, the bigger half and the smaller in turn. He
+never draws fewer than five. When the pile runs out, the discard pile is shuffled into a new one. So with no card
+that draws he goes through his whole deck every two turns: the starter's ten cards come as five and five, eleven as
+six and five, seventeen as nine and eight.
 
 There is **no energy**. Play any card in hand, in any order, on any thing it names or on himself. Each card is
 **Loud** by a number from 0 up, shown on the card as a speaker and a number: every loose thing takes that much
 Fright when the card is played, the card's own target too. A card with no Loud number is quiet. A card not played goes to the
-discard pile at the end of the turn. A card that draws takes from the same pile, so it brings the second hand
-forward and makes it smaller; if it empties the pile, the discard pile is shuffled then, and his next turn takes
-half of what is left.
+discard pile at the end of the turn. **A card that draws adds to this turn's hand and takes nothing from the next:**
+it takes from the same pile, the pile is shuffled again if it runs out, and his next hand is half his deck as
+before. So each card that draws brings other cards round more often than every two turns, and two of them more
+often than one (L26).
 
 **No card is played twice in a turn.** A card played stays out, face up, until the turn ends, and goes to the
 discard pile with the cards he kept. With every card free, a card that draws could otherwise shuffle itself back
@@ -120,14 +137,21 @@ draws five, so taking a card off his hands at Nan's hatch still tightens a small
 readings. The switch is one name in the pen's tuning (`hand: "half" | "five"`), and it is not a fork: the rule is
 settled here.
 
+**Why by count** (round 3; the referee's finding 3, L26). Round 2 wrote the hand by the pile: half of a fresh pile,
+then what was left of it. A card that draws then took from the next hand, and once it had shuffled the pile in the
+middle of a turn every hand after it was half of what was left of the pile, not half the deck. A card that draws
+read worse than a card that does nothing. Counting the deck and not the pile, a card that draws is extra cards and
+nothing else (14.9).
+
 The first hand of a fight holds a quiet Block card when the deck has one (the owner on a first turn with no defence,
 BRIEF 5.24; draft-codex's opening swap).
 
 ### 2.3 The pen
 
 One pen stands open in the room: a frame and a few thick bars, the story's cage (story 12). **Bars** are its number.
-Cards put bars up, and they stay up while this pen stands open. The pen holds while its bars are at least the strain
-of everything in it.
+Cards put bars up, and they stay up while this pen stands open. The pen holds while its bars are at least what
+everything in it **pushes** with: a thing pushes with its strain, and with its panic (2.1), less what it took of the
+prize (2.4).
 
 ### 2.4 The press
 
@@ -136,17 +160,19 @@ The end-turn control is the play triangle. It says **End turn** (LN17, LN24). Th
 
 1. **The run.** Every loose thing whose Fright has reached its nerve runs into the pen. Then the prize in the pot
    (section 7) is offered to the rest, nearest its nerve first: a thing the pot covers runs in too, and takes what
-   it was short by out of the pot. This is not a choice: they are frightened, or they want the prize.
+   it was short by out of the pot. **What a thing takes of the prize, it does not push the bars with** (round 3):
+   it came in for the prize, and a thing with a strain of 18 that took 12 pushes with 6. This is not a choice:
+   they are frightened, or they want the prize.
 2. **The hundred days** (as given): if the door has a hundred days on it and anyone is in the pen, the door locks by
    itself and everything in the pen is caught, whatever the bars and whatever the door was set to.
-3. **Hold or burst.** Otherwise, if the bars are short of the strain of everything in the pen, it **bursts**. The
-   bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each falls to half its
-   nerve: it has seen the bars give.
+3. **Hold or burst.** Otherwise, if the bars are short of what everything in the pen pushes with, it **bursts**.
+   The bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each falls to half
+   its nerve: it has seen the bars give. What it took of the prize is spent.
 4. **Shut or held.** If the pen holds and the door is shut, everything in it is caught: one cell, which leaves the
    fight for his block. A new pen stands at once, with no bars. The days stay, and so does what is left of the pot.
    If the door is held, everything in the pen loses its next move.
 
-The screen shows all four before the press: who runs, the bars against the strain, a burst, the lock, who is caught
+The screen shows all four before the press: who runs, the bars against the push, a burst, the lock, who is caught
 (core's `endTurnPlan` for each setting of the door; 11.1). What is shown is what happens.
 
 ### 2.5 The things' turn
@@ -154,8 +180,8 @@ The screen shows all four before the press: who runs, the bars against the strai
 Loose things act on the intents they showed. Things behind a held door lose their move. Then each held thing rattles:
 the bars lose its class's rattle, and **a day is chalked on the door for each bar it takes**.
 
-A burst is judged only at the press. Bars rattled below the strain leave the player one turn to put more up, or to
-shut.
+A burst is judged only at the press. Bars rattled below what the pen must hold leave the player one turn to put more
+up, or to shut.
 
 ### 2.6 The next turn's start
 
@@ -170,8 +196,9 @@ no second way through (`secondWay` is false).
 
 ### 2.8 What the player reads at a glance (L74)
 
-On each thing: its nerve bar with Fright filling it in his chalk, its class mark with its strain, its intent as a
-symbol and a number, a tick when it will run at the press. On the pen: its bars over the strain inside, the days on
+On each thing: its nerve bar with Fright filling it in his chalk and running past the end when it panics, its class
+mark with what it will push with (its strain, and its panic beside it), its intent as a symbol and a number, a tick
+when it will run at the press. On the pen: its bars over the push inside, the days on
 its door, the pot. By the play triangle: the door's setting, and what the press will do. On each card: its Loud
 number. An open dare is a chip with its bet and its forfeit. Sentences sit behind a hover.
 
@@ -210,33 +237,36 @@ against the SCP Wiki's entry titles (section 16). Draft numbers.
 | **Hello, Everybody!** | the host's opening shout | nothing but the noise | 4 |
 
 **The pool**, by what it is for (the simulation plays all but Never Seen Anything Like It; A3 writes the game's pool).
-A scaler is in bold. "Days" on a card are chalked only while someone is behind the door (section 4.1):
+A scaler is in bold. "Days" on a card are chalked only while someone is behind the door (section 4.1). Round 3 changed
+six numbers (section 25): the three plain finds are smaller, Read Me the Rules is quiet, A Week Goes By guards him,
+Day One Hundred reads the whole count and Crowd Barrier twice his Hype. The cards of a held door are pool cards and
+no route (7.4):
 
 | Group | Card | Format | What it does | Loud |
 |---|---|---|---|---|
-| Plain | Found You! | hide and seek | Frighten one thing 12; it finds a hider | 2 |
-| Plain | Steel Bars | the cheap against the dear | Bars 13 | 2 |
-| Plain | Take Cover | | Block 12 | quiet |
-| Plain | Read Me the Rules | the rules, read to camera | Draw 2 | 1 |
+| Plain | Found You! | hide and seek | Frighten one thing 9; it finds a hider | 2 |
+| Plain | Steel Bars | the cheap against the dear | Bars 10 | 2 |
+| Plain | Take Cover | | Block 9 | quiet |
+| Plain | Read Me the Rules | the rules, read to camera | Draw 2 | quiet |
 | Plain | Lights Out | hide and seek at scale | nothing but the noise | 5 |
 | Plain | Hold the Door | last to leave | Bars 5; nothing rattles this turn | quiet |
 | The pot | A Prize Nobody Asked For | a prize nobody asked for | The pot +5 | 1 |
 | The pot | **Raise the Stakes** (scaler) | the prize doubled | Double the pot | 1 |
 | The pot | **You Haven't Heard the Prize!** (scaler) | the host's interruption | Frighten one thing by 2 and by the pot; the pot is not spent | 1 |
-| The hundred days | A Week Goes By | "seven days later" | Bars 2; days +7 while someone is behind the door | quiet |
+| The hundred days | A Week Goes By | "seven days later" | Bars 2, Block 4; days +7 while someone is behind the door | quiet |
 | The hundred days | Tally | counting very high | Draw 1; days +2 while someone is behind the door | quiet |
 | The hundred days | **Jump Cut** (scaler) | days gone in one cut | Double the days on the door, while someone is behind it | 1 |
-| The hundred days | **Day One Hundred** (scaler) | a hundred days in a box | Frighten every loose thing by a quarter of the days | quiet |
+| The hundred days | **Day One Hundred** (scaler) | a hundred days in a box | Frighten every loose thing by the days on the door | quiet |
 | Hype | Turn It Up | the host getting louder | Hype +3 | 1 |
 | Hype | Hype Man | the friend who shouts | Hype +5 | 3 |
 | Hype | Wait For It | the pause before the reveal | Hype +2, Block 4 | quiet |
 | Hype | **Megaphone** (scaler; used up) | the host who cannot be quiet | For the rest of the fight, each card he aims at a thing frightens it by his Hype as well | 1 |
 | Hype | **The Unboxing** (scaler) | the reveal | Frighten one thing 3 for each Hype | 1 |
-| Hype | **Crowd Barrier** (scaler) | the crowd at the rope | Bars equal to his Hype | 1 |
-| Full house | **Everybody Back In** (scaler; used up) | his own shout | For the rest of the fight, each thing that runs in frightens every loose thing by 2 for each thing in the pen | 1 |
-| Full house | **Squeeze In** (scaler) | how many fit in one cell | Bars 5 for each thing in the pen | 1 |
-| Full house | Head Count | counting very high | Draw a card for each thing in the pen, at most 3 | quiet |
-| Full house | Room for One More | one more contestant | Bars 5, frighten one thing 4 | 1 |
+| Hype | **Crowd Barrier** (scaler) | the crowd at the rope | Bars equal to twice his Hype | 1 |
+| A held door | **Everybody Back In** (scaler; used up) | his own shout | For the rest of the fight, each thing that runs in frightens every loose thing by 2 for each thing in the pen | 1 |
+| A held door | **Squeeze In** (scaler) | how many fit in one cell | Bars 5 for each thing in the pen | 1 |
+| A held door | Head Count | counting very high | Draw a card for each thing in the pen, at most 3 | quiet |
+| A held door | Room for One More | one more contestant | Bars 5, frighten one thing 4 | 1 |
 | Variety | Mixed Company | ages in a row | Bars 6 for each different kind in the pen | 1 |
 | Variety | Never Seen Anything Like It | the variety prize | Frighten one thing 4 for each different status on it | 1 |
 | Dares | Last to Leave | last to leave wins | Bars 10. A dare: the door shuts on one by the end of my next turn | quiet |
@@ -264,10 +294,10 @@ Its number moves only on evidence, with the cause in `run/changes.tsv` (P8), and
   fights of 320 at Act 2's size, and the player who plays every card won 97.5% of them: 14.4.)
 - **At a hundred** the door locks by itself. From that press, whatever is in the pen or runs into it is caught as the
   turn ends, whatever its strain. A boss walks into twelve bars and stays.
-- **In the simulation** the days deck's lock went off in 38 of 320 fights for the searching player at Act 1's sizes
-  (37 on the confirm seeds), 36 (37) of them on a pen the bars could not have held; in 65 (61) at Act 2's sizes;
-  and in 61 (48) at Act 3's, 102 (102) with two Take Cover. Round 1's lock, fed on an empty pen, went off in 90
-  at Act 1's sizes.
+- **In the simulation** (round 3's rules and decks) the days deck's lock went off in 24 (23) of 320 fights
+  for the searching player at Act 1's sizes, 23 (22) of them on a pen the bars could not have held; in
+  120 (125) at Act 2's sizes and 193 (201) at Act 3's, every one but 1 (0) past the bars. Round 2's lock went off in 38, 65 and 61; round 1's,
+  fed on an empty pen, in 90 at Act 1's sizes.
 
 ### 4.2 The variant L75 asks for: no rule at a hundred
 
@@ -281,8 +311,9 @@ at a known number. Both are built and logged, and the owner picks at stop 1 (`wh
   thing the bars could not.
 - **The switch** is one name in the pen's tuning (`hundredDays: "as-given" | "count-up"`), never on the player's
   screen (B5.19-one-tuning). The default is as given.
-- **In the simulation** the days deck wins as often either way (the searching player at Act 2's size: 98.8% and 36
-  bosses of 40 as given, 99.1% and 38 in the variant; 14.4), so either is buildable.
+- **In the simulation** of round 2 the days deck won as often either way (the searching player at that round's Act
+  2: 98.8% and 36 bosses of 40 as given, 99.1% and 38 in the variant; 14.4), so either is buildable. It was not
+  run again in round 3.
 
 As given, the count runs toward the player's win and never against him, and he raises it himself. That is the case
 for reading it as no timer. The variant is kept so that the owner decides.
@@ -328,15 +359,15 @@ Four systems grow a run. Each makes the others worth more.
 |---|---|---|---|
 | **The deck** | cards of each route, and the hand with them: he goes through it every two turns (2.2) | rewards after fights; Nan's stock up the tray lift | carries a route's scalers and partners, and brings each round every two turns whatever its size |
 | **Ruth's pages** | a card's better face (the chassis's tier) | a Rest room: she reads it its page (story 6.4) | raises a card's number, so a doubler doubles more: A Week Goes By's 7 days, raised, feeds every Jump Cut after it |
-| **Trophies** | relics | hard rooms, store rooms, boss rooms; the first hundred-day cell of each act | change what feeds a route's count, lift a limit of the pen, or lean into dares (section 7.3) |
-| **The block** | cells, each with its head count and the days it went down with | a fight's close (`run.close`) | pays prize money by the square of a cell's head count, which Nan turns into cards and trophies; the first cell of an act shut with a hundred days on its door pays a trophy |
+| **Trophies** | relics | hard rooms, store rooms, boss rooms | change what feeds a route's count, lift a limit of the pen, or lean into dares (section 7.3) |
+| **The block** | cells, each with its head count and the days it went down with | a fight's close (`run.close`) | pays prize money by the square of a cell's head count, which Nan turns into cards and trophies. The days on a cell's door are its record and pay nothing (round 3, L76) |
 
 **The multiplication, worked.** A guard shut in on turn 1 leaves 5 days on the next door, by the *Tally Stick*
 (each thing shut in leaves days by its class). Two moths run in on turn 2 and the door is held. On turn 3, with
 them behind it, a raised A Week Goes By and a Tally chalk 12 more, 17, and a Jump Cut makes it 34; the moths
 rattle 2 bars away: 36. On turn 4 the other Week and the other Jump Cut: 86, and the rattle: 88. On turn 5 the
 raised Week and the Tally come round again: a hundred. The door now locks on whatever runs in: the Counting Man,
-whose strain no bars in the deck would hold, walks into the moths' pen, and a cell of three pays nine. Each step is
+whose strain and panic no bars in the deck would hold, walks into the moths' pen, and a cell of three pays nine. Each step is
 a different system: the deck gave the cards, Ruth the face, a trophy the guard's days, and the block the money for
 the second Jump Cut.
 
@@ -345,97 +376,128 @@ systems of the run, and the plan does not list them as such (judge-rows on draft
 
 ## 7. Archetypes and their routes (L25, LN13, P1)
 
-### 7.1 The four routes (round 2: settled on two readings)
+### 7.1 The three routes, and what a route gives that plain cards do not (round 3)
 
-Each route names its scaler (what grows with a count the game keeps), the count, what the player arranges to feed it,
-what it breaks, and a cost of its own. None grows with turns passing. None pays for being played last behind whatever
-is in hand: each reads a count only its own partners raise. Two break **nerve** and two break **strain**, the two
-numbers a thing has.
+**What keeps quiet scarce for a deck that has grown** is panic (2.1): Fright past a thing's nerve is strain. In
+round 2 a card's noise was a price only for a deck short of bars, and a deck of plain finds was not short. Now
+every card played at a thing that has reached its nerve, and every Loud number after it, is paid in bars at the
+press, by any deck. The careful player lands each thing at its nerve and keeps the rest of his hand; the player who
+plays every card bursts his own pen (7.2).
 
-| Route | The scalers, and the count they read | What the player arranges | What it breaks | Its own cost (P1) |
+**What a route gives that plain cards do not** is a count that the fight keeps, and that meets nerve or strain
+past the noise. A plain card frightens or builds by its own number, once, and is loud. A route's count is raised
+by its adders, read by its scalers, and carried from turn to turn, and each route's count gets round panic in its
+own way:
+
+| Route | The scalers, and the count they read | What the player arranges | What it gives that plain cards do not | Its own cost (P1) |
 |---|---|---|---|---|
-| **The pot** ("Wait! You haven't heard the prize!", story 5.5) | Raise the Stakes doubles **the pot**; You Haven't Heard the Prize! frightens one thing by 2 and the pot. At the press the pot is offered nearest first, and a thing it covers runs in and takes its share | prize adders (A Prize Nobody Asked For) before the doublers, bars enough for everything it brings, and the prize built again after it is taken | **nerve**, across a room: it is the route for a crowd | it brings in whatever it covers, ready or not, and a pen that cannot hold them bursts. On a boss the simulation's player raises the prize before the bars are up: with two Take Cover at Act 3's size, 54 bursts in 40 boss fights and 2 bosses won, where the starter with the same two Take Cover wins 22 (14.8) |
-| **The hundred days** | Jump Cut doubles **the days on the door**; Day One Hundred frightens every loose thing by a quarter of them; at a hundred the door locks | a door held with someone behind it, then day adders (A Week Goes By, Tally) and the doublers while they are there: a day passes for somebody (4.1) | **strain**: the lock holds what no bars could | the door must be held, so its bars are rattled and nothing in it is caught until it shuts; the adders frighten nothing. It loses 18.9 health in a won fight at Act 2's size and 29.8 at Act 3's, where Hype loses 13.6 and 22.0 and the pot 7.0 and 12.4 |
-| **Hype** | Megaphone: each card he aims at a thing frightens it by **his Hype** as well; The Unboxing frightens one thing 3 for each Hype; Crowd Barrier puts up bars equal to it | Hype builders (Turn It Up, Hype Man, Wait For It), played early and often, then cards aimed at the thing that should run | **nerve**, one thing at a time, faster each turn | the builders are loud, and a thing broken before the bars are up bursts the pen: it and the pot are the two decks that burst (18 and 17 times in 320 fights at Act 2's size; the other two once and never) |
-| **The full house** | Squeeze In puts up 5 bars for **each thing in the pen**; Everybody Back In makes each thing that runs in frighten the loose ones by 2 for each thing there; Head Count draws for each | things run in and the door held on them, small ones first, then the bars they pay for put up before the big one comes | **strain**, by heads: the company a big thing keeps pens it | every head held rattles, and holding is slow: it loses the most health of the four in a won fight (19.3 at Act 2's size, 31.6 at Act 3's), and in a queue of six it wins far fewer fights than the pot or Hype, because its bars come a turn after the crowd does |
+| **The pot** ("Wait! You haven't heard the prize!", story 5.5) | Raise the Stakes doubles **the pot**; You Haven't Heard the Prize! frightens one thing by 2 and the pot. At the press the pot is offered nearest first, and a thing it covers runs in and takes its share | prize adders (A Prize Nobody Asked For) before the doublers, and the prize built again after it is taken | **A thing that comes for the prize comes below its nerve, so it never panics, and what it took it does not push with** (2.4): a pot as big as a thing's strain pens it with no bars | it brings in whatever it covers, nearest first, never the one he wants, and the prize is gone with it; a thing only part paid still pushes with the rest. It is the deck that bursts most (28 (40) bursts in Act 2's 320 fights, 60 (65) in Act 3's) |
+| **The hundred days** | Jump Cut doubles **the days on the door**; Day One Hundred frightens every loose thing by them; at a hundred the door locks | a door held with someone behind it, then the adder (A Week Goes By, which guards him while he waits) and the doublers while they are there: a day passes for somebody (4.1) | **The lock holds whatever the push**, panic and all, and Day One Hundred turns the count into Fright with no Loud number | the door must be held, so its bars are rattled and nothing in it is caught until it shuts; before the lock Day One Hundred panics whatever it sends in. It loses the most health in a won fight (12.6 (12.1) at Act 2's size, 26.8 (27.5) at Act 3's) |
+| **Hype** | Megaphone: each card he aims at a thing frightens it by **his Hype** as well; The Unboxing frightens one thing 3 for each Hype; Crowd Barrier puts up bars equal to twice it | a quiet builder (Wait For It, which guards him too) and the loud ones (Turn It Up, Hype Man), then one card aimed at the thing that should run, with Crowd Barrier first | **One aimed card does a turn's Fright for one Loud number, and the same count is bars**: the panic a big scare makes is met by the Hype that made it | Megaphone cannot be turned off: every aimed card overshoots a small thing, and the bars for that come a card later. On a boss it wins fewest of the three (22 (14) of 40 at Act 3's size) |
 
-Each breaks the game a little when arranged. The pot makes a room run in on one press. The hundred days make a
-door that nothing gets out of. Hype makes one Surprise! empty a Keter's nerve. The full house makes a boss's own
-moths the bars that hold it.
+Each breaks the game a little when arranged. The pot makes a boss walk into no bars at all. The hundred days make
+a door that nothing gets out of. Hype makes one Surprise! empty a Keter's nerve and the next card hold it.
 
-**What the pot is for** (the referee's finding 1). Rooms and crowds, and the block's money: its fights are the
-shortest (2.0 turns at Act 1's sizes against the starter's 5.0), it loses the least health of the four at every
-size, and against a queue of six at Act 2's size it wins 30 fights of 40 where the starter wins none and the next
-route 9. It is not a boss's route: bars, not nerve, are what a boss asks, and the pot brings none. At Act 2's size
-its deck wins 25 bosses of 40, the fewest of the four; at Act 3's it wins fewer than the starter with the same
-Block, because the simulation's player offers the prize before the bars are up. A person keeps the prize cards in
-hand until they are; the pilot's lesson is open (section 23). In round 1 the pot stayed whole for the fight. Once
-it passed half a thing's nerve, that thing ran back in at every press after a burst, into no bars (the referee's
-reading 9), and with the hand of 2.2 the prize adders alone cleared the growth line with no doubler beside them
-(2.67; 14.4). Now what the pot brings in takes it: the prize is built again for each catch, a burst spends it, and the
-adders alone read 1.91.
+None grows with turns passing. None pays for being played last behind whatever is in hand: each reads a count only
+its own partners raise (LN13).
 
-### 7.2 What the simulation read, two ways (sections 14.3 and 14.8)
+### 7.2 What the simulation read (sections 14.3 and 14.8)
+
+**In fights, beside a plain deck of its own size** (round 3; the referee's finding 1, LN32). A route's deck of
+seventeen is the plain deck of seventeen with five of its seven finds swapped for the route's five: three scalers
+and two adders, with Steel Bars and Take Cover kept. The plain deck is the starter and Surprise!, Put Up Bars,
+Duck, Lean on It, Found You!, Steel Bars and Take Cover. So the two decks differ by what five slots hold. The
+eight fights at each act's size, each from full health, 320 fights and 40 bosses a deck; acts are the seven fights
+in order with health carried. Dev seeds, confirm in brackets.
+
+**At Act 2's size** (nerve and strain three times Act 1's, hits a quarter harder):
+
+| Deck | Fights won | Bosses, of 40 | Hard fights, of 80 | Health lost in a won fight | Turns to win | Acts cleared, of 20 | Plays everything: fights won | With a better aim | Greedy |
+|---|---|---|---|---|---|---|---|---|---|
+| The starter | 45% (47.2%) | 0 (0) | 10 (11) | 44.2 (43.8) | 12.1 (11.4) | 0 (0) | 0.3% (0%) | 0.3% (0%) | 34.7% (36.6%) |
+| Plain, 17 | 95.9% (95.3%) | 27 (25) | 80 (80) | 6.9 (7.3) | 6.8 (6.3) | 14 (15) | 5.9% (6.6%) | 11.3% (11.6%) | 95.9% (95.9%) |
+| The pot | 99.7% (99.7%) | 39 (39) | 80 (80) | 7.8 (9.5) | 3.7 (4) | 19 (18) | 10% (13.4%) | 10.6% (14.1%) | 72.2% (73.1%) |
+| The hundred days | 99.7% (100%) | 39 (40) | 80 (80) | 12.6 (12.1) | 5.8 (5.8) | 15 (19) | 24.7% (31.6%) | 36.6% (40.3%) | 93.1% (92.2%) |
+| Hype | 99.1% (99.4%) | 37 (38) | 80 (80) | 9.2 (10.3) | 6.5 (6.8) | 16 (16) | 4.4% (8.1%) | 5% (9.1%) | 98.8% (97.2%) |
+
+**At Act 3's size** (four times, hits half again), with the same decks of seventeen, an act behind:
+
+| Deck | Fights won | Bosses, of 40 | Hard fights, of 80 | Health lost in a won fight | Turns to win | Acts cleared, of 20 | Plays everything: fights won | With a better aim | Greedy |
+|---|---|---|---|---|---|---|---|---|---|
+| The starter | 6.6% (9.1%) | 0 (0) | 1 (7) | 54.6 (55.1) | 10.1 (10.3) | 0 (0) | 0% (0%) | 0% (0%) | 5% (6.9%) |
+| Plain, 17 | 91.6% (89.7%) | 13 (7) | 80 (80) | 17.1 (17.2) | 8.8 (8.4) | 0 (0) | 2.8% (1.9%) | 2.8% (2.8%) | 79.4% (81.9%) |
+| The pot | 97.2% (97.5%) | 31 (32) | 80 (80) | 18.3 (20.2) | 4.8 (5) | 0 (0) | 9.1% (7.8%) | 10.3% (9.1%) | 34.7% (42.2%) |
+| The hundred days | 99.1% (98.1%) | 39 (38) | 79 (77) | 26.8 (27.5) | 7 (6.9) | 0 (0) | 27.2% (30.9%) | 29.7% (34.4%) | 80.3% (82.8%) |
+| Hype | 94.4% (91.6%) | 22 (14) | 80 (79) | 18 (17.9) | 6.7 (6.8) | 0 (0) | 1.3% (1.6%) | 3.4% (5%) | 88.1% (89.1%) |
+
+- **Each route deck beats the plain deck of its size**, on fights and on bosses, at both sizes. At Act 2's size
+  the plain deck clears 14 (15) acts of 20 with health carried and the three route decks 19 (18), 15 (19) and
+  16 (16). In round 2 a plain deck of seventeen won every fight and every boss at both of that round's sizes and
+  each route deck fewer (section 25).
+- **The player who plays every card loses with every deck.** Aiming each card at the thing nearest its nerve, or
+  at the nearest that has not reached it, that player wins from 0% to 40.3% of Act 2's fights and from
+  0% to 34.4% of Act 3's, and clears 0 acts of the 800 played. The days deck is the kindest to
+  that player, since the lock forgives a panic; the search wins nearly every fight with it. In round 2 that
+  player won 99.1% of Act 2's fights with the plain deck.
+- **What each route costs shows as health and as bosses.** The days lose the most health in a won fight and win the
+  most bosses at Act 3's size; the pot is the fastest (3.7 (4) turns to win at Act 2's size, where the
+  plain deck takes 6.8 (6.3)); Hype is the nearest to plain at Act 3's size.
+- **A one-ply player does well with the plain deck and badly with the pot** (95.9% (95.9%) against 72.2% (73.1%)
+  of Act 2's fights): plain cards ask for no arranging.
+- **The gate's queue of six** is beyond every deck of seventeen at these sizes: at Act 2's size the pot deck wins
+  2 (1) of 40, Hype 1 (0), the rest none. Round 2's pot deck won 30 of 40 against
+  things half the size. A4 sizes the queue.
+
+**A deck that keeps finding** (open, said plainly). With seven more plain finds the hand is twelve cards. Decks
+of twenty-four at Act 3's size, the plain finds twice against the same with five swapped for a route's:
+
+| Deck of 24 | Fights won | Bosses, of 40 | Health lost in a won fight | Turns to win | Plays everything: fights won |
+|---|---|---|---|---|---|
+| Plain, 24 | 99.7% (100%) | 39 (40) | 2.9 (2.8) | 5.5 (5.3) | 14.1% (14.4%) |
+| The pot, 24 | 100% (100%) | 40 (40) | 3.2 (3.2) | 3.4 (3.6) | 14.7% (16.3%) |
+| The hundred days, 24 | 100% (100%) | 40 (40) | 5.2 (4.3) | 5.3 (5.3) | 45.3% (46.9%) |
+| Hype, 24 | 100% (100%) | 40 (40) | 4.1 (3.8) | 6.4 (6.5) | 5.9% (5.3%) |
+
+At twenty-four cards every deck wins nearly every fight of Act 3 as drafted, the plain deck among them. Size is
+still most of a deck's power under this hand (round 2's referee, reading 10), and the sizes of 10.5 are short for
+a deck that keeps finding. Panic still binds there, most weakly on the days, whose lock forgives it: the
+careless player wins 14.1% (14.4%) with the plain deck and 45.3% (46.9%) with the days deck.
+Two rules that read a grown hand were tried and neither parts these decks (14.4): the din (every Loud past five
+in a turn makes each loose thing hit a tenth harder; plain 100%, the routes 99.4% to 100%) and
+noise that reaches the things behind a held door (plain 100%, the routes 99.7% to 100%). So it is left to
+the sizes: A4 and A6 size Act 3 for the deck Act 2 leaves, fork 3's second axis measures it, and the hand stays
+the owner's to overrule (`hand: "five"`).
 
 **In the measure's shape: the long room.** Each route was read alone (the starter and its scalers), with plain
-cards, with its named partners, among four cards drawn at random from the pool, and its partners without it. The
-reading is a deck's work a turn over the late window against the starter's over the early window
+cards, with its partners (its deck of seventeen), among four cards drawn at random from the pool, and its partners
+without it. The reading is a deck's work a turn over the late window against the starter's over the early window
 (`routes.windows`), with every thing's nerve and the Beast's health raised by `routes.stress`, compared with
 `routes.line`. All three are read from `yard/harness/targets.ts`.
 
 | Route | Alone | With plain cards | With partners | Among random cards | Partners without the scalers | Against `routes.line` |
 |---|---|---|---|---|---|---|
-| The pot | 1.27 | 1.83 | **4.61** [4.19, 5.05] | 1.56 | 1.91 | clears with partners only |
-| Hype | 1.14 | 1.70 | **5.83** [5.52, 6.10] | 2.00 [1.76, 2.26] | 1.63 | clears with partners only |
-| The hundred days | 1.15 | 1.72 | 1.01 [0.95, 1.06] | 1.48 | 0.99 | not read here: nothing is held in the long room |
-| The full house | 0.99 | 1.70 | 1.14 [1.12, 1.17] | 1.44 | 1.30 | not read here: nothing is held, and strain is as written |
+| The pot | 1.3 [1.27, 1.33] | 1.84 [1.81, 1.87] | **3.81 [3.55, 4.08]** | 1.64 [1.59, 1.69] | 1.71 [1.67, 1.75] | clears with partners only |
+| Hype | 1.17 [1.15, 1.2] | 1.7 [1.67, 1.74] | **3.53 [3.42, 3.65]** | 2.17 [1.94, 2.41] | 1.43 [1.39, 1.46] | clears with partners only |
+| The hundred days | 1.19 [1.15, 1.22] | 1.72 [1.68, 1.76] | 1.34 [1.3, 1.36] | 1.51 [1.46, 1.57] | 1.42 [1.39, 1.45] | not read here: nothing is held in the long room |
 
-Dev seeds, 40 runs an arm, 90% intervals. The starter's own reading is 0.99 [0.96, 1.01]. The confirm seeds agree:
-4.72, 5.97, 1.04 and 1.16 with partners.
+Dev seeds, 40 runs an arm, 90% intervals. The starter's own reading is 1.01 [0.99, 1.03], and the plain deck of
+seventeen's 1.72 [1.67, 1.75]. The confirm seeds agree: 4.04, 3.56 and 1.35 with partners.
 
-- **A deck's size is in every reading.** The measure's base is the starter. With the hand of 2.2 a plain deck of
-  seventeen, with no route in it, reads 1.75 [1.71, 1.79], because it plays nine cards a turn to the starter's
-  five. That is why every route reads 1.7 to 1.8 "with plain cards" and under 1.3 alone. Against that plain deck
-  the pot reads 2.63 with its partners and Hype 3.33, and every other arm of every route between 0.6 and 1.2.
-  Ask `T3-routes-size` carries this to the harness: for a game whose hand grows with its deck, the base must be a
-  deck of the arm's own size, or a random arm will one day read at the line by its size.
-- **The long room reads nerve.** It raises nerve and leaves strain as written, and its player shuts every thing
-  as it comes, since another always walks in. A route that breaks strain behind a held door does nothing there:
-  the days deck played 312 Jump Cuts on an empty pen and chalked no day, and reads below a plain deck of its
-  size. Round 1's days reading (2.89) was Day One Hundred's on day cards played into an empty pen, as the
-  referee found; that is the rule that went (4.1).
-- **A long room that holds a crowd** (eight moths and chairs, kept full) reads the same way: the pot 3.05
-  [2.92, 3.19], Hype 3.96 [3.83, 4.11], the days 1.05, the full house 1.27. Everybody Back In read one thing in
-  the pen at each of its 43 plays, as it did in round 1. So the room was not what kept the full house flat. At
-  the measure's stress on nerve its two points a head move nothing, and its bars hold a strain the room does not raise.
+- **A deck's size is in every reading**, as in round 2: the plain deck of seventeen reads 1.72 with no route in
+  it. Against that deck the pot reads 2.22 with its partners and Hype 2.05; every other arm between
+  0.68 and 1.27. Ask `T3-routes-size` carries this to the harness.
+- **The long room reads nerve and cannot read a held door.** Its player shuts every thing as it comes. The days
+  deck played 365 Jump Cuts there and chalked no day. That route is read in fights alone, until the harness's
+  measure reads a held door (`T3-routes-shape`, open).
+- **A long room that holds a crowd** (eight moths and chairs, kept full) reads the same way: the pot 2.53 [2.44, 2.63],
+  Hype 2.6 [2.49, 2.71], the days 1.45.
 
-**In fights of grown things.** The eight fights with every thing's nerve and strain at Act 2's and Act 3's sizes
-and its hits grown by less (10.5), the searching player, each route deck as Act 1 leaves it (the starter and
-seven cards, five for the full house). Fights won of 320, then bosses won of 40; dev seeds, confirm in brackets.
-The whole table is in 14.8.
+**The route list is settled on these readings: three routes.** Each beats a plain deck of its size in fights at
+both sizes. Two clear the line in the measure's shape with their partners and read under it alone, among random
+cards and without their scalers (the pot, Hype); `routes.count` asks for more than one. The plan counts three
+archetypes, and Nan's three things are one for each (7.3).
 
-| Deck | Act 2: fights | Act 2: bosses | Act 3: fights | Act 3: bosses | Act 3, with two Take Cover: fights; bosses |
-|---|---|---|---|---|---|
-| The starter | 76.9% (75.3%) | 0 (0) | 44.7% (46.9%) | 0 (0) | 83.1% (83.1%); 22 (22) |
-| The hundred days | 98.8% (99.4%) | 36 (39) | 81.2% (79.4%) | 1 (2) | 98.4% (98.1%); 36 (35) |
-| The full house | 98.8% (98.4%) | 36 (36) | 79.1% (80.6%) | 0 (0) | 97.8% (98.1%); 37 (40) |
-| Hype | 95.9% (95.3%) | 27 (26) | 85.0% (85.3%) | 8 (10) | 95.0% (95.0%); 24 (24) |
-| The pot | 95.0% (94.1%) | 25 (23) | 85.6% (84.7%) | 7 (4) | 88.1% (89.1%); 2 (5) |
-
-- **Every route pays in fights**, and the two that break strain pay most on a boss, which the long room cannot
-  see. A boss is a strain: the starter wins no boss past Act 1, and at Act 2's size the days and the full house
-  win 36 of 40 each, Hype 27 and the pot 25.
-- **No one route rides above the rest.** At Act 2's size the four win 95 to 99% of fights. At Act 3's size, two
-  acts behind, they win 79 to 86%, and with two Take Cover 88 to 98%. With round 1's day cards and the new hand
-  the days deck stood alone (14.4).
-- **A crowd ranks them the other way.** Against a queue of six at Act 2's size, of 40: the pot 30 (30), Hype
-  9 (8), the full house 2 (5), the days 1 (2), the starter 0. With two Take Cover: 40, 25, 6 and 19.
-- **The route list is settled on both readings: four routes.** Two break nerve and clear the line in the
-  measure's shape with their partners (the pot, Hype); `routes.count` asks for more than one. Two break strain
-  and are read in fights (the hundred days, the full house), until the harness's measure reads a held door and
-  the strain it overcomes (`T3-routes-shape`, open). The plan counts four archetypes.
-
-The limits of the second reading: fixed decks, the simulation's own player and prices, no page or trophy, and a
+The limits of the fights' reading: fixed decks, the simulation's own player and prices, no page or trophy, and a
 multiplier that is not an act's content.
 
 ### 7.3 Trophies (L21, B1.4, L28)
@@ -464,22 +526,15 @@ first choice of a run is a lean.
 **What pays for variety** (L28): *Mixed Bag*, a cell of two kinds or more pays double. Trophies push one count; this
 and the two variety cards pay for mixing.
 
-### 7.4 The full house, which round 1 struck and the fights put back
+### 7.4 The cards of a held door, struck as a route again (round 3)
 
-Round 1 struck the full-house cards as a route: in the long room they read 0.92 "on both counts tried". The
-referee found why that reading could not tell: the count was one at every play, because the long room never had
-two things in the pen. Round 2's crowd room says the same (7.2), and says the room was not the cause.
-
-What the fights say is plain. With Squeeze In's bars for each head held, the deck pens a boss behind its own
-company: 36 bosses of 40 at Act 2's size where the starter wins none, and 37 of 40 at Act 3's size once it has
-Block. Its count is the player's own (he holds the door for it and pays in rattle), it grows through a fight as
-the pen fills, and a bigger room lets it grow further. So it is a route, the second that breaks strain.
-
-It is not what round 1 called it. It is not strongest at the gate's queue: in a crowd of six it wins 2 fights of
-40 at Act 2's size where the pot wins 30, because Squeeze In counts the things already behind the door and a crowd
-arrives together. A3 may give
-it a card that counts the things running in at this press (the judges' count), which is what a queue would pay;
-fork 8 measures that in fights with a crowd, where round 1 aimed it at the long room.
+Round 1 struck the full-house cards as a route on the long room's reading, and round 2 put them back on fights
+read beside the starter. Read beside a plain deck of their own size they are under it at every size and with
+every number tried: in round 3's probes they won 20 to 87% of fights where the plain deck beside them won 88 to
+100%, with Squeeze In as written, with bars by the strain held, and with a chain by nerve. Their count is the heads in the pen, and a boss keeps company
+of two: the count that pens a crowd does little where the game is hardest. So Squeeze In, Everybody Back In, Head
+Count and Room for One More stay in the pool as cards that pay for holding a door, for any deck, and are no
+route. A3 may build a route on them when a count is found that reads a crowd and a boss alike.
 
 ### 7.5 Buffs and debuffs, each applied and read (L27)
 
@@ -498,6 +553,14 @@ Each uses a behaviour core has: deals less (one factor, as core has it), adds to
 (here Fright over time), a status that never ticks. Hype and Hiding are counts with no behaviour of their own. A3
 writes the cards.
 
+**What rides Fright over time** (L122; round 3, the referee's finding 5). Jitters is Fright with no Loud number: it
+lands at the thing's own turn and frightens nothing else. Under panic (2.1) that is what a held door wants, since
+every loud card played while he waits pushes the next thing in harder. So Jitters is the hundred days' partner: the
+deck that holds a door and plays quiet day cards lets Jitters walk the next thing in, and Day One Hundred finishes
+it. Jumpy (*Boo!*) feeds the same deck and Hype's, where one aimed card does a turn's work. It stops at nothing, so
+a thing with Jitters runs in at its own time, panic and all: the player places that risk. It is one status and two
+pool cards for A3 to name; none is in the simulation (14.7).
+
 ### 7.6 Snowballing (L133)
 
 Snowballing stays. A held pen frightens the room faster with every thing in it, a pot deck with bars empties a room
@@ -515,64 +578,58 @@ each fight is hidden and how often the answer is used are measured at T5 (sectio
 
 ## 9. The example fight, as decided
 
-Act 1's Hard fight *A Thousand Eyes*, as the simulation's searching player plays it
+Act 1's Hard fight *A Thousand Eyes*, as the simulation's searching player plays it on round 3's rules
 (`synthesis/example-eyes.txt`; `python3 sim.py --example eyes --seed 4 --deck "Last to Leave"`).
 The Beast has 70 health and the starter with one find, Last to Leave: eleven cards, so hands of six and five.
 
 | | Nerve | Strain, class | Intents, in turn |
 |---|---|---|---|
-| The thing with a thousand eyes | 34 | 21, Keter (rattles 4) | hits 10, hits 6, hits 14 |
-| A hall moth | 10 | 7, Safe (rattles 1) | hits 5, hits 7 |
+| The thing with a thousand eyes | 29 | 18, Keter (rattles 4) | hits 10, hits 6, hits 14 |
+| A hall moth | 8 | 6, Safe (rattles 1) | hits 5, hits 7 |
 
 **Turn 1.** Hand: Last to Leave, Surprise! ×3, Put Up Bars, Lean on It. Shown: the eyes will hit 10, the moth 5.
 
-- Two Surprise! on the moth (10, and their noise, 2 on both), Last to Leave (ten quiet bars, and a dare: the door
-  shuts on one by the end of next turn, forfeit 7), Lean on It (Block 5, bars 12), Surprise! on the eyes, Put Up
-  Bars (bars 18). All six cards: nothing here is too loud yet.
-- The door: **held**. The moth is at 14 of 10 and runs in. The pen holds it: 18 bars against a strain of 7. It loses
-  its move.
+- Surprise! on the moth (6 of 8, with its own noise), two Surprise! on the eyes (their noise takes the moth to 8,
+  its nerve), Last to Leave (ten quiet bars, and a dare: the door shuts on one by the end of next turn, forfeit
+  7), Lean on It (Block 5, bars 12), Put Up Bars (bars 18). All six cards.
+- The door: **held**. Put Up Bars was played last, and its noise took the moth one past its nerve: it runs in at 9
+  of 8 and pushes with 7, its strain and a point of panic. The pen holds it: 18 bars. It loses its move.
 - The eyes hit 10 into Block 5: health 65. The moth rattles one bar away: bars 17, and day one is chalked on the door.
 
 Why hold: shut now and the 18 bars go down the stair with one moth. Held, the moth frightens the eyes a point a turn
 and costs a bar a turn.
 
-**Turn 2.** The eyes take 1 for the moth in the pen: 10 of 34. Hand, the rest of the deck: Lean on It, Surprise!,
+**Turn 2.** The eyes take 1 for the moth in the pen: 15 of 29. Hand, the rest of the deck: Lean on It, Surprise!,
 Duck, Put Up Bars, Hello, Everybody!.
 
-- Lean on It, Surprise! on the eyes (16), Hello, Everybody! (20), Put Up Bars (bars 25, the eyes at 21).
+- Surprise! on the eyes (21), Lean on It, Hello, Everybody! (25), Put Up Bars (bars 25, the eyes at 26).
 - **Duck stays in his hand.** The eyes are past half their nerve, so their 6 lands as 4, and the Block already up
   covers it.
 - The door: **shut**. The dare comes due this turn, and it asks for a shut door. The moth is caught, the dare is won
   and pays its prize, and 25 bars go down the stair with a cell of one.
 - The eyes hit 4 into Block 5: health 65.
 
-**Turn 3.** The deck is shuffled again. The pen is empty, so nothing frightens the eyes: 21 of 34. Hand: Lean on It,
-Hello, Everybody!, Surprise! ×3, Last to Leave. Shown: the eyes will hit 14.
+**Turn 3.** The pen is empty, so nothing frightens the eyes: 26 of 29, three from running. Hand: Surprise! ×3,
+Hello, Everybody!, Lean on It ×2. Shown: the eyes will hit 14.
 
-- Lean on It (Block 5, bars 2), two Surprise! on the eyes (33).
-- **A Surprise!, Hello, Everybody! and Last to Leave stay in his hand.** Either loud card would put the eyes over
-  their nerve and into 2 bars against a strain of 21: a burst, the bars gone, half its Fright gone, and its hit
-  half again as hard. Ten more bars would still be short, and Last to Leave's bet could not be met.
-- The door: held, on an empty pen. The eyes are Shaken and their 14 lands as 10, into Block 5: health 60.
+- Lean on It twice (Block 10, bars 4).
+- **Three Surprise! and Hello, Everybody! stay in his hand: four cards of six.** Any one of them sends the eyes in:
+  a Surprise! would put them at 32, three past their nerve, pushing with 21 against 4 bars. A burst: the bars gone,
+  the eyes back at half their nerve, and their hit half again as hard.
+- The door: held, on an empty pen. The eyes are Shaken and their 14 lands as 10, into Block 10: health 65.
 
-**Turn 4.** The eyes are at 33 of 34, one point from running. Hand: Put Up Bars ×2, Lean on It, Duck, Surprise!.
+**Turn 4.** The eyes are at 26 of 29. Hand: Put Up Bars ×2, Surprise!, Duck, Last to Leave.
 
-- Lean on It (bars 4) and Duck: Block 11.
-- **Both Put Up Bars stay in his hand.** Each is Loud by 1, and that one point would send the eyes into ten bars.
-  The bars he needs are in his hand and he cannot play them: quiet is what he has run out of.
-- The door: held. The eyes hit 7 into Block 11: health 60.
+- **The order is the turn.** Put Up Bars twice first: bars 16, and their noise takes the eyes to 28, one under their
+  nerve. Then Last to Leave, which is quiet: bars 26, and its dare. Only then Surprise! on the eyes: 34 of 29.
+- The door: **shut**. The eyes run in five past their nerve and push with 23: their strain of 18 and five of
+  panic. The pen holds with 26, the door shuts, the room is clear, and the dare is won as it clears.
+- Had he scared them first, the two Put Up Bars would have been two more points of panic for twelve bars; had he
+  played a second scare, the pen would have burst.
 
-**Turn 5.** Hand: Put Up Bars, Last to Leave, Duck, Surprise!, Hello, Everybody!, Lean on It.
-
-- Lean on It (bars 6), Last to Leave (bars 16, quiet, and its dare), then Put Up Bars: bars 22, and its own noise
-  is what sends the eyes in, 34 of 34.
-- The door: **shut**. The eyes run into 22 bars against a strain of 21. The pen holds, the door shuts, the room is
-  clear, and the dare is won as it clears.
-
-Won on turn 5 at 60 of 70, two cells of one, two dares won. What each turn asked: on turn 1, shut the moth or hold it;
-on turn 2, whether the dare's prize is worth 25 bars; on turn 3, which cards not to play; on turn 4, how to put up
-bars without a sound; on turn 5, that the last push is the noise of the bars going up. He kept a card back on
-four turns of five with every card free.
+Won on turn 4 at 65 of 70, two cells of one, two dares won. What each turn asked: on turn 1, shut the moth or hold it;
+on turn 2, whether the dare's prize is worth 25 bars; on turn 3, which cards not to play; on turn 4, the order,
+and what the last scare costs in bars. He kept a card back on three turns of four with every card free.
 
 ## 10. The world around the pen
 
@@ -593,7 +650,7 @@ four turns of five with every card free.
 |---|---|
 | A cell | A shut pen, with everyone who was in it and the days on its door ("That's two guards in one cell, with a chalk mark on the door for each of them.") |
 | Prize money | The block pays as a fight closes: the square of each new cell's head count. A won dare pays. Pockets and drains pay as the story has them |
-| A trophy | Hard rooms, store rooms, boss rooms; the first cell of each act shut with a hundred days on its door |
+| A trophy | Hard rooms, store rooms, boss rooms. Nothing is paid for the days on a door or for a turn passing (round 3, L76) |
 | A card's better face | Ruth reading its page at a Rest room: the chassis's tier |
 | Nan's stock | Prize money, at the tray lift's hatch |
 | Nan's three things | One trophy for each route (7.3) |
@@ -615,7 +672,8 @@ breaking hold be the Porter's, one door at a time, and here that is the pen in h
 Directions for A4, not simulated but for the first.
 
 - **The Counting Man** (Keter; the simulation's boss). A big nerve, a strain no starter's bars hold in one turn, a hit
-  every fourth turn that Block must meet. Caught by bars built over several turns behind a held door, or by the lock.
+  every fourth turn that Block must meet. Caught by bars built over several turns, by the lock, by a prize it walks
+  in for, or by Hype turned into bars.
 - **The Director** (Safe). She is not afraid of him: her nerve is the highest in the game for her class, and her
   guards cut bars. The book's rule holds her once her guards are in.
 - **The Porter.** He has no nerve and is never frightened. His move *After you* opens the pen (an enemy's word to the
@@ -624,41 +682,50 @@ Directions for A4, not simulated but for the first.
   next press shuts it. "The same two words put him in a cell at the end." Draft-3's card After You is the other way
   to build it (a card the story hands over at the gate); the held door needs no new card.
 
-### 10.5 What grows from act to act (L123; round 2, the referee's finding 4)
+### 10.5 What grows from act to act (L123; round 3, the referee's finding 1)
 
-Round 1 did not say. In the mechanic's own numbers, as drafts for A4 and A6:
+In the mechanic's own numbers, as drafts for A4 and A6:
 
 | | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| A thing's nerve and its strain | as section 14.1 writes them | half again | twice |
+| A thing's nerve and its strain | as section 14.1 writes them | three times | four times |
 | Strain against nerve | about two thirds, the same in every act (fork 3) | | |
 | Its hits | as written | a quarter harder | half again |
 | Heads in a room | two or three | three or four | four to six; the gate's queue adds one for each Hard room walked past (10.6) |
 | The class mix | Safe and Euclid, with a Keter in a hard room and the boss | a Keter in most rooms: the rattle bites | Keter is the rule, and the old things' low nerve for their class (2.1) |
 | The Beast's health | 70 | 70 | 70 |
 
-Nerve and strain grow together, so quiet stays scarce in every act: a thing still runs before a careless deck's
-bars are up. Hits grow by less, because his health does not grow and a fight must stay about as long.
+**Round 3 moved every number of this table but his health.** Round 2 drafted Act 2 at half again and Act 3 at
+twice, and a plain deck of seventeen won every fight at both. With a hand of half the deck a deck of seventeen
+plays nine cards a turn where the starter plays five, and each plain find is worth half again a starter card, so
+its work a cycle is over twice the starter's: things must be about three times Act 1's before that deck is
+short. Act 1's own things are 0.85 of round 2's, since panic bites small things hardest: a scare of five is most
+of a moth's nerve, and with round 2's sizes the starter cleared 11 acts of 20 under panic where it clears
+18 (17) now.
 
-**The number the player's growth must meet is bars a cycle against the strain behind one door.** With the hand of
-2.2 a deck comes round every two turns, whatever its size: that is a cycle. In a cycle the starter puts up 16
-bars and lands 30 Fright on one thing (20 aimed, 10 of noise). Act 1's boss strains at 45 with a nerve of 80,
-Act 2's at 68 and 120, Act 3's at 90 and 160. The Fright comes with any cards at all, since every card is loud.
-The bars do not: bars stay up while the pen stands open, so the starter pens Act 1's boss in three cycles, and
-against Act 2's it runs out of health first (no boss won of 40; 14.8). So a deck entering an act needs its bars a
-cycle grown as the act's strain has, by half again for Act 2 and twice for Act 3, or a route that breaks strain
-another way: the lock, bars for each head held, or Hype turned into bars.
+Nerve and strain grow together, and panic binds at every size. Hits grow by less, because his health does not
+grow: at twice the hits a deck with the starter's Block is dead in three turns, whatever it catches (round 3's
+probes).
 
-**What the simulation shows of it** (14.8, dev seeds). Against Act 2's things the starter wins 76.9% of fights
-and no boss, the starter with seven finds drawn at random clears 12 acts of 40 where it cleared none (14.9), and
-each route deck as Act 1 leaves it wins 95 to 99% of fights and 25 to 36 bosses of 40. Against Act 3's things
-those same Act 1 decks win 79 to 86% and next to no boss, so Act 2 must grow a deck again. The player who plays
-every card wins 25% of Act 2's fights with the starter and 63 to 81% with a route deck, against 95 to 99% for the
-searching player: quiet is still what is scarce once the things are the deck's size.
+**The number the player's growth must meet is bars a cycle against what stands behind one door.** In a cycle the
+starter puts up 16 bars and lands 30 Fright on one thing (20 aimed, 10 of noise). Act 1's boss strains at 38 with
+a nerve of 68, Act 2's at 114 and 204, Act 3's at 152 and 272. The Fright comes with any cards at all, since every
+card is loud, and too much of it is panic. The bars do not come by themselves: a deck entering an act needs its
+bars a cycle grown as the act's strain has, or a route that gets round strain another way: a prize the thing does
+not push with, the lock, or Hype turned into bars.
+
+**What the simulation shows of it** (14.8; dev seeds, confirm in brackets). Against Act 2's things the starter
+wins 45% (47.2%) of fights and no boss; the plain deck of seventeen 95.9% (95.3%) of fights and 27 (25) bosses of 40; each route deck
+more (the pot 99.7% (99.7%) and 39 (39); the days 99.7% (100%) and 39 (40); Hype 99.1% (99.4%) and 37 (38)). Against Act 3's things, an act behind, the same decks win 91.6% (89.7%) and 13 (7),
+97.2% (97.5%) and 31 (32), 99.1% (98.1%) and 39 (38) and 94.4% (91.6%) and 22 (14), and none clears an act with health carried: Act 2 must grow a deck again.
+
+**What is short** (open). A plain deck that Act 2 has grown to twenty-four cards wins 99.7% (100%) of Act 3's
+fights as drafted, and each route deck as many (7.2). A4 and A6 size Act 3 for the deck Act 2 leaves, and fork 3's
+second axis measures it.
 
 **Fork 3 has a second axis** for a thing's size (section 15): the strain against nerve, and the size of both.
 
-### 10.6 The run on the Site's plan (LN21, LN22; round 2, the referee's finding 3)
+### 10.6 The run on the Site's plan (LN21, LN22; round 2, the referee's finding 3; round 3, LN33 and finding 4)
 
 The run is travelled on the plan of each floor (story 6.1 to 6.3): rows of rooms joined by corridors, the whole
 floor and every room's kind shown from the act's start, one room a row, never back. This section settles it in the
@@ -675,11 +742,11 @@ stands alone after the last row. Both counts are given below.
 
 | Id | Word (story 6.1's key) | `does` | Weight | Stands on |
 |---|---|---|---|---|
-| `fight` | Fight | a `fight` of tier `normal` from the act's pool | 10 | any row from the story's 2 |
-| `hard` | Hard fight | a `fight` of tier `elite`; walked past, it sets its flag (below) | 6 | the story's rows 4, 5 and 7 to 9; never two in a row |
-| `unknown` | Unknown | a `fight` of tier `normal` with its own pool, the act's Unknown rooms (nobody to fight, mostly; one optional step); `hidden: true`, so the plan shows a question mark there until it is reached, and the map's check counts it | 5 | any row from the story's 2 |
-| `stores` | Stores | a trophy, taken or left. The map has no such `does` (ask `T2-plan-settled`). Until it has: a `fight` kind with its own pool of rooms with nobody in them, each with one step that pays a trophy | 2 | the story's rows 4, 5 and 7 to 9; never two in a row |
-| `rest` | Rest | he sleeps, or Ruth reads a card its page: one or the other (story 6.4). The map's `rest` heals and its `study` raises a card, and no stop offers the choice of the two (ask `T3-map-rules`). Until one does: two kinds under the one word, `rest` (`does: "rest"`) and `page` (`does: "study"`), so the choice is which bunk room he walks to | 2 (`page` 1) | the story's rows 4, 5 and 7 to 9, and the whole Rest row; never two in a row |
+| `fight` | Fight | a `fight` of tier `normal` from the act's pool, dealt as he enters (`dealt: "entered"`), each piece no lower than its own row (`caseRows`) and a follow-up only after its first piece (`follows`) | 10 | any row from the story's 2 |
+| `hard` | Hard fight | a `fight` of tier `elite` with its own pool, the act's three hard pieces, dealt as the plan is made; walked past, it sets its flag (below) | 16 | the story's rows 7 to 9 (round 3, LN33); never two in a row |
+| `unknown` | Unknown | a `fight` of tier `normal` with its own pool, the act's Unknown rooms (nobody to fight, mostly; one optional step), dealt as he enters; `hidden: true`, so the plan shows a question mark there until it is reached, and the map's check counts it | 5 | any row from the story's 2 |
+| `stores` | Stores | a prize with no fight: `does: "prize"` with one trophy, taken or left (the map has it since `T2-plan-settled` was answered) | 2 | the story's rows 4, 5 and 7 to 9; never two in a row |
+| `rest` and `page` | Rest; Read | he sleeps, or Ruth reads a card its page: one or the other (story 6.4). The map's `rest` heals and its `study` raises a card, and no stop offers the choice of the two (ask `T3-map-rules`). Until one does: two kinds with **two words** on the plan (round 3, the referee's finding 4; LN22), `rest` ("Rest", `does: "rest"`) and `page` ("Read", `does: "study"`), both drawn as the bunk room, so the plan says which bunk room heals and which raises a card before he walks to it | 2 (`page` 1) | the story's rows 4, 5 and 7 to 9, and the whole Rest row; never two in a row |
 | `shop` | Shop | a `fence`: Nan's hatch (story 6.4) | 3 | the story's rows 4, 5 and 7 to 9; never two in a row |
 | `open` | Fight | a `fight` with its own pool, the act's cold opens (one of three) | spine only | the story's row 1, alone |
 | `middle` | Fight | a `fight` with its own pool of one, the act's midpoint; `named: true`, so the plan names the room | spine only | the story's row 6, alone |
@@ -698,10 +765,17 @@ then about 32 rooms, of which one route takes eleven and the boss.
   and both kinds allowed, the plan's maker gives it both, and every one is reached from the last guard post: the
   choice the boss tests, rested or with a card raised, is made there on every plan.
 - `first`: the cold open's row is a `through` row, so nothing more is said.
-- `from: { unknown: 1, hard: 3, rest: 3, page: 3, shop: 3, stores: 3 }` (the core's rows): no Hard fight, Rest, Shop
-  or Stores room on the story's rows 2 and 3, for the story's reason: the player has no deck yet, and a rest is no
-  use before anything is hurt. No Rest room stands below the story's row 4, so Ruth is back to read the first time
-  he rests.
+- `from: { unknown: 1, hard: 6, rest: 3, page: 3, shop: 3, stores: 3 }` (the core's rows): no Rest, Shop or Stores
+  room on the story's rows 2 and 3, for the story's reason: the player has no deck yet, and a rest is no use before
+  anything is hurt. No Rest room stands below the story's row 4, so Ruth is back to read the first time he rests.
+- **Hard rooms stand from the story's row 7** (`hard: 6`; round 3, LN33). The story's hard pieces stand no lower
+  than its rows 6 and 7 (story 7.1), and its row 6 is the midpoint's own room. With Hard fights kept off rows 2 and
+  3 alone, a hard room on row 4 or 5 held no piece that may stand there. Their weight is raised from 6 to 16, since
+  they now share three rows and not five.
+- `caseRows` gives every pool piece the lowest row the story writes for it (story 7.1 to 7.3, counted from 0:
+  the story's row less one), and `follows` its follow-ups (*The Third Chair* after *Two Chairs*).
+- `scenes`: the story's scenes by row, each played as he comes to that row whatever room he takes (*Shut Out* at
+  the story's row 3, the midpoint's and the late scene's at 6 and 10; story 7.1 to 7.3 list them).
 - `notTwice: ["hard", "rest", "page", "shop", "stores"]`. Fights and Unknown rooms may follow their own kind.
 
 **What walking past does** (`passed`): each Hard fight's case is given its flag (`passed: { <case>: <flag> }`, three
@@ -709,41 +783,38 @@ an act), set when its row is left behind with another room taken. The front gate
 hold those things by `EnemySlot.ifFlag` (story 6.2), the plan draws a chalk arrow on the room, and the top bar
 counts them. Nothing else walked past sets a flag. Only entering a room commits the path.
 
-**What a seed's plan holds.** I made 300 plans with the core's own `makeMap` from these rules (the probe is in my
-scratch folder; it reads the lane's core and a copy of `run/map.ts` with one line changed, below). None broke a
-promise of the maker or a rule of the spacing.
+**What a seed's plan holds.** I made 300 plans with the core's own `makeMap` from these rules, on the lane's own
+`run/map.ts` as merged (round 2 read a copy with one line changed; the core now draws a kind that stands only on
+its spine row). The probe is in my scratch folder. None broke a promise of the maker or a rule of the spacing.
 
-| On a plan, of 300 | Reading |
-|---|---|
-| Rooms | 32; 429 routes |
-| A route meets | 5.6 fights and the boss, the cold open and the middle room among them and 0.9 of them Hard; the last guard post; 1.8 Unknown rooms, 0.4 Stores, 0.6 Shops; a bunk room on the Rest row, and one before it on 53% of routes |
-| Hard rooms marked | 3.1 a plan; three or more on 215 plans, none on 1 |
-| A route round every Hard room | on 291 plans; a route through two of them on 273 |
-| A Shop on some route | on 281 plans; Stores on 250 |
-| Both kinds of bunk room on the Rest row | on all 300 |
-| The fewest forks between kinds on any route | 4 |
+| On a plan, of 300 | Round 3 | Round 2 (hard rooms from the story's row 4) |
+|---|---|---|
+| Rooms | 32; 429 routes | 32; 429 |
+| A route meets | 5.4 fights and the boss, the cold open and the middle room among them and 0.7 of them Hard; the last guard post; 1.9 Unknown rooms, 0.4 Stores, 0.6 Shops; a bunk room on the Rest row, and one before it on 56% of routes | 5.6 fights, 0.9 Hard; 1.8, 0.4, 0.6; 53% |
+| Hard rooms marked | 2.6 a plan; three or more on 162 plans, none on none | 3.1; 215; 1 |
+| A route round every Hard room | on 287 plans; a route through two of them on 152 | 291; 273 |
+| A Shop on some route | on 291 plans; Stores on 255 | 281; 250 |
+| Both kinds of bunk room on the Rest row | on all 300 | all 300 |
+| The fewest forks between kinds on any route | 4 | 4 |
 
-So a route is about as many fights as the simulation's act (six and the boss, 14.1), each plan marks more Hard
-rooms than one route takes, and nearly every plan has a way round them: which to leave for the gate is a choice on
-almost every floor.
+So a route is about as many fights as the simulation's act (six and the boss, 14.1). Every plan marks a Hard room,
+most mark more than one route takes, and nearly every plan has a way round them: which to leave for the gate is
+still a choice on almost every floor. With three rows to stand on, a route takes two Hard rooms at most, and a
+plan marks three or more on a little over half the floors, where the story wants three on each: that is the least
+count `T3-map-rules` still asks for.
 
 **What the map cannot say yet**, each an ask and none worked round by hand in the core:
 
-- **A kind that stands only on its spine row.** A `through` row's kind with weight 0 stops the maker
-  ("weights ... sum to 0"), and with any weight it is also dealt on other rows, so the midpoint could be met twice.
-  The readings above are on a scratch copy of `run/map.ts` in which a row whose kinds all weigh 0 is drawn evenly.
-  Ask `T3-map-rules`. Until it is answered A1's map test fails on the three spine kinds.
-- **A Rest room with two choices**, and **a Stores room** (above; `T3-map-rules`, `T2-plan-settled`).
-- **A least count of a kind on a plan.** The story marks three Hard rooms an act and wants a Shop reachable; the
-  maker's weights give three or more Hard rooms on 215 plans of 300 and a Shop on 281. `T3-map-rules` asks for a
-  least count by kind.
-- **A piece's lowest row, and a follow-up after its first piece** (story 7.1's Row column; *The Third Chair*). The
-  maker deals each kind's pool in a shuffled order as the plan is made, by kind and not by case. `T3-map-rules`.
-- **A scene on reaching a row whatever room is taken** (*Shut Out* at the story's row 3): `T2-plan-settled`, open.
+- **A Rest room with two choices** (`T3-map-rules`). Until then the two kinds above, under two words.
+- **A least count of a kind on a plan** (`T3-map-rules`). The story marks three Hard rooms an act and wants a Shop
+  reachable; the maker's weights give three or more Hard rooms on 162 plans of 300 and a Shop on 291.
+
+Answered since round 2, and used above: a kind that stands only on its spine row; a prize stop; a scene on
+reaching a row; a piece's lowest row, a follow-up after its first piece, and Fight and Unknown dealt as he enters
+(`T2-plan-settled`, closed; the worked example is `yard/games/stub-map/content/plan.ts`).
 
 **How the plan meets the mechanic.** A Hard fight pays a trophy among its reward (7.3) and its thing waits at the
-gate if it is left: the plan is where a pen deck chooses between a crowd now and a crowd later, and the full-house
-cards are paid at the gate for every Hard room walked past (7.4). A Rest room's page raises a card's number, which a
+gate if it is left: the plan is where a pen deck chooses between a crowd now and a crowd later. A Rest room's page raises a card's number, which a
 doubler then doubles (6). Nan's hatch spends the block's prize money. The pen adds no stop of its own.
 
 ## 11. The contract with the engine (DESIGN 6.1; `docs/yard/harness/X4-contract.md`)
@@ -761,10 +832,10 @@ the truth of the fiction: nothing loses health, and nothing dies at zero (ask `T
 |---|---|
 | `role`, `secondWay` | defining; `false`: the room is cleared only by catching |
 | `writes` | `pen`; enemies' health (Fright by its own rules: the scarecrow, Megaphone, a thing's last nerve as the pot takes it in); the statuses Shaken and Riled; intents (the held lose their move, `hesitate`); the defeated list (a shut door, "caged") |
-| `tuning`, `rules` | the rattle by class; the scarecrow's point a thing; the hundred and `hundredDays`; a burst's half nerve and its harder hit; Shaken's half; `hand`. One rule an entry, as section 2 |
+| `tuning`, `rules` | the rattle by class; the scarecrow's point a thing; the hundred and `hundredDays`; a burst's half nerve and its harder hit; Shaken's half; `hand`; `panic` (a point of push for a point of Fright past the nerve); `prize` (what a thing takes it does not push with). One rule an entry, as section 2 |
 | `check` | every enemy has a strain and a class in its `mech.pen` data; every card's `mech` operation names an event the pen knows; every card with a target carries `aimed`; no card and no status lowers a thing's health but as Fright; every power is used up |
 | `init` | an empty pen (no bars, no days, no pot, no Hype, no power down); what the run's trophies change. It orders the draw pile so the first hand holds a quiet Block card (a built path: `init` runs after the first shuffle) |
-| `run` | `init`: an empty block. `close`: the fight's cells to the block; prize money by the square of each head count (`gainGold`); a trophy for the act's first hundred-day cell (`bonusRewards`). `carried`: "cells 9, one at a hundred days" |
+| `run` | `init`: an empty block. `close`: the fight's cells to the block; prize money by the square of each head count (`gainGold`); nothing for the days on a door (round 3). `carried`: "cells 9, one at a hundred days" |
 | `hub` | none (B5.14-office: the services are the story's rooms) |
 | `hooks.turnStart` | the rattle and its days (it runs after the things' turn); then the scarecrow; then Shaken, set by each thing's nerve. Shaken is set again in the press, after the run and before the things act, so the hit a thing deals is softened by the Fright of the turn just played (2.1, promise 10) |
 | `hooks.turnEnd(payload)` | the press of 2.4: the run, the lock, burst or hold, shut or held; Shaken, set again; `hesitate` on the held; `defeatEnemy` as caged, the whole cell before one `settle`. Events `ran`, `burst`, `locked`, `shut` (its number the head count), each with `about.foe` |
@@ -772,14 +843,14 @@ the truth of the fiction: nothing loses health, and nothing dies at zero (ask `T
 | a card's target | **every card aimed at a thing carries `{ op: "mech", id: "pen", ev: "aimed", n: 0 }`**, and the pen is given the thing it was aimed at with the card (ask `T3-card-aim`, which adds the target to `T3-card-mech`'s source). On `aimed` the pen finds a hider (`intentHidden`, promise 14) and, with Megaphone down, frightens the target by his Hype (promise 15); `frightByPot` and `frightByHype` frighten the same target. A card with no target carries no `aimed`, so Megaphone cannot fire on it. `pen.check` holds that every card with a target carries it |
 | `enemyOp` | `open` (the Porter: a burst), `cut` (a guard: bars down by n), `shut` (the Hall Monitor: the door is shut at this press). `text` words each for the intent |
 | `endTurn` | `none`: held. `menu`: held, and shut while anyone is in the pen or will run in. `problem`: none (a short pen bursts whatever the setting, and the screen says so). `name`: "Hold the door", "Shut the door on two". `cards`: the empty list for every payload: the press commits no card. `read`: "hold", "shut". `forecast`: absent. The member lists card fires (`PayloadFire`), and the press fires no card. What 2.4 shows before the press is core's `endTurnPlan(game, state, payload)` for each of the two payloads: its `mech` events are the pen's own `ran`, `burst`, `locked` and `shut`, from the same code the press runs, and its incoming hits are the things' hits after a burst or a hold. The plan's `mech` events drop `about`, so who runs and who is caught cannot be drawn from it yet (ask `T3-plan-about`); the bars against the strain are `observe`'s. `search.seeds`: both settings; no `grow` |
-| `draw` | the hand of 2.2: half of a freshly shuffled pile, rounded up; on the next turn, what is left of it; and never fewer than the chassis's five. The pen keeps one flag, whether the pile has given its first hand, and clears it when it sees a shuffled pile: the draw pile empty at the turn's start (the chassis shuffles the discard pile as he draws; the half is then of the discard pile), or larger than the pen left it (a card that draws emptied it). It reads only the two piles' sizes, which are public. `tuning.hand` is `"half"`; `"five"` returns the chassis's number. The content's `economy.handCap` is set above the largest hand |
+| `draw` | the hand of 2.2: half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than the chassis's five. His deck is the cards in the draw pile and the discard pile as the turn starts (his hand is empty then, and a power used up is in neither). The pen keeps nothing for it: it reads the two piles' sizes, which are public, and the turn's number. The chassis shuffles the discard pile whenever the draw pile runs out, at a turn's start or under a card that draws. `tuning.hand` is `"half"`; `"five"` returns the chassis's number. The content's `economy.handCap` is set above the largest hand |
 | `canPlay`, `beforeBlock`, `coming`, `cleared` | none: no card is refused for a cost, no hit is the pen's, nothing is told, and the pen brings no one |
 | `intentHidden` | a hider no card has been aimed at |
 | `progress` | things caught over the things the fight writes; a burst takes back no catch, so it never falls |
-| `value` | in health: a held thing's coming hits avoided; bars as far as they hold what is in the pen and what is about to run; a share of bars for what is on its way; days by what the deck's readers and the lock turn them into, and a thing held by the days it lets a deck of day cards chalk; the pot by the nerve it covers, nearest first; Hype with a reader in the deck; a shortfall that will burst, priced by the hits it lets out |
+| `value` | in health: a held thing's coming hits avoided; bars as far as they hold what is in the pen and what is about to run, panic counted and a prize's share taken off; a share of bars for what is on its way; days by what the deck's readers and the lock turn them into, and a thing held by the days it lets a deck of day cards chalk; the pot by the nerve it covers, nearest first; Hype with a reader in the deck; a shortfall that will burst, priced by the hits it lets out |
 | `cardText`, `tierWord` | the words of every card with a pen operation, at each face, Loud number included; no tier word (the chassis's "+") |
 | `scales` (LN14; T4 writes it with the module) | Raise the Stakes, You Haven't Heard the Prize!: "the pot". Jump Cut, Day One Hundred: "days on the door". Megaphone, The Unboxing, Crowd Barrier: "your Hype". Squeeze In, Head Count, Everybody Back In: "things in the pen". Mixed Company: "kinds in the pen". A Week Goes By and Tally are adders, not scalers, and their words say "while someone is behind the door". Every other card: none |
-| `observe`, `narrate`, `tell` | the pen, its door and its numbers; "The moth runs into the pen." "The door shuts on two chairs and a guard." "The pen bursts." "Day forty." |
+| `observe`, `narrate`, `tell` | the pen, its door and its numbers, and for each thing what it pushes with (its strain, its panic, what it took of the prize); "The moth runs into the pen." "The door shuts on two chairs and a guard." "The pen bursts." "Day forty." |
 
 ### 11.2 `dare`, the risk module
 
@@ -817,14 +888,15 @@ section 3).
 | `T3-caged` | the harness | `defeatEnemy(es, uid, "caged")`: a third `how` on `defeated`, carried through the fold, the narration and the view; a batch removed before one `settle`; a test that a batch cannot take a wave just in (draft-codex's wording) | S |
 | `T3-zero-say` | the harness | `settle` removes every enemy at 0 health as killed. A game states that its enemies are not defeated at zero: the enemy stays, at its nerve, for the defining module's press | S |
 | `T3-card-mech` | the harness | The `mech` operation in the card slot, routed to the module it names with the card as its source, as an enemy's is; its words through `cardText`, its growth through `scales` (judge-buildable's fact 1, in place of the `cardPlayed` hook three drafts asked for) | S |
-| `T3-routes-shape` | the harness | `pnpm discover:routes` on a game whose things leave only by a module's press: it reads Fright as health lost once nerve is health, but in a fight stressed by `routes.stress` nothing reaches its nerve inside the windows, so nothing is held, no bar is rattled and the hundred days read on day cards alone. The stand-in here keeps the room full and counts the strain shut in (section 14.3) | S to M, the harness's to size |
+| `T3-routes-shape` | the harness | (Round 3: the routes are three, and the hundred days are the one its long room cannot read.) `pnpm discover:routes` on a game whose things leave only by a module's press: it reads Fright as health lost once nerve is health, but in a fight stressed by `routes.stress` nothing reaches its nerve inside the windows, so nothing is held, no bar is rattled and the hundred days read on day cards alone. The stand-in here keeps the room full and counts the strain shut in (section 14.3) | S to M, the harness's to size |
 | `T3-card-aim` (round 2) | the harness | Adds to `T3-card-mech`: a card's `mech` operation reaches the module with the thing the card was aimed at, as well as the card as its source. Megaphone, a hider found, and the two readers that frighten one chosen thing need it (11.1, "a card's target") | S |
 | `T3-plan-about` (round 2) | the harness | `endTurnPlan`'s `mech` events keep `about`, so a screen can show which thing runs, which is caught and which gets out before the press (2.4, promise 11) | S |
-| `T3-map-rules` (round 2) | the harness | What the map's rules cannot say for this plan (10.6): a kind that stands only on its `through` row; a stop that offers rest or study, one or the other; a least count of a kind on a plan; a case's lowest row, and a follow-up after its first piece | S to M, the harness's to size |
+| `T3-map-rules` (round 2) | the harness | What the map's rules cannot say for this plan (10.6). Still open in round 3: a stop that offers rest or study, one or the other; a least count of a kind on a plan. Answered in the core since: a kind that stands only on its `through` row; a case's lowest row, and a follow-up after its first piece | S, the harness's to size |
 | `T3-routes-size` (round 2) | the harness | Adds to `T3-routes-shape`: this game's hand grows with its deck, so a growth read against the starter's early turns counts a deck's size. A plain deck of seventeen reads about 1.8 with no route in it. The measure needs a base of the arm's own size (7.2) | S |
 | `T3-hand-fan` (round 2) | the harness | The fight's screen holds a hand of half the deck: five cards at ten, nine at seventeen, fifteen at thirty (2.2) | S, the shell's |
 | `T3-played-out` (round 2) | the harness | A card played joins the discard pile as the turn ends, by a tuning name, so a shuffle in the middle of a turn cannot bring back a card played that turn (2.2). The chassis discards a card as it is played, and its first two games were bounded by energy; this game has none | S |
 | `T3-pen-cage` (round 2) | graphics | Adds to `T3-pen-screen`: what is drawn for a held thing, for a shut cell, and that no cage is seen arriving (2.8) | S, T7's |
+| `T3-pen-push` (round 3) | graphics | Adds to `T3-pen-screen`: a nerve bar that runs past its end when a thing panics; each thing's push on its class mark (its strain, its panic, less what it took of the prize); the pen's bars over the push inside (2.1, 2.4, 2.8) | S, T7's |
 | `T3-pen-screen` | graphics | The fight's screen draws the pen (bars over strain, the days on its door, the pot), the door's setting by the play triangle, each thing's nerve filling, a card's Loud number, and the forecast. The style's tin of chalk sticks was drawn for energy and this game has none (`unusedParts` names it): the tin holds the tally, the days on the door, or goes | M, T7's |
 
 ## 12. What it costs to build
@@ -839,8 +911,9 @@ section 3).
 | The held lose their move | a fight won when every enemy is held, on the board | S | nothing: `hesitate`; held things stay on the row until shut, so no `won` member is asked for |
 | Hidden intent on a hider | hidden intent per thing | S | nothing: `intentHidden` |
 | The block | a run collection | S | nothing: `run.mech`, `run.close`, `run.carried`, `gainGold`, `bonusRewards` |
-| The hand: the deck in two turns | none: new | S | nothing: the contract's `draw` member. The fight's screen must fan a hand of six to fifteen cards (ask `T3-hand-fan`) |
-| The run on the Site's plan | a run on a map of branching paths | S for the content's `map` (A1), once `T3-map-rules` and `T2-plan-settled` are answered | the map's rules of 10.6 |
+| The hand: half the deck a turn | none: new | S | nothing: the contract's `draw` member. The fight's screen must fan a hand of six to fifteen cards (ask `T3-hand-fan`) |
+| Panic, and a prize that is not pushed with | a hold that can break | S | nothing: the pen's own count of what each thing pushes with, shown by `observe`; the screen draws it (ask `T3-pen-push`) |
+| The run on the Site's plan | a run on a map of branching paths | S for the content's `map` (A1); a Rest room's choice and a least count wait on `T3-map-rules` | the map's rules of 10.6 |
 | Dares | none: new | S | nothing: `turnEnd(heard)`, `turnStart`, `dealHit`, `gainGold` |
 | The fight's screen | a counter on screen; things leave the room | M | `T3-pen-screen`; `T6-cage-stays` is answered |
 
@@ -867,8 +940,8 @@ names check passes on this file.
 - **capture-4, 14, comedy-38** (a caught thing becomes a card): no caught thing becomes a card, and the camera makes
   nothing.
 - **capture-5** (weaken, trap, then sedate): no trap is set on a target, and no thing is made weaker to hold: its
-  strain never falls. The pen is the room's and holds several, and frightening a thing too far before the bars are
-  up is the mistake, where there a low bar is the goal.
+  strain never falls, and Fright past its nerve makes it push harder. The pen is the room's and holds several, and
+  frightening a thing too far is the mistake, where there a low bar is the goal.
 - **capture-6, 7** (stun then pull; beams and a trap): no tug and no beam. The hold is a number, judged in one press.
 - **capture-8, 9** (an act menu; negotiation): one rule for every thing. The pot is a number on the pen, not a demand.
 - **capture-10** (a shaped hold): the pen's only limit is its bars.
@@ -879,8 +952,8 @@ names check passes on this file.
   they do not free one.
 - **capture-17 to 20** (spreading breach, a doom track, a task per monster, a matched roll): none of them.
 - **capture-21** (the reference's energy against intents): no energy. Shown intents stay. A turn asks who runs, whether
-  the bars hold, and when to shut; the searching player keeps a card in hand on 64% of its turns though every card is
-  free.
+  the bars hold, and when to shut; the searching player keeps a card in hand on 75.3% (75.3%) of its turns though every card
+  is free.
 - **comedy-28** (every cage opens at once): the pen is the Beast's, and the Porter opens one door at a time.
 - **comedy-30** (power from screams): Fright moves things and powers nothing.
 - **comedy-34, 36** (views as a resource; quotas): the views are dress (LN24). No quota.
@@ -902,79 +975,84 @@ names check passes on this file.
 
 ## 14. The simulation
 
-`synthesis/sim.py`. It began as draft-1's `sim.py` and was changed to the rules of section 2. It is a model of this
-document, not of the engine.
+`synthesis/sim.py`, and `synthesis/beside.py` for the readings it runs in a pool. It began as draft-1's `sim.py` and
+was changed to the rules of section 2. It is a model of this document, not of the engine. Every reading below is
+on round 3's rules, run again whole; round 2's numbers stand beside them in section 25.
 
 ### 14.1 What it plays
 
 - **Eight Act 1 fights, the same for every player:** three hall moths; two chairs and a night guard; two drain hands
   and a moth; two night guards; a rat swarm and a moth; the thing with a thousand eyes and a moth (hard); the Hall
-  Monitor and a guard (hard); the Counting Man and two moths (boss). The Beast has 70 health. The night guard is
-  Euclid, with a nerve of 16.
+  Monitor and a guard (hard); the Counting Man and two moths (boss). The Beast has 70 health.
+- **The things, at Act 1's size** (round 3: 0.85 of round 2's nerve and strain, 10.5), as nerve and strain: a hall
+  moth 8 and 6 (Safe); a chair 8 and 5 (Safe); a night guard 14 and 8 (Euclid); drain hands 10 and 7 (Euclid); a rat
+  swarm 19 and 11 (Euclid); the thing with a thousand eyes 29 and 18 (Keter); the Hall Monitor 34 and 21 (Keter);
+  the Counting Man 68 and 38 (Keter). Their hits are as round 2 wrote them.
 - **An act**: seven of them in order with health carried, and a rest of three tenths before the boss (draft-3's
   method).
-- **The same fights grown** (round 2): every thing's nerve and strain, and its hits, at Act 2's and Act 3's sizes
-  (10.5), and at the two sizes of the referee's probe (half again and twice, hits as written). And a queue of six
-  let in together (two guards, two moths, a chair, drain hands), at each size.
-- **Decks:** the starter, and the starter with each route's scalers and partners: seventeen cards for the pot, the
-  hundred days and Hype, fifteen for the full house. Each again with two Take Cover.
-- **Four players.** *Random.* *Plays everything*: every card, each at the thing nearest its nerve, then the better
-  door (draft-3's greedy). *Greedy*: the card that most raises a reading of the state as it stands, until none does,
-  then the better door: one ply. *Search*: a beam of 24 over the whole turn; every line is ended on both doors and
-  read at the next turn's start, by the leaf section 11's `value` describes. No player reads the draw pile's order.
+- **The same fights grown** (10.5): every thing's nerve and strain three times and its hits a quarter harder (Act
+  2's size); four times and half again (Act 3's). And a queue of six let in together (two guards, two moths, a
+  chair, drain hands), at each size.
+- **Decks:** the starter; the plain deck of seventeen (the starter and Surprise!, Put Up Bars, Duck, Lean on It,
+  Found You!, Steel Bars, Take Cover); each route's deck of seventeen (that deck with five finds swapped for the
+  route's three scalers and two adders, Steel Bars and Take Cover kept: 7.2); and the same at twenty-four cards
+  (the plain finds twice; one helping of a route).
+- **Six players.** *Random.* *Plays everything*: every card, each at the thing nearest its nerve, then the better
+  door (draft-3's greedy). *Plays everything with a better aim*: the same, each aimed card at the nearest thing
+  that has not reached its nerve (round 3: so that the first is not read as merely aiming badly). *Greedy*: the
+  card that most raises a reading of the state as it stands, until none does, then the better door: one ply.
+  *Search*: a beam of 24 over the whole turn; every line is ended on both doors and read at the next turn's
+  start, by the leaf section 11's `value` describes. *The held room* (round 2's referee): holds everything and
+  never shuts (14.10). No player reads the draw pile's order.
+- **No cap on a fight's turns** (round 3). The rules have none. Rounds 1 and 2 called a fight lost at turn 25;
+  that hid the held room from every player, and it counted as lost some fights a deck had not finished (14.7).
+  A fight not over by turn 120 is counted lost and reported as run to the cap.
 - **Population:** 40 dev seeds, then 40 confirm seeds (the yard's pools): 320 fights a player a deck, 20 acts.
 
 ### 14.2 The players
 
-The starter, 320 fights a player. Dev seeds, with the confirm seeds in brackets.
+The starter, 320 fights a player, at Act 1's size. Dev seeds, with the confirm seeds in brackets.
 
 | | Random | Plays everything | Greedy | Search |
 |---|---|---|---|---|
-| Fights won | 28.1% (24.4%) | 69.4% (65.6%) | 96.9% (95.6%) | **100% (99.7%)** |
-| Boss fights won, of 40 | 10% (0%) | 17.5% (12.5%) | 75% (65%) | 100% (100%) |
-| Health lost in a won fight | 33.0 (30.6) | 18.4 (17.3) | 18.2 (17.9) | **11.5 (12.0)** |
-| Acts cleared with health carried, of 20 | 0 (0) | 0 (0) | 2 (4) | **20 (19)** |
-| Bursts, over the 320 fights | 789 (782) | 906 (914) | 27 (30) | 1 (2) |
-| Turns with a card kept in hand | 56% | never | 73% | **64% (64%)** |
-| Door held, of turns with something in the pen | 57% | 47% | 22% | **36% (36%)** |
+| Fights won | 5.6% (5.3%) | 5.3% (3.4%) | 96.3% (95.9%) | 100% (99.1%) |
+| Boss fights won, of 40 | 0 (0) | 0 (0) | 28 (27) | 40 (37) |
+| Health lost in a won fight | 45.4 (40.3) | 43.4 (45.6) | 15.5 (15.2) | 11.8 (11.6) |
+| Acts cleared with health carried, of 20 | 0 (0) | 0 (0) | 4 (5) | 18 (17) |
+| Bursts, over the 320 fights | 1170 (1092) | 2235 (2221) | 12 (11) | 11 (12) |
+| Turns with a card kept in hand | 54.3% (55.5%) | never (never) | 78.2% (78.5%) | 75.3% (75.3%) |
+| Door held, of turns with something in the pen | 53.9% (47.4%) | 58.3% (70.9%) | 32.5% (33.4%) | 43.3% (45%) |
 
-- **Search beats greedy, and greedy beats the player who never keeps quiet.** In single fights the gap between
-  search and greedy is small in wins and plain in health (11.5 against 18.2); with health carried it is 20 acts
-  against 2.
-- **A turn holds a choice.** The searching player keeps a card back on 64% of its turns with every card free, and
-  holds the door on 36% of the turns it could: neither none nor all.
-- **The starter's readings are round 1's**, to the digit: none of round 2's rules touches a deck of ten cards
-  with no day card and no prize.
+- **Search beats greedy, and greedy beats the player who never keeps quiet**, by more than in round 2: under panic
+  the player who plays every card wins 5.3% (3.4%) of fights with the starter where round 2's won 69.4% (65.6%).
+  With health carried the search clears 18 (17) acts of 20, greedy 4 (5) and plays-everything 0 (0).
+- **A turn holds a choice.** The searching player keeps a card back on 75.3% (75.3%) of its turns with every card
+  free, and holds the door on 43.3% (45%) of the turns it could: neither none nor all.
+- **Round 2's rules on round 2's things**, run again through this file's simulation (`specs/otherway.json`), give
+  round 2's readings: the search 100% of fights and 20 acts of 20, plays-everything 69.4% and 0, greedy
+  96.3% and 2 (round 2 kept 100%, 69.4% and 96.9%; 20, 0 and 2).
 
-**The route decks at Act 1's sizes**, the searching player and the player who plays everything. Dev seeds,
+**The decks of seventeen at Act 1's sizes**, the searching player and the player who plays everything. Dev seeds,
 confirm in brackets.
 
 | Deck | Fights won | Bosses, of 40 | Health lost in a won fight | Turns to win | Plays everything: fights won | Acts cleared, of 20: search; plays everything |
 |---|---|---|---|---|---|---|
-| The starter | 100% (99.7%) | 40 (40) | 11.5 (12.0) | 5.0 (5.1) | 69.4% (65.6%) | 20 (19); 0 (0) |
-| The pot | 100% (100%) | 40 (40) | 2.1 (2.1) | 2.0 (2.0) | 92.8% (93.4%) | 20 (19); 10 (8) |
-| The hundred days | 100% (100%) | 40 (40) | 5.5 (5.1) | 2.8 (2.8) | 98.1% (97.5%) | 20 (20); 19 (18) |
-| Hype | 100% (100%) | 40 (40) | 3.9 (3.2) | 3.2 (2.9) | 98.4% (96.9%) | 20 (20); 3 (1) |
-| The full house | 100% (100%) | 40 (40) | 5.9 (5.0) | 2.9 (2.8) | 80.3% (87.8%) | 20 (20); 4 (5) |
+| The starter | 100% (99.1%) | 40 (37) | 11.8 (11.6) | 5.33 (5.28) | 5.3% (3.4%) | 18 (17); 0 (0) |
+| Plain, 17 | 100% (100%) | 40 (40) | 0.1 (0.2) | 2.27 (2.23) | 31.9% (39.7%) | 20 (20); 0 (0) |
+| The pot | 100% (100%) | 40 (40) | 0.3 (0.4) | 1.57 (1.56) | 9.4% (13.8%) | 20 (20); 0 (0) |
+| The hundred days | 100% (100%) | 40 (40) | 0.4 (0.5) | 2.44 (2.38) | 29.1% (32.2%) | 20 (20); 0 (0) |
+| Hype | 100% (100%) | 40 (40) | 0.1 (0.1) | 2.29 (2.26) | 30.9% (41.9%) | 20 (20); 0 (0) |
 
-- **Round 1 read these decks as worse than the starter**: 93.4 to 99.7% of fights, 12.8 to 20.6 health lost in a
-  won fight, and 10, 0, 1 and 0 acts of 20, because seventeen cards in hands of five held the starter's Block and
-  bars thinner. With the hand of 2.2 a deck seven cards grown has outgrown Act 1's things, as it should: its
-  fights are about half as long. Run through this file's simulation again, round 1's three rules give round 1's
-  acts (20, 10, 0, 1, 1).
-- **Quiet is scarce against things the deck's own size**, not against smaller ones: at Act 1's sizes the player
-  who plays every card wins 80 to 98% of fights with a route deck, and at Act 2's sizes 63 to 81% where the
-  searching player wins 95 to 99% (14.8). With health carried the gap is plain even here: plays-everything
-  clears 10, 19, 3 and 4 acts of 20 where the search clears 20 each.
-- **The searching player still keeps cards back**: on 84%, 67%, 86% and 70% of its turns with the four route
-  decks, and it holds the door on 29%, 57%, 26% and 58% of the turns it could. The two strain routes hold twice
-  as often as the two nerve routes, which is each route's shape.
-- **The hundred-day door** locked in 38 fights of 320 at Act 1's sizes (37 on the confirm seeds), 36 (37) of
-  them on a pen the bars could not have held. In round 1 it locked in 90.
+- A deck seven cards grown has outgrown Act 1's things: its fights are about half as long and cost next to no
+  health. Even so the player who plays every card clears no act with any of them.
+- The starter with seven finds drawn at random (8 decks) clears 28 (31) acts of 32 for the searching player and
+  0 (0) for the player who plays everything.
+- **The hundred-day door** locked in 24 (23) fights of 320 at Act 1's sizes, 23 (22) of them on a pen the bars
+  could not have held.
 
 ### 14.3 The routes in the measure's shape
 
-The tables are in 7.2. The shape is the measure's, read from `yard/harness/targets.ts`: every thing's nerve and the
+The table is in 7.2. The shape is the measure's, read from `yard/harness/targets.ts`: every thing's nerve and the
 Beast's health raised by `routes.stress`, growth over `routes.windows`, against `routes.line`. Strain stays as
 written: the measure scales health, and strain is the module's. Two things are the stand-in's own: the room is kept
 full (as a thing is shut in, the next walks in and acts a turn later), and work counts the strain shut in beside the
@@ -982,222 +1060,273 @@ Fright landed. Ask `T3-routes-shape` carries both to the harness. Two rooms were
 drain hands, a guard and a chair, kept full) and a crowd (eight moths and chairs, kept full).
 
 What each arm holds: *alone*, the starter and the scalers; *with plain cards*, those and four plain cards;
-*partners*, the starter, the scalers and their named partners; *random*, eight decks of the starter, the scalers
-and four cards drawn from the whole pool (a partner can be drawn); *without the scalers*, the starter and the
-partners. And one deck with no route, the starter with seven plain cards, to read what a deck's size alone does.
-40 runs an arm, 90% intervals by resampling runs.
+*partners*, the route's deck of seventeen; *random*, eight decks of the starter, the scalers and four cards drawn
+from the whole pool (a partner can be drawn); *without the scalers*, the starter, the partners and three plain
+cards. And the plain deck of seventeen, to read what a deck's size alone does. 40 runs an arm, 90% intervals by
+resampling runs.
 
 ### 14.4 Each rule tried the other way
 
-One rule changed back at a time, dev seeds, the searching player unless said. Each printed reading is
-`synthesis/cmp-*.txt`. The first three rows are round 2's rules; the rest are round 1's, read again on round 2's
-rules. A row that reads the starter alone is as round 1 had it, since the starter is unchanged.
+**Round 3's rules**, one changed back or another answer tried at a time (`specs/otherway.json`; dev seeds, 320
+fights a deck, the decks of seventeen). A cell reads: fights won and bosses of 40 for the searching player, with
+the fights the player who plays everything wins in brackets, the other way first and the rule decided after
+"against".
 
 | The rule decided | The other way | What changed |
 |---|---|---|
-| He goes through his deck every two turns (round 2) | A hand of five whatever the deck (round 1; `cmp-hand-five.txt`) | The four route decks at Act 1's sizes: 95.6%, 99.7%, 93.4% and 99.7% of fights where each now wins all; 12.4, 22.6, 20.6 and 18.5 health lost in a won fight against 2.1, 5.5, 3.9 and 5.9; 11, 0, 1 and 1 acts of 20 against 20 each. The starter with seven random finds: 6 acts of 32 against 25. Section 14.9 has the rest |
-| A day card chalks its days only while someone is behind the door (round 2) | On any pen (round 1; `cmp-days-any-pen.txt`) | With the new hand, at Act 2's size: the door locks in 208 fights of 320 against 65, the deck wins 100% and 40 bosses against 98.8% and 36, and the player who plays every card wins 97.5% with it against 81.2%. At Act 3's size with two Take Cover the door locks in 292 against 102, and plays-everything wins 96.3% against 76.6%. A route the careless player rides as well as the careful one is not arranged, and the other three routes give that player 63 to 73% at Act 2's size |
-| What the pot brings in takes its share of it (round 2) | The pot stays whole (round 1; `cmp-pot-stays.txt`) | In the long room with partners 11.61 [10.69, 12.37] against 4.61, and the adders with no scaler 2.67 [2.62, 2.71] against 1.91: over the line with nothing arranged. In Act 2's fights 92.2% and 19 bosses against 95.0% and 25; a queue of six 14 of 40 against 30; with two Take Cover 97 bursts against 16 |
-| A thing a burst lets out falls to half its nerve | It stays at its nerve and runs in again (draft-1) | Greedy 92.5% against 96.9%, its bosses 19 of 40 against 30; plays-everything 48.7% against 69.4%; the search unchanged; acts the same. But the pen's bars are gone at a burst, so a thing that stays at its nerve runs into no bars at every press after: a fight with one big thing out cannot be recovered. Kept at half, with the fork (15) |
-| Every held thing rattles, a Safe one 1 | A Safe thing rattles nothing (draft-1) | The door held on 56% of turns against 36%, with a third fewer days earned by rattle (324 against 485). A free hold becomes the default, and that is what the decision rests on, with the three judges. (The searching player also won fewer bosses under it, 16 of 40. That rule can only help a player, so the loss is its prices', set for the rule decided: 14.7.) |
-| Megaphone works through a card he aims | Any card, at the thing nearest its nerve (draft-3) | In the long room it reads higher, 10.07 against 5.83, and among random cards 2.68 [2.14, 3.20]: at the line with no partner named. In fights the Hype deck wins 94.1% and 24 bosses at Act 1's sizes against 100% and 40, with 136 bursts against 28; at Act 2's size 74.7% and 1 boss against 95.9% and 27, with 187 bursts against 18. A payoff he cannot aim breaks the pen that pays it |
-| The hundred days as given | The no-clock variant | The days deck at Act 1's sizes: 100% either way, 5.5 health lost either way. At Act 2's size 99.1% and 38 bosses against 98.8% and 36; at Act 3's with two Take Cover 98.1% and 35 against 98.4% and 36. Either is buildable |
-| The full-house cards read things in the pen | Things gone in on this press (the judges) | The same to within a fight or two in every reading: at Act 2's size 98.4% and 35 bosses against 98.8% and 36; a queue of six 0 of 40 against 2, and 6 against 6 with two Take Cover. This simulation cannot tell the counts apart; fork 8 |
-| A thing's strain is about two thirds of its nerve | About a half (draft-1's, `--strain 0.72`); a quarter higher (`--strain 1.25`) | At a half the player who plays everything wins 97.8% of fights and clears 15 acts of 20, one more than greedy: nothing is scarce. A quarter higher, the search wins 2 boss fights of 40 and clears no act |
-| Act 1's things at the size drafted (round 2; fork 3's second axis) | Nerve and strain a fifth smaller (`--size 0.8`); a quarter bigger (`--size 1.25`) | Smaller: the starter's greedy player clears 7 acts of 20 against 2, the search 18. Bigger: with the starter the search wins 91.9% of fights and 17 bosses of 40 and clears no act of 20, while the four route decks still clear 18 to 20 and plays-everything wins 75 to 93% of fights with them. So the starter sits at the edge of Act 1's size, and a deck seven cards grown has a quarter to spare |
+| Fright past a thing's nerve is strain (panic) | A thing pushes with its strain alone (round 2) | Act 2's size: plain 100% and 40 (85.9%) against 95.9% and 27 (5.9%); the pot 99.7% and 39 (28.1%) against 99.7% and 39 (10%); the days 99.7% and 39 (82.5%) against 99.7% and 39 (24.7%); Hype 100% and 40 (88.1%) against 99.1% and 37 (4.4%). Act 3's: plain 96.3% and 28 (75.9%) against 91.6% and 13 (2.8%); the pot 97.2% and 31 (18.8%) against 97.2% and 31 (9.1%); the days 99.4% and 40 (55%) against 99.1% and 39 (27.2%); Hype 96.6% and 29 (72.5%) against 94.4% and 22 (1.3%). Without panic the plain deck wins every fight of Act 2 and the careless player rides it. This is the rule that keeps quiet scarce, and what puts every route above plain at Act 2's size. |
+| All Fright past the nerve is panic | Only a card's noise takes a thing past its nerve; an aimed scare stops there | Act 2's size: plain 96.3% and 28 (37.2%) against 95.9% and 27 (5.9%); Hype 98.4% and 35 (75.9%) against 99.1% and 37 (4.4%). Act 3's: plain 89.7% and 11 (31.2%) against 91.6% and 13 (2.8%); Hype 94.4% and 22 (48.7%) against 94.4% and 22 (1.3%). The careless player then wins a third or more of the fights with a grown deck. Not taken. |
+| Noise frightens the loose | Noise reaches the things behind a held door too | Act 2's size: plain 91.6% and 13 (5.9%) against 95.9% and 27 (5.9%); the days 99.7% and 39 (21.2%) against 99.7% and 39 (24.7%); Hype 99.4% and 38 (3.7%) against 99.1% and 37 (4.4%). Act 3's: plain 78.1% and 2 (2.8%) against 91.6% and 13 (2.8%); the days 95.3% and 28 (23.7%) against 99.1% and 39 (27.2%); Hype 91.6% and 13 (1.3%) against 94.4% and 22 (1.3%). The plain deck falls furthest and the routes with it: holding a door becomes a tax on every deck. Not taken; with decks of twenty-four it parts nothing (7.2). |
+| A count's Fright panics like any other | Fright that Hype, the pot or the days give stops at the nerve | Act 2's size: Hype 98.8% and 36 (66.2%) against 99.1% and 37 (4.4%). Act 3's: Hype 94.1% and 21 (24.1%) against 94.4% and 22 (1.3%). The careless player rides the Hype deck. Not taken. |
+| What a thing takes of the prize, it does not push with | It pushes with its whole strain (round 2) | Act 2's size: the pot 80% and 0 (1.6%) against 99.7% and 39 (10%). Act 3's: the pot 66.9% and 0 (0%) against 97.2% and 31 (9.1%). Under panic and at these sizes round 2's pot bursts its own pen and wins no boss. |
+| The prize brings in whatever it covers, ready or not | The prize is offered only to as many as the bars would hold | Act 2's size: the pot 99.4% and 38 (12.5%) against 99.7% and 39 (10%). Act 3's: the pot 95% and 26 (10.3%) against 97.2% and 31 (9.1%). Nothing gained, and the pot's own cost goes. Not taken. |
+| Crowd Barrier puts up twice his Hype | His Hype (round 2) | Act 2's size: Hype 96.6% and 29 (4.4%) against 99.1% and 37 (4.4%). Act 3's: Hype 83.1% and 4 (0%) against 94.4% and 22 (1.3%). At one a Hype the deck is under the plain deck at both sizes. |
+| Day One Hundred frightens by the days on the door | By a quarter of them (round 2) | Act 2's size: the days 100% and 40 (35.3%) against 99.7% and 39 (24.7%). Act 3's: the days 95.9% and 27 (39.4%) against 99.1% and 39 (27.2%). The whole count wins more bosses at Act 3's size and gives the careless player less. |
+| A Week Goes By guards him (Block 4) | No Block (round 2) | Act 2's size: the days 99.4% and 40 (19.7%) against 99.7% and 39 (24.7%). Act 3's: the days 80.9% and 23 (18.1%) against 99.1% and 39 (27.2%). Without it the deck dies holding the door at Act 3's size. |
+| Plain finds at 9, 10 and 9 | At 12, 13 and 12 (round 2) | Act 2's size: plain 97.8% and 33 (10%) against 95.9% and 27 (5.9%); Hype 99.7% and 39 (8.4%) against 99.1% and 37 (4.4%). Act 3's: plain 93.8% and 20 (5.6%) against 91.6% and 13 (2.8%); Hype 94.1% and 21 (4.4%) against 94.4% and 22 (1.3%). Hype's margin over plain at Act 3's size is the reason; the other two routes clear plain either way. |
+| The hand: half the deck by count | Five a turn, unplayed cards kept | Act 2's size: plain 83.1% and 0 (6.6%) against 95.9% and 27 (5.9%); the pot 85% and 3 (14.1%) against 99.7% and 39 (10%); the days 72.8% and 0 (14.4%) against 99.7% and 39 (24.7%); Hype 82.2% and 0 (2.8%) against 99.1% and 37 (4.4%). Act 3's: plain 68.4% and 0 (2.8%) against 91.6% and 13 (2.8%); the pot 67.5% and 0 (5.9%) against 97.2% and 31 (9.1%); the days 34.7% and 0 (8.4%) against 99.1% and 39 (27.2%); Hype 62.8% and 0 (0.3%) against 94.4% and 22 (1.3%). At sizes set for a hand of half the deck a hand of five wins no boss. On round 2's sizes (probe p0) it left the route decks at or under the starter: a find made the deck worse again (LN31). Not taken. |
+| No din | Every Loud past five in a turn makes each loose thing hit a tenth harder | Act 2's size: plain 97.2% and 31 (1.9%) against 95.9% and 27 (5.9%); the pot 99.7% and 39 (7.5%) against 99.7% and 39 (10%); the days 100% and 40 (17.5%) against 99.7% and 39 (24.7%); Hype 99.1% and 37 (2.2%) against 99.1% and 37 (4.4%). Act 3's: plain 89.1% and 11 (0%) against 91.6% and 13 (2.8%); the pot 96.9% and 32 (4.7%) against 97.2% and 31 (9.1%); the days 95.6% and 28 (16.6%) against 99.1% and 39 (27.2%); Hype 91.2% and 16 (0.3%) against 94.4% and 22 (1.3%). One more rule for little: it does not bind alone (probe p18: plays-everything 45 to 87% without panic) and parts no decks of twenty-four (7.2). Not taken. |
+| No cap on a fight's turns | Lost at turn 25 (rounds 1 and 2) | Act 2's size: plain 94.7% and 24 (3.7%) against 95.9% and 27 (5.9%); Hype 98.8% and 36 (4.4%) against 99.1% and 37 (4.4%). Act 3's: plain 90% and 13 (1.6%) against 91.6% and 13 (2.8%); Hype 94.4% and 22 (0.9%) against 94.4% and 22 (1.3%). The cap called lost the fights a plain deck had not finished: a thing a point under its nerve and every bars card in hand loud. |
+| Act 1's things at 0.85 of round 2's | As round 2 wrote them | The starter under panic: the search clears 11 acts of 20 against 18 (17), and 30 boss fights of 40 against 40 (37); with one card that does nothing 5 acts. A scare of five is most of a small thing's nerve, so panic bites Act 1 hardest |
+
+The hand by count against round 2's hand is read in 14.9, where it matters: on decks with a card that draws.
+
+**Rounds 1 and 2's rules**, each read the other way on round 2's rules; their prints are the `cmp-*.txt` files
+beside the simulation and they were not run again in round 3.
+
+| The rule decided | The other way | What changed, on round 2's rules |
+|---|---|---|
+| He goes through his deck every two turns (round 2) | A hand of five whatever the deck (round 1; `cmp-hand-five.txt`) | The route decks of that round at Act 1's sizes: 95.6%, 99.7%, 93.4% and 99.7% of fights against all; 11, 0, 1 and 1 acts of 20 against 20 each. The starter with seven random finds: 6 acts of 32 against 25 |
+| A day card chalks its days only while someone is behind the door (round 2) | On any pen (round 1; `cmp-days-any-pen.txt`) | The door locked in 208 fights of 320 against 65, and the player who plays every card won 97.5% with that deck against 81.2% |
+| What the pot brings in takes its share of it (round 2) | The pot stays whole (round 1; `cmp-pot-stays.txt`) | In the long room the adders with no scaler read 2.67 against 1.91: over the line with nothing arranged |
+| A thing a burst lets out falls to half its nerve | It stays at its nerve and runs in again (draft-1) | Greedy 92.5% against 96.9%; plays-everything 48.7% against 69.4%; a fight with one big thing out cannot be recovered. Kept at half, with the fork (15) |
+| Every held thing rattles, a Safe one 1 | A Safe thing rattles nothing (draft-1) | The door held on 56% of turns against 36%: a free hold becomes the default |
+| Megaphone works through a card he aims | Any card, at the thing nearest its nerve (draft-3) | At Act 2's size of that round 74.7% and 1 boss against 95.9% and 27, with 187 bursts against 18 |
+| The hundred days as given | The no-clock variant | The days deck of that round wins as often either way (98.8% and 36 bosses as given, 99.1% and 38 in the variant). Either is buildable |
+| A thing's strain is about two thirds of its nerve | About a half (draft-1's); a quarter higher | At a half the player who plays everything won 97.8% of fights and cleared 15 acts of 20. A quarter higher, the search won 2 boss fights of 40 |
 
 ### 14.5 The dares
 
 The starter with two Last to Leave, an I Bet I Can and a Found You!, against the same cards with no bet on them, and
-against plain finds in the same slots (two Hold the Door, a Lights Out). 320 fights a player, and 20 acts. Dev seeds,
-confirm in brackets. Round 1's readings, under a hand of five, are in the last column.
+against plain finds in the same slots (two Hold the Door, a Lights Out). 320 fights a player, and 20 acts, at Act
+1's size. Dev seeds, confirm in brackets. Round 2's readings are in the last column.
 
-| Deck, the searching player | Fights won | Health lost in a win | Acts cleared, of 20 | Round 1: fights, health, acts |
+| Deck, the searching player | Fights won | Health lost in a win | Acts cleared, of 20 | Round 2: fights, health, acts |
 |---|---|---|---|---|
-| Dares | 100% (100%) | 5.2 (5.0) | 20 (20) | 97.5%, 13.4, 12 |
-| The same cards with no bet | 100% (100%) | 1.9 (2.0) | 20 (20) | 99.7%, 9.0, 20 |
-| Plain finds in their slots | 100% (100%) | 4.4 (4.3) | 20 (20) | 96.9%, 13.7, 12 |
+| Dares | 100% (100%) | 3.3 (3.9) | 20 (20) | 100%, 5.2, 20 |
+| The same cards with no bet | 100% (100%) | 1.6 (1.7) | 20 (20) | 100%, 1.9, 20 |
+| Plain finds in their slots | 100% (100%) | 4.4 (4) | 20 (20) | 100%, 4.4, 20 |
 
-- Of the dare cards it could play, the searching player played 58% (850 played, 616 kept in hand at a turn's end).
-  It won 836 of them (98%) and paid 131 health in forfeits over 320 fights.
-- So a dare deck fights about as well as a deck of plain finds (5.2 health lost against 4.4), and wins 2.6 prizes
-  a fight on top. The bet itself costs about 3 health a fight against the same cards free: that is its price,
-  paid in health for money. In round 1 it was about 4.
-- The greedy player keeps most dare cards in hand (2,089 kept, 715 played) and wins 96.6% against 100% with the
-  plain finds, and 1 act of 20 against 20: a dare is dead weight to a player who cannot plan the shut.
+- Of the dare cards it could play, the searching player played 65.3% (801 played, 425 kept in hand at a turn's
+  end). It won 793 of them (99%) and paid 71 health in forfeits over 320 fights.
+- So a dare deck fights about as well as a deck of plain finds (3.3 health lost against 4.4), and wins
+  2.5 prizes a fight on top. The bet itself costs about 1.7 health a fight against the same cards free:
+  that is its price, paid in health for money. In round 2 it was about 3.
+- The greedy player keeps most dare cards in hand (1491 kept, 654 played) and clears 10 acts of 20 against
+  20 with the plain finds: a dare is dead weight to a player who cannot plan the shut.
 - Draft-1's pay, two more cards for a won dare, read alone (dares that bill nothing, paying nothing or two cards):
-  health lost in a won fight 1.9 against 1.9, and 2.0 against 2.0 on the confirm seeds. Cards are not what is
-  scarce.
+  health lost in a won fight 1.6 against 1.6, and 1.7 against 1.7 on the confirm seeds.
 - The simulation plays no shop, so it cannot say what the prize money is worth. T5 reads it on whole runs (fork 5).
 
-### 14.6 What the first passes changed
+### 14.6 What the passes changed
 
-Each was a failing reading first.
+Each was a failing reading first. Rounds 1 and 2:
 
-1. With no energy and draft-1's strain, the player who plays every card won nearly every fight with the starter
-   (97.8% in the reading kept, 14.4). Bars were never short, so nothing was scarce. Strain was raised 1.4 times: a
-   thing's strain is now about two thirds of its nerve. That is the number that makes quiet scarce (fork 3).
-2. The long room at three times nerve and strain stalled for every deck. The measure scales health only, so the
-   stand-in now scales nerve only, by `routes.stress`.
-3. The leaf valued bars only up to twenty, and held a finished room open in the long room so no new thing would walk
-   in. Both were the leaf's faults and were mended.
-4. Megaphone on draft-3's rule burst the pen four times as often (14.4). It now works through aimed cards, and the
-   route gained a reader that turns Hype into bars (Crowd Barrier), because a route that breaks nerve and brings no
-   bars is stopped by the pen.
+1. With no energy and draft-1's strain, the player who plays every card won nearly every fight with the starter.
+   Strain was raised 1.4 times: a thing's strain is about two thirds of its nerve (fork 3).
+2. The long room at three times nerve and strain stalled for every deck. The stand-in scales nerve only, by
+   `routes.stress`.
+3. The leaf valued bars only up to twenty, and held a finished room open in the long room. Both were mended.
+4. Megaphone on draft-3's rule burst the pen four times as often. It works through aimed cards, and the route has
+   a reader that turns Hype into bars (Crowd Barrier).
 5. The dares (section 5).
 6. "Time Flies" is the title of an entry of the wiki. The card is Jump Cut.
+7. "Half the deck, rounded up, every turn" froze a deck of odd size into two halves for the whole fight.
+8. With a large hand, a deck of several cards that draw shuffled its own played cards back in and played them
+   again in the same turn. A card played stays out until the turn ends (2.2).
+9. With round 1's day cards the hundred-day door locked in two fights of three and stood alone. A day passes only
+   for somebody.
+10. With round 1's pot the prize adders alone cleared the growth line. What the pot brings in takes it.
 
-Round 2's passes, each a failing reading first:
+Round 3's passes, each a failing reading first:
 
-7. The hand that goes through the deck (2.2) was first "half the deck, rounded up, every turn". A deck of odd size
-   then froze into two halves for the whole fight: each hand was the cards not in the last one, and one repeat. The
-   starter with one card that does nothing lost 14 boss fights of 120 where the starter lost none, and every odd
-   size did the same. Drawing what is left of the pile on the second turn shuffles the whole deck each cycle: the
-   starter with one, two, three, four, five or seven such cards then lost no boss fight of 60.
-8. With a hand that large, a deck of several cards that draw shuffled its own played cards back in and played them
-   again in the same turn, and a turn did not end. A card played now stays out until the turn ends (2.2).
-9. With the new hand and round 1's day cards the hundred-day door locked in two fights of three at Act 2's size,
-   the player who played every card won 97.5% with that deck, and it stood alone (14.4). A day now passes only for
-   somebody.
-10. With the new hand and round 1's pot the prize adders alone cleared the growth line. What the pot brings in now
-    takes it.
-11. A price in the leaf that made the pot worth less while the bars were short made the pot deck burst more, not
-    less: it then raised the prize as soon as the bars covered one thing, and the prize brought several. It was
-    taken out again. The pilot's handling of the pot on a boss is open (section 23).
+11. **Seven plain cards outran every route, and the player who played every card won with them** (the referee's
+    finding 1). Six answers were read before one was taken (14.4 and the probes): a hand of five with unplayed
+    cards kept, panic from noise alone, noise that reaches the held, a count's Fright that stops at the nerve,
+    the din, and panic. Panic is the one under which the careless player loses with every deck and the careful
+    one still wins with plain cards.
+12. **Under panic the route decks of seven route cards were still under the plain deck**, mostly on health: the
+    plain finds held three Block cards and the route cards none. A route deck is now read as the plain deck with
+    five finds swapped (7.2), and each route's quiet adder guards him.
+13. **The pot bursts its own pen under panic.** The leaf priced the prize toward every thing at once and a forced
+    burst too low; mended, the deck burst as often. The rule changed instead: what a thing takes of the prize, it
+    does not push with. A prize that waits for the bars was read beside it and adds nothing.
+14. **The leaf's prices grew with a thing's size and health did not**, so the player spent health for Fright at
+    Act 2's sizes. Its prices are scaled by hits over size.
+15. **The days deck shut its first moth and chalked no day.** The leaf prices the first thing behind the door for
+    a deck of day cards.
+16. **A card that draws read under a card that does nothing** (the referee's finding 3). Round 2's hand went by
+    the pile, so every hand after a mid-turn shuffle was smaller; and Read Me the Rules was Loud. The hand goes
+    by count and the card is quiet (14.9).
+17. **Panic cost the starter its act**: 11 acts of 20 on round 2's things. Act 1's things are 0.85 of them (10.5).
+18. **Twelve of the plain deck's seventeen lost fights at Act 2's size were fights at the cap of 25 turns.** The
+    cap is lifted (14.1); the plain deck's reading rose a point and the routes' did not move.
+19. The cards of a held door read under plain at every number tried, and are no route (7.4).
+20. **A lone Tally or Jump Cut made the player hold a door for days that nothing in the deck could read**, and
+    cost the starter acts. The leaf prices days only for a deck with an adder and a scaler.
 
 ### 14.7 What it cannot say
 
 - It plays single fights and one act with a fixed deck: no rewards, pages, trophies, shop, block or plan. An act's
   size is a multiplier on Act 1's things, not that act's content.
-- The ten-card starter draws its whole deck every two turns, and so now does every deck.
 - Its players look one turn ahead. A route that takes several turns to set up is seen only as far as the leaf's
-  prices; the pot on a boss is where that shows most (7.1).
+  prices. **Boss counts turn on the pilot** (the referee's finding 6): the same deck wins more or fewer bosses as
+  a price in the leaf moves, and a count of bosses is a reading of the deck and the pilot together.
+- **What the old cap hid** (the referee's finding 2). At 25 turns a fight counted lost, so no player could hold a
+  room for the thirty turns a hundred days take, and a deck stuck a point under a thing's nerve read as beaten.
+  The held room is now a player (14.10) and the cap is 120. None of the searching player's fights with a deck of seventeen ran to it at either size; the longest took 44 turns, with the plain deck.
 - A rule tried the other way (14.4) is played by a player whose prices were set for the rule decided, so a loss
-  there can be the player's and not the rule's. Where that is so the row says which reading the decision rests on.
+  there can be the player's and not the rule's.
 - Hidden intents, Netted, Jumpy, Jitters, the hiders, the Director and the Porter are not in it. A forfeit owed
   from the last fight lands at its second turn's start there, a turn later than the rule.
-- A dare's prize, a cell's pay and the hundred-day trophy are counted and never spent.
-- The route readings are a stand-in's. The harness's measure has not read this game (ask `T3-routes-shape`), and
-  its long room cannot read a route that works behind a held door (7.2).
-- A reshuffle in the middle of a turn now draws from the fight's own generator, so a reading no longer depends on
-  which parts ran before it.
+- A dare's prize and a cell's pay are counted and never spent.
+- The route readings in the measure's shape are a stand-in's. The harness's measure has not read this game (ask
+  `T3-routes-shape`), and its long room cannot read a route that works behind a held door (7.2).
 - Its numbers are a draft's.
 
-### 14.8 Fights of grown things (round 2; the referee's findings 1 and 4)
+### 14.8 Fights of grown things (round 3; the referee's finding 1)
 
-The eight fights of 14.1, each from full health, the searching player, 40 seeds a fight: 320 fights a deck, 40
-of them the boss. Dev seeds, confirm in brackets. A deck is the starter with a route's scalers and partners, as
-Act 1 might leave it; no page, no trophy.
+The tables are in 7.2: the eight fights of 14.1 at Act 2's and Act 3's sizes, each from full health, 40 seeds a
+fight, 320 fights a deck and 40 of them the boss, with an act of seven in order beside them
+(`specs/beside.json`). What they are read for, and round 2's reading beside each:
 
-**At Act 2's size**: nerve and strain half again, hits a quarter harder.
+| What LN32 asks | Round 2 | Round 3 (dev; confirm) |
+|---|---|---|
+| The player who plays every card loses with any deck | With the plain deck of seventeen that player won 99.1% of Act 2's fights and 95.0% of Act 3's; with the route decks 63 to 81% and 39 to 57% | With the plain deck 5.9% (6.6%) and 2.8% (1.9%); with the route decks 4.4% to 31.6% and 1.3% to 30.9%; no act cleared by that player with any deck |
+| Each route deck beats the plain deck of its size | Plain: 100% of fights and 40 bosses at both sizes. The pot 95.0% and 25, then 85.6% and 7; the days 98.8% and 36, then 81.2% and 1; Hype 95.9% and 27, then 85.0% and 8; the full house 98.8% and 36, then 79.1% and 0 | Plain: 95.9% (95.3%) and 27 (25), then 91.6% (89.7%) and 13 (7). The pot 99.7% (99.7%) and 39 (39), then 97.2% (97.5%) and 31 (32); the days 99.7% (100%) and 39 (40), then 99.1% (98.1%) and 39 (38); Hype 99.1% (99.4%) and 37 (38), then 94.4% (91.6%) and 22 (14) |
 
-| Deck | Fights won | Bosses, of 40 | Health lost in a won fight | Bursts | Door locked, fights | Plays everything: fights won | A queue of six, of 40 |
-|---|---|---|---|---|---|---|---|
-| The starter | 76.9% (75.3%) | 0 (0) | 28.7 (27.6) | 2 (2) | 0 (0) | 25.3% (29.1%) | 0 (0) |
-| The starter, two Take Cover | 93.8% (94.4%) | 20 (22) | 9.3 (8) | 10 (11) | 0 (0) | 46.9% (42.8%) | 1 (0) |
-| The pot | 95.0% (94.1%) | 25 (23) | 7.0 (6.6) | 17 (18) | 0 (0) | 63.4% (59.7%) | 30 (30) |
-| The pot, two Take Cover | 96.6% (95.6%) | 29 (26) | 2.3 (2.6) | 16 (40) | 0 (0) | 71.3% (60.9%) | 40 (40) |
-| The hundred days | 98.8% (99.4%) | 36 (39) | 18.9 (18.8) | 1 (1) | 65 (61) | 81.2% (81.2%) | 1 (2) |
-| The hundred days, two Take Cover | 99.7% (100%) | 40 (40) | 5.6 (7.0) | 2 (1) | 71 (62) | 90.3% (86.3%) | 19 (16) |
-| Hype | 95.9% (95.3%) | 27 (26) | 13.6 (13.0) | 18 (24) | 0 (0) | 72.8% (74.4%) | 9 (8) |
-| Hype, two Take Cover | 100% (99.7%) | 40 (39) | 3.2 (3.8) | 34 (43) | 0 (0) | 94.4% (94.4%) | 25 (26) |
-| The full house | 98.8% (98.4%) | 36 (36) | 19.3 (18.5) | 0 (1) | 0 (0) | 72.2% (74.1%) | 2 (5) |
-| The full house, two Take Cover | 100% (100%) | 40 (40) | 4.7 (4.8) | 2 (2) | 0 (0) | 87.8% (81.9%) | 6 (7) |
+- The sizes are not round 2's (10.5), and a route's deck is not (7.2), so the columns are two readings of the
+  same question and not one measure run twice.
+- **Health.** In a won fight at Act 2's size the plain deck loses 6.9 (7.3) health, the pot 7.8 (9.5), the days
+  12.6 (12.1) and Hype 9.2 (10.3). A route deck wins the fights the plain deck loses, and pays a little more in the
+  ones both win; with health carried through Act 2 the plain deck clears 14 (15) acts of 20 and the route decks
+  19 (18), 15 (19) and 16 (16).
+- **The lock** goes off in 120 (125) fights of 320 at Act 2's size and 193 (201) at Act 3's.
+- **With the old cap of 25 turns** the plain deck read 94.7% and 24 bosses at Act 2's size and 90% and 13 at
+  Act 3's: the cap flattered the routes by about a point of fights.
 
-**At Act 3's size**: nerve and strain twice, hits half again. These are still Act 1's decks, two acts behind.
+### 14.9 What a card found does to the deck (the referees' findings on finds and on draws; L26, LN31)
 
-| Deck | Fights won | Bosses, of 40 | Health lost in a won fight | Bursts | Door locked, fights | Plays everything: fights won | A queue of six, of 40 |
-|---|---|---|---|---|---|---|---|
-| The starter | 44.7% (46.9%) | 0 (0) | 43.2 (42.8) | 3 (1) | 0 (0) | 9.7% (9.1%) | 0 (0) |
-| The starter, two Take Cover | 83.1% (83.1%) | 22 (22) | 19.6 (17.5) | 8 (9) | 0 (0) | 27.5% (22.5%) | 0 (0) |
-| The pot | 85.6% (84.7%) | 7 (4) | 12.4 (11.1) | 38 (34) | 0 (0) | 38.8% (37.2%) | 2 (3) |
-| The pot, two Take Cover | 88.1% (89.1%) | 2 (5) | 3.2 (4.3) | 64 (66) | 0 (0) | 40.6% (39.4%) | 30 (32) |
-| The hundred days | 81.2% (79.4%) | 1 (2) | 29.8 (29.4) | 5 (6) | 61 (48) | 56.6% (53.1%) | 0 (0) |
-| The hundred days, two Take Cover | 98.4% (98.1%) | 36 (35) | 15.0 (16.6) | 5 (5) | 102 (102) | 76.6% (64.7%) | 0 (0) |
-| Hype | 85.0% (85.3%) | 8 (10) | 22.0 (21.4) | 33 (30) | 0 (0) | 56.9% (64.1%) | 0 (0) |
-| Hype, two Take Cover | 95.0% (95.0%) | 24 (24) | 6.9 (7.0) | 59 (60) | 0 (0) | 83.1% (87.8%) | 6 (5) |
-| The full house | 79.1% (80.6%) | 0 (0) | 31.6 (31.3) | 18 (13) | 0 (0) | 53.7% (49.7%) | 0 (0) |
-| The full house, two Take Cover | 97.8% (98.1%) | 37 (40) | 15.3 (15.3) | 24 (25) | 0 (0) | 72.2% (65.9%) | 0 (0) |
+**Size alone, and each find alone** (`specs/finds.json`). The starter and one card: an act in order with health
+carried at Act 1's size, 20 seeds; and the eight fights from full health at Act 2's size, where the starter is
+short. The searching player. Dev seeds, confirm in brackets; the pool's cards by the fights won at Act 2's size,
+both pools together.
 
-**Beside round 1's**: the referee's probe was the same fights with nerve and strain at half again and at twice, hits
-as written, each route deck with two Take Cover. Round 1's rules run again through this file's simulation give the
-referee's table (its dev column is the middle one here). Fights won, then bosses of 40.
-
-| Deck, with two Take Cover | Half again: round 2 | Half again: round 1 | Twice: round 2 | Twice: round 1 |
+| The starter and | Act 2's size: fights won, of 320 | Act 1's size: acts cleared, of 20 | fights cleared, of 7 | health left |
 |---|---|---|---|---|
-| The starter, no Take Cover | 90.6% (92.2%); 10 (15) | 90.6%; 10 | 76.6% (79.1%); 5 (10) | 76.6%; 5 |
-| The starter | 92.8% (92.5%); 17 (16) | 93.1%; 27 | 87.8% (86.9%); 32 (31) | 77.8%; 15 |
-| The hundred days | 100% (100%); 40 (40) | 100%; 40 | 100% (100%); 40 (40) | 97.5%; 32 |
-| The full house | 100% (100%); 40 (40) | 98.4%; 38 | 100% (100%); 40 (40) | 95.3%; 29 |
-| Hype | 100% (100%); 40 (40) | 90.0%; 11 | 94.1% (95.0%); 21 (24) | 84.4%; 8 |
-| The pot | 97.5% (98.1%); 32 (34) | 87.5%; 10 | 88.7% (88.7%); 4 (5) | 76.9%; 3 |
+| nothing | 144 (151) | 18 (17) | 6.85 (6.85) | 23.6 (21.5) |
+| one card that does nothing | 145 (151) | 20 (19) | 7 (6.95) | 23.4 (25.6) |
+| two | 142 (136) | 20 (19) | 7 (6.95) | 24.2 (21.2) |
+| four | 143 (143) | 19 (20) | 6.95 (7) | 17.9 (17.2) |
+| seven | 141 (150) | 17 (15) | 6.75 (6.75) | 27.6 (19.6) |
+| A Week Goes By | 248 (240) | 20 (20) | 7 (7) | 41.5 (41) |
+| Hold the Door | 235 (233) | 20 (20) | 7 (7) | 46.4 (49.4) |
+| A Prize Nobody Asked For | 232 (231) | 20 (19) | 7 (6.95) | 43.8 (44) |
+| Steel Bars | 230 (232) | 20 (20) | 7 (7) | 54 (50.5) |
+| Take Cover | 230 (218) | 20 (20) | 7 (7) | 55.1 (55) |
+| Room for One More | 209 (201) | 14 (11) | 6.7 (6.55) | 22.1 (17.9) |
+| Read Me the Rules | 201 (202) | 18 (20) | 6.9 (7) | 37.5 (38) |
+| Wait For It | 194 (186) | 20 (20) | 7 (7) | 45.5 (49.3) |
+| Tally | 172 (182) | 19 (18) | 6.95 (6.9) | 37.1 (29.7) |
+| You Haven't Heard the Prize! | 148 (163) | 19 (18) | 6.95 (6.9) | 34.3 (33) |
+| Day One Hundred | 143 (150) | 20 (19) | 7 (6.95) | 23.4 (26.6) |
+| Found You! | 151 (140) | 10 (11) | 6.5 (6.55) | 14.6 (11.8) |
+| Head Count | 140 (144) | 13 (13) | 6.65 (6.65) | 18.2 (15.3) |
+| Hype Man | 136 (141) | 17 (18) | 6.85 (6.9) | 26.9 (24.8) |
+| Mixed Company | 141 (133) | 19 (20) | 6.9 (7) | 41 (39.6) |
+| Squeeze In | 138 (132) | 19 (20) | 6.9 (7) | 42.9 (46.2) |
+| Megaphone | 138 (132) | 20 (20) | 7 (7) | 39.9 (40.4) |
+| Lights Out | 132 (131) | 20 (20) | 7 (7) | 32.2 (33.8) |
+| Jump Cut | 136 (125) | 19 (20) | 6.9 (7) | 35 (35.2) |
+| Raise the Stakes | 135 (125) | 19 (20) | 6.9 (7) | 35 (35.2) |
+| Turn It Up | 135 (125) | 19 (20) | 6.9 (7) | 35 (35.2) |
+| The Unboxing | 135 (125) | 19 (20) | 6.9 (7) | 35 (35.2) |
+| Crowd Barrier | 135 (125) | 19 (20) | 6.9 (7) | 35 (35.2) |
+| Everybody Back In | 123 (113) | 9 (9) | 5.9 (6) | 14.2 (15.2) |
 
-- **Enemies that grow are met by a deck that grows.** The starter wins 76.9% of Act 2's fights and none of its
-  bosses, and 44.7% of Act 3's. A route deck from Act 1 wins 95 to 99% of Act 2's fights and 25 to 36 of its
-  bosses; against Act 3's it wins 79 to 86% and next to no boss until it has more Block.
-- **Each route's cost shows as health.** At Act 2's size a won fight costs the pot deck 7.0 health, Hype 13.6, the
-  days 18.9 and the full house 19.3: the two routes that hold a door pay for the time it takes.
-- **The price still binds.** The player who plays every card wins 63 to 81% of Act 2's fights with a route deck
-  and 39 to 57% of Act 3's, where the searching player wins 95 to 99% and 79 to 86%.
-- **The pot and a boss.** With two Take Cover at Act 3's size the pot deck wins 2 (5) bosses of 40 where the
-  starter with the same two wins 22 (22), and it bursts 54 (53) times in those 40 fights. The prize is offered
-  before the bars are up. That is the simulation's player, which looks one turn ahead (14.7); it is also the
-  route's own cost, and it is why the pot is the crowd's route and not the boss's (7.1).
-- **The lock** goes off in 65 (61) fights of 320 at Act 2's size and 102 (102) at Act 3's with two Take Cover.
-  Under round 1's rules it went off in 205 and 277 of the referee's fights.
-- **Against round 1's rules on the referee's own fights**, every route deck wins more, and the order the referee
-  found holds for bosses: the two strain routes first, then Hype, then the pot.
+- **A deck's size alone costs nothing**, as round 2 found: one to four cards that do nothing leave the starter
+  where it was at both sizes. Seven read a little lower in acts and the same in fights.
+- **No one card lifts the starter far more than the next** (the referee's finding 1; LN32). At Act 2's size the
+  five highest are A Week Goes By 248 (240), Hold the Door 235 (233), A Prize Nobody Asked For 232 (231), Steel Bars 230 (232), Take Cover 230 (218), of 320. In round 2 Steel Bars took the starter
+  from 1.8 fights of 7 to 5.95 and the next card to 4.45. Under panic what a short deck wants most is quiet bars
+  and Block, and several cards give them.
+- **A real card can still read worse than no card, and that is the player's.** At Act 1's size 4 of the 24
+  cost the starter four acts or more of 20 on both pools: Everybody Back In, Found You!, Room for One More, Head Count. Each is a card the
+  simulation's player plays when it should keep it (a scare of nine at a moth of eight; a shout that makes each
+  catch frighten the rest past their nerve), or a card whose draw it cannot plan around; a card that does
+  nothing in the same slot costs nothing. At Act 2's size
+  Everybody Back In reads more than sixteen fights under the starter on both pools.
+- T5 reads the same measure on the engine with its own pilot (the referee's measure of round 1). It is a measure
+  with no arms, not a fork.
 
-### 14.9 What a card found does to the deck (round 2; the referee's finding 5)
+**Cards that draw** (`specs/draws.json`; the referee's finding 3). One, two and three copies beside one, two and
+three cards that do nothing. Acts are 40 a deck here.
 
-An act in order with health carried, the searching player, 20 seeds a deck. Dev seeds, confirm in brackets. The last
-column is round 1's rules run again through this file's simulation (`--draw five --days-free --pot-stays`), dev
-seeds.
+| The starter and | Act 1's size: acts cleared, of 40 | health left | health lost in a won fight | Act 2's size: fights won, of 320 |
+|---|---|---|---|---|
+| nothing | 37 (37) | 22.4 (22.6) | 11.8 (11.6) | 144 (151) |
+| one card that does nothing | 38 (38) | 26.2 (27) | 10.8 (10.9) | 145 (151) |
+| two of them | 39 (32) | 26.8 (17.8) | 12 (11.9) | 142 (136) |
+| three of them | 35 (36) | 26 (19.7) | 11.1 (12.3) | 150 (143) |
+| one Read Me the Rules (Draw 2) | 37 (39) | 41.8 (40.1) | 6.7 (6.4) | 201 (202) |
+| two of them | 40 (40) | 54.9 (53.9) | 3.6 (3) | 246 (253) |
+| three of them | 40 (40) | 62.4 (61.8) | 1.2 (1.2) | 298 (301) |
+| one Tally (Draw 1, and its days) | 37 (35) | 37.5 (33) | 7.8 (8.6) | 172 (182) |
+| two of them | 39 (37) | 40.5 (36.5) | 8.1 (7.1) | 209 (208) |
+| three of them | 40 (39) | 49 (46.3) | 5 (4.6) | 220 (226) |
 
-| Deck | Acts cleared | Fights cleared, of 7 | Round 1's hand: acts, fights |
-|---|---|---|---|
-| The starter | 20 (19) of 20 | 7.0 (6.95) | 20, 7.0 |
-| The starter and one card that does nothing | 18 (19) of 20 | 6.9 (6.95) | 9, 6.35 |
-| and two | 19 (19) of 20 | 6.95 (6.95) | 1, 5.25 |
-| and four | 19 (19) of 20 | 6.95 (6.95) | 0, 2.8 |
-| and seven | 18 (17) of 20 | 6.9 (6.85) | 0, 1.75 |
-| The starter and one card of the pool, each of the 24 in turn: the mean | 16.6 (16.5) of 20 | 6.81 (6.81) | 11.2, 6.4 |
-| The starter and two finds drawn at random (8 decks) | 34 (34) of 40 | 6.78 (6.85) | 27, 6.47 |
-| and four | 29 (26) of 40 | 6.72 (6.55) | 19, 5.8 |
-| and seven | 31 (30) of 40 | 6.78 (6.75) | 7, 4.12 |
+- **A card that draws is worth more than a card that does nothing, and two are worth more than one.** At Act 2's
+  size one, two and three Read Me the Rules win 201, 246 and 298 fights of 320 where the cards that do
+  nothing win 145, 142 and 150. At Act 1's size the acts are level, since the starter already clears them,
+  and the health left is not: 41.8, 54.9 and 62.4 against 26.2, 26.8 and 26.
+- **The stack is steep.** Three Read Me the Rules take the starter nearly to the plain deck of seventeen at Act
+  2's size: with a hand of six, three cards that draw two show him most of his deck every turn. A3 sets how many
+  the pool offers; the card is not capped here.
+- **Tally** draws one, and its days are worth nothing to the starter: its readings sit between the card that does
+  nothing and Read Me the Rules, level with the first in Act 1's acts and over it in health left and at Act 2's
+  size.
+- **What round 2's hand did to them.** With the hand by the pile, two Tally clear 34 acts of 40 with 29
+  health left where by count they clear 39 with 40.5, and one Read Me the Rules 32 with 34.9 against
+  37 with 41.8. And Loud as round 2 had it, one and two Read Me the Rules clear 31 and 37 acts against
+  37 and 40 quiet: under panic a card that draws must not be the noise that sends a thing in.
 
-The same against Act 2's things, where the starter is short (1.8 fights of 7 and no act):
+### 14.10 A held room earns nothing by waiting (round 3; the referee's finding 2, L76)
 
-| Deck | Acts cleared | Fights cleared, of 7 | Round 1's hand: acts, fights |
-|---|---|---|---|
-| The starter | 0 (0) of 20 | 1.8 (1.85) | 0, 1.8 |
-| and one, two, four, seven cards that do nothing | 0 each | 1.55 to 1.95 | 0 each; 1.65, 1.05, 0.65, 0.45 |
-| and one card of the pool: the mean | 0 (0) of 20 | 2.29 (2.2) | 0, 1.8 |
-| and two finds drawn at random | 6 (7) of 40 | 3.15 (3.2) | 1, 2.27 |
-| and four | 8 (6) of 40 | 4.42 (3.95) | 0, 1.68 |
-| and seven | 12 (11) of 40 | 4.62 (4.75) | 0, 1.4 |
+The rule is in section 6 and promise 19: nothing is paid for the days on a door or for the turns a fight took.
+Round 2 paid a trophy for an act's first cell shut with a hundred days on its door, and the referee's player, who
+holds a whole room and never shuts, took it in the first plain room of an act. That player is in the simulation
+now (`specs/stall.json`), in the five plain rooms of Act 1, 40 seeds a room, with no cap. Dev seeds, confirm in
+brackets.
 
-- **A deck's size alone costs nothing now.** A card that does nothing is the control: it is never played, so all it
-  does is make the deck bigger. One to seven of them leave the starter's acts where they were, to within two of
-  20. Under round 1's hand one cost it 11 acts of 20, two cost 19, and four cost every one. On boss fights from
-  full health, 60 a deck, the starter with none, one, two, three, four, five or seven such cards wins 60 of 60;
-  it loses 30.1 health with none and 32.4 to 33.9 with any, the price of halves that are less even.
-- **More finds no longer cost more.** Under round 1's hand each find drawn at random made the starter worse: 27, 19
-  and 7 acts of 40 with two, four and seven. Now seven do as well as two. Against Act 2's things, where a deck must
-  have grown, seven finds take the starter from 1.8 fights to 4.6 and from no act to 12 of 40; under round 1's
-  hand they took it down to 1.4.
-- **A real card can still read worse than no card, and that is the player's.** Of the 24 single finds, 17 (18)
-  leave the starter within a quarter of a fight of where it was; under round 1's hand 5 did. The ones that read
-  lower are the cards that draw (Read Me the Rules, Head Count, Tally) and lone pieces of a route (Everybody Back
-  In, Jump Cut, Room for One More). A card that does nothing in the same slot costs nothing, so what reads there
-  is the simulation's player playing a card its leaf misprices, on prices set for the starter (14.7). A card that
-  draws now has a cost the leaf does not see: it takes from the next hand.
-- **What T5 reads to confirm it**, on the engine with its own pilot: the share of single finds that leave the
-  starter no worse over an act (the referee's measure), with a card that does nothing beside them. The direction:
-  the card that does nothing costs nothing, and nine finds in ten are no worse. It is a measure with no arms, not
-  a fork: the rule is settled in 2.2.
-- **Two faults of the hand were found on the way and are mended in the rule** (14.6, items 7 and 8): a deck of odd
-  size frozen in two halves, and a card that draws played again in the same turn.
+| Deck, the plain rooms of Act 1 | Rooms cleared, of 200 | by a door locked at a hundred | on a pen the bars could not have held | Turns | Health lost in a cleared room | Prize money a room |
+|---|---|---|---|---|---|---|
+| The starter, the searching player | 200 (200) | 0 (0) | 0 (0) | 3.8 (3.8) | 6.3 (6.3) | 4.75 (4.62) |
+| The starter, the held room | 143 (136) | 143 (136) | 0 (0) | 32.3 (32) | 16.8 (13.8) | 4.49 (4.14) |
+| The hundred days, the searching player | 200 (200) | 0 (0) | 0 (0) | 1.9 (1.9) | 0 (0) | 7 (7) |
+| The hundred days, the held room | 193 (197) | 193 (197) | 0 (0) | 5.1 (4.8) | 4.2 (3.4) | 6.68 (6.87) |
+
+- **Waiting pays nothing and costs health.** With the starter the held room reaches the hundred in 143 (136)
+  rooms of 200, in about 32.3 turns, and loses the rest; it loses 16.8 (13.8) health in a room it clears where
+  the searching player loses 6.3 (6.3), and its prize money is 4.49 (4.14) a room against 4.75 (4.62). Under panic
+  holding a whole room is no longer safe either: the pen burst 177 (189) times.
+- **Two answers were read.** The referee's own, a trophy only for a lock that catches a pen the bars could not
+  have held, pays this player nothing with the starter (0 (0) such locks) and next to nothing with the days deck at
+  Act 2's size (0 (2)); but it is one more thing to arrange a wait around. Paying nothing for days at all is the
+  shorter rule and cannot be waited for. That is the one taken.
+- **What the square pays, it pays the turn the last one is in.** In the room of two chairs and a guard the held
+  room's prize money is 7.65 against 5.4, because one cell of three pays nine. That is the reason to hold a
+  door (section 1), it is paid for in rattle and risk, and it grows with nothing: the same cell shut on turn 3
+  or on turn 30 pays nine.
 
 ## 15. Forks for T5
 
@@ -1208,14 +1337,13 @@ each is as decided.
 |---|---|---|---|---|
 | 1 | `hundred-days` | as given (the lock); count-up (every ten days a bar) | The share of the days deck's fights where the tally changes the line: a lock that catches past the bars, or day-bars that hold a rattle the bars alone would not | The owner at stop 1 (LN7, L75). Both built and logged; the share is shown to him beside each |
 | 2 | `burst` | half its nerve and a harder hit that turn; stays at its nerve (draft-1); half its nerve and a quarter braver (draft-3's price for a run-out) | With health carried over the act: the greedy player's health left against the search's; and the share of fights that burst at two presses running | The widest gap whose share of fights bursting twice running stays under one in twenty for the searching player. Never a softer burst (the bold judge) |
-| 3 | `strain`, on two axes | Strain against nerve: as drafted (about two thirds); a quarter lower; a quarter higher. Size, every thing's nerve and strain together: as drafted by act (10.5); a fifth lower; a quarter higher | The share of the reference player's turns with a card kept in hand; the plays-everything player's acts cleared against greedy's, with health carried. For size: with the deck an act leaves, against the next act's things, the fights the plays-everything player wins beside the reference player's, and the turns a won fight takes | Kept in hand on between a third and four fifths of turns (draft-3's band), with plays-everything clearing fewer acts than greedy. For size: the widest gap between the two players at which a won fight takes no more turns than Act 1's does with the starter |
+| 3 | `strain`, on two axes | Strain against nerve: as drafted (about two thirds); a quarter lower; a quarter higher. Size, every thing's nerve and strain together: as drafted by act (10.5); a fifth lower; a quarter higher | The share of the reference player's turns with a card kept in hand; the plays-everything player's acts cleared against greedy's, with health carried. For size: with the deck an act leaves (seventeen cards after Act 1, about twenty-four after Act 2), against the next act's things, the fights the plays-everything player wins beside the reference player's, the fights a plain deck of that size wins beside a route deck's, and the turns a won fight takes | Kept in hand on between a third and four fifths of turns (draft-3's band), with plays-everything clearing fewer acts than greedy. For size: the widest gap between the two players at which a won fight takes no more turns than Act 1's does with the starter, and at which the plain deck of that size loses fights a route deck wins (round 3: at the sizes drafted the decks of twenty-four all win; 7.2) |
 | 4 | `rattle` | 1, 2, 4; 0, 2, 4 (draft-1); 2, 2, 2 | The share of turns the door is held of those it could be; days earned by rattle a fight | Held between a fifth and a half; a class that changes the share |
 | 5 | `dare` | a bet by card, paid in prize money; two shut in for every dare, paid in two cards (draft-1) | On whole runs: the share of dare cards in hand that are played; the share won; health lost to forfeits a fight; what the prize money bought | Played between a fifth and four fifths; a run with dares ends no poorer in health and cards together than the same run with plain finds |
 | 6 | `megaphone` | aimed cards only; any card at the nearest thing (draft-3) | The Hype deck's bursts a fight, and its fights won, beside its route reading | The arm that clears the line with fewer bursts a fight than the pot deck's |
 | 7 | `hidden` | a hider found by an aimed card; nothing hidden | The share of a fight's intents hidden; the share of hiders found before they first act | Found before acting more often than not, or Found You! is cheaper |
-| 8 | `full-house` | things in the pen; things gone in on this press | In fights with a crowd of five or more at each act's size, and on each act's boss: the full-house deck's fights won and health lost, beside the pot deck's on the same fights. Round 1 aimed this at the long room, which cannot read it (7.2) | The count under which the deck wins a crowd as often as it wins a boss with company. If neither does, Squeeze In keeps the pen's count and a card that counts the press joins the pool beside it |
 
-T5's gate leaves at most two open. Fork 1 is the owner's and stays open to stop 1 whatever is measured.
+T5's gate leaves at most two open. Fork 1 is the owner's and stays open to stop 1 whatever is measured. Round 3 took out fork 8 (`full-house`: the cards of a held door are no route, 7.4); the forks are seven.
 
 ## 16. Every name, checked
 
@@ -1227,6 +1355,7 @@ T5's gate leaves at most two open. Fork 1 is the owner's and stays open to stop 
   wiki (story 5.6), and never on a control.
 - Mystery Box (draft-4) and Odd Couple (draft-1's trophy) are not used: the first is an entry's title, as draft-2's
   seat found, and the second is a well-known work's name.
+- Round 3 named no card, trophy or status.
 - The game's titles list is not in the lane yet. LN30 has A3's seat fill it with `titles.py fill` before the pool's
   names are checked; this file's names go through that check again then.
 
@@ -1305,12 +1434,12 @@ payoff in Block that cages nothing; the shop refusing a card; the run layer, whi
 |---|---|---|---|---|
 | The base | rows and buildable: draft-2. bold: draft-3. All three: draft-1 second or third | Draft-1's pen, under draft-3's price | Each judge names the pen as the thing to lay under its first pick: rows' open item 2, bold's own line "put draft-1's pen first and take noise as a cost on its cards", buildable's "nerve the health". Section 14.2: the turn binds | Take draft-2's door on a bar with a floor: it is cheaper and the measure reads it today. Its hundred days are then not played, and LN12-cage is met by the letter |
 | Whether a thing has health | rows: nothing should. buildable: a thing's resistance should be the chassis's health | Both. The player sees nerve filling and nothing dies; the engine keeps the nerve left in `hp` | judge-buildable's facts 3 to 5: the leaf, the bar, the text game and the measure read health and nothing else | Keep nerve in the module's state and ask the harness for a member that reports a module's work and its stress: M, before A3 |
-| Energy | buildable: keep draft-1's chalk. rows: drop it unless the pen needs a price. bold: noise is the price | No energy; a card's price is its Loud number | The pen does need a price (14.4's last row: at draft-1's strain, playing everything wins 97.8%). Noise is that price once strain is real: plays-everything wins 69% and no act, and the search keeps a card back on 64% of turns | Give the economy three a turn. The tin then shows it, and fork 3's strain comes down a quarter |
+| Energy | buildable: keep draft-1's chalk. rows: drop it unless the pen needs a price. bold: noise is the price | No energy; a card's price is its Loud number | The pen does need a price (14.4's last row: at draft-1's strain, playing everything wins 97.8%). Noise is that price once strain is real. Round 2's referee found it bound only a deck short of bars; with panic (round 3) the player who plays every card wins 5.3% (3.4%) of fights with the starter, at most 40.3% with any grown deck at Act 2's or Act 3's size, and no act, and the search keeps a card back on 75.3% (75.3%) of turns | Give the economy three a turn. The tin then shows it, and fork 3's strain comes down a quarter |
 | A card's word to a module | buildable: `mech` in the card slot. Drafts 2, 3, 4: the `cardPlayed` hook | `mech` in the card slot | A card's words stay written from its operations, and the scaling measure reads operations as data | File `cardPlayed` with its first reader and its test |
 | The class | rows: what holds a thing (draft-3, draft-codex). buildable: a number the cage must beat | A number and a behaviour: strain, and the rattle on a held door | "Keter means it gets out" is the rattle; a procedure by class asked for rules the engine has no path for | Give Keter a rule of its own (held only by the lock): one promise and its test |
 | The hundred days | rows, bold: played, draft-1's or draft-4's. buildable: draft-2's at home is the cheap one | Draft-1's lock, played; cells keep the days they went down with | 4.1: the lock caught past the bars in 87 fights of 320 | Section 4.2's variant, by the owner at stop 1 |
 | How a day is earned | rows, buildable: a day for each bar rattled away. bold: every held thing rattles, and the scarecrow stays | Both | 14.4: a free hold is held on 56% of turns | Fork 4 |
-| The pile-in's count | all three: things gone in on this press | Things in the pen. Round 1 added "and it is not a route"; round 2 put the route back on the fights' reading (7.4) | 14.4: the two counts read the same in every fight the simulation plays | Fork 8, in fights with a crowd |
+| The pile-in's count | all three: things gone in on this press | Things in the pen, and no route: round 1 struck it, round 2 put it back on fights read beside the starter, and round 3 struck it again beside a plain deck (7.4) | Round 2's reading: the two counts read the same in every fight the simulation plays. Round 3's: under plain at every size (7.4) | A3 builds a route on a count that reads a crowd and a boss alike |
 | Lockdown | buildable: drop it as a route. bold: give it a price and a height | Dropped as a route | It read 1.46 in its own draft; three routes clear without it | Bring it back at A3 on the bold judge's count (kept bars rattle with every thing they ever held) |
 | The dare's cost | bold: too soft; each open dare should raise the next. rows, buildable: take it as written | The step is taken. The pay was changed and the bet named by the card | 14.5 | Fork 5 |
 | The pot's reach | draft-1's fork (every loose thing, or one); bold: keep every loose thing | Every loose thing | The cost is the payoff's own fact; its bursts show it | Make it the thing it is offered to; the route then asks less |
@@ -1325,7 +1454,7 @@ payoff in Block that cages nothing; the shop refusing a card; the run layer, whi
    steps, then the rattle, then the scarecrow. Every promise of the pen is proved on it first.
 3. **`pen` and `dare`** on the contract (section 11), with `value` and `scales` written with the module (LN14).
 4. **The probe pack** in place of the scaffold's, at this file's draft numbers: the starter, section 3's 27 pool
-   cards, the simulation's eight kinds of thing and eight fights, the statuses of 7.5 that those cards use, the ten
+   cards, the simulation's eight kinds of thing and eight fights (14.1, at round 3's sizes), the statuses of 7.5 that those cards use, the ten
    trophies of 7.3 as relics. The economy gives no energy; every fight is won by clearing the room (no step). The
    pack's `map` is 10.6's, with its test; where an ask of 10.6 is still open the test names it and fails on that
    alone.
@@ -1341,7 +1470,7 @@ tests, so a deliberate break's test runs the same example on a planted copy and 
 | 1 | Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door. | A thing frightened far past its nerve is still on the board until the press. Every `defeated` event of a won fight says "caged". The pack's check finds no other path |
 | 2 | There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too. | Five cards played from a hand of five. The observation has no energy (`unused`). A Loud 2 card moves every loose thing 2 and no held thing |
 | 3 | At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left. | Three things, two at their nerve: two run. A pot of 5 brings in the third at 5 short, and the pot reads 0. A pot of 5 with two things each 3 short brings in one, and reads 2 |
-| 4 | The pen holds while its bars are at least the strain of everything in it. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls to half its nerve. | Bars equal to the strain hold; one fewer bursts. After the burst the bars read 0, each thing's Fright is half its nerve, and its hit that turn is the forecast's |
+| 4 | The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls to half its nerve. | Bars equal to the push hold; one fewer bursts. After the burst the bars read 0, each thing's Fright is half its nerve, and its hit that turn is the forecast's |
 | 5 | A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move. | Two things shut in: one cell of two, bars 0, both gone. Held: both stay on the row and neither acts |
 | 6 | Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes. | A Safe, a Euclid and a Keter held: seven bars gone, seven days. With three bars up: three gone, three days |
 | 7 | At each turn's start each loose thing takes one Fright for each thing in the pen. | Two held, one loose: it takes 2. None held: 0 |
@@ -1356,11 +1485,13 @@ tests, so a deliberate break's test runs the same example on a planted copy and 
 | 16 | A dare names its bet. It is judged at the end of the turn after it is taken, or as the room clears. Won, it pays prize money. Lost, its forfeit lands at the start of the turn after, or at the first turn of the next fight. | Four fights: a dare met next turn; one missed; one met as the room clears; one missed as it clears, whose forfeit is the first thing the next fight does |
 | 17 | Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. | Three dares in one turn: their forfeits rise by the step, and all three are open |
 | 18 | `dare` writes none of `pen`'s state. | 11.3's test, on the pair of modules |
-| 19 | A cell pays prize money by the square of its head count as the fight closes. The first cell of an act shut with a hundred days on its door pays a trophy. | Cells of 3, 1 and 1 pay 11. A locked cell in Act 1 pays one trophy, and a second pays none |
+| 19 | A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the days on a door or the turns a fight took. | Cells of 3, 1 and 1 pay 11. The same three cells shut on turn 3 and on turn 30, with no days and with a hundred on the door, pay 11 each time, and the fight's reward is the same |
 | 20 | `progress` never falls. | A burst after a catch leaves it where it was. `mechanic.contract`'s probe reads it too |
 | 21 | The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose. | A held pen of two: his move bursts it. Alone with him, door held: he is in the pen; shut: caught |
-| 22 | He goes through his deck every two turns: half of a fresh pile, rounded up, then what is left, and never fewer than five. So a card found never makes another card come round less often. | Decks of 10, 11, 17 and 30 draw 5 and 5, 6 and 5, 9 and 8, 15 and 15; a deck of 8 draws 5 a turn. Over ten turns with no card that draws, every card of a deck of ten or more is drawn exactly five times; under `hand: "five"` a card of the deck of 17 is drawn twice |
+| 22 | Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next. | Decks of 10, 11, 17 and 30 draw 5 and 5, 6 and 5, 9 and 8, 15 and 15; a deck of 8 draws 5 a turn. Over ten turns with no card that draws, every card of a deck of ten or more is drawn exactly five times; under `hand: "five"` a card of the deck of 17 is drawn twice. The starter with Read Me the Rules, played on turn 1: he holds 8 cards that turn and draws 5 on turn 2 and 6 on turn 3 |
 | 23 | No card is played twice in a turn: a card played joins the discard pile as the turn ends. | The starter with three Read Me the Rules, all three played in one turn with the pile run out: the shuffle that follows holds none of them, and the turn ends after at most thirteen plays |
+| 24 | Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright. | A moth of nerve 8 and strain 6 at Fright 8 is held by 6 bars. At Fright 11 it bursts 8 bars and is held by 9. After a burst it is at Fright 4 and pushes with 6 again |
+| 25 | What a thing takes of the prize, it does not push with. | A thing of nerve 29 and strain 18 at Fright 17, with a pot of 12: it runs in, the pot reads 0, and 6 bars hold it. The same thing frightened to 29 with no pot needs 18. After a burst it pushes with 18 again |
 
 ### 19.3 The deliberate breaks
 
@@ -1372,7 +1503,10 @@ T4 makes each break and shows the check that catches it.
 | A thing at zero is removed as killed | Promise 1's example |
 | A day chalked for a turn passing, or by a day card on an empty pen | Promise 9's example |
 | A pot that stays whole after it brings a thing in | Promise 3's example |
-| A hand of five from a deck of seventeen | Promise 22's example |
+| A hand of five from a deck of seventeen; a hand that is smaller the turn after a card that draws | Promise 22's example |
+| A thing past its nerve that pushes with its strain alone | Promise 24's example |
+| A thing that took the prize and pushes with its whole strain | Promise 25's example |
+| A trophy for a hundred days on a door, or any pay that grows with the turns a fight took | Promise 19's example |
 | A card played that is shuffled back in the same turn | Promise 23's example |
 | A Safe thing that rattles nothing | Promise 6's example |
 | The lock under `count-up` | Promise 8's example |
@@ -1394,15 +1528,15 @@ are `pen` and `dare`.
 | Part | What it holds |
 |---|---|
 | **The modules** | `plan.mechanics`: `pen` (defining), `dare` (risk). `secondWay: false` is the `pen` module's own member |
-| **The promises** | `plan.promises`: the twenty-three of 19.2, in order, from a `PROMISES` list (promise N is `PROMISES[N - 1]`) |
-| **The forks** | `bible/forks.json`: the eight of section 15, each with its arms as content paths, its measure, its direction, its player (the reference player: the engine's searching player with the modules' `value`) and its population, written before anything is measured |
-| **The growth systems** | `plan.growth`, four: "the deck: cards of each route, found and bought"; "Ruth's pages: a card's better face"; "trophies: what feeds a count, lifts a limit of the pen, or leans into dares"; "the block: cells that pay by the square of their head count, and a trophy for an act's first hundred-day cell" |
-| **The routes** | `plan.archetypes`: `pot`, `days`, `hype`, `full-house` (7.1). A card's route is its `mech.pen.route`. Each route's scalers and counts are the `scales` words of 11.1: the pot ("the pot"), the hundred days ("days on the door"), Hype ("your Hype"), the full house ("things in the pen"). Two break nerve and are read in the measure's shape; two break strain and are read in fights until the measure reads a held door (7.2) |
+| **The promises** | `plan.promises`: the twenty-five of 19.2, in order, from a `PROMISES` list (promise N is `PROMISES[N - 1]`) |
+| **The forks** | `bible/forks.json`: the seven of section 15, each with its arms as content paths, its measure, its direction, its player (the reference player: the engine's searching player with the modules' `value`) and its population, written before anything is measured |
+| **The growth systems** | `plan.growth`, four: "the deck: cards of each route, found and bought"; "Ruth's pages: a card's better face"; "trophies: what feeds a count, lifts a limit of the pen, or leans into dares"; "the block: cells that pay by the square of their head count" |
+| **The routes** | `plan.archetypes`: `pot`, `days`, `hype` (7.1; round 3 struck `full-house`). A card's route is its `mech.pen.route`. Each route's scalers and counts are the `scales` words of 11.1: the pot ("the pot"), the hundred days ("days on the door"), Hype ("your Hype"). Each is read in fights beside a plain deck of its size (7.2); the pot and Hype are read in the measure's shape too |
 | **The map** | The content's `map`, as 10.6 writes it, with A1's test that every seed's act meets it. Not a field of `Plan` |
 | **The risk resource** | Not a field of `Plan`. Dares: the open dares, the forfeits due and what is owed are `dare`'s state (11.2) |
 | **The statuses** | Not a field. The pack's status table holds Shaken, Riled, Jumpy, Waiting, Jitters, Hiding, Hype and Netted (7.5). Block is the chassis's. Fright is the chassis's health under the word "nerve" |
 | **The hub's places** | `plan.hub`: none of the module's. The story's rooms: the bunk room (Rest), the tray lift's hatch (Shop), the block and Cell One (home) |
-| **What a check counts** | `plan.counts`, what this plan itself promises: `acts` 3; `people` and `bosses` as `bible/story.ts` names them; `archetypes` 4; `scalers` 9 (the cards marked in section 3); `growth` 4; `promises` 23; `forks` 8. And the probe pack's sizes, which T4 writes as it builds it: `cards` 32 (the starter's 5 and 27 of the pool), `enemies` 8 kinds, `encounters` 8 fights (5 plain, 2 hard, 1 boss), `relics` 10. The game's pool, relics and encounters are A3's and A4's to write here when they write them; the harness's content plan is the target `content.counts`, and no number of it is copied |
+| **What a check counts** | `plan.counts`, what this plan itself promises: `acts` 3; `people` and `bosses` as `bible/story.ts` names them; `archetypes` 3; `scalers` 11 (every card 11.1's `scales` gives a growth word: the nine of the three routes and of a held door marked in section 3, and Head Count and Mixed Company); `growth` 4; `promises` 25; `forks` 7. And the probe pack's sizes, which T4 writes as it builds it: `cards` 32 (the starter's 5 and 27 of the pool), `enemies` 8 kinds, `encounters` 8 fights (5 plain, 2 hard, 1 boss), `relics` 10. The game's pool, relics and encounters are A3's and A4's to write here when they write them; the harness's content plan is the target `content.counts`, and no number of it is copied |
 | **Acts built** | `plan.built`: absent. The first act by the join and every act by the integration, as the graph has it |
 
 ## 21. The owner's rows and the lines carried
@@ -1414,10 +1548,17 @@ are `pen` and `dare`.
 | L5, L80 | The reference read for its reasons: a turn is new when it changes what is scarce (section 1); runs go off where two systems multiply (section 6). One card pool |
 | L9 | Section 6: four growth systems. A card found is growth and never a cost by the deck's size (2.2, 14.9) |
 | L21 | 7.3: three trophies that lift a limit of the pen and keep a price |
-| L25 | Four routes (7.1), and dares |
+| L25 | Three routes (7.1), the cards of a held door (7.4), and dares |
+| L26 | 2.2 and 14.9: a card that draws adds to this hand and takes nothing from the next, so each brings the deck round more often; one is worth more than a card that does nothing and two more than one |
+| L42 | 2.7 and story 6.5: the run is lost with his health, and nothing in the mechanic gives a way back |
+| L75 | Section 4: the hundred days fire a rule at a known count, as the owner's example gives it; the variant with no rule at any count is built beside it and the owner picks at stop 1. Nothing else counts down, and no fight has a cap of turns (14.1) |
+| L76 | Section 6, promise 19 and 14.10: nothing is paid for the days on a door or for the turns a fight took, and a room held to the hundred earns less than the same room caught at once. `secondWay` is false and a cleared room pays nothing more |
+| L122 | 7.5: what rides Fright over time, and whose partner it is |
 | L123 | 10.5: what grows by act, and the number the player's growth must meet |
-| LN21, LN22 | 10.6: the Site's plan as the content's `map`: its kinds, rows, widths, weights and spacing, with what a seed's plan holds |
-| LN31 | Section 24: the nine findings, each with what changed |
+| LN21, LN22 | 10.6: the Site's plan as the content's `map`: its kinds, rows, widths, weights and spacing, with what a seed's plan holds; the two bunk rooms under two words |
+| LN31 | Section 24: the nine findings, each with what changed. A card that does nothing still costs the starter nothing (14.9) |
+| LN32 | Section 25: the pen, its door, the cage, the hundred days, the dares and the map are kept; five other answers were read before panic was taken (14.4, 14.6); what keeps quiet scarce and what a route gives are rules (2.1, 2.4, 7.1); the five proofs are in 7.2, 14.8, 14.9 and 14.10 |
+| LN33 | 10.6: Hard rooms stand from the story's row 7 (`from: { hard: 6 }`), no lower than their pieces |
 | L27, L28 | 7.5's table; 7.3's Mixed Bag and the two variety cards |
 | L133, P1 | 7.6; each route's cost is its own and nothing is capped |
 | P17 | Section 23 ends with what was done and what is open |
@@ -1427,7 +1568,8 @@ are `pen` and `dare`.
 | LN12-cage | Promise 1; nothing has health to lose and nothing leaves but by a shut door |
 | B5.25-kind | Section 13's last line |
 | B1.4-risk-relics | Section 5's three trophies |
-| LN13, B5.24-routes | 7.1 and 7.2: four routes, each with its scaler, what it asks and its cost, read in the measure's shape and in fights of grown things. No one route stands above the rest once days pass only for somebody |
+| LN13, B5.24-routes | 7.1 and 7.2: three routes, each with its scaler, what it asks, what it gives that plain cards do not and its cost, each read in fights beside a plain deck of its size, and two in the measure's shape. None pays for being played last |
+| B5.16-own-turn | Section 1 and 7.2: the turn is not "play the hand" for any deck: the player who plays every card loses with the starter, the plain deck and each route deck |
 | LN14 | 11.1's `scales`, for T4 to write with the module |
 | LN19 | Section 1; 2.1's old things; the scarecrow |
 
@@ -1440,7 +1582,7 @@ Each can be undone; section 18 holds the eleven that answer a judge.
 | A thing's strain is about two thirds of its nerve | Draft-1's half | 14.4's last row: at a half, with no energy, playing everything wins 97.8% of fights and 15 acts of 20 | Fork 3 |
 | A burst leaves things at half their nerve, angry for a turn | Draft-1's: at their nerve | 14.4: draft-1's widens greedy's gap by 4 points and can lock a fight | Fork 2 |
 | Megaphone works through aimed cards; Hype has a reader for bars | Draft-3's Megaphone | 14.4 | Fork 6 |
-| Round 1: the full-house cards are not a route, and read things in the pen. Round 2 overturned the first half (7.4) | A fourth route on the judges' count | Round 1's long room read it flat and could not tell; in fights it pens bosses | Fork 8 |
+| Round 1: the full-house cards are not a route, and read things in the pen. Round 2 overturned the first half and round 3 restored it (7.4) | A fourth route on the judges' count | Round 1's long room read it flat and could not tell; beside the starter it penned bosses; beside a plain deck of its size it is under it | 7.4 |
 | A dare pays prize money, names its own bet, and is owed past the fight | Draft-1's two cards and a bet of two | 14.5 | Fork 5 |
 | The card's number is "Loud" | "Noise" | An entry's title, and delve's word (section 16) | Rename in the words table |
 | Nan's three are the three route trophies, each feeding a count | Draft-1's three, each starting a count | The judges on trophies that hand a count over | Name three others in 7.3 |
@@ -1451,49 +1593,63 @@ Each can be undone; section 18 holds the eleven that answer a judge.
 | **Round 2.** He goes through his deck every two turns | Round 1's hand of five; or a fork for T5, as the referee proposed (LN31 asks for a rule) | 14.9: a card that does nothing cost the starter 11 acts of 20 under a hand of five, and costs it none now | `hand: "five"` in the pen's tuning |
 | **Round 2.** A day card chalks its days only while someone is behind the door | Round 1's day cards, on any pen; or a tally that stops at a hundred | 14.4: with the new hand and round 1's day cards the door locked in 208 fights of 320 at Act 2's size, and the player who plays every card won 97.5% with that deck | `days: "any-pen"` in the pen's tuning |
 | **Round 2.** What the pot brings in takes its share of it | Round 1's pot, whole for the fight; or bars for the pot, as the referee offered | 14.4: with the new hand the adders alone cleared the line (2.67), and a pot over half a nerve sent a thing back in at every press; taken, the pot deck with two Take Cover bursts 16 times in Act 2's 320 fights against 97 and wins a queue of six 30 times of 40 against 14 | `pot: "stays"` in the pen's tuning |
-| **Round 2.** Four routes: the full house is one, read in fights | Three routes, as round 1; or two, counting only what the long room reads | 7.2: 36 bosses of 40 at Act 2's size where the starter wins none | Take `full-house` out of `plan.archetypes` |
+| **Round 2.** Four routes: the full house is one, read in fights | Three routes, as round 1; or two, counting only what the long room reads | 7.2: 36 bosses of 40 at Act 2's size where the starter wins none | Take `full-house` out of `plan.archetypes` (round 3 did: 7.4) |
 | **Round 2.** The acts' sizes are drafted here: half again and twice, hits by less | Left to A4 with no number | 14.8: at those sizes the deck Act 1 leaves is about right for Act 2 and short for Act 3 | A4 and A6 set the game's; fork 3's second axis measures it |
 | **Round 2.** The plan's widths and weights are drafted here, and a Rest room is two kinds until the map offers a choice in one stop | Left to A1, as the story left them; one Rest kind, waiting on the harness | 10.6: 300 plans made with the core's own maker, none with a fault | A1 changes them in the content; one kind once `T3-map-rules` is answered |
 | **Round 2.** What the screen shows before the press is `endTurnPlan`'s events, and `endTurn.forecast` is absent | Ask the harness for a forecast that lists a module's events | The forecast member lists card fires, and the press fires none; the plan already carries the pen's events | File the ask, with its first reader |
 | **Round 2.** The example fight is the starter and one find | Round 1's three finds | With three finds and the new hand that fight ends on turn 2 and asks nothing | `--deck "Last to Leave,Steel Bars,Found You!"` |
+| **Round 3.** Fright past a thing's nerve is strain (panic) | A hand of five with unplayed cards kept; panic from noise alone; noise that reaches the held; the din; energy, as section 18 offers | 14.4: with panic the player who plays every card wins 1.3% to 40.3% of fights with a grown deck where round 2's won 99%; each other answer leaves that player winning, or takes the careful player down with him | `panic: "off"` in the pen's tuning |
+| **Round 3.** What a thing takes of the prize, it does not push with | Round 2's pot; a prize that waits for the bars | 14.4: round 2's pot wins no boss under panic at these sizes | `prize: "pushes"` in the pen's tuning |
+| **Round 3.** Three routes: the cards of a held door are no route | Four, as round 2 | 7.4: beside a plain deck they read under it at every size and number tried | Put `full-house` back in `plan.archetypes` |
+| **Round 3.** A route's deck is read as the plain deck of its size with five finds swapped for the route's | Round 2's decks of seven route cards | Those decks carry none of the Block the plain finds do, so the reading compared Block and not the route (14.6, item 12) | `specs/beside.json` names the decks; any deck can be read with "+A|B|C" |
+| **Round 3.** The sizes: Act 1's things at 0.85 of round 2's; Act 2 at three times and Act 3 at four, hits a quarter harder and half again | Round 2's half again and twice | 10.5 and 14.4: at round 2's sizes the plain deck of seventeen wins every fight, and under panic the starter cleared 11 acts of 20 on round 2's things | A4 and A6 set the game's; fork 3's second axis |
+| **Round 3.** Six card numbers: the three plain finds smaller, Read Me the Rules quiet, A Week Goes By with Block 4, Day One Hundred by the whole count, Crowd Barrier twice his Hype | Round 2's numbers | 14.4, a row each; 14.9 for Read Me the Rules | A3 writes the game's pool |
+| **Round 3.** The hand goes by count, and a card that draws takes nothing from the next hand | Round 2's hand by the pile | 14.9: by the pile, two Tally cleared fewer acts than two cards that do nothing | `hand: "five"` is still the owner's overrule of the whole hand |
+| **Round 3.** Nothing is paid for the days on a door | The referee's remedy: a trophy only for a lock that catches a pen the bars could not have held | 14.10: both pay the held room nothing; the first cannot be waited for | Name the trophy in 7.3 and its test in promise 19 |
+| **Round 3.** Hard rooms from the story's row 7, at weight 16; the two bunk rooms worded Rest and Read | Hard pieces for rows 4 and 5 (LN33's other arm); one word | 10.6: 300 plans with no fault, every one with a Hard room; the story's pieces stay where it put them | A1 changes the content |
+| **Round 3.** No cap on a fight's turns in the simulation | The cap of 25 | 14.7: twelve of the plain deck's seventeen lost fights at Act 2's size were fights at the cap | `TURN_CAP` in `sim.py` |
+| **Round 3.** The din and a prize that waits are not taken, and no fork is added for them | A ninth fork | 14.4 and 7.2: neither parts decks of twenty-four | Add the fork with `DIN_FREE` as its arm |
 
 ## 23. Done and open
 
-Done: one mechanic, the pen, with noise as a card's price and a hand that goes through the deck every two turns;
-its risk module; four growth systems; four arranged routes, two read in the measure's shape and two in fights of
-grown things, on two seed pools; what grows by act; the run on the Site's plan as the content's map, made 300
-times with the core's own maker; the hundred days as given and the variant; the example fight; the contract for
-both modules with the L62 test; twelve asks filed; twenty-three promises with their proofs and the breaks; eight
-forks with measures; the plan; a simulation of four players over the same fights, with each changed rule read
-both ways and round 1's rules run again beside round 2's.
+Done: one mechanic, the pen, with noise as a card's price, panic as what makes that price bind every deck, and a
+hand of half the deck by count; its risk module; four growth systems; three arranged routes, each with a rule for
+what it gives that plain cards do not, each read in fights beside a plain deck of its size at Act 2's and Act 3's
+sizes on two seed pools, and two in the measure's shape; what grows by act; the run on the Site's plan as the
+content's map, made 300 times with the core's own maker as merged; the hundred days as given and the variant;
+the example fight; the contract for both modules with the L62 test; thirteen asks filed, one of them in round 3
+(`T3-pen-push`);
+twenty-five promises with their proofs and the breaks; seven forks with measures; the plan; a simulation of six
+players over the same fights, with each changed rule read both ways.
 
 Open, worst first:
 
-1. **The harness's measure has not read this game**, and as built it cannot read two of the four routes: it scales
-   nerve and not strain, its player never holds a door, and its base is the starter where this game's hand grows
-   with the deck (`T3-routes-shape`, `T3-routes-size`). `bold.spike-proved`, `bold.routes` and `bold.one-route`
-   wait on it.
-2. **Core asks stand between T4 and the engine**: `T3-caged`, `T3-zero-say`, `T3-card-mech` with `T3-card-aim`,
-   `T3-played-out`, `T3-plan-about`. T4 builds behind a port until they are answered. Without `T3-played-out` a
-   deck of cards that draw can play itself without end.
-3. **The map's rules cannot yet make this plan** (`T3-map-rules`, `T2-plan-settled`): a kind that stands only on
-   its spine row stops the maker. A1's map test fails on that until it is answered.
-4. **The pilot on a boss with a pot deck.** The simulation's player offers the prize before the bars are up and
-   wins fewer bosses than the same deck with no pot card (7.1, 14.8). A2 teaches the engine's pilot, or A3 gives
-   the pot a card that waits for the bars.
-5. **A real find can still read worse than a card that does nothing** (14.9): seven of the 24 single finds, the
-   cards that draw and lone pieces of a route. T5 reads the referee's measure on the engine.
-6. **The acts' sizes are drafts on a multiplier.** A4 and A6 set them; fork 3's second axis measures them.
-7. **The full house loses a crowd** (2 fights of 40 against a queue of six at Act 2's size). Fork 8 measures a
-   card that counts the press.
-8. **Search beats greedy by little in single fights with the starter** (100% against 96.9%). The gap is in health,
-   and in acts with health carried. T5 reads it on whole runs (forks 2 and 3).
-9. **The dare's prize is counted and not priced.** No shop is simulated (fork 5).
-10. **The hundred days are the owner's pick** at stop 1 (fork 1).
-11. **A hand of fifteen** has to fit the fight's screen, and the pen and its cages have to be drawn
-    (`T3-hand-fan`, `T3-pen-screen`, `T3-pen-cage`).
-12. **Hidden intents, the Director and the Porter are directions**, not simulated.
-13. **The titles list is not in the lane**; the names were checked by hand against a T2 seat's extract (LN30 is A3's).
+1. **A plain deck that keeps finding outruns the sizes drafted.** At twenty-four cards the plain deck wins
+   99.7% (100%) of Act 3's fights and each route deck no more (7.2). Under a hand of half the deck, size is
+   still most of a deck's power; panic binds the careless player and not this. A4 and A6 size Act 3 for the deck
+   Act 2 leaves, fork 3's second axis measures it, and the hand is the owner's to overrule (`hand: "five"`).
+2. **Hype is the nearest route to plain.** At Act 3's size its deck wins 94.4% (91.6%) and 22 (14) bosses of 40 against the plain
+   deck's 91.6% (89.7%) and 13 (7): above it on both pools, by the least of the three. Megaphone's overshoot is its own cost and its
+   pilot's hardest lesson.
+3. **The harness's measure has not read this game**, and as built it cannot read the hundred days: its player
+   never holds a door, and its base is the starter where this game's hand grows with the deck (`T3-routes-shape`,
+   `T3-routes-size`). `bold.spike-proved`, `bold.routes` and `bold.one-route` wait on it.
+4. **Core asks stand between T4 and the engine**: `T3-caged`, `T3-zero-say`, `T3-card-mech` with `T3-card-aim`,
+   `T3-played-out`, `T3-plan-about`. T4 builds behind a port until they are answered.
+5. **The simulation's player misplays some finds**: Everybody Back In, Found You!, Room for One More cost the starter the most acts
+   at Act 1's size, where a card that does nothing costs none (14.9). And boss counts turn on the pilot (14.7).
+   T5 reads both on the engine.
+6. **Three cards that draw are a steep stack** (14.9). A3 sets how many the pool offers.
+7. **The gate's queue of six is beyond every deck of seventeen** at the sizes drafted (7.2). A4 sizes it.
+8. **The map**: a Rest room's choice in one stop and a least count of Hard rooms wait on `T3-map-rules`; a plan
+   marks three or more Hard rooms on a little over half the floors (10.6).
+9. **The acts' sizes are drafts on a multiplier.** A4 and A6 set them; fork 3's second axis measures them.
+10. **The dare's prize is counted and not priced.** No shop is simulated (fork 5).
+11. **The hundred days are the owner's pick** at stop 1 (fork 1).
+12. **A hand of fifteen** has to fit the fight's screen, and the pen, its cages and what each thing pushes with have
+    to be drawn (`T3-hand-fan`, `T3-pen-screen`, `T3-pen-cage`, `T3-pen-push`).
+13. **Hidden intents, Jitters, the Director and the Porter are directions**, not simulated.
+14. **The titles list is not in the lane**; no card was named in round 3 (LN30 is A3's).
 
 ## 24. Round 2: what changed, finding by finding
 
@@ -1518,3 +1674,31 @@ third are not the referee's own fixes. They are what finding 1 asked once the ha
 round 1's day cards made one route stand far above the rest, and round 1's pot cleared the growth line with no
 scaler in the deck.
 
+
+## 25. Round 3: what changed, finding by finding
+
+Round 3 answers the six findings of round 2's referee (`run/results/T3/r2/p0/referee.md`), as LN32 sets the work,
+and LN33. It keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the
+dares and the map of 10.6. Nothing else was changed but what those changes made untrue. Numbers are dev seeds with
+confirm in brackets, the searching player unless said. Round 2's are that round's own, on its sizes and decks.
+
+| # | The finding, or the note | What changed, and where | Round 2 | Round 3 |
+|---|---|---|---|---|
+| 1a | Quiet is scarce only for a deck short of bars: the player who plays every card won with plain cards | **Panic**: Fright past a thing's nerve is strain (2.1, promise 24). Five other answers were read beside it (14.4) | Plays-everything with the plain deck of seventeen: 99.1% of Act 2's fights and 95.0% of Act 3's | 5.9% (6.6%) and 2.8% (1.9%); with any deck at either size 1.3% to 40.3%, and no act cleared |
+| 1b | A plain deck of a route deck's size beat every route deck | What a route gives is a rule for each (7.1): the prize is not pushed with (2.4, promise 25), the lock holds whatever the push, Hype is Fright and bars from one count (Crowd Barrier twice his Hype). The routes are three (7.4). A route's deck is the plain deck with five finds swapped (7.2), and A Week Goes By guards him. The sizes moved (10.5) | Fights won and bosses of 40, Act 2 then Act 3. Plain 100% and 40; 100% and 40. The pot 95.0% and 25; 85.6% and 7. The days 98.8% and 36; 81.2% and 1. Hype 95.9% and 27; 85.0% and 8 | Plain 95.9% (95.3%) and 27 (25); 91.6% (89.7%) and 13 (7). The pot 99.7% (99.7%) and 39 (39); 97.2% (97.5%) and 31 (32). The days 99.7% (100%) and 39 (40); 99.1% (98.1%) and 39 (38). Hype 99.1% (99.4%) and 37 (38); 94.4% (91.6%) and 22 (14) |
+| 1c | One card, Steel Bars, lifted the starter far more than the next | Under panic a short deck wants quiet bars and Block, and several cards give them; Steel Bars is 10 (14.9) | Added alone at Act 2's size, fights cleared of 7: Steel Bars 5.95, the next 4.45, a card that does nothing 1.55 | Fights won of 320 at Act 2's size: A Week Goes By 248 (240); Hold the Door 235 (233); A Prize Nobody Asked For 232 (231); Steel Bars 230 (232); a card that does nothing 145 (151) |
+| 2 | Holding a whole room and pressing play thirty times earned a trophy | Nothing is paid for the days on a door or for a turn passing (section 6, promise 19). The held room is a player in the simulation, and the cap that hid it is gone (14.10) | A trophy in 40 rooms of 40 for 8.7 health | No pay. The held room clears 143 (136) rooms of 200, loses 16.8 (13.8) health where the search loses 6.3 (6.3), and its prize money is 4.49 (4.14) a room against 4.75 (4.62) |
+| 3 | A card that draws was worth less than a card that does nothing | The hand goes by count, so a card that draws takes nothing from the next hand (2.2, promise 22); Read Me the Rules is quiet (14.9). L26 is named and met | An act of 20 at round 2's sizes: one, two, three cards that do nothing 18, 19, 19; Read Me the Rules 11, 14, 13 | Fights won of 320 at Act 2's size: cards that do nothing 145 (151), 142 (136), 150 (143); Read Me the Rules 201 (202), 246 (253), 298 (301) |
+| 4 | The two bunk rooms shared one word on the plan | Two words, Rest and Read, until one stop offers the choice (10.6) | "Rest" for both | "Rest" heals; "Read" raises a card |
+| 5 | Nothing rode Fright over time | 7.5 says what it is under panic and whose partner: quiet Fright for a deck that holds a door, the hundred days' | One unnamed pool card | A status with its route; the two cards are A3's to name; not simulated |
+| 6 | Small things | Nan's three are one for each of three routes (7.3); `plan.counts.scalers` is 11, the cards 11.1's `scales` gives a word (section 20); 14.7 says boss counts turn on the pilot; 10.6 no longer says the full house is paid at the gate | Four small faults | Mended |
+| LN33 | A hard room on row 4 or 5 held no piece | Hard rooms stand from the story's row 7 (`from: { hard: 6 }`), at weight 16 (10.6). The map's rules as merged also give Stores as a prize, Fight and Unknown dealt on entry, a piece's lowest row and a follow-up, and a scene by row, and 10.6 writes them | One plan in twenty broke (the owner's count); 3.1 Hard rooms a plan | No fault in 300 plans on the lane's own maker; 2.6 Hard rooms a plan and none with none |
+
+**Rules changed in round 3**, each with its name in the pen's tuning and its reading the other way in 14.4: panic
+(`panic`), the prize that is not pushed with (`prize`), and the hand by count (within `hand: "half"`). **Rules
+taken out:** the trophy for a hundred-day cell. **Routes:** four to three. **Numbers:** six cards (section 3),
+every thing's size (10.5, 14.1). **Kept as LN32 asks:** the pen and its bars, the door held or shut, the cage as
+the only way out, the hundred days as given with its variant, the dares, and the map of 10.6 but for LN33's rows.
+
+**What is not proved** (section 23, items 1 and 2): at twenty-four cards a plain deck is level with the route
+decks at Act 3's size as drafted, and Hype's margin over plain is the thinnest of the three.

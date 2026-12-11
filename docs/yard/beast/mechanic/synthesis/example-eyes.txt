@@ -1,26 +1,21 @@
 turn 1: health 70, hand: Last to Leave, Surprise!, Put Up Bars, Surprise!, Lean on It, Surprise!
   pen: bars 0, days 0, pot 0, in it: nobody
-  eyes 1 (keter): loose, fright 0/34, strain 21, intends (10, 1); moth 2 (safe): loose, fright 0/10, strain 7, intends (5, 1)
-  plays: Surprise! on moth 2, Last to Leave, Surprise! on moth 2, Lean on It, Surprise! on eyes 1, Put Up Bars; keeps: nothing
+  eyes 1 (keter): loose, fright 0/29, strain 18, intends (10, 1); moth 2 (safe): loose, fright 0/8, strain 6, intends (5, 1)
+  plays: Surprise! on moth 2, Surprise! on eyes 1, Last to Leave, Surprise! on eyes 1, Lean on It, Put Up Bars; keeps: nothing
   ends the turn on 'hold'. Bolting in: ['moth']. The pen then holds ['moth'], needing 7 bars; it has 18. Days 0, pot 0, Hype 0
 turn 2: health 65, hand: Lean on It, Surprise!, Duck, Put Up Bars, Hello, Everybody!
   pen: bars 17, days 1, pot 0, in it: ['moth']
-  eyes 1 (keter): loose, fright 10/34, strain 21, intends (6, 1); moth 2 (safe): pen, fright 14/10, strain 7, intends (7, 1)
-  plays: Lean on It, Surprise! on eyes 1, Hello, Everybody!, Put Up Bars; keeps: Duck
+  eyes 1 (keter): loose, fright 15/29, strain 18, intends (6, 1); moth 2 (safe): pen, fright 9/8, strain 6, intends (7, 1)
+  plays: Surprise! on eyes 1, Lean on It, Hello, Everybody!, Put Up Bars; keeps: Duck
   ends the turn on 'shut'. Bolting in: none. The pen then holds ['moth'], needing 7 bars; it has 25. Days 1, pot 0, Hype 0
-turn 3: health 65, hand: Lean on It, Hello, Everybody!, Surprise!, Last to Leave, Surprise!, Surprise!
+turn 3: health 65, hand: Surprise!, Hello, Everybody!, Lean on It, Surprise!, Lean on It, Surprise!
   pen: bars 0, days 1, pot 0, in it: nobody
-  eyes 1 (keter): loose, fright 21/34, strain 21, intends (14, 1)
-  plays: Lean on It, Surprise! on eyes 1, Surprise! on eyes 1; keeps: Hello, Everybody!, Last to Leave, Surprise!
-  ends the turn on 'hold'. Bolting in: none. The pen then holds nobody, needing 0 bars; it has 2. Days 1, pot 0, Hype 0
-turn 4: health 60, hand: Put Up Bars, Lean on It, Put Up Bars, Duck, Surprise!
-  pen: bars 2, days 1, pot 0, in it: nobody
-  eyes 1 (keter): loose, fright 33/34, strain 21, intends (10, 1)
-  plays: Lean on It, Duck; keeps: Put Up Bars, Put Up Bars, Surprise!
+  eyes 1 (keter): loose, fright 26/29, strain 18, intends (14, 1)
+  plays: Lean on It, Lean on It; keeps: Surprise!, Hello, Everybody!, Surprise!, Surprise!
   ends the turn on 'hold'. Bolting in: none. The pen then holds nobody, needing 0 bars; it has 4. Days 1, pot 0, Hype 0
-turn 5: health 60, hand: Put Up Bars, Last to Leave, Duck, Surprise!, Hello, Everybody!, Lean on It
+turn 4: health 65, hand: Put Up Bars, Surprise!, Put Up Bars, Duck, Last to Leave
   pen: bars 4, days 1, pot 0, in it: nobody
-  eyes 1 (keter): loose, fright 33/34, strain 21, intends (6, 1)
-  plays: Lean on It, Last to Leave, Put Up Bars; keeps: Duck, Surprise!, Hello, Everybody!
-  ends the turn on 'shut'. Bolting in: ['eyes']. The pen then holds ['eyes'], needing 21 bars; it has 22. Days 1, pot 0, Hype 0
-  => win on turn 5, health 60 of 70; haul 2
+  eyes 1 (keter): loose, fright 26/29, strain 18, intends (10, 1)
+  plays: Put Up Bars, Put Up Bars, Last to Leave, Surprise! on eyes 1; keeps: Duck
+  ends the turn on 'shut'. Bolting in: ['eyes']. The pen then holds ['eyes'], needing 23 bars; it has 26. Days 1, pot 0, Hype 0
+  => win on turn 4, health 65 of 70; haul 2

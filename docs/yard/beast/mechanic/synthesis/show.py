@@ -1,6 +1,6 @@
 import json,sys
 d=json.load(open(sys.argv[1]))
-print({k:d.get(k) for k in ('variant','echo','safe_free','mega_any','calm','strain','draw','days_held','pot_spent','size','pool','seeds')})
+print({k:d.get(k) for k in ("panic","pot_push","act",'variant','echo','safe_free','mega_any','calm','strain','draw','days_held','pot_spent','size','pool','seeds')})
 for k,v in d['population'].items(): print(' pop',k,':',v)
 if 'players' in d:
     for dn,t in d['players'].items():
@@ -14,7 +14,7 @@ if 'acts' in d:
 for room in ('routes','crowd'):
     if room not in d: continue
     R=d[room]; print(room.upper(),'line',R['line'],'base',R['base'],'a plain deck of seventeen',{k:v for k,v in R.get('plain',{}).items() if k!='deck'})
-    for r in ('pot','days','loud','pile'):
+    for r in [k for k in R if k not in ('line','base','plain')]:
         for arm,x in R[r].items():
             print(f"{r:5} {arm:9} runs {x['runs']} growth {x['growth']} {x['growth_90']} againstPlain {x.get('against_plain')} early {x['early']} late {x['late']} bursts/run {x['bursts_a_run']} perShut {x.get('things_a_shut')} locks/run {x.get('locks_a_run')} reads { {k:(v['plays'],v['mean'],v['p90']) for k,v in x['reads'].items()} }")
 if 'grown' in d:

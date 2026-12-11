@@ -1,33 +1,36 @@
-"""Throwaway simulation of beast's decided mechanic (T3 synthesis, revised in round 2; docs/yard/beast/mechanic/synthesis.md):
+"""Throwaway simulation of beast's decided mechanic (T3 synthesis, revised in rounds 2 and 3; docs/yard/beast/mechanic/synthesis.md):
 the pen, with noise as a card's price.
 
 From the checkout's root, with YARD_TARGETS=yard/harness/targets.ts (the measure's shape and line are read there; it stops
-without it):
+without it), writing into a scratch folder and never the checkout:
 
-    python3 sim.py --pool dev --seeds 40 --out <scratch>/results-dev.json    the document's readings (also --pool confirm)
-    python3 show.py <scratch>/results-dev.json                               prints a result (write into a scratch folder)
-    python3 sim.py --example eyes --seed 4 --deck "Last to Leave,Steel Bars,Found You!"     section 9's fight
-    the parts (--only): players, acts, routes, dare, and round 2's grown (the fights of each act's things), finds (what a
-      card found does to the starter) and crowd (the routes in a long room that holds a crowd)
-    one rule the other way (section 14.4), each with --only players,acts,routes:
-      --no-calm (a thing a burst lets out stays at its nerve)   --safe-free (a Safe thing rattles nothing)
-      --variant noclock (the hundred days' variant)             --mega-any (Megaphone on any card, at the nearest thing)
-      --echo press (the full-house count)                       --strain 0.72 | 1.25 (every thing's strain, fork 3)
-      --draw five (round 1's hand: five cards whatever the deck's size)   --size 0.8 | 1.25 (every thing's nerve and strain)
-      --days-free (round 1's day cards: they chalk days on an empty pen too)   --pot-stays (round 1's pot: nothing takes it)
+    python3 sim.py --pool dev --seeds 40 --out <scratch>/results-dev.json    the starter's players, the acts, the long room, the dares (also --pool confirm)
+    python3 show.py <scratch>/results-dev.json                               prints a result
+    python3 sim.py --example eyes --seed 4 --deck "Last to Leave"            section 9's fight
+    the parts (--only): players, acts, routes, crowd, dare
+    python3 beside.py . specs/<name>.json <scratch>/<name>.json               the fights of grown things beside a plain deck, each rule the
+                                                                             other way, the single finds, the cards that draw, the held room
 
 Built from draft-1's sim.py (the pen and the door), with: no energy; every card is loud, and its noise is Fright on
 every loose thing (draft-3); every held thing rattles, and a day is chalked for each bar rattled away (the judges'
 count); Hype and Megaphone (draft-3) beside the pot and the hundred days; dares that name their own bet; acts played
 with health carried (draft-3's method). In the code a card's Loud number is its `noise`, the Hype route is "loud" and
-the full house is "pile".
+the full-house cards are "pile".
 
-Round 2's rules (each with its switch above): he goes through his deck every two turns, and a card played stays out
-until the turn ends; a day card chalks its days only while someone is behind the door; a thing the pot brings in takes
-its share of it.
+Round 2's rules: a card played stays out until the turn ends; a day card chalks its days only while someone is behind
+the door; a thing the pot brings in takes its share of it.
 
-Nothing here is the game's code; T4 writes the modules. One process, no pool. Seeds are the yard's dev and confirm pools
-(packages/sim/src/seeds.ts: base + i * 7 + 3). Players never read the draw pile's order. Every number is a draft's.
+Round 3's rules, each a name below with the other way kept for the comparison: Fright past a thing's nerve is strain
+(PANIC); what a thing takes of the prize it does not push the bars with (POT_PUSH); his hand is half his deck by count
+every turn, the bigger half first (DRAW_RULE "count"; round 2's "half" made every hand after a mid-turn shuffle
+smaller); nothing is paid for the days on a door. Tried and not taken, kept as switches: noise that reaches the held
+(HEARD), panic from noise alone (PANIC "noise"), a count's Fright that stops at the nerve (COUNT_STOPS), a prize that
+waits for the bars (POT_ROOM), a hand of five with unplayed cards kept (DRAW_RULE "keep"), and the din (DIN_FREE,
+DIN_RATE: each Loud past an allowance in a turn makes every loose thing hit harder).
+
+Nothing here is the game's code; T4 writes the modules. One process, no pool (beside.py runs a pool under the worker
+lock's grant). Seeds are the yard's dev and confirm pools (packages/sim/src/seeds.ts: base + i * 7 + 3). Players never
+read the draw pile's order. Every number is a draft's.
 """
 from __future__ import annotations
 
@@ -51,12 +54,16 @@ def seedsOf(pool, n):
 # Rules. Every number is a draft number.
 
 DRAW = 5             # the least he draws
-DRAW_RULE = "half"   # "half": he goes through his deck every two turns (drawOf); "five": round 1's hand; "ceil": half the deck
-                     # rounded up every turn, which freezes an odd deck into two halves for the whole fight (section 14.9)
+DRAW_RULE = "count"  # "count" (round 3): half his deck by count every turn, the bigger half first; "half": round 2's, by what
+                     # is left of the pile; "five": round 1's hand; "keep": five a turn and unplayed cards kept (tried);
+                     # "ceil": half the deck rounded up every turn, which freezes an odd deck into two halves (section 14.9)
 BEAST_HP = 70
 SOFTER = 0.75        # Shaken: a thing at half its nerve or more hits a quarter softer
 RILED = 1.5          # a thing a burst lets out hits half again as hard that turn
-TURN_CAP = 25
+TURN_CAP = 120       # the rules have no cap: a fight not over by this turn is counted lost and reported as run to the cap (rounds 1 and 2: 25)
+DRAW_PRICE = 1.5       # the leaf: what a card drawn in mid-turn is worth before it is seen
+HOLD_PRICE = 5       # the leaf: what the first thing behind the door is worth for each day card in the deck
+GROW = (1.0, 1.0)    # the size of the things being fought: (nerve and strain times, hits times); the leaf prices by it
 HUNDRED = 100        # LN7 (2026-12-10, the owner's example as given): a door with a hundred days on it locks by itself
 VARIANT = "given"    # "given": the lock at a hundred; "noclock" (L75): no lock, every ten days are a bar rattling cannot take
 MEGA_ANY = False
@@ -64,6 +71,15 @@ BRAVER = 0           # 1.25: a thing a burst lets out is a quarter braver (draft
 CALM = True          # a thing a burst lets out falls to half its nerve (False: it stays at its nerve and runs in again, draft-1's rule)
 ECHO_COUNT = "pen"  # Everybody Back In reads the things gone in on this press ("press"), or the things in the pen ("pen")
 ECHO_RATE = 2
+SQUEEZE = 5          # Squeeze In: bars for each thing in the pen
+BARRIER = 2          # Crowd Barrier: bars for each Hype (round 2: 1)
+UNBOX = 3            # The Unboxing: Fright for each Hype
+D100 = 1             # Day One Hundred: every loose thing takes the days over this (round 2: 4)
+COUNT_STOPS = False  # tried: Fright that a count gives stops at a thing's nerve
+DIN_FREE = None      # tried: the Loud a turn the room takes in its stride; every point past it, each loose thing hits DIN_RATE harder
+DIN_RATE = 0.0
+POT_PUSH = True      # round 3: what a thing takes of the prize, it does not push the bars with
+POT_ROOM = False     # tried: the prize is offered only to as many as the bars will hold, nearest first
 RATTLE = {"safe": 1, "euclid": 2, "keter": 4}  # every held thing rattles, a Safe one least
 SAFE_FREE = False    # draft-1's rule, for the comparison: a Safe thing rattles nothing
 DARE_WIN, DARE_NEAR, DARE_FAR = 2.0, 0.7, 1.3  # the leaf's prices for an open dare (the risk module's `value`)
@@ -71,6 +87,9 @@ DARE_TURNS = 1       # a dare is judged at the end of the turn after it is taken
 DARE_DRAW = 0        # draft-1 paid a won dare two cards; the decided dare pays prize money (counted, not priced here)
 FORFEIT = 7
 POT_SPENT = True     # round 2: a thing the prize brings in takes its share of it, nearest first (False: round 1's, the pot stays whole)
+PANIC = True         # round 3: Fright past a thing's nerve is strain: in the pen it pushes the bars by its strain and by every
+                     # point past its nerve ("noise", tried: only a card's noise takes a thing past its nerve)
+HEARD = False        # round 3, tried: a card's noise reaches the things behind a held door too
 DAYS_HELD = True     # round 2: a day card chalks its days only while someone is behind the door (False: round 1's, on any pen)
 FORFEIT_STEP = 3     # each dare already open raises the next one's forfeit
 
@@ -84,15 +103,15 @@ class FoeDef:
     intents: tuple  # each (hit, times)
 
 
-FOES = {
-    "moth": FoeDef("moth", 10, 7, "safe", ((5, 1), (7, 1))),
-    "chair": FoeDef("chair", 9, 6, "safe", ((6, 1), (6, 1))),
-    "guard": FoeDef("guard", 16, 10, "euclid", ((8, 1), (11, 1))),
-    "hands": FoeDef("hands", 12, 8, "euclid", ((3, 2), (9, 1))),
-    "rats": FoeDef("rats", 22, 13, "euclid", ((4, 3), (6, 1))),
-    "eyes": FoeDef("eyes", 34, 21, "keter", ((10, 1), (6, 1), (14, 1))),
-    "monitor": FoeDef("monitor", 40, 25, "keter", ((14, 1), (8, 1), (18, 1))),
-    "counting": FoeDef("counting", 80, 45, "keter", ((8, 1), (10, 1), (6, 2), (24, 1))),
+FOES = {  # round 3: every thing's nerve and strain are 0.85 of round 2's (10.5): panic bites small things hardest
+    "moth": FoeDef("moth", 8, 6, "safe", ((5, 1), (7, 1))),
+    "chair": FoeDef("chair", 8, 5, "safe", ((6, 1), (6, 1))),
+    "guard": FoeDef("guard", 14, 8, "euclid", ((8, 1), (11, 1))),
+    "hands": FoeDef("hands", 10, 7, "euclid", ((3, 2), (9, 1))),
+    "rats": FoeDef("rats", 19, 11, "euclid", ((4, 3), (6, 1))),
+    "eyes": FoeDef("eyes", 29, 18, "keter", ((10, 1), (6, 1), (14, 1))),
+    "monitor": FoeDef("monitor", 34, 21, "keter", ((14, 1), (8, 1), (18, 1))),
+    "counting": FoeDef("counting", 68, 38, "keter", ((8, 1), (10, 1), (6, 2), (24, 1))),
 }
 
 FIGHTS = {
@@ -106,8 +125,8 @@ FIGHTS = {
     "boss": ["counting", "moth", "moth"],
 }
 # What grows from act to act (section 10.5), as draft numbers: every thing's nerve and strain, and its hits by less. A
-# setting is (nerve and strain times, hits times). "x1.5" and "x2" are the referee's probe of round 1 (hits as written).
-GROWN = {"act 1": (1.0, 1.0), "x1.5": (1.5, 1.0), "x2": (2.0, 1.0), "act 2": (1.5, 1.25), "act 3": (2.0, 1.5)}
+# setting is (nerve and strain times, hits times).
+GROWN = {"act 1": (1.0, 1.0), "act 2": (3.0, 1.25), "act 3": (4.0, 1.5)}  # round 3 (round 2: 1.5 and 1.25, 2 and 1.5, on bigger things)
 QUEUE = ["guard", "guard", "moth", "moth", "chair", "hands"]  # a crowd of six: the gate's queue (story 6.2)
 KIND = {"moths": "plain", "guards": "plain", "drain": "plain", "chairs": "plain", "rats": "plain", "eyes": "hard", "monitor": "hard", "boss": "boss"}
 ACT = ["moths", "chairs", "drain", "guards", "rats", "eyes", "REST", "boss"]  # an act in order, health carried
@@ -123,10 +142,10 @@ CARDS = {
     "Duck": dict(noise=0, route="starter", block=6),
     "Hello, Everybody!": dict(noise=4, route="starter"),
     # plain finds
-    "Found You!": dict(noise=2, t="foe", route="plain", fright=12),
-    "Steel Bars": dict(noise=2, route="plain", bars=13),
-    "Take Cover": dict(noise=0, route="plain", block=12),
-    "Read Me the Rules": dict(noise=1, route="plain", draw=2),
+    "Found You!": dict(noise=2, t="foe", route="plain", fright=9),   # round 2: 12
+    "Steel Bars": dict(noise=2, route="plain", bars=10),            # round 2: 13
+    "Take Cover": dict(noise=0, route="plain", block=9),            # round 2: 12
+    "Read Me the Rules": dict(noise=0, route="plain", draw=2),      # round 2: Loud 1
     "Lights Out": dict(noise=5, route="plain"),
     "Hold the Door": dict(noise=0, route="plain", bars=5),
     "Squeeze In": dict(noise=1, route="plain", reads="things in the pen"),
@@ -137,7 +156,7 @@ CARDS = {
     "Raise the Stakes": dict(noise=1, route="pot", reads="the pot"),
     "You Haven't Heard the Prize!": dict(noise=1, t="foe", route="pot", reads="the pot"),
     # the hundred days
-    "A Week Goes By": dict(noise=0, route="days", days=7, bars=2),
+    "A Week Goes By": dict(noise=0, route="days", days=7, bars=2, block=4),  # round 3: it guards him too
     "Tally": dict(noise=0, route="days", days=2, draw=1),
     "Jump Cut": dict(noise=1, route="days", reads="days on the door"),
     "Day One Hundred": dict(noise=0, route="days", reads="days on the door"),
@@ -168,12 +187,15 @@ POOL = [n for n, c in CARDS.items() if c["route"] not in ("starter", "control")]
 
 PLAIN7 = ["Surprise!", "Put Up Bars", "Duck", "Found You!", "Steel Bars", "Take Cover", "Lean on It"]  # seven plain cards: a deck of seventeen with no route
 
+# A route's deck of seventeen is the plain deck of seventeen with five finds swapped for the route's five: three scalers
+# and two adders, with Steel Bars and Take Cover kept (round 3; round 2's were seven route cards, and four routes).
 ROUTES = {
-    "pot": {"scalers": ["Raise the Stakes", "Raise the Stakes", "You Haven't Heard the Prize!"], "partners": ["A Prize Nobody Asked For", "A Prize Nobody Asked For", "Steel Bars", "Steel Bars"]},
-    "days": {"scalers": ["Jump Cut", "Jump Cut", "Day One Hundred"], "partners": ["A Week Goes By", "A Week Goes By", "Tally", "Hold the Door"]},
-    "loud": {"scalers": ["Megaphone", "The Unboxing", "Crowd Barrier"], "partners": ["Turn It Up", "Turn It Up", "Hype Man", "Wait For It"]},
-    "pile": {"scalers": ["Everybody Back In"], "partners": ["Squeeze In", "Squeeze In", "Hold the Door", "Head Count"]},
+    "pot": {"scalers": ["Raise the Stakes", "Raise the Stakes", "You Haven't Heard the Prize!"], "partners": ["A Prize Nobody Asked For", "A Prize Nobody Asked For", "Steel Bars", "Take Cover"]},
+    "days": {"scalers": ["Jump Cut", "Jump Cut", "Day One Hundred"], "partners": ["A Week Goes By", "A Week Goes By", "Steel Bars", "Take Cover"]},
+    "loud": {"scalers": ["Megaphone", "The Unboxing", "Crowd Barrier"], "partners": ["Wait For It", "Wait For It", "Steel Bars", "Take Cover"]},
 }
+# The full-house cards: struck as a route in round 3 (beside a plain deck they read under it at every size); kept in the pool.
+HOUSE = ["Everybody Back In", "Squeeze In", "Squeeze In", "Head Count", "Room for One More"]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -188,9 +210,10 @@ class Foe:
     where: str = "loose"  # loose | pen | caught
     step: int = 0
     riled: bool = False
+    took: int = 0  # what it took of the prize as it came in
 
     def copy(self):
-        return Foe(self.d, self.nerve, self.strain, self.fright, self.where, self.step, self.riled)
+        return Foe(self.d, self.nerve, self.strain, self.fright, self.where, self.step, self.riled, self.took)
 
 
 @dataclass
@@ -223,12 +246,13 @@ class S:
     wave: tuple = ()       # the long room's things, in the order they walk in
     fresh: bool = False    # the draw pile has been shuffled and has not yet given its first hand
     played: list = field(default_factory=list)  # cards played this turn: they join the discard pile as the turn ends
+    din: int = 0           # the Loud of the cards played this turn
 
     def copy(self):
         return S(self.hp, list(self.hand), list(self.draw), list(self.disc), [f.copy() for f in self.foes], self.block,
                  self.bars, self.days, self.pot, self.hype, self.mega, self.echo, self.quiet, self.haul, self.total,
                  self.extraDraw, self.turn, [dict(d) for d in self.dares], list(self.forfeits), {}, self.over, self.lab, self.price,
-                 self.hand_n, self.rs, self.wave, self.fresh, list(self.played))
+                 self.hand_n, self.rs, self.wave, self.fresh, list(self.played), self.din)
 
 
 def inPen(s):
@@ -239,8 +263,13 @@ def loose(s):
     return [f for f in s.foes if f.where == "loose"]
 
 
+def push(f):
+    """What one thing pushes the bars with: its strain, and under PANIC every point of Fright past its nerve."""
+    return max(0, f.strain - (f.took if POT_PUSH else 0)) + (max(0, f.fright - f.nerve) if PANIC else 0)
+
+
 def strainOf(fs):
-    return sum(f.strain for f in fs)
+    return sum(push(f) for f in fs)
 
 
 def holds(s):
@@ -264,10 +293,22 @@ def work(s, n):
     w[s.turn] = w.get(s.turn, 0) + n
 
 
-def scare(s, f, n):
+def scareByCount(s, f, n):
+    """Fright a count gives (his Hype, the pot, the days on the door). Under COUNT_STOPS it stops at the thing's nerve:
+    a count never panics a thing."""
+    if COUNT_STOPS:
+        n = max(0, min(n, f.nerve - f.fright))
+    scare(s, f, n)
+
+
+def scare(s, f, n, noise=False):
+    """Fright on a loose thing. Under PANIC "noise" only a card's noise takes a thing past its nerve: a scare aimed at it,
+    and every other Fright, stops at its nerve."""
     if n <= 0 or f.where != "loose":
         return
     work(s, max(0, min(f.fright + n, f.nerve) - min(f.fright, f.nerve)))
+    if PANIC == "noise" and not noise:
+        n = max(0, min(n, f.nerve - f.fright))
     f.fright += n
 
 
@@ -312,7 +353,7 @@ def play(s: S, i: int, target):
         s.quiet = True
     elif name == "Squeeze In":
         reading(s, name, k)
-        s.bars += 5 * k
+        s.bars += SQUEEZE * k
     elif name == "Head Count":
         reading(s, name, k)
         drawN(s, min(k, 3))
@@ -325,7 +366,8 @@ def play(s: S, i: int, target):
         s.pot *= 2
     elif name == "You Haven't Heard the Prize!":
         reading(s, name, s.pot)
-        scare(s, foe, 2 + s.pot)
+        scare(s, foe, 2)
+        scareByCount(s, foe, s.pot)
     elif name == "Jump Cut":
         reading(s, name, s.days if passing else 0)
         if passing:
@@ -333,16 +375,16 @@ def play(s: S, i: int, target):
     elif name == "Day One Hundred":
         reading(s, name, s.days)
         for f in loose(s):
-            scare(s, f, s.days // 4)
+            scareByCount(s, f, s.days // D100)
     elif name == "Megaphone":
         reading(s, name, s.hype)
         s.mega = True
     elif name == "The Unboxing":
         reading(s, name, s.hype)
-        scare(s, foe, 3 * s.hype)
+        scareByCount(s, foe, UNBOX * s.hype)
     elif name == "Crowd Barrier":
         reading(s, name, s.hype)
-        s.bars += s.hype
+        s.bars += BARRIER * s.hype
     elif name == "Everybody Back In":
         s.echo = True
     # Megaphone: each card he aims at a thing frightens it by his Hype as well (MEGA_ANY: a card with no target
@@ -351,23 +393,32 @@ def play(s: S, i: int, target):
         t = foe if foe is not None and foe.where == "loose" else (nearest(s) if MEGA_ANY else None)
         if t is not None:
             reading(s, "Megaphone", s.hype)
-            scare(s, t, s.hype)
+            scareByCount(s, t, s.hype)
     # the card's noise: Fright on every loose thing
+    s.din += c["noise"]
     for f in loose(s):
-        scare(s, f, c["noise"])
+        scare(s, f, c["noise"], noise=True)
+    if HEARD and c["noise"]:
+        for f in inPen(s):
+            f.fright += c["noise"]
 
 
 def drawOf(n):
     """What he draws from a fresh pile of n cards (section 2.2)."""
-    return max(DRAW, math.ceil(n / 2)) if DRAW_RULE != "five" else DRAW
+    return max(DRAW, math.ceil(n / 2)) if DRAW_RULE not in ("five", "keep") else DRAW
 
 
 def turnDraw(s, rng):
     """The turn's draw (section 2.2). He goes through his deck every two turns: from a freshly shuffled pile he draws
     half of what is in it, rounded up; on his next turn, what is left of it; and never fewer than five. The pile is
     shuffled again whenever it runs out, at a turn's start or under a card that draws."""
-    if DRAW_RULE == "five":
+    if DRAW_RULE in ("five", "keep"):
         n = DRAW
+    elif DRAW_RULE == "count":
+        # round 3: half his deck by count, the bigger half on the fight's odd turns and the smaller on its even ones,
+        # never fewer than five; the pile is shuffled again whenever it runs out
+        cards = len(s.hand) + len(s.draw) + len(s.disc)
+        n = max(DRAW, math.ceil(cards / 2) if s.turn % 2 == 1 else cards // 2)
     elif DRAW_RULE == "ceil":
         n = s.hand_n
     else:
@@ -418,10 +469,16 @@ def bolters(s):
     if not POT_SPENT:
         return [f for f in s.foes if f.where == "loose" and f.fright + s.pot >= f.nerve]
     out, left = [], s.pot
+    room = holds(s) - strainOf(inPen(s)) - sum(push(f) for f in s.foes if f.where == "loose" and f.fright >= f.nerve)
     for f in sorted((f for f in s.foes if f.where == "loose"), key=lambda f: f.nerve - f.fright):
         short = max(0, f.nerve - f.fright)
         if short > left:
             break
+        if short > 0 and POT_ROOM:
+            p = max(0, f.strain - short) if POT_PUSH else push(f)
+            if p > room:
+                break  # no room for it: the prize waits for the bars
+            room -= p
         left -= short
         out.append(f)
     return out
@@ -441,7 +498,8 @@ def endTurn(s: S, payload: str, rng, draw_next=True):
             stat(s, "bolted")
             work(s, max(0, f.nerve - f.fright))
             if POT_SPENT:
-                s.pot -= max(0, f.nerve - f.fright)  # it takes its share of the prize in with it
+                f.took = max(0, f.nerve - f.fright)
+                s.pot -= f.took  # it takes its share of the prize in with it
             if s.echo:
                 n = ECHO_RATE * (went if ECHO_COUNT == "press" else len(inPen(s)))
                 reading(s, "Everybody Back In", went if ECHO_COUNT == "press" else len(inPen(s)))
@@ -462,6 +520,7 @@ def endTurn(s: S, payload: str, rng, draw_next=True):
         for f in pen:
             f.where = "loose"
             f.riled = True
+            f.took = 0
             if CALM:
                 f.fright = min(f.fright, f.nerve // 2)  # it has seen the bars give: calm again, at half its nerve
                 if BRAVER:
@@ -500,8 +559,9 @@ def endTurn(s: S, payload: str, rng, draw_next=True):
     stat(s, "turns_played")
     s.disc.extend(s.played)
     s.played = []
-    s.disc.extend(s.hand)
-    s.hand = []
+    if DRAW_RULE != "keep":  # "keep": a card he does not play stays in his hand
+        s.disc.extend(s.hand)
+        s.hand = []
     if s.lab:
         # the long room: it never empties. As things are shut in, the next ones walk in, and act a turn later.
         while sum(1 for f in s.foes if f.where != "caught") < len(s.wave):
@@ -536,6 +596,8 @@ def endTurn(s: S, payload: str, rng, draw_next=True):
         if f.riled:
             h = math.ceil(h * RILED)
             f.riled = False
+        if DIN_FREE is not None and s.din > DIN_FREE:
+            h = math.ceil(h * (1 + DIN_RATE * (s.din - DIN_FREE)))
         for _ in range(times):
             s.hp -= max(0, h - s.block)
             s.block = max(0, s.block - h)
@@ -551,6 +613,7 @@ def endTurn(s: S, payload: str, rng, draw_next=True):
     # 4. the next turn's start: forfeits land (the risk module bills a turn late), then the scarecrow
     s.turn += 1
     s.block = 0
+    s.din = 0
     s.quiet = False
     due = [a for t, a in s.forfeits if t == s.turn]
     s.forfeits = [x for x in s.forfeits if x[0] != s.turn]
@@ -592,27 +655,44 @@ def value(s: S) -> float:
     if s.over == "loss":
         return -10000
     v = s.hp + (40 * s.total if s.lab else 0)  # in the long room a catch always beats waiting
-    pd, pp, ph, pe = s.price
+    pd, pp, ph, pe = s.price[:4]
+    barsTurn = s.price[4] if len(s.price) > 4 else 8
+    pdh = s.price[5] if len(s.price) > 5 else 0
+    # the prize is offered nearest first: each loose thing's share of it, the last one's in part
+    share, left = {}, s.pot
+    for f in sorted((f for f in s.foes if f.where == "loose"), key=lambda f: f.nerve - f.fright):
+        share[id(f)] = min(left, max(0, f.nerve - f.fright))
+        left -= share[id(f)]
+    g = GROW[1] / GROW[0]  # a point of nerve or strain is worth less health as things grow, and a hit more
     for f in s.foes:
-        w = 4 + 0.5 * f.nerve + 0.8 * f.strain
+        w = 4 + g * (0.5 * f.nerve + 0.8 * f.strain)
         if f.where == "caught":
             v += w
         elif f.where == "pen":
             v += 0.7 * w + pe
+            if pdh and s.days < HUNDRED:
+                v += pdh  # somebody behind the door: a day can pass
+                pdh = 0
         else:
-            v += 0.45 * w * min(1.0, (f.fright + s.pot) / f.nerve) - 0.35 * comingHit(f)
+            v += 0.45 * w * min(1.0, (f.fright + share[id(f)]) / f.nerve) - 0.35 * comingHit(f)
     pen = inPen(s)
     broken = bolters(s)  # they run in at the next press whatever he plays
     need = strainOf(pen) + strainOf(broken)
     have = holds(s)
     locked = VARIANT == "given" and s.days >= HUNDRED
     # bars are worth what they will hold: all of what is in or running in, and a share of what is on its way
-    soon = sum(f.strain * min(1.0, (f.fright + s.pot) / f.nerve) ** 2 for f in loose(s) if f not in broken)
-    v += 0.5 * min(have, need + 6) + 0.2 * min(max(0, have - need - 6), soon + 6)
+    soon = sum(push(f) * min(1.0, (f.fright + share[id(f)]) / f.nerve) ** 2 for f in loose(s) if not any(f is b for b in broken))
+    v += g * (0.5 * min(have, need + 6) + 0.2 * min(max(0, have - need - 6), soon + 6))
     if have < need and not locked:
-        v -= 6 + 0.4 * (need - have) + (3 * len(pen) if broken else 0)
+        short = need - have
+        if broken and short > barsTurn:
+            # more is on its way in than a turn's bars can meet: the pen will burst, its bars are lost and everything
+            # in it is out and angry
+            v -= 8 + g * 0.5 * have + sum(RILED * comingHit(f) for f in pen + broken)
+        else:
+            v -= 6 + g * 0.4 * short + (3 * len(pen) if broken else 0)
     top = max([f.nerve for f in s.foes if f.where == "loose"] + [0])
-    v += (0.05 + pd) * min(s.days, HUNDRED) + (0.08 + pp) * min(s.pot, top) + ph * min(s.hype, 30)
+    v += (0.05 + pd) * min(s.days, HUNDRED) + g * (0.08 + pp) * min(s.pot, top) + ph * min(s.hype, 30)
     v += (3 if s.mega else 0) + (3 if s.echo else 0)
     for d in s.dares:  # an open dare: its forfeit, less as the catch it asks for comes near; a dare as good as won, its draw
         got = s.total - d["since"] + (len(pen) + len(broken) if have >= need else 0)
@@ -702,8 +782,30 @@ def allInTurn(s, rng):
     return played, max(PAYLOADS, key=lambda p: value(ended(s, p)))
 
 
+def allIn2Turn(s, rng):
+    """Plays every card, each aimed card at the loose thing nearest its nerve that has not reached it (any loose thing
+    when all have), then the better door: the careless player with a better aim."""
+    played = []
+    while s.hand:
+        name = s.hand[0]
+        j = None
+        if name == "Blank":
+            s.played.append(s.hand.pop(0))
+            continue
+        if CARDS[name].get("t") == "foe":
+            c = [(f.nerve - f.fright, j) for j, f in enumerate(s.foes) if f.where == "loose" and f.fright < f.nerve] or \
+                [(f.nerve - f.fright, j) for j, f in enumerate(s.foes) if f.where == "loose"]
+            if not c:
+                s.played.append(s.hand.pop(0))
+                continue
+            j = min(c)[1]
+        played.append((name, j))
+        play(s, 0, j)
+    return played, max(PAYLOADS, key=lambda p: value(ended(s, p)))
+
+
 def key(s):
-    return (tuple(sorted(s.hand)), s.block, s.bars, s.days, s.pot, s.hype, s.mega, s.echo, s.quiet,
+    return (tuple(sorted(s.hand)), s.block, s.bars, s.days, s.pot, s.hype, s.mega, s.echo, s.quiet, s.din,
             tuple((f.fright, f.where) for f in s.foes), len(s.dares))
 
 
@@ -726,7 +828,7 @@ def searchOnce(s, rng, beam=24):
                 if name in DRAWS:
                     n0 = len(t.hand)
                     play(t, i, j)
-                    v = max(value(ended(t, p)) for p in PAYLOADS) + 4 * (len(t.hand) - n0 + 1)
+                    v = max(value(ended(t, p)) for p in PAYLOADS) + DRAW_PRICE * (len(t.hand) - n0 + 1)
                     if v > best[0]:
                         best = (v, path + [(name, j)], "hold", True)
                     continue
@@ -753,17 +855,57 @@ def searchTurn(s, rng, beam=24):
             return played, payload
 
 
+def stallTurn(s, rng):
+    """The held room (round 2's referee): quiet cards first, then each loud card only while the bars would hold what
+    it sends in; every scare at the loose thing nearest its nerve; the door is always held and never shut. Only a
+    hundred days on the door end the fight."""
+    def safe(i, j):
+        t = s.copy()
+        play(t, i, j)
+        return strainOf(inPen(t)) + strainOf(bolters(t)) <= holds(t)
+    played, moved = [], True
+    while moved:
+        moved = False
+        for i in sorted(range(len(s.hand)), key=lambda i: (CARDS[s.hand[i]]["noise"], -CARDS[s.hand[i]].get("bars", 0))):
+            name = s.hand[i]
+            c = CARDS[name]
+            if name == "Blank":
+                continue
+            j = None
+            if c.get("t") == "foe":
+                cand = sorted((f.nerve - f.fright, j) for j, f in enumerate(s.foes) if f.where == "loose")
+                if not cand:
+                    continue
+                j = cand[0][1]
+            elif not loose(s) and not (c.get("bars") or c.get("block") or c.get("days") or name in ("Jump Cut", "Hold the Door")):
+                continue
+            if safe(i, j):
+                played.append((name, j))
+                play(s, i, j)
+                moved = True
+                break
+    return played, "hold"
+
+
 PLAYERS = {"random": randomTurn, "allin": allInTurn, "greedy": greedyTurn, "search": searchTurn}
+OTHERS = {"allin2": allIn2Turn, "stall": stallTurn}  # read by beside.py: the careless player with a better aim, and the held room
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # A fight, an act, and the long room
 
 def priceOf(deck):
+    """What the deck turns a day, a point of the pot, a point of Hype and a thing held into; the bars a turn it puts up;
+    and what the first thing behind the door is worth to it. Days are priced only for a deck that can both chalk them
+    (an adder) and read them (a scaler): a lone Tally or Jump Cut is no reason to hold a door (round 3)."""
     n = lambda names: sum(deck.count(c) for c in names)
-    return (0.08 * n(["Jump Cut", "Day One Hundred"]), 0.12 * n(["Raise the Stakes", "You Haven't Heard the Prize!"]),
+    adders, scalers = n(["A Week Goes By", "Tally"]), n(["Jump Cut", "Day One Hundred"])
+    days = bool(adders and scalers)
+    return (0.08 * scalers if days else 0, 0.12 * n(["Raise the Stakes", "You Haven't Heard the Prize!"]),
             0.5 * n(["Megaphone", "The Unboxing", "Crowd Barrier"]),
-            2.0 * n(["Everybody Back In", "Squeeze In", "Head Count"]) + (1.0 * n(["A Week Goes By", "Tally", "Jump Cut"]) if DAYS_HELD else 0))
+            2.0 * n(["Everybody Back In", "Squeeze In", "Head Count"]) + (1.0 * n(["A Week Goes By", "Tally", "Jump Cut"]) if DAYS_HELD and days and not HOLD_PRICE else 0),
+            sum(CARDS[c].get("bars", 0) for c in deck) / 2,  # the bars a turn of this deck puts up: half the deck's
+            HOLD_PRICE * n(["A Week Goes By", "Tally", "Jump Cut"]) if DAYS_HELD and days else 0)
 
 
 def fight(deck, kinds, player, seed, log=None, scale=0.0, hp=None, owed=0):
@@ -787,7 +929,7 @@ def fight(deck, kinds, player, seed, log=None, scale=0.0, hp=None, owed=0):
             j = idx[-1]
             s.hand[-1], s.draw[j] = s.draw[j], s.hand[-1]
     prng = random.Random(seed * 7 + 1)
-    turn = PLAYERS[player]
+    turn = PLAYERS.get(player) or OTHERS[player]
     while s.over is None:
         if log is not None:
             log.append(describe(s))
@@ -914,7 +1056,7 @@ def routesLine():
 
 
 def main():
-    global VARIANT, ECHO_COUNT, SAFE_FREE, MEGA_ANY, CALM, DRAW_RULE, DAYS_HELD, POT_SPENT
+    global VARIANT, ECHO_COUNT, SAFE_FREE, MEGA_ANY, CALM, DRAW_RULE, DAYS_HELD, POT_SPENT, PANIC, POT_PUSH, GROW
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool", default="dev")
     ap.add_argument("--seeds", type=int, default=40)
@@ -930,14 +1072,23 @@ def main():
     ap.add_argument("--safe-free", action="store_true")
     ap.add_argument("--pot-stays", action="store_true", help="round 1's pot: it counts whole toward every nerve and nothing takes it")
     ap.add_argument("--days-free", action="store_true", help="round 1's day cards: they chalk days on an empty pen too")
-    ap.add_argument("--draw", default="half", help="half: the deck in two turns, never fewer than five; five: round 1's hand; ceil: half the deck every turn")
+    ap.add_argument("--draw", default="count", help="count: half the deck by count every turn (round 3); half: round 2's; five: round 1's hand; keep: five and unplayed kept; ceil")
+    ap.add_argument("--no-panic", action="store_true", help="round 2's rule: a thing pushes the bars with its strain alone")
+    ap.add_argument("--pot-pushes", action="store_true", help="round 2's rule: a thing the prize brought in pushes with its whole strain")
+    ap.add_argument("--act", default="act 1", help="the size of the things: act 1, act 2 or act 3 (GROWN)")
     ap.add_argument("--size", type=float, default=1.0, help="every thing's nerve and strain times this (fork 3's second axis)")
-    ap.add_argument("--only", default="players,acts,routes,dare,grown,finds,crowd")
-    ap.add_argument("--decks", default="", help="grown only: the decks whose name holds one of these words, comma apart (the starter's always)")
+    ap.add_argument("--only", default="players,acts,routes,dare,crowd")
     a = ap.parse_args()
     VARIANT, ECHO_COUNT, SAFE_FREE, MEGA_ANY, CALM, DRAW_RULE = a.variant, a.echo, a.safe_free, a.mega_any, not a.no_calm, a.draw
     DAYS_HELD = not a.days_free
     POT_SPENT = not a.pot_stays
+    PANIC = not a.no_panic
+    POT_PUSH = not a.pot_pushes
+    if a.act != "act 1":
+        k, hk = GROWN[a.act]
+        GROW = (k, hk)
+        for n, d in list(FOES.items()):
+            FOES[n] = FoeDef(d.kind, round(d.nerve * k), round(d.strain * k), d.cls, tuple((math.ceil(h * hk), tm) for h, tm in d.intents))
     if a.size != 1.0:
         for k, d in list(FOES.items()):
             FOES[k] = FoeDef(d.kind, max(1, round(d.nerve * a.size)), max(1, round(d.strain * a.size)), d.cls, d.intents)
@@ -945,7 +1096,7 @@ def main():
         for k, d in list(FOES.items()):
             FOES[k] = FoeDef(d.kind, d.nerve, max(1, round(d.strain * a.strain)), d.cls, d.intents)
     seeds = seedsOf(a.pool, a.seeds)
-    decks = {"starter": STARTER, **{r: STARTER + spec["scalers"] + spec["partners"] for r, spec in ROUTES.items()}}
+    decks = {"starter": STARTER, "plain": STARTER + PLAIN7, **{r: STARTER + spec["scalers"] + spec["partners"] for r, spec in ROUTES.items()}}
 
     if a.example:
         log = []
@@ -954,7 +1105,7 @@ def main():
         return
 
     only = set(a.only.split(","))
-    out = {"variant": VARIANT, "echo": ECHO_COUNT, "safe_free": SAFE_FREE, "mega_any": MEGA_ANY, "calm": CALM, "strain": a.strain, "draw": DRAW_RULE, "days_held": DAYS_HELD, "pot_spent": POT_SPENT, "size": a.size, "pool": a.pool, "seeds": a.seeds, "population": {}}
+    out = {"variant": VARIANT, "echo": ECHO_COUNT, "safe_free": SAFE_FREE, "mega_any": MEGA_ANY, "calm": CALM, "strain": a.strain, "draw": DRAW_RULE, "days_held": DAYS_HELD, "pot_spent": POT_SPENT, "panic": PANIC, "pot_push": POT_PUSH, "act": a.act, "size": a.size, "pool": a.pool, "seeds": a.seeds, "population": {}}
 
     if "players" in only:
         table = {}
@@ -965,7 +1116,7 @@ def main():
                 byK = {k: [r for f, rows in byF.items() if KIND[f] == k for r in rows] for k in ("plain", "hard", "boss")}
                 table.setdefault(dn, {})[p] = {"all": summarize(allRows), **{k: summarize(rows) for k, rows in byK.items()}}
         out["players"] = table
-        out["population"]["players"] = (f"{len(decks)} decks (the starter, and the starter with each route's scalers and partners) x {len(PLAYERS)} players x "
+        out["population"]["players"] = (f"{len(decks)} decks (the starter, the plain deck of seventeen, and each route's deck of seventeen) x {len(PLAYERS)} players x "
                                         f"{len(FIGHTS)} fights x {a.seeds} {a.pool} seeds, each fight from full health; every player meets the same fights and shuffles")
 
     if "acts" in only:
@@ -974,7 +1125,6 @@ def main():
         finds = [c for c in POOL if CARDS[c]["route"] != "dare"]
         ar = random.Random(5)
         actDecks = {**{dn: [deck] for dn, deck in decks.items()},
-                    **{f"{r} + 2 Take Cover": [STARTER + spec["scalers"] + spec["partners"] + ["Take Cover", "Take Cover"]] for r, spec in ROUTES.items()},
                     "starter + 7 random finds": [STARTER + [ar.choice(finds) for _ in range(7)] for _ in range(8)]}
         for dn, ds in actDecks.items():
             for p in PLAYERS:
@@ -1033,68 +1183,6 @@ def main():
 
     if "crowd" in only:
         out["crowd"] = routesIn(CROWD_WAVE, "crowd")
-
-    if "grown" in only:
-        base = dict(FOES)
-        gdecks = {"starter": STARTER, "starter + 2 Take Cover": STARTER + ["Take Cover", "Take Cover"]}
-        for r, spec in ROUTES.items():
-            gdecks[r] = STARTER + spec["scalers"] + spec["partners"]
-            gdecks[r + " + 2 Take Cover"] = gdecks[r] + ["Take Cover", "Take Cover"]
-        if a.decks:
-            gdecks = {dn: d for dn, d in gdecks.items() if dn.startswith("starter") or any(w in dn for w in a.decks.split(","))}
-        fights = {**FIGHTS, "queue": QUEUE}
-        out["grown"] = {}
-        for label, (k, hk) in GROWN.items():
-            for n, d in base.items():
-                FOES[n] = FoeDef(d.kind, round(d.nerve * k), round(d.strain * k), d.cls, tuple((math.ceil(h * hk), t) for h, t in d.intents))
-            for dn, deck in gdecks.items():
-                byF = {f: [fight(deck, kinds, "search", s) for s in seeds] for f, kinds in fights.items()}
-                eight = [r for f, rows in byF.items() if f != "queue" for r in rows]
-                hard = byF["eyes"] + byF["monitor"]
-                others = {p: summarize([fight(deck, kinds, p, s) for f, kinds in FIGHTS.items() for s in seeds]) for p in ("allin", "greedy")}
-                out["grown"].setdefault(label, {})[dn] = {
-                    "all": summarize(eight), "hard": summarize(hard), "boss": summarize(byF["boss"]), "queue": summarize(byF["queue"]),
-                    "allin": {"win_rate": others["allin"]["win_rate"], "bursts": others["allin"]["bursts"]},
-                    "greedy": {"win_rate": others["greedy"]["win_rate"], "bursts": others["greedy"]["bursts"]},
-                    "queue_reads": reads(byF["queue"], ["Everybody Back In", "Squeeze In", "Head Count", "Mixed Company"]),
-                    "boss_reads": reads(byF["boss"], ["Jump Cut", "Day One Hundred", "Raise the Stakes", "The Unboxing", "Megaphone"])}
-        FOES.update(base)
-        out["population"]["grown"] = (f"the eight fights and a queue of six ({QUEUE}), each from full health, the search player, {a.seeds} {a.pool} seeds a fight a deck; "
-                                      f"every thing's nerve and strain times the first number and its hits times the second: {GROWN}. "
-                                      f"Decks: the starter, each route's, and each with two Take Cover")
-
-    if "finds" in only:
-        base = dict(FOES)
-        n = max(10, a.seeds // 2)
-        finds = [c for c in POOL if CARDS[c]["route"] != "dare"]
-        fr = random.Random(7)
-        out["finds"] = {}
-        for label in ("act 1", "act 2"):
-            k, hk = GROWN[label]
-            for nme, d in base.items():
-                FOES[nme] = FoeDef(d.kind, round(d.nerve * k), round(d.strain * k), d.cls, tuple((math.ceil(h * hk), t) for h, t in d.intents))
-
-            def runsOf(deck):
-                runs = [act(deck, "search", s) for s in seeds[:n]]
-                return {"runs": len(runs), "acts_cleared": sum(1 for r in runs if r["won"]), "fights_cleared": round(statistics.mean(r["cleared"] for r in runs), 2),
-                        "hp_left": round(statistics.mean(r["hp"] for r in runs), 1)}
-            st = runsOf(STARTER)
-            one = {c: runsOf(STARTER + [c]) for c in finds}
-            noWorse = [c for c, r in one.items() if r["fights_cleared"] >= st["fights_cleared"] - 0.25]
-            several = {}
-            for m in (2, 4, 7):
-                decksM = [STARTER + [fr.choice(finds) for _ in range(m)] for _ in range(8)]
-                runs = [act(deck, "search", s) for deck in decksM for s in seeds[:max(3, n // 4)]]
-                several[str(m)] = {"runs": len(runs), "acts_cleared": sum(1 for r in runs if r["won"]), "fights_cleared": round(statistics.mean(r["cleared"] for r in runs), 2),
-                                   "hp_left": round(statistics.mean(r["hp"] for r in runs), 1)}
-            blanks = {str(m): runsOf(STARTER + ["Blank"] * m) for m in (1, 2, 4, 7)}
-            out["finds"][label] = {"starter": st, "blanks": blanks, "one_find": one, "no_worse": len(noWorse), "of": len(finds),
-                                   "worse": sorted(c for c in finds if c not in noWorse), "random_finds": several}
-        FOES.update(base)
-        out["population"]["finds"] = (f"the act in order with health carried, the search player, {n} {a.pool} seeds: the starter, the starter with each one of the pool's {len(finds)} cards (dares apart), "
-                                      f"the starter with 1, 2, 4 and 7 cards that do nothing (size alone), "
-                                      f"and the starter with 2, 4 and 7 finds drawn at random (8 decks each, {max(3, n // 4)} seeds a deck), at Act 1's and Act 2's sizes. "
-                                      f"No worse: within a quarter of a fight of the starter's fights cleared")
 
     if "dare" in only:
         arms = {"dares": STARTER + ["Last to Leave", "Last to Leave", "I Bet I Can", "Found You!"],

@@ -1,0 +1,585 @@
+{
+ "seeds": 40,
+ "acts": 20,
+ "cfgs": {
+  "no panic (round 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "PANIC": false
+  },
+  "panic from noise alone": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "PANIC": "noise"
+  },
+  "noise reaches the held": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "HEARD": true
+  },
+  "a count stops at the nerve": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "COUNT_STOPS": true
+  },
+  "the prize pushes (round 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "pot"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "POT_PUSH": false
+  },
+  "the prize waits for the bars": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "pot"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "POT_ROOM": true
+  },
+  "hand: round 2's": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "DRAW_RULE": "half"
+  },
+  "hand: five, unplayed kept": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "DRAW_RULE": "keep"
+  },
+  "hand: five (round 1)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "DRAW_RULE": "five"
+  },
+  "the din, five and a tenth": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "DIN_FREE": 5,
+   "DIN_RATE": 0.1
+  },
+  "the din, decks of 24": {
+   "labels": [
+    "act 3"
+   ],
+   "decks": [
+    "plain24",
+    "pot24",
+    "days24",
+    "loud24"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "DIN_FREE": 5,
+   "DIN_RATE": 0.1
+  },
+  "Crowd Barrier one a Hype (round 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "BARRIER": 1
+  },
+  "Day One Hundred a quarter (round 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "days"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "D100": 4
+  },
+  "A Week Goes By without Block (round 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "days"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "cards": {
+    "A Week Goes By": {
+     "block": 0
+    }
+   }
+  },
+  "plain finds as round 2": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "cards": {
+    "Found You!": {
+     "fright": 12
+    },
+    "Steel Bars": {
+     "bars": 13
+    },
+    "Take Cover": {
+     "block": 12
+    }
+   }
+  },
+  "Act 1's things as round 2": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "+Blank"
+   ],
+   "players": [
+    "search",
+    "greedy",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ],
+   "foes": {
+    "moth": {
+     "nerve": 10,
+     "strain": 7
+    },
+    "chair": {
+     "nerve": 9,
+     "strain": 6
+    },
+    "guard": {
+     "nerve": 16,
+     "strain": 10
+    },
+    "hands": {
+     "nerve": 12,
+     "strain": 8
+    },
+    "rats": {
+     "nerve": 22,
+     "strain": 13
+    },
+    "eyes": {
+     "nerve": 34,
+     "strain": 21
+    },
+    "monitor": {
+     "nerve": 40,
+     "strain": 25
+    },
+    "counting": {
+     "nerve": 80,
+     "strain": 45
+    }
+   }
+  },
+  "round 2's rules on round 2's things": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter"
+   ],
+   "players": [
+    "search",
+    "greedy",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss",
+    "ACT"
+   ],
+   "foes": {
+    "moth": {
+     "nerve": 10,
+     "strain": 7
+    },
+    "chair": {
+     "nerve": 9,
+     "strain": 6
+    },
+    "guard": {
+     "nerve": 16,
+     "strain": 10
+    },
+    "hands": {
+     "nerve": 12,
+     "strain": 8
+    },
+    "rats": {
+     "nerve": 22,
+     "strain": 13
+    },
+    "eyes": {
+     "nerve": 34,
+     "strain": 21
+    },
+    "monitor": {
+     "nerve": 40,
+     "strain": 25
+    },
+    "counting": {
+     "nerve": 80,
+     "strain": 45
+    }
+   },
+   "PANIC": false,
+   "POT_PUSH": false,
+   "DRAW_RULE": "half",
+   "TURN_CAP": 25
+  },
+  "noise reaches the held, decks of 24": {
+   "labels": [
+    "act 3"
+   ],
+   "decks": [
+    "plain24",
+    "pot24",
+    "days24",
+    "loud24"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "HEARD": true
+  },
+  "a cap of 25 turns (rounds 1 and 2)": {
+   "labels": [
+    "act 2",
+    "act 3"
+   ],
+   "decks": [
+    "plain",
+    "pot",
+    "days",
+    "loud"
+   ],
+   "players": [
+    "search",
+    "allin"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ],
+   "TURN_CAP": 25
+  }
+ }
+}
