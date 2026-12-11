@@ -1,0 +1,6 @@
+{
+  "stage": "T3",
+  "verdict": "fail",
+  "why": "Round 2's findings 2 to 6 and LN33 are mended and three of LN32's five proofs hold, reproduced by the referee; the gate's first part does not fit yet because panic, the round's main rule, has no path through the contract (finding 3), and two proofs hold only for the decks the round named: a deck of quiet bars and Block wins nearly every fight for a player who plays every card (bars pile with no top while the pen is open), and plain decks beat every route deck while the pilot misplays Found You!; LN35 sets a narrow round 4 that keeps round 3 whole.",
+  "at": "2026-12-11T01:53:20.928Z"
+}

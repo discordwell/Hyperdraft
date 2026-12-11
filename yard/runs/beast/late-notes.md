@@ -246,3 +246,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: owner
 - rule: Before T7's gate, from the checkout's root, record the scenes' readings into docs/yard/beast/style/references.json: node yard/tools/art/check/record.ts --carry-scenes --into docs/yard/beast/style/references.json, then node yard/tools/art/check/record.ts --style-scenes art-runs/yard-beast/style/gloss/scenes --into docs/yard/beast/style/references.json --what "the kept style gloss's own scenes"; without them every scene composed beside the screens fails art.screens.
 - placed: T7
+
+## LN35
+
+- at: 2026-12-11T01:53:17.577Z
+- by: maintainer
+- rule: Round 4 keeps round 3 whole (the pen, its door, the cage, the hundred days, the dares, the map, panic, the hand of half the deck) and does three things, each with a theory of its cause written first and then tested in the simulation: it gives panic its path through the contract (the referee's finding 3: the pen counts Fright past a thing's nerve by a member or an ask that exists or is filed); it settles what a deck of only quiet bars and Block pays, since bars pile with no top while the pen stands open and nothing takes a bar from an empty pen (finding 2's cause), trying more than one answer and reading the player who plays every card with decks built to dodge the price at seventeen and twenty-four cards; and it mends the simulation's play of Found You! and of any card its pilot plays worse than no card before it reads a route, then reads each route beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards and says what the route gives that they do not, with a weak card retuned and explained and never a reason to redo the round, with a small deck being stronger than a large one counted as no fault, and with the three plain finds cut by a quarter given back unless the reading with them cut shows what the cut bought.
+- mark: instruction, kept
+- placed: T3

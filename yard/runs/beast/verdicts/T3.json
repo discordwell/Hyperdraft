@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-11T01:52:38.288Z",
+  "at": "2026-12-11T01:53:24.199Z",
   "machine": {
     "mechanicsHash": "7d1ae292035022e0",
     "contentHash": "1d26f8d31dd0692f",
     "commit": "9f80b2446a8b",
-    "load": 28.05
+    "load": 28.07
   },
   "plan": {
     "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
@@ -24,8 +24,38 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "7d1ae292035022e0",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "9f80b2446a8b",
+        "load": 28.07
+      },
+      "evidence": "judged by the session, by hand: Round 2's findings 2 to 6 and LN33 are mended and three of LN32's five proofs hold, reproduced by the referee; the gate's first part does not fit yet because panic, the round's main rule, has no path through the contract (finding 3), and two proofs hold only for the decks the round named: a deck of quiet bars and Block wins nearly every fight for a player who plays every card (bars pile with no top while the pen is open), and plain decks beat every route deck while the pilot misplays Found You!; LN35 sets a narrow round 4 that keeps round 3 whole.",
+      "faults": [
+        {
+          "code": "session.judged",
+          "path": "judged/T3.r3.json",
+          "message": "the session judged the gate failed: Round 2's findings 2 to 6 and LN33 are mended and three of LN32's five proofs hold, reproduced by the referee; the gate's first part does not fit yet because panic, the round's main rule, has no path through the contract (finding 3), and two proofs hold only for the decks the round named: a deck of quiet bars and Block wins nearly every fight for a player who plays every card (bars pile with no top while the pen is open), and plain decks beat every route deck while the pilot misplays Found You!; LN35 sets a narrow round 4 that keeps round 3 whole.",
+          "row": null,
+          "fix": null
+        }
+      ]
+    }
+  ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "session.judged"
+  ]
 }
