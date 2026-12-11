@@ -53,7 +53,7 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
         <div key={`lead${s.w}x${s.h}`} data-gallery-leads={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
           {boardLeads.map((l, i) => (
             <div key={i} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
-              <LeadCard lead={l} obs={obs} content={game.content} must={false} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
+              <LeadCard lead={l} obs={obs} content={game.content} must={false} follow={true} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
             </div>
           ))}
         </div>
