@@ -67,7 +67,7 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
     const rows: readonly (readonly [string, string])[] = [
       // T5 r8 F7: with blocks free, the refusal says when a card may go over a thing that stands; T5 r9 looker-screen V7:
       // in two short sentences.
-      [`Work: Drive Home #${d} on 2`, "Cairn is on block 2. Lay Drive Home on free blocks (1, 3 and 4)"],
+      [`Work: Drive Home #${d} on 2`, "Cairn is on block 2, so lay Drive Home on free blocks (1, 3 and 4)"],
       [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"],
       [`Work: Pick #${p} on 5`, "the course has 4 blocks, so there is no block 5 for Pick"],
       [`Work: Drive Home #${d} on 3, Pick #${p} on 3`, "Drive Home is already on block 3"],
@@ -195,7 +195,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises, Drive Home no longer among them", () => {
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|\bedge\b|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
-    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/each Pick, Mattock, Sledge or Chisel you lay fires \d+ tiers up if one of them is bluesilver or better/);
+    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/each Pick, Mattock, Sledge or Chisel you lay fires \d+ tiers up if one laid that Work is bluesilver or better/);
     expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("Width 1. Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
   });
 

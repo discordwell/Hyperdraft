@@ -222,9 +222,12 @@ function init(es: EncSim): Json {
   // A counting spike with nothing of its kind in the deck counts nothing: a Fold then stands as a wall, in the shuffle's
   // order with the other built things, and a Temper is dealt as any other card.
   const built = pile.filter((u) => (kind(u) === "stands" || (kind(u) === "spike" && (fedBy(u) === null || fed(u) || dataOf(u)?.wall !== undefined))) && !lightsNothing(u));
-  // Of two roads' spikes, the one whose kind the deck holds more of (a mason's Fold before a Temper it took), then the
-  // shuffle's first.
-  const spike = built.filter((u) => kind(u) === "spike" && fed(u)).reduce<CardUid | undefined>((best, u) => (best === undefined || feeding(u) > feeding(best) ? u : best), undefined);
+  // Of two roads' spikes, the one whose kind the deck holds more of (a mason's Fold before a Temper it took); of two that
+  // count as many, the higher tier, since two Folds do not add up and the larger counts (T5 r10 looker-rules R3: a stone
+  // Fold opened about half the fights of a deck whose other Fold the forge had raised); then the shuffle's first.
+  const tierOf = (u: CardUid): number => es.run.deck[u]?.tier ?? 0;
+  const before = (u: CardUid, best: CardUid): boolean => feeding(u) > feeding(best) || (feeding(u) === feeding(best) && tierOf(u) > tierOf(best));
+  const spike = built.filter((u) => kind(u) === "spike" && fed(u)).reduce<CardUid | undefined>((best, u) => (best === undefined || before(u, best) ? u : best), undefined);
   const counts = spike === undefined ? null : fedBy(spike);
   const partner = counts === null || counts === "worked" ? undefined : built.find((u) => dataOf(u)?.feeds === counts);
   const rest = built.filter((u) => u !== spike && u !== partner && !(counts !== null && fedBy(u) === counts));
@@ -382,7 +385,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.count", text: "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's." },
   // Rounds 5 and 6 (section 3, promise 28); T5 r8 closed fork mason-blow on strike-base, so its first strike is read off
   // the tuning as decided (`foldFresh`). An `exact` rule.
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts.` },
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
@@ -394,7 +397,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold or Temper comes first where the deck holds what it counts (a drystone wall; an edge above the starter's tier), the one whose kind the deck holds more of, and the Fold with a wall; then the rest in the shuffle's order, with no second of the first's kind and no light where it would light nothing (on the meadow with one foe, in the caves with no night thing, in a fight already lit). Light the Room and Struck Lode come as any other card." },
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold or Temper comes first where the deck holds what it counts (a drystone wall; an edge above the starter's tier), the one whose kind the deck holds more of and of two alike the higher tier, and the Fold with a wall; then the rest in the shuffle's order, with no second of the first's kind and no light where it would light nothing (on the meadow with one foe, in the caves with no night thing, in a fight already lit). Light the Room and Struck Lode come as any other card." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },

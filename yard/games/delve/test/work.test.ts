@@ -516,6 +516,9 @@ function promise28(m: Course): void {
   expect([mendsOf(folds, 3), mendsOf(folds, 4)], "two Folds: the larger's step, once").toEqual([[2 * m8], [2 * m8]]);
   // The stone Fold is a wall like the rest: its own M and the larger Fold's step.
   expect(mendsOf(folds, 2), "the second Fold").toEqual([M(STONE) + m8]);
+  // T5 r10 (LN111, the fixer): the second Fold is a wall and nothing more, the noise included: only the larger rings.
+  // Rung, a second Fold took the mason from 90% to 50% of Hard runs; silent, with the larger dealt first, to 78%.
+  expect(callsOf(folds, "emit").filter((x) => x.ev === "rang").map((x) => x.about?.card), "two Folds: only the larger rings").toEqual([1]);
 
   // A wall built while the Fold lies flat does not strike. The flat Fold stands again as it fires, and a wall built to
   // its right after that does.
@@ -525,6 +528,7 @@ function promise28(m: Course): void {
   const again = workOn(flat, [lay(2, "wall", 0, B), lay(3, "wall", 3, B)]);
   expect(hitsBy(again, 2), "a wall built while the Fold lies flat").toEqual([]);
   expect(eventsOf(again, "stood"), "the Fold stands again").toEqual([m8]);
+  expect(eventsOf(again, "rang"), "the flat Fold rings as it stands again").toEqual([1]);
   expect(hitsBy(again, 3), "a wall built after the Fold stands again").toEqual([2 * m8]);
 }
 
@@ -1051,7 +1055,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Folds that add up, caught by promise 28 with two Folds", async () => {
-    const m = await planted(["if (best === null || more > best.more) best = { more, who: op.who, count: op.count };", "best = { more: (best?.more ?? 0) + more, who: op.who, count: op.count };"]);
+    const m = await planted(["if (best === null || more > best.more) best = { uid: f.uid, more, who: op.who, count: op.count };", "best = { uid: f.uid, more: (best?.more ?? 0) + more, who: op.who, count: op.count };"]);
     expect(() => promise28(m)).toThrow(/two Folds: the larger's step, once: expected/);
   });
 
@@ -1060,8 +1064,19 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise28(m)).toThrow(/a wall built to the Fold's left in its Work: expected/);
   });
 
+  // T5 r10 (LN111): a Fold that the Work does not count rang at every fire, the spike's bill for a count it did not make.
+  it("break: a second Fold that rings, caught by promise 28 with two Folds", async () => {
+    const m = await planted(["      if (foldOf(s.data) !== undefined) rings = foldNow(self)?.uid === self.uid;\n", ""]);
+    expect(() => promise28(m)).toThrow(/two Folds: only the larger rings: expected/);
+  });
+
+  it("break: a Fold lying flat read as down when it rings, caught by promise 28", async () => {
+    const m = await planted(["rings = foldNow(self)?.uid === self.uid;", "rings = foldNow()?.uid === self.uid;"]);
+    expect(() => promise28(m)).toThrow(/the flat Fold rings as it stands again: expected/);
+  });
+
   it("break: a wall built while the Fold lies flat that strikes, caught by promise 28", async () => {
-    const m = await planted(["if (op === undefined || !onCourse(f)) continue;", "if (op === undefined || f.at < 0) continue;"]);
+    const m = await planted(["if (op === undefined || !(onCourse(f) || f === firing)) continue;", "if (op === undefined || f.at < 0) continue;"]);
     expect(() => promise28(m)).toThrow(/a wall built while the Fold lies flat: expected/);
   });
 

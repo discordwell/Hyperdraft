@@ -18,6 +18,8 @@
 //     Fold stands again, and the flat Fold stands again with its own mend and strikes nothing in that fire;
 //   - a Temper beside the course rings only when it lifts the edges higher than a Temper that fired before it this
 //     Work, so a second Temper changes nothing, the noise included;
+//   - a Fold rings only while it is the Fold the walls mend by, so a second Fold is a wall and nothing more, the noise
+//     included (T5 r10, LN111);
 //   - a Temper that keeps its block (its card's `beside` off, a content path) reads the edges to its right at every
 //     Work, as one beside the course reads the row.
 
@@ -112,8 +114,8 @@ type Slot = {
   built: Built | null;
 };
 
-/** The Fold the walls mend by now: how much more a wall mends, whom it strikes, and the kind the Fold counts. */
-type Fold = { readonly more: number; readonly who: Who; readonly count: FeedKind };
+/** The Fold the walls mend by now: which it is, how much more a wall mends, whom it strikes, and the kind it counts. */
+type Fold = { readonly uid: number; readonly more: number; readonly who: Who; readonly count: FeedKind };
 
 /**
  * Fires the course once (2.3). Mutates `c` and acts through `port`. Things beside the course fire first, in the order
@@ -209,16 +211,17 @@ export const work: WorkFn = (c, row, port, r) => {
 
   /**
    * The Fold the walls mend by now (promise 28): of the Folds standing on the course, not flat, the largest by its step
-   * (`foldSteps`, from the walls of its kind standing) times its own M at the tier it was built. Two Folds do not add
-   * up. Null while no Fold stands.
+   * (`foldSteps`, from the walls of its kind standing) times its own M at the tier it was built; of two alike, the one
+   * to the left. Two Folds do not add up. `firing`, a Fold lying flat that fires now and so stands again, is read as
+   * standing. Null while no Fold stands.
    */
-  const foldNow = (): Fold | null => {
+  const foldNow = (firing?: Built): Fold | null => {
     let best: Fold | null = null;
     for (const f of c.built) {
       const op = foldOf(r.data(f.card));
-      if (op === undefined || !onCourse(f)) continue;
+      if (op === undefined || !(onCourse(f) || f === firing)) continue;
       const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, f.tier);
-      if (best === null || more > best.more) best = { more, who: op.who, count: op.count };
+      if (best === null || more > best.more) best = { uid: f.uid, more, who: op.who, count: op.count };
     }
     return best;
   };
@@ -324,6 +327,11 @@ export const work: WorkFn = (c, row, port, r) => {
         rings = builtNow.includes(self) || (t.temperRings && self.n > temperBest);
         temperBest = Math.max(temperBest, self.n);
       }
+      // T5 r10 (LN111; 2026-12-11, the fixer): a Fold that the Work does not count, beside a larger one, rings nothing,
+      // as a second Temper does not: its ring is the bill for a count it does not make. Rung, a second Fold took the
+      // mason from 90% to 50% of Hard runs (100 dev seeds, the strong player); silent, to 72%, and with the first hand
+      // dealing the larger Fold to 78%, within a deck place's cost (a Pick in its place: 82%).
+      if (foldOf(s.data) !== undefined) rings = foldNow(self)?.uid === self.uid;
       if (rings && s.data.spike.ring === "ring") port.emit("rang", 1, aboutAt(self.uid, b));
     }
     if (s.data.wall !== undefined && self !== null) wallFires(self, s.data.wall, tier, fresh);

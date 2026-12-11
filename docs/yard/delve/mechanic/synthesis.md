@@ -94,6 +94,19 @@ round.
   29.5% and 2.0%, the smith's 25.5% and 30.7%; the bare starter 22.2% and 23.6%). The order line is not reached: ask
   `T5-first-minute` to A3.
 
+**T5 round 10's fixer took LN111 and the lookers' findings** (2026-12-11; the run's `results/T5/r10/p0/fixer.md`).
+Numbers are whole Hard runs of the strong player, 100 seeds a plan, paired by seed.
+
+- **A second Raise the Fold (LN111).** It took the mason from 90% to 50% of runs (dev seeds; 91% to 51% on confirm
+  seeds), where a Pick in its place costs 8 points. One probe per theory: the deck place costs 8; the search never
+  standing two Folds brings back 15; the forge raising only one Fold brings back nothing until the first hand deals
+  the larger; a second Fold that rings nothing brings back 22, the most of any one change. The cause is a rule working
+  against itself: a Fold that the Work does not count still rang at every fire, the spike's bill for a count it does
+  not make, while a second Temper was already silent. Now it rings nothing (rule `course.fold-strike`, `noise.heard`),
+  and the first hand deals the larger of two Folds (rule `course.first-hand`). The mason with a second Fold: 78% on dev
+  seeds and 75% on confirm seeds, 4 points under a Pick in its place on both, inside the noise; the mason and every
+  deck with one Fold play exactly as before.
+
 **T4 round 4's fixer took the maintainer's LN97 to LN101** (2026-12-11), placed at T4 as it worked, from the
 maintainer's reading of why delve played as it did (`yard/notes/delve-why/WHY.md`). Each was measured with the strong
 player on Hard, paired by seed.
@@ -589,7 +602,7 @@ a longer seam, and plain ground has the place's plain one.
 ### 2.10 Noise
 
 - **What is heard.** Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise at
-  every Work it fires. Struck Lode's ring is the ore it shakes loose: one noise a Work, heard as ore is (section 8).
+  every Work it fires, but a Raise the Fold beside a larger one rings nothing (T5 r10). Struck Lode's ring is the ore it shakes loose: one noise a Work, heard as ore is (section 8).
   Temper, which stands beside the course from round 5, rings in the Work it is set and in each later Work it raises
   an edge. Light the Room rings at every Work, from beside the course too (LN92).
 - **Marks.** Each time the fight's noise reaches a multiple of three, the dark has heard: a mark. The fight's **noise
@@ -758,8 +771,9 @@ alone with the starter's wall won 94% of the planning player's Hard runs (13.15)
   struck by themselves and the row stood empty (the judges' reading of four drafts). With it, laying a wall is the
   mason's hit, a full course lets a wall be laid over a wall (2.2), and Topple throws walls down to be built again.
   It is also what makes the road win: 53.0% of the strong player's Hard runs with it, 21.0% without (13.14).
-- *Two Folds do not add up.* The walls mend by one Fold, the largest: a second Fold is a second wall that strikes.
-  The count is the walls, not the Folds (8.1 gives this limit its job).
+- *Two Folds do not add up.* The walls mend by one Fold, the largest: a second Fold is a second wall that strikes,
+  and rings nothing (T5 r10, LN111), as a second Temper does not. The count is the walls, not the Folds (8.1 gives
+  this limit its job). A fight's first hand deals the larger of two.
 - *Its cost is its own.* Each wall holds a block for the fight; the Fold rings at every Work; a battering foe strikes
   walls twice as hard and takes a step off the count with each wall it knocks down; a hit that reaches passes them.
 

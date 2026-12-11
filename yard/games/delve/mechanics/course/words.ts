@@ -126,7 +126,9 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const set = (k: number) => temperTiers(t, k, true);
       const from = say.beside ? "From the next Work on" : "At every Work after this one";
       // T5 r8 F6 (player-first-timer-b: moving a Pick that dug lost 120 damage): one laid on the face to dig counts too.
-      const after = `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one of them is ${bar}, ${later(2)} if two are, ${later(3)} if three are, digging on the face counted too`;
+      // T5 r10 looker-first-timer F4: "if one of them is" read as the deck's edges; it is those laid in the same Work.
+      // looker-rules R4: the count has no top (promise 29), so the words go on past three as Drive Home's do.
+      const after = `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one laid that Work is ${bar}, ${later(2)} if two are, ${later(3)} if three are, and more with each one after, digging on the face counted too`;
       const first =
         t.temperSet === "waits"
           ? "In the Work you lay it, it lifts nothing"
@@ -145,15 +147,19 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       };
       const ws = [op.from, op.from + 1, op.from + 2];
       const who = whoObject(op.who);
+      // T5 r10 looker-first-timer F3: with the Fold and one drystone wall standing a newcomer counted two walls; the Fold
+      // is not one of those it counts. looker-rules R4: the count has no top, so the words go on past four.
       const out = [
-        `while it stands, every wall hits ${who} for all the health it gains, and gains more with more ${FED_WORDS[op.count][1]} on the course: ${step(ws[0]!)} more with ${numberWord(ws[0]!)}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}`,
+        `while it stands, every wall hits ${who} for all the health it gains, and gains more with more ${FED_WORDS[op.count][1]} on the course, not counting this one: ${step(ws[0]!)} more with ${numberWord(ws[0]!)}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more with each one after`,
       ];
       // The first strike as a wall is built under it (fork mason-blow's foldFresh).
       if (t.foldFresh === "whole") out.push(`A ${FED_WORDS[op.count][0]} built while it stands hits ${who} at once, for what it will gain each time it fires`);
       else if (t.foldFresh === "base") out.push(`A ${FED_WORDS[op.count][0]} built while it stands hits ${who} at once, for its own gain alone`);
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
-      out.push("If two of these stand, only one counts");
+      // T5 r10 (LN111; looker-first-timer F3: "only one counts" hid what a second Fold still does): the other is a wall
+      // that adds nothing to the count and rings nothing (work.ts).
+      out.push("If two of these stand, only the larger counts, and the other is a plain wall that makes no noise");
       return out.join(". ");
     }
     case "loose":
@@ -267,7 +273,19 @@ export function cardText(game: Game, card: CardDef, tier: number): string | null
   const data = cardData(game, card.id);
   if (data === null) return null;
   const t = courseTuning(game);
-  return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game))}`;
+  return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game))}${unseenKind(game, data)}`;
+}
+
+/**
+ * Where a road's kind comes from, for a scaler that counts a kind the starter holds none of (T5 r10 looker-first-timer
+ * F5: Drive Home was offered before any Cairn had been shown, and "Each Cairn standing" named a card a newcomer had never
+ * seen). The Fold counts the starter's own drystone wall, so it says nothing more.
+ */
+function unseenKind(game: Game, data: CourseCardData): string {
+  const op = data.ops.find((o): o is Extract<CourseOp, { readonly op: "hitStanding" }> => o.op === "hitStanding");
+  if (op === undefined) return "";
+  const shown = game.content.starterDeck.some((id) => cardData(game, id)?.feeds === op.count);
+  return shown ? "" : ` You find ${FED_WORDS[op.count][1]} among the rewards.`;
 }
 
 /**

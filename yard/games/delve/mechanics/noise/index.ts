@@ -183,7 +183,7 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
 const T = NOISE_TUNING;
 
 const RULES: readonly MechRule[] = [
-  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
+  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
@@ -230,6 +230,13 @@ export const noise: Mechanic = {
       if (carriesRime(kind)) out.push({ code: "rime", path: `enemies.${kind.id}`, message: `${kind.id}, a kind the noise sends, carries rime, which takes the course's blocks: the noise's bill would land on the course's limit` });
     }
     return out;
+  },
+  // The arrivals told and the one owed that have not come in (HG, LN38; T5 r10 looker-first-timer F2: the screen said "The
+  // last of them are in: beat the 1 standing" beside "A Lake Eel ... is coming"), so it says the room must be cleared
+  // before the one told comes in. The same count as a won fight's `neverCame`.
+  coming: (_es, s) => {
+    const n = st(s);
+    return n.told.length + (n.owed === null ? 0 : 1);
   },
   init: (es, run) => {
     const t = noiseTuning(es.game);

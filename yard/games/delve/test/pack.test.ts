@@ -257,7 +257,9 @@ describe("the probe pack", () => {
       // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
       // Drive Home is a move from T3 round 4, so Temper names four edges (synthesis 16.1 item 2).
       const edges = "Pick, Mattock, Sledge or Chisel";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}`]);
+      // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
+      const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}${unseen}`]);
     }
   });
 
