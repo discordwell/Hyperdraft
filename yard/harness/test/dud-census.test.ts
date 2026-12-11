@@ -71,6 +71,21 @@ describe("content.dud-census", () => {
     expect(codes(v)).toEqual(["content.dud-card"]);
   });
 
+  it("passes a card that pays nothing in the starter and pays in its route's deck (LN79: a dud lowers every deck it is meant for)", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: -0.3, route: 1.2 } : null));
+    const v = await census.run(game, plantLab(ctx, "partners", "census", r));
+    expect(codes(v)).toEqual([]);
+    expect(v.evidence).toMatch(/pays only beside its partners \(LN79\): -0\.30 .* in the starter, \+1\.20 .* in the deck of its route pair/);
+  });
+
+  it("names cards that play the same in every run, score for score", async () => {
+    const r = await soundCensus(game, "stub", (_x, _p, i) => (i < 2 ? { pay: 0.7 } : null));
+    const v = await census.run(game, plantLab(ctx, "alike", "census", r));
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/play the same in every run, score for score: what sets them apart does nothing the runs see/);
+  });
+
   it("lists a card whose pay changes sign between the players, for the stage to explain, and fails nothing for it", async () => {
     const c = await first();
     const r = await soundCensus(game, "stub", (x, p) => (x === c ? { pay: p === "strongest" ? 0.8 : -0.8 } : null));
