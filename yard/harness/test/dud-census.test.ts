@@ -208,3 +208,37 @@ describe("a measure by a player that is the cause", () => {
     expect(listed.evidence).toMatch(/not read turn by turn .*: it was read on content 0000000000000000, and the game's is [0-9a-f]+: read it again/);
   });
 });
+
+// The HT check (2026-12-11): a result's players were stale only by the sim's code (playerHash), so a measure played by
+// another measuring player (the ladder's flags changed: the census's player became the run search) read as the tree's.
+describe("a census played by another measuring player", () => {
+  it("is stale, naming the player it was played by and the one the tree measures with", async () => {
+    const { readLab } = await import("../checks/content/lab-result.ts");
+    const { engineHash } = await import("../../packages/discover/src/strength.ts");
+    const { playerHash } = await import("../../packages/discover/src/census.ts");
+    const { censusPlayers } = await import("../../packages/discover/bin/players.ts");
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { dirname, resolve } = await import("node:path");
+    const YARD = resolve(import.meta.dirname, "../..");
+    const runs = mkdtempSync(join(tmpdir(), "yard-measuring-"));
+    try {
+      const live: Ctx = { ...ctx, root: YARD, plant: null, runs };
+      const r = await soundCensus(game, "stub");
+      const gameDir = join(YARD, "games", "stub");
+      const now = (await censusPlayers("stub"))[0]!;
+      const put = (what: string): void => {
+        const file = join(runs, "stub", "lab", "census.json");
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify({ ...r, engineHash: engineHash(YARD, gameDir), playerHash: playerHash(YARD, gameDir), players: [{ name: "strongest", what, spec: { bot: "t2" } }, ...r.players.slice(1)] }));
+      };
+      put(now.what);
+      expect((await readLab(game, live, "census", "LN79")).faults.map((f) => f.code)).not.toContain("content.stale-census");
+      put("the ladder's search rung: the one-turn search on the prior run policy");
+      const stale = (await readLab(game, live, "census", "LN79")).faults;
+      expect(stale.map((f) => f.code)).toEqual(["content.stale-census"]);
+      expect(stale[0]!.message).toBe(`the census measure was played by the ladder's search rung: the one-turn search on the prior run policy; the measuring player is ${now.what} now`);
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
