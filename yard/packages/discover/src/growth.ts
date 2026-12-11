@@ -5,9 +5,9 @@
 //
 // - **Drafters**: take none, take every first offer, take one of each offer at random, and take by a table (the
 //   census's pay, or the selective drafter's when it lands). Growing pays when some drafter beats taking none by the
-//   mark act's boss: the run as it stood at that act's end (fights won by then and the health left), its interval above
-//   zero. The boss beaten is printed beside it; read alone it says nothing where taking none beats that boss every run. More copies of a route's own card not lifting it is how the kind plays
-//   (LN75): nothing here reads copies.
+//   read act's boss: the run as it stood at that act's end (fights won by then and the health left), its interval above
+//   zero. The boss beaten is printed beside it; read alone it says nothing where taking none beats that boss every
+//   run. More copies of a route's own card not lifting it is how the kind plays (LN75): nothing here reads copies.
 // - **What the next cards cost**: the starter with one, two and five cards added, dead (never played) and live (pool
 //   cards drawn from the seed), each against the starter.
 // - **Where the engine meets**: the share of turns whose hand and standing cards hold every card of the starter's
@@ -35,7 +35,7 @@ export type GrowthMeasured = {
   readonly players: readonly CensusPlayer[];
   readonly seeds: { readonly pool: "dev" | "confirm"; readonly from: number; readonly runs: number };
   readonly deck: readonly string[];
-  /** The act whose boss is the mark (the last act a game has built, when it has fewer). */
+  /** The act whose boss is read (the last act a game has built, when it has fewer). */
   readonly act: number;
   /** Where the table drafter's worths came from, in words. */
   readonly table: string;
@@ -74,8 +74,8 @@ export function growthArms(player: string, table: Readonly<Record<string, number
 
 export type GrowthJudged = {
   readonly act: number;
-  /** Each drafter against taking none: the mark act's boss beaten, in points, and the run's score. */
-  readonly drafters: readonly { readonly drafter: DrafterName; readonly beaten: number; readonly boss: Est; readonly mark: Est; readonly score: Est; readonly won: number; readonly beats: boolean }[];
+  /** Each drafter against taking none: the read act's boss beaten, in points, and the run's score. */
+  readonly drafters: readonly { readonly drafter: DrafterName; readonly beaten: number; readonly boss: Est; readonly byEnd: Est; readonly score: Est; readonly won: number; readonly beats: boolean }[];
   /** None beats taking none. */
   readonly fails: boolean;
   /** What the next cards cost: the starter less the starter with k cards added, by score and by runs won. */
@@ -92,8 +92,8 @@ export function judgeGrowth(m: GrowthMeasured): GrowthJudged {
   const drafters = DRAFTERS.flatMap((d) => {
     const a = byId.get(armId(p, `draft:${d}`));
     if (a === undefined) return [];
-    const mark = pairBy(a, none, scoreBy(m.act));
-    return [{ drafter: d, beaten: Math.round((a.runs.filter((r) => r.bosses.includes(m.act)).length * 1000) / Math.max(1, a.runs.length)) / 10, boss: pairBy(a, none, bossBy), mark, score: pairBy(a, none, scoreOf), won: Math.round((a.runs.filter((r) => r.result === "won").length * 1000) / Math.max(1, a.runs.length)) / 10, beats: d !== "none" && mark.n >= 2 && mark.lo > 0 }];
+    const byEnd = pairBy(a, none, scoreBy(m.act));
+    return [{ drafter: d, beaten: Math.round((a.runs.filter((r) => r.bosses.includes(m.act)).length * 1000) / Math.max(1, a.runs.length)) / 10, boss: pairBy(a, none, bossBy), byEnd, score: pairBy(a, none, scoreOf), won: Math.round((a.runs.filter((r) => r.result === "won").length * 1000) / Math.max(1, a.runs.length)) / 10, beats: d !== "none" && byEnd.n >= 2 && byEnd.lo > 0 }];
   });
   const costs = GROWTH_SIZES.flatMap((k) =>
     (["dead", "live"] as const).flatMap((kind) => {
@@ -115,10 +115,10 @@ const e = (x: Est, f: (n: number) => string): string => `${f(x.mean)} [${f(x.lo)
 /** What a drafter's line says, and the next cards' costs, as a page. */
 export function renderGrowth(m: GrowthMeasured, j: GrowthJudged): string {
   const L: string[] = [`# Whether taking cards pays: ${m.game}`, ""];
-  L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed, by ${m.players[0]!.name} (${m.players[0]!.what}); content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. The mark: act ${j.act}'s boss beaten. The table drafter's worths: ${m.table}.`, "");
+  L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed, by ${m.players[0]!.name} (${m.players[0]!.what}); content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. Read by act ${j.act}'s boss: the run as it stood at that act's end. The table drafter's worths: ${m.table}.`, "");
   L.push(`| Drafter | By act ${j.act}'s end, against taking none | Act ${j.act}'s boss beaten | Against taking none | Whole run against none | Runs won |`, "|---|---|---|---|---|---|");
-  for (const d of j.drafters) L.push(`| ${d.drafter} | ${d.drafter === "none" ? "" : e(d.mark, f2)} | ${d.beaten}% | ${d.drafter === "none" ? "" : e(d.boss, f1)} | ${d.drafter === "none" ? "" : e(d.score, f2)} | ${d.won}% |`);
-  L.push("", j.fails ? "No drafter beats taking none at the mark: growing the deck does not pay." : `Growing pays: ${j.drafters.filter((d) => d.beats).map((d) => d.drafter).join(", ")} beat taking none.`, "");
+  for (const d of j.drafters) L.push(`| ${d.drafter} | ${d.drafter === "none" ? "" : e(d.byEnd, f2)} | ${d.beaten}% | ${d.drafter === "none" ? "" : e(d.boss, f1)} | ${d.drafter === "none" ? "" : e(d.score, f2)} | ${d.won}% |`);
+  L.push("", j.fails ? "No drafter beats taking none by the act's end: growing the deck does not pay." : `Growing pays: ${j.drafters.filter((d) => d.beats).map((d) => d.drafter).join(", ")} beat taking none.`, "");
   L.push("## What the next cards cost", "", `The starter less the starter with cards added (live: ${m.live.join(", ")}).`, "", "| Cards added | Dead: score | Dead: runs won | Live: score | Live: runs won |", "|---|---|---|---|---|");
   for (const k of [...new Set(j.costs.map((c) => c.k))]) {
     const d = j.costs.find((c) => c.k === k && c.kind === "dead");

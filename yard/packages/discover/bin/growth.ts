@@ -2,7 +2,7 @@
 //                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache] [--summary FILE]
 //
 // Whether taking cards pays (ledger LN75, LN77; src/growth.ts): whole runs by the game's strongest player that take no
-// card, every first offer, one of each offer at random, and by a table of worths, each against taking none at the mark
+// card, every first offer, one of each offer at random, and by a table of worths, each against taking none by the read
 // act's boss; what the starter's next cards cost, dead and live; where the starter's engine meets, by act. The table
 // is the census's pay (`--census`, default the census beside FILE, when it read this content). Writes FILE (default
 // <runs>/<game>/lab/growth.json for a game id, packages/discover/out/<export>-growth.json otherwise) and FILE with .md.
@@ -65,7 +65,7 @@ const live = liveCards(rewardPool(game), 17, Math.max(...GROWTH_SIZES));
 const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
 const engineCards = engineOf(game, starter);
 const t0 = performance.now();
-console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); the mark act ${act}'s boss; table: ${tableSaid}; ${workers} workers`);
+console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); act ${act}'s boss read; table: ${tableSaid}; ${workers} workers`);
 const arms = await playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec })));
 const result: GrowthMeasured = {
   tool: "discover:growth",

@@ -4,7 +4,7 @@
 // sort of the basic for any deck." `pnpm discover:growth` plays whole runs on Hard by the strongest player taking no
 // card, every first offer, one of each offer at random, and by a table of worths, paired by seed.
 //
-// It fails when no drafter beats taking none by the mark act's boss (`growth.act`): the run as it stood at that act's
+// It fails when no drafter beats taking none by the read act's boss (`growth.act`): the run as it stood at that act's
 // end. The fault prints what the starter's next cards cost, live and dead, and how often its engine meets in one hand:
 // the reading of why (the second game's starter was an engine, so every card taken diluted it). It never fails a route
 // because more copies of its own card do not lift it (LN75): nothing here reads copies.
@@ -47,7 +47,7 @@ const check: Check = {
       faults.push({
         code: "balance.growth-never-pays",
         path: m!.game,
-        message: `no way of taking cards beats taking none by act ${j.act}'s boss (the run as it stood at that act's end, by the ${m!.players[0]!.name} player): ${j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter === "first" ? "every first offer" : d.drafter === "random" ? "at random" : "by the table"} ${est(d.mark)}`).join(", ")}; the boss beaten ${j.drafters.map((d) => `${d.drafter} ${d.beaten}%`).join(", ")}. Why, as measured: ${why}`,
+        message: `no way of taking cards beats taking none by act ${j.act}'s boss (the run as it stood at that act's end, by the ${m!.players[0]!.name} player): ${j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter === "first" ? "every first offer" : d.drafter === "random" ? "at random" : "by the table"} ${est(d.byEnd)}`).join(", ")}; the boss beaten ${j.drafters.map((d) => `${d.drafter} ${d.beaten}%`).join(", ")}. Why, as measured: ${why}`,
         row: ROW,
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
@@ -61,8 +61,8 @@ const check: Check = {
       evidence: [
         m === null ? `no result at ${r.shown}` : `the growth measure ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours; the table: ${m.table})`,
         trustSaid(trust),
-        `the mark: act ${j?.act ?? LIMITS["growth.act"].value}'s boss (growth.act)`,
-        ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.mark)}${d.beats ? ", beats it" : ""}`)),
+        `read by act ${j?.act ?? LIMITS["growth.act"].value}'s boss (growth.act)`,
+        ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.byEnd)}${d.beats ? ", beats it" : ""}`)),
         why,
       ]
         .filter((x) => x !== "")
