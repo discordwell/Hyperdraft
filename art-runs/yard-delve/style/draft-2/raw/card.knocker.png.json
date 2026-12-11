@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/card.knocker.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/card.knocker.png",
  "prompt": "A square picture for a playing card: one subject, close and clear, filling the middle of the picture, against a simple ground of one clear colour. No frame, no border, no text, no letters, no numbers. A knocker of the deep: a small carved folk creature two feet tall, with a round head, large pointed ears, a long nose, a short cape of sea-glass teal and a chalk-white cap, its face painted pale lilac-grey with coral cheeks. It taps with a tiny hammer on a wall of white salt crust where a vein of pale blue-silver ore shows. The ground of the picture is a soft cyan. Style: a small tabletop diorama of hand-carved, hand-painted wooden pieces, painted as a soft, clean illustration and seen from slightly above. Smooth, rounded carved forms with softened edges that catch the light; matte chalky paint in flat areas of local colour with soft tonal shading; never bare wood. Soft, even, cool white light; gentle shading, no hard shadows, no outlines. The near and far edges of the scene are softly out of focus, like a photograph of a miniature, with the subject sharp. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "5cfe4d386d34bcb15eba3ff06669c37c7852945241db0859b4787b534ddbcd23",
  "generation_id": "6ef9a102-d394-494f-b128-ff257c9055e0",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-26-41-01a254fa-06f1-7c63-a071-784d3c72830b.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fa-06f1-7c63-a071-784d3c72830b/exec-e68b8b4e-4140-4f4e-be4a-5f2a3057cd44.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-26-41-01a254fa-06f1-7c63-a071-784d3c72830b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fa-06f1-7c63-a071-784d3c72830b/exec-e68b8b4e-4140-4f4e-be4a-5f2a3057cd44.png",
  "wall_seconds": 38.8,
  "tool_seconds": 21.6
 }

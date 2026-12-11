@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.eel.attack.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.eel.attack.png",
  "prompt": "The reference image is this same figure standing still. Draw the same figure exactly as in the reference, with the same proportions, colours and every detail, in the pose below. A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. A salt-eel of a dried-up sea: a long, thick eel painted salt white, with a soft sea-glass green fin along its back and a pale lilac belly. Its head is blunt and round, with small, milky, blind pale-cyan eyes. Its body rises upright in a tall S curve out of a round mound of white salt crust that serves as its base, its tail curled round the mound. Pose: it lunges, its head thrust far toward screen-left with its mouth wide open, showing a pale lilac mouth with no teeth, its body stretched out in a long low curve. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.eel.idle.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/char.eel.idle.png",
    "sha256": "aaa2893916ed1400e1e9833b4f0d88c116ec052d7b04f253c933e3bdee4ed6b3"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "2fff7871462bf5de081d6ab3179053d7ef66f88a67b04587be32ccb6ec8a88c7",
  "generation_id": "127f6672-a1a9-4954-92c3-6bcf46e07885",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-32-01-01a254fe-e87c-7031-932f-8f72cf60fb78.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fe-e87c-7031-932f-8f72cf60fb78/exec-82bda3f5-a1c5-48ca-9de1-3e58e05c29ff.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-32-01-01a254fe-e87c-7031-932f-8f72cf60fb78.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fe-e87c-7031-932f-8f72cf60fb78/exec-82bda3f5-a1c5-48ca-9de1-3e58e05c29ff.png",
  "wall_seconds": 56.1,
  "tool_seconds": 31.2
 }

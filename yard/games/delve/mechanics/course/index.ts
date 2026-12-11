@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTabl
 import type { Built, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { forge, forgePrice, oreOf } from "./forge.ts";
+import { forge, forgePrice, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, liftedFirst, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -394,6 +394,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.guard-first", text: "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them." },
   { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
+  // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
+  { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
@@ -430,10 +432,18 @@ export const course: Mechanic = {
       if (s === null) return { ore };
       const c = st(s);
       const n = paid(c, courseTuning(es.game));
-      return n === 0 ? { ore } : { ore: { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n } };
+      const dug = n === 0 ? ore : { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n };
+      // LN117 (2026-12-11, the maintainer): a harder fight pays ore beyond what was dug (forge.ts `harderPay`), and says so.
+      const more = harderPay(es.game, es.enc.caseId);
+      if (more === null) return { ore: dug };
+      emitMech(es, COURSE, "harder", more.n, () => `The harder fight pays ${harderPayWords(more)}.`);
+      return { ore: { ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n } };
     },
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
+  // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
+  // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `harderPay`.
+  pays: harderPays,
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);

@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/eel.hit.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/eel.hit.png",
  "prompt": "The reference image shows one salt-eel. Draw that same creature, matching its shape, proportions, markings and colours exactly, in a new pose. This is a new image, not an edit of the reference. A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing left. Taking a blow: recoiling, its body kinked back on itself, head turned away, flakes of salt bursting off its side. A salt-eel: a long eel of a sea that dried before the first hill rose, white as salt and as thick as a man's waist, its body raised in a loose S-curve with its tail coiled beneath it. A blunt rounded head with a wide underslung mouth of fine pale teeth and small milky eyes, a frill of translucent sea-glass green fin along its back, crusts of salt crystal flaking off its skin with lilac shadows, and a faintly cyan belly. A bold flat organic silhouette. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/eel.idle.png",
+   "path": "art-runs/yard-delve/style/draft-1/raw/eel.idle.png",
    "sha256": "d49d9b2e96a4e92748310ab6cba579accd69714c4fb15876404d2584f9d5323f"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "153b30194d5545c96ff704a1f487b88a62735d378629afb290a66a6b87cff21a",
  "generation_id": "af5a1a1e-2b5a-4143-9441-c28f9cc98be2",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-42-59-01a25508-f403-79a3-bdbf-e1c146fc6c53.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25508-f403-79a3-bdbf-e1c146fc6c53/exec-5a07ac6c-db77-49a8-b543-f6add4882869.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-42-59-01a25508-f403-79a3-bdbf-e1c146fc6c53.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25508-f403-79a3-bdbf-e1c146fc6c53/exec-5a07ac6c-db77-49a8-b543-f6add4882869.png",
  "wall_seconds": 60.7,
  "tool_seconds": 38.8
 }

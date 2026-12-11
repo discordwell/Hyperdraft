@@ -2,19 +2,32 @@
 // from the presented view before it to the one after it (the shell's replay ends on `present`, and a difference is a
 // mismatch), a foe that comes in keeps delve's statuses (ask T4-fold-client), a run's keys replay to the same state
 // (the shell records keys only), every lay the page offers is a row the pack takes and every refusal is the course's
-// words, the pack's own turn routes to the same state, and each card a Work fires is a play mark (LN25).
+// words, the pack's own turn routes to the same state, and each card a Work fires is a play mark (LN25). Round 9 (the
+// engine unit, 2026-12-11): what stands on the face once the Work is done is the forecast's (LN106), `alone` counts the
+// cards to its right (ask T5-alone-line), what stands beside the course is listed with its own fires (asks T4-beside,
+// T5-beside-marks), and each road's scaler reads its count off the module's own Work (asks T4-drive-op, T4-road-ops,
+// T5-fold-chip).
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
-import { makeBot } from "../../../../packages/sim/src/index.ts";
+import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { fightId } from "../../content/fights.ts";
+import { workRules } from "../../mechanics/course/data.ts";
+import { forecastWork } from "../../mechanics/course/forecast.ts";
+import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
+import { driveTimes, foldSteps, temperTiers } from "../../mechanics/course/standing.ts";
+import type { CourseOp, CourseState } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { KEY } from "../shape.tsx";
-import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
+import type { DelveEvent, DelveObs, DelveState, DelveView, Laid, Scale } from "../shape.tsx";
 
 const start = (seed: number, difficulty: Difficulty = "regular"): DelveState => engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh);
 
@@ -135,9 +148,14 @@ describe("a run's keys", () => {
     expect(JSON.stringify(again)).toBe(JSON.stringify(s));
   });
 
-  it("a whole run on each difficulty, by the sim's player: every step folds to its state's view, and the keys replay it", () => {
+  // LN109 (2026-12-11, the maintainer): a new run deals the plain starter (kinds.ts STARTER), with Drive Home, the
+  // Cairn, Read the Grain and Swing Through gone to the rewards; the run's keys are recorded and replayed on it.
+  it("a whole run on each difficulty from a new run on LN109's starter, by the sim's player: every step folds to its state's view, and the keys replay it", () => {
     for (const difficulty of ["regular", "hard"] as const) {
-      const run = playUntil(start(1, difficulty), () => false, 3000);
+      const fresh = start(1, difficulty);
+      const dealt = Object.values(fresh.inner.run.deck).map((c) => c.card as string);
+      expect(dealt.filter((id) => id !== game.content.hardJunk).sort(), difficulty).toEqual(STARTER.map((k) => kindId(k) as string).sort());
+      const run = playUntil(fresh, () => false, 3000);
       expect(engine.ended(run.steps.at(-1)!.log), difficulty).not.toBeNull();
       expect(new Set(run.steps.map((a) => a.after.inner.screen.view))).toEqual(new Set(["encounter", "reward", "board", "over"]));
       for (const a of run.steps) expect(engine.differ(a.folded, engine.present(a.state)), `${difficulty} ${a.key}`).toBeNull();
@@ -265,7 +283,13 @@ describe("the names a player hears", () => {
     const leads = o.inner.screen.view === "board" ? o.inner.screen.leads : [];
     const follows = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [{ key: l.key, lead: l.action.action.lead }] : []));
     expect(follows.length).toBeGreaterThan(0);
-    for (const f of follows) expect(engine.name(o, f.key)).toBe(leads.find((l) => l.lead === f.lead)!.title);
+    // A harder way's name says it is harder and what it pays (T7 r11 fixer, 2026-12-11; LN118).
+    for (const f of follows) {
+      const t = game.content.leads[f.lead]!.target;
+      const more = t.kind === "case" ? harderPay(game, t.case) : null;
+      const title = leads.find((l) => l.lead === f.lead)!.title;
+      expect(engine.name(o, f.key)).toBe(more === null ? title : `${title}, a harder fight for ${harderPayWords(more)}`);
+    }
     // No lead left: the board offers the way on (the chassis's walkBeat).
     const none = { ...board, inner: { ...board.inner, run: { ...board.inner.run, leads: [] } } };
     const on = engine.observe(none);
@@ -335,6 +359,173 @@ describe("what the turn promises", () => {
     }
     // A wide card was dealt: the test sees widths other than 1.
     expect([...seen].some((w) => w > 1)).toBe(true);
+  });
+});
+
+/** A card of a fight's deck: a kind at stone, the starter's tier, or at a tier of its own. */
+type Card = KindKey | readonly [KindKey, number];
+
+/**
+ * A fight's first turn with a deck of five cards or fewer, so the first hand holds every one. Fight 1 is the meadow's
+ * two wolves, fight 2 its walking rock with a seam.
+ */
+function fightWith(fight: number, cards: readonly Card[]): DelveState {
+  const deck = cards.map((k) => (typeof k === "string" ? { card: kindId(k), upgraded: true } : { card: kindId(k[0]), upgraded: true, tier: k[1] }));
+  return { inner: encounterState(game, { caseId: fightId(fight), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3), row: [] };
+}
+
+/** The hand's cards of a kind, by uid, laid or not. */
+function uidsOf(s: DelveState, kind: KindKey): number[] {
+  const o = engine.observe(s);
+  const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
+  return hand.filter((h) => (h.card as string) === kindId(kind)).map((h) => h.uid as unknown as number);
+}
+
+/** Lays each card on its block, by the client's own lay keys, left to right. */
+function layRow(s: DelveState, row: readonly (readonly [number, number])[]): DelveState {
+  return row.reduce((q, [uid, at]) => act(q, KEY.lay(uid, at)).state, s);
+}
+
+/** The course as the forecast's own Work of the row as laid leaves it (course/forecast.ts `forecastWork`). */
+function courseAfter(s: DelveState): CourseState {
+  const f = forecastWork(gameForRun(game, s.inner.run), s.inner, payloadOf(s.row));
+  if (f === null) throw new Error("the forecast refused the row");
+  return enc(f.after).mech![COURSE] as unknown as CourseState;
+}
+
+/** A kind's op of a kind, from its course data. */
+function opOf<O extends CourseOp["op"]>(kind: KindKey, op: O): Extract<CourseOp, { readonly op: O }> {
+  const found = (KINDS[kind].course.ops as readonly CourseOp[]).find((x) => x.op === op);
+  if (found === undefined) throw new Error(`${kind} has no ${op}`);
+  return found as Extract<CourseOp, { readonly op: O }>;
+}
+
+describe("what the turn reads off the forecast's Work (round 9)", () => {
+  const rules = workRules(game, "fell");
+
+  // LN106 (2026-12-11, the maintainer): the page read which light leaves the face from a rule of its own, and said a
+  // light laid on the face covers it, or leaves it open, against what the Work did. The face's cover is the forecast's.
+  it("says what stands on the seam's face once the Work is done, as the forecast's own Work leaves it (LN106)", () => {
+    for (const light of ["lamp", "lightroom", "cairn"] as const) {
+      const s = fightWith(2, [light, "pick", "pick", "brace", "chisel"]);
+      const face = engine.observe(s).turn!.course.blocks.find((b) => b.face)!.at;
+      const uid = uidsOf(s, light)[0]!;
+      const laid = layRow(s, [[uid, face]]);
+      const holds = courseAfter(laid).built.find((b) => b.at >= 0 && b.at <= face && face < b.at + b.width)?.uid ?? null;
+      expect(engine.observe(laid).turn!.after.onFace, light).toBe(holds);
+      // A Lampstone and Light the Room go beside the course after their Work (standing.ts `goesBeside`); a Cairn keeps
+      // its block and covers the face.
+      expect(holds, light).toBe(light === "cairn" ? uid : null);
+    }
+  });
+
+  it("counts the cards to the right of a fire that changes none of them: a Temper before a Swing Through and a Drive Home (ask T5-alone-line)", () => {
+    const s = fightWith(1, ["temper", "swing", "drive", "pick", "brace"]);
+    const [temper, swing, drive] = [uidsOf(s, "temper")[0]!, uidsOf(s, "swing")[0]!, uidsOf(s, "drive")[0]!];
+    const t = engine.observe(layRow(s, [[temper, 0], [swing, 1], [drive, 2]])).turn!;
+    expect(t.idle).toContainEqual({ at: 0, uid: temper, why: "alone", right: 2 });
+    // Alone on the last block, nothing is to its right.
+    const last = engine.observe(layRow(s, [[temper, 3]])).turn!;
+    expect(last.idle).toContainEqual({ at: 3, uid: temper, why: "alone", right: 0 });
+  });
+
+  it("reads Drive Home's count off the Cairns standing as it fires: those to its left this Work count, one to its right does not (ask T4-drive-op)", () => {
+    const s = fightWith(1, ["cairn", "cairn", "drive", "pick", "brace"]);
+    const [a, b] = uidsOf(s, "cairn");
+    const drive = uidsOf(s, "drive")[0]!;
+    const op = opOf("drive", "hitStanding");
+    const both = layRow(s, [[a!, 0], [b!, 1], [drive, 2]]);
+    const scale = engine.observe(both).turn!.scales[drive];
+    expect(scale).toEqual({ op: "hitStanding", count: 2, times: driveTimes(op, courseAfter(both), rules.data) });
+    const one = engine.observe(layRow(s, [[a!, 0], [drive, 1], [b!, 2]])).turn!.scales[drive];
+    expect(one).toMatchObject({ op: "hitStanding", count: 1 });
+    // A card in the hand reads nothing yet.
+    expect(engine.observe(layRow(s, [[a!, 0]])).turn!.scales[drive]).toBeUndefined();
+  });
+
+  it("reads Raise the Fold's walls and step, and with two Folds exactly one counts, the one to the left (ask T5-fold-chip)", () => {
+    const one = fightWith(1, ["wall", "wall", "fold", "pick", "brace"]);
+    const [w1, w2] = uidsOf(one, "wall");
+    const fold = uidsOf(one, "fold")[0]!;
+    const laid = layRow(one, [[fold, 0], [w1!, 1], [w2!, 2]]);
+    expect(engine.observe(laid).turn!.scales[fold]).toEqual({ op: "foldMend", count: 2, steps: foldSteps(opOf("fold", "foldMend"), courseAfter(laid), rules.data, rules.t), counts: true });
+
+    const two = fightWith(1, ["wall", "wall", "fold", "fold", "pick"]);
+    const [f1, f2] = uidsOf(two, "fold");
+    const [v1, v2] = uidsOf(two, "wall");
+    const scales = engine.observe(layRow(two, [[f1!, 0], [f2!, 1], [v1!, 2], [v2!, 3]])).turn!.scales;
+    const folds = [scales[f1!], scales[f2!]] as Extract<Scale, { readonly op: "foldMend" }>[];
+    expect(folds.map((x) => x.op)).toEqual(["foldMend", "foldMend"]);
+    expect(folds.map((x) => x.counts)).toEqual([true, false]);
+    expect(folds.map((x) => x.count)).toEqual([2, 2]);
+  });
+
+  it("reads Temper's worked edges and tiers: set this Work, it reads the worked edges to its right (ask T4-road-ops)", () => {
+    const s = fightWith(1, ["temper", ["pick", 2], ["pick", 2], "pick", "brace"]);
+    const temper = uidsOf(s, "temper")[0]!;
+    const picks = uidsOf(s, "pick");
+    const worked = picks.filter((p) => s.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
+    const plain = picks.find((p) => !worked.includes(p))!;
+    const scales = engine.observe(layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]])).turn!.scales;
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+  });
+
+  /**
+   * The second turn of a fight whose first hand is all of `deck`, after a first Work of `first` laid from block 0 (a kind
+   * named twice lays its two copies): what that Work set stands beside the course, and the hand holds the rest.
+   */
+  const besideThenHand = (deck: readonly Card[], first: readonly KindKey[]): DelveState => {
+    const s = fightWith(1, deck);
+    const uids = first.map((k, i) => uidsOf(s, k)[first.slice(0, i).filter((x) => x === k).length]!);
+    return act(layRow(s, uids.map((u, i) => [u, i] as const)), KEY.work).state;
+  };
+
+  // T7 r9 fixer, 2026-12-11 (the verifier's finding 3): with every Temper counted, no test failed, since none laid two.
+  // Two Tempers never add up (work.ts `edgeTiers`). Beside the course since an earlier Work, the first rings as it lifts
+  // the edges, and the second, lifting them no higher, rings nothing: the Work counts exactly one.
+  it("with two Tempers beside the course, counts one: the first to fire (ask T7-temper-counts)", () => {
+    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper", "temper"]);
+    const t = engine.observe(next).turn!;
+    const tempers = t.beside.filter((b) => b.card === kindId("temper")).map((b) => b.uid);
+    expect(tempers).toHaveLength(2);
+    const edge = uidsOf(next, "pick").find((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2)!;
+    const scales = engine.observe(layRow(next, [[edge, 0]])).turn!.scales;
+    const read = tempers.map((u) => scales[u] as Extract<Scale, { readonly op: "edgeTier" }>);
+    expect(read.map((x) => x.op)).toEqual(["edgeTier", "edgeTier"]);
+    expect(read.map((x) => x.count)).toEqual([1, 1]);
+    expect(read.map((x) => x.counts)).toEqual([true, false]);
+  });
+
+  // Waits on ask T7-temper-counts (gameplay): a Temper set this Work rings whether or not one beside the course lifts the
+  // edges more (work.ts `temperRings`), and the module names neither the Temper it counts nor its count, so with one
+  // beside and one set both read as counted. `fails` keeps the suite green while the defect stands; once the module names
+  // its Temper and the client reads it, this test passes, `fails` turns it red, and `.fails` is dropped.
+  it.fails("with a Temper beside the course and a second set this Work, counts exactly one (waits on ask T7-temper-counts)", () => {
+    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper"]);
+    const set = uidsOf(next, "temper")[0]!;
+    const edges = uidsOf(next, "pick").filter((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
+    const scales = engine.observe(layRow(next, [[set, 0], [edges[0]!, 1], [edges[1]!, 2]])).turn!.scales;
+    const tempers = Object.values(scales).filter((x): x is Extract<Scale, { readonly op: "edgeTier" }> => x.op === "edgeTier");
+    expect(tempers).toHaveLength(2);
+    expect(tempers.filter((x) => x.counts)).toHaveLength(1);
+  });
+
+  it("lists each thing beside the course with its card, its own number and its own fire as the Work starts (asks T4-beside, T5-beside-marks)", () => {
+    const s = fightWith(1, ["lamp", "lightroom", "pick", "brace", "chisel"]);
+    const lamp = uidsOf(s, "lamp")[0]!;
+    const room = uidsOf(s, "lightroom")[0]!;
+    const next = act(layRow(s, [[lamp, 0], [room, 1]]), KEY.work).state;
+    const t = engine.observe(next).turn!;
+    expect(t.beside.map((b) => b.uid)).toEqual(t.course.beside.map((b) => b.uid));
+    expect(t.beside.map((b) => b.card).sort()).toEqual([kindId("lamp"), kindId("lightroom")].sort());
+    for (const b of t.beside) {
+      expect(b.fires, b.name).toEqual(t.fires.filter((f) => f.uid === b.uid));
+      expect(b.fires.map((f) => f.at), b.name).toEqual([-1]);
+    }
+    const grown = t.beside.find((b) => b.uid === room)!;
+    expect(grown.n).toBe(t.course.beside.find((b) => b.uid === room)!.n);
+    expect(grown.n).toBeGreaterThan(0);
+    expect(t.beside.find((b) => b.uid === lamp)!.n).toBe(0);
   });
 });
 

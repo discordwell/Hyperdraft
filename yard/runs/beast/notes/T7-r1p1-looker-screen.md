@@ -1,0 +1,40 @@
+# T7 r1 p1 looker-screen notes
+
+- 2026-12-11T17:06:26Z started. Read worker.md, brief, late-notes (LN6..LN44, LN115, LN116).
+- Setup: build copied from lane dist (b23743e6-dirty, fixer's tree) to my scratch build/, served on 4981; driver.mjs (playwright, port 4982) with a control audit (off-window, cut by ancestor, covered at middle, text overflow). __yard hooks absent on the served build.
+- Title (cover) at 5 sizes: controls whole. Lower third of the cover is a flat blue band fading from the floor (all sizes). 16:9 sizes pillarboxed in dark green; 4:3 and 16:10 fill.
+- New-run page: shell's bare green page, no dress (after the dressed cover). Minor.
+- Intro 1-3 fine at all sizes; bar drops "Act 1:" at 1024.
+- First scene after intro (row 1): stand-in code figure; line 1 "No, no. After you." has no speaker and repeats intro 3's last line; The Counting Man speaks but is not in the picture.
+- Fight 1 (Regular, 1440 by mouse): tooltips all present and inside the window at 1024/1440/2560 (tips.py audit). Click-to-aim and drag-to-aim both work. Door switch shows only when a shut is possible; else a "Hold door" label (role img) that reads like a button.
+- F: after a play, the hand closes up: the next card slides under the pointer (Lean On It 674 -> 544); a second click plays a card not aimed at. Hover ring = selected ring (same pink).
+- F: END TURN label wider than the disc's box (all sizes); the hover ring cuts through the label.
+- F: click END TURN, pointer stays: its tooltip says "Then they hit you for 23" (next turn) while the forecast still shows 10/15 during the hits; the tip covers the pen plate the whole enemy turn.
+- F: disabled Undo differs from enabled only by a faint dashed edge (z-undo.png).
+- Shut works: moth caged on stage in a cage with a tag; bell counts 1 SUBSCRIBED.
+- Burst (turn 3, by choice): push 11 vs 8 bars. Burst warned only by a pink push number and a small pink door glyph; the bursts-so-far count wears near the same glyph in dark ink beside it (z-pen1024.png). Bars and cells glyphs near alike.
+- F (play): after the burst, the hand at 14/10 runs back in at every turn's end; a 10-card deck's hand holds at most 8 (turn 4) or 14 bars against a push of 12 then 19+ (turn 5): every turn after a burst is a forced burst, END TURN and watch. Lost on turn 6 (Regular, fight 1). Turns 4-6 are the dull turns.
+- Lost ending: whole at 5 sizes. Bell drops 1 SUBSCRIBED -> 0 on the ending (the caged moth forgotten); money moves from bar's left (fight) to right (ending); views 214 / likes 1 never moved in 6 turns. Ending picture is an empty hall (no Beast, no lock) though the lines say he is back in his cell with a lock.
+- Run 2: Hard, intro skipped (row scene still plays), played at 1024x768. Deck 11, hand 6.
+- F (worst so far): at 1024x768 a hand of six fans (shell handRow fans at any overlap; here 22 px of 120) and five cards are drawn by their spine: blank white faces with a small glyph, no name or words, readable only by hovering each (28-hard-t1-1024.png, 29-hard-peek-1024.png). Every other size lays six whole. Hard's hand is six from turn 1; Regular's reaches six once the deck is 11+.
+- F: Hard's Dead Air card (disabled button) is drawn exactly as a playable card: same bright face, no unplayable mark, no tooltip on hover, wears the Loud speaker glyph of Hello, Everybody!; its text says only "Can never be removed." A click does nothing and says nothing (z-deadair.png, 32-deadair-click-1024.png).
+- Hand after plays bunches left (cards do not keep places), 30-hard-t1-played-1024.png.
+- Hard fight 1 won on turn 5 at 1024 (moth t2, hands t4/t5), 39/70. Spines again on t3/t5 with Dead Air's spine = a blank card with Hello's speaker glyph.
+- Reward page (after the win): three cards and SKIP centred on a bare dark-green field, nothing of the game's world, no heading; rarity borders are the same pink as the selected/hover ring (40-after-win-sheet.png, z-reward.png).
+- Row-2 scene (Nan, 3 screens): the picture is the Beast's stand-in while "This is Nan" and Nan speaks; Nan ends "I've kept these for sixty years. Take one." and nothing is offered after (the map follows).
+- Map (plan on the hall): whole at 5 sizes, every stop has a tip saying what it asks for; at 1024x768 the Beast stands behind the plan, only an arm and hand show. Row 0 prints GUARD POST (his block's) and row 10's ✕ is also "Guard post" (ask T7-post-word known).
+- Fight 2 (row 2a, three moths), 1024. F: at 1024x768 only, the dare chip (304-423 px) runs under the first thing's plate (412): the gold "10" is cut to "1" (z-dare.png); clear at the other four sizes. The rarity pin covers the end of "I BET I" on the card's title (z-betican.png).
+- Fight 2 won turn 2 (three moths in one shut; dare paid). Fight end is a hard cut from the caged stage to the reward page (~0.8 s). Views 214 / likes 1 still unchanged after 2 fights and 6 caged, beside a bell that counts.
+- Row-3 scene: The Director speaks, then an unlabelled "Ruth! You came back."; picture again the Beast's stand-in.
+- Map after row 2: route in pink, passed rooms grey, a pink underline under the walked-past rooms that the key does not name.
+- F: deck drawer (13 cards, after 2 rewards): I Bet I Can's rules cut at the card's foot at 1024 ("...shut the door on") and at 1440 ("3 more per dare" then cut); "HELLO, EVERYBODY!" breaks "EVERYBOD / Y!" at 1024; rarity pins sit over the titles of I Bet I Can and Read Me the Rules; I Bet I Can's picture band squashed to a strip (z-deck1024b.png, z-deck1440c.png).
+- Settings drawer (shell's): whole at 5 sizes. Deck/map controls sit under the open drawer (by design).
+- Row-3 Unknown: one moth, caption "THE BEAST You're my favourite." Hand of 7 lays whole at 1440; I Bet I Can's rules shrink to ~7 px in the hand.
+- Resize mid-fight (1300x820 -> 1180x760 -> 1024x768 -> 1100x700 -> 1600x900 -> 1920x1080, shot at 0 and 120 ms): no blank or jump. But the 7-card hand turns to six blank spines at every width under ~1250 px (1180, 1100, 1024) (z-resize.png).
+- F: after taking Take Cover (row 3 reward), the run went 3C -> 4E Rest -> 5G Stores with no page between: the run log holds takeCard (n43) then takeRelic (n44), no travel and no rest key; the first thing shown is the Stores' Biscuit Tin offer with health 35 -> 56. The rest's heal and both walks are never shown (58-map4-1440.png, 59-mapdrawer-1440.png). (I clicked scene-continue x4 blind in between; any row scene there I passed unread.)
+- Stores offer page: the relic on a bare dark field, no picture of the stores.
+- Lockers fight (row 6) opened at 49/70: the account (runlog report) says the Unknown's open dare was "lost as the room clears: a forfeit of 7 health is owed at the next fight" and "The forfeit lands. You take 7" at the lockers' start; no page between said it was owed.
+- Title with a save: NEW RUN is the big play disc, CONTINUE a plain button. Continue restored the row-6 scene. No page errors in either run.
+- Replay: pnpm sim:runlog on my runlogs: 2 runs, 66 decisions, 0 refused (report in scratch runlogs/report).
+- Closed browser and server. Late notes reread: 41 rows, none added. Next: report.
+- 2026-12-11T17:43:23Z report written to results/T7/r1/p1/looker-screen.md; late notes reread at finish: 41 rows, none new.

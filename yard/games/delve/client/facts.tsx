@@ -5,24 +5,27 @@
 // in reach, and who the fight's picture shows doing what.
 //
 // The frames are states the graphics loop draws before anyone plays. Each is played through the client's engine by its
-// own keys: a lay, a lift, a Work, a reward taken. A moment starts from a new run, or from a new run put into one of
-// the pack's fights by core's `startEncounter`, as the client template does for every encounter. The run of the
-// mechanic's first worked example (docs/yard/delve/mechanic/synthesis.md 9.1) carries most of them. A moment the script
-// cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
+// own keys: a lay, a lift, a Work, a reward taken, a way on followed. A moment starts from a new run, or from a new run
+// put into one of the pack's fights by core's `startEncounter`, as the client template does for every encounter. Since
+// round 9 (2026-12-11, ask T5-frames-starter) the run is LN109's starter, plain hits and guards: a moment that needs a
+// card the starter lacks enters its fight with a deck of its own, small enough that the first hand deals every card of
+// it. A moment the script cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
 
-import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseDef, Game, GameState, LeadId } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { introScreens } from "../../../packages/shell/src/game.ts";
+import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { engine } from "./engine.tsx";
+import { INTRO } from "./intro.ts";
 import { figuresOf } from "./table.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
@@ -63,9 +66,15 @@ export const facts: FactsTable<Shape> = {
         if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
       }
+      // Each thing beside the course, by its own number (Light the Room's grows; asks T4-beside, T5-beside-marks).
+      for (const b of course.beside) t[VALUE.besideN(b.uid)] = b.n;
     }
     const turn = o.turn;
     if (turn === null) return t;
+    // The blocks no laid card lies on (LN114): a lay takes its card's width of them.
+    t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
+    // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
+    for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = s.count;
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
@@ -74,6 +83,26 @@ export const facts: FactsTable<Shape> = {
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
     return t;
+  },
+  // Where each card a claim of the page's can name is (LN114; page.ts `Says`, `card:<uid>`): a laid card on its first
+  // block, a thing standing on the course on its block, one beside the course beside it, the rest in the pack's piles.
+  where: (o) => {
+    const e = o.inner.screen;
+    if (e.view !== "encounter") return {};
+    const at: Record<string, string> = {};
+    for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.discard) at[`card:${c.uid}`] = "discard";
+    for (const c of e.exhausted) at[`card:${c.uid}`] = "exhausted";
+    const course = courseOn(o);
+    const placed = new Set<number>();
+    for (const b of course?.blocks ?? []) {
+      if (b.stands === null || placed.has(b.stands.uid)) continue;
+      placed.add(b.stands.uid);
+      at[`card:${b.stands.uid}`] = `block:${b.at}`;
+    }
+    for (const b of course?.beside ?? []) at[`card:${b.uid}`] = "beside";
+    for (const l of o.row) at[`card:${l.uid}`] = `block:${l.at}`;
+    return at;
   },
   reach: ["hand"],
   // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
@@ -89,9 +118,17 @@ export const facts: FactsTable<Shape> = {
 // ---- the frames: how a moment is reached ---------------------------------------------------------------------------
 
 /**
- * The run of the mechanic's first worked example (synthesis 9.1: Wolves at the Fold with the bare starter, Regular,
- * this seed). Its first hand is the Drystone Wall, the Cairn, Drive Home, two Picks and the Mattock. Every frame's run
- * is on it.
+ * A new run's seed (Regular, or Hard where a frame says so): Wolves at the Door with LN109's starter, the front wolf in
+ * Wren's lamp and the one behind it unread in the dark. Its first hand is the Drystone Wall, the Lampstone, the Mattock,
+ * two Picks and a Brace: every kind of card the starter holds but the Chisel, the two built things the first hand deals
+ * first among them, and a card two blocks wide.
+ */
+export const RUN_SEED = 1000292;
+
+/**
+ * The seed of every fight a moment enters (`enter`), and of the mechanic's first worked example (synthesis 9.1, run on a
+ * deck of its own since the starter lost its Cairn and Drive Home, LN109). On it the second wolf bites the wall for 8,
+ * as 9.1 tells.
  */
 export const EXAMPLE_SEED = 1000290;
 
@@ -136,6 +173,9 @@ function cardNamed(s: S, name: string): number {
 /** Lays the hand's card of that name on block `at` (from 0). */
 const lay = (s: S, name: string, at: number): S => press(s, KEY.lay(cardNamed(s, name), at));
 
+/** Lays cards of the hand one block wide, by their names, on the blocks from 0 in order. */
+const layRow = (s: S, ...names: readonly string[]): S => names.reduce((x, name, at) => lay(x, name, at), s);
+
 /** The course's view of a fight waiting on its row, or null. */
 const courseOf = (s: S): CourseView | null => engine.observe(s).turn?.course ?? null;
 
@@ -166,7 +206,13 @@ function fill(s: S): S {
 
 const inFight = (s: S): boolean => s.inner.screen.screen === "encounter";
 
-/** The key of the first legal action of the pack's of that kind (`takeCard`, the forge's `mech`). */
+/** Whether a fight's discard pile holds a card: its drawer opens only then (fight.tsx `Pile`). */
+const discardHeld = (s: S): boolean => {
+  const o = engine.observe(s).inner.screen;
+  return o.view === "encounter" && o.discard.length > 0;
+};
+
+/** The key of the first legal action of the pack's of that kind (`takeCard`, `skipCard`, the forge's `mech`). */
 function innerKey(s: S, t: string): ActionKey {
   const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
   if (l === undefined) throw new Missed(`no ${t} is offered`);
@@ -214,6 +260,14 @@ function fight(n: number): CaseDef {
 
 const kinds = (...k: readonly KindKey[]): CardId[] => k.map(kindId);
 
+/** A lead's kind (content's `LeadDef.kind`): an elite's is the harder way on. */
+const isElite = (lead: LeadId): boolean => game.content.leads[lead]?.kind === "elite";
+
+/** The run page's ways on (`follow`), each with whether it is the harder way. */
+function waysOn(s: S): readonly { readonly key: ActionKey; readonly elite: boolean }[] {
+  return engine.observe(s).legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [{ key: l.key, elite: isElite(l.action.action.lead) }] : []));
+}
+
 /** The page kind a state opens on (page.ts PageKind), as a tag. */
 function pageTag(s: S): string {
   switch (s.inner.screen.screen) {
@@ -256,15 +310,19 @@ export function script(variant: string | null = null): { readonly frames: readon
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-  const run = (difficulty: "regular" | "hard" = "regular"): S => engine.newRun({ seed: EXAMPLE_SEED, difficulty, variant }, engine.profiles.fresh);
+  const run = (difficulty: "regular" | "hard" = "regular"): S => engine.newRun({ seed: RUN_SEED, difficulty, variant }, engine.profiles.fresh);
+  /** The run page after the first fight, where the run's ways on are first offered. */
+  let board: S | null = null;
 
-  // The opening: Wolves at the Fold, the front wolf in the splinter's light and the one behind it unread in the dark.
-  // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`): this one,
-  // bare of the intro, for the fight.
+  // The opening: Wolves at the Door, the front wolf in Wren's lamp and the one behind it unread in the dark. The resize
+  // sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`): this one, bare of the
+  // intro, for the fight.
   moment("the opening", () => {
     const s = run();
     push("fight", s);
-    push("intro", s, [INTRO_TAG]);
+    // The run's introduction over its first page, as a new run opens it: one frame of each of its screens, in order
+    // (screen.intro-pictured; the intro question reads the last).
+    introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, s, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
     // A card picked up by a click, waiting for a block: the Mattock, two blocks wide.
     push("fight-aim", s, [`aim:${cardNamed(s, "Mattock")}`]);
     push("fight-deck", s, ["drawer:deck"]);
@@ -280,31 +338,33 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-hard", s);
   });
 
-  // The opening's hand with every block taken: the Pick on the seam's face digs, and the noise tells of an arrival.
-  // Then the Lampstone lights the dark and the third wolf shies; the drystone wall breaks, and the told wolf comes in
-  // under the light and shies, so it loses its first move. The fight is won, and the reward offers the forge for the
-  // ore dug: the first reward drawn, the one the resize sweep drags.
+  // The opening's hand with every block taken: the wall, the Lampstone, and a Pick on the seam's face that digs. The
+  // Lampstone lights the dark and the third wolf shies as it comes in; the Lampstone goes beside the course. The next
+  // Work digs the seam out with the Mattock and the noise tells of an arrival, while a Brace keeps the wall standing.
+  // Later the wall breaks, and the told wolf comes in under the light and shies, so it loses its first move. The fight
+  // is won, and the reward offers the forge for the ore dug: the first reward drawn, the one the resize sweep drags.
   moment("the full row", () => {
-    let s = lay(lay(lay(lay(run(), "Cairn", 0), "Drystone Wall", 1), "Drive Home", 2), "Pick", 3);
-    push("fell-row", s, [composeTag("fell")]);
-    s = press(s, KEY.work);
-    if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
-    push("fell-told", s);
-    // The discard pile's drawer after the first Work, the pile's cards in it.
-    push("fell-discard", s, ["drawer:discard"]);
-    const lit = pressed(lay(s, "Lampstone", 2), KEY.work);
+    let s = layRow(run(), "Drystone Wall", "Lampstone", "Pick", "Pick");
+    push("fell-row", s, [composeTag("meadow")]);
+    const lit = pressed(s, KEY.work);
     if (!heard(lit.log, "shied")) throw new Missed("no night thing shied from the Lampstone");
+    if ((courseOf(lit.s)?.beside.length ?? 0) === 0) throw new Missed("the Lampstone did not go beside the course");
     push("fell-lit", lit.s);
-    s = lit.s;
-    for (let i = 0; i < 6 && inFight(s); i++) {
+    s = press(lay(lay(lit.s, "Brace", 1), "Mattock", 2), KEY.work);
+    if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
+    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell before the arrival was told");
+    push("fell-told", s);
+    let came = false;
+    for (let i = 0; i < 6 && inFight(s) && !came; i++) {
       const w = pressed(fill(s), KEY.work);
       s = w.s;
-      if (heard(w.log, "broke")) {
-        push("fell-broken", s);
-        break;
-      }
+      came = heard(w.log, "arrived");
     }
-    if (!out.some((f) => f.id === "fell-broken")) throw new Missed("the drystone wall never broke");
+    if (!came || !inFight(s)) throw new Missed("the told wolf never came in");
+    if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== false) throw new Missed("the drystone wall never broke");
+    const o = engine.observe(s).inner.screen;
+    if (o.view !== "encounter" || !o.enemies.some((x) => x.intent?.hesitate === true)) throw new Missed("the told wolf did not shy from the light");
+    push("fell-broken", s);
     s = fightOut(s, 12);
     if (s.inner.screen.screen !== "reward") throw new Missed(`the fight ended on ${s.inner.screen.screen}, not the reward`);
     const reward = s;
@@ -315,15 +375,107 @@ export function script(variant: string | null = null): { readonly frames: readon
     // the reward with its ore spent and no tile, so no photograph or check ever read it).
     push("reward-raised", reward, [`${PRESS_TAG}:${raise}`]);
     // A card taken and the ore kept: the run layer, with the forge open on it.
-    const board = press(reward, innerKey(reward, "takeCard"));
+    board = press(reward, innerKey(reward, "takeCard"));
     if (board.inner.screen.screen !== "board") throw new Missed(`the reward led to ${board.inner.screen.screen}, not the run layer`);
     push("run", board, []);
   });
 
-  // Synthesis 9.1, turn by turn: the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight
-  // is won on turn 2 with nothing dug.
+  // The run page offering the harder way beside plain ones (screen.harder-way: "record a frame of the run page with the
+  // harder way on offer"): from the first run page, each plain way followed, its fight fought out and its card left,
+  // until a page offers both. It is the run page composed as the place it is (B5.27-run-page), the fullest of them.
+  moment("the harder way", () => {
+    let s = board;
+    if (s === null) throw new Missed("the run page never opened");
+    for (let i = 0; i < 6; i++) {
+      const ways = waysOn(s);
+      if (ways.some((w) => w.elite) && ways.some((w) => !w.elite)) {
+        push(FRAME.runElite, s, [composeTag("run")]);
+        return;
+      }
+      const plain = ways.find((w) => !w.elite);
+      if (plain === undefined) throw new Missed("the run page offers no plain way");
+      s = fightOut(press(s, plain.key), 12);
+      if (s.inner.screen.screen !== "reward") throw new Missed(`a plain fight ended on ${s.inner.screen.screen}, not the reward`);
+      s = press(s, innerKey(s, "skipCard"));
+      if (s.inner.screen.screen !== "board") throw new Missed(`the reward led to ${s.inner.screen.screen}, not the run page`);
+    }
+    throw new Missed("no run page offered the harder way beside a plain one");
+  });
+
+  // The discard pile's drawer after a Work, the pile's cards in it. Its drawer opens only while it holds one, and on the
+  // starter's ten cards the next hand's draw shuffles the pile back in at every Work, so the frame drawn after the
+  // opening's second Work opened it empty: a page no player sees (T7 r9 p1 fixer, 2026-12-11, looker-screen 8). On a
+  // deck of twice the starter, the pile holds the first Work's cards.
+  moment("the discard pile", () => {
+    let s = enter(fight(1), { variant, deck: kinds(...STARTER, ...STARTER) });
+    for (let i = 0; i < 4 && inFight(s) && !discardHeld(s); i++) s = press(fill(s), KEY.work);
+    if (!inFight(s) || !discardHeld(s)) throw new Missed("the discard pile never held a card while the fight went on");
+    push("fell-discard", s, ["drawer:discard"]);
+  });
+
+  // A day with one way on, on Hard (the owner plays Hard first, LN42): from the Hard opening, each fight fought out and
+  // its card left, a plain way taken where one is offered, until a reward whose choice goes straight on to the next
+  // fight of the act. On Hard the board forces the harder fight by the day before the act's last free day and its
+  // midpoint on that day, and listed each alone on a run page of one way (T7 r9 p1 fixer, 2026-12-11, looker-rules 2,
+  // looker-screen 1). LN117 (2) (2026-12-11, the maintainer): that page is gone, the run goes straight on from the
+  // reward (engine.tsx `packStep`), and the reward names the fight and what a harder one pays. The frame is that reward.
+  // The way there is fought with Wren's health raised, as `fill` is no Hard player; the page is drawn with her own.
+  //
+  // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the run goes on from there to the act's end, and the rewards it meets
+  // are frames too, each with Wren's own health: the reward after the harder fight it went straight on to, which says
+  // what that fight paid; the reward before the act's last fight; and the reward of that fight, at the act's end. No
+  // frame held them, so no check read the paid ore drawn as the next fight's tags, or the 46 and 49 words at rest.
+  moment("a day with one way on, on Hard, and the act's rewards after it", () => {
+    const start = run("hard");
+    const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
+    const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
+    const tough = { hp: 999, maxHp: 999 };
+    const shown = (x: S): S => health(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
+    const got = new Set<string>();
+    let s = fightOut(health(start, tough), 16);
+    let harder = false;
+    for (let i = 0; i < 2 * game.content.economy.daysPerAct && got.size < wanted.length; i++) {
+      if (s.inner.screen.screen !== "reward") throw new Missed(`a fight ended on ${s.inner.screen.screen}, not the reward`);
+      const o = engine.observe(s);
+      const next = o.next ?? null;
+      // A reward is one frame: the paid one where the harder fight paid, else by the fight its choice opens.
+      const id = harder && o.paid != null ? FRAME.rewardPaid : next === null ? null : next.act !== null ? FRAME.rewardActEnd : next.boss ? FRAME.rewardBoss : FRAME.rewardOneWay;
+      if (id !== null && !got.has(id)) {
+        push(id, id === FRAME.rewardOneWay ? health(s, own) : shown(s));
+        got.add(id);
+      }
+      if (next?.act != null) break;
+      // The reward's skip: straight on to the fight it names, else the run page and a plain way, so the board forces its
+      // harder fight on the day it must.
+      s = press(s, innerKey(s, "skipCard"));
+      if (s.inner.screen.screen === "encounter") {
+        harder = game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
+        s = fightOut(health(s, tough), 30);
+        continue;
+      }
+      if (s.inner.screen.screen !== "board") throw new Missed(`the reward led to ${s.inner.screen.screen}, not the run page`);
+      const ways = waysOn(s);
+      const way = ways.find((w) => !w.elite) ?? ways[0];
+      harder = way?.elite === true;
+      s = fightOut(press(health(s, tough), way?.key ?? innerKey(s, "walkBeat")), 30);
+    }
+    const lost = wanted.filter((w) => !got.has(w));
+    if (lost.length > 0) throw new Missed(`the run on Hard never came to ${lost.join(", ")}`);
+  });
+
+  // A hand of the cards whose face lines run longest, with Names on, at the narrowest cards a hand deals, the Old
+  // Country's eight (T7 r11 fixer, 2026-12-11, looker-screen 4): Drive Home's "Cairn" was cut to "Cai", and no frame drew
+  // a hand with Names on, so no photograph or check read it. False Dawn is not in it: with Names on its five marks' names
+  // need more lines than a hand's card holds at 1024 and 1280, which the shell's fit cannot make room for (ask
+  // T7-names-fit-room); it is drawn whole on the reward and in the hand from 1440 up.
+  moment("the longest faces, with Names on", () => push(FRAME.namesFaces, enter(fight(15), { variant, deck: kinds("drive", "temper", "fold", "sledge", "burst", "grain", "hone", "cairn") }), ["names:on"]));
+
+  // Synthesis 9.1, turn by turn, on its own deck (the first hand the Drystone Wall, the Cairn, Drive Home, a Pick, the
+  // Mattock and Swing Through): the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight is
+  // won on turn 2 with nothing dug.
   moment("the worked example", () => {
-    let s = lay(lay(lay(run(), "Cairn", 0), "Drystone Wall", 1), "Drive Home", 2);
+    let s = layRow(enter(fight(1), { variant, deck: kinds("cairn", "wall", "drive", "pick", "mattock", "swing") }), "Cairn", "Drystone Wall", "Drive Home");
     push("example-1", s, ["example:9.1"]);
     s = press(s, KEY.work);
     push("example-2-start", s, ["example:9.1"]);
@@ -338,7 +490,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
   // chip lay over the wall's after tag).
   moment("a wall on the face", () => {
-    // The Stones Get Up: the wolves of the opening break a wall in its first Work; the Risen Stones leave it standing.
+    // Walking Rocks: the wolves of the opening break a wall in its first Work; the Risen Stone leaves it standing.
     let s = enter(fight(2), { variant });
     const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
     if (face === undefined) throw new Missed("the course has no face");
@@ -359,15 +511,27 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fell-rime", s);
   });
 
+  // A foe's moves in order (ask T3-moves-order; LN53, LN67): Under the Floor's second turn, the front Digger read with
+  // its next move marked and the one behind it unread, its moves listed with none marked.
+  moment("moves in order", () => {
+    const s = press(fill(enter(fight(3), { variant })), KEY.work);
+    const e = engine.observe(s).inner.screen;
+    if (e.view !== "encounter") throw new Missed("Under the Floor ended in its first Work");
+    if (!e.enemies.some((x) => x.intentHidden === true && x.moves !== undefined && x.moves.next === undefined)) throw new Missed("no unread foe lists its moves with none marked");
+    if (!e.enemies.some((x) => x.intentHidden !== true && x.moves?.next !== undefined)) throw new Missed("no read foe marks its next move");
+    push(FRAME.moves, s);
+  });
+
   // Synthesis 9.2's deck, the starter and Temper, at the Great Tor: its first turn. (Its turns are the simulation's,
   // under rules since moved, so only the deck and the fight are the example's.)
   moment("the Great Tor", () => push("tor", enter(fight(7), { variant, deck: [...game.content.starterDeck, kindId("temper")] }), ["example:9.2"]));
 
-  // Two spikes at the Great Tor: Temper and Raise the Fold, the deck's only built things, so the first hand holds both.
-  // The Fold is a wall: the Tor knocks it flat, and at the next Work it stands again.
+  // Two spikes at the Great Tor: Temper and Raise the Fold, on a deck of six so the first hand deals both (the first
+  // hand deals a counting spike first only where the deck holds what it counts; ask T5-frames-starter). The Fold is a
+  // wall: the Tor knocks it flat, and at the next Work it stands again.
   moment("spikes", () => {
-    let s = enter(fight(7), { variant, deck: kinds("temper", "fold", "pick", "pick", "pick", "mattock", "chisel", "swing", "grain", "drive") });
-    s = press(lay(lay(s, "Temper", 0), "Raise the Fold", 1), KEY.work);
+    let s = enter(fight(7), { variant, deck: kinds("temper", "fold", "pick", "pick", "mattock", "chisel") });
+    s = press(layRow(s, "Temper", "Raise the Fold"), KEY.work);
     for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true; i++) s = press(s, KEY.work);
     if (courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true) throw new Missed("Raise the Fold never lay flat");
     push("tor-flat", s);
@@ -376,10 +540,43 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("tor-stood", w.s);
   });
 
-  // The Salt and the Noon Hall, each first turn with a row laid; and the Hall widened to the course's cap by Set a Prop,
-  // so the next hand is the hand's cap: the most the fight's page holds (T3-course-screen-r2), bare and laid full.
-  moment("the Salt", () => push("salt-row", fill(enter(fight(8), { variant })), [composeTag("salt")]));
-  moment("the Noon Hall", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("hall-6")]));
+  // Things beside the course (asks T4-beside, T3-lamp-beside, T5-lightroom-leaves, T5-beside-marks): Three Wolves, a
+  // Lampstone, Temper and Light the Room set on the first Work, each beside the course after it; a Work with nothing
+  // laid; then the third turn, Light the Room's number grown, with a row laid so all three fire as the Work starts.
+  moment("beside the course", () => {
+    let s = enter(fight(5), { variant, deck: kinds("lamp", "temper", "lightroom", "pick", "pick", "mattock") });
+    s = press(layRow(s, "Lampstone", "Temper", "Light the Room"), KEY.work);
+    const set = courseOf(s)?.beside ?? [];
+    const names = ["Lampstone", "Temper", "Light the Room"];
+    if (!names.every((n) => set.some((b) => b.name === n))) throw new Missed(`beside the course after the first Work: ${set.map((b) => b.name).join(", ") || "nothing"}`);
+    const n = set.find((b) => b.name === "Light the Room")!.n;
+    s = press(s, KEY.work);
+    const grown = courseOf(s)?.beside.find((b) => b.name === "Light the Room")?.n ?? n;
+    if (!(grown > n)) throw new Missed("Light the Room's number did not grow beside the course");
+    push(FRAME.beside, fill(s));
+  });
+
+  // Two Folds standing with two drystone walls (ask T5-fold-chip): The Shell-Beast, on a deck of six, the walls and the
+  // Folds set on the first Work; the second turn, both Folds standing, only one of which the Work counts, and a Pick on
+  // the face.
+  moment("two Folds", () => {
+    let s = enter(fight(9), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
+    s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
+    const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
+    if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");
+    if (stands.filter((x) => !x.spike).length < 2) throw new Missed("two drystone walls do not stand after the first Work");
+    push(FRAME.twoFolds, fill(s));
+  });
+
+  // The King's Stair and the Old Country, each first turn with a row laid; and the Old Country widened to the course's
+  // cap by Set a Prop, so the next hand is the hand's cap: the most the fight's page holds (T3-course-screen-r2), bare
+  // and laid full.
+  moment("the King's Stair", () => push("salt-row", fill(enter(fight(8), { variant }))));
+  // The Stair composed on its built crawlers, as the style composed it (packet-voxel.md section 5): its eels are stand-ins
+  // in the caves' own teal until they are built, and on them the composed screen read 3.55 hues against the accepted
+  // screens' 3.83 and the eels lost their outline on their ground (T7 r9 integrator, 2026-12-11, art.screens).
+  moment("the King's Stair's crawlers", () => push("salt-crawlers", fill(enter(fight(10), { variant })), [composeTag("stair")]));
+  moment("the Old Country", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("old-country")]));
   moment("the widest course", () => {
     let s = enter(fight(16), { variant, deck: kinds("prop", "prop", "prop", "prop", "pick", "pick", "pick", "mattock", "chisel", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp") });
     const g = played(s.inner);
@@ -399,11 +596,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     // The same turn with the course laid full: the most the row holds. It is the composed screen, as every other fight's
     // is the turn laid: composed bare, the widest course passed the band only because no card lay on it (T7 r7 fixer,
     // 2026-12-10, looker-screen 1).
-    push("hall-8-row", fill(s), [composeTag("hall-8")]);
+    push("hall-8-row", fill(s), [composeTag("old-country-8")]);
   });
 
-  // The endings. Lost: the opening, worked with nothing laid until Wren falls. Won: Aldous Stowe, the last fight, brought
-  // to his last point of health, so that one Work ends the run.
+  // The endings. Lost: the opening, worked with nothing laid until Wren falls. Won: the King, the last fight, brought to
+  // his last point of health, so that one Work ends the run.
   moment("the ending, lost", () => {
     let s = run();
     for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
@@ -412,7 +609,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   });
   moment("the ending, won", () => {
     const s = enter(fight(20), { variant });
-    if (s.inner.screen.screen !== "encounter") throw new Missed("Aldous Stowe's fight did not open");
+    if (s.inner.screen.screen !== "encounter") throw new Missed("the King's fight did not open");
     for (const e of s.inner.screen.enc.enemies) e.hp = 1;
     const hit = handOf(s).find((h) => h.type === "attack");
     if (hit === undefined) throw new Missed("no hit in the hand");

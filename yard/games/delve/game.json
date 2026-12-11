@@ -11,7 +11,8 @@
     "run": "art-runs/yard-delve",
     "style": "voxel",
     "references": "docs/yard/delve/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/delve/art/screens.ts"
   },
   "client": "yard/games/delve/client/index.tsx",
   "lanes": {
@@ -21,7 +22,10 @@
       "yard/games/delve/game.json"
     ],
     "graphics": [
-      "yard/games/delve/game.json"
+      "yard/games/delve/game.json",
+      "yard/games/delve/mechanics/course/**",
+      "yard/games/delve/mechanics/types.ts",
+      "yard/games/delve/test/**"
     ],
     "words": [
       "yard/games/delve/game.json"

@@ -1,0 +1,9 @@
+# The intro's second picture: dusk in the same valley. The tree Wren felled, her stone pick in her hands, and the door
+# she put in the foot of the hill with a lampstone lit beside it; the crag still stands in the hole on top.
+size plate
+camera px 8 turn 10 pitch 15 ss 2
+origin -0.24 0.92
+sky #4b5aa8 #d9a8d0 horizon 0.62
+point 141 7 -111 #c8ffe0 40 strength 1.1
+object ../props/panel_dusk.vox fog #a690c8 40 300 0.6
+object ../figures/player.vox pose idle at 112 0 -104 scale 1 keyline creases ground

@@ -5,7 +5,7 @@
 
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { dugOf } from "./grid.tsx";
+import { dugOf, hereOf } from "./grid.tsx";
 import { forgeOffers } from "./views.tsx";
 import type { CellKind, DelveEvent, Dug, Local, Opening, Shape } from "./shape.tsx";
 import { actWord } from "./shape.tsx";
@@ -19,11 +19,12 @@ const KINDS: ReadonlySet<string> = new Set<CellKind>(["fight", "elite", "on"]);
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
 
 /**
- * The opening a step brings to a fight's stage: an act it began, by its number and its place ("Act two", "The Salt"),
- * or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09, looker-rules 4,
- * looker-first-timer F10: after the Great Tor the Salt's first fight opened with nothing on the screen to say Act 1 was
- * over or where Wren was, and the Tor's own fight opened straight after a reward with no name). The engine's log has
- * the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen (LN34).
+ * The opening a step brings to a fight's stage: an act it began, by its number and its place ("Act two", "The King's
+ * Stair"), or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09,
+ * looker-rules 4, looker-first-timer F10: after the Great Tor the next act's first fight opened with nothing on the
+ * screen to say Act 1 was over or where Wren was, and the Tor's own fight opened straight after a reward with no name).
+ * The engine's log has the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen
+ * (LN34).
  */
 export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">): Omit<Opening, "n"> | null {
   const after = step.after.inner.screen;
@@ -35,7 +36,34 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   const fresh = was.view !== "encounter" || was.case.id !== after.case.id;
   // Over a boss's name, that this is the act's last fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7: the Great Tor
   // opened like any fight, and nothing said it was the last of Act 1).
-  return fresh && boss !== undefined ? { over: `Act ${actWord(step.after.inner.run.act)}'s last fight`, title: boss.name } : null;
+  if (fresh && boss !== undefined) return { over: `Act ${actWord(step.after.inner.run.act)}'s last fight`, title: boss.name };
+  // LN117 (2) (2026-12-11, the maintainer): a fight the run went straight on to, with no run page before it (engine.tsx
+  // `packStep`), opens with its name over its first frame, and a harder one says that it is.
+  if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
+  return null;
+}
+
+/**
+ * Whether a step went straight on to a fight of this act from a page that was not the run page: a day with one way on,
+ * taken as the step came to it (engine.tsx `packStep`; LN117 (2)). An act's first fight and its boss open with no run
+ * page by the pack's own rule, and are not these.
+ */
+export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after" | "shown">): boolean {
+  const was = step.before.inner.screen;
+  const after = step.after.inner.screen;
+  if (after.view !== "encounter" || was.view === "board" || (was.view === "encounter" && was.case.id === after.case.id)) return false;
+  if (step.before.inner.run.act !== step.after.inner.run.act) return false;
+  return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+}
+
+/**
+ * The row a step dug by going straight on: the one way's cell, which stood under the column Wren stood in (grid.tsx
+ * `waysStart` of a single way), so the layer keeps a row for the day though no run page drew it (LN117 (2)).
+ */
+export function straightDug(step: Pick<Committed<Shape>, "before" | "after" | "shown">, dug: readonly Dug[]): Dug | null {
+  const after = step.after.inner;
+  if (!wentStraightOn(step) || after.screen.view !== "encounter") return null;
+  return { col: hereOf(after.run.day, dug), what: game.content.cases[after.screen.case.id]?.tier === "elite" ? "elite" : "fight" };
 }
 
 /**
@@ -77,7 +105,7 @@ export const slice: Slice<Shape> = {
   // and keeps the forge's place (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11: after a raise the forge's row went
   // and the reward's cards jumped down, and nothing showed the card raised).
   onStep: (step, local) => {
-    const dug = dugOf(step.before, step.key);
+    const dug = dugOf(step.before, step.key, local.dug) ?? straightDug(step, local.dug);
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);

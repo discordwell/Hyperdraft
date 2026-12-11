@@ -1,0 +1,91 @@
+# A Risen Stone (Act 1, Walking Rocks): a standing stone of the meadow's hill got up at night and walking. A tall
+# slab of slate-blue rock on two short block legs, a smaller slab set on it for a head with one pale lit eye in a
+# crack, short block arms that grind, moss in its seams and frost on its top. Smaller and plainer than the Great Tor,
+# whose kind it is. Faces +x. (T7 r11 fixer, 2026-12-11, looker-first-timer F1: it stood as a flat stand-in beside the
+# voxel cast; LN48.)
+model delve_stone
+use palette
+
+part hips pivot 0 6 0
+  box -4 5 -4  8 3 8  slatedeep
+
+part legNear parent hips pivot 0 6 2
+  box -2 0 1  4 6 3  slate
+  paint -2 0 1  4 1 3  slatedeep
+
+part legFar like legNear mirror
+
+# The slab of its body, stepped, moss in its seams.
+part body parent hips pivot 0 8 0
+  box -5 8 -5  9 10 10  hillstone
+  box -4 18 -4  8 2 8  slate
+  paint -5 12 -5  9 1 10  slatedeep         # a seam across it
+  paint -5 8 3  2 4 2  mossrock
+  paint 1 12 -5  2 3 1  mossrock
+  box 4 10 -3  1 6 6  slatepale             # its face side, worn pale
+
+# The head: a smaller slab set on it askew, one eye in a crack, frost on its top.
+part head parent body pivot 0 20 0
+  box -3 20 -3  6 6 6  hillstone
+  paint -3 25 -3  6 1 6  rime
+  paint -3 20 -3  6 1 6  slatedeep
+  box 3 22 -1  1 1 2  slatedeep             # the crack
+
+part eye parent head pivot 3 22 0
+  box 3 23 -1  1 1 1  beasteye
+
+part shut parent head pivot 3 22 0 hidden
+  box 3 23 -1  1 1 1  slatedeep
+
+part armNear parent body pivot 0 17 5
+  box -1 10 5  3 7 3  slate
+  box -1 7 5  4 3 3  slatedeep              # the fist, a block
+
+part armFar like armNear mirror
+  paint -1 7 -8  4 10 3  slatedeep
+
+# idle: stood like a stone in a field, leaning a little, the arms hanging.
+pose idle
+  body    rz -3
+  head    rz 4
+  armNear rz 6
+  armFar  rz -4
+
+# attack: the grind: it heaves up and lifts both block fists.
+pose attack
+  hips    rz 6
+  body    rz 10
+  head    rz 8
+  armNear rz 120
+  armFar  rz 106
+  legNear rz 12
+  legFar  rz -10
+
+# hit: rocked back, the eye shut, the arms flung out.
+pose hit
+  hips    rz 8 dx -2
+  body    rz 10
+  head    rz 16
+  eye     hide
+  shut    show
+  armNear rz 50
+  armFar  rz 64
+
+# recover: settling down onto its legs again.
+pose recover
+  body    rz 2
+  head    rz 2
+  armNear rz 20
+  armFar  rz 16
+
+# defeat: it comes apart into its slabs and goes back to stone: the head falls, the body tips, the arms drop.
+pose defeat
+  hips    dy -3
+  body    rz -24 dx 2 dy -2
+  head    rz -40 dx 5 dy -8
+  eye     hide
+  shut    show
+  armNear rz 70 dx 3 dy -5
+  armFar  rz -50 dx -3 dy -5
+  legNear rz -8
+  legFar  rz 10

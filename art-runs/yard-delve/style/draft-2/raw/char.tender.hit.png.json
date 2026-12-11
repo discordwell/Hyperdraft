@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.tender.hit.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.tender.hit.png",
  "prompt": "The reference image is this same figure standing still. Draw the same figure exactly as in the reference, with the same proportions, colours and every detail, in the pose below. A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. A cage-tender: a made thing of ripened metal from the deepest floor of the world, shaped like a tall wading bird. A narrow, smooth body like a tall closed bell, painted deep violet with a soft sheen; two long, thin stilt legs; a long curved neck ending in a head shaped like a pair of tongs, closed to a point. Two thin folded arms at its sides ending in small pincers. A round, smooth green crystal set in the middle of its chest. Fine bands of pale lilac at its joints. Pose: it has just been struck from screen-left. Its neck is pulled back, its body tipped back toward screen-right, one leg lifted and both arms flung out. It stands on a thin round base painted pale lilac. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.tender.idle.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/char.tender.idle.png",
    "sha256": "cb80d3f95ca932b2a0c2021ee3d8c4e662850bf8d2a3dfe1390abe8723a033e7"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "d76c04ff39b207e374b4ff671e5f99e087658a87b8df9ab1b2ede50f6e735157",
  "generation_id": "b2326d06-62c1-46b0-91a8-9224b46cb891",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-33-02-01a254ff-d504-7260-888a-08130e11bf71.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254ff-d504-7260-888a-08130e11bf71/exec-f82f73f4-3689-43be-91b6-fa6a383d13d2.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-33-02-01a254ff-d504-7260-888a-08130e11bf71.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254ff-d504-7260-888a-08130e11bf71/exec-f82f73f4-3689-43be-91b6-fa6a383d13d2.png",
  "wall_seconds": 59.9,
  "tool_seconds": 33.9
 }

@@ -1,19 +1,25 @@
 // The course's turn as the fight's page reads it (shape.tsx `CourseTurn`): where each hand card may be laid and why not,
-// each card's width, what the row as laid fires, and the fight after its Work. Every answer is the pack's own: a spot is
-// legal when the pack takes the row with that card added, its refusal is the course's words, and the forecast is the
-// module's (course/forecast.ts). Reads the state; writes nothing.
+// each card's width, what the row as laid fires, what stands beside the course, what each road's scaler counts, and the
+// fight after its Work. Every answer is the pack's own: a spot is legal when the pack takes the row with that card
+// added, its refusal is the course's words, the forecast is the module's (course/forecast.ts), and a count is read by
+// the module's own functions (course/standing.ts) on the course as the module's own Work fires it. Reads the state;
+// writes nothing.
 
 import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import { cardData, cardWidth, courseOf, rowView } from "../mechanics/course/data.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
-import { payloadOf, rowName } from "../mechanics/course/row.ts";
+import { coursePort } from "../mechanics/course/port.ts";
+import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
+import { driveTimes, fedCount, foldSteps, isWorked, temperTiers } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
+import type { CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { KEY } from "./shape.tsx";
-import type { CourseTurn, Fire, HitPart, Idle, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
+import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
 export function waits(inner: GameState): boolean {
@@ -111,7 +117,10 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
+  // its block and which goes beside the course, so the page keeps no rule of its own on it.
+  const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /** Every event of a log, depth first. */
@@ -119,9 +128,10 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
 
 /**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
- * And each card of the row that never fires, once the course says the fight ended first (`unfired`; T7 r3 fixer,
- * 2026-12-09, looker-rules 2: a Pick on the face right of the winning blow showed no mark, and the face still said a Pick
- * laid there digs, though the Work stopped before it).
+ * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Swing
+ * Through and a Drive Home was said to have nothing to its right). And each card of the row that never fires, once the
+ * course says the fight ended first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
+ * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it).
  */
 export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
@@ -133,7 +143,8 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     if (e.ev === "fired") k++;
     if (e.ev === "unfired") ended = true;
     const fire = fires[k - 1];
-    if ((e.ev === "nothing" || e.ev === "alone") && fire !== undefined && !out.some((x) => x.at === fire.at && x.why === e.ev)) out.push({ at: fire.at, uid: fire.uid, why: e.ev });
+    if ((e.ev !== "nothing" && e.ev !== "alone") || fire === undefined || out.some((x) => x.at === fire.at && x.why === e.ev)) continue;
+    out.push(e.ev === "alone" ? { at: fire.at, uid: fire.uid, why: "alone", right: e.n } : { at: fire.at, uid: fire.uid, why: "nothing" });
   }
   if (ended) for (const l of row) if (!fires.some((x) => x.uid === l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
@@ -171,6 +182,102 @@ function countsOf(game: Game, inner: GameState, f: Forecast, fires: readonly Fir
   return { counted, empty };
 }
 
+/**
+ * What stands beside the course (the course view's `beside`, in its order), each with its card and its own fires in the
+ * Work as laid (`Fire.at` -1), so two things beside the course are never one card firing twice (asks T4-beside,
+ * T5-beside-marks). Its number is the view's for a thing that grows (Light the Room), 0 for any other.
+ */
+function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]): Beside[] {
+  return course.beside.map((b) => ({
+    uid: b.uid,
+    card: inner.run.deck[b.uid as keyof GameState["run"]["deck"]]?.card ?? "",
+    name: b.name,
+    n: b.grows > 0 ? b.n : 0,
+    grows: b.grows,
+    fires: fires.filter((x) => x.at < 0 && x.uid === b.uid),
+  }));
+}
+
+/** The op by which a card reads a count (a road's scaler: Drive Home, Raise the Fold, Temper), if it has one. */
+type ScaleOp = Extract<CourseOp, { readonly op: Scale["op"] }>;
+const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier");
+
+/**
+ * Each card that reads a count, by uid: laid in the row, standing on a block or beside the course (asks T4-drive-op,
+ * T4-road-ops, T5-fold-chip). The row's Work runs on a copy of the fight through the module's own port, as the forecast
+ * runs it (course/forecast.ts `forecast`), and each count is read by standing.ts's own functions on the course as that
+ * Work fires the card or leaves the course, so no rule of a count is copied here:
+ *
+ * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
+ *   yet), and its hits in sizes (`driveTimes`);
+ * - Raise the Fold: the drystone walls standing once the Work is done, and its step (`foldSteps`);
+ * - Temper: the worked edges laid this Work that it reads (every one from beside the course; those to its right from
+ *   its block, the Work it is set), and its tiers (`temperTiers`).
+ *
+ * Whether the Work counts a Fold or a Temper (two of them never add up) is read off the Work's own events: the one it
+ * counts rings (work.ts: a Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts. A
+ * Temper set this Work rings whether or not a Temper beside the course lifts more (work.ts `temperRings`), so with two
+ * Tempers both may read as counted (ask T7-temper-counts: the module names the Temper it counts, as it does the Fold).
+ */
+export function scalesOf(game: Game, inner: GameState, payload: string): Record<number, Scale> {
+  const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
+  const row = rowOf(payload);
+  const c = courseOf(es);
+  if (row === null || rowProblem(rowView(es, c), row) !== null) return {};
+  const r = workRules(game, c.place);
+  const laid = laidCards(es, row, r.t);
+  /** Each scaler of the Work: its op, the last block it stands on (-1 beside the course), and whether it is laid now. */
+  const scalers = new Map<number, { readonly op: ScaleOp; readonly end: number; readonly laid: boolean }>();
+  for (const b of c.built) {
+    const op = scaleOpOf(r.data(b.card));
+    if (op !== undefined) scalers.set(b.uid, { op, end: b.at < 0 ? -1 : b.at + b.width - 1, laid: false });
+  }
+  for (const l of laid) {
+    const op = scaleOpOf(l.data);
+    if (op !== undefined) scalers.set(l.uid, { op, end: l.at + l.width - 1, laid: true });
+  }
+  if (scalers.size === 0) return {};
+  const out: Record<number, Scale> = {};
+  const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => ({ op: "hitStanding", count: fedCount(c, r.data, op.count), times: driveTimes(op, c, r.data) });
+  const rang = new Set<number>();
+  const port = coursePort(es);
+  work(
+    c,
+    laid,
+    {
+      ...port,
+      emit: (ev, n, about) => {
+        if (ev === "rang" && about?.card !== undefined) rang.add(about.card);
+        port.emit(ev, n, about);
+      },
+      fired: (_at, uid) => {
+        const s = scalers.get(uid);
+        if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);
+      },
+    },
+    r,
+  );
+  const only = (op: Scale["op"]): boolean => [...scalers.values()].filter((s) => s.op.op === op).length === 1;
+  for (const [uid, s] of scalers) {
+    const op = s.op;
+    switch (op.op) {
+      case "hitStanding":
+        // A Drive Home the Work never reaches, the fight over first, reads the course where the Work stopped.
+        out[uid] ??= drive(op);
+        break;
+      case "foldMend":
+        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: only("foldMend") || rang.has(uid) };
+        break;
+      case "edgeTier": {
+        const count = laid.filter((l) => (s.end < 0 || l.at > s.end) && isWorked({ kind: l.data.kind, tier: l.tier }, r.t, r.starterTier, c.seam.metal)).length;
+        out[uid] = { op: "edgeTier", count, tiers: temperTiers(r.t, count, s.laid), counts: only("edgeTier") || rang.has(uid) };
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 export const turnOf: TurnOf = (game, inner, row) => {
   if (!waits(inner)) return null;
   const o = observe(game, inner);
@@ -183,19 +290,21 @@ export const turnOf: TurnOf = (game, inner, row) => {
   for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, course.len);
   const payload = payloadOf(row);
   const fires = forecast(game, inner, payload) ?? [];
-  const work = forecastWork(game, inner, payload);
-  const counts = countsOf(game, inner, work, fires);
+  const said = forecastWork(game, inner, payload);
+  const counts = countsOf(game, inner, said, fires);
   return {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
     spots,
     widths: widthsOf(game, inner, hand),
     fires,
-    idle: [...idleOf(work, fires, row), ...counts.empty],
+    idle: [...idleOf(said, fires, row), ...counts.empty],
     counted: counts.counted,
+    beside: besideOf(inner, course, fires),
+    scales: scalesOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark).
-    after: outcomeOf(game, inner, o, work, endTurnPlan(game, inner, payload)?.afterBlock ?? 0),
+    after: outcomeOf(game, inner, o, said, endTurnPlan(game, inner, payload)?.afterBlock ?? 0),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

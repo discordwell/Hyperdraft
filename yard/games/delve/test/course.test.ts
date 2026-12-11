@@ -9,7 +9,7 @@
 // the roads' words and rules. Each deliberate break is run through the same example as the module and shown caught.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
+import type { CardUid, EventBlock, Game, GameState, Mechanic, PatternDef } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, cloneState, createLog, enemyPattern, hesitate, legalAction, legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
@@ -884,7 +884,11 @@ describe("promises 1 and 7 through the engine", () => {
   });
 
   it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
-    const close = (game: Game, c: Partial<CourseState>) => course.run!.close({ game } as EncSim, { ...courseIn(fightOf("wolf", BRACES)), ...c } as never, { ore: { 2: 1 } });
+    // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+    const close = (game: Game, c: Partial<CourseState>) => {
+      const s = fightOf("wolf", BRACES, { game });
+      return course.run!.close(read(s, game), { ...courseIn(s, game), ...c } as never, { ore: { 2: 1 } });
+    };
     const whole = withTuning({ seamPays: "whole" });
     expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 4 } });
     expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 2 } });
@@ -1153,7 +1157,11 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   });
 
   const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
-  const close = (key: string) => course.run!.close({ game: fixture } as EncSim, { ...courseIn(fightOf(key, BRACES)), dug: 4 } as never, { ore: { 2: 1 } });
+  // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+  const close = (key: string) => {
+    const s = fightOf(key, BRACES);
+    return course.run!.close(read(s), { ...courseIn(s), dug: 4 } as never, { ore: { 2: 1 } });
+  };
 
   // Regression (T4 r2 verifier, finding 6): the pack held one count of ore and the forge priced and capped by the act, so
   // the meadow's ore bought roots-metal in the Old Country. 4.2: ore keeps its metal; roots-metal comes only from the Old

@@ -354,6 +354,8 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("seamMetal", 3);
   list("seamOre", 3);
   list("forgeOre", 3);
+  list("harderOre", 3);
+  if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
   if (t.lengths.some((n) => n < 1 || n > t.cap)) at("lengths", `a course is from 1 block to the cap (${t.cap})`);
   if (!["over", "fixed"].includes(t.draw)) at("draw", `draw is "over" or "fixed"`);
   if (!["keeps", "leaves", "open"].includes(t.wallFlat)) at("wallFlat", `wallFlat is "keeps", "leaves" or "open"`);
