@@ -152,7 +152,11 @@ passed to the course's value (A's runWorth, on a scratch wrap of the trunk's del
   random, 17% by the table; runs won 12.5% against 0.5%. That is the failure the unit asked for, with its reason and
   the next cards' cost printed. Today the live gate reads the first player, and with the player-cause reading made
   (below) it reads untrusted, so the stage acts on neither.
-- **The first game**: (pending).
+- **The first game** (40 runs an arm: the 100-run reading made 31 of 100 chunks in 30 minutes on the loaded machine
+  and was stopped; 400 runs, 0.546 thread-hours): it passes. By act 2's end, every first offer +2.35 [+1.20, +3.51]
+  fights, at random +1.31 [+0.53, +2.09], the census's table +5.54 [+4.16, +6.92] (act 2's boss beaten 22.5% against
+  0%, runs won 12.5% against 0%). A live card added is worth 0.63 fights, a dead one costs 0.45. That is a game where
+  taking cards pays, as LN77 asks; no theory was written for this reading before it ran.
 
 ### 5. The boss reading
 

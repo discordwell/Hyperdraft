@@ -158,3 +158,8 @@ runs; the full census (both players, 200 runs) about four times that.
   read them in the starter alone (no routes measure of this content), where there is little worth finding. No
   first-hand rule. Against the theory: 0 runs won, not 40 (wrong); 3 fail, not 10 to 20 (wrong); a place costs little
   (right); no first-hand rule (right). The full census (both players, 200 runs) costs about four times: ~10 thread-hours.
+- Her Mark growth: at 100 runs an arm it made 31 of 100 chunks in 30 minutes on a loaded machine, so it was stopped
+  and read at 40 runs an arm (400 runs, 1403 s, 0.546 thread-hours). Growing pays: by act 2's end, every first offer
+  +2.35 [+1.20, +3.51] fights, at random +1.31, by the census's table +5.54 (act 2's boss beaten 22.5% against 0%,
+  runs won 12.5% against 0%). One live card added is worth +0.63 fights; one dead card costs 0.45. Theory: none was
+  written before this one (the census's theory covered the census); it reads as a deckbuilder should (LN77).
