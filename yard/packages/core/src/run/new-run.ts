@@ -12,6 +12,7 @@ import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
+import { foundTier } from "./rewards.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -50,7 +51,7 @@ export type RunSetup = {
   readonly profile?: Profile;
   readonly forced?: Partial<Record<RngKey, ForcedRoll>>;
   // Overrides for examples and tests. Defaults: the content's starter deck (plus Hangover on Hard), max HP, start gold, nothing else.
-  /** `tier` (X4b), where given, is the card's starting tier in place of `upgraded`'s 0 or 1. */
+  /** `tier` (X4b), where given, is the card's starting tier; with none, where a found card starts, a tier up if `upgraded`. */
   readonly deck?: readonly { readonly card: CardId; readonly upgraded: boolean; readonly tier?: number }[];
   readonly hp?: number;
   readonly gold?: number;
@@ -125,11 +126,23 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     fenceVisits: 0,
     lastEncounter: null,
   };
-  for (const c of deck) createCard(run, c.card, c.tier ?? (c.upgraded ? 1 : 0), lifetimeOf(cardDef(content, c.card)), "start");
+  for (const c of deck) createCard(run, c.card, c.tier ?? untiered(game, c.card, c.upgraded), lifetimeOf(cardDef(content, c.card)), "start");
   // Each module's state in the run (core mechanic.ts, ask T3-contract 4), absent when no module keeps any.
   const mech = initRunMech(game, run);
   if (mech !== undefined) run.mech = mech;
   return run;
+}
+
+/**
+ * The tier of a card a deck given whole names with no tier (the sim's --card arms, the lab's builds, a test's deck): where
+ * a card found in the run starts (`foundTier`, the starter's tier), or a tier up from none where it is named upgraded,
+ * never below the found tier. Junk is never found or raised: 0, or 1 named upgraded. Before this a card named with no
+ * tier started at 0 whatever the game's starter tier, so the second game's stone starter played at wood in every --card
+ * arm (yard/notes/delve-why/WHY.md ask 11).
+ */
+function untiered(game: Game, card: CardId, upgraded: boolean): number {
+  const up = upgraded ? 1 : 0;
+  return cardDef(game.content, card).type === "junk" ? up : Math.max(up, foundTier(game));
 }
 
 /** A new run on day 1, inside the cold open's encounter (rule 107), under the setup's tuning or else the game's. */
