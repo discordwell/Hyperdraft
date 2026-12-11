@@ -199,7 +199,10 @@ export function walkStep(game: Game, before: GameState, log: readonly Entry[], n
       } else if (x.e === "hp") {
         const unit = x["unit"] as { readonly unit: string };
         const delta = x["delta"] as number;
-        if (unit.unit === "enemy" && delta < 0) onDamage(x["cause"] === "bleeding" ? "Bleeding" : cur, -delta);
+        // A loss whose event names its card or relic (core loseHp's `by`) is that one's, whatever came before it.
+        const by = x["by"] as { readonly src: string; readonly card?: number; readonly relic?: string } | undefined;
+        const named = by?.card !== undefined ? cardName(by.card) : by?.src === "relic" ? (relics[by.relic ?? ""]?.name ?? null) : null;
+        if (unit.unit === "enemy" && delta < 0) onDamage(named ?? (x["cause"] === "bleeding" ? "Bleeding" : cur), -delta);
         if (unit.unit === "player" && delta < 0 && foeTurn !== null) foeTurn.n += -delta;
       }
     }
