@@ -151,3 +151,10 @@ runs; the full census (both players, 200 runs) about four times that.
 - Beast sim:cause, census's player (t2 prior), Hard, 10 runs, 2 workers, 115 s: verdict player, 7 of 200 judged turns
   beaten (3.5%; 114 stop at a draw, not judged), mean gain 46 HP, runs won 0.80 -> 0.80. At 200 runs ~38 min. No
   theory was written before this probe: it was run to learn the cost the gate's maker adds on beast.
+- Her Mark census (strongest only, 100 runs an arm, 10,200 runs, 5050 s, 2.598 thread-hours): the census's player (the
+  reference rung) wins 0 of 100 Hard runs from the bare starter; a place costs 0.26 [0.09, 0.43] fights a run. Three
+  fail, each just under the proposed 0.1 line with its interval across it: Night Shift +0.05 [-0.12, +0.22], Follow
+  the Trail +0.06 [-0.09, +0.21], Stack the Deck +0.08 [-0.07, +0.23]; all three find or draw cards, and the census
+  read them in the starter alone (no routes measure of this content), where there is little worth finding. No
+  first-hand rule. Against the theory: 0 runs won, not 40 (wrong); 3 fail, not 10 to 20 (wrong); a place costs little
+  (right); no first-hand rule (right). The full census (both players, 200 runs) costs about four times: ~10 thread-hours.
