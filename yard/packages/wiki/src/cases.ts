@@ -7,11 +7,12 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, observe, opsIn, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, observe, opsIn, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
+import { flagsSaid } from "./flag-words.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -47,7 +48,8 @@ export type CaseFacts = {
   readonly reachedBy: readonly string[];
 };
 
-export type FlagFacts = { readonly id: FlagId; readonly slug: string; readonly meaning: string; readonly setBy: readonly string[]; readonly changes: readonly string[]; readonly acts: readonly ActNo[] };
+/** A flag as the flags page tells it: `name` where the game names it as a thing the run holds (FlagDef.name). */
+export type FlagFacts = { readonly id: FlagId; readonly slug: string; readonly meaning: string; readonly name?: string; readonly setBy: readonly string[]; readonly changes: readonly string[]; readonly acts: readonly ActNo[] };
 
 const you = (game: Game) => withVoice({ game, combat: null }, "you");
 const it = (game: Game) => withVoice({ game, combat: null }, "it");
@@ -72,8 +74,12 @@ function flagClause(game: Game, flag: FlagId, set: boolean): string {
 /** Rule 141's group and rule 193's piece on a case page: what a `startFrom` entry gives the step. */
 function startFromText(game: Game, from: StartFrom): string {
   if ("piece" in from) return `starts with ${from.amount} ${noDot(conditionText(you(game), { cond: "piece", kind: from.piece, held: true }))} (rule 193)`;
-  const names = from.flags.map((f) => game.content.flags[f]?.name ?? noDot(game.content.flags[f]?.meaning ?? f));
-  return `starts with ${from.amount} for each of these that is so, ${from.cap} at most (rule 141): ${andList(names)}`;
+  // Things the run holds are listed by name, as things you have; a group of facts, each as a clause (4d item 2: "for each
+  // of these that is so: Mr. Ashworth's letter, ..." said "so" of a thing).
+  const defs = from.flags.map((f) => game.content.flags[f]);
+  if (defs.every((d) => d?.name !== undefined)) return `starts with ${from.amount} for each of these you have, ${from.cap} at most (rule 141): ${andList(defs.map((d) => d!.name!))}`;
+  const facts = from.flags.map((f, i) => (defs[i] === undefined ? f : asClause(defs[i]!.meaning)));
+  return `starts with ${from.amount} for each of these that is so, ${from.cap} at most (rule 141): ${andList(facts)}`;
 }
 
 /** The day an act's calendar sets `flag` from (rule 185), or null for a flag the calendar does not set. */
@@ -430,7 +436,7 @@ export function flagFacts(game: Game): FlagFacts[] {
           mark(changes, `in ${c.name}, the Scene does “${actionText(it(game), to, "scene")}” instead of “${actionText(it(game), from, "scene")}”`);
         }
       }
-      if (readsIn(c.onClose).includes(f.id)) mark(changes, `what closing ${c.name} does: “${capitalize(clauses(you(game), c.onClose, { orders: true }))}”`);
+      if (readsIn(c.onClose).includes(f.id)) mark(changes, `what closing ${c.name} does: “${capitalize(flagsSaid(game, clauses(you(game), c.onClose, { orders: true })))}”`);
       for (const effect of [c.optional?.reward ?? [], c.rival?.result ?? []]) if (readsIn(effect).includes(f.id)) mark(changes, `a reward in ${c.name}`);
     }
     for (const e of Object.values(content.enemies)) {
@@ -462,7 +468,7 @@ export function flagFacts(game: Game): FlagFacts[] {
         acts.add(act.act);
       }
     }
-    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, setBy: setBy.map((x) => asCited(game, x)), changes: changes.map((x) => asCited(game, x)), acts: [...acts].sort() };
+    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, ...(f.name === undefined ? {} : { name: f.name }), setBy: setBy.map((x) => asCited(game, x)), changes: changes.map((x) => asCited(game, x)), acts: [...acts].sort() };
   });
 }
 

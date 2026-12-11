@@ -19,17 +19,20 @@ export const RAGMAN_WARNED = flagId("ragman_warned");
 export const WORD_OUT = flagId("word_out");
 export const RAGMAN_PAYING = flagId("ragman_paying");
 
+// An exhibit (a thing the run holds, read at the Ball) has a name beside its meaning (Her Mark 4d, item 2): the name
+// is what the step it starts shows under the pointer, and the meaning a sentence said to you, which a condition reads
+// as its clause ("if you have Mr. Ashworth's letter").
 export const flags: readonly FlagDef[] = [
   { id: LETTER_BURNED, meaning: "The butler burned the letter." },
-  { id: LETTER_FOUND, meaning: "Mr. Ashworth's letter" },
+  { id: LETTER_FOUND, name: "Mr. Ashworth's letter", meaning: "You have Mr. Ashworth's letter." },
   { id: CUFFLINK, meaning: "You took a cufflink off Mr. Ashworth's desk." },
   { id: FIRE_UNANSWERED, meaning: "Nobody answered the fire on Tar Street." },
   { id: TUESDAY_TAUGHT, meaning: "Old Tuesday taught you the chalk marks." },
   // sorkin_tickets and ragman_warned choose the Ragman's case; mark_copied and
   // joe_named are read in Act 3 (the Reading Room, the Man in the Rain).
   { id: MARK_COPIED, meaning: "You copied the chalk mark off the water tower." },
-  { id: JOE_NAMED, meaning: "The drowned man at the morgue is Whistling Joe Mercer." },
-  { id: SORKIN_TICKETS, meaning: "Sorkin's pawn tickets" },
+  { id: JOE_NAMED, meaning: "You know the drowned man at the morgue is Whistling Joe Mercer." },
+  { id: SORKIN_TICKETS, name: "Sorkin's pawn tickets", meaning: "You went through Sorkin's pawn tickets." },
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
   { id: WORD_OUT, meaning: "Word is out that you're looking for Dot. Cases have more enemies now." },
   { id: RAGMAN_PAYING, meaning: "The Ragman has put a price on you. One of his men joins every case." },

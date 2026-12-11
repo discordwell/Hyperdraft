@@ -591,8 +591,9 @@ describe("engine text", () => {
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
-    // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it.
-    expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets* and if the case was passed by fighting, set *ragman_warned*");
+    // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it. The tickets are an exhibit with a name (Her Mark
+    // 4d, item 2), so the close names them: you gain them (engine's setFlag text, 4d).
+    expect(clauses(tc, C.sorkin.onClose)).toBe("gain Sorkin's pawn tickets and if the case was passed by fighting, set *ragman_warned*");
     expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heals 4");
   });
 });
