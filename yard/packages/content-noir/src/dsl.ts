@@ -72,7 +72,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "at" | "pose" | "names" | "faces" | "subject" | "line">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -85,6 +85,9 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     ...(extra.faces === undefined ? {} : { faces: extra.faces }),
     ...(extra.subject === undefined ? {} : { subject: extra.subject }),
     ...(extra.line === undefined ? {} : { line: extra.line }),
+    // Rules 141 and 193 (Her Mark 4c): a start from a group of flags or a kit piece, and the piece the step is worked with.
+    ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
+    ...(extra.piece === undefined ? {} : { piece: extra.piece }),
   };
 }
 

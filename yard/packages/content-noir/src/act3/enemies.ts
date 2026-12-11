@@ -1,13 +1,13 @@
-// Act 3's enemies (act3-staged.md section 2): seven regulars (the shared Sewer Rat is Act 1's), Hale's Shadow, three
-// elites and Mayor Hale. Every number is the first pass's (section 1: regulars about x2.2 HP and x1.6 hits on Act 1;
-// run-whole.md R6), sized to make sense, not tuned. The League's servants carry light; the Landlord's things are shadow
-// with one lit window. "Grows" is the maintainer's ruling 17: "an ordinary enemy left alive gets worse with time".
+// Act 3's enemies (act3-staged.md section 2): seven regulars (the shared Sewer Rat is Act 1's), three elites, and the
+// Alderman behind the glass with his Reflection (story v2 C9 and C10, Her Mark 4c). Every number is the first pass's
+// (section 1: regulars about x2.2 HP and x1.6 hits on Act 1; run-whole.md R6), sized to make sense, not tuned. The
+// League's servants carry light; the house's things are shadow with one lit window. "Grows" is the maintainer's ruling
+// 17: "an ordinary enemy left alive gets worse with time".
 
 import type { ActionDef, EnemyDef, PatternDef, StepGrowth } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../flags.ts";
-import { HYMN_BROKEN, OCTOBER_STRUCK } from "./flags.ts";
 import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
@@ -17,14 +17,14 @@ export const CHORISTER = enemyId("chorister");
 export const HOLLOW_MAN = enemyId("hollow_man");
 export const GUEST_FROM_BELOW = enemyId("guest_from_below");
 export const PALE_CRAWLER = enemyId("pale_crawler");
-export const HALES_SHADOW = enemyId("hales_shadow");
+/** Story v2 C10 (the split's ruling 12): the Alderman's Reflection, out of the glass when his meter fills. */
+export const ASHWORTHS_REFLECTION = enemyId("ashworths_reflection");
+/** Story v2 C10 (the split's ruling 11): the last boss, behind the glass of his own house. */
 export const ASHWORTH = enemyId("ashworth");
+/** Story v2 C9 (the split's ruling 11): the Ashworths' butler, Act 1's man in the study, drawn on `char.butler`. */
+export const GRAVES = enemyId("graves");
 export const VAIL = enemyId("vail");
 export const PENHALLOW = enemyId("penhallow");
-export const HALE_BOSS = enemyId("hale");
-
-/** The boss case's step whose fill turns Hale's pattern and the Landlord's (rule 139). */
-export const SMASH_THE_BLACK_LAMP = stepKey("smash_the_black_lamp");
 
 /** Rule 142: the Usher's Hush, "its case's step asks 1 more, once". */
 const HUSHED: StepGrowth = { grow: 1 };
@@ -75,28 +75,29 @@ export const act3Enemies: readonly EnemyDef[] = [
     pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(12), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
     triggers: [],
   },
-  // Counted with the boss (act3-staged.md section 2.2): the Long Night stands him up off the floor.
+  // Counted with the boss (act3-staged.md section 2.2): his meter stands him up out of the glass. Story v2 C10: Hale's
+  // Shadow's built numbers, on the Alderman's figure silvered by the client.
   {
-    id: HALES_SHADOW, name: "Ashworth's Reflection", acts: [3], role: "boss", hp: 70,
+    id: ASHWORTHS_REFLECTION, name: "Ashworth's Reflection", acts: [3], role: "boss", hp: 70,
     pattern: cycle([], [action("long_arm", "Lunge", [attack(16), apply("grit", 1, self)], "reach"), action("stand_over_you", "Stand Over You", [apply("exposed", 3, player)])]),
     triggers: [],
   },
 ];
 
 const aLongLook = action("a_long_look", "Look You Over", [apply("shaken", 2, player)]);
-// First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 14 (section 2.3 said 16), and 100 HP (110): his case cost the expert 37 HP a fight over 10 turns.
-const glassEdge = action("glass_edge", "Glass Edge", [attack(14)], "knife");
 const crescendo = action("crescendo", "Crescendo", [attack(6, 3)], "club");
 export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnemies)]);
 export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
+/** Story v2 C9: Graves's knife, twice in his cycle. */
+const carvingKnife = action("carving_knife", "Carving Knife", [attack(14)], "knife");
 
 export const act3Elites: readonly EnemyDef[] = [
-  // Grows: Turn Away, once in every four. run-whole.md R4 (2026-12-06): letter_found makes him hesitate ("He's reading his
-  // own letter in your hand"), letter_burned lets him open on Grit ("Ashworth's papers burned. He has nothing left to
-  // fear."); the two never both hold.
+  // Story v2 C9, the first pass (Her Mark 4c): Graves in Ashworth's Mirrors, 100 HP, the elite's built size. Grows: Bar the
+  // Door, once in every four. run-whole.md R4 (2026-12-06): letter_found makes him hesitate (his master's letter in your
+  // hand), letter_burned lets him open on Grit (the papers burned, nothing left to hide); the two never both hold.
   {
-    id: ASHWORTH, name: "Alderman Ashworth", acts: [3], role: "elite", hp: 100,
-    pattern: cycle([aLongLook], [glassEdge, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), glassEdge, action("show_you_yourself", "Make You Look", [apply("shaken", 2, player), apply("exposed", 2, player)])], [
+    id: GRAVES, name: "Graves", acts: [3], role: "elite", hp: 100,
+    pattern: cycle([aLongLook], [carvingKnife, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), carvingKnife, action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)])], [
       { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: action("hesitate", "Hesitate", []) },
       { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Stand Firm", [apply("grit", 2, self)]) },
     ]),
@@ -116,36 +117,25 @@ export const act3Elites: readonly EnemyDef[] = [
   },
 ];
 
-const opensTheBook = action("opens_the_book", "Opens the Book", [advance(1), apply("grit", 1, self)]);
-const recite = action("recite", "Recite", [advance(1), gainBlock(15)]);
-const recitesAStruckName = action("recites_a_struck_name", "Recites a Struck Name", [gainBlock(15)]);
-export const HARROW_ENDURES = action("harrow_endures", "Harrow Endures", [advance(1), apply("grit", 1, self)]);
-export const HARROW_ENDURES_ALONE = action("harrow_endures_alone", "Harrow Endures, Alone", [apply("grit", 1, self)]);
-const sashOfOffice = action("sash_of_office", "Sash of Office", [apply("shaken", 2, player), apply("exposed", 2, player)]);
-const harrowRemembers = action("harrow_remembers", "Harrow Remembers", [attack(12, 2), apply("grit", 1, self)], "club");
+/** Rule 193 (story v2 C10): his meter's action, which the chant answers. */
+const hisReflectionStirs = action("his_reflection_stirs", "His Reflection Stirs", [advance(1), apply("grit", 1, self)]);
+const hideInTheDark = action("hide_in_the_dark", "Hide in the Dark", [gainBlock(18)]);
+const callAGuest = action("call_a_guest", "Call a Guest", [summon(GUEST_FROM_BELOW, 1, 2)]);
 
 /**
- * Act3-staged.md section 2.4: Mayor Ambrose Hale, 280 HP (run-whole.md R6: kept). Unhindered he advances the Long Night
- * on enemy turns 1, 3, 4, 6 and 7. The black lamp smashed turns Recite and Harrow Endures, and each of its swaps also
- * covers that action's flag or case form (act3-staged.md section 2.4's implementation note). Talking Dot down (the case's optional, a swapAction) leaves Harrow Endures with no Advance; hymn_broken
- * makes him wait for a hymn that does not come; october_struck strikes his Recite's Advance. He gains Grit at least
- * once in every three actions in every form (lint 17).
+ * Story v2 C10, the first pass (Her Mark 4c): Alderman Ashworth behind the glass, 260 HP. Unanswered he stirs his
+ * Reflection on his 1st and 4th actions, so it steps out on his 7th (the rival's 3 boxes). Each piece the kit holds
+ * answers one action for the whole encounter (rules 139, 193): the chant both stirrings, the candle the dark, the bell
+ * the guest he calls; each answered action is a plain 6. He gains Grit at least once in every three actions, answered
+ * or not (lint 17).
  */
 export const act3Boss: readonly EnemyDef[] = [
   {
-    // First pass (acts-build, 2026-12-06): 250 and Gavel 18 (section 2.4 said 280 and 20; run-whole.md R6 kept 280): both
-    // forms killed 14 of 20 expert runs that reached them.
-    id: HALE_BOSS, name: "Mayor Hale", acts: [3], role: "boss", hp: 250,
-    pattern: cycle([opensTheBook], [action("gavel", "Gavel", [attack(18)], "club"), recite, HARROW_ENDURES], [
-      { when: { swap: "flag", flag: HYMN_BROKEN }, from: opensTheBook, to: action("hesitate", "Hesitate", []) },
-      { when: { swap: "flag", flag: OCTOBER_STRUCK }, from: recite, to: recitesAStruckName },
-      { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: recite, to: sashOfOffice },
-      { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: HARROW_ENDURES, to: harrowRemembers },
-      // Its case form too (Talk Dot down's swapAction): a lamp smashed after Dot was talked down left Harrow Endures,
-      // Alone on show (the wiki's simulated fights, 2026-12-06, the first to reach that order).
-      { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: HARROW_ENDURES_ALONE, to: harrowRemembers },
-      // A swap changes a shown intent at once (rule 139), from the action shown: so the lamp's covers the flag and case forms.
-      { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: recitesAStruckName, to: sashOfOffice },
+    id: ASHWORTH, name: "Alderman Ashworth", acts: [3], role: "boss", hp: 260,
+    pattern: cycle([], [hisReflectionStirs, action("glass_edge", "Glass Edge", [attack(14), apply("grit", 1, self)], "knife"), hideInTheDark, hisReflectionStirs, action("show_you_yourself", "Make You Look", [attack(8), apply("shaken", 2, player), apply("exposed", 2, player), apply("grit", 1, self)], "reach"), callAGuest], [
+      { when: { swap: "piece", kind: "chant" }, from: hisReflectionStirs, to: action("the_hymn_holds_it_back", "The Hymn Holds It Back", [attack(6)], "knife") },
+      { when: { swap: "piece", kind: "candle" }, from: hideInTheDark, to: action("the_candle_finds_him", "The Candle Finds Him", [attack(6)], "knife") },
+      { when: { swap: "piece", kind: "bell" }, from: callAGuest, to: action("the_house_is_quiet", "The House Is Quiet", [attack(6)], "knife") },
     ]),
     triggers: [],
   },

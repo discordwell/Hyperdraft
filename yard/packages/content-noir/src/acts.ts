@@ -9,7 +9,8 @@ import { UNION_HALL_THE_LAST_RALLY, act2BossDef, act2ColdOpens } from "./act2/sp
 import { A2_MIDPOINT, act2EliteLeads, act2PoolLeads } from "./act2/leads.ts";
 import { act2StreetLeads } from "./act2/street.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN, WALT_HOME } from "./act2/flags.ts";
-import { act3BossDef, act3ColdOpens, act3Ending } from "./act3/spine.ts";
+import { act3ColdOpens, act3Ending } from "./act3/spine.ts";
+import { act3BossDef, act3Carried } from "./act3/house.ts";
 import { A3_MIDPOINT, act3EliteLeads, act3PoolLeads } from "./act3/leads.ts";
 import { act3StreetLeads } from "./act3/street.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./act3/flags.ts";
@@ -106,5 +107,7 @@ export const acts: readonly [ActDef, ...ActDef[]] = [
     opening: act3Opening,
     // Run-whole.md R9: the ending, after the last boss pays nothing.
     ending: act3Ending,
+    // Rule 190 (story v2 C10): Act 1's chalk goes into the kit as the act starts.
+    carried: act3Carried,
   },
 ];

@@ -29,6 +29,16 @@ export const STRIKERS = personId("strikers");
 export const COMPANY_GUARD = personId("company_guard");
 /** Story v2 C6 (act2.pictures.md, the picket line): the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander. */
 export const COFFEE_WAGON = personId("coffee_wagon");
+/** Story v2 C8: Ashworth at the Ball's lectern, a bystander on his own figure (`person.ashworth_lectern`); behind the glass he is the boss. */
+export const ASHWORTH_PERSON = personId("ashworth");
+/** Story v2 C8 (the split's ruling 5): Hale's portrait draped in crepe at the Ball, a thing staged as a bystander. */
+export const HALE_CREPE = personId("hale_crepe");
+/** Story v2 C9 (the split's ruling 13): the laundry truck's own driver off Pier Nine, not Act 1's. */
+export const LAUNDRY_DRIVER = personId("laundry_driver");
+/** Story v2 C9 (the split's ruling 14): the passenger with chalk on his hat band, on the Last Car. */
+export const MARKED_MAN = personId("marked_man");
+/** Story v2 C9 (the split's ruling 14): the black candle the County Recorder writes by, a thing staged as a bystander. */
+export const BLACK_CANDLE = personId("black_candle");
 
 export const laterPeople: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
@@ -58,4 +68,12 @@ export const laterPeople: readonly PersonDef[] = [
   { id: STRIKERS, name: "The strikers" },
   { id: COMPANY_GUARD, name: "The company guard" },
   { id: COFFEE_WAGON, name: "The strikers' coffee" },
+  // Her Mark 4c (Act 3's people): Ashworth's name is the table's; the others are names the table lacked, written under
+  // VOICE.md as wave b's were. A thing's name starts "The" so lint 20 reads it whole: "The mayor's portrait" never names
+  // the Mayor of "Defeat Mayor Hale", and "The black candle" never names "a" or "candle" in another step.
+  { id: ASHWORTH_PERSON, name: "Alderman Ashworth" },
+  { id: HALE_CREPE, name: "The mayor's portrait" },
+  { id: LAUNDRY_DRIVER, name: "The laundry driver" },
+  { id: MARKED_MAN, name: "The marked man" },
+  { id: BLACK_CANDLE, name: "The black candle" },
 ];

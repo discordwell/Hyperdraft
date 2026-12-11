@@ -3,7 +3,7 @@
 // Unit: noir content (U6).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
@@ -128,6 +128,8 @@ function flagReads(): { flag: FlagId; where: string }[] {
     for (const s of caseSlots(c)) if (s.ifFlag !== undefined) out.push({ flag: s.ifFlag, where: `case ${c.id} enemies` });
     const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).flatMap((r) => ("goals" in r.op.to ? [r.op.to] : []))];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
+    // Rule 141 (Her Mark 4c): a start from a group of flags reads each of them (the Ball's exhibits).
+    for (const s of steps) for (const sf of s.startFrom ?? []) if ("flags" in sf) for (const flag of sf.flags) out.push({ flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
   // Rule 186's cutscenes read flags as the ending does.
@@ -331,25 +333,39 @@ describe("noir content integrity", () => {
   });
 
   // Rule 35 as reworded for beats (encounter v2's A3, 2026-12-04): a Defeat step or way names one enemy, so a type it
-  // names must be that one enemy: in one slot of one wave, a wave that never comes again (rule 182), and never summoned.
-  it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
+  // names must be that one enemy: in one slot of one wave, a wave that never comes again (rule 182), and never summoned;
+  // or (rule 183, story v2 C10, Her Mark 4c) brought in once by a beat as it opens, one at most, and by nothing else: the
+  // Ashworth House's beat 2 brings Ashworth through the glass.
+  const summonsIn = (effects: readonly Effect[]) => effects.flatMap((e) => opsIn(e).flatMap((op) => (op.op === "summon" ? [op] : [])));
+  function defeatsOfManyEnemies(c: CaseDef): string[] {
     const bad: string[] = [];
-    for (const c of cases) {
-      const lastAgain = c.tier !== "normal" && c.waves.length > 0 ? c.waves[c.waves.length - 1]!.enemies : [];
-      const summoned = new Set(
-        [...caseEffects(c), ...[...enemiesOfCase(content, c)].flatMap((id) => [...enemyOf(id).pattern.actions.map((a) => a.effect), ...enemyOf(id).triggers.map((t) => t.effect)])].flatMap((e) =>
-          opsIn(e).flatMap((op) => (op.op === "summon" ? [op.enemy] : [])),
-        ),
-      );
-      for (const s of caseSteps(c)) {
-        for (const g of s.goals) {
-          if (g.goal !== "defeat" || typeof g.enemy === "object") continue;
-          const slots = caseSlots(c).filter((x) => x.enemy === g.enemy).length;
-          if (slots !== 1 || lastAgain.some((x) => x.enemy === g.enemy) || summoned.has(g.enemy)) bad.push(`${c.id}/${s.key}: ${g.enemy}`);
-        }
+    const lastAgain = c.tier !== "normal" && c.waves.length > 0 ? c.waves[c.waves.length - 1]!.enemies : [];
+    const opens = c.beats.flatMap((b) => (b.onOpen === undefined ? [] : [b.onOpen]));
+    const others = caseEffects(c).filter((e) => !opens.includes(e));
+    const summoned = new Set(
+      summonsIn([...others, ...[...enemiesOfCase(content, c)].flatMap((id) => [...enemyOf(id).pattern.actions.map((a) => a.effect), ...enemyOf(id).triggers.map((t) => t.effect)])]).map((op) => op.enemy),
+    );
+    const opened = summonsIn(opens);
+    for (const s of caseSteps(c)) {
+      for (const g of s.goals) {
+        if (g.goal !== "defeat" || typeof g.enemy === "object") continue;
+        const slots = caseSlots(c).filter((x) => x.enemy === g.enemy).length;
+        const byOpen = opened.filter((op) => op.enemy === g.enemy);
+        const once = byOpen.length === 1 && byOpen[0]!.count === 1 && byOpen[0]!.upTo === 1;
+        if (slots + byOpen.length !== 1 || (byOpen.length > 0 && !once) || lastAgain.some((x) => x.enemy === g.enemy) || summoned.has(g.enemy)) bad.push(`${c.id}/${s.key}: ${g.enemy}`);
       }
     }
-    expect(bad).toEqual([]);
+    return bad;
+  }
+  it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
+    expect(cases.flatMap(defeatsOfManyEnemies)).toEqual([]);
+  });
+  it("rule 35 catches a Defeat named on an enemy a beat brings in twice, or also summons by other means", () => {
+    const house = cases.find((c) => c.id === "the_ashworth_house_bell_candle")!;
+    const twice: CaseDef = { ...house, beats: house.beats.map((b) => (b.onOpen === undefined ? b : { ...b, onOpen: b.onOpen.map((op) => (op.op === "summon" ? { ...op, count: 2, upTo: 2 } : op)) })) as unknown as CaseDef["beats"] };
+    expect(defeatsOfManyEnemies(twice)).toEqual(["the_ashworth_house_bell_candle/defeat_alderman_ashworth: ashworth"]);
+    const alsoSlotted: CaseDef = { ...house, enemies: [...house.enemies, { enemy: "ashworth" as EnemyId, cast: null, ownStep: null }] };
+    expect(defeatsOfManyEnemies(alsoSlotted)).toEqual(["the_ashworth_house_bell_candle/defeat_alderman_ashworth: ashworth"]);
   });
 
   // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
@@ -484,18 +500,11 @@ describe("authoring lints (part 1 section 5)", () => {
   // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
   /**
-   * Writes nothing reads, keyed by `flag @ site`, each with why. The Ashworth House's close said "Dot came down off the
-   * dais by herself." when Talk Dot down filled; the words table cuts the line (BUILD-WORDS W6, 2026-12-09: "Talk Dot
-   * down and the dais are cut (STORY.md 6.3)"), and the story build that cuts the step retires dot_willing, and these
-   * with it. No number moves before then.
+   * Writes nothing reads, keyed by `flag @ site`, each with why. Emptied by Her Mark 4c (story v2 C8 and C10): the Ball's
+   * Serve the papers reads hill_signed and coyle_pages among its exhibits, and dot_willing retired with Talk Dot down.
+   * The list must stay empty: a write nothing reads is a lint 6 fault.
    */
-  const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {
-    "dot_willing @ case the_long_stair optional": "STORY.md 6.3 cuts Talk Dot down",
-    "dot_willing @ case the_spur optional": "STORY.md 6.3 cuts the Spur form",
-    // Story v2 C6 (Her Mark 4b): two exhibits Act 2 sets for the Ball's Serve the papers, which C8 builds in Act 3.
-    "hill_signed @ case the_hill_account onClose": "story v2 C8: the Ball's Serve the papers starts with it",
-    "coyle_pages @ case the_deacons_furnace onClose": "story v2 C8: the Ball's Serve the papers starts with it",
-  };
+  const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {};
   const awaitsTheStoryBuild = (write: string): boolean => write in UNREAD_UNTIL_THE_STORY_BUILD;
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
@@ -583,7 +592,7 @@ describe("authoring lints (part 1 section 5)", () => {
       const swaps = [c.scene.pattern, ...caseSlots(c).map((s) => enemyOf(s.enemy).pattern)].flatMap((p) => p?.swaps ?? []);
       return [
         ...swaps.flatMap((s) => (s.when.swap === "flag" ? [s.when.flag] : [])),
-        ...caseSteps(c).flatMap((s) => s.startProgress.map((sp) => sp.flag)),
+        ...caseSteps(c).flatMap((s) => [...s.startProgress.map((sp) => sp.flag), ...(s.startFrom ?? []).flatMap((sf) => ("flags" in sf ? sf.flags : []))]),
         ...caseSlots(c).flatMap((s) => (s.ifFlag === undefined ? [] : [s.ifFlag])),
       ];
     };

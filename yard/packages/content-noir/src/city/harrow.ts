@@ -6,6 +6,7 @@
 
 import type { ActNo, CaseId, LeadId } from "@yard/core";
 import type { ActCity, BuildingId, City, DistrictId, OfficeThing, Poly, Pt } from "./types.ts";
+import { houseCases } from "../act3/house.ts";
 
 const districts: City["districts"] = {
   flats: {
@@ -145,8 +146,8 @@ const where: Readonly<Record<string, { readonly district: DistrictId; readonly s
   // Act 3: up the Hill, the Viaduct, and the old streets.
   the_civic_improvement_ball: at("crown_hill", 0.82, 0.16),
   the_reading_room: at("crown_hill", 0.9, 0.24),
-  the_long_stair: at("crown_hill", 0.84, 0.32),
-  the_spur: at("crown_hill", 0.84, 0.32),
+  // Story v2 C10: the Ashworth House, one pin whichever form the kit makes.
+  ...Object.fromEntries(houseCases.map((c) => [c.id, at("crown_hill", 0.84, 0.32)])),
   ashworths_mirrors: at("crown_hill", 0.68, 0.22),
   the_athenaeum_choir: at("crown_hill", 0.93, 0.19),
   every_death_in_harrow: at("crown_hill", 0.86, 0.45),

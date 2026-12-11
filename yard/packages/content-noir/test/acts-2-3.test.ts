@@ -2,8 +2,8 @@
 // plan budgets, and the mechanisms the acts brought to the engine, each held to the case that uses it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
-import { caseSteps, createLog, encSim, endingPanels, initialRun, newRun, progressSteps, refreshSwappedIntents, seed, startDay } from "@yard/core";
+import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
+import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content, noir } from "../src/index.ts";
 import { anchor } from "../../content-anchor/src/index.ts";
 import { edit, enc, end, start } from "./verify/helpers.ts";
@@ -33,14 +33,22 @@ describe("the plan's counts (act2-staged.md section 13, act3-staged.md section 2
     expect(leadsOf(2).filter((l) => l.cold.cold === "consequence")).toEqual([]);
   });
 
-  it("Act 3: 7 regular types of its own beside the shared Sewer Rat, 3 elites, Hale and his Shadow; 4 spine cases (two boss forms), 6 variant cases, 8 street cases; no chain, no consequence", () => {
-    expect(regulars(3).filter((e) => e.acts.length === 1 && e.id !== "hales_shadow")).toHaveLength(7);
+  // Story v2 C9 and C10 (Her Mark 4c): Graves is the early elite; Alderman Ashworth is the boss with his Reflection, and
+  // the Ashworth House is one case for each kit, ten in all; Hale's Act 3 kind, his Shadow, the Long Stair and the Spur
+  // are gone, so one kind is named Mayor Hale (Act 2's).
+  it("Act 3: 7 regular types of its own beside the shared Sewer Rat, 3 elites, Ashworth and his Reflection; 2 spine cases and the house's 10 forms, 6 variant cases, 8 street cases; no chain, no consequence", () => {
+    expect(regulars(3).filter((e) => e.acts.length === 1)).toHaveLength(7);
     expect(regulars(3).map((e) => e.id)).toContain("sewer_rat");
-    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "elite")).toHaveLength(3);
-    expect(casesOf(3).filter((c) => !c.street)).toHaveLength(10);
-    expect(casesOf(3).filter((c) => c.tier === "boss").map((c) => c.id).sort()).toEqual(["the_long_stair", "the_spur"]);
+    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "elite").map((e) => e.id).sort()).toEqual(["graves", "penhallow", "vail"]);
+    expect(Object.values(content.enemies).filter((e) => e.acts.includes(3) && e.role === "boss").map((e) => e.id).sort()).toEqual(["ashworth", "ashworths_reflection"]);
+    expect(casesOf(3).filter((c) => !c.street)).toHaveLength(18);
+    expect(casesOf(3).filter((c) => c.tier === "boss").map((c) => c.id).sort()).toEqual([
+      "the_ashworth_house_bell_candle", "the_ashworth_house_bell_candle_chalk", "the_ashworth_house_bell_candle_chant", "the_ashworth_house_bell_chalk", "the_ashworth_house_bell_chant",
+      "the_ashworth_house_bell_chant_chalk", "the_ashworth_house_candle_chalk", "the_ashworth_house_candle_chant", "the_ashworth_house_candle_chant_chalk", "the_ashworth_house_chant_chalk",
+    ]);
     expect(casesOf(3).filter((c) => c.street)).toHaveLength(8);
     expect(leadsOf(3).filter((l) => l.kind === "followUp" || l.cold.cold === "consequence")).toEqual([]);
+    expect(Object.values(content.enemies).filter((e) => e.name === "Mayor Hale").map((e) => e.id)).toEqual(["mayor_hale"]);
   });
 
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {
@@ -213,29 +221,14 @@ describe("rule 145 (run-whole.md R7): one act-long Chalked Palm a case", () => {
 });
 
 describe("rule 140: an enemy reacts to a step that filled while it stood", () => {
-  // Found playing the text game (acts-build, 2026-12-06): the Guest from Below that Serve the subpoena calls out of the
-  // mirror left at once, by its own "when any step fills", reacting to the step that brought it.
-  it("the Ball's rupture: the Faceless Guest that serving the subpoena calls stays in the room", () => {
-    const s0 = start(noir, { case: "the_civic_improvement_ball", deck: Array<string>(12).fill("sweet_talk"), flags: ["lapel_lamp"] });
+  // Found playing the text game (acts-build, 2026-12-06): the Guest from Below that Serve the papers calls out of the
+  // mirror left at once, by its own "when any step fills", reacting to the step that brought it. Story v2 C8: the papers
+  // ask 6, started at 4 here by lapel_lamp and three exhibits.
+  it("the Ball's rupture: the Faceless Guest that serving the papers calls stays in the room", () => {
+    const s0 = start(noir, { case: "the_civic_improvement_ball", deck: Array<string>(12).fill("sweet_talk"), flags: ["lapel_lamp", "letter_found", "sorkin_tickets", "survey_read"] });
     const s = end(noir, s0, [1, 2]);
     expect(enc(s).progress.beats[0]!.steps[0]!.filled).toBe(true);
     expect(enc(s).enemies.map((e) => e.enemy)).toContain("guest_from_below");
-  });
-});
-
-describe("Mayor Hale: the lamp's swaps cover each action's case form (act3-staged.md section 2.4)", () => {
-  // Found by the wiki's simulated fights (2026-12-06, the first random play to reach that order): with Dot talked down
-  // (her swapAction, Harrow Endures -> Harrow Endures, Alone), smashing the black lamp left "Harrow Endures, Alone" on
-  // show, 1 Grit, where the lamp makes Harrow Endures "Harrow Remembers", 12 twice.
-  it("Harrow Endures, Alone on show becomes Harrow Remembers once the lamp is smashed", () => {
-    const s = edit(start(noir, { case: "the_long_stair", deck: DUCKS }), (c) => {
-      const e = enc(c);
-      e.swaps.push({ actor: { actor: "enemy", enemy: "hale" as EnemyId }, from: "harrow_endures" as ActionId, to: "harrow_endures_alone" as ActionId });
-      e.enemies.find((x) => x.enemy === "hale")!.intent = { action: "harrow_endures_alone" as ActionId, hesitate: false };
-      progressSteps(e.progress).find((x) => x.key === "smash_the_black_lamp")!.filled = true;
-    });
-    refreshSwappedIntents(encSim({ game: noir, state: s, log: createLog(false) }));
-    expect(enc(s).enemies.find((x) => x.enemy === "hale")?.intent?.action).toBe("harrow_remembers");
   });
 });
 
@@ -252,7 +245,7 @@ describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
     expect(plain.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image"]);
     expect(plain[1]!.lines).toEqual(court);
     expect(plain[2]!.lines).toEqual(doorstep);
-    const home = endingPanels(noir, run(["dot_willing", "joe_put_down"]));
+    const home = endingPanels(noir, run(["joe_put_down"]));
     expect(home.map((p) => p.panel)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home", "panel.last_image_alone"]);
     expect(home.map((p) => p.lines)).toEqual([[], court, doorstep, []]);
   });

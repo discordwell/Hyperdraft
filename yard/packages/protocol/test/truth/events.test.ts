@@ -50,8 +50,9 @@ describe("playerEvents and playerView", () => {
   });
 
   it("over random encounters, folding playerEvents into playerView gives the next playerView, and every intent event is what the next screen shows", () => {
-    // 90 encounters (was 80): Act 2's cases end sooner under the random policy, so 80 fell under the 800 steps.
-    const steps = eachStep(90, [], (before, after, events) => {
+    // 100 encounters (was 90, and 80 before): Act 2's cases end sooner under the random policy, so 80 fell under the 800
+    // steps; Act 3's new cases (Her Mark 4c) moved the random setups again, and 90 gave 792.
+    const steps = eachStep(100, [], (before, after, events) => {
       const shown = playerEvents(events, observe(noir, before), observe(noir, after));
       expect(JSON.stringify(foldEvents(playerView(before), shown))).toBe(JSON.stringify(playerView(after)));
       const screen = shownOn(observe(noir, after));

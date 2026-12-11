@@ -1,11 +1,13 @@
 // Act 3's street (act3-staged.md section 3.11): Act 1's eight shapes, each keeping its one idea and turned strange, on
 // its Act 1 plate under the Act 3 grade. Each is ordinary, reads the calendar (league_knows: one more in the first wave
 // and one in the last; tenants_out: a Tenant on turn 2), sets no flag, and can be passed by fighting unless it has no
-// enemies. Ids end `_act3`.
+// enemies. Ids end `_act3`. Three show a find for the kit (story v2 C9, rule 190): the coal cellar's candle, the
+// jungle's chalk and the last car's bell.
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { DRIFTER, DRIVER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
+import { DRIFTER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
+import { LAUNDRY_DRIVER, MARKED_MAN } from "../act2/people.ts";
 import { SNEAKY_PETE } from "../cards/given.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
@@ -72,24 +74,28 @@ export const coalCellar3: CaseDef = {
     step("the_furnace", "Light the furnace", [symbols(6, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
+  find: { kind: "candle", name: "A tallow candle", picture: "piece/tallow" },
 };
 
 const IN_THE_CAB = { x: 0.495, lift: 0.16 } as const;
 const coldWater = action("cold_water_act3", "Cold water", [damage(10, { target: player })], "water");
 
-/** Cold water and a glovebox to be greedy for; the driver's palms are chalked: he was being delivered. No enemies. */
+/**
+ * Cold water and a glovebox to be greedy for; the driver's palms are chalked: he was being delivered. No enemies. Story
+ * v2 C9 (the split's ruling 13): the laundry truck's own driver on his own figure, not Act 1's.
+ */
 export const truck3: CaseDef = {
   id: TRUCK_3, name: "A Truck Off Pier Nine", act: 3, tier: "normal", street: true,
   place: { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false, ways: [] },
   opening: null,
-  people: [{ who: DRIVER, at: IN_THE_CAB }],
+  people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }],
   enemies: [],
   waves: [],
   scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in_act3", "Rising water", [damage(14, { target: player })], "water") }]) },
   beats: [
     together(step("the_cab_door", "Force the cab door", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
-    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(4, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
-    { steps: [step("up_the_ladder", "Up the ladder", [symbols(4, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: 0.3 }] },
+    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(4, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }] },
+    { steps: [step("up_the_ladder", "Up the ladder", [symbols(4, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: 0.3 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "Search the glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 15 } }] },
   rival: null, onClose: [], followUps: [],
@@ -171,16 +177,21 @@ export const jungleCoffee3: CaseDef = {
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 6 }] },
   rival: null, onClose: [], followUps: [],
+  find: { kind: "chalk", name: "Tuesday's chalk", picture: "piece/tuesday_chalk" },
 };
 
 const TROLLEY_DOOR = wayId("trolley_door");
 
-/** A step that grows at a story stop: the passenger they mark is getting off at the Hill for good (ruling 27: people, not a turn). */
+/**
+ * A step that grows at a story stop: the passenger they mark is getting off at the Hill for good (ruling 27: people, not
+ * a turn). Story v2 C9 (the split's ruling 14): the marked man stands at the front of the car, the chalk on his hat band,
+ * and Spot the marked man is worked on him.
+ */
 export const lastCar: CaseDef = {
   id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: true,
   place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [{ id: TROLLEY_DOOR, at: { x: 0.86, lift: 0.12 } }] },
   opening: null,
-  people: [],
+  people: [{ who: MARKED_MAN, at: 0.08 }],
   enemies: [cast(CHORISTER, "the hymn-singer"), aimed(USHER, "before_the_hill_stop"), leagueFirst],
   waves: [
     tenantOut,
@@ -191,10 +202,11 @@ export const lastCar: CaseDef = {
   ],
   scene: { name: "The Last Car", pattern: null },
   beats: inOrder(
-    step("spot_the_marked_man", "Spot the marked man", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look" }),
+    step("spot_the_marked_man", "Spot the marked man", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
     step("before_the_hill_stop", "Keep him on the car", [symbols(6, "key", "book")], { at: 0.3, pose: "key" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
+  find: { kind: "bell", name: "A trolley bell", picture: "piece/trolley_bell" },
 };
 
 export const act3StreetCases: readonly CaseDef[] = [shellGame3, coalCellar3, truck3, twoDrunks3, paddyWagon3, deadCart, jungleCoffee3, lastCar];
