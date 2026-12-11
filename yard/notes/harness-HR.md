@@ -5,16 +5,18 @@ ultimately what I want to do is be able to one-shot these roguelikes." What a ne
 
 - **Fights won without a kill.** Foes can stay put when their health runs out, still showing their next move,
   until the game's own rule takes them. A press can cage several at once, and the last cage wins the fight. The log,
-  the text game and the screen all say "is caged" in the game's own words. The cages are still shown after a save.
+  the text game and the screen all say "is caged" in the game's own words, and a save keeps the cages.
 - **Cards that speak to the game's own rule.** A card can carry a number that grows with something the game counts,
-  and it can name the foe it was aimed at. No card can be played twice in one turn.
+  and it can name the foe it was aimed at. Where every card is free, a game can keep a played card out of a
+  reshuffle, so no card is played twice in one turn.
 - **A floor holds the rooms you ask for.** For example, "three hard rooms a floor, each reachable more than one way"
   holds on every map. Rules no map can meet fail before anyone plays. The strong player's route planner now counts
   a hard room walked past that comes back at the boss.
 - **On screen**: a row's scene plays as the run reaches it. The map marks a hard room walked past, the bar counts
   them, and the boss shows how many more wait there. A relic is offered as a picture with its name, with LEAVE beside
   it. A hand of fifteen fans and fits a small screen. Figures too small to read fail a check.
-- **Your play read back in nine lines**, not 552 words. Each line checked by hand against your five runs is true.
+- **Your play read back in nine lines**, not 552 words. The three lines I checked by hand against your five runs are
+  true.
 - **The session hears when a long job ends**, with the job's last lines and what to run next.
 - **The second game's words**: "its fight is already won", and "Blow does nothing now: you have the shield that takes
   the King's first blow".
