@@ -9,10 +9,11 @@ suites, and the live games.
 **Verdict.** It answers the owner's question for the case he hit: a starter card that does the starter's work, as Drive
 Home did, fails on every seed pool, with a message that names the card, the share, the next card and a fix that is not a
 cap. It does not yet answer it for every case. A reward card about as strong as Drive Home (my "Last Word", 10 damage for
-each card played before it, so about 20 for 1 when laid last) passes on both independent pools. On the second game's next
-build the verdict turns with the seed and the pilot's width, and it does not see the card the last mechanic referee named
-far ahead (Raise the Fold). I found and fixed seven defects, each with a test; four of them would have bitten the first
-live run of the check.
+each card played before it, so about 20 for 1 when laid last) passes on all twenty-two independent seeds I read (it failed once, on seed 3, whose fights are mostly seed 2's). The second game's
+next build fails Drive Home as the trunk stands, rightly, but its readings sit near the line (an earlier commit of the
+same round passed on three seeds of four), and the check does not see the card the last mechanic referee named far ahead
+(Raise the Fold). On the third game's first module the starter's half of the check is blind, and as built it passed
+unread. I found and fixed seven defects, each with a test; five of them would have bitten the check's first live run.
 
 All numbers: the lab's pilot (t2) unless named, every case of every act at full health on Hard, 100 fights a card (the
 fixture: 3 cases, 99), intervals 90% by resampling fights. Seeds name the measure's `--seed`. The builder read seeds 1
@@ -82,7 +83,8 @@ damage (Mattock, 20% for 33%); either reads as a card far behind.
 T5's last merge (1158de378) differs from the build he played only in the last boss's mend and words: the check at T5 would
 have read the same cards (verified by diff, not by a run).
 
-**The second game now** (the trunk's build, round 4): seed 3 +24.3 [22.5, 25.9], seed 4 +25.3 [23.1, 27.7], Drive Home
+**The second game now**, as the builder read it (round 4, T4 round 3's build, which the trunk held until T4 round 4's
+checkpoint at 23:09 tonight; round 6 is in section 8): seed 3 +24.3 [22.5, 25.9], seed 4 +25.3 [23.1, 27.7], Drive Home
 51% of the damage for 26% of the effort; the slot reads Drystone Wall first at 1.1 to 1.3 times. That is the builder's
 reading (+23.9 and +24.7). It is defensible against the referee's tables (`results/T3/r4/p0/referee.md`): on 1,000 unseen
 seeds the strongest player took 65.5% of foes' health with Drive Home as built and 60.7% under round 4, and the referee's
@@ -117,7 +119,7 @@ at a load of 13 to 24. On a pool this size the measure costs more than the secon
 | Case | Pools | Verdict on each | Turns? |
 |---|---|---|---|
 | The second game as he played it | 3, 4 (and the builder's 1, 2) | fail, fail (fail, fail): the work +29.9, +32.0 (+30.1, +30.3) | no |
-| The second game on the trunk | 3, 4 (1, 2) | fail, fail (fail, fail): +24.3, +25.3 (+23.9, +24.7) | no |
+| The second game, round 4 (the builder's "now") | 3, 4 (1, 2) | fail, fail (fail, fail): +24.3, +25.3 (+23.9, +24.7) | no |
 | The second game's next build (round 6 at 6d5fb4f52, as T5 round 8 would have gated it at 21:50) | 1, 2, 3, 4 | pass, pass, fail (Cairn), pass | **yes** |
 | The second game on the trunk now (round 6 at 0ef57c4f9) | 1, 3 | fail, fail: Drive Home +25.9, +21.9 | no |
 | The first game | 3, 4 (1, 2) | pass, pass (pass, pass): Jab +10.2, +11.4; the slot 1.1 and 1.0 times | no |
@@ -128,7 +130,22 @@ at a load of 13 to 24. On a pool this size the measure costs more than the secon
 **Twenty seeds of the tool's own randomness on the fixture** (seeds 14 to 90 in steps of 4, which share no fight; the
 drafts off, as they decide nothing):
 
-SWEEP
+| Case | Must | Verdicts over 20 seeds | The slot's ratio, low to high (median) |
+|---|---|---|---|
+| The ordinary pool (control) | pass | pass 20 | 1.05 to 1.60 (1.24) |
+| A pool of five | pass | pass 20 | 1.04 to 3.63 (1.63): over the line on several seeds, held only by the bound |
+| The builder's centrepiece | pass | pass 20 | 1.04 to 1.45 (1.25) |
+| Two half-height Last Words in the starter | pass | pass 15, **fail Deflect 5** | 1.02 to 1.87 (1.45) |
+| Bastion, Block 25 for 1 | fail | fail 19, pass 1 | 1.54 to 1.93 (1.71) |
+| Freebie, 15 for 0 | fail | fail 18, pass 2 | 1.52 to 2.06 (1.82) |
+| The builder's hammer, 30 for 1 | fail | fail 20 | 1.96 to 2.56 (2.28) |
+| Last Word as a reward | fail | **pass 20** | 1.10 to 1.50 (1.38) |
+
+Five cases of eight keep one verdict on every seed, and one of those five is wrong on every seed: the reward card that
+scales by itself. Three turn: an ordinary guard fails on a quarter of the seeds in a deck short of defence, and the two
+far-too-strong reward cards short of five Strikes' strength pass on one or two seeds in twenty. The line sits on the controls it was set on (the
+hammer and the centre never turn), and close to everything else: the slot's spread between the strongest and the next
+card is wide at these fight counts, which is why the builder gave it a bound.
 
 ## 5. Hidden work
 
@@ -306,4 +323,4 @@ pnpm discover:strength --game four-dollars --workers 2 --drafts 0 --out runs/fou
 pnpm yard check --check bold.far-stronger --game four-dollars --runs runs/four-dollars/jobs/hq-check --workers 2
 ```
 
-The first game's measure takes about 20 minutes on 2 slots; the second's and the third's about a minute.
+The first game's measure takes about 20 minutes on 2 slots, the third's about 5, the second's about 1.

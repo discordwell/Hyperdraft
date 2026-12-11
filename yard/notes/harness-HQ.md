@@ -32,7 +32,7 @@ What it reads of each game today:
 | Game | The check | What it sees |
 |---|---|---|
 | The second game as you played it | **fails Drive Home** | 58% of the starter's damage for 28% of the effort |
-| The second game on the trunk (round 4) | **fails Drive Home** | about half the damage for a quarter of the effort |
+| The second game one round ago (round 4) | **fails Drive Home** | about half the damage for a quarter of the effort |
 | The second game as its next stage will see it (round 6, on the trunk now) | **fails Drive Home** | still about half the starter's damage for under a third of the effort; an earlier commit of the same round passed on most seeds, so the readings sit near the line; the Fold reads as worth nothing |
 | The first game | passes | no card stands out: its top three cards within a few points of each other, Jab well under the work line |
 | The third game (its first module, just built) | **untrusted** | its module's damage reaches no card in the game's log, so the starter's half cannot be read; the other half sees nothing far ahead |
@@ -100,4 +100,5 @@ pnpm discover:strength --game four-dollars --workers 2 --drafts 0 --out runs/fou
 pnpm yard check --check bold.far-stronger --game four-dollars --runs runs/four-dollars/jobs/hq-check --workers 2
 ```
 
-The first game's measure takes about 20 minutes on 2 slots; the second's and the third's about a minute. Then the suites: `node_modules/.bin/vitest run --config harness/test/vitest.config.ts`, `pnpm typecheck`, `pnpm game --workers 2`.
+The first game's measure takes about 20 minutes on 2 slots, the third's about 5, the second's about 1. Then the suites:
+`node_modules/.bin/vitest run --config harness/test/vitest.config.ts`, `pnpm typecheck`, `pnpm game --workers 2`.
