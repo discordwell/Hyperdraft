@@ -1,4 +1,4 @@
-// pnpm discover:boss --game <id>|<module>#<export> [--regular] [--runs N] [--shuffles N] [--workers N] [--out FILE]
+// pnpm discover:boss --game <id>|<module>#<export> [--regular] [--runs N] [--shuffles N] [--workers N] [--out FILE] [--summary FILE]
 //
 // What each boss and elite does on its turns (ledger LN74; src/boss.ts): the boards the strongest player's whole runs
 // met each boss and elite on, on confirm seeds, each played again on a few shuffles by the same player, every foe turn
@@ -61,6 +61,9 @@ const result: BossMeasured = {
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 const line = bossLine();
-writeFileSync(out.replace(/\.json$/, ".md"), renderBoss(result, judgeBoss(result, line), line));
+const reads = judgeBoss(result, line);
+writeFileSync(out.replace(/\.json$/, ".md"), renderBoss(result, reads, line));
+const summary = flag("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:boss", file: out, idle: reads.filter((r) => r.fails).map((r) => r.case), unread: result.unread })}\n`);
 console.log(`boss: wrote ${out} and its .md; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 process.exit(0);

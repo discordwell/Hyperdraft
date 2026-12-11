@@ -1,5 +1,6 @@
 // pnpm discover:census --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
 //                      [--workers N] [--cards a,b] [--players strongest,expert] [--out FILE] [--cache DIR] [--no-cache]
+//                      [--summary FILE]
 //
 // The dud census (ledger LN79, LN81, LN85, LN86, LN88; src/census-read.ts): every card a player can be offered, read in
 // whole runs by the game's strongest player and by the shipped expert, each arm on the same seeds: the starter; the
@@ -77,7 +78,11 @@ const result: CensusMeasured = {
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 const line = censusLine();
-writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judgeCensus(result, line), line));
+const judged = judgeCensus(result, line);
+writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judged, line));
+// A stage's job (harness/jobs/T5.job.ts) folds what a chunk writes: where the result is, and what it fails.
+const summary = flag("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:census", file: out, threadHours: result.spent.threadHours, duds: judged.duds.map((c) => c.card), rules: judged.rules.filter((r) => r.lowers).map((r) => r.card), flips: judged.flips.map((f) => f.card) })}\n`);
 // The selective drafter's table (the sim's LiftTable), beside the result: lift.json beside census.json.
 const liftOut = /census\.json$/.test(out) ? out.replace(/census\.json$/, "lift.json") : out.replace(/\.json$/, "-lift.json");
 writeFileSync(liftOut, `${JSON.stringify(liftTable(result))}\n`);

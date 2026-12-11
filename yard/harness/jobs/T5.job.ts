@@ -40,7 +40,7 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
   const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
-  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null)] };
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), ...labChunks(m.id, ctx.runs ?? null)] };
 }
 
 /**
@@ -52,4 +52,16 @@ export function job(ctx: JobCtx): Record<string, unknown> {
 export function strengthChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
   return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
+}
+
+/**
+ * The dud census, the growth measure and the boss reading (harness unit HS-B; content.dud-census, balance.growth-pays,
+ * content.boss-threatens), written where the gate reads them, as the strength measure is. The census goes first: the
+ * growth measure's table drafter reads it beside its own result.
+ */
+export function labChunks(game: string, runs: string | null): readonly { readonly id: string; readonly cmd: readonly string[] }[] {
+  return (["census", "growth", "boss"] as const).map((tool) => ({
+    id: tool,
+    cmd: [process.execPath, `packages/discover/bin/${tool}.ts`, "--game", game, "--workers", "{workers}", ...(runs === null ? [] : ["--out", join(runs, game, "lab", `${tool}.json`)]), "--summary", "{out}"],
+  }));
 }

@@ -3,7 +3,7 @@
 //
 // - **strongest**: the game's strongest player that plays a whole run in minutes, the ladder's top rung as built: the
 //   search with the game's own leaf and its fitted drafter where the game has a fitted run policy, else the search on
-//   the prior run policy (harness/jobs/ladder.ts `rungsOf`). A game given as a module has the search.
+//   the prior run policy (harness/jobs/ladder.ts `rungsOf`). A game given as a module has the search on the prior.
 // - **expert**: the shipped expert (`--skill expert`), the player most of the game's earlier numbers were read by.
 
 import { parseFlags } from "@yard/sim";
@@ -13,7 +13,8 @@ import { LIMITS } from "../../../harness/targets.ts";
 
 export async function censusPlayers(gameId: string | null): Promise<CensusPlayer[]> {
   const expert: CensusPlayer = { name: "expert", what: "the shipped expert: the search at its own beam on the sim's run policy", spec: parseFlags(["--skill", "expert"]).spec };
-  if (gameId === null) return [{ name: "strongest", what: "the search on the sim's run policy", spec: { bot: "t2" } }, expert];
+  // A game given as a module has no fitted run policy: the ladder's search rung, as for a game id without one.
+  if (gameId === null) return [{ name: "strongest", what: "the ladder's search rung: the one-turn search on the prior run policy", spec: parseFlags(["--bot", "t2", "--policy", "prior"]).spec }, expert];
   const { readManifest } = await import("../../core/node/manifest.ts");
   const { rungsOf } = await import("../../../harness/jobs/ladder.ts");
   const rungs = rungsOf(readManifest(gameId)).rungs;

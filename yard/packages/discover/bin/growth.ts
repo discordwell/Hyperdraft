@@ -1,5 +1,5 @@
 // pnpm discover:growth --game <id>|<module>#<export> [--regular] [--runs N] [--seeds dev|confirm] [--from N] [--per N]
-//                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache]
+//                      [--workers N] [--census FILE] [--out FILE] [--cache DIR] [--no-cache] [--summary FILE]
 //
 // Whether taking cards pays (ledger LN75, LN77; src/growth.ts): whole runs by the game's strongest player that take no
 // card, every first offer, one of each offer at random, and by a table of worths, each against taking none at the mark
@@ -85,7 +85,10 @@ const result: GrowthMeasured = {
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
-writeFileSync(out.replace(/\.json$/, ".md"), renderGrowth(result, judgeGrowth(result)));
+const judged = judgeGrowth(result);
+writeFileSync(out.replace(/\.json$/, ".md"), renderGrowth(result, judged));
+const summary = flag("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:growth", file: out, threadHours: result.spent.threadHours, pays: !judged.fails, beats: judged.drafters.filter((d) => d.beats).map((d) => d.drafter) })}\n`);
 console.log(`growth: wrote ${out} and its .md; ${result.spent.runs} runs, ${result.spent.threadHours} thread-hours, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 await pool.close();
 process.exit(0);

@@ -9,7 +9,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { strengthPath } from "../checks/bold/strength-result.ts";
 import type { Ctx } from "../checks/types.ts";
-import { strengthChunk } from "../jobs/T5.job.ts";
+import { labChunks, strengthChunk } from "../jobs/T5.job.ts";
+import { labPath } from "../checks/content/lab-result.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 
@@ -22,11 +23,21 @@ describe("the strength measure in a run", () => {
     expect(cmd[cmd.indexOf("--out") + 1]).toBe(strengthPath({ gameId: "g", runs, root: resolve("/the/lane/yard") } as Ctx));
   });
 
+  it("writes the census, the growth measure and the boss reading where their checks read them, the census first", () => {
+    const runs = resolve("/a/run/folder");
+    const chunks = labChunks("g", runs);
+    expect(chunks.map((c) => c.id)).toEqual(["census", "growth", "boss"]);
+    for (const c of chunks) expect(c.cmd[c.cmd.indexOf("--out") + 1]).toBe(labPath({ gameId: "g", runs, root: resolve("/the/lane/yard") } as Ctx, c.id as "census"));
+  });
+
   it("keeps its cache of fights out of the run's record, and its result in it", () => {
     const ignored = (p: string): boolean => spawnSync("git", ["check-ignore", "--no-index", "-q", p], { cwd: YARD }).status === 0;
     expect(ignored("runs/g/lab/strength-cache/cache.jsonl")).toBe(true);
     expect(ignored("runs/g/lab/routes-cache/cache.jsonl")).toBe(true);
     expect(ignored("runs/g/lab/strength.json")).toBe(false);
     expect(ignored("runs/g/lab/strength.md")).toBe(false);
+    expect(ignored("runs/g/lab/census-cache/cache.jsonl")).toBe(true);
+    expect(ignored("runs/g/lab/growth-cache/cache.jsonl")).toBe(true);
+    for (const f of ["census.json", "census.md", "lift.json", "growth.json", "boss.json"]) expect(ignored(`runs/g/lab/${f}`)).toBe(false);
   });
 });
