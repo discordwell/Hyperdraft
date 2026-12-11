@@ -2,8 +2,6 @@
 // the acceptance run) says what the stage is about; these duties say how a seat works, in the words the first game
 // kept (audit-process 3.1). No duty holds a number: a number lives in targets.ts.
 
-import { BLOCKS_PLAY } from "../run/state.ts";
-
 export type Duty = {
   /** What the seat does, in the brief's "Your task" section. */
   readonly does: string;
@@ -15,8 +13,11 @@ export type Duty = {
   readonly commits?: boolean;
 };
 
-/** The one value of `worst` the runner reads apart (run/state.ts `BLOCKS_PLAY`). */
-const BLOCKS = `A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) is worst ${BLOCKS_PLAY}, and only such a defect; others are 1 to ${BLOCKS_PLAY - 1}, higher is worse.`;
+/**
+ * The one value of `worst` the runner reads apart (run/state.ts `BLOCKS_PLAY`). No duty holds a number: the result's
+ * schema names the value (brief/common.js `ITEM.worst`), and the shapes test holds the two the same.
+ */
+const BLOCKS = "A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst` that the result's schema names for it, and only such a defect does.";
 const LOOK =
   `You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. ${BLOCKS}`;
 const FIX =

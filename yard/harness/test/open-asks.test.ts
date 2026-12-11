@@ -9,6 +9,7 @@ import { DEFAULT_PLAN } from "../run/bill.ts";
 import type { GateInput, RunState } from "../run/state.ts";
 import { BLOCKS_PLAY, Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
 import { DUTIES } from "../brief/roles.ts";
+import { commonText } from "../brief/shapes.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
@@ -215,8 +216,9 @@ describe("a defect that blocks play", () => {
   const ENDLESS = { what: "S21: a fight can go on for ever with no control that ends it", worst: BLOCKS_PLAY, ask: [], band: "" };
   const CLIPPED = { what: "the end-turn button is clipped at 1024 by 768", worst: 3, ask: [], band: "" };
 
-  it("is the value the lookers' and the fixer's duties name", () => {
-    for (const duty of ["looker", "fixer"]) expect(DUTIES[duty]!.does, duty).toContain(`(a fight with no end, a blank page, a control that does nothing with no other way on) is worst ${BLOCKS_PLAY}`);
+  it("is the value the lookers' and the fixer's duties name, as the result's schema gives it", () => {
+    for (const duty of ["looker", "fixer"]) expect(DUTIES[duty]!.does, duty).toContain("A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst`");
+    expect(commonText()).toContain(`maximum: ${BLOCKS_PLAY}, description: '1 to ${BLOCKS_PLAY - 1}, higher is worse; ${BLOCKS_PLAY} only for a defect a player cannot go on past`);
   });
 
   it("at the look rounds' ceiling opens the gate's fix ladder instead of going to the page", async () => {

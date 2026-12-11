@@ -12,7 +12,10 @@ const STRS = { type: 'array', items: STR }
 // own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
 // A referee marks each finding `of`: "gate" when it fails the gate's own words, "tuning" when it is data for a later
 // stage (the judge line prints the two lists apart: harness/cmd/advance.ts refereeLists).
-const ITEM = { what: STR, worst: { type: 'number' }, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }
+// `worst`: higher is worse; its top value is a defect a player cannot go on past, which the runner reads as a gate at
+// the look rounds' ceiling (harness/run/state.ts BLOCKS_PLAY, the same number).
+const WORST = { type: 'number', minimum: 1, maximum: 4, description: '1 to 3, higher is worse; 4 only for a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on)' }
+const ITEM = { what: STR, worst: WORST, ask: STRS, band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }
 const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
 const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
 const RESULT = {
