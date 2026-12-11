@@ -18,6 +18,8 @@ export const RAGMAN_WARNED = flagId("ragman_warned");
 // harder people, not the same ones").
 export const WORD_OUT = flagId("word_out");
 export const RAGMAN_PAYING = flagId("ragman_paying");
+/** Set as Big Sal's Back Office closes (story v2 C1, Her Mark 4d); an exhibit the Ball reads (C8, Act 3). */
+export const SAL_PAGE = flagId("sal_page");
 
 // An exhibit (a thing the run holds, read at the Ball) has a name beside its meaning (Her Mark 4d, item 2): the name
 // is what the step it starts shows under the pointer, and the meaning a sentence said to you, which a condition reads
@@ -33,9 +35,10 @@ export const flags: readonly FlagDef[] = [
   { id: MARK_COPIED, meaning: "You copied the chalk mark off the water tower." },
   { id: JOE_NAMED, meaning: "You know the drowned man at the morgue is Whistling Joe Mercer." },
   { id: SORKIN_TICKETS, name: "Sorkin's pawn tickets", meaning: "You went through Sorkin's pawn tickets." },
+  { id: SAL_PAGE, name: "Big Sal's ledger page", meaning: "You tore Ida's page out of Big Sal's ledger." },
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
   { id: WORD_OUT, meaning: "Word is out that you're looking for Dot. Cases have more enemies now." },
-  { id: RAGMAN_PAYING, meaning: "The Ragman has put a price on you. One of his men joins every case." },
+  { id: RAGMAN_PAYING, meaning: "The Ragman's men have Dot. One of them joins every case." },
   // tune-fights (2026-12-06): the Ragman's own swaps read it now, so it is said as a condition ("if the Ragman was
   // warned"); how he was warned is Sorkin's case's to say (its rival's result, and its close when passed by fighting).
   { id: RAGMAN_WARNED, meaning: "The Ragman was warned." },

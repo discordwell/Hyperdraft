@@ -210,7 +210,8 @@ test("names the exhibits that started Serve the papers under its pointer", async
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  const flags = ["letter_found", "sorkin_tickets", "survey_read", "lapel_lamp"].filter((f) => noir.content.flags[f as keyof typeof noir.content.flags] !== undefined);
+  // Her Mark 4d (C1, item 2): Big Sal's page is the eighth exhibit, and each exhibit is named, never by its id.
+  const flags = ["letter_found", "sorkin_tickets", "sal_page", "survey_read", "lapel_lamp"].filter((f) => noir.content.flags[f as keyof typeof noir.content.flags] !== undefined);
   const run = initialRun(noir, { seed: seed(3), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: flags as GameState["run"]["flags"] });
   run.act = 3;
   run.day = 1;
@@ -222,6 +223,9 @@ test("names the exhibits that started Serve the papers under its pointer", async
   if (o.screen.view !== "encounter") throw new Error("not the Ball");
   const serve = o.screen.beats[0]!.steps.find((s) => s.key === "serve_the_papers")!;
   expect(serve.startedBy?.length ?? 0).toBeGreaterThan(0);
+  const names = Object.values(noir.content.flags).flatMap((f) => (f.name === undefined ? [] : [f.name]));
+  for (const n of serve.startedBy!) expect(names, n).toContain(n);
+  expect(serve.startedBy).toContain(noir.content.flags["sal_page" as keyof typeof noir.content.flags]!.name);
   const tile = page.locator('[data-step-key="serve_the_papers"]');
   await expect(tile).toHaveAttribute("data-started", String(serve.startedBy!.length));
   await expect(tile.locator("[data-tile-piece]")).toHaveCount(0);

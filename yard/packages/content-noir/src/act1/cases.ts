@@ -14,7 +14,7 @@ import type { CaseDef, EnemyId, EnemySlot, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
-import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
@@ -189,7 +189,8 @@ export const bigSalOffice: CaseDef = {
       line: { who: { by: "enemy", enemy: BIG_SAL }, says: "Boys." },
     },
   ],
-  optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  // Story v2 C1 (Her Mark 4d): Ida's page, torn out of the ledger as the close shows it, is an exhibit at the Ball.
+  optional: null, rival: null, onClose: [eliteTake, setFlag(SAL_PAGE)], followUps: [],
 };
 
 /** The Alderman's study: a curtained window at the left, the fireplace at the centre, the bookcase at the right. */
