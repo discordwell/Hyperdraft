@@ -7,7 +7,8 @@
 //
 // Which tiers: from the game's own data. A card can be raised from the starter's tier (`Tuning.starterTier`) to the top
 // (`Tuning.topTier`); the tiers read are those the decks of the strongest player's whole runs hold by the second act's
-// boss (the highest tier any of their cards stands at there), every tier to the top where no run reached that boss.
+// boss (the highest tier any of their cards stands at there), every tier to the top where no run reached that boss, and
+// the one tier above the starter's, with no run played, where that is the top (any upgrade reaches it).
 //
 // Set aside: a deck raised as one run raised it (a card here stands at the tier with every card of the starter, the deck
 // a run that raised it evenly would hold; a focused run raises a few cards higher and leaves the rest), and the drafts.
@@ -59,6 +60,8 @@ export async function tiersReached(x: { readonly game: Game; readonly ref: GameR
   const top = topTier(x.game);
   const above = (to: number): number[] => Array.from({ length: Math.max(0, to - s) }, (_, i) => s + 1 + i);
   if (top <= s) return { tiers: [], from: { from: "top", runs: 0, act: x.act } };
+  // One tier above the starter's is what any upgrade gives: no run need be played to know a run can reach it.
+  if (top === s + 1) return { tiers: [top], from: { from: "top", runs: 0, act: x.act } };
   const bosses = new Set(Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "boss" && c.act === x.act).map((c) => c.id as string));
   const boards: CaseBoard[] = [];
   if (bosses.size > 0 && x.runs > 0)
