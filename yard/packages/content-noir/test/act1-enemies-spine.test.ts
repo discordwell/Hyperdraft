@@ -760,10 +760,11 @@ describe("the Ragman's three forms (story v2 C1): the witness line, and Dot step
   });
 
   // The 4d look, finding 3: one close, Dot beside the Ledger Cage's open wire cage, closed all three forms, so the Roofs
-  // and the Vault ended on a cage she never stood in. One line for all three; each its own picture.
-  it("closes each form on its own picture under the one line: the wire cage only for the Cage", () => {
+  // and the Vault ended on a cage she never stood in. One line for all three; the wire cage the Cage's alone (the Roofs
+  // and the Vault show their own place until the art run paints theirs).
+  it("closes each form under the one line, on the wire cage only for the Cage", () => {
     const close = (id: CaseId) => noirStory.cases.find((c) => c.case === id)!;
-    expect(forms.map(([id]) => close(id).picture?.cracked)).toEqual(["close/ragman.vault", "close/ragman.roofs", "close/ragman"]);
+    expect(forms.map(([id]) => close(id).picture?.cracked)).toEqual([undefined, undefined, "close/ragman"]);
     expect(new Set(forms.map(([id]) => close(id).cracked.join(" "))).size).toBe(1);
   });
 });

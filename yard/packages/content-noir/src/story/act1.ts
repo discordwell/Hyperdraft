@@ -21,12 +21,13 @@ export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: t
 // The words table's line is the Ragman's, dying on the boards, and his portrait stands beside it (BUILD-WORDS W2).
 // Each form closes on its own picture (the 4d look, finding 3): close/ragman's open wire cage in the loft is the Cage's;
 // on the Roofs Dot was in a pigeon loft, in the Vault behind bars. Until the art run paints `close/ragman.roofs` and
-// `close/ragman.vault` (games/four-dollars/art/words.ts), those closes show the form's own place behind his line.
-const ragmanLoft = (picture: string) =>
+// `close/ragman.vault` (their jobs: games/four-dollars/art/words.ts), those two closes name no picture and show the
+// form's own place behind his line, as a close with no found thing does.
+const ragmanLoft = (picture: string | null) =>
   ({
     speaker: "bust/ragman",
     head: "bust/ragman",
-    picture: { cracked: picture },
+    ...(picture === null ? {} : { picture: { cracked: picture } }),
     cracked: ["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."],
     knows: [],
   }) as const;
@@ -205,8 +206,8 @@ export const act1Cases: readonly CaseStory[] = [
   },
 
   // --- The boss, the Ragman's Loft in its three forms: the act's last how, with nothing after it but the act card.
-  { case: THE_ROOFS, ...ragmanLoft("close/ragman.roofs") },
-  { case: SORKINS_VAULT, ...ragmanLoft("close/ragman.vault") },
+  { case: THE_ROOFS, ...ragmanLoft(null) },
+  { case: SORKINS_VAULT, ...ragmanLoft(null) },
   { case: THE_LEDGER_CAGE, ...ragmanLoft("close/ragman") },
 ];
 
