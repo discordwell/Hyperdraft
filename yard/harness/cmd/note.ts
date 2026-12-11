@@ -29,6 +29,8 @@
 //                  the ledger or rebound there
 //   pnpm yard note --game <id> --place <row id>=<stage, check or path>   where intake or the sweep placed a row
 //   pnpm yard note --game <id> --list                                    every row, and where it stands
+//   pnpm yard note --game <id> --maintainers <row id> --why "<why>"      a note written as the owner's that is the
+//                                                                        maintainer's: who wrote it changes, its words stay
 //
 // --held: check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> |
 //         default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> (harness/ledger/held.ts)
@@ -45,12 +47,12 @@ import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
-import { appendLateNote, lateNotesFile, ledgerBeside, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
+import { appendLateNote, lateNotesFile, ledgerBeside, nextId, noteIsMaintainers, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
 import { bindRow, carryOf, filedAs, holderRefusal, ledgerRows, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
 
-export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
+export const about = '--game <id> "<row>" | --place <id>=<where> | --maintainers <id> --why "<why>" | --list | apply: a late note for every running stage; apply is intake';
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
@@ -99,6 +101,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       placed: { type: "string" },
       id: { type: "string" },
       place: { type: "string" },
+      maintainers: { type: "string" },
+      why: { type: "string" },
       bind: { type: "string" },
       held: { type: "string" },
       carry: { type: "string" },
@@ -112,7 +116,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const usage = () => {
-    console.error('usage: pnpm yard note --game <id> --by owner|maintainer [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --list');
+    console.error('usage: pnpm yard note --game <id> --by owner|maintainer [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --maintainers <id> --why "<why>" | --list');
     return 2;
   };
   const game = values.game;
@@ -132,6 +136,12 @@ export async function main(argv: readonly string[]): Promise<number> {
       if (values.json) console.log(JSON.stringify(states));
       else if (states.length === 0) console.log("no late notes");
       else for (const n of states) console.log(`${n.row.id}\t${n.state}\t${n.row.rule}${n.taken.length ? `\ttaken by ${n.taken.join(", ")}` : ""}${n.waiting.length ? `\twaiting on ${n.waiting.join(", ")}` : ""}${n.row.placed ? `\tplaced at ${n.row.placed}` : ""}`);
+      return 0;
+    }
+    if (values.maintainers !== undefined) {
+      if (positionals.length > 0 || values.why === undefined) return usage();
+      const r = noteIsMaintainers(dir, game, values.maintainers.trim(), values.why, at);
+      console.log(r.changed ? `${r.row.id} is the maintainer's now: its words, time and place are as written` : `${r.row.id} is the maintainer's already; nothing was written`);
       return 0;
     }
     if (values.place !== undefined) {

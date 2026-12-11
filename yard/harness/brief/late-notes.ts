@@ -192,6 +192,26 @@ export function appendLateNote(dir: string, game: string, row: Omit<LateRow, "id
   return added;
 }
 
+/**
+ * Marks a late note already written as the maintainer's (harness unit HR's "not built": `yard note` once defaulted to the
+ * owner, and the third game's late notes still hold the maintainer's steps as the owner's words, which a stop page's "you
+ * said" and a send-back's warrant read as his). Its words, time and place stay; who wrote it changes, and the journal
+ * says why. A note that carries the owner's words in its quote is his, and is refused: his words a maintainer files are
+ * a ledger row (`yard note --bind`). Run twice, it changes nothing.
+ */
+export function noteIsMaintainers(dir: string, game: string, id: string, why: string, at: string): { readonly row: LateRow; readonly changed: boolean } {
+  const rows = readLateNotes(dir);
+  const row = rows.find((r) => r.id === id);
+  if (row === undefined) throw new Error(`no row ${id} in ${lateNotesFile(dir)}`);
+  if (row.by === "maintainer") return { row, changed: false };
+  if ((row.quote ?? "").trim() !== "") throw new Error(`${id} carries the owner's words in its quote ("${one(row.quote!).slice(0, 80)}"), so it is his: bind it in the ledger (pnpm yard note --game ${game} --bind ${id} --held "<holder>") rather than mark it the maintainer's`);
+  if (why.trim().length < 10) throw new Error("say why the note is the maintainer's, in a sentence");
+  const mine: LateRow = { ...row, by: "maintainer" };
+  write(dir, game, rows.map((r) => (r.id === id ? mine : r)));
+  appendJournal(dir, [{ at, key: `note-by|${id}|maintainer`, event: "note", row: id, by: "maintainer", what: `${id} was written as the owner's and is the maintainer's: ${one(why)}` }]);
+  return { row: mine, changed: true };
+}
+
 /** Records where intake or the sweep placed a row (a stage, a check, a path). Run twice, it changes nothing. */
 export function placeLateNote(dir: string, game: string, id: string, where: string, at: string): LateRow {
   const rows = readLateNotes(dir);

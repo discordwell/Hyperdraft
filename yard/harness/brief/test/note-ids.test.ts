@@ -92,3 +92,26 @@ describe("one counter for every game's late notes", () => {
     expect(live.code).toBe(0);
   }, 120_000);
 });
+
+// Harness unit HR's "not built": `yard note` once defaulted to the owner, so a maintainer's steps were written as the
+// owner's words, and nothing could say otherwise. Marked the maintainer's, a note keeps its words, time and place.
+describe("a late note written as the owner's that is the maintainer's", () => {
+  it("is marked the maintainer's, once, its words kept; a note with the owner's words in its quote is refused", async () => {
+    const runs = join(scratch, "e", "runs");
+    const dir = join(runs, "beast");
+    initRun(dir, { game: "beast", theme: "a test", stops: [], created: AT });
+    appendLateNote(dir, "beast", { id: "LN33", at: AT, by: "owner", rule: "The map stage writes the hard rooms as a count.", quote: null, mark: null, binding: null, placed: "A1" }, null);
+    appendLateNote(dir, "beast", { id: "LN34", at: AT, by: "owner", rule: "The map shows every stop ahead.", quote: "you can see roughly what's ahead", mark: "instruction", binding: "kept", placed: "A1" }, null);
+    const why = "HP's step for the map stage, filed by the maintainer when yard note defaulted to the owner.";
+    const r = await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]));
+    expect([r.code, r.out]).toEqual([0, "LN33 is the maintainer's now: its words, time and place are as written"]);
+    const [a] = (await import("../late-notes.ts")).readLateNotes(dir);
+    expect(a).toMatchObject({ id: "LN33", by: "maintainer", rule: "The map stage writes the hard rooms as a count.", placed: "A1", at: AT });
+    expect((await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN33", "--why", why]))).out).toBe("LN33 is the maintainer's already; nothing was written");
+    const own = await quiet(() => note(["--game", "beast", "--runs", runs, "--now", AT, "--maintainers", "LN34", "--why", why]));
+    expect(own.code).toBe(2);
+    expect(own.out).toMatch(/LN34 carries the owner's words in its quote/);
+    const journal = (await import("../../run/journal.ts")).readJournal(dir).filter((x) => x.key === "note-by|LN33|maintainer");
+    expect(journal).toHaveLength(1);
+  });
+});
