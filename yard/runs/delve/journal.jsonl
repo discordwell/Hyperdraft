@@ -931,3 +931,18 @@
 {"at":"2026-12-11T09:40:25.135Z","key":"note|LN110","event":"note","row":"LN110","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
 {"at":"2026-12-11T09:40:25.135Z","key":"bind|LN110|2026-12-11T09:40:25.135Z","event":"note","what":"bound in the ledger","row":"LN110","holder":"a judge, no check: session"}
 {"at":"2026-12-11T09:40:38.296Z","key":"started|T5|r9|p0|wf_a5704191-bb2","event":"started","stage":"T5","round":9,"part":0,"work":"look-fix","run":"wf_a5704191-bb2"}
+{"at":"2026-12-11T10:49:17.271Z","key":"ask|T5-king-idles|stage|A4","event":"ask","ask":"T5-king-idles","to":"gameplay","stage":"A4","what":"A4 must close T5-king-idles: it blocks A4's end until answered or declined"}
+{"at":"2026-12-11T10:49:28.516Z","key":"ask|T4-lr-keeps|declined","event":"ask","ask":"T4-lr-keeps","to":"graphics","status":"declined","by":"gameplay (T5 r9 fixer)","how":"Withdrawn by its own lane: since T5 r8 Light the Room leaves its block after the Work it is set, as Temper and the Lampstone do (kinds.ts beside: true; promise 33), so its drawing is ask T5-lightroom-leaves's and T4-beside's, not a light that keeps its block (results/T5/r9/p0/looker-screen.md V3)."}
+{"at":"2026-12-11T10:51:30.614Z","key":"ask|T5-pool-copies|stage|A3","event":"ask","ask":"T5-pool-copies","to":"gameplay","stage":"A3","what":"A3 must close T5-pool-copies: it blocks A3's end until answered or declined"}
+{"at":"2026-12-11T10:57:37.691Z","key":"ask|T5-first-minute|stage|A3","event":"ask","ask":"T5-first-minute","to":"gameplay","stage":"A3","what":"A3 must close T5-first-minute: it blocks A3's end until answered or declined"}
+{"at":"2026-12-11T10:58:15.700Z","key":"ask|T5-smith-forge|stage|A2","event":"ask","ask":"T5-smith-forge","to":"gameplay","stage":"A2","what":"A2 must close T5-smith-forge: it blocks A2's end until answered or declined"}
+{"at":"2026-12-11T11:45:21.345Z","key":"ask|T5-lightroom-want|stage|A3","event":"ask","ask":"T5-lightroom-want","to":"gameplay","stage":"A3","what":"A3 must close T5-lightroom-want: it blocks A3's end until answered or declined"}
+{"at":"2026-12-11T11:48:38.789Z","key":"result|T5|r9|p0","event":"result","stage":"T5","round":9,"part":0,"work":"look-fix","result":"results/T5/r9/p0.json"}
+{"at":"2026-12-11T11:48:38.789Z","key":"hours|T5|r9|p0","event":"agent-hours","stage":"T5","round":9,"hours":2.1344552777777777,"from":"the workflow's wall time"}
+{"at":"2026-12-11T11:48:38.789Z","key":"trunk|T5|r9|gate","event":"trunk","stage":"T5","round":9,"when":"gate","from":"bc84b4de822a1df41bc7133818be0033d3fbe6c4","to":"09aa767b47b7da4d51394b430586fd3b1e572cf9"}
+{"at":"2026-12-11T11:48:38.789Z","key":"load|T5|r9","event":"load","stage":"T5","round":9,"load":9.81}
+{"at":"2026-12-11T11:48:38.789Z","key":"cell|T5|r9|bold.far-stronger","event":"cell","stage":"T5","round":9,"check":"bold.far-stronger","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-11T11:48:38.789Z","key":"gate|T5|r9","event":"gate","stage":"T5","round":9,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T5.json"}
+{"at":"2026-12-11T11:48:38.789Z","key":"round|T5|r10","event":"round","stage":"T5","round":10,"role":"fix","why":"open items name what is not there: bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan). (names both asks and a band: one defect an item)"}
+{"at":"2026-12-11T11:48:38.789Z","key":"note-taken|LN110","event":"note","row":"LN110","state":"taken","by":["T5 r9 p0"]}
+{"at":"2026-12-11T11:48:38.789Z","key":"ready|T5|r10|p0","event":"ready","stage":"T5","round":10,"part":0,"work":"play","role":"fix"}
