@@ -1,0 +1,1050 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T3",
+  "round": 3,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r3/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's. The mechanic keeps it: he cages."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days are kept as given, the hundred unmoved (section 4). Only what a day pays changed: nothing is paid for days (section 6, promise 19)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "No card, trophy or status was named this round; every name keeps its format (section 3). Both names tools exit 0."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(3): a fight is still won only by a shut door, and LN32 keeps it. (1), (2): belongs.py and entries.py exit 0 on the document, sim.py, beside.py and the report. (4) is not T3's."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Three routes, each with what it asks, what it gives that plain cards do not and its own cost; none pays for being played last (7.1). The measure the note names has still not read the game (T3-routes-shape, T3-routes-size, open)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's. 11.1's scales and the plan's count now agree at eleven."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's. My scratch files are in my seat's own folder."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T6's. 2.4's play triangle is unchanged."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T2's and A4's. The fear rule of section 1 is unchanged."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "10.6 is rewritten on the map's rules as merged: scenes by row, Stores as a prize with no fight, Fight and Unknown dealt on entry, each piece's lowest row and its follow-ups. 300 plans made on the lane's own map.ts with no fault."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "The two bunk rooms have two words on the plan, Rest and Read (10.6; the referee's finding 4). The drawing is T6's and T7's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T6's and T2's. 2.4's control still says what the press will do."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's. Round 3 named nothing new."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Round 2's work is kept: the hand of half the deck stays, and a card that does nothing still costs the starter nothing (14.9: one to four of them leave its acts and fights where they were)."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "The round's work. Kept: the pen, its door, the cage as the only way out, the hundred days as given, the dares, the map of 10.6. Six answers read in the simulation before panic was taken (14.4, 14.6). Settled in the rules: panic keeps quiet scarce (2.1); each route has a rule for what it gives (2.4, 7.1). The five proofs are in 7.2, 14.8, 14.9 and 14.10 on both seed pools, with what stands against a clean reading said (decks of 24)."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Hard rooms stand from the story's row 7: spacing.from hard 6, weight raised to 16 (10.6). 300 plans with no fault, every plan with a Hard room."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "T7's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "A plain deck that keeps finding is level with the route decks: at 24 cards the plain deck wins 99.7% (100%) of Act 3's fights as drafted and each route deck no more. Under a hand of half the deck, size is still most of a deck's power; the proof that each route deck beats the plain deck of its size holds for decks of 17 at both sizes and not for decks of 24 (synthesis.md 7.2; section 23, item 1).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The harness's routes measure has not read this game and cannot read the hundred days (its player never holds a door; its base is the starter where this game's hand grows with the deck).",
+          "worst": 3,
+          "ask": [
+            "T3-routes-shape",
+            "T3-routes-size"
+          ],
+          "band": "bold.routes"
+        },
+        {
+          "what": "The days deck is kindest to the careless player: plays-everything wins 24.7% (31.6%) of Act 2's fights with it, 36.6% (40.3%) with a better aim, and 45.3% (46.9%) at 24 cards, since the lock forgives a panic. That player clears no act with a deck of 17; acts were not played with decks of 24.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hype's margin over the plain deck is the thinnest of the three at Act 3's size: 94.4% (91.6%) and 22 (14) bosses against 91.6% (89.7%) and 13 (7).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Six asks of core stand between T4 and the engine; T4 builds behind a port.",
+          "worst": 2,
+          "ask": [
+            "T3-caged",
+            "T3-zero-say",
+            "T3-card-mech",
+            "T3-card-aim",
+            "T3-played-out",
+            "T3-plan-about"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The simulation's player misplays four single finds at Act 1's size (Everybody Back In, Found You!, Room for One More, Head Count cost the starter four acts or more of 20, where a card that does nothing costs none), and boss counts turn on the pilot.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The map: a Rest room's choice in one stop and a least count of Hard rooms; a plan marks three or more Hard rooms on a little over half the floors.",
+          "worst": 1,
+          "ask": [
+            "T3-map-rules"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The fight's screen does not yet draw the pen, its cages, what each thing pushes with (panic, the prize's share) or a hand of fifteen.",
+          "worst": 1,
+          "ask": [
+            "T3-pen-screen",
+            "T3-pen-cage",
+            "T3-pen-push",
+            "T3-hand-fan"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Round 1's and round 2's older comparisons (burst, rattle, Megaphone, the no-clock variant, strain) were not run again on round 3's rules; their rows in 14.4 are round 2's prints and say so.",
+        "Acts with health carried were not played with decks of 24.",
+        "Pages, trophies, the shop, hiders, Jitters, the Director and the Porter are not simulated, as before.",
+        "The harness's own routes measure was not run: the game's pack is still the scaffold's.",
+        "The line of the ask T3-map-rules was not rewritten, though two of its four parts are answered in core; 11.4 says which stand.",
+        "Nothing is committed; the lane's changes are under docs/yard/beast/mechanic/ only."
+      ],
+      "decisions": [
+        {
+          "kind": "rule",
+          "what": "Panic is the rule that keeps quiet scarce: Fright past a thing's nerve is strain.",
+          "alternative": "A hand of five with unplayed cards kept; panic from noise alone; noise that reaches the held; a count's Fright that stops at the nerve; the din; energy.",
+          "evidence": "14.4 (specs/otherway.json): without panic plays-everything wins 85.9% of Act 2's fights with the plain deck, with it 5.9% (6.6%); each other answer leaves that player winning or takes the careful player down too.",
+          "overrule": "panic: \"off\" in the pen's tuning; or section 18, Energy."
+        },
+        {
+          "kind": "rule",
+          "what": "Round 2's hand stays (half the deck a turn), now counted by the deck and not the pile, so a card that draws takes nothing from the next hand.",
+          "alternative": "Change the hand itself, which LN32 does not list among the things to keep.",
+          "evidence": "LN31 asks that a find never cost by size; a hand of five left route decks at or under the starter in the probes. The cost is said: at 24 cards size is still most of a deck's power (7.2).",
+          "overrule": "hand: \"five\" in the pen's tuning; fork 3's second axis."
+        },
+        {
+          "kind": "rule",
+          "what": "What a thing takes of the prize, it does not push the bars with.",
+          "alternative": "A prize that waits for the bars; mending the pilot's leaf alone.",
+          "evidence": "14.4: round 2's pot under panic wins 80% of Act 2's fights and no boss; with the rule 99.7% and 39. A prize that waits adds nothing on top.",
+          "overrule": "prize: \"pushes\" in the pen's tuning."
+        },
+        {
+          "kind": "scope",
+          "what": "Three routes: the cards of a held door (the full house) are no route again; they stay in the pool.",
+          "alternative": "Keep four routes and report one under plain.",
+          "evidence": "7.4: beside a plain deck of their size they won 20 to 87% of fights where plain won 88 to 100%, at every size and number tried.",
+          "overrule": "Put full-house back in plan.archetypes."
+        },
+        {
+          "kind": "method",
+          "what": "A route's deck is read as the plain deck of 17 with five finds swapped for the route's three scalers and two adders, Steel Bars and Take Cover kept.",
+          "alternative": "Round 2's decks of seven route cards.",
+          "evidence": "Seven route cards carry none of the plain finds' Block, so that reading compared Block and not the route (14.6, item 12).",
+          "overrule": "specs/beside.json names the decks; any deck reads as \"+A|B|C\"."
+        },
+        {
+          "kind": "numbers",
+          "what": "The sizes moved: Act 1's things to 0.85 of round 2's, Act 2 to three times and Act 3 to four times, hits a quarter harder and half again.",
+          "alternative": "Keep round 2's sizes and report plain decks winning every fight.",
+          "evidence": "10.5, 14.4: at round 2's sizes the plain 17 won all; under panic the starter cleared 11 acts of 20 on round 2's things and 18 (17) resized.",
+          "overrule": "A4 and A6 set the game's; fork 3's second axis."
+        },
+        {
+          "kind": "numbers",
+          "what": "Six card numbers moved: Found You! 9, Steel Bars 10, Take Cover 9, Read Me the Rules quiet, A Week Goes By with Block 4, Day One Hundred by the whole count, Crowd Barrier twice his Hype.",
+          "alternative": "Round 2's numbers.",
+          "evidence": "14.4, a row each; 14.9 for Read Me the Rules.",
+          "overrule": "A3 writes the game's pool."
+        },
+        {
+          "kind": "rule",
+          "what": "Nothing is paid for the days on a door or for a turn passing; the trophy for a hundred-day cell is gone.",
+          "alternative": "The referee's remedy: a trophy only for a lock that catches a pen the bars could not have held.",
+          "evidence": "14.10: both pay the held room nothing (0 such locks with the starter); the first cannot be waited for.",
+          "overrule": "Name the trophy in 7.3 and its test in promise 19."
+        },
+        {
+          "kind": "numbers",
+          "what": "Hard rooms stand from the story's row 7 (spacing.from hard 6) at weight 16; the two bunk rooms are worded Rest and Read.",
+          "alternative": "LN33's other arm: hard pieces of their own for rows 4 and 5.",
+          "evidence": "10.6: 300 plans on the lane's own maker with no fault, 2.6 Hard rooms a plan, none with none; the story's pieces stay where it put them.",
+          "overrule": "A1 changes the content, or T2 writes hard pieces for rows 4 and 5."
+        },
+        {
+          "kind": "method",
+          "what": "The simulation's cap of 25 turns is lifted to 120 and every reading was run again.",
+          "alternative": "Keep the cap and report it.",
+          "evidence": "Twelve of the plain deck's seventeen lost fights at Act 2's size were fights at the cap, which the rules do not call lost (14.7).",
+          "overrule": "TURN_CAP in sim.py."
+        },
+        {
+          "kind": "scope",
+          "what": "Fork 8 (full-house) is taken out and no fork is added for the din or for noise that reaches the held; seven forks.",
+          "alternative": "A fork on a rule that reads a grown hand.",
+          "evidence": "7.2: with fights let run, neither rule parts decks of 24.",
+          "overrule": "Add the fork with DIN_FREE as its arm."
+        },
+        {
+          "kind": "scope",
+          "what": "One ask filed (T3-pen-push, to graphics); T3-map-rules's line left as filed though two of its four parts are answered in core.",
+          "alternative": "Close T3-map-rules and file a narrower one.",
+          "evidence": "The answer came with T2-plan-settled; 11.4 says what stands.",
+          "overrule": "pnpm yard ask --answer T3-map-rules, then file the two parts that stand."
+        }
+      ],
+      "asks": [
+        "T3-pen-push"
+      ],
+      "tests": [
+        "No runnable test at this stage: the changes are the document and its throwaway simulation. The regression examples are T4's, named in 19.2: promise 24 (Fright past the nerve is strain), promise 25 (what a thing takes of the prize it does not push with), promise 22 (a card that draws takes nothing from the next hand), promise 19 (no pay reads days or turns), each with its planted break in 19.3.",
+        "Reproduced from the lane's files: beside.py on specs gives the kept readings (plain and days at Act 2's size: 27 and 39 bosses of 40); round 2's rules on round 2's things give round 2's readings (specs/otherway.json)."
+      ],
+      "probes_that_failed": [
+        "A hand of five with unplayed cards kept: route decks fell to or under the starter on round 2's sizes (a find made the deck worse again).",
+        "Panic from noise alone: plays-everything wins 37% with plain and 76% with Hype at Act 2's size.",
+        "Noise that reaches the held: taxes every held door and parts no decks of 24 once fights are let run.",
+        "A count's Fright that stops at the nerve: plays-everything wins 66% with Hype.",
+        "The din (Loud past five a turn makes loose things hit harder): does not bind alone and parts no decks of 24.",
+        "A prize that waits for the bars: nothing gained over a prize that is not pushed with.",
+        "The full house as a route (Squeeze In as written, by the strain held, a chain by nerve): under plain at every size.",
+        "For the starter under panic: health 80, hits a tenth softer (14 acts of 20 each)."
+      ],
+      "claims": [
+        "With decks of 17 at Act 2's and Act 3's sizes, on dev and confirm seeds, each of the three route decks wins more fights and more bosses than the plain deck of 17.",
+        "The player who plays every card wins 0% to 40.3% of fights with any of the five decks at either size, aiming either way, and clears 0 acts of 800.",
+        "At Act 2's size the five best single finds win 230 to 248 fights of 320 with the starter; no one card stands far above the next.",
+        "A held room is paid nothing for days or turns, and in the simulation earns less prize money and loses more health than the same rooms caught at once.",
+        "One, two and three Read Me the Rules win 201, 246 and 298 fights of 320 at Act 2's size where cards that do nothing win 145, 142 and 150.",
+        "Not proved: at 24 cards the plain deck is level with the route decks at Act 3's size as drafted."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r3/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the table: he cages, and his character is the rule of the fight"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table; reading 3: the hundred is unmoved and dated, and nothing is paid for days now"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table; reading 4"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Held in the table: section 3, no card named this round"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T2's"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1), (2): both names tools run, exit 0 on the document, sim.py, beside.py, the reviser's report, my report and my notes. (3): held in the table, reading 1. (4) is not T3's"
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Held in the table: partly met; findings 1 and 4"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's. 11.1's scales words and the plan's count agree at eleven"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's. My scratch files are in my seat's own folder"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T6's. The play triangle says End turn (2.4)"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T2's"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Held in the table; readings 4 and 17 (panic is LN19 as a rule)"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's"
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "10.6 held against core's MapRules as merged: kinds, rows, spacing, flags, scenes by row, Stores as a prize, Fight and Unknown dealt on entry with caseRows and follows"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Held in the table: the two bunk rooms have two words on the plan. The drawing is T6's"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "2.4: the control names what the press will do"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's"
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Held in the table: a card that does nothing still costs the starter nothing (my rerun of the finds equals the kept files)"
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Each of its five proofs held against a run of my own on two seed pools: three hold, two do not (findings 1 and 2). What it asks kept is kept, and more than one answer was tried"
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Hard rooms from the story's row 7 (from: hard 6). I ran the reviser's plan probe on the lane's core with each act's own hard pieces' rows: no fault in 300 plans an act; with round 2's rule it finds 11 of 300"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "T7's"
+        }
+      ],
+      "found": [
+        {
+          "what": "Plain decks still outrun every route deck (LN32's second proof; LN13, B5.24-routes, L124, L25, P1). 7.2 reads each route beside one plain deck, which holds Found You!, a card 14.9 says its pilot plays worse than no card. On the lane's own runner, the searching player, dev (confirm): 3 Steel Bars + 4 Take Cover (round 2's referee's deck) wins 100% (100%) of Act 2's fights, 40 (40) bosses, 20 (20) acts of 20, and 99.7% (99.7%) and 39 (39) at Act 3's size; the plain seven with 3 Read Me the Rules wins 100% and 40 bosses at both sizes with 1.3 and 4.6 health lost; the plain seven with a card that does nothing for Found You! wins 100% and 40 at Act 2's size. The route decks: pot 99.7%, 39, 19 (18) acts; days 99.7%, 39, 15 (19); Hype 99.1%, 37, 16 (16); at Act 3's 31, 39 and 22 bosses. With a route's three scalers swapped for Put Up Bars, Duck, Lean on It each route deck wins every fight and act at Act 2's size; at Act 3's the pot's scalers add 10 (15) bosses, the days' 5 (1), and Hype's cost 11 (22). At 24 cards no route deck beats the plain deck at four, five or six times Act 1's size, and the pot and Hype fall under it. Fix: read each route beside the strongest plain decks of its size and beside its own deck without the scalers, and the decks of 24 at sizes that part them; mend the pilot's Found You! or take it out of the base; then settle what a route gives that those decks do not.",
+          "worst": 4
+        },
+        {
+          "what": "The player who plays every card wins with a deck of quiet bars and Block (LN32's first proof; B5.16-own-turn, L5). Pool cards only, the lane's allin player, dev (confirm). The starter and 3 Hold the Door, 2 Steel Bars, 2 Take Cover: Act 1 100% (100%) of fights and 20 (20) acts of 20; Act 2 98.8% (97.2%), 40 (38) bosses, 9 (8) acts. 24 cards (5 Hold the Door, 5 Take Cover, 4 A Week Goes By; or 4 Hold the Door, 4 Steel Bars, 6 Take Cover): 100% of fights, 40 bosses and 20 acts of 20 at Act 1's, 2's and 3's size on both pools, and 17 to 19 (18 to 20) acts at five times. With that deck the searching, one-ply and plays-everything players do not differ. Cause: bars stay up while the pen stands open and nothing takes a bar from an empty pen, so quiet bars pile (30, 49, 74, 98, 131 on the first five presses of Act 3's boss fight) past any push; panic adds one turn's Fright at most. Fix: settle in the rules what bars cost a deck that only builds them, keeping what LN32 keeps; read the careless player with decks built to dodge the price at 17 and 24 cards at each act's size.",
+          "worst": 4
+        },
+        {
+          "what": "Panic has no path through the contract (the gate's first part). Section 11 keeps a scare and a card's noise as the chassis's damage; core's damage never takes health below 0 and emits hp only when something is lost (yard/packages/core/src/engine/damage.ts); T3-zero-say holds a thing's health at 0; the contract's hooks are turnStart and turnEnd and none hears a card's damage. So the pen cannot count Fright past a thing's nerve, which is round 3's main rule; 11.1 names no member that counts it and no ask carries it. The reviser's report says round 3 adds nothing core lacks. Fix: either every scare and Loud number is the pen's own mech event (on T3-card-mech and T3-card-aim) and the pen keeps what runs past, with section 11 saying what then reads Fright as built; or file an ask that damage on an enemy held at zero reaches the defining module with the points past zero. Promise 24's test needs one.",
+          "worst": 3
+        },
+        {
+          "what": "No route clears the growth line beside a plain deck of its size (L124, L114, LN13). In 7.2's long room the pot reads 3.81 and Hype 3.53 with partners against the starter, and the plain deck of seventeen reads 1.72 with no route in it; against that deck the two read 2.22 and 2.05 (results-dev.json, against_plain), both under routes.line, where round 2's were 2.63 and 3.33. 11.4 asks the harness for exactly that base (T3-routes-size) and 7.2 still counts both routes as clearing; the days are not read there. With finding 1, nothing run shows a route's power spiking past a plain deck of its size, and round 3 lowered both spikes. Fix: with finding 1; count a route as clearing only against the base 11.4 asks for; where panic or the cut numbers took a spike down, say so and give it back.",
+          "worst": 3
+        },
+        {
+          "what": "Small things. 14.10 and the reviser's report say a held room earns less, but the 4.49 is a mean over rooms won and lost; in a room it clears its one cell pays more than the searching player's cells (9 against 5.8 in the moths' room), since the simulation's value has no term for prize money. Sections 18 and 22 say the careless player wins at most 40.3% with a grown deck while 7.2 has 45.3% (46.9%) with the days deck of 24. 10.6 names the map's worked example as stub-map/content/index.ts at its head and content/plan.ts at its foot. Head Count draws 'at most 3' with no reason given (L125). 10.6 does not say where Nan's three are offered on the plan, and 'Read' is not one of the seven words of the story's key, which story 6.1 says a test holds.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The harness's routes measure has not read this game and cannot read the hundred days; finding 4 says its line needs a base of the deck's own size.",
+          "worst": 3,
+          "ask": [
+            "T3-routes-shape",
+            "T3-routes-size"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Six asks of core stand between T4 and the engine; finding 3 may add a seventh for Fright past zero.",
+          "worst": 3,
+          "ask": [
+            "T3-caged",
+            "T3-zero-say",
+            "T3-card-mech",
+            "T3-card-aim",
+            "T3-played-out",
+            "T3-plan-about"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A Rest room's choice in one stop and a least count of a kind on a plan are not in the map's rules: a plan marks three or more Hard rooms on 162 plans of 300 and a Shop on some route on 291.",
+          "worst": 2,
+          "ask": [
+            "T3-map-rules"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The pen, its cages, what each thing pushes with and a hand of up to fifteen cards are not on the fight's screen.",
+          "worst": 2,
+          "ask": [
+            "T3-pen-screen",
+            "T3-pen-cage",
+            "T3-pen-push",
+            "T3-hand-fan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The gate has no check; this report's judgment of its three parts is by hand.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "specs/otherway.json (14.4's round 3 rows) was not run again; I held 14.4 against its kept file. Every other kept result was run again on both seed pools and equals the kept file.",
+        "Rounds 1 and 2's comparisons (the cmp-*.txt prints) were not run again.",
+        "My probes read fixed decks with the simulation's own player and prices; no whole run, page, trophy or shop.",
+        "I mended nothing in the simulation's player: Found You! still reads under a card that does nothing.",
+        "The harness's own routes measure was not run: the game's pack is still the scaffold's.",
+        "The five drafts of round 1 were not read again.",
+        "No ask was filed: my paths are the report and my notes. Finding 3 may need one of the fixer.",
+        "Nothing was fetched from the web. Nothing was committed."
+      ],
+      "decisions": [
+        {
+          "kind": "evidence",
+          "what": "I read the routes and the careless player with decks round 3 did not read, and rank findings 1 and 2 on them",
+          "alternative": "Take 7.2's tables as the proof",
+          "evidence": "The tables of findings 1 and 2, on dev and confirm seeds, on the lane's own beside.py and sim.py; specs and results in my scratch folder",
+          "overrule": "Read both findings as open and leave them to T5"
+        },
+        {
+          "kind": "verdict",
+          "what": "LN32 is contradicted in two of its five proofs, though each holds for the five decks the round named",
+          "alternative": "Call them partly met",
+          "evidence": "LN32's words are 'any deck' and 'the plain deck of its size'; round 2's referee's own deck of 3 Steel Bars and 4 Take Cover was not read again and beats every route deck",
+          "overrule": "Take readings 18 and 19 as the owner's: the proofs are for the decks named"
+        },
+        {
+          "kind": "gate",
+          "what": "The gate's first part fits but for panic's path; the other two parts are met",
+          "alternative": "Call it fit, as the reviser does; or call it failed",
+          "evidence": "engine/damage.ts stops at zero and emits nothing when nothing is lost; T3-zero-say's words; the contract's hooks",
+          "overrule": "The session's judgment of the gate"
+        },
+        {
+          "kind": "verdict",
+          "what": "L76 is answered, with the square's pay for a crowd listed as a reading (20)",
+          "alternative": "Call the square a pay for lingering",
+          "evidence": "No pay reads days or turns (promise 19); the same cell pays the same on any turn, and the days deck's searching player takes it in two turns",
+          "overrule": "Reading 20: name a trophy in 7.3, or pay a cell by its head count alone"
+        },
+        {
+          "kind": "scope",
+          "what": "The cut to three plain finds (Found You! 12 to 9, Steel Bars 13 to 10, Take Cover 12 to 9) is a reading for the owner (21), not a finding",
+          "alternative": "A finding under L128",
+          "evidence": "Its reason is shown as L127 asks and the numbers are drafts A3 writes again; but the cut took 7 bosses from plain and none from Hype at Act 3's size and did not put Hype above plain decks",
+          "overrule": "Put 12, 13 and 12 back and raise Hype's own numbers"
+        },
+        {
+          "kind": "scope",
+          "what": "Finding 4 (the growth line beside a plain deck) stands apart from finding 1",
+          "alternative": "Fold it into finding 1",
+          "evidence": "It is the bold row's own measure (L124), and 7.2 counts the routes as clearing while 11.4 asks for the other base",
+          "overrule": "Read it as part of finding 1"
+        }
+      ],
+      "tests": [],
+      "asks": [],
+      "claims": [
+        "Every kept result I ran again equals its kept file: sim.py's own parts and beside.py's beside, finds, draws and stall specs, each on dev and confirm seeds (ten files).",
+        "The example fight prints byte-equal to the kept file.",
+        "Both names tools exit 0 on the document, sim.py, beside.py, the reviser's report, my report and my notes.",
+        "My runs wrote nothing in the lane: it holds the reviser's 17 changed files only, all under docs/yard/beast/mechanic/.",
+        "Round 2's findings 2 to 6 and LN33 are mended; finding 1 is not."
+      ],
+      "probes_that_failed": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T1's. The mechanic keeps it: he cages.)",
+        "referee: taken (Held in the table: he cages, and his character is the rule of the fight)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (The hundred days are kept as given, the hundred unmoved (section 4). Only what a day pays changed: nothing is paid for days (section 6, promise 19).)",
+        "referee: taken (Held in the table; reading 3: the hundred is unmoved and dated, and nothing is paid for days now)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T2's.)",
+        "referee: taken (Held in the table; reading 4)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's.)",
+        "referee: not mine (T1's)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "revise: taken (No card, trophy or status was named this round; every name keeps its format (section 3). Both names tools exit 0.)",
+        "referee: taken (Held in the table: section 3, no card named this round)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T2's.)",
+        "referee: not mine (T2's)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken ((3): a fight is still won only by a shut door, and LN32 keeps it. (1), (2): belongs.py and entries.py exit 0 on the document, sim.py, beside.py and the report. (4) is not T3's.)",
+        "referee: taken ((1), (2): both names tools run, exit 0 on the document, sim.py, beside.py, the reviser's report, my report and my notes. (3): held in the table, reading 1. (4) is not T3's)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "taken",
+      "by": [
+        "revise: taken (Three routes, each with what it asks, what it gives that plain cards do not and its own cost; none pays for being played last (7.1). The measure the note names has still not read the game (T3-routes-shape, T3-routes-size, open).)",
+        "referee: taken (Held in the table: partly met; findings 1 and 4)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's. 11.1's scales and the plan's count now agree at eleven.)",
+        "referee: not mine (T4's. 11.1's scales words and the plan's count agree at eleven)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T2's round 3.)",
+        "referee: not mine (T2's round 3)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's. My scratch files are in my seat's own folder.)",
+        "referee: not mine (T6's. My scratch files are in my seat's own folder)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's. 2.4's play triangle is unchanged.)",
+        "referee: not mine (T6's. The play triangle says End turn (2.4))"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T2's.)",
+        "referee: not mine (T2's)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T2's and A4's. The fear rule of section 1 is unchanged.)",
+        "referee: taken (Held in the table; readings 4 and 17 (panic is LN19 as a rule))"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The harness's.)",
+        "referee: not mine (The harness's)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "revise: taken (10.6 is rewritten on the map's rules as merged: scenes by row, Stores as a prize with no fight, Fight and Unknown dealt on entry, each piece's lowest row and its follow-ups. 300 plans made on the lane's own map.ts with no fault.)",
+        "referee: taken (10.6 held against core's MapRules as merged: kinds, rows, spacing, flags, scenes by row, Stores as a prize, Fight and Unknown dealt on entry with caseRows and follows)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "revise: taken (The two bunk rooms have two words on the plan, Rest and Read (10.6; the referee's finding 4). The drawing is T6's and T7's.)",
+        "referee: taken (Held in the table: the two bunk rooms have two words on the plan. The drawing is T6's)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T6's and T2's. 2.4's control still says what the press will do.)",
+        "referee: taken (2.4: the control names what the press will do)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's. Round 3 named nothing new.)",
+        "referee: not mine (A3's)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "taken",
+      "by": [
+        "revise: taken (Round 2's work is kept: the hand of half the deck stays, and a card that does nothing still costs the starter nothing (14.9: one to four of them leave its acts and fights where they were).)",
+        "referee: taken (Held in the table: a card that does nothing still costs the starter nothing (my rerun of the finds equals the kept files))"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round's work. Kept: the pen, its door, the cage as the only way out, the hundred days as given, the dares, the map of 10.6. Six answers read in the simulation before panic was taken (14.4, 14.6). Settled in the rules: panic keeps quiet scarce (2.1); each route has a rule for what it gives (2.4, 7.1). The five proofs are in 7.2, 14.8, 14.9 and 14.10 on both seed pools, with what stands against a clean reading said (decks of 24).)",
+        "referee: taken (Each of its five proofs held against a run of my own on two seed pools: three hold, two do not (findings 1 and 2). What it asks kept is kept, and more than one answer was tried)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "revise: taken (Hard rooms stand from the story's row 7: spacing.from hard 6, weight raised to 16 (10.6). 300 plans with no fault, every plan with a Hard room.)",
+        "referee: taken (Hard rooms from the story's row 7 (from: hard 6). I ran the reviser's plan probe on the lane's core with each act's own hard pieces' rows: no fault in 300 plans an act; with round 2's rule it finds 11 of 300)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "No runnable test at this stage: the changes are the document and its throwaway simulation. The regression examples are T4's, named in 19.2: promise 24 (Fright past the nerve is strain), promise 25 (what a thing takes of the prize it does not push with), promise 22 (a card that draws takes nothing from the next hand), promise 19 (no pay reads days or turns), each with its planted break in 19.3.",
+    "Reproduced from the lane's files: beside.py on specs gives the kept readings (plain and days at Act 2's size: 27 and 39 bosses of 40); round 2's rules on round 2's things give round 2's readings (specs/otherway.json)."
+  ],
+  "left": [
+    "Round 1's and round 2's older comparisons (burst, rattle, Megaphone, the no-clock variant, strain) were not run again on round 3's rules; their rows in 14.4 are round 2's prints and say so.",
+    "Acts with health carried were not played with decks of 24.",
+    "Pages, trophies, the shop, hiders, Jitters, the Director and the Porter are not simulated, as before.",
+    "The harness's own routes measure was not run: the game's pack is still the scaffold's.",
+    "The line of the ask T3-map-rules was not rewritten, though two of its four parts are answered in core; 11.4 says which stand.",
+    "Nothing is committed; the lane's changes are under docs/yard/beast/mechanic/ only.",
+    "specs/otherway.json (14.4's round 3 rows) was not run again; I held 14.4 against its kept file. Every other kept result was run again on both seed pools and equals the kept file.",
+    "Rounds 1 and 2's comparisons (the cmp-*.txt prints) were not run again.",
+    "My probes read fixed decks with the simulation's own player and prices; no whole run, page, trophy or shop.",
+    "I mended nothing in the simulation's player: Found You! still reads under a card that does nothing.",
+    "The harness's own routes measure was not run: the game's pack is still the scaffold's.",
+    "The five drafts of round 1 were not read again.",
+    "No ask was filed: my paths are the report and my notes. Finding 3 may need one of the fixer.",
+    "Nothing was fetched from the web. Nothing was committed."
+  ],
+  "claims": [
+    "With decks of 17 at Act 2's and Act 3's sizes, on dev and confirm seeds, each of the three route decks wins more fights and more bosses than the plain deck of 17.",
+    "The player who plays every card wins 0% to 40.3% of fights with any of the five decks at either size, aiming either way, and clears 0 acts of 800.",
+    "At Act 2's size the five best single finds win 230 to 248 fights of 320 with the starter; no one card stands far above the next.",
+    "A held room is paid nothing for days or turns, and in the simulation earns less prize money and loses more health than the same rooms caught at once.",
+    "One, two and three Read Me the Rules win 201, 246 and 298 fights of 320 at Act 2's size where cards that do nothing win 145, 142 and 150.",
+    "Not proved: at 24 cards the plain deck is level with the route decks at Act 3's size as drafted.",
+    "Every kept result I ran again equals its kept file: sim.py's own parts and beside.py's beside, finds, draws and stall specs, each on dev and confirm seeds (ten files).",
+    "The example fight prints byte-equal to the kept file.",
+    "Both names tools exit 0 on the document, sim.py, beside.py, the reviser's report, my report and my notes.",
+    "My runs wrote nothing in the lane: it holds the reviser's 17 changed files only, all under docs/yard/beast/mechanic/.",
+    "Round 2's findings 2 to 6 and LN33 are mended; finding 1 is not."
+  ],
+  "asks": [
+    "T3-pen-push"
+  ],
+  "probes_that_failed": [
+    "A hand of five with unplayed cards kept: route decks fell to or under the starter on round 2's sizes (a find made the deck worse again).",
+    "Panic from noise alone: plays-everything wins 37% with plain and 76% with Hype at Act 2's size.",
+    "Noise that reaches the held: taxes every held door and parts no decks of 24 once fights are let run.",
+    "A count's Fright that stops at the nerve: plays-everything wins 66% with Hype.",
+    "The din (Loud past five a turn makes loose things hit harder): does not bind alone and parts no decks of 24.",
+    "A prize that waits for the bars: nothing gained over a prize that is not pushed with.",
+    "The full house as a route (Squeeze In as written, by the strain held, a chain by nerve): under plain at every size.",
+    "For the starter under panic: health 80, hits a tenth softer (14 acts of 20 each)."
+  ],
+  "decisions": [
+    {
+      "kind": "rule",
+      "what": "Panic is the rule that keeps quiet scarce: Fright past a thing's nerve is strain.",
+      "alternative": "A hand of five with unplayed cards kept; panic from noise alone; noise that reaches the held; a count's Fright that stops at the nerve; the din; energy.",
+      "evidence": "14.4 (specs/otherway.json): without panic plays-everything wins 85.9% of Act 2's fights with the plain deck, with it 5.9% (6.6%); each other answer leaves that player winning or takes the careful player down too.",
+      "overrule": "panic: \"off\" in the pen's tuning; or section 18, Energy."
+    },
+    {
+      "kind": "rule",
+      "what": "Round 2's hand stays (half the deck a turn), now counted by the deck and not the pile, so a card that draws takes nothing from the next hand.",
+      "alternative": "Change the hand itself, which LN32 does not list among the things to keep.",
+      "evidence": "LN31 asks that a find never cost by size; a hand of five left route decks at or under the starter in the probes. The cost is said: at 24 cards size is still most of a deck's power (7.2).",
+      "overrule": "hand: \"five\" in the pen's tuning; fork 3's second axis."
+    },
+    {
+      "kind": "rule",
+      "what": "What a thing takes of the prize, it does not push the bars with.",
+      "alternative": "A prize that waits for the bars; mending the pilot's leaf alone.",
+      "evidence": "14.4: round 2's pot under panic wins 80% of Act 2's fights and no boss; with the rule 99.7% and 39. A prize that waits adds nothing on top.",
+      "overrule": "prize: \"pushes\" in the pen's tuning."
+    },
+    {
+      "kind": "scope",
+      "what": "Three routes: the cards of a held door (the full house) are no route again; they stay in the pool.",
+      "alternative": "Keep four routes and report one under plain.",
+      "evidence": "7.4: beside a plain deck of their size they won 20 to 87% of fights where plain won 88 to 100%, at every size and number tried.",
+      "overrule": "Put full-house back in plan.archetypes."
+    },
+    {
+      "kind": "method",
+      "what": "A route's deck is read as the plain deck of 17 with five finds swapped for the route's three scalers and two adders, Steel Bars and Take Cover kept.",
+      "alternative": "Round 2's decks of seven route cards.",
+      "evidence": "Seven route cards carry none of the plain finds' Block, so that reading compared Block and not the route (14.6, item 12).",
+      "overrule": "specs/beside.json names the decks; any deck reads as \"+A|B|C\"."
+    },
+    {
+      "kind": "numbers",
+      "what": "The sizes moved: Act 1's things to 0.85 of round 2's, Act 2 to three times and Act 3 to four times, hits a quarter harder and half again.",
+      "alternative": "Keep round 2's sizes and report plain decks winning every fight.",
+      "evidence": "10.5, 14.4: at round 2's sizes the plain 17 won all; under panic the starter cleared 11 acts of 20 on round 2's things and 18 (17) resized.",
+      "overrule": "A4 and A6 set the game's; fork 3's second axis."
+    },
+    {
+      "kind": "numbers",
+      "what": "Six card numbers moved: Found You! 9, Steel Bars 10, Take Cover 9, Read Me the Rules quiet, A Week Goes By with Block 4, Day One Hundred by the whole count, Crowd Barrier twice his Hype.",
+      "alternative": "Round 2's numbers.",
+      "evidence": "14.4, a row each; 14.9 for Read Me the Rules.",
+      "overrule": "A3 writes the game's pool."
+    },
+    {
+      "kind": "rule",
+      "what": "Nothing is paid for the days on a door or for a turn passing; the trophy for a hundred-day cell is gone.",
+      "alternative": "The referee's remedy: a trophy only for a lock that catches a pen the bars could not have held.",
+      "evidence": "14.10: both pay the held room nothing (0 such locks with the starter); the first cannot be waited for.",
+      "overrule": "Name the trophy in 7.3 and its test in promise 19."
+    },
+    {
+      "kind": "numbers",
+      "what": "Hard rooms stand from the story's row 7 (spacing.from hard 6) at weight 16; the two bunk rooms are worded Rest and Read.",
+      "alternative": "LN33's other arm: hard pieces of their own for rows 4 and 5.",
+      "evidence": "10.6: 300 plans on the lane's own maker with no fault, 2.6 Hard rooms a plan, none with none; the story's pieces stay where it put them.",
+      "overrule": "A1 changes the content, or T2 writes hard pieces for rows 4 and 5."
+    },
+    {
+      "kind": "method",
+      "what": "The simulation's cap of 25 turns is lifted to 120 and every reading was run again.",
+      "alternative": "Keep the cap and report it.",
+      "evidence": "Twelve of the plain deck's seventeen lost fights at Act 2's size were fights at the cap, which the rules do not call lost (14.7).",
+      "overrule": "TURN_CAP in sim.py."
+    },
+    {
+      "kind": "scope",
+      "what": "Fork 8 (full-house) is taken out and no fork is added for the din or for noise that reaches the held; seven forks.",
+      "alternative": "A fork on a rule that reads a grown hand.",
+      "evidence": "7.2: with fights let run, neither rule parts decks of 24.",
+      "overrule": "Add the fork with DIN_FREE as its arm."
+    },
+    {
+      "kind": "scope",
+      "what": "One ask filed (T3-pen-push, to graphics); T3-map-rules's line left as filed though two of its four parts are answered in core.",
+      "alternative": "Close T3-map-rules and file a narrower one.",
+      "evidence": "The answer came with T2-plan-settled; 11.4 says what stands.",
+      "overrule": "pnpm yard ask --answer T3-map-rules, then file the two parts that stand."
+    },
+    {
+      "kind": "evidence",
+      "what": "I read the routes and the careless player with decks round 3 did not read, and rank findings 1 and 2 on them",
+      "alternative": "Take 7.2's tables as the proof",
+      "evidence": "The tables of findings 1 and 2, on dev and confirm seeds, on the lane's own beside.py and sim.py; specs and results in my scratch folder",
+      "overrule": "Read both findings as open and leave them to T5"
+    },
+    {
+      "kind": "verdict",
+      "what": "LN32 is contradicted in two of its five proofs, though each holds for the five decks the round named",
+      "alternative": "Call them partly met",
+      "evidence": "LN32's words are 'any deck' and 'the plain deck of its size'; round 2's referee's own deck of 3 Steel Bars and 4 Take Cover was not read again and beats every route deck",
+      "overrule": "Take readings 18 and 19 as the owner's: the proofs are for the decks named"
+    },
+    {
+      "kind": "gate",
+      "what": "The gate's first part fits but for panic's path; the other two parts are met",
+      "alternative": "Call it fit, as the reviser does; or call it failed",
+      "evidence": "engine/damage.ts stops at zero and emits nothing when nothing is lost; T3-zero-say's words; the contract's hooks",
+      "overrule": "The session's judgment of the gate"
+    },
+    {
+      "kind": "verdict",
+      "what": "L76 is answered, with the square's pay for a crowd listed as a reading (20)",
+      "alternative": "Call the square a pay for lingering",
+      "evidence": "No pay reads days or turns (promise 19); the same cell pays the same on any turn, and the days deck's searching player takes it in two turns",
+      "overrule": "Reading 20: name a trophy in 7.3, or pay a cell by its head count alone"
+    },
+    {
+      "kind": "scope",
+      "what": "The cut to three plain finds (Found You! 12 to 9, Steel Bars 13 to 10, Take Cover 12 to 9) is a reading for the owner (21), not a finding",
+      "alternative": "A finding under L128",
+      "evidence": "Its reason is shown as L127 asks and the numbers are drafts A3 writes again; but the cut took 7 bosses from plain and none from Hype at Act 3's size and did not put Hype above plain decks",
+      "overrule": "Put 12, 13 and 12 back and raise Hype's own numbers"
+    },
+    {
+      "kind": "scope",
+      "what": "Finding 4 (the growth line beside a plain deck) stands apart from finding 1",
+      "alternative": "Fold it into finding 1",
+      "evidence": "It is the bold row's own measure (L124), and 7.2 counts the routes as clearing while 11.4 asks for the other base",
+      "overrule": "Read it as part of finding 1"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
