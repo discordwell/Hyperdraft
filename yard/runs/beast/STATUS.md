@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | ready | 1 | first |  |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes at last read: 41 rows (LN6..LN44, LN1 |
+| T7 | running | 1 | first | 5 h (over 3 h) |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes at last read: 41 rows (LN6..LN44, LN1 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
