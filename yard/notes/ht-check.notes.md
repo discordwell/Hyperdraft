@@ -70,3 +70,8 @@ Scratch: yard-ht-scratch/check/.
     reads "player". Growth: fails (taking none beats every first offer by act 2). Boss: every boss and elite under
     15% idle. Tiers: Temper carries at tier 2 as B read (no run reaches act 2's boss: B's 24 runs; with this player
     189 of 200 reach act 2, so the tiers read may come from runs this time).
+- sim:cause READ, trunk delve, the measuring player at the default beam (10), 200 runs: 80 of 15,437 turns beaten
+  (0.5%, line 2%), mean gain 21 HP, runs won 0 both ways: TRUSTED (247 s). Theory (1.5 to 3%, "player") wrong: the
+  probes and the run search leave fewer beaten turns on T5 r10 than A's plateau probe read before them (2.5%). Its
+  worst turn (+1,164 HP, "Brace on 1" against a row of three) is the loss plateau the probes mend; it remains once.
+  So the trunk's delve needs no players/search.json today.
