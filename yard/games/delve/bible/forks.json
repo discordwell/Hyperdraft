@@ -351,10 +351,10 @@
     {
       "id": "mason-blow",
       "from": "T3 r5 16.4; T3 r6 13.15 and 16.4 (the planning player's readings); the T3 r6 referee's finding 3 (the Fold far ahead); LN70, LN73, LN93",
-      "measure": "Whole runs on Hard, each road from its first-morning seed with two of its own kind joining the deck after the third and sixth fights won (Drystone Walls for the mason, Cairns for the cairn road, two edges worked at the forge for the smith), the same seeds for every road: (a) the mason's runs won; (b) the share of the mason's Works with three or more walls standing in which no card is laid; (c) the mason's lead, its runs won less the larger of the cairn road's and the smith's on the same seeds, with each road's share of the health taken off foes printed beside it.",
+      "measure": "Whole runs on Hard, each road from its first-morning seed with two of its own kind joining the deck after the third and sixth fights won (Drystone Walls for the mason, Cairns for the cairn road, two edges worked at the forge for the smith), and a Topple for the mason after the sixth so that arm topple-fold has a card to read (T4 round 4's integrator: with walls alone it played as as-decided), the same seeds for every road: (a) the mason's runs won; (b) the share of the mason's Works with three or more walls standing in which no card is laid; (c) the mason's lead, its runs won less the larger of the cairn road's and the smith's on the same seeds, with each road's share of the health taken off foes printed beside it.",
       "direction": "(c) lower is better (LN70, LN73: rival roads that win, and no one pick far ahead), with (b) not above as-decided's and (a) not below the larger of the other two roads' runs won. Of the arms that hold both, the one with the lowest (c). A win rate alone settles nothing; LN93 gives the Fold a cost of its own at T5, never a cap.",
       "player": "the reference player at the strong player's settings (makeBot t2, the module's leaf with its road and wave terms: the planning player of synthesis 13.15), drafting and forging by the population's lists (players/runs.ts)",
-      "population": "the three roads' decks from their seeds with their kind granted after fights 3 and 6 won x 200 dev seeds (0 to 199), Hard, whole runs",
+      "population": "the three roads' decks from their seeds with their kind granted after fights 3 and 6 won, and the mason a Topple after fight 6, x 200 dev seeds (0 to 199), Hard, whole runs",
       "arms": [
         {
           "name": "as-decided",
@@ -4046,7 +4046,7 @@
         "to": 200
       }
     ],
-    "chunkThreadSeconds": 15,
+    "chunkThreadSeconds": 30,
     "workers": 1,
     "wallBudget": 21600,
     "cwd": "."

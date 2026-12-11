@@ -231,6 +231,13 @@ export const ROAD_PLANS: Readonly<Record<Road, RunPlan>> = {
 /** The smith with every edge it draws worked at the forge as ore allows (forks.json temper-step): no cap. */
 export const SMITH_EVERY_EDGE: RunPlan = { ...ROAD_PLANS.edge, workedCap: null };
 
+/**
+ * mason-blow's mason: its two walls and a Topple after the sixth fight won, in every arm, so that arm `topple-fold` (a
+ * Topple under a Fold hits once more for each wall it throws) has a card to read. With walls alone no deck held a Topple
+ * and the arm played as as-decided (T4 round 4's forks unit). Round 5's mason took a Topple too (synthesis 13.15).
+ */
+export const MASON_WITH_TOPPLE: RunPlan = { ...ROAD_PLANS.mason, grants: [...twoAfter("wall"), { kind: "topple", after: 6 }] };
+
 /** light-room's card, and its two controls: the deck without it, and with it given at the starter's tier after the third fight won. */
 const LIGHT_ROOM: KindKey = "lightroom";
 const WITHOUT_IT: Control = { name: "without-light-the-room" };
@@ -320,11 +327,11 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.digPrice(r.acts, ORE_POLICIES.map((p) => p.name)),
   },
   "mason-blow": {
-    about: "whole runs on Hard for the strong player x the three roads from their seeds (two Cairns, two Drystone Walls, after fights 3 and 6 won; the smith's edges worked at the forge, two at most)",
+    about: "whole runs on Hard for the strong player x the three roads from their seeds (two Cairns, two Drystone Walls, after fights 3 and 6 won, and the mason a Topple after fight 6; the smith's edges worked at the forge, two at most)",
     player: "strong",
     probes: NO_PROBES,
     hard: true,
-    plans: ROAD_PLANS,
+    plans: { ...ROAD_PLANS, mason: MASON_WITH_TOPPLE },
     controls: [AS_IT_IS],
     units: (_g, seeds) => runUnits(seeds, ROADS, [AS_IT_IS]),
     measure: (r) => M.masonBlow(r.runs),
@@ -340,7 +347,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.temperStep(r.runs),
   },
   "light-room": {
-    about: "whole runs on Hard for the strong player x the three roads as mason-blow builds them x without Light the Room and with it given at the starter's tier after fight 3 won",
+    about: "whole runs on Hard for the strong player x the three roads from their seeds (two of their kind after fights 3 and 6 won; the smith's edges worked at the forge, two at most) x without Light the Room and with it given at the starter's tier after fight 3 won",
     player: "strong",
     probes: NO_PROBES,
     hard: true,

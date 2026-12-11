@@ -588,9 +588,30 @@ describe("the whole-run forks' populations", () => {
     const after = (id: string, road: Road) => POPULATIONS[id]!.plans![road]!;
     for (const id of WHOLE_RUN_FORKS) {
       expect(after(id, "cairn").grants, id).toEqual([{ kind: "cairn", after: 3 }, { kind: "cairn", after: 6 }]);
-      expect(after(id, "mason").grants, id).toEqual([{ kind: "wall", after: 3 }, { kind: "wall", after: 6 }]);
+      const topple = id === "mason-blow" ? [{ kind: "topple", after: 6 }] : [];
+      expect(after(id, "mason").grants, id).toEqual([{ kind: "wall", after: 3 }, { kind: "wall", after: 6 }, ...topple]);
       expect(after(id, "edge").grants, id).toEqual([]);
       expect(after(id, "edge").workedCap, id).toBe(id === "temper-step" ? null : 2);
+    }
+  });
+
+  // The card each road switch is read by (course/work.ts). An arm that sets one plays as as-decided unless a deck of its
+  // population holds that card: mason-blow's topple-fold did, while the mason was granted walls alone (T4 round 4).
+  const READ_BY: Readonly<Record<string, string>> = { foldFresh: "fold", foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
+  it("every whole-run arm's switch is read by a card some deck of its population holds, so no arm plays as as-decided by construction", () => {
+    for (const id of WHOLE_RUN_FORKS) {
+      const pop = POPULATIONS[id]!;
+      const held = new Set<string>([
+        ...STARTER,
+        ...SEEDS.flatMap((s) => [...s.cards, ...pop.plans![s.road]!.grants.map((g) => g.kind)]),
+        ...pop.controls.flatMap((c) => (c.grants ?? []).map((g) => g.kind)),
+      ]);
+      for (const arm of forks.find((f) => f.id === id)!.arms)
+        for (const path of Object.keys(arm.sets)) {
+          const key = /^tuning\.mech\.course\.(\w+)$/.exec(path)?.[1];
+          const kind = key === undefined ? /^cards\.delve_(\w+)\./.exec(path)?.[1] : READ_BY[key];
+          expect(kind !== undefined && held.has(kind), `${id} ${arm.name}: ${path}`).toBe(true);
+        }
     }
   });
 

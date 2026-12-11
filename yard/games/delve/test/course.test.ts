@@ -954,6 +954,8 @@ describe("promise 33 (LN87, LN92 (2)): Light the Room is set on its block for on
     expect(narrate(f.events, observe(fixture, one), observe(fixture, f.after))).toContain("Beside the course: Light the Room fires.");
     const two = work(one, `${brace}@0`);
     expect(narrate(two.events, observe(fixture, one), observe(fixture, two.state))).toContain("Beside the course: Light the Room fires.");
+    // Each fire names its card and its block (-1 beside the course), so a reader credits its hits without its words.
+    expect(flat(two.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" ? [e.about] : []))).toEqual([{ card: lr, block: -1 }, { card: brace, block: 0 }]);
   });
 });
 

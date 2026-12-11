@@ -3151,8 +3151,8 @@ where it lives and what tests it. The breaks are in 16.3, and the module's membe
    (`course.spike` and `course.stands` rewritten; `course.count`, `course.fold-strike` and `course.temper-row`
    added). Tests: `test/scales.test.ts` (each card states what its data reads); `test/course.test.ts` (section 3's
    card table at stone and at bluesilver).
-8. **`value`** (the player, not a rule). `mechanics/course/value.ts`, and the search's grow in
-   `mechanics/course/row.ts`. Test: `test/value.test.ts`, by behaviour, each on a position: 16.0 item 8's three;
+8. **`value`** (the player, not a rule). `mechanics/course/value.ts`, with `cairnPlace` for LN89. The search
+   (`mechanics/course/row.ts`) is unchanged: its seeds and `grow` reach LN89's row, and the miss was the leaf's. Test: `test/value.test.ts`, by behaviour, each on a position: 16.0 item 8's three;
    round 6's two (the last foe felled with a written wave to come; the Fold and a wall to its right at the
    Lamp-eaters on the first Work); LN89's (Cairn, Cairn, Drive Home); the T3 round 6 referee's finding 7's (no wall
    built for the term with no Fold in the deck). `STAND_CAP`'s examples stand.
@@ -3163,8 +3163,10 @@ where it lives and what tests it. The breaks are in 16.3, and the module's membe
     `mechanic.contract`.
 11. **The forks** (16.4). `mason-blow`, `temper-step` and `light-room` in `bible/forks.json`, 13 arms in 130 chunks,
     and `spike-bill`'s note. Their populations are in `players/forks.ts`, their measures in `players/measures.ts`,
-    and the whole runs in `players/runs.ts`. Tests: `test/forks.test.ts` (the job parses, and each arm runs once on
-    one seed); `test/runs.test.ts` (a whole run ends, a grant joins the deck after its fight, and a boss's
+    and the whole runs in `players/runs.ts`. In `mason-blow` the mason is granted a Topple after the sixth fight too,
+    so that `topple-fold` has a card to read. Tests: `test/forks.test.ts` (the job parses; each fork's `as-decided`
+    arm runs once on one seed, and every arm in the sweep; every arm's switch is read by a card some deck of its
+    population holds); `test/runs.test.ts` (a whole run ends, a grant joins the deck after its fight, and a boss's
     first-Work fall and a held block are counted). T5 runs the job.
 12. **The routes measure, run on the module at the join**: `pnpm discover:routes --game delve`, at the tool's own
     seed. Against 13.15: one arranged road (Raise the Fold, 1 hand of 24); Drive Home pool-fed; Temper dead (every
@@ -3472,7 +3474,7 @@ arms, 130 chunks. A win rate alone settles none of them.
 
 | Fork | Its arms | Measure | Direction |
 |---|---|---|---|
-| `mason-blow` | `as-decided` (`foldFresh` "whole"); `strike-base` (`foldFresh` "base"); `strike-none` (`foldFresh` "none"); `fold-squares` (`foldShape` "square"); `topple-fold` (`toppleFold` 1) | Each road from its seed, two of its kind joining the deck after the third and sixth fights won (Drystone Walls, Cairns, two edges worked at the forge), the same seeds: (a) the mason's runs won; (b) the share of the mason's Works with three or more walls standing in which no card is laid; (c) the mason's lead, its runs won less the larger of the other two roads', with each road's share of the health taken off foes beside it | (c) lower (LN70, LN73: rival roads that win, and no one pick far ahead), with (b) not above `as-decided`'s and (a) not below the larger of the other two roads'. Of the arms that hold both, the lowest (c). The Fold's cost of its own is T5's, never a cap (LN93) |
+| `mason-blow` | `as-decided` (`foldFresh` "whole"); `strike-base` (`foldFresh` "base"); `strike-none` (`foldFresh` "none"); `fold-squares` (`foldShape` "square"); `topple-fold` (`toppleFold` 1) | Each road from its seed, two of its kind joining the deck after the third and sixth fights won (Drystone Walls, Cairns, two edges worked at the forge), and a Topple for the mason after the sixth, so that `topple-fold` has a card to read (T4 round 4's join: with walls alone the arm played as `as-decided`), the same seeds: (a) the mason's runs won; (b) the share of the mason's Works with three or more walls standing in which no card is laid; (c) the mason's lead, its runs won less the larger of the other two roads', with each road's share of the health taken off foes beside it | (c) lower (LN70, LN73: rival roads that win, and no one pick far ahead), with (b) not above `as-decided`'s and (a) not below the larger of the other two roads'. Of the arms that hold both, the lowest (c). The Fold's cost of its own is T5's, never a cap (LN93) |
 | `temper-step` | `as-decided` (`temperSet` "fewer": a step fewer in the Work it is set); `waits` ("waits": round 6's rule, never); `whole` ("whole": round 5's, often); `two-a-step` (`temperPer` 2); `quiet` (`temperRings` false); `bar-by-place` (`temperBar` "place") | The smith from Temper with edges worked at the forge, beside the other two roads from their seeds with two of their kind granted, the same seeds: (a) the smith's runs won; (b) the share of the smith's runs in which each boss (the Great Tor, the Mason, the King) falls on its first Work, each printed; (c) noise an act, beside the other two roads' | (b) rare and above none for some boss (LN74: a first-Work kill is allowed, stays rare, and no rule forbids it), with (a) inside the band the other two roads span or above it. Of the arms whose (b) is above none, the lowest (b) whose (a) holds. `waits` holds (b) at none by rule and is read only as the never end. `quiet` is taken only if (a) and (c) show the ring is no bill |
 | `light-room` | `as-decided` (it leaves its block after the Work it is set); `keeps-its-block` (`beside` false on its card) | Each road's deck from its seed with two of its kind granted, with Light the Room given at the starter's tier after the third fight won, against the same deck and seeds without it: (a) runs won with it less without it, by road; (b) the share of the Works after it is set in which a card was left in hand while no block was free (LN88); (c) its share of the health taken off foes in the runs that hold it | (a) higher, and at or above none for at least one road (LN78: a card a deck wants); (b) lower. Of the two arms, the higher (a) summed over the roads; a tie goes to `as-decided`, which holds no block after its Work (LN88) |
 
@@ -3509,7 +3511,11 @@ partner's `feeds`. The plan's counts hold how many there are.
 **What a card says it grows with** (LN94, 2026-12-11). `plan.scalesSaid` gives, for each count the course's `scales`
 names (6.1's last table), the words a card's text says it grows with that count, read off the cards as they stand
 after round 6. The gate's `mechanic.scales-said` (harness unit HR-C) reads every course card's words, at every
-tier, against what `scales` states for it.
+tier, against what `scales` states for it. As built (T4 round 4's join), keyed by `SCALES`: the Cairns by "each Cairn
+standing on the course", the walls by "with more drystone walls on the course", the worked edges by Temper's "3 tiers
+up when one of them is bluesilver or better, 9 when two are" (a pattern, any tier's name), the ore by "for each ore
+dug this fight", the walls' health by Topple's "wall to the left: hit ... for their health", and `turns` by "5 more
+each time it fires" (a pattern, any number). The gate passes: 22 cards, 7 of them state a count.
 
 | Road | `plan.archetypes` | Its scaler (`scales`) | Its partners | Its seed (4.3) |
 |---|---|---|---|---|
