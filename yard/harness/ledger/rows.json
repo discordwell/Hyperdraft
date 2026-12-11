@@ -4046,6 +4046,21 @@
     "proposed": []
   },
   {
+    "id": "LN72",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Round 6 of the mechanic keeps round 5's three counts and their proofs and settles in whole runs on Hard, each arm printed beside its road's first-morning seed alone and paired by seed, that a road is built during the run and not won by its seed (the seed alone wins markedly less than the road built on it, and each further card of the road's own kind up to the third gains more seeds than it loses, read with a player that plans the road so the pilot is ruled out as the cause), that Light the Room and Struck Lode each either win runs with their partners or stop being offered as rewards that lower a run, and that no road fells any boss on its first Work in more than a few runs of a hundred, with every sentence the referee's finding 7 lists corrected.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it settles the second game's own three roads after round 5's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
     "id": "B5.14-scene-shown",
     "date": "2026-12-06",
     "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",

@@ -158,16 +158,16 @@
     },
     "T3": {
       "status": "running",
-      "round": 5,
+      "round": 6,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.)",
       "work": [
         "several"
       ],
-      "run": "wf_eacfc57e-99d",
-      "started": "2026-12-10T20:14:15.580Z",
-      "progress": "2026-12-10T20:14:15.580Z",
+      "run": "wf_f1943843-4fe",
+      "started": "2026-12-11T00:37:01.001Z",
+      "progress": "2026-12-11T00:37:01.001Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -175,7 +175,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -184,7 +184,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T20:14:15.580Z",
         "cost": null
       },
       "listed": {

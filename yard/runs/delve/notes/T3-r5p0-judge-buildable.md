@@ -1,0 +1,23 @@
+# T3 r5 p0 judge-buildable: notes
+
+- Start. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T3/r5/p0/judge-buildable.
+- Late notes read at start: LN1 to LN71.
+- Read draft-1's report. Next: drafts 2, 3, 4, codex; then each draft's document in the lane and its probe diff.
+- Read all five reports and draft-1's document whole. Late notes re-read: still LN1 to LN71.
+- draft-1: counts by kind standing (Cairns, walls, Hones); Temper set beside the course, reach "course"; ops gain fields; check rule changes. Routes measure seeds 1 to 12; confirm seeds for runs. Smith 4.5%/4.0%.
+- draft-2 read whole: static counts by kind; Temper counts itself + Hones (2 tiers a point), reads self-starting by 0.01 (2.51), 0 of 800 wins; meadow resized (data change outside LN71's "every other rule"); dev seeds only, tool seed 1 only; card data swaps `grows` for a named kind in types.ts.
+- draft-3 read whole: Drive Home leaves starter (Hone in); Temper reads Hones in the deck via init(es, run); Fold linear 8 a point; meadow resized; first morning choice needs A1's run layer (not built); confirm seeds 1500-1999, 500 runs; seeds 1,3,6,7 of routes; fails filler at seeds 3,6,7 for Fold/Temper.
+- draft-4 read whole: Temper counts Chisels laid to its right this Work; Fold first wall pays nothing (flat 32); routes measure run with a scales STAND-IN and the decided rule's table spliced from two runs; Temper reads "dead"; whole runs use a changed forge list (wall early) and opening seeds; seed 1 only.
+- codex draft read whole. Temper and Fold keep +1 a Work (scale word carries `turns`), gated by one card each (Sledge; Topple + wall). Bare starter Act 1 74/100. Whole runs from prepared decks; reward-only 5, 1, 2 of 100.
+- Verified from the seats' own outputs (read only):
+  - draft-4: out/r-final/routes.md reads the Fold self-starting (4.34, 6.38), 1 arranged; out/r-firstfree/routes.md reads 2 arranged with a different Temper first step. No one run holds the decided rule. Temper dead in both. Module scales.ts unchanged (stand-in).
+  - codex: out/routes-final.md (lab's shape, 48 fights, seed 6, run in work/copy = rule before the last Drive Home floor change) reads 2 separate arranged routes, Temper joined to the self-starting route; out/routes-end.md (12 fights, shortlist 4, run in work/final) reads 3. The draft prints the 12-fight one.
+  - draft-1: out/routes/rH/f3.md (seed 3) reads 0 arranged, all five self-starting; the draft prints the numbers (2.50, 2.59, 2.54) and files T3-filler-partners.
+  - draft-3: pkgA-s1.md 3 arranged; fin-s6 1 arranged; fin-s3, fin-s7 2.
+  - draft-2: routes-d3: 2 arranged, Temper self-starting.
+- Engine read: all five change only games/delve/mechanics/course (+ foes.ts sizes, drive.ts recorder); S each. bold.one-route `rides` = holds scaler and a partner: starter with Drive Home + Cairn rides in drafts 1, 2, 4 by construction; not in 3 (no scaler in starter) or codex (starter holds no Hone).
+- data.ts refuses a spike whose grows < 1: drafts 1 to 4 change the module's check; codex keeps grows.
+- Ranking forming: 1, 3, 4, codex, 2.
+- Report written: run/results/T3/r5/p0/judge-buildable.md. Order: draft-1, draft-3, draft-4, draft-codex, draft-2.
+- Late notes re-read before finishing: LN1 to LN71, no new row.
+- Filed no ask. Changed no file in the lane. Started no process that outlives the seat.
