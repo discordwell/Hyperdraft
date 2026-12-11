@@ -900,3 +900,4 @@
 {"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN100","event":"note","row":"LN100","state":"taken","by":["T4 r4 p0"]}
 {"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN101","event":"note","row":"LN101","state":"taken","by":["T4 r4 p0"]}
 {"at":"2026-12-11T05:09:07.383Z","key":"ready|T5|r8|p0","event":"ready","stage":"T5","round":8,"part":0,"work":"job","role":"again"}
+{"at":"2026-12-11T05:40:43.641Z","key":"started|T5|r8|p0|job","event":"started","stage":"T5","round":8,"part":0,"work":"job","run":"job"}
