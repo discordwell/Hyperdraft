@@ -22,6 +22,7 @@
 // lines and quoted "road_kid" under the box, HO 2026-12-10). The first game's was written by hand once
 // (docs/yard/noir/words/owner-lines.md).
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -117,18 +118,59 @@ function onePageOf(m: Manifest): NonNullable<StoryHead["onePage"]> {
   return lines === null || lines.length === 0 ? { missing: `no one page: ${shown} has no section headed "${ONE_PAGE}"` } : { lines, from: shown };
 }
 
+/** A picture of a folder: its name, its size in bytes, and its bytes when asked for. */
+type Picture = { readonly file: string; readonly size: number; readonly bytes: () => Buffer };
+
+const git = (root: string, args: readonly string[], input?: Buffer): Buffer | null => {
+  const r = spawnSync("git", ["-C", root, ...args], { input, maxBuffer: 256 * 1024 * 1024 });
+  return r.status === 0 ? r.stdout : null;
+};
+
+/**
+ * The pictures of a folder the checkout does not hold, read from the head's tree: the trunk's checkout keeps no art
+ * run (its cones are the code and the documents), so the theme page of the third game said "no composed screens"
+ * beside 41 of them (2026-12-11). A picture kept in LFS is read through its pointer.
+ */
+function picturesInTree(root: string, shown: string): Picture[] {
+  const names = git(root, ["ls-tree", "--name-only", "HEAD", `${shown}/`])?.toString("utf8").split("\n").filter(Boolean) ?? [];
+  const out: Picture[] = [];
+  for (const path of names) {
+    if (MIME[extname(path).toLowerCase()] === undefined) continue;
+    const blob = git(root, ["cat-file", "blob", `HEAD:${path}`]);
+    if (blob === null) continue;
+    const pointer = blob.length < 1024 && blob.toString("utf8").startsWith("version https://git-lfs") ? blob : null;
+    const size = pointer === null ? blob.length : Number(/^size (\d+)$/m.exec(pointer.toString("utf8"))?.[1] ?? 0);
+    out.push({ file: path.slice(shown.length + 1), size, bytes: () => (pointer === null ? blob : (git(root, ["lfs", "smudge"], pointer) ?? Buffer.alloc(0))) });
+  }
+  return out;
+}
+
+function picturesOf(root: string, shown: string): Picture[] {
+  const folder = join(root, shown);
+  if (!existsSync(folder)) return picturesInTree(root, shown);
+  return readdirSync(folder).filter((f) => MIME[extname(f).toLowerCase()] !== undefined).map((f) => ({ file: f, size: statSync(join(folder, f)).size, bytes: () => readFileSync(join(folder, f)) }));
+}
+
 function screensOf(m: Manifest, budget: number): { readonly head: NonNullable<StoryHead["screens"]>; readonly used: number } {
   if (m.art === undefined) return { head: { missing: `no composed screens yet: yard/games/${m.id}/game.json names no picked style (the style stage names its art run and kept style)` }, used: 0 };
   const shown = `${m.art.run}/style/${m.art.style}/screens`;
-  const folder = join(m.root, shown);
-  const files = existsSync(folder) ? readdirSync(folder).filter((f) => MIME[extname(f).toLowerCase()] !== undefined).sort() : [];
+  // One size of each composed screen: the style stage composes every screen at several sizes ("the-run.1024x768.png",
+  // "the-run.2560x1440.png"), and a page read by eye shows each once, the first by name.
+  const seen = new Set<string>();
+  const files = picturesOf(m.root, shown)
+    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
+    .filter((f) => {
+      const screen = f.file.replace(/\.[^.]+$/, "").replace(/[.-]\d+x\d+$/, "");
+      return seen.has(screen) ? false : (seen.add(screen), true);
+    });
   if (files.length === 0) return { head: { missing: `no composed screens: ${shown}/ holds none (the style stage composes them there)` }, used: 0 };
   let used = 0;
   const pictures = files.map((f): Screen => {
-    const size = statSync(join(folder, f)).size;
-    const fits = used + size <= budget;
-    if (fits) used += size;
-    return { file: f, caption: f.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), uri: fits ? `data:${MIME[extname(f).toLowerCase()]};base64,${readFileSync(join(folder, f)).toString("base64")}` : null };
+    const bytes = used + f.size <= budget ? f.bytes() : null;
+    // A picture whose bytes could not be read (an LFS object this machine does not hold) is listed without them.
+    const fits = bytes !== null && bytes.length > 0;
+    if (fits) used += bytes.length;
+    return { file: f.file, caption: f.file.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), uri: fits ? `data:${MIME[extname(f.file).toLowerCase()]};base64,${bytes.toString("base64")}` : null };
   });
   return { head: { pictures, from: shown }, used };
 }
