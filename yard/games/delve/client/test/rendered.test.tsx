@@ -27,7 +27,7 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_FIRST, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextWords, offerWords } from "../views.tsx";
 import { dugNow, oreWords } from "../bar.tsx";
 import { layerOf } from "../grid.tsx";
@@ -35,7 +35,7 @@ import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pres
 import { movesLine } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
@@ -267,8 +267,14 @@ describe("the course's marks before Work", () => {
     const c = fightLayout(b.box, [], 0, t.course.len).course;
     expect(width, "unscaled, the marks are wider than the block").toBeGreaterThan(c.block);
     expect(width * scale).toBeLessThanOrEqual(c.block + c.gap);
-    // A row wider still (a dig fired twice, a chip that says nothing changes) is drawn smaller, still on one line.
-    for (const wide of [c.block + c.gap + 1, 1.5 * c.block, 2 * c.block]) expect(wide * rowMarksScale(wide, c), String(wide)).toBeLessThanOrEqual(c.block + c.gap);
+    // A row wider still (a dig fired twice, a chip that says nothing changes) is drawn smaller, still on one line, until
+    // its words reach the text floor; wider than that it reaches over the gaps beside its block (T7 r9 integrator,
+    // 2026-12-11, screen.text-size).
+    for (const wide of [c.block + c.gap + 1, 1.5 * c.block, 2 * c.block]) {
+      const k = rowMarksScale(wide, c);
+      expect(k, String(wide)).toBeGreaterThanOrEqual(MARKS_LEAST);
+      if ((c.block + c.gap) / wide >= MARKS_LEAST) expect(wide * k, String(wide)).toBeLessThanOrEqual(c.block + c.gap);
+    }
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 4): a word for the next card with nothing next does nothing, "and the block
@@ -2071,5 +2077,22 @@ describe("the names under a row of marks, with Names on (the input spec names.sp
       expect(on.every((s) => s === 1), `${w} by ${h}`).toBe(true);
     }
     expect(Math.min(...scales(render(frame("example-2"), 1024, 768)))).toBeLessThan(1);
+  });
+});
+
+describe("the smallest words of a row of marks (screen.text-size)", () => {
+  // T7 r9 integrator, 2026-12-11: Drive Home's row (its fire, its Cairns' count and the seam) shrank to 0.61 to fit its
+  // block at 1024 by 768, and the count read 7.69 px, under the floor of 8.
+  it("never shrinks a row so far that a chip's number falls under the text floor at any size of the grid", () => {
+    for (const [i, [w, h]] of SIZE_GRID.entries()) {
+      const b = boxFor({ w, h });
+      if (!b.ok) continue;
+      expect(18 * 0.7 * MARKS_LEAST * b.box.scale, `${w} by ${h}`).toBeGreaterThanOrEqual(LIMITS["screen.text-floor"].value[i]!);
+    }
+    for (const [w, h] of [[1024, 768], [1280, 720]] as const) {
+      const rows = [...render(frame("example-2"), w, h).matchAll(/data-marks-scale="([0-9.]+)"/g)].map((x) => Number(x[1]));
+      expect(rows.length).toBeGreaterThan(0);
+      for (const k of rows) expect(k, `${w} by ${h}`).toBeGreaterThanOrEqual(MARKS_LEAST);
+    }
   });
 });

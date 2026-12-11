@@ -8,7 +8,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
+import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -456,9 +458,23 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: boolean, face: {
  * (T7 r2 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 the dig's take and its noise lay under the Pick on the
  * seam's face).
  */
+/** The smallest words a row of marks draws: a chip's number at u 0.7 (the shell's ChipFace sets it at 18 u). */
+const MARKS_TEXT_PX = 18 * 0.7;
+
+/**
+ * The least a row of marks is shrunk to: its smallest words stay at the screen checks' text floor at every size of the
+ * grid, as the design box scales them (T7 r9 integrator, 2026-12-11, screen.text-size: Drive Home's row, its fire, its
+ * Cairns' count and the seam, shrank to 0.61 at 1024 by 768 and its count read 7.69 px under the floor of 8). A row wider
+ * than its block at this scale reaches a little over the gaps beside it.
+ */
+export const MARKS_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i) => {
+  const b = boxFor({ w, h });
+  return b.ok ? LIMITS["screen.text-floor"].value[i]! / (MARKS_TEXT_PX * b.box.scale) : 0;
+}))) / 100;
+
 export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "block" | "gap">): number {
   const room = c.block + c.gap;
-  return width <= room ? 1 : Math.floor((room / width) * 100) / 100;
+  return width <= room ? 1 : Math.max(MARKS_LEAST, Math.floor((room / width) * 100) / 100);
 }
 
 /** The forecast's row over one block: its fire mark, what changes nothing there, and the face's own marks, on one line. */
