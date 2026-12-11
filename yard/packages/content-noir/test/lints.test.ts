@@ -25,7 +25,7 @@ import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
+import { beatLineFromTheFirstWave, eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -421,11 +421,12 @@ function encounterFaults(): string[] {
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
+    ...cases.flatMap((c) => beatLineFromTheFirstWave(content, c)).map((f) => `lint 26: ${f}`),
   ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH));
 }
 
-describe("encounter v2's lints 15 to 21: every case passes", () => {
-  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20 and 21 find nothing in the noir content", () => {
+describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
+  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20, 21 and 26 find nothing in the noir content", () => {
     expect(encounterFaults()).toEqual([]);
     const read = cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`);
     for (const k of Object.keys(NAMES_A_KIND_NOT_WORKED_WITH)) expect(read, k).toContain(k);
@@ -490,6 +491,20 @@ describe("encounter v2's lints catch what they are for", () => {
 
   // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
   // that person is there, or has a second way."
+  // The Her Mark 4c look, finding 2: the County Recorder said Every Death in Harrow's only line as its second beat
+  // opened, and the expert had put him down before it did. The case as it stood then, and the house, whose speaker the
+  // beat's own onOpen brings through the glass.
+  it("lint 26: a later beat's line said by an enemy who stands from turn 1", () => {
+    const death = content.cases[caseId("every_death_in_harrow")]!;
+    const before: CaseDef = { ...death, id: caseId("t_recorder_late"), opening: null, beats: [death.beats[0]!, { ...death.beats[1]!, line: death.opening! }] };
+    expect([death, before].flatMap((c) => beatLineFromTheFirstWave(content, c))).toEqual([
+      "t_recorder_late beat 2: its line is said by The County Recorder, who stands from turn 1 and can be put down before it opens",
+    ]);
+    const house = Object.values(content.cases).find((c) => c.act === 3 && c.tier === "boss")!;
+    expect(house.beats[1]!.line?.who).toEqual({ by: "enemy", enemy: "ashworth" });
+    expect(beatLineFromTheFirstWave(content, house)).toEqual([]);
+  });
+
   it("lint 21: a step that names an enemy without saying so, one with no Defeat way on them, and one worked with someone not there", () => {
     const talk = caseSteps(sal)[0]!;
     const unsaid: CaseDef = { ...sal, id: caseId("t_unsaid"), beats: [together(step("ask", "Ask Big Sal", [symbols(2, "lips")])), sal.beats[1]!] };

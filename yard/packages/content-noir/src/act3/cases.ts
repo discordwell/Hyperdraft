@@ -195,7 +195,10 @@ export const athenaeumChoir: CaseDef = {
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
-  opening: null,
+  // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie. As the fight opens, not as
+  // its second beat does (the Her Mark 4c look, finding 2): he stands from turn 1, so the expert put him down before
+  // the October books were found, and rule 175 dropped the case's only line (lint 26).
+  opening: { who: { by: "enemy", enemy: PENHALLOW }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
   // Story v2 C9 (the split's ruling 14): the black candle he writes by, on the counter between Augie and the Recorder
   // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
   people: [{ who: BLACK_CANDLE, at: 0.46 }],
@@ -209,8 +212,6 @@ export const everyDeath: CaseDef = {
         step("the_signature", "Compare the signatures", [symbols(6, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
         step("defeat_the_recorder", "Defeat the Recorder", [defeat(PENHALLOW)], { at: 0.38, pose: "boot" }),
       ],
-      // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie.
-      line: { who: { by: "enemy", enemy: PENHALLOW }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
     },
   ],
   optional: null,

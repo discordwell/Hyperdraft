@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, FlagId, Person } from "@yard/core";
-import { caseSteps, peopleAt } from "@yard/core";
+import { caseSteps, createLog, newRun, peopleAt, seed, startDay } from "@yard/core";
 import { content, noir } from "../src/index.ts";
 import { BALL_EXHIBITS } from "../src/act3/spine.ts";
 import { enc, start } from "./verify/helpers.ts";
@@ -47,9 +47,15 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
     expect(named.filter((n) => /\bHale\b/.test(n))).toEqual([]);
     expect(peopleIn(ball).some((p) => p.who === "hale")).toBe(false);
     expect(ball.people).toEqual([
-      { who: "ashworth", at: { x: 0.84, lift: 0.08 }, figure: "person.ashworth_lectern" },
+      { who: "ashworth", at: { x: 0.9, lift: 0.08 }, figure: "person.ashworth_lectern" },
       { who: "hale_crepe", at: { x: 0.52, lift: 0.08 } },
     ]);
+    // The Her Mark 4c look, finding 7: at 0.84 the footman, the second of the two in the room (the stage's row of two
+    // stands at 0.62 and 0.77), stood in front of the lectern and hid half of Ashworth. He stands clear of that spot by
+    // more than a figure's width.
+    expect(ball.enemies).toHaveLength(2);
+    const lectern = ball.people[0]!.at;
+    expect(typeof lectern === "number" ? lectern : lectern.x).toBeGreaterThanOrEqual(0.77 + 0.12);
     const serve = ball.beats[0]!.steps[0]!;
     expect(serve.subject).toEqual({ person: "ashworth" });
     expect(ball.opening).toEqual({ who: { by: "person", person: "ashworth" }, says: "Ambrose Hale gave his whole life to this city." });
@@ -161,5 +167,40 @@ describe("the people the art run painted, staged (story v2 C9, the split's rulin
   it("names each with the words written for it under VOICE.md", () => {
     const name = (id: string) => content.people[id as never]!.name;
     expect(["ashworth", "hale_crepe", "laundry_driver", "marked_man", "black_candle"].map(name)).toEqual(["Alderman Ashworth", "The mayor's portrait", "The laundry driver", "The marked man", "The black candle"]);
+  });
+});
+
+// The Her Mark 4c look, finding 3: A Truck Off Pier Nine came on day 5 and again on day 11 with the same driver saying
+// the same words, and the Dead Cart's widow on days 9, 10 and 11. Each of Act 3's street cases tells one event (C9 gave
+// each its own person), so each is `once` (rule 122): it comes back only when no unplayed street case of the act is left.
+describe("Act 3's street (rule 122): each tells one event, so none comes back while another is fresh", () => {
+  it("marks every Act 3 street case once, and no other act's", () => {
+    const street = Object.values(content.cases).filter((c) => c.street);
+    expect(street.filter((c) => c.act === 3).every((c) => c.once === true)).toBe(true);
+    expect(street.filter((c) => c.act === 3)).toHaveLength(8);
+    expect(street.filter((c) => c.act !== 3 && c.once === true).map((c) => c.id)).toEqual([]);
+    expect(Object.values(content.cases).filter((c) => !c.street && c.once !== undefined).map((c) => c.id)).toEqual([]);
+  });
+
+  it("the truck, played on day 5, is never day 10's street lead while another street case is unplayed", () => {
+    const act = content.acts[2]!;
+    const truckCase = "a_truck_off_pier_nine_act3" as CaseId;
+    const truck = act.street.find((l) => { const t = content.leads[l]!.target; return t.kind === "case" && t.case === truckCase; })!;
+    expect(truck).toBeDefined();
+    const drawn = new Set<string>();
+    for (let n = 1; n <= 80; n++) {
+      const s = newRun(noir, { seed: seed(n), difficulty: "regular" });
+      s.run.act = 3;
+      s.run.day = 10;
+      s.run.leads = [];
+      // Every pool lead offered already, so the day's new lead is a street lead (rule 149).
+      s.run.offered = [...act.pool, act.midpoint, ...act.elites];
+      s.run.closed = [truckCase];
+      startDay({ game: noir, state: s, log: createLog(false) });
+      for (const l of s.run.leads) drawn.add(l.lead);
+    }
+    expect(drawn.has(truck)).toBe(false);
+    expect([...drawn].every((l) => act.street.includes(l as never))).toBe(true);
+    expect(drawn.size).toBeGreaterThan(3);
   });
 });

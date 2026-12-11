@@ -2,7 +2,9 @@
 // its Act 1 plate under the Act 3 grade. Each is ordinary, reads the calendar (league_knows: one more in the first wave
 // and one in the last; tenants_out: a Tenant on turn 2), sets no flag, and can be passed by fighting unless it has no
 // enemies. Ids end `_act3`. Three show a find for the kit (story v2 C9, rule 190): the coal cellar's candle, the
-// jungle's chalk and the last car's bell.
+// jungle's chalk and the last car's bell. Each tells one event, its own person and night (C9: the laundry truck has its
+// own driver), so each is `once` (rule 122): it comes back only when no street case of the act is left unplayed (the
+// Her Mark 4c look, finding 3: the same truck went off the same pier on days 5 and 11).
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
@@ -36,7 +38,7 @@ const SHELL_MAN = "the shell man";
 
 /** Talk one man away: the pea is a chalk pellet, and whoever loses goes home with a chalked palm. */
 export const shellGame3: CaseDef = {
-  id: SHELL_GAME_3, name: "The Shell Game", act: 3, tier: "normal", street: true,
+  id: SHELL_GAME_3, name: "The Shell Game", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/shell_game_act1", mirror: true, ways: [] },
   opening: null,
   people: [],
@@ -58,7 +60,7 @@ const ratsUp = action("rats_up_the_chute", "Rats", [summon(SEWER_RAT, 1, 4)]);
 
 /** Block the swarm at its source: the rats are running from the Crawlers come up the Crown Line. */
 export const coalCellar3: CaseDef = {
-  id: COAL_CELLAR_3, name: "Rats in the Coal Cellar", act: 3, tier: "normal", street: true,
+  id: COAL_CELLAR_3, name: "Rats in the Coal Cellar", act: 3, tier: "normal", street: true, once: true,
   place: coalCellarPlace,
   opening: { who: { by: "person", person: SUPER }, says: "I saw something long and white down there this morning. I ain't going back down." },
   people: [],
@@ -85,7 +87,7 @@ const coldWater = action("cold_water_act3", "Cold water", [damage(10, { target: 
  * v2 C9 (the split's ruling 13): the laundry truck's own driver on his own figure, not Act 1's.
  */
 export const truck3: CaseDef = {
-  id: TRUCK_3, name: "A Truck Off Pier Nine", act: 3, tier: "normal", street: true,
+  id: TRUCK_3, name: "A Truck Off Pier Nine", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false, ways: [] },
   opening: null,
   people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }],
@@ -105,7 +107,7 @@ const BIG_ONE = "the big one";
 
 /** A crowd that stands you drinks: the League's mourners drinking a pauper's burial fee. */
 export const twoDrunks3: CaseDef = {
-  id: TWO_DRUNKS_3, name: "Two Drunks Swinging", act: 3, tier: "normal", street: true,
+  id: TWO_DRUNKS_3, name: "Two Drunks Swinging", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: USHER, cast: BIG_ONE }, says: "Buried a nobody today. Drinks on the League!" },
   people: [],
@@ -123,7 +125,7 @@ const WAGON = wayId("wagon");
 
 /** Get a man clear before the wagon's men climb down; the wagon is the League's black one. */
 export const paddyWagon3: CaseDef = {
-  id: PADDY_WAGON_3, name: "The Paddy Wagon", act: 3, tier: "normal", street: true,
+  id: PADDY_WAGON_3, name: "The Paddy Wagon", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [{ id: WAGON, at: { x: 0.76, lift: 0.1 } }] },
   opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! They chalked my hand! Don't let 'em take me!" },
   people: [{ who: DRIFTER, at: 0.07 }],
@@ -141,7 +143,7 @@ const CARTER = "the cart driver";
 
 /** Pick the right enemy: kill the carter and the undertaker steps in at once; a widow's husband is on the League's cart. */
 export const deadCart: CaseDef = {
-  id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: true,
+  id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/the_ragmans_cart_act1", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "League pays a dollar a body. Finders keepers." },
   people: [],
@@ -164,7 +166,7 @@ const morningJungle: Place = { plate: "bg/case/coffee_in_the_jungle_act1", mirro
 
 /** Coffee on the side; the new man at Tuesday's fire is a Tenant, and his bindle holds a vanished man's boots. */
 export const jungleCoffee3: CaseDef = {
-  id: JUNGLE_COFFEE_3, name: "Coffee in the Jungle", act: 3, tier: "normal", street: true,
+  id: JUNGLE_COFFEE_3, name: "Coffee in the Jungle", act: 3, tier: "normal", street: true, once: true,
   place: morningJungle,
   opening: null,
   people: [{ who: TUESDAY, at: 0.07 }],
@@ -188,7 +190,7 @@ const TROLLEY_DOOR = wayId("trolley_door");
  * and Spot the marked man is worked on him.
  */
 export const lastCar: CaseDef = {
-  id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: true,
+  id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [{ id: TROLLEY_DOOR, at: { x: 0.86, lift: 0.12 } }] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],

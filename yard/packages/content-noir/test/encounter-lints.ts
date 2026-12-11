@@ -332,6 +332,26 @@ export function namedWithNoSecondWay(content: Content, c: CaseDef): string[] {
   return [...new Set(out)];
 }
 
+// ---------------------------------------------------------------------------
+// Lint 26: a later beat's line is never said by an enemy who stands in the room from turn 1
+
+/**
+ * Lint 26's faults in one case (the Her Mark 4c look, finding 2). Rule 175 drops a line whose speaker has left the fight,
+ * so a beat after the first whose line is said by an enemy of the case's first wave is lost whenever the player puts him
+ * down before that beat opens: the County Recorder, killed before the October books were found, never said Every Death
+ * in Harrow's only line. A speaker who comes in later (a wave, the beat's own onOpen) is the beat's to bring; a line the
+ * first-wave enemy must say goes in the case's opening.
+ */
+export function beatLineFromTheFirstWave(content: Content, c: CaseDef): string[] {
+  return c.beats.flatMap((b, i) => {
+    const line = b.line;
+    if (i === 0 || line === undefined || line === null || line.who.by !== "enemy") return [];
+    const who = line.who;
+    const there = c.enemies.some((s) => s.enemy === who.enemy && (who.cast === undefined || (s.cast?.cast === "fixed" && s.cast.name === who.cast)));
+    return there ? [`${c.id} beat ${i + 1}: its line is said by ${content.enemies[who.enemy]?.name ?? who.enemy}, who stands from turn 1 and can be put down before it opens`] : [];
+  });
+}
+
 /** Lint 20's clause on spots, given where the leftmost enemy of a row of `n` stands and Augie's width (shares of the picture). */
 export function spotsInTheRow(c: CaseDef, largestRow: number, leftmost: (n: number) => number, augieWidth: number): string[] {
   if (largestRow === 0) return [];

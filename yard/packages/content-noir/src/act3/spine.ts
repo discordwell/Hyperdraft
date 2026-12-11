@@ -57,7 +57,9 @@ export const theCivicImprovementBall: CaseDef = {
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
   opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Ambrose Hale gave his whole life to this city." },
-  people: [{ who: ASHWORTH_PERSON, at: { x: 0.84, lift: 0.08 }, figure: "person.ashworth_lectern" }, hisPortrait],
+  // At 0.9, right of the footman's spot (0.77 in a row of two): at 0.84 the footman stood in front of the lectern and hid
+  // half of Ashworth (the Her Mark 4c look, finding 7). Still before the gilt mirror he goes into.
+  people: [{ who: ASHWORTH_PERSON, at: { x: 0.9, lift: 0.08 }, figure: "person.ashworth_lectern" }, hisPortrait],
   enemies: [aimed(USHER, "out_of_the_ballroom"), cast(LAMPLIGHTER, "a footman")],
   waves: [
     wave([slot(GUEST_FROM_BELOW), slot(MASKED_GUEST)], null, undefined, { via: MIRROR }),
