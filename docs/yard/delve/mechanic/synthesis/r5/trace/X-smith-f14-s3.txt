@@ -1,0 +1,13 @@
+-- Turn 1 (Wren 70); hand: wall, cairn, mattock, temper, drive, pick, pick
+   Block 1: Temper fires.
+   Temper stands on block 1.
+   Temper on block 1 rings: 1 noise.
+   Block 2: Mattock fires 18 tiers up, at roots-metal +16.
+   The Mason 1 takes 370.
+   Block 4: Pick fires 18 tiers up, at roots-metal +16.
+   The Mason 1 takes 184.
+   The Mason 1 is defeated.
+   The fight is over, so the card to the right does not fire.
+   Fight won on turn 1.
+   +100 gold, 100 in all.
+== ended on screen reward, Wren 70

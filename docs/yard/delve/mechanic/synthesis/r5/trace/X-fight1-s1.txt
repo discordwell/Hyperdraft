@@ -1,0 +1,61 @@
+-- Turn 1 (Wren 70); hand: cairn, wall, grain, rubble, pick, pick
+   Block 1: Cairn fires.
+   Cairn stands on block 1.
+   Block 2: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall stands on block 2.
+   Block 3: Read the Grain fires.
+   Block 4: Pick fires 2 tiers up, at lake-iron.
+   Pick digs 4 ore from the seam.
+   The dark heard you.
+   Starving Wolf 1 has 2 Rise.
+   Drystone Wall on block 2 takes 8.
+   Starving Wolf 2: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+   More come in.
+   Starving Wolf 3 arrives (HP 16).
+   Turn 2.
+   Something stirs out in the dark, and it is coming.
+   You draw Chisel (stone), Drive Home (stone), Lampstone (stone), Swing Through (stone), Mattock (stone).
+   The discard pile is shuffled into a new draw pile of 4.
+   You draw Pick (stone).
+-- Turn 2 (Wren 70); hand: chisel, drive, lamp, swing, mattock, pick
+   Block 1: Cairn fires.
+   Block 2: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall on block 2 mends 8.
+   Block 3: Swing Through fires.
+   Block 4: Drive Home fires a tier up, at bluesilver.
+   Starving Wolf 1 takes 16.
+   Starving Wolf 1 is defeated.
+   Block 4: Drive Home fires again a tier up, at bluesilver.
+   Starving Wolf 2 takes 16.
+   Starving Wolf 2 is defeated.
+   Drystone Wall on block 2 takes 8.
+   Starving Wolf 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+   Turn 3.
+   Starving Wolf 4 arrives (HP 16).
+   Something comes in out of the dark.
+   You draw Read the Grain (stone), Pick (stone), Rubble.
+   The discard pile is shuffled into a new draw pile of 6.
+   You draw Drive Home (stone), Mattock (stone), Lampstone (stone).
+-- Turn 3 (Wren 70); hand: grain, pick, rubble, drive, mattock, lamp
+   Block 1: Cairn fires.
+   Block 2: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall on block 2 mends 8.
+   Block 3: Drive Home fires a tier up, at bluesilver.
+   Starving Wolf 3 takes 16.
+   Starving Wolf 3 is defeated.
+   Block 4: Pick fires a tier up, at bluesilver.
+   Starving Wolf 4 takes 8.
+   Turn 4.
+   You draw Pick (stone), Chisel (stone), Swing Through (stone).
+   The discard pile is shuffled into a new draw pile of 6.
+   You draw Lampstone (stone), Rubble, Mattock (stone).
+-- Turn 4 (Wren 70); hand: pick, chisel, swing, lamp, rubble, mattock
+   Block 1: Cairn fires.
+   Block 2: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall on block 2 mends 8.
+   Block 3: Pick fires a tier up, at bluesilver.
+   Starving Wolf 4 takes 8.
+   Starving Wolf 4 is defeated.
+   Fight won on turn 4.
+   +15 gold, 15 in all.
+== ended on screen reward, Wren 70
