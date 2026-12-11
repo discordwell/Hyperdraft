@@ -233,18 +233,18 @@
       }
     },
     "T5": {
-      "status": "running",
+      "status": "ready",
       "round": 8,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
       "work": [
         "job",
         "play"
       ],
-      "run": "job",
+      "run": null,
       "started": "2026-12-11T05:40:43.641Z",
-      "progress": "2026-12-11T05:40:43.641Z",
+      "progress": "2026-12-11T07:17:58.815Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

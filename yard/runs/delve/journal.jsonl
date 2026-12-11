@@ -901,3 +901,10 @@
 {"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN101","event":"note","row":"LN101","state":"taken","by":["T4 r4 p0"]}
 {"at":"2026-12-11T05:09:07.383Z","key":"ready|T5|r8|p0","event":"ready","stage":"T5","round":8,"part":0,"work":"job","role":"again"}
 {"at":"2026-12-11T05:40:43.641Z","key":"started|T5|r8|p0|job","event":"started","stage":"T5","round":8,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-11T06:26:32.354Z","key":"ask|LN70-holder|closed","event":"ask","ask":"LN70-holder","to":"harness","status":"closed","by":"harness","how":"harness unit HQ (trunk 211cafa33): the band bold.far-stronger gates T5, A3, A6 and F3 on every game; it reads the starter's work against its effort and each card's worth beside the ordinary ones (pnpm discover:strength), and fails a card that does most of the work with nothing arranged, naming the fix as arranging or raising rivals, never a cap; its lines are strength.work and strength.times in harness/targets.ts"}
+{"at":"2026-12-11T06:31:58.553Z","key":"note|LN109","event":"note","row":"LN109","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T06:31:58.553Z","key":"bind|LN109|2026-12-11T06:31:58.553Z","event":"note","what":"bound in the ledger","row":"LN109","holder":"a judge, no check: session"}
+{"at":"2026-12-11T07:17:58.815Z","key":"result|T5|r8|p0","event":"result","stage":"T5","round":8,"part":0,"work":"job","result":"results/T5/r8/p0.json"}
+{"at":"2026-12-11T07:17:58.815Z","key":"hours|T5|r8|p0","event":"agent-hours","stage":"T5","round":8,"hours":0,"from":"no agents"}
+{"at":"2026-12-11T07:17:58.815Z","key":"ready|T5|r8|p1","event":"ready","stage":"T5","round":8,"part":1,"work":"play","role":"again"}
+{"at":"2026-12-11T07:17:58.815Z","key":"trunk|T5|r8|p1|launch","event":"trunk","stage":"T5","round":8,"part":1,"when":"launch","from":"db7939643b07dd8c555f0abf9555336ab608deb4","to":"6b5a9ac8de725b9a0367f6545c999ed3e20faf59"}
