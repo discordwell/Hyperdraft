@@ -166,9 +166,11 @@ record moves when the wave lands with HS's stall cap under it; the wave is not o
   five times, 19 to 53 turns; the Barricade 19 to 100; the Counting Man), 1 the player's: the gate passes. One slow
   fight is a loop that bleeds the player out: the Barricade on run seed 1000703 is lost by both players in exactly 100
   turns, its board at turn 83 the board at turn 81. On the seed the looker met S21 (dev 216, run seed 1001515, Hard),
-  the measuring player plays five fights and dies before Cell Nine (4 s); the expert, the looker's player, S21RESULT.
-  So the gate as built does not stop S21 on beast's content today: its player never meets the loop that a looker's
-  player meets. That is the first line under "Not held".
+  the measuring player plays five fights and dies before Cell Nine (4 s); the expert, the looker's player, meets it
+  and it cannot end: both it and a player five times as wide are still going at turn 100 with no health lost, the
+  board at turn 84 the board at turn 82 (2,030 s; A's reading, reproduced). So the gate as built does not stop S21 on
+  beast's content today: its player never meets the loop that a looker's player meets. That is the first line under
+  "Not held".
 - **The first game's Graves** (Regular, dev 7, run seed 1000052, the expert, the player A read it with): GRAVES.
 
 ### 3. The boss reading
@@ -229,7 +231,8 @@ the first fight's own rewards, once). My theory, that every searching player tak
   when it names an open ask (defect 1, `6f9f5c481`).
 - The earlier placements hold: an item waiting on an ask is listed with it (`waiting`), a band the gate could not read
   waits with its asks, a passing band the item contests is `settled` (my probe; HS-era tests in `open-asks.test.ts`
-  pass, 26 of 26 with my two). The dry run's stub session carries a play-blocking defect through G4 (C's): 38 of 38 at the head, with my placement change in it.
+  pass, 26 of 26 with my two). The dry run's stub session carries a play-blocking defect through G4 (C's): 38 of 38 at
+  the head, with my placement change in it.
 
 ### 7. The chassis's words (`tools/item7.ts`: the map fixture given its own words, 12 greedy runs, 2.07 M characters read)
 
@@ -304,9 +307,9 @@ holds this merge:
 At `a0be77a63` and after (every later commit is notes), each run at one worker beside a one-worker reading:
 
 - `pnpm typecheck`: 37 projects clean (the trunk's delve client, red before, was mended by its T7 r11).
-- `harness/test` 491 of 491 (my four new tests among them); `harness/brief/test` 91; `harness/checks/story/test` 53 and
-  1 skipped; `harness/intake/test` 130 (it runs `harness/stop/test` too); `harness/test/stage` 69; `harness/test/lanes-run`
-  25; `harness/checks/screen/test` 235; `harness/test/dryrun` 38 of 38.
+- `harness/test` 491 of 491 (my four new tests among them); `harness/brief/test` 91; `harness/checks/story/test` 53
+  and 1 skipped; `harness/intake/test` 130 (it runs `harness/stop/test` too); `harness/test/stage` 69;
+  `harness/test/lanes-run` 25; `harness/checks/screen/test` 235; `harness/test/dryrun` 38 of 38.
 - `harness/test/stage` and `harness/test/lanes-run` read 25 and 24 fails on a first run, every one "the lane is not
   made: this volume has 4.1 GiB free" against the lanes' 5 GiB floor, while other sessions filled the disk; run again
   with 20 GiB free, 69 of 69 and 25 of 25.
@@ -318,9 +321,10 @@ At `a0be77a63` and after (every later commit is notes), each run at one worker b
 ## Not held
 
 1. **A fight that cannot end where the gate's player never goes.** The gate reads the measuring player's own runs. On
-   beast's seed 1001515 the expert (the looker's player) meets Cell Nine and it cannot end; the measuring player dies a
-   room before it (S21RESULT). The gate is only as good as where its player gets: the people's and the lookers' own
-   recorded runs are not read for long fights, as the boss reading reads people's fights. Not built.
+   beast's seed 1001515 the expert (the looker's player) meets Cell Nine and it cannot end; the measuring player dies
+   a room before it (the expert: still going at turn 100 for both widths, the board at turn 84 the board at turn 82).
+   The gate is only as good as where its player gets: the people's and the lookers' own recorded runs are not read for
+   long fights, as the boss reading reads people's fights. Not built.
 2. **A boss verdict from people's fights rests on very few turns.** Stowe fails on 1 idle turn of 1, from one fight of
    the owner's. Any single person's fight whose third turn sets up something the player's kill never lets land fails a
    boss (my pattern 5); so does a player's whole reading whose every fight ends so. Defensible as written (two turns of

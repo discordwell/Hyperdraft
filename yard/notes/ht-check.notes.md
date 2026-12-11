@@ -152,3 +152,10 @@ Scratch: yard-ht-scratch/check/.
   turns; the Counting Man), 1 the player's; verdict slow, the gate passes and lists them. One slow fight is odd: the
   Barricade on 1000703 is lost by both players in exactly 100 turns with "the board at turn 83 is the board at turn
   81": a loop that bleeds the player out at the cap's own turn. Theory (passes; a few slow) right.
+- S21 READ (sim:ends, dev 216 = run seed 1001515, Hard): the measuring player plays 5 fights and dies before Cell Nine
+  (4 s); the expert meets Cell Nine and it CANNOT END: both widths still going at turn 100, no health lost, the board at
+  turn 84 the board at turn 82 (2,030 s). Theory right (A's reading reproduced). The gate (measuring player, dev 0-199)
+  never meets it.
+- Suites at a0be77a63+: all green (harness/test 491, brief 91, story 53+1, intake 130, stage 69, lanes-run 25, screen
+  235, dryrun 38); stage and lanes-run first failed on the lanes' 5 GiB disk floor (4.1 GiB free while other sessions
+  wrote), green on a rerun with 20 GiB free.
