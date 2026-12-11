@@ -16,11 +16,27 @@
   "boss_1": {
    "height": 0.4704,
    "canvas": [
-    1023,
+    840,
     893
    ],
    "baseline": 889,
-   "anchor": 637,
+   "anchor": 431,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "drain_hands": {
+   "height": 0.252,
+   "canvas": [
+    400,
+    482
+   ],
+   "baseline": 478,
+   "anchor": 218,
    "facing": "left",
    "poses": [
     "idle",
@@ -100,7 +116,8 @@
    "poses": [
     "idle",
     "attack",
-    "hit"
+    "hit",
+    "defeat"
    ]
   },
   "player": {
@@ -126,11 +143,27 @@
   "runner": {
    "height": 0.2604,
    "canvas": [
-    1107,
+    1008,
     528
    ],
    "baseline": 524,
-   "anchor": 592,
+   "anchor": 493,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "thousand_eyes": {
+   "height": 0.378,
+   "canvas": [
+    413,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 214,
    "facing": "left",
    "poses": [
     "idle",

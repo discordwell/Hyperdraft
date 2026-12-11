@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.drain_hands.hit.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the four arms flinching back toward screen-right, their long fingers curled up tight, two of them half pulled back down into the drain; the drain at the foot of the picture; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: drain hands, long grey arms that reach up out of a round drain in the floor. Four long, thin, boneless-looking arms rise out of one round floor drain like weeds swaying up out of water, each ending in a big hand with five long thin fingers. There is no body, no head and no face: only the arms and the drain they come out of. The drain is a flat round iron rim seen a little from above, with deep dark inside it, and its round grate lies tipped up against the rim. No floor is drawn round the drain. It is read by its silhouette: four long swaying arms rising from one round drain. Its long arms and hands are a cold, wet grey with a strong slate-teal cast, the colour of deep drain water, smooth, with pale grey nails. The drain is a flat round rim of slate-blue iron with its round grate tipped up against it, and the dark inside the drain is a deep bottle green. Nothing on it is pink.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.drain_hands.idle.png",
+   "sha256": "ccb5b389a972641ac6add8db6fd40c26c517c40bfbd5e95112663ccfd5308e21"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "a17cacc04cc9497ba04bafb46f8f91e8f0d4f1c96c59c3dd9d0e5650a75eed60",
+ "generation_id": "4325f8ea-81c9-4e17-b0c1-68d96a383d5d",
+ "session_rollout": "~/.codex/sessions/2026/12/11/rollout-2026-12-11T06-34-21-01a26518-ea34-7ff0-b870-c00a923f9e8c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26518-ea34-7ff0-b870-c00a923f9e8c/exec-5aca51e9-5c18-4cc1-9e07-30c014a9ec2f.png",
+ "wall_seconds": 47.8,
+ "tool_seconds": 22.9
+}

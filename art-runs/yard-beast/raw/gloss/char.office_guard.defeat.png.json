@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.office_guard.defeat.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: caught: sitting on the cage's floor with his round helmet still on and its visor pushed up, his catch net folded across his knees, his arms folded and his face set in a stern frown, sulking, inside a small square cage that fits closely round it. The cage is a flat steel base, a flat steel top and four thick upright bars of pale silver-grey steel across its front, with wide gaps between the bars so the figure shows whole between them, and one thick ink line round every bar and round the base. A hot magenta pink paper tag (a cool bluish pink, never red, never coral) hangs on a string from the top of the cage. The cage is part of this picture and is drawn whole; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: an office security guard of the site, a man. A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh. His uniform jacket, trousers and round helmet are slate blue, his shoulder flashes, belt and boots pale grey, with nothing written on them. His face is pale. The pole of his catch net is pale grey and its mesh grey-green.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.office_guard.idle.png",
+   "sha256": "1e50007e623dd533c010b0373f3891aecf9420c8636ab9f8e22fee8fe9edf0bc"
+  }
+ ],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "11018b39a051f33421e6fd05f6d353c2dfac7a43c62c74a499ccb24796d2d66a",
+ "generation_id": "5ba3cdb7-d01d-4e0e-8bf8-72ada1873a7b",
+ "session_rollout": "~/.codex/sessions/2026/12/11/rollout-2026-12-11T06-31-12-01a26516-0839-7be1-92a3-fb54c8b48d6b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26516-0839-7be1-92a3-fb54c8b48d6b/exec-a1608a77-5b84-442d-b3be-46df56911179.png",
+ "wall_seconds": 60.9,
+ "tool_seconds": 36.7
+}

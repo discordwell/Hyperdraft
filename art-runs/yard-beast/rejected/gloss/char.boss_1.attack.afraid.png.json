@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.boss_1.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the moment of contact: turned right round, lunging toward screen-left with both long arms flung forward and its big hands spread to grab, its small mouth wide open; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Counting Man, a huge stooped thing that counts the way a child counts for hide and seek. A huge, heavy, stooped thing, broader than a wardrobe and a head taller than a doorway, hairless and soft. A great rounded hump of a back and round heavy shoulders that rise above its small head. Its head is small, bald and round, set low and forward between the shoulders, with two small round eyes and a small round mouth, and no nose and no ears. Long thick arms that hang past its knees, ending in big, soft, heavy hands with blunt fingers; short thick bowed legs and wide flat bare feet. It wears nothing and has no clothes. It is read by its silhouette: a great humped back, a small low head, long heavy arms. Its hairless hide is a pale bone cream with a cool grey shade. Its huge hands and its forearms up to the elbows, and its feet up to the ankles, are a deep, strong ink blue (a cold cobalt blue, never purple, never black), as if it had dipped them in ink, with a clean edge where the blue stops. Its small round eyes are white with tiny ink-blue pupils, and the inside of its small mouth is pale mauve-grey. It is an old, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.boss_1.idle.png",
+   "sha256": "0b84f3357a007ea68830e7f6e5f554305300edeab2babe41765ca3e80597a5dd"
+  }
+ ],
+ "width": 1402,
+ "height": 1122,
+ "mode": "RGBA",
+ "sha256": "f3be8af4d041acdd10849846913ba9bb864171f87fe2677f7a57051c469959a6",
+ "generation_id": "f1cc61dc-7884-483c-9f24-746fc3e80f5b",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-58-44-01a260ad-ac21-75b1-b0dc-381066ee6805.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a260ad-ac21-75b1-b0dc-381066ee6805/exec-5da13bda-1796-4b09-8504-d47222cd25c8.png",
+ "wall_seconds": 64.1,
+ "tool_seconds": 33.2
+}

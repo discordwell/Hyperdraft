@@ -1,0 +1,205 @@
+{
+ "style": "gloss",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "boss_1": {
+   "height": 0.4704,
+   "canvas": [
+    840,
+    893
+   ],
+   "baseline": 889,
+   "anchor": 431,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "drain_hands": {
+   "height": 0.252,
+   "canvas": [
+    400,
+    482
+   ],
+   "baseline": 478,
+   "anchor": 218,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "fence_walker": {
+   "height": 0.441,
+   "canvas": [
+    996,
+    895
+   ],
+   "baseline": 891,
+   "anchor": 437,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "hall_moth": {
+   "height": 0.2604,
+   "canvas": [
+    749,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 368,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "keeper": {
+   "height": 0.2772,
+   "canvas": [
+    164,
+    530
+   ],
+   "baseline": 526,
+   "anchor": 81,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "kennel_dog": {
+   "height": 0.357,
+   "canvas": [
+    425,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 225,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "office_guard": {
+   "height": 0.3024,
+   "canvas": [
+    567,
+    577
+   ],
+   "baseline": 573,
+   "anchor": 270,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "player": {
+   "height": 0.4662,
+   "canvas": [
+    986,
+    925
+   ],
+   "baseline": 921,
+   "anchor": 379,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "host",
+    "attack",
+    "hit",
+    "defeat",
+    "camidle",
+    "camattack",
+    "camhit"
+   ]
+  },
+  "runner": {
+   "height": 0.2604,
+   "canvas": [
+    1008,
+    528
+   ],
+   "baseline": 524,
+   "anchor": 493,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "thousand_eyes": {
+   "height": 0.378,
+   "canvas": [
+    413,
+    719
+   ],
+   "baseline": 715,
+   "anchor": 214,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
+  "trader": {
+   "height": 0.21,
+   "canvas": [
+    322,
+    403
+   ],
+   "baseline": 399,
+   "anchor": 146,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "villain": {
+   "height": 0.2604,
+   "canvas": [
+    244,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 160,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {},
+ "casts": {}
+}
