@@ -11,6 +11,7 @@ import type { Check, Ctx, Game, Plan, Plant } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import type { CardDef } from "../../packages/core/src/index.ts";
 import { fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { WAGER, bet, herdGame } from "../../packages/sim/test/contract/herd.ts";
 import { YARD } from "./toy.ts";
 
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
@@ -123,5 +124,18 @@ describe("mechanic.scales-said", async () => {
     expect(codes(await run(upgraded))).toEqual([]);
     const none = { ...later, scales: (g: Game, c: CardDef) => (c.id === drive ? [] : defining.scales!(g, c)) };
     expect(codes(await run({ ...upgraded, rules: { ...upgraded.rules, mechanics: { ...upgraded.rules.mechanics, defining: none } } } as Game))).toEqual(["mechanic.scales-missed"]);
+  });
+
+  // The herd fixture's cards speak to its modules by a `mech` operation on their faces, with no `mech` table (ask
+  // T3-card-mech), and its risk module states what its own card grows with. The gate read only the table and only the
+  // defining module's statement: it examined none of them and passed a wager stated as nothing (HR check, 2026-12-10).
+  it("reads a card whose face speaks to a module, by either module's statement", async () => {
+    const withBet = (scales: (g: Game, c: CardDef) => readonly string[]): Game =>
+      ({ ...herdGame, rules: { ...herdGame.rules, mechanics: { ...herdGame.rules.mechanics, risk: { ...bet, scales } } } }) as unknown as Game;
+    const said = { "bet:coins wagered": "wager" };
+    const agrees = await run(withBet((_g, c) => (c.id === WAGER ? ["bet:coins wagered"] : [])), said);
+    expect([agrees.state, agrees.examined, codes(agrees)]).toEqual(["pass", 4, []]);
+    const missed = await run(withBet(() => []), said);
+    expect([missed.state, (missed.faults ?? []).map((f) => [f.path, f.code])]).toEqual(["fail", [[`cards.${WAGER}`, "mechanic.scales-missed"]]]);
   });
 });

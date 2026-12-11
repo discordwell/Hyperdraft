@@ -300,6 +300,11 @@ grows is the measure's.
 - Absent on a defining module whose game's cards carry module data: `mechanic.scales` (T4's gate,
   `yard/harness/checks/mechanic/scales.check.ts`) fails, naming the cards, and at the pool stage the bold checks fail by
   `bold.unread`. A statement that throws, or gives a card anything but a list of words, fails the same gate.
+- `mechanic.scales-said` (T4's gate, harness unit HR-C) reads each card's statement against its own words at every
+  tier, by the words the game's plan gives each count (`Plan.scalesSaid`): a card whose words say a count states it,
+  and states no other.
+- Both gates read a module's card as the measure does: a card with a `mech` table or a `mech` operation on a face, by
+  the statement of either module (`moduleData`, `moduleScalesOf` in `scalers.ts`).
 - Given and not a function: `mechanic.contract` fails it as a type.
 - The first game's modules state none; its cards carry no module data, so the gate passes it and nothing it plays reads
   the member. The second game's course states none yet (22 cards unread); the measure's stand-in for it is

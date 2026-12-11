@@ -31,6 +31,7 @@
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
+import { moduleData, moduleScalesOf } from "../../../packages/discover/src/scalers.ts";
 
 const ROW = "B5.24-scales-said";
 
@@ -59,9 +60,10 @@ const check: Check = {
   async run(game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { defining } = game.rules.mechanics;
-    const carried = Object.values(game.content.cards).filter((c) => c.type !== "junk" && c.mech !== undefined);
-    const scales = defining.scales;
-    if (carried.length === 0 || scales === undefined)
+    // A module's card as the measure reads it (a `mech` table or a `mech` operation on a face), by either module's statement.
+    const carried = Object.values(game.content.cards).filter(moduleData);
+    const scales = moduleScalesOf(game);
+    if (carried.length === 0 || scales === null)
       return { ...base, state: "pass", examined: 0, evidence: carried.length === 0 ? "no card carries a module's data: core's operations are read as they are" : `${carried.length} cards carry a module's data and ${defining.id} states nothing for them to agree with (mechanic.scales fails that)` };
     const said: Said = ctx.plan.scalesSaid ?? {};
     const faults: Fault[] = [];
