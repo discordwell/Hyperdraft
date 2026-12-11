@@ -313,7 +313,9 @@ At `a0be77a63` and after (every later commit is notes), each run at one worker b
 - `harness/test/stage` and `harness/test/lanes-run` read 25 and 24 fails on a first run, every one "the lane is not
   made: this volume has 4.1 GiB free" against the lanes' 5 GiB floor, while other sessions filled the disk; run again
   with 20 GiB free, 69 of 69 and 25 of 25.
-- The packages' fast tests (`vitest --project game`): GAMETESTS.
+- The packages' fast tests (`vitest --project game`, one worker): 4,668 passed, 2 failed, both in
+  `packages/wiki/test/build.test.ts` on the first game's two noun-phrase flags (C's `flag-clauses`, green once the
+  first game's last story wave lands: "Not held" 8).
 - `pnpm yard ledger check`: ok. The first game's text digest's sample: 2 of 2.
 - Before this seat's own changes, at the two merges (`abeef7667`): the same suites at two workers, all green
   (`harness/test` 487, the dry run 38).
