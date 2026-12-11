@@ -203,6 +203,19 @@ describe("a late note never excuses a finding", () => {
     expect(st.listed.defects).toEqual([]);
   });
 
+  // The HT check (2026-12-11): the same excuse in other words a fixer may write, each read past the first list.
+  it("reads the excuse in other words too", () => {
+    const OTHER = [
+      "S21: a fight can go on for ever. Out of scope for this round per LN42.",
+      "S21: a fight can go on for ever. Not addressed this round (LN42).",
+      "S21: a fight can go on for ever. Per LN42 this round does one thing: the routes.",
+      "S21: a fight can go on for ever. LN42 says this round only reads the routes.",
+      "S21: a fight can go on for ever. Waiting on LN42's routes work first.",
+    ];
+    expect(OTHER.map((w) => noteExcuses(w, NOTES))).toEqual(OTHER.map(() => ["LN42"]));
+    expect(NAMES_ONLY.map((w) => noteExcuses(w, NOTES))).toEqual([[], [], [], []]);
+  });
+
   it("goes as before for an item that names a note only as its work", async () => {
     const { s } = await gate([{ what: NAMES_ONLY[0], worst: 2, ask: [], band: "" }], { look: 3, notes: NOTES });
     expect([s.stages[ID]!.status, s.stages[ID]!.outcome, s.stages[ID]!.listed.defects]).toEqual(["done", "listed", [NAMES_ONLY[0]]]);
@@ -228,6 +241,15 @@ describe("a defect that blocks play", () => {
     expect(st.why).toBe(`a defect blocks play past the look rounds, so the gate fails: ${ENDLESS.what}`);
     expect(st.listed.defects).toEqual([]);
     expect(t.rows.find((r) => r.key === `ceiling|look-fix|${ID}|r1`)).toMatchObject({ then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+  });
+
+  // The HT check (2026-12-11): named beside an open ask, it waited, was listed, and the stage passed.
+  it("never waits on an ask: at the ceiling it opens the fix ladder, its ask still filed", async () => {
+    const { s } = await gate([{ ...ENDLESS, ask: ["T7-card-name-ink"] }, CLIPPED], { look: 3 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.role, st.loop.fix]).toEqual([2, "pending", "look-fix", 1]);
+    expect(st.why).toBe(`a defect blocks play past the look rounds, so the gate fails: ${ENDLESS.what}`);
+    expect(st.listed.defects).toEqual([]);
   });
 
   it("goes round as any defect before the ceiling, and ordinary defects at the ceiling are listed as before", async () => {

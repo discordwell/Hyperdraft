@@ -297,6 +297,12 @@ const LEFT: readonly RegExp[] = [
   /\bnot (?:this|the) (?:round|fixer|stage)'s\b/i,
   /\b(?:left|deferred|set aside|skipped|postponed|held back) (?:because|for|to|until|as|since|by|per|under)\b/i,
   /\bis (?:[A-Z]\d+|the next round|a later round|a later stage|another stage)'s\b/i,
+  // The HT check's paraphrases of the same excuse (2026-12-11), each read past the list above.
+  /\bnot (?:addressed|handled|covered|in scope|looked at)\b/i,
+  /\bout of (?:the |this )?(?:round's |stage's )?scope\b/i,
+  /\b(?:waits|waiting) (?:on|for|until)\b/i,
+  /\bonly (?:reads|takes|covers|does|mends|fixes)\b/i,
+  /\bdoes one thing\b/i,
 ];
 /** A note's id as a pattern, standing alone as a word. */
 const idPattern = (id: string): string => `(?<![\\w.-])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`;
@@ -328,7 +334,9 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
 /**
  * Each open item by its fields, against the run's asks and this gate's verdicts:
  * - `waiting`: its asks are filed and all open. It opens no round (another round cannot fix it) and is listed with
- *   them. One of them since answered leaves stage work it can do now, and it goes round.
+ *   them. One of them since answered leaves stage work it can do now, and it goes round. A defect that blocks play
+ *   never waits: it is the lane's (the HT check, 2026-12-11: named beside an open ask, a fight with no end was listed
+ *   and the stage passed, the one way BLOCKS_PLAY was meant to close).
  * - `banded`: its band is a band check that failed (or read blind) at this gate. It opens no look round: it goes to the
  *   band loop with the band, its words in the band round's why (the second game's slice, 2026-12-09: the fixers' "out
  *   on N of 20 composed screens: the band round's work" opened look rounds 3 and 5).
@@ -359,7 +367,7 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly
     ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
     ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
   ]);
-  const waits = (d: OpenItem): boolean => blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open"));
+  const waits = (d: OpenItem): boolean => d.worst < BLOCKS_PLAY && (blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open")));
   return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band) && !waits(d)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
 }
 
