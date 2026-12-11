@@ -229,7 +229,7 @@ the first fight's own rewards, once). My theory, that every searching player tak
   when it names an open ask (defect 1, `6f9f5c481`).
 - The earlier placements hold: an item waiting on an ask is listed with it (`waiting`), a band the gate could not read
   waits with its asks, a passing band the item contests is `settled` (my probe; HS-era tests in `open-asks.test.ts`
-  pass, 26 of 26 with my two). The dry run's stub session carries a play-blocking defect through G4 (C's): DRYRUN.
+  pass, 26 of 26 with my two). The dry run's stub session carries a play-blocking defect through G4 (C's): 38 of 38 at the head, with my placement change in it.
 
 ### 7. The chassis's words (`tools/item7.ts`: the map fixture given its own words, 12 greedy runs, 2.07 M characters read)
 
@@ -301,7 +301,19 @@ holds this merge:
 
 ## Suites at the merged head
 
-SUITES
+At `a0be77a63` and after (every later commit is notes), each run at one worker beside a one-worker reading:
+
+- `pnpm typecheck`: 37 projects clean (the trunk's delve client, red before, was mended by its T7 r11).
+- `harness/test` 491 of 491 (my four new tests among them); `harness/brief/test` 91; `harness/checks/story/test` 53 and
+  1 skipped; `harness/intake/test` 130 (it runs `harness/stop/test` too); `harness/test/stage` 69; `harness/test/lanes-run`
+  25; `harness/checks/screen/test` 235; `harness/test/dryrun` 38 of 38.
+- `harness/test/stage` and `harness/test/lanes-run` read 25 and 24 fails on a first run, every one "the lane is not
+  made: this volume has 4.1 GiB free" against the lanes' 5 GiB floor, while other sessions filled the disk; run again
+  with 20 GiB free, 69 of 69 and 25 of 25.
+- The packages' fast tests (`vitest --project game`): GAMETESTS.
+- `pnpm yard ledger check`: ok. The first game's text digest's sample: 2 of 2.
+- Before this seat's own changes, at the two merges (`abeef7667`): the same suites at two workers, all green
+  (`harness/test` 487, the dry run 38).
 
 ## Not held
 
