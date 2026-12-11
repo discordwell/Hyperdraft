@@ -1,0 +1,201 @@
+// The dress unit's tests (T7 r1, unit "dress"): beast's video dress (dress.tsx) is never a control nor drawn as one, its
+// lines said over a fight stand in twelve words, the end-turn control keeps its plain words, and no ink of it is red or
+// orange (LN24: nobody's site, no red; packet section 2).
+import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Observation, View } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { PIECES, SAID_BY_ROW, pieceCaseId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, caption, route } from "../dress.tsx";
+import type { BeastObs } from "../shape.tsx";
+import { GLYPHS } from "../shape.tsx";
+
+/** The words a player reads in a run of text, counted as the walker counts them (packages/shell/gfx/facts.ts). */
+const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+
+/** A new run's first page: the cold open's fight (two Night Guards on seed 7). */
+function opening(): BeastObs {
+  const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
+  return { ...observe(game, s), door: "hold", turn: null };
+}
+
+/** The same page, standing in another room's fight. */
+const inRoom = (o: BeastObs, key: string): BeastObs => {
+  if (o.screen.view !== "encounter") throw new Error("not a fight");
+  return { ...o, screen: { ...o.screen, case: { id: pieceCaseId({ key }), name: key } } };
+};
+
+/** A model on that page with the presented view at a turn (0: the fight's start not folded in yet). */
+const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
+
+const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
+const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
+
+/** What would make a part pressable or pass for something to press (screen.dress's `pressable`). */
+const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex=/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
+
+/** Every colour written in a part: hex (#rgb, #rrggbb) and rgb(). */
+function colours(s: string): string[] {
+  return [...s.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi)].map((m) => m[0]);
+}
+
+/** Hue in degrees and saturation 0 to 1 of a colour, as HSL reads it. */
+function hsl(c: string): { readonly h: number; readonly s: number; readonly l: number } {
+  let rgb: number[];
+  if (c.startsWith("#")) {
+    const hex = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join("") : c.slice(1);
+    rgb = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  } else rgb = c.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  const [r, g, b] = rgb.map((x) => x / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+/** A red or an orange: a saturated hue from crimson round to amber. His pink (318 degrees) is neither. */
+const redOrOrange = (c: string): boolean => {
+  const { h, s, l } = hsl(c);
+  return s >= 0.25 && l > 0.08 && l < 0.95 && (h >= 335 || h <= 45);
+};
+
+describe("beast's dress is never a control", () => {
+  const o = opening();
+  it("draws the bar's dress as items of a glyph, a number and at most one word, with no control among them", () => {
+    const bar = DRESS.bar(o);
+    expect(bar.items.length).toBeGreaterThan(0);
+    for (const it of bar.items) {
+      expect(GLYPHS).toContain(it.glyph);
+      expect(Number.isFinite(it.n)).toBe(true);
+      expect(tokens(it.word).length).toBeLessThanOrEqual(1);
+    }
+    expect(bar.items.map((it) => [it.glyph, it.n])).toEqual([
+      ["watching", WATCHING],
+      ["liked", LIKES],
+    ]);
+  });
+  it("counts the subscribed only from the engine's count of what is in his cells", () => {
+    const counted = { ...o, inCells: 3 } as Observation;
+    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "subscribed", field: IN_CELLS_FIELD });
+    expect(DRESS.bar(o).items.some((it) => it.glyph === "subscribed")).toBe(false);
+  });
+  it("draws the chapter, the play disc and the joke with nothing to press, and marks the dress it draws outside the bar's items", () => {
+    const parts = { chapter: markup(DRESS.middle!(o)), disc: markup(DRESS.endTurn), joke: markup(DRESS.byEndTurn) };
+    for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
+    expect(parts.chapter).toContain('data-dress="item"');
+    expect(parts.joke).toContain('data-dress="item"');
+  });
+});
+
+describe("the chapter", () => {
+  it("is the act and its place, the place alone on a narrow screen", () => {
+    const html = markup(DRESS.middle!(opening()));
+    expect(textOf(html)).toBe(`Act 1 · ${game.content.acts[0]!.name}`);
+    expect(html).toMatch(/<span data-chapter-act=""[^>]*>Act 1 · <\/span>/);
+    expect(html).toContain(`@media (max-width: ${CHAPTER_NARROW}px) { [data-chapter-act] { display: none; } }`);
+  });
+});
+
+describe("the lines said over a fight", () => {
+  it("are each twelve words or fewer, who says it included", () => {
+    expect(FIGHT_LINES.size).toBeGreaterThan(0);
+    for (const [room, lines] of FIGHT_LINES)
+      for (const l of lines) expect(`${room}: ${tokens(`${l.by} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
+  });
+  it("say a line too long for one caption in its whole sentences, one a turn", () => {
+    const room = FIGHT_LINES.get(pieceCaseId({ key: "fire_door" }))!;
+    expect(room.map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
+    expect(new Set(room.map((l) => l.by))).toEqual(new Set(["Ruth"]));
+  });
+  it("name each speaker as a person would, never by the bible's key", () => {
+    for (const lines of FIGHT_LINES.values()) for (const l of lines) expect(l.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
+  });
+  it("play the room's exchange one line a turn and hold the last (LN19)", () => {
+    const boss = inRoom(opening(), "boss");
+    expect([1, 2, 3, 4, 9].map((t) => caption(at(boss, t)))).toEqual([
+      { by: "The Counting Man", text: "Ninety-nine." },
+      { by: "The Beast", text: "One hundred! Found you!" },
+      { by: "The Counting Man", text: "No. You're meant to hide." },
+      { by: "The Counting Man", text: "No. You're meant to hide." },
+      { by: "The Counting Man", text: "No. You're meant to hide." },
+    ]);
+    expect(caption(at(opening(), 1))).toEqual({ by: "The Beast", text: "You first." });
+  });
+  it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
+    const o = opening();
+    expect(caption(at(o, 0))).toBeNull();
+    expect(caption({ obs: o, shown: o, view: null })).toBeNull();
+    expect(caption(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toBeNull();
+    const byRow = PIECES.filter((p) => SAID_BY_ROW.includes(p.kind));
+    expect(byRow.length).toBeGreaterThan(0);
+    for (const p of byRow) expect(caption(at(inRoom(o, p.key), 1))).toBeNull();
+  });
+});
+
+describe("the end-turn control keeps its words", () => {
+  it("draws the play disc with no words, so the control still says End turn", () => {
+    const control = markup(
+      <button type="button" data-control="end-turn">
+        {DRESS.endTurn}
+        <span>End turn</span>
+      </button>,
+    );
+    expect(textOf(control)).toBe("End turn");
+    expect(tokens(textOf(markup(DRESS.endTurn)))).toEqual([]);
+  });
+  it("hides nothing: neither the disc nor the joke carries a style sheet", () => {
+    expect(markup(DRESS.endTurn)).not.toMatch(/<style/i);
+    expect(markup(DRESS.byEndTurn)).not.toMatch(/<style/i);
+  });
+  it("stands the like-and-subscribe joke by the control in his chalk, in two words (LN27)", () => {
+    const joke = markup(DRESS.byEndTurn);
+    expect(textOf(joke)).toBe(JOKE);
+    expect(tokens(JOKE)).toEqual(["Like", "subscribe"]);
+    expect(joke).toContain(`color:${INKS.chalk}`);
+  });
+});
+
+describe("no dress ink is red or orange", () => {
+  it("reads a red and an orange as such, and his pink as neither", () => {
+    expect(["#ff0000", "#d03030", "#ff8800", "rgb(206, 52, 64)"].map(redOrOrange)).toEqual([true, true, true, true]);
+    expect(redOrOrange(INKS.chalk)).toBe(false);
+  });
+  it("holds every ink of the dress and every colour its parts draw", () => {
+    const o = opening();
+    const drawn = [markup(DRESS.endTurn), markup(DRESS.byEndTurn), markup(DRESS.middle!(o))].join("");
+    const all = [...Object.values(INKS), ...colours(drawn)];
+    expect(all.length).toBeGreaterThan(Object.keys(INKS).length);
+    expect(all.filter(redOrOrange)).toEqual([]);
+  });
+});
+
+describe("the window and the Route", () => {
+  it("stands the window under the dressed bar and inside the box at every size of the grid", () => {
+    for (const [w, h] of SIZE_GRID) {
+      const r = boxFor({ w, h });
+      if (!r.ok) throw new Error(`no box at ${w}x${h}`);
+      const win = DRESS.frame.window(r.box);
+      expect(win.y).toBeGreaterThan(DRESSED_BAR);
+      expect(win.x).toBeGreaterThan(0);
+      expect(win.x + win.w).toBeLessThan(r.box.size.w);
+      expect(win.y + win.h).toBeLessThan(r.box.size.h);
+    }
+  });
+  it("leaves the first fight's Route empty and fills his room's share once it is behind him", () => {
+    const o = opening();
+    expect(route(o)).toEqual({ word: "Route", parts: [0, 0, 0] });
+    const map = o.run.map!;
+    const after = route({ ...o, screen: { view: "over", result: "won", ending: [] } }).parts;
+    expect(after[0]).toBeCloseTo(1 / (map.rows + 1));
+    expect(after.slice(1)).toEqual([0, 0]);
+  });
+});
