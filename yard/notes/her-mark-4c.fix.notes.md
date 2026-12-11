@@ -92,3 +92,7 @@ commit and push, then the build into `art-runs/yard-noir/review/play-build-her-m
   tell one event (Act 1's drifter, the Ragman's cart's widow; Act 2's bakery truck, the wake, the bag man) are not
   `once`; Act 1's Paddy Wagon card says "at the yards" over the same row-house plate, and both Paddy Wagon pins circle the
   rail yards; the house's length and its close by beating everyone (tuning).
+- The build: `pnpm wiki:build` (375 pages), `YARD_ART_OUT=<yard-wb>/.../B-frozen-words3 pnpm client:build` (774 keys:
+  679 real, 95 drawn; content 76128daaa41255fa, schema 13) at 99021e49a; dist copied beside the review folder with its
+  BUILT-FROM.txt and swapped into art-runs/yard-noir/review/play-build-her-mark-acts by two renames; the wave b build it
+  replaced is kept at yard-hm-scratch/acts-c/fix/replaced-build/play-build-her-mark-acts-4b. No server started.
