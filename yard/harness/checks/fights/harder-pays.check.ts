@@ -5,8 +5,11 @@
 // reward screen or spends (a relic, a card choice, a take of rares, a named thing, gold where the run has a shop), and
 // less of none. A rarer card offer alone is odds, not pay a player sees: three cards are offered either way.
 //
-// What it cannot see: what a module pays in its own code as a fight closes (ore, say), and what an optional step
-// pays (that is `story.optional-step-pays`).
+// What a module pays in its own run resource as a fight closes (ore, say) is counted where the module says it as data
+// (core `Mechanic.pays`; ask T7-pay-module).
+//
+// What it cannot see: a module's pay the module does not say, whether the module's close pays what it says (the
+// game's own test holds that), and what an optional step pays (that is `story.optional-step-pays`).
 
 import type { Check, Fault, Verdict } from "../types.ts";
 
@@ -40,7 +43,7 @@ const check: Check = {
         path: e.case,
         message: `${e.name}, a harder fight of act ${e.act}, does not pay more than ${short.length} of its act's ${plain.length} plain fights in what a player sees (${name}: ${g.more.length === 0 ? "nothing more" : `more ${g.more.join(", ")}`}${g.less.length === 0 ? "" : `, less ${g.less.join(", ")}`}); its card offer's rares expected ${e.pay.rares} against ${pays.find((p) => p.case === g.plain)?.pay.rares ?? 0}`,
         row: ROW,
-        fix: "pay the harder fight something a player sees: a relic or a choice of them, a take of rares, a named thing, gold where the run can spend it",
+        fix: "pay the harder fight something a player sees: a relic or a choice of them, a take of rares, a named thing, gold where the run can spend it, or the module's own run resource, said in its `pays`",
       });
     }
     return {
