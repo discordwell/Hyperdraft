@@ -252,6 +252,46 @@ describe("on the first game's content, as the words build tells it", () => {
   });
 });
 
+// Regression (Her Mark 4c, 2026-12-11, its notes' "Open"): the reader read each of the last boss's ten forms as a boss
+// scene of its own, read beat lines and no step's (three lines a person says as a step fills were unseen by every story
+// check), and knew no late case; rule 9 failed two paintings that by ruling carry one man each under two entries, and a
+// bible had no way to say so.
+describe("the content reader, on the first game as built", () => {
+  type Steps = { readonly beats: readonly { readonly steps: readonly { readonly line?: { readonly says: string } }[] }[]; readonly name: string };
+  const cases = () => game.content.cases as unknown as Readonly<Record<string, Steps>>;
+
+  it("reads a boss's forms under one name as one scene a run always sees, with every form's lines once", () => {
+    const house = content.scenes.filter((s) => s.key.startsWith("the_ashworth_house_"));
+    expect(house.map((s) => [s.key, s.slot, s.group])).toEqual([["the_ashworth_house_bell_candle", "boss", undefined]]);
+    const forms = Object.entries(cases()).filter(([id]) => id.startsWith("the_ashworth_house_"));
+    expect(forms).toHaveLength(10);
+    const said = new Set(linesOf(house[0]!).map((l) => l.text));
+    for (const [, k] of forms) for (const b of k.beats) for (const x of b.steps) if (x.line !== undefined) expect(said).toContain(x.line.says);
+    // Act 1's three bosses are three cases of their own: still a group, a run sees one.
+    expect(content.scenes.filter((s) => s.group === "a1.boss").map((s) => s.key).sort()).toEqual(["sorkins_vault", "the_ledger_cage", "the_roofs"]);
+  });
+
+  it("reads each step's line as a step fills, and the act's late case in its slot", () => {
+    const stepLines = Object.entries(cases()).flatMap(([id, k]) => k.beats.flatMap((b) => b.steps.flatMap((x) => (x.line === undefined ? [] : [[id, x.line.says] as const]))));
+    expect(stepLines.length).toBeGreaterThan(0);
+    for (const [id, says] of stepLines.filter(([id]) => !id.startsWith("the_ashworth_house_"))) expect(linesOf(content.scenes.find((s) => s.key === id)!).map((l) => l.text), id).toContain(says);
+    expect(content.scenes.filter((s) => s.slot === "late").map((s) => [s.key, s.act, s.day])).toEqual([["union_hall_the_last_rally", 2, 11]]);
+  });
+
+  it("prints the two paintings the bible rules carry one man each, and fails them without the ruling", async () => {
+    const v = await onContent("story.one-face-one-person");
+    const msgs = (v.faults ?? []).map((f) => f.message).join("\n");
+    expect(msgs).not.toMatch(/char\.butler\.idle carries two names/);
+    expect(msgs).not.toMatch(/char\.ashworth\.idle carries two names/);
+    expect(v.evidence).toContain("one person, two entries: char.butler.idle: butler and Graves (Her Mark 4c's ruling 11: the butler at the door is Graves)");
+    expect(v.evidence).toContain("one person, two entries: char.ashworth.idle: Alderman Ashworth and Ashworth's Reflection (Her Mark 4c's ruling 12");
+    const unruled = RULES.find((r) => r.id === "one-face-one-person")!.read({ ...content, onePerson: [] });
+    const faults = (unruled.found ?? []).map((f) => f.message).join("\n");
+    expect(faults).toMatch(/char\.butler\.idle carries two names: butler and Graves/);
+    expect(faults).toMatch(/char\.ashworth\.idle carries two names: Alderman Ashworth and Ashworth's Reflection/);
+  });
+});
+
 describe.skipIf(process.env["YARD_ART_RUNS"] === undefined)("the likeness list, with the first game's pictures", () => {
   // The words build's pictures (W13) put Dot's staged figures beside the dot_clerk figure and no longer Lottie's; and the
   // table cut the cast name "The Runner" (W7), the one name this content showed on a picture the client falls back to,
