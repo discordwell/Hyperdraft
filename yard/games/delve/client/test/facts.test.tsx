@@ -94,18 +94,30 @@ describe("the scripted frames", () => {
     expect(all.some((f) => f.tags.includes("drawer:discard"))).toBe(true);
   });
 
-  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): the gate read the first run page and the one with the
-  // harder way, and on Hard the act's last run page offered one way, which no check saw. A frame holds that page.
-  it("record the act's last run page on Hard, the page before its boss", () => {
-    const s = stateOf(FRAME.runLastHard);
+  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): on Hard a run page offered one way, which no check
+  // saw. LN117 (2) (2026-12-11, the maintainer): the run goes straight on from the reward before it, so the frame is
+  // that reward, and no frame is a run page with one way on.
+  it("record the reward before a day with one way on, on Hard, and no run page with one way", () => {
+    const s = stateOf(FRAME.rewardOneWay);
     expect(s.inner.run.difficulty).toBe("hard");
-    expect(s.inner.screen.screen).toBe("board");
-    expect(s.inner.run.day).toBe(game.content.economy.daysPerAct - 1);
-    expect(byId(FRAME.runLastHard).tags).toContain("page:run");
-    // Drawn with Wren's own health, not the health the walk there was fought with, and with no raise on offer, so the
-    // ways on are the page's only choice.
+    expect(s.inner.screen.screen).toBe("reward");
+    expect(byId(FRAME.rewardOneWay).tags).toContain("page:reward");
+    // Drawn with Wren's own health, not the health the walk there was fought with.
     expect(s.inner.run.maxHp).toBeLessThan(999);
-    expect(obsOf(FRAME.runLastHard).legal.filter((l) => l.key.startsWith("mech:"))).toEqual([]);
+    // Its choice goes straight on to a fight of this act that is not its boss, and the page names it.
+    const next = obsOf(FRAME.rewardOneWay).next!;
+    expect(next).toMatchObject({ boss: false, act: null });
+    const skip = obsOf(FRAME.rewardOneWay).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    const on = engine.step(s, skip.key);
+    if (!on.ok) throw new Error(on.reason);
+    const fight = engine.observe(on.state).inner.screen;
+    expect(fight.view === "encounter" && fight.case.name).toBe(next.name);
+    for (const v of variants)
+      for (const fr of scripts.get(v)!.frames) {
+        if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
+        const ways = engine.observe(fr.save as DelveState).legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "follow" || l.action.action.t === "walkBeat"));
+        expect(ways.length, `${fr.id} offers more than one way on`).toBeGreaterThan(1);
+      }
   });
 
   it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {

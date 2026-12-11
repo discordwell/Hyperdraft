@@ -413,36 +413,33 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // The act's last run page on Hard, the page before its boss, as the run meets it (the owner plays Hard first, LN42): from
-  // the Hard opening, each fight fought out and its card left, a plain way taken where one is offered, until the run page
-  // whose next day is the boss. screen.harder-way reads it with the rest, so a page that offers one way is read: the
-  // gate recorded only the first run page and the one with the harder way, and on Hard the last offered one way and no
-  // check saw it (T7 r9 p1 fixer, 2026-12-11, looker-rules 2, looker-screen 1; B5.24-harder-shown, WORDS.md rule 8).
-  // The way there is fought with Wren's health raised, as `fill` is no Hard player; the page is drawn with her own, and
-  // with her ore spent, as the rules looker met it (2 bluesilver where a raise takes 3): with a raise on offer the page
-  // holds another choice, and screen.harder-way reads a page with one way and nothing else as a page with one choice.
-  moment("the act's last run page on Hard", () => {
+  // A day with one way on, on Hard (the owner plays Hard first, LN42): from the Hard opening, each fight fought out and
+  // its card left, a plain way taken where one is offered, until a reward whose choice goes straight on to the next
+  // fight of the act. On Hard the board forces the harder fight by the day before the act's last free day and its
+  // midpoint on that day, and listed each alone on a run page of one way (T7 r9 p1 fixer, 2026-12-11, looker-rules 2,
+  // looker-screen 1). LN117 (2) (2026-12-11, the maintainer): that page is gone, the run goes straight on from the
+  // reward (engine.tsx `packStep`), and the reward names the fight and what a harder one pays. The frame is that reward.
+  // The way there is fought with Wren's health raised, as `fill` is no Hard player; the page is drawn with her own.
+  moment("a day with one way on, on Hard", () => {
     const start = run("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
     const tough = { hp: 999, maxHp: 999 };
     let s = fightOut(health(start, tough), 16);
-    const last = game.content.economy.daysPerAct - 1;
-    for (let i = 0; i < last + 2; i++) {
-      if (s.inner.screen.screen === "reward") s = press(s, innerKey(s, "skipCard"));
-      if (s.inner.screen.screen !== "board") throw new Missed(`the run led to ${s.inner.screen.screen}, not the run page`);
-      if (s.inner.run.day >= last) {
-        const page = health(s, own);
-        const course = (page.inner.run.mech?.["course"] ?? {}) as object;
-        push(FRAME.runLastHard, { ...page, inner: { ...page.inner, run: { ...page.inner.run, mech: { ...page.inner.run.mech, course: { ...course, ore: {} } } } } });
+    for (let i = 0; i < game.content.economy.daysPerAct; i++) {
+      if (s.inner.screen.screen !== "reward") throw new Missed(`a fight ended on ${s.inner.screen.screen}, not the reward`);
+      const next = engine.observe(s).next ?? null;
+      if (next !== null && !next.boss && next.act === null) {
+        push(FRAME.rewardOneWay, health(s, own));
         return;
       }
+      s = press(s, innerKey(s, "skipCard"));
+      if (s.inner.screen.screen !== "board") throw new Missed(`the reward led to ${s.inner.screen.screen}, not the run page`);
       const ways = waysOn(s);
-      // A plain way where one is offered, else the harder one, else digging on.
       const way = ways.find((w) => !w.elite) ?? ways[0];
       s = fightOut(press(health(s, tough), way?.key ?? innerKey(s, "walkBeat")), 16);
     }
-    throw new Missed("the run never reached the act's last run page on Hard");
+    throw new Missed("the run on Hard never came to a day with one way on");
   });
 
   // Synthesis 9.1, turn by turn, on its own deck (the first hand the Drystone Wall, the Cairn, Drive Home, a Pick, the

@@ -85,7 +85,15 @@ export type DelveObs = {
    * the next act's first fight); null on every other page and when the run page comes next.
    */
   readonly next?: Next | null;
+  /**
+   * On the reward of a harder fight: the ore it paid beyond what was dug; null on every other page and after a fight that
+   * paid none (LN117 (1), 2026-12-11, the maintainer).
+   */
+  readonly paid?: OrePay | null;
 };
+
+/** Ore a harder fight pays beyond what is dug in it: its count, and how a person says it ("3 bluesilver ore"). */
+export type OrePay = { readonly n: number; readonly says: string };
 
 /**
  * The fight a reward's choice opens at once: its name, whether it is its act's boss, and the act it begins when it is the
@@ -102,6 +110,11 @@ export type Next = {
    * looker-first-timer F6).
    */
   readonly heal?: number;
+  /**
+   * Set when it is a harder fight the run goes straight on to, with no run page to mark its way: what it pays beyond the
+   * ore dug in it, or null when it pays none (LN117, 2026-12-11, the maintainer).
+   */
+  readonly harder?: OrePay | null;
 };
 
 /**
@@ -258,7 +271,15 @@ export type CellKind = "fight" | "elite" | "on";
  * B5.24-harder-shown; the owner, LN45 (3): "does that give you any reward?"): a glyph and its word, the word one of
  * packages/sim/src/fight-pay.ts `payWords` of the way's case, so `screen.harder-way` reads it.
  */
-export type Pay = { readonly glyph: GlyphName; readonly word: string };
+export type Pay = {
+  readonly glyph: GlyphName;
+  readonly word: string;
+  /**
+   * How a sentence says it, where the word alone does not: the ore a harder fight pays is drawn as its number and said
+   * with its metal ("3 bluesilver ore"; LN117, 2026-12-11, the maintainer).
+   */
+  readonly says?: string;
+};
 export type Cell = {
   readonly kind: CellKind;
   readonly glyph: GlyphName;
@@ -448,7 +469,7 @@ export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
  * unread (ask T3-moves-order), and the run page offering the harder way beside plain ones (screen.harder-way: "record
  * a frame of the run page with the harder way on offer"). Each moment the script misses is listed with why.
  */
-export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", runLastHard: "run-last-hard" } as const;
+export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", rewardOneWay: "reward-one-way" } as const;
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the

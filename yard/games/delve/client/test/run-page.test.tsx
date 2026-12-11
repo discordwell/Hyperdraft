@@ -25,7 +25,7 @@ import { payOf, payWords } from "../../../../packages/sim/src/fight-pay.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { CASES, fightId } from "../../content/fights.ts";
-import { oreOf } from "../../mechanics/course/forge.ts";
+import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { COLS, EDGE, HARDER, SECTION, cellsOf, coverOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
 import client from "../index.tsx";
@@ -253,14 +253,23 @@ describe("the run page as the place it is", () => {
       };
       const words = (key: string): string[] => payWords(game, payOf(game, game.content.cases[caseOf(key)]!));
       const plainWords = new Set(cells.filter((c) => c.place.kind !== "elite").flatMap((c) => words(c.key)));
-      const beyond = words(elite[0]!.key).filter((w) => !plainWords.has(w));
+      // Its ore first (LN117 (1), 2026-12-11, the maintainer: the course's own pay, which the harness's reading does not
+      // hold), then what the harness reads it to pay beyond the plain ways.
+      const ore = harderPay(game, caseOf(elite[0]!.key))!;
+      expect(ore, `act ${act}`).not.toBeNull();
+      const beyond = [String(ore.n), ...words(elite[0]!.key).filter((w) => !plainWords.has(w))];
       expect(elite[0]!.place.pays.map((p) => p.word), `act ${act}`).toEqual(beyond);
+      expect(elite[0]!.place.pays[0], `act ${act}`).toMatchObject({ glyph: "ore" });
+      // The way's tooltip says the ore with its metal: "Win it for 3 bluesilver ore on top of what you dig".
+      expect(elite[0]!.place.tip.line, `act ${act}`).toContain(`Win it for ${harderPayWords(ore)} on top of what you dig`);
       for (const [w, h] of SIZE_GRID) {
         const page = render(s, w, h);
         const harder = buttonsWith(page, { "data-way": "elite" });
         expect(harder, `act ${act}, ${w}x${h}`).toHaveLength(1);
         expect(harder[0]).toContain(`data-action-key="${html(elite[0]!.key)}"`);
         expect(harder[0]).toContain(`>${HARDER}<`);
+        expect(harder[0], `act ${act}: the ore's tag`).toContain(`data-pay="${ore.n}"`);
+        expect(harder[0], `act ${act}: the ore's number`).toContain(`+${ore.n}`);
         for (const word of beyond) expect(harder[0], `act ${act}: ${word}`).toContain(html(word));
         // Its words as a reader of the page joins its text (the walker's textContent): "Harder" and each pay word apart,
         // never run together ("HarderThe shield-bearer's shield" lost "the").
@@ -278,8 +287,8 @@ describe("the run page as the place it is", () => {
     }
     // The Shield-bearer pays a named thing beyond the Old Country's plain fights: it is drawn on its way.
     const third = cellsOf(obsOf(eliteBoard(3)), obsOf(eliteBoard(3)).legal).find((c) => c.place.kind === "elite")!;
-    expect(third.place.pays.length).toBeGreaterThan(0);
-    expect(third.place.tip.line.toLowerCase()).toContain(third.place.pays[0]!.word.toLowerCase());
+    expect(third.place.pays.length).toBeGreaterThan(1);
+    expect(third.place.tip.line.toLowerCase()).toContain(third.place.pays[1]!.word.toLowerCase());
   });
 
   // LN46 (the owner: "Show that the side walls are all blocked off"): the row being dug is its ways on and shut rock.

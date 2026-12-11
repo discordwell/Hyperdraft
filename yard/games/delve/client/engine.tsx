@@ -12,12 +12,12 @@ import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { oreOf } from "../mechanics/course/forge.ts";
+import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, RowEvent, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import { takes, turnOf, waits, withCard } from "./turn.tsx";
 
 const played = (s: GameState) => gameForRun(game, s.run);
@@ -89,6 +89,37 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
+/**
+ * The one way on of a run page that offers no other, or null on any other page. The board forces a day (core
+ * run/days.ts `mustFollow`: an act's midpoint on its last free day, on Hard its harder fight the day before) and then
+ * lists that fight alone; a row with one lead left, or none and the way down alone, is the same page. The forge is no
+ * way on: it stands on the reward before the page as well, where its raise is taken first (views.tsx `FORGE_FIRST`).
+ */
+export function onlyWay(g: ReturnType<typeof played>, s: GameState): Action | null {
+  if (s.screen.screen !== "board") return null;
+  const day = observe(g, s).legal.filter((l) => l.action.t !== "mech");
+  const a = day.length === 1 ? day[0]!.action : null;
+  return a !== null && (a.t === "follow" || a.t === "walkBeat") ? a : null;
+}
+
+/**
+ * A step of the pack's, and the fight it goes straight on to. LN117 (2) (2026-12-11, the maintainer: "where the day is
+ * forced, as before a boss, the run goes straight on with the fight's name over its first frame"; WORDS.md rule 8;
+ * B5.24-harder-shown: "a page that offers one way is a page with one choice"): a step that comes to a run page with one
+ * way on takes that way at once, as the pack itself goes from a reward to an act's boss. The player never meets the
+ * page; the reward before it names the fight and says the forge comes first (views.tsx `nextWords`), and the fight
+ * opens with its name over its first frame (slice.tsx `openingOf`). No fight is skipped and none is capped: the step is
+ * the one the player would have pressed. A step taken on a run page stays the pack's own.
+ */
+export function packStep(g: ReturnType<typeof played>, s: GameState, a: Action): ReturnType<typeof step> {
+  const r = step(g, s, a);
+  if (!r.ok || s.screen.screen === "board") return r;
+  const way = onlyWay(g, r.state);
+  if (way === null) return r;
+  const on = step(g, r.state, way);
+  return on.ok ? { ...on, events: [...r.events, ...on.events] } : r;
+}
+
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const g = played(s.inner);
   const blockOf = (uid: number) => s.row.find((l) => l.uid === uid)?.at ?? 0;
@@ -102,12 +133,12 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
       return { ok: true, state: { inner: s.inner, row }, action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
     }
     case "work": {
-      const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
+      const r = packStep(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
       return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
     }
     case "inner": {
-      const r = step(g, s.inner, a.action);
+      const r = packStep(g, s.inner, a.action);
       if (!r.ok) return { ok: false, reason: REFUSED };
       // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
       const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
@@ -211,15 +242,34 @@ function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observatio
   if (o.screen.view !== "reward") return null;
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
-  const r = step(g, state, choice.action);
+  // The step as this engine takes it: on to the fight of a day with one way on, too (LN117 (2); `packStep`).
+  const r = packStep(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
-  if (r.state.run.act === state.run.act) return { name: next.case.name, boss, act: null };
+  if (r.state.run.act === state.run.act) {
+    // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
+    return { name: next.case.name, boss, act: null, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+  }
   // A card taken changes no health, so what the step gives back is the heal between the acts.
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+}
+
+/** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
+function orePay(g: ReturnType<typeof played>, c: string): OrePay | null {
+  const more = harderPay(g, c);
+  return more === null ? null : { n: more.n, says: harderPayWords(more) };
+}
+
+/**
+ * On the reward of a harder fight: the ore it paid beyond what was dug (LN117 (1), 2026-12-11, the maintainer: "named
+ * on the reward"). Null on every other page, and after a fight that paid none.
+ */
+function paidOf(g: ReturnType<typeof played>, state: GameState): OrePay | null {
+  const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
+  return last === null || last.result !== "victory" ? null : orePay(g, last.case);
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
@@ -238,7 +288,7 @@ export const engine: Engine<Shape> = {
     const g = played(s.inner);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

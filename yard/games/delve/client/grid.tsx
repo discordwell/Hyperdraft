@@ -23,6 +23,7 @@ import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf, payWords } from "../../../packages/sim/src/fight-pay.ts";
 import { game } from "../content/index.ts";
+import { harderPay, harderPayWords } from "../mechanics/course/forge.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { art, look } from "./art.tsx";
 import { RUN } from "./skin.tsx";
@@ -141,8 +142,19 @@ function payOfWord(c: CaseId, word: string): Pay {
   return { glyph: "relic", word };
 }
 
-/** A pay as a tooltip's sentence says it: gold with its word, a thing's name with "the" in lower case mid-sentence. */
-const payLine = (p: Pay): string => (p.glyph === "gold" ? `${p.word} gold` : p.word.replace(/^The /, "the "));
+/** A pay as a tooltip's sentence says it: gold with its word, ore as it says itself, a thing's name with "the" in lower case mid-sentence. */
+const payLine = (p: Pay): string => p.says ?? (p.glyph === "gold" ? `${p.word} gold` : p.word.replace(/^The /, "the "));
+
+/**
+ * The ore a harder fight pays beyond what is dug in it (LN117, 2026-12-11, the maintainer; LN45 (3)): the course's own
+ * pay (course/forge.ts `harderPay`), which the harness's reading of a fight's pay does not hold (packages/sim/src/
+ * fight-pay.ts: "what a module pays in its own code is not data here"; ask T7-pay-module), drawn as its number beside
+ * the ore's glyph and said with its metal.
+ */
+function orePayOf(c: CaseId): readonly Pay[] {
+  const more = harderPay(game, c);
+  return more === null ? [] : [{ glyph: "ore", word: String(more.n), says: `${harderPayWords(more)} on top of what you dig` }];
+}
 
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
@@ -201,7 +213,7 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[], from
   const width = Math.max(COLS, ways.length);
   const start = waysStart(ways.length, width, from);
   return ways.map(({ key, case: c, ...w }, i) => {
-    const pays = w.kind !== "elite" || c === null ? [] : payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x));
+    const pays = w.kind !== "elite" || c === null ? [] : [...orePayOf(c), ...payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x))];
     const tip = pays.length === 0 ? w.tip : { ...w.tip, line: `${w.tip.line} Win it for ${pays.map(payLine).join(" and ")}.` };
     return { key, place: { ...w, tip, pays, col: start + i } };
   });
@@ -368,7 +380,7 @@ function Hollow(props: { readonly cell: Cell; readonly size: number; readonly he
 export const HARDER = "Harder";
 
 /** A tag hung from a way's face: a word, or a pay's glyph and its word. */
-function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
   return (
     <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2 }}>
       {props.glyph !== undefined && <Glyph name={props.glyph} size={14} />}
@@ -418,7 +430,7 @@ function OpenCell(props: { readonly open: Open; readonly size: number; readonly 
             <Fragment key={p.word}>
               {" "}
               <Tag glyph={p.glyph} ring={ring} attrs={{ "data-pay": p.word }}>
-                {p.glyph === "gold" ? `+${p.word}` : p.word}
+                {p.glyph === "gold" || p.glyph === "ore" ? `+${p.word}` : p.word}
               </Tag>
             </Fragment>
           ))}

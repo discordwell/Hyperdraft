@@ -20,9 +20,9 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { OreCount, TopBar, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { COLS, RunSection, layerOf, placeOfAct, sectionFit } from "./grid.tsx";
+import { COLS, HARDER, RunSection, Tag, layerOf, placeOfAct, sectionFit } from "./grid.tsx";
 import { RUN } from "./skin.tsx";
-import type { DelveObs, Model, Next, Shape } from "./shape.tsx";
+import type { DelveObs, Model, Next, OrePay, Shape } from "./shape.tsx";
 import { CONTROL, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
@@ -294,7 +294,63 @@ export function nextWords(next: Next): string {
     return `${heal > 0 ? `${ended}, and you get back ${heal} more health.` : `${ended}.`} Act ${actWord(next.act)} ${when}`;
   }
   if (next.boss) return `${next.name}, the last fight of this act, ${when}`;
-  return `The next fight ${when}`;
+  // LN117 (2026-12-11, the maintainer): a fight the run goes straight on to, with no run page between, is named here,
+  // in few words: the reward holds 30 at rest (facts.tsx `budgets`), and its tags and tooltip say the rest (`nextTip`).
+  return `Next: ${next.name}`;
+}
+
+/** The tooltip of that line: when the fight starts, and for a harder one that it is and what it pays, as its way on the run page says it. */
+export function nextTip(next: Next): { readonly title: string; readonly line: string } {
+  const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
+  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} starts as soon as you take a card or skip.${pays}` };
+}
+
+/**
+ * What a harder fight paid, as its reward's tooltip says it (LN117 (1), 2026-12-11, the maintainer: its ore is "named on
+ * the reward and on its way before it is taken"; LN45 (3), the owner: "if you're fighting tougher enemies, you get
+ * something for it"). At rest the reward draws the word "Harder" and the ore's number by its glyph.
+ */
+export const paidWords = (ore: string): string => `The harder fight paid ${ore} on top of what you dug.`;
+
+/** The tags of a harder fight on a reward: the word the run page marks its way with, and its ore by the glyph and a number. */
+function HarderTags(props: { readonly pay: OrePay | null }) {
+  return (
+    <>
+      <Tag ring="var(--hot)" attrs={{ "data-harder": "" }}>
+        {HARDER}
+      </Tag>
+      {props.pay !== null && (
+        <>
+          {" "}
+          <Tag glyph="ore" ring="var(--hot)" attrs={{ "data-pay": String(props.pay.n) }}>
+            {`+${props.pay.n}`}
+          </Tag>
+        </>
+      )}
+    </>
+  );
+}
+
+/** A harder fight's reward: that it was one, and the ore it paid. */
+function Paid(props: { readonly pay: OrePay }) {
+  const tip = useTip({ title: "A harder fight", line: paidWords(props.pay.says) });
+  return (
+    <span {...tip} data-harder-paid="" className="row" style={{ gap: 6, alignItems: "center", justifyContent: "center", height: NEXT_H }}>
+      <HarderTags pay={props.pay} />
+    </span>
+  );
+}
+
+/** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way. */
+function NextFight(props: { readonly next: Next }) {
+  const tip = useTip(nextTip(props.next));
+  const straight = props.next.act === null && !props.next.boss;
+  return (
+    <span {...(straight ? tip : {})} data-next-fight="" className="row" style={{ gap: 6, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+      <span>{nextWords(props.next)}</span>
+      {props.next.harder !== undefined && <HarderTags pay={props.next.harder} />}
+    </span>
+  );
 }
 
 /** The run page's line under the place's name: what the player does here, and why. */
@@ -303,9 +359,11 @@ export const RUN_LINE = "Choose your way down to the king.";
 /**
  * The forge's line while a reward's choice opens the next fight at once: the warning stands by the forge it is about,
  * in the forge's own words (T7 r7 fixer, 2026-12-10, looker-screen 3: "Use the forge before that." was the page's
- * smallest type, two blocks above the forge).
+ * smallest type, two blocks above the forge). T7 r10 (2026-12-11, LN117): seven words where it held eleven, so the
+ * fullest reward (a harder fight won, the next fight named, five raises on offer) keeps to its 30 at rest; "with ore"
+ * went, since the forge's rows show their price.
  */
-export const FORGE_FIRST = "Raise a card with ore now, before the next fight starts.";
+export const FORGE_FIRST = "Raise a card before the next fight.";
 export const FORGE_LINE = "Raise a card with ore.";
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
@@ -457,7 +515,8 @@ function Reward(props: Props) {
   // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
   const healed = props.model.healed ?? 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const paid = o.paid ?? null;
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - (paid === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). */}
@@ -469,11 +528,8 @@ function Reward(props: Props) {
           {healedWords(healed)}
         </span>
       )}
-      {next !== null && (
-        <span data-next-fight="" style={{ fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
-          {nextWords(next)}
-        </span>
-      )}
+      {paid !== null && <Paid pay={paid} />}
+      {next !== null && <NextFight next={next} />}
       {cards.length > 0 && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           Take a card for your deck.
