@@ -2,14 +2,18 @@
 // back, its slice stage's lane held an earlier round's fixes that never reached the trunk; the next round's launch merged
 // the trunk into it, the merge conflicted on what the earlier stages had redone, and the runner said to merge by hand.
 //
-// What the runner does now, at the first launch of a round a send-back opened (the owner's `yard back`, or a step back
-// that sent a stage round again: its role is "again", "following" or "rerun"), when the stage's branch holds commits the
-// trunk does not:
+// A stage caught at a send-back keeps its work on its branch, and its next round starts from it (run/state.ts goRound).
+// That stands. What the runner does now, at the first launch of a round a send-back opened (the owner's `yard back`, or a
+// step back that sent a stage round again: its role is "again", "following" or "rerun"), when the stage's branch holds
+// commits the trunk does not and the launch's merge of the trunk into the lane conflicts (cmd/advance.ts, the launch):
 //
 // 1. Lists them: `results/<stage>/r<round>/carried.md`, each commit's subject and the files the work changes.
 // 2. Carries them as a patch, from where the branch met the trunk to its head: `results/<stage>/r<round>/carried.patch`.
 // 3. Keeps the branch, renamed `<branch>-carried-r<round>` (a branch is never thrown away), and lets the stage start
 //    afresh from the trunk, so the launch's merge of the trunk has nothing to conflict with.
+//
+// Where the trunk merges in cleanly, the older work stays in the lane, as before: the least change that leaves the next
+// send-back needing no hand.
 // 4. Writes a late note placed at the stage, which its round's first agent reads: apply the patch, or drop it, part by
 //    part, and say which and why. The note's cycle holds the round to answering it, as any late note's does.
 //
@@ -29,8 +33,9 @@ export type Carried = { readonly patch: string; readonly listing: string; readon
 const carriedDir = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`);
 
 /**
- * At the first launch of round `round` of stage `id`, opened by a send-back: carries the work the stage's branch holds
- * that the trunk does not, as above. Null when there is none, the round is not a send-back's, or it was carried already.
+ * At the first launch of round `round` of stage `id`, opened by a send-back, once the trunk did not merge into its lane:
+ * carries the work the stage's branch holds that the trunk does not, as above. Null when there is none, the round is not
+ * a send-back's, or it was carried already.
  */
 export function carryOlderRound(a: { readonly repo: string; readonly game: string; readonly dir: string; readonly id: StageId; readonly round: number; readonly role: string; readonly part: number; readonly now: string }): Carried | null {
   if (!SENT_BACK_ROLES.has(a.role) || a.part !== 0) return null;

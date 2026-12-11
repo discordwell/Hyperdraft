@@ -115,9 +115,11 @@ gate's words.
 
 ### 6. A stage's lane that holds an older round (332481e31)
 
-What the runner should do at a send-back whose stage's lane holds unmerged checkpoints is now what it does
-(`harness/run/carry.ts`). It acts at the first part of a round whose role is a send-back's ("again", "following",
-"rerun"), when the stage's branch holds commits the trunk does not:
+A stage caught at a send-back keeps its work on its branch, and its next round starts from it. That design stands, and
+where the trunk merges into the lane cleanly nothing changes. What the runner should do when it does not merge is now
+what it does (`harness/run/carry.ts`). It acts at the first part of a round whose role is a send-back's ("again",
+"following", "rerun"), when the stage's branch holds commits the trunk does not and the launch's merge of the trunk into
+the lane conflicts:
 
 - It lists them: `results/<stage>/r<round>/carried.md`, with the commits and the files they change.
 - It writes them as a patch, `carried.patch`.
@@ -176,6 +178,21 @@ with the carry the merge needs no hand.
 - **Both, from the next judgment:** a fail names the gate's words with `--unmet`, and a finding of tuning goes forward
   with `--carry`.
 
+## The stage texts
+
+T4's text gains one line: two cards whose words open alike and differ in what stays or leaves get words of their own
+(`page.look-alike` lists them). T7's text is at its 500-word page already, so it is unchanged: the two page gates' `needs`
+reach the T7 brief's gate section, which says what the client must declare.
+
 ## Run at the head
 
-The results are in `harness-HS-c.notes.md`, last section.
+The browser check: the frame fixture was built (`pnpm client:build --game stub-frame`) and loaded in headless Chromium
+at 1024 by 768 and 1440 by 900, with an upgraded Scaffold Look's fight loaded through `__yard.loadSave`.
+
+- **As it is:** each hand card's mark says 0 and carries `data-says="costs"` of energy, n 0; the play takes 3 to 3.
+- **`?says=own`:** the mark says 1 (n 1), and the play still takes 3 to 3. That is the page's own rule, and it is wrong.
+- **`?ops=own`, with a Brace in hand:** the page is blank, with "the page's table has no line for the operation draw".
+- **The look-alike plant**, built as a scratch game and removed after: Scaffold Strike and Scaffold Heavy wear the hit
+  glyph and open "Deal 6 damage." and "Deal 12 damage. Exhaust.".
+
+The suites and checks at the merged head are in `harness-HS-c.notes.md`, last section.
