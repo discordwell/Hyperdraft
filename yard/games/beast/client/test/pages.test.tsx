@@ -16,7 +16,8 @@ import { behindCount, behindOf } from "../behind.ts";
 import { PLAN_COLS, PLAN_ROWS, keyKinds, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { endingLines, fitCards, rewardParts, route, shopParts, studyParts, viewsOf } from "../views.tsx";
+import { deckFit, endingLines, fitCards, rewardParts, route, shopParts, studyParts, viewsOf } from "../views.tsx";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 
 /** The pack's observation as the client's engine gives it off a fight: the door held, no turn. */
 const obsOf = (s: GameState): BeastObs => ({ ...observe(gameForRun(game, s.run), s), door: "hold", turn: null, inCells: 0 });
@@ -241,6 +242,17 @@ describe("the pages between fights", () => {
       expect(f.perRow * (f.w + 8) - 8).toBeLessThanOrEqual(972);
       expect(rows * f.h + (rows - 1) * 8, `${n} cards`).toBeLessThanOrEqual(373);
     }
+  });
+
+  // The deck drawer's fifth row ran past the window's foot at 1024 by 768 (screen.clipping, the integrator 2026-12-11).
+  it("stands a whole deck in the deck drawer's column at every height of the grid", () => {
+    for (const [, h] of SIZE_GRID)
+      for (const n of [10, 17, 30]) {
+        const f = deckFit(n, h);
+        const rows = Math.ceil(n / f.perRow);
+        expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
+        expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - 150));
+      }
   });
 
   it("ends on the story's own words: the Site's report and his line when lost", () => {

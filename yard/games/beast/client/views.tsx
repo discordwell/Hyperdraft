@@ -495,12 +495,24 @@ function Ending(props: Dressed) {
 
 // ---- the drawers --------------------------------------------------------------------------------------------------------
 
+/**
+ * The deck, opened over any page: every card, sized so the whole deck stands in the drawer's column (the shell's Drawer,
+ * at most 384 wide, under its title) at every size of the window, as a small face. At 104 wide the fifth row of the
+ * starter ran past the window's foot at 1024 by 768 and its words were cut (screen.clipping, the integrator 2026-12-11).
+ */
+export const deckFit = (n: number, boxH: number) => fitCards(n, DECK_W, Math.max(240, boxH - DECK_HEAD), 104, 6);
+/** The deck drawer's column, and what its title and margins take of the window's height, in design px. */
+const DECK_W = 320;
+const DECK_HEAD = 150;
+
 function Deck(props: Props) {
   const o = props.model.obs;
+  const cards = o?.run.deck ?? [];
+  const size = deckFit(cards.length, props.box.size.h);
   return (
-    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8 }}>
-      {(o?.run.deck ?? []).map((c) => (
-        <Card key={c.uid} face={faceOf(c, c.uid, o)} w={104} h={146} zone={ZONE.deck} kindWord={false} />
+    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: Math.min(cards.length, size.perRow) * (size.w + 6) - 6 }}>
+      {cards.map((c) => (
+        <Card key={c.uid} face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />
       ))}
     </div>
   );
