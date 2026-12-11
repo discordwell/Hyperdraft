@@ -1,0 +1,22 @@
+# T7 r1 p0 verifier notes
+
+- 2026-12-11: started. Read late-notes (LN6..LN44, LN115, LN116). Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r1/p0/verifier.
+- Lane HEAD b23743e62. Client tests 174/174 pass; beast fast tests 365 pass + 2 expected fail (my scratch head-*.log).
+- Gate verdicts (integrator's, 09:08): fail art.screens (band), harder-way, text-size, truth, words-at-rest-fight. truth/text/words faults only on moment frames (burst, encounter-*-scare-*): consistent with asks T7-moment-truth, T7-fx-words. harder-way: payWords never counts a relic (code confirmed), and nearness (run-7c).
+- Mutation copy at scratch mut/yard (rsync, node_modules symlinked). 22 mutants running (tools/mutants.json, mutants/results.jsonl).
+- Looked at composed screens eyes-1440, cells-1024, run-1440, run-7c, intro-1-1024. Notes: three dashed empty hand slots; moths overlap and cut by window edge at 1024; key lists Fight and Guard post with one glyph; pink underlines on shut rooms not in key; hard pay only in tooltip; video dress is a top bar + route line (LN26?).
+- First mutant pass invalid for client (copy lacked root docs/ and art-runs/; look/words tests ENOENT). Linked them; baseline in copy green (client 174, game 365). Valid game kills: s21-flat, s23-lock(game), ln115-src. Second pass (targeted client files) running: mutants2.json -> mutants/results.jsonl.
+- S21 soak at HEAD passes (15 s). Title page is the shell's default, not the packet's cover (section 2); no camera on fight screens (packet section 2). Reward-trophy page has two offers, no leave, no heading.
+- Mutants so far: KILLED s21-flat, s23-lock, ln115-src, s22-scarenext, m10-stakes, s29-two, endturn-words, joke-gone, joke-button, caged-standing. Batch 3 queued (newrun-random, statuses-gone, bursts-gone, cage-days, aim-click, intro-3lines).
+- Probe (scratch probe/burst.test.tsx): plan hits == health lost at the press on 6 seeds, bursts included.
+- LN28's test reads prompts only; pictures: Counting Man's attack is a cartoon shout. LN29/LN34 records present in references.json.
+- Gate re-run into scratch gate-runs/ in progress.
+- Gate re-run into scratch: same verdicts as integrator's (blocking: harder-way, text-size, truth, words-at-rest-fight; band art.screens).
+- Batch 2 survivors (targeted files): press-says (pages+fight), walked-mark (run-pages), hits-after (fight+facts). Others killed: caged-obs, preview-bars, lock-name, hard-glyph, hard-pay, skin-red, fright/days/bars-drawn.
+- Headless play at 1024x768 (served build, port 4871, logs to scratch runlogs/): plays-everything lost first fight in 4 turns via bursts; no page errors; run log replayed by sim:runlog, 24 decisions, 0 refused. Narration says Fright as "loses N to Bleeding" (ask T4-fright-say, harness).
+- Batch 3: killed newrun-random, cage-days, aim-click, intro-3lines; survived statuses-gone, bursts-gone. All five survivors together: full client suite 174 pass.
+- Copy with survivors applied (walked-mark as whole mark removed): pnpm gfx frames catch hits-after only (4 frames, hits-past truth). Facts + gate in copy pending.
+- Hard run at 1440x900 also lost in 4 turns (naive policy); both run logs replay, 48 decisions, 0 refused.
+- Gate on the mutated copy: screen.map-shows-ahead catches the whole walked-past mark removed; screen.truth catches statuses-gone ("the status shaken 1 of e1 is held and not drawn") and hits-after. page.says-true still 148 claims, all held, with press-says: no claim of a caught thing is read. bursts-gone caught by nothing.
+- Play server stopped; copy restored; lane clean. Writing report.
+- Report written: run/results/T7/r1/p0/verifier.md. Late notes at last read: 41 rows (LN6..LN44, LN115, LN116).

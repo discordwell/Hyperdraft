@@ -1,0 +1,33 @@
+# T7 r1 p0 fixer: notes
+
+- Started 2026-12-11. Lane: yard-trunk-lanes/graphics (branch yard/beast/T7) at b23743e62, clean.
+- Scratch: yard-trunk-lanes/beast/scratch/T7/r1/p0/fixer/
+- Late notes read at start: LN6..LN44, LN115, LN116.
+- Work list: verifier findings 1-8; gate fails (truth, text-size, words-at-rest-fight, harder-way: on asks); art.screens band; cold read's 184 entries; lookers' play by mouse at two sizes.
+- Baseline: client tests 174 pass (64 s). Gate at 95a61f026: fails harder-way, text-size, truth, words-at-rest-fight (moment frames, asks), art.screens band. Cold read: 184 entries (82 not read, 102 cut), saved to scratch coldread-entries.txt.
+- Plan, in order: F1 bursts VALUE field + test; F2 press-that-shuts claims test; F3 status chips test; F6 figure widths fit their slots (manifest canvas / idle px as the width bound); F8 empty hand slots; F7 key; F5 title cover + video read; cold read words; then build, gfx, gfx:input, screens, gate, cold read. F4 (LN28 repaint) last, if the image tool's time allows.
+- Late notes re-read at this append: LN6..LN44, LN115, LN116; nothing new.
+- Done (uncommitted, lane): F1 VALUE.bursts drawn + truth + fight.test "draws the bursts so far..."; F2 fight.test "claims at a press that shuts..."; F3 fight.test "draws each status..."; F6 art.tsx figureReach + table.tsx room cap, fight.test "stands each thing whole..."; F8 empty hand slots draw nothing, fight.test "draws nothing where a played card was"; F7 key one line a mark, run-pages.test "names each mark on the plan once". Each proven red without its fix (scratch mutate.py).
+- To file: harness ask, the template's empty dashed hand well (harness/scaffold/client/fight.tsx:223).
+- Late notes re-read: no new rows.
+- Done (uncommitted): F6 reworked to shares (each thing's place in proportion to its width at style height, one shrink for all; boss keeps his height beside the moths); F5 the title as his video's cover (client/cover.tsx, Views.title) + his camera on the fight's floor (art.tsx camera, table.tsx cameraSpot), tests in fight.test "his video"; cold-read words pass over the client's own strings (door switch "Hold door"/"Shut door" with a wider door column; pen tooltips; hits line; dares; plate labels; intent chips; map control "Map"; "Deck: N cards"; "You are here: X"; "Hard rooms walked past: N"; chapter "Act 1: The Deep Cells" in one run; ending "Locked up: ..."). Status notes (statuses.ts) and press names (pen words) left: T5's tests hold their wording for the text game.
+- Late notes re-read: no new rows.
+- Asks filed to harness: T7-hand-wells, T7-sweep-press, T7-offer-words.
+- Packet updated: chapter in one run, door words, camera on the fight's floor.
+- gfx-1 (build of the changes): frames 107, 25 failing, the same 25 moment frames as the integrator's (asks T7-moment-truth, T7-fx-words). Facts step running.
+- F4 (LN28): new attack words for boss_1 and thousand_eyes in games/beast/art/tables.ts (dated); catalog rebuilt; the two jobs painting into scratch paint/ (not over the kept raws until judged).
+- Late notes re-read: no new rows.
+- gfx-1 done: frames fail on the 25 moment frames alone; facts ok at five sizes; client tests pass. gfx:input running (gfx-input-1.log).
+- Paint 1: boss_1 attack came back bent low, one hand out, but round blank eyes and landscape: reads dumbfounded, not dreadful. Rejected (kept in scratch). Second words to try: looming over, head hanging over the victim, hands closing from both sides, pinpoint eyes, mouth a little open.
+- Paint 1: thousand_eyes attack kept (bent over like a wave, claws closing from both sides, every eye a half-lidded glare); old one set aside as rejected/gloss/char.thousand_eyes.attack.reach.png. boss_1 second words painting (paint2). Then finals, then gfx + gfx:input again on the final build, screens, gate, cold read.
+- Late notes re-read: no new rows.
+- Paint 2: boss_1 attack kept (risen up, leaning over to peer down, both hands open and closing from either side). Set aside: rejected/gloss/char.boss_1.attack.roar.png (the style stage's second), .blank.png (my first try). Jobs record art-runs/yard-beast/jobs/t7-r1-fix.json. Finals made (manifest: boss canvas 850x916, eyes 465x719). Art check final/gloss: hue, vibrancy 30.4%, busyness, consistency pass; coverage fails as at the base (61).
+- gfx:input-1 (on the build before the new finals): contract spec failed at 0 ms (setup), play.spec 'runs played from the title...' failed; reading why next. Then the loops again on the final build.
+- Late notes re-read: no new rows.
+- Final build (b23743e6-dirty; the gate's build 30e049f0a471): gfx-2: 25 moment frames fail (asks), facts ok, client tests pass. gfx:input-2 (YARD_GFX_PORT=4951; 4838 is the owner's): 39 pass, 2 fail: play.spec flash at LIGHT (T7-flash-blocked) and the recorded run's policy (T7-record-undo). Screens made again. Gate (scratch gate-runs): same four blocking checks as the integrator's (harder-way, text-size, truth, words-at-rest-fight: asks), art.screens band, cold-read list unread until the cold read runs. Cold read running.
+- Late notes re-read: no new rows.
+- Client tests on the final tree: 185 pass. Cold read run 1: 267 answers on file, 80 lines left; run 2 going. Then the gate once more for the cold-read list, then finish. Report drafted at results/T7/r1/p0/fixer.md (cold read paragraph to fill).
+- Late notes re-read: no new rows.
+- Cold read run 2 ok; gate-2: same blocks; cold-read list 142 entries (was 184): 45 not passed (was 82), 97 cut (was 102). Two more client words mended after it (the held thing's rattle chip; the one-door label), so the loops, the cold read and the gate run once more on that build (gfx-3, gfx-input-3, coldread-3, gate-3).
+- Late notes re-read: no new rows.
+- Last build 1d0aad0c7f36: gfx-3 (25 moment frames, facts ok), gfx-input-3 (39 pass, 2 fail on asks), coldread-3 ok, gate-3: same four blocking checks on asks, art.screens band; cold-read list 142 (44 not passed, 98 cut). Report written: results/T7/r1/p0/fixer.md. Late notes last read: LN6..LN44, LN115, LN116 (41 rows), none new. Done.

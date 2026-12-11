@@ -1,0 +1,22 @@
+# T7 r9 p1 fixer notes
+
+- Started 2026-12-11. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/words (branch yard/delve/T7). Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T7/r9/p1/fixer
+- Late notes read at start: LN1..LN114 (last LN114). No open asks addressed to graphics.
+- Read the three looker reports and p0 fixer. Late notes re-read: still LN1..LN114.
+- Code done (uncommitted, lane): grid.tsx ways round Wren's column (hereOf, waysStart; DugOf takes dug); fight.tsx PLATE_INKS (Guard shield in guard blue); table.tsx scaler faces as steps (5/10/20), width and tier separate groups; views.tsx act end + heal words (Next.heal from engine.tsx), forge short drops "You have N", RUN_LINE; grid.tsx Names-on kind tag under plain ways, act>1 section cover; facts.tsx fell-discard on a 2x-starter deck, run-last-hard frame (Hard, day 5, one way).
+- Next: tests, then suite, gfx, gfx:input, names probe in browser, gate, cold read, asks.
+- Tests added (all fail on their break, scratch mutate.log 10/10): look "Guard's shield"; fight "each road's count", "between the width and the tier"; run-page "round the column Wren dug", "no meadow house", "kind under it with Names on"; rendered forge words, "that the act is over"; facts discard drawer, run-last-hard.
+- Asks filed: T7-hard-one-way, T7-act-seam, T7-boss-opening, T7-map-ahead, T7-refusal-fit, T7-card-words-long (gameplay); T7-tip-press, T7-rest-bare, T7-tip-shell-more, T7-card-words-budget, T7-plate-tip, T7-names-width (harness).
+- Late notes re-read: LN1..LN114, unchanged.
+- pnpm gfx green 326.8 s (60 frames). gfx:input: 35 pass, 2 fail: play.spec flash (T7-flash-turn, known) and contract.spec (port 4838 held by another session's play server; passes alone on YARD_GFX_PORT=4950; ask T7-input-port).
+- Names probe (looker's tool, my build, 15 frames x 6 sizes): "Width Width Tier 1" cut gone; left: window glyph cut 6-7 px at 1024/1280 and laid names 2 px at 1920/2560, both the shell Card's (added to T7-names-width).
+- Gate started in background (scratch runs/).
+- Report drafted at results/T7/r9/p1/fixer.md with placeholders (GATE_LINE, GATE_DETAIL, COLD_DETAIL, KEYBOARD_LINE, OPEN_LIST, LEFT_LIST). Late notes list prepared in scratch late_notes.json (28 taken). Late notes re-read: LN1..LN114.
+- Waiting on the gate; then keyboard probe (tools/keys.ts), then cold read.
+- During the gate: moved two doc comments back onto their declarations (table.tsx opLine, views.tsx RUN_LINE) and updated forgeShort's doc; comment-only, tsc 0.
+- Gate 1 (fx/gate-1.log): only screen.harder-way blocks (Ice Cave pay); run-last-hard was NOT failed because 5 forge raises were legal (the check's one-way clause needs legal <= 1). Fixed the frame: drawn with ore spent (as the rules looker met it), test asserts no raise on offer.
+- pnpm gfx again: green 223.8 s. Keyboard probe (tools/keys.ts): Tab x24 reaches a hand card, Enter picks it and focuses lay, Enter lays: looker-screen 6 does not hold at this build.
+- Gate 2 (fx/gate.log): every gate passes but screen.harder-way: 5 Ice Cave pay faults + 5 screen.one-way on run-last-hard. art.screens band passes on 40.
+- Cold read started.
+- gfx:input on final tree (YARD_GFX_PORT=4950): 36 pass, 1 fail (flash, T7-flash-turn). Cold read: FAIL, 1 reader seated (T7-cold-read-seat-2). mutate: 11/11.
+- Report written: results/T7/r9/p1/fixer.md. Late notes final read: LN1..LN114. No server or browser left running.
