@@ -65,14 +65,16 @@ const check: Check = {
           fix: `make what ${x.name} feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run ${strengthCommand(ctx)} again`,
         });
       }
-    // A module that deals damage in events that name no card hides that card from the work: a fault, not a pass.
-    if (j !== null && j.work.fights > 0 && j.work.unnamed > LIMITS["strength.unnamed"].value)
+    // Damage the log puts on no card of the starter hides the card that did it from the work: a fault, not a pass. That
+    // is a hit in events that name no card, and health a module takes as lost health, which the log names Bleeding
+    // whatever card its event names.
+    if (j !== null && j.work.fights > 0 && j.work.uncredited > LIMITS["strength.unnamed"].value)
       faults.push({
         code: "bold.strength-hidden",
         path: r.shown,
-        message: `${Math.round(100 * j.work.unnamed)}% of the health the starter takes off foes is dealt in events that name no card, over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed): the measure cannot say which card did that work`,
+        message: `${Math.round(100 * j.work.uncredited)}% of the health the starter takes off foes is put on no card of the starter (${Math.round(100 * j.work.unnamed)}% in events that name no card, the rest as lost health or a status's ticks), over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed): the measure cannot say which card did that work`,
         row: ROW,
-        fix: "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again",
+        fix: "the game's module deals a card's damage as that card's hit (core `dealHit`, after its event names the card in `about.card`, as the second game's course does when a card fires); health it takes with core `loseHp` reads as Bleeding, no card's. Then run the measure again",
       });
     const starter = j?.contexts.find((c) => c.context === "starter");
     const drafts = j?.contexts.find((c) => c.context === "drafts");
