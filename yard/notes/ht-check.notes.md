@@ -58,3 +58,15 @@ Scratch: yard-ht-scratch/check/.
   on the trunk, 3.07 at beam 60; 2.20 at 60 on T4 r4; the old player 0.09.
 - THEORY sim:cause: trunk, the measuring player at the default beam: 1.5 to 3% of turns beaten (line 2%), runs won 0
   both ways: borderline, "player" more likely than not. T4 r4 at beam 60: trusted near 1.1% (A).
+- b-test (see git log): a census played by another measuring player is stale (red with the compare turned off).
+- THEORIES before q2 (read/q2.summary):
+  - item 7 (stub-map with its own words): every named word prints, no "gold", no "has no", no "rest"/"train" action;
+    "relic" still printed by the reward lines ("Choose a relic:"), since Words.relic is read by the screen check only.
+  - item 4 (Brace raised to Block 60, foes at 8x health): ordinary at tier 0, carries at tier 1.
+  - item 2 (my plant on stub-map: foes brace, starter only blocks): fails as the game's, why "no-health"; control passes.
+  - item 9: every plant fails its check; the only-wide control passes.
+  - delve census by the measuring player (trunk, 100 runs, strongest only): starter wins 0; a place 0.5 to 1.5 fights;
+    3 to 6 cards fail, Light the Room among them; Struck Lode stands (feeds); every number untrusted if sim:cause
+    reads "player". Growth: fails (taking none beats every first offer by act 2). Boss: every boss and elite under
+    15% idle. Tiers: Temper carries at tier 2 as B read (no run reaches act 2's boss: B's 24 runs; with this player
+    189 of 200 reach act 2, so the tiers read may come from runs this time).
