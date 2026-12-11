@@ -17,7 +17,8 @@ passed to the course's value (A's runWorth, on a scratch wrap of the trunk's del
 - `a8aee74d8` merged `origin/yard-hs-b`, `a697a654b` merged `origin/yard-hs-c`, both with no conflict.
   `3ed3a554c` merged `origin/yard-trunk` (the live games' records and delve's LN110 row): the ledger conflicted where
   both sides appended rows, and was merged by row id from the merge base (C's four rows and LN110 kept; no row changed
-  on both sides).
+  on both sides). `9e4483bee` merged it again at the end (the third game's slice round 4, the core's `aimable`
+  member, the live games' records), with no conflict and no ledger change.
 - The ledger, read row by row on both sides (`tools/rowdiff.py`): A touched no row; B bound LN74 (boss-threatens), LN75
   and LN77 (growth-pays), LN79, LN81, LN85, LN86, LN88 (dud-census), LN90 (player-cause); C added B5.29-page-says,
   -renders, -look-alike and -round-kept. No row was bound twice. `pnpm yard ledger check`: ok.
@@ -257,7 +258,8 @@ Both are in T5 (delve round 9, beast round 3). What their next stages meet once 
 
 ## Suites at the merged head
 
-At `3ed3a554c` (the trunk merged; every later commit is notes), each run alone at one worker:
+At `3ed3a554c`, each run alone at one worker, and again at `9e4483bee` after the last merge of the trunk (harness/test
+458 of 458 there; the rest the same counts; every later commit is notes):
 
 - `harness/test` 457 of 457 (57 files); `harness/brief/test` 90; `harness/checks/story/test` 50 and 1 skipped;
   `harness/intake/test` 129; `harness/test/dryrun` 38; `harness/test/stage` 68; `harness/test/lanes-run` 25;
