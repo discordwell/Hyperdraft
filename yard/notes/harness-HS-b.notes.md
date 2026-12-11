@@ -111,3 +111,17 @@ the two players are near one. Boss reading: as predicted, act 1 and 2 read, all 
   even). Drive Home in hand or standing: 60% of act 1's turns, 73% of act 2's; 55% and 65% with one card added. Where I
   was wrong: the table's lead is larger than "a little", the costs are three times what I said, and the meet is higher
   (a first hand of about seven of eleven cards).
+- The Counting Man still read 53% idle after the acted filter: in the long fights he acts every turn from turn 4 or 5
+  and lands nothing. Theory: he stands at zero, held by the pen, until it takes him; his intent shows but cannot land.
+  The boss reading now plays the boards itself (bossJob) and reads, as each player turn begins, whether a foe stands
+  above zero and whether one shows a move that does something. Theory for the rerun: the Counting Man falls under the
+  line; delve's bosses stay under it, the King read in the lab at 0%.
+- Control for the boss reading: games/delve at 30cf27e6a~1, whose last boss is Aldous Stowe, the boss the owner said
+  "just kind of sits around and does nothing" (the careless player's quiet: 63%, targets.ts fights.quiet-line). Theory:
+  his moves guard, mend or wait, so my reading puts him over the 25% line; if his moves show threats the strongest
+  player answers, my reading passes him, and it would have missed the owner's complaint.
+- Wrong: my reading put Aldous Stowe at 0% (in the lab, from the starter, he hits every turn). His moves turn on the
+  run's flags: holding the warmth, the song and the dew, Blow, Call the Household and his mending do nothing, and the
+  owner's run held them. The lab now reads a boss twice, as dealt and holding every flag the content keeps, and a boss
+  fails on any route (of at least 20 turns after set-up) over the line. Theory for the rerun: holding every flag Aldous
+  idles well over the line, and today's King does not.

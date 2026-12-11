@@ -44,6 +44,13 @@ describe("content.boss-threatens", () => {
     expect(codes(v)).toEqual([]);
   });
 
+  it("fails a boss that idles against one route though it threatens the rest, naming the route", async () => {
+    const fights = [...Array.from({ length: 40 }, () => fightOf("HHHHHH", { route: "most decks" })), ...Array.from({ length: 6 }, () => fightOf("HH------", { route: "a deck that holds every piece" }))];
+    const v = await bossCheck.run(game, plantLab(ctx, "one-route", "boss", bossReading(game, "stub", fights)));
+    expect(codes(v)).toEqual(["content.boss-idle"]);
+    expect(v.faults![0]!.message).toMatch(/; against a deck that holds every piece, 100% of 36 turns/);
+  });
+
   it("passes a boss that sets up for two turns and then ramps", async () => {
     const r = bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("--HHHHA")));
     const v = await bossCheck.run(game, plantLab(ctx, "ramps", "boss", r));

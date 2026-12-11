@@ -43,7 +43,7 @@ const check: Check = {
       faults.push({
         code: "content.boss-idle",
         path: b.case,
-        message: `${b.name} (act ${b.act}, ${b.tier}) does nothing on ${pct(b.share)} of its turns after its first ${line.setup} (${b.idle} of ${b.turns}, over ${b.fights} fights of the ${m!.players[0]!.name} player${b.lab ? ", read in the lab from the starter at ten times its health: no run reached it" : ""}), over the line of ${pct(line.idle)} (boss.idle-line, proposed: move it in targets.ts); it waits ${b.waits} turns before its first threat, and its turns did: ${kindsSaid(b.kinds)}`,
+        message: `${b.name} (act ${b.act}, ${b.tier}) does nothing on ${pct(b.share)} of its turns after its first ${line.setup} (${b.idle} of ${b.turns}, over ${b.fights} fights of the ${m!.players[0]!.name} player${b.lab ? ", read in the lab from the starter at ten times its health: no run reached it" : ""})${b.routes.filter((x) => x.share > line.idle && x.turns > 0).map((x) => `; against ${x.route}, ${pct(x.share)} of ${x.turns} turns`).join("")}, over the line of ${pct(line.idle)} (boss.idle-line, proposed: move it in targets.ts); it waits ${b.waits} turns before its first threat, and its turns did: ${kindsSaid(b.kinds)}`,
         row: ROW,
         fix: `give ${b.name} things to threaten the player with on its own turns: start at once, or after a short set-up ramp the damage, burn slowly, raise the danger, call someone in; cut the turns that only wait. Never forbid a strong deck felling it on the first turn (LN74). Then run ${labCommand(ctx, "boss")} again`,
       });

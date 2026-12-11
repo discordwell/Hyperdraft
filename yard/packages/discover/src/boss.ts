@@ -13,10 +13,10 @@
 // its turns that did nothing is its idle share. A boss felled on the player's first turn is not idle: it never had a
 // turn. How often that happens is read by route (the scalers the deck held), and is welcome while it is rare.
 
-import type { CardDef, CaseDef, CaseId, Difficulty, Game, GameState } from "@yard/core";
+import type { CardDef, CardId, CaseDef, CaseId, Difficulty, FlagId, Game, GameState, PartKind, PartView } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { AskFight, Bot, BotSpec, CaseBoard, GameRef, Overrides } from "@yard/sim";
-import { AskBook, applyOverrides, chunk, makeBot, mix, publicModel, runJob, seedsOf } from "@yard/sim";
+import { AskBook, applyOverrides, chunk, encounterState, makeBot, mix, publicModel, runJob, seedsOf } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { startOf } from "./harvest.ts";
 import type { Pool } from "./pool.ts";
@@ -26,12 +26,12 @@ import { scalersOf } from "./scalers.ts";
 /**
  * What one foe turn took or threatened: each kind it did, none for a turn where nothing landed. And what stood before
  * it: whether any foe stood (above zero health) as the player's turn began, and whether a standing foe showed a move
- * that does something. A turn no foe stood in (every foe down or held by the player, waiting for the fight's rule to
+ * that threatens the player. A turn no foe stood in (every foe down or held by the player, waiting for the fight's rule to
  * take it) is nobody's turn. A turn whose shown move the player answered (blocked, made to hesitate) threatened.
  */
 export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board")[]; readonly standing?: boolean; readonly shown?: boolean };
 
-/** A turn read as doing nothing: a foe stood, showed no move that does something, and nothing landed. */
+/** A turn read as doing nothing: a foe stood, showed no move that threatens, and nothing landed. */
 export const idleTurn = (t: BossTurn): boolean => t.standing !== false && t.shown !== true && t.did.length === 0;
 
 export type BossFight = {
@@ -53,15 +53,25 @@ export type BossCase = {
   readonly lab?: true;
 };
 
+/** Turns after the set-up a route needs before its own idle share can fail a boss. */
+export const BOSS_ROUTE_TURNS = 20;
+
 /** The starter's health in a lab fight with a boss no run reached: enough to see the boss's turns, not to beat it. */
 export const BOSS_LAB_HEALTH = 10;
 
-/** What stood as each player turn began: any foe above zero health, and whether one showed a move that does something. */
+/**
+ * The parts of a shown move that threaten the player (core parts.ts): a hit, a status (on the player, or one that
+ * raises the danger on the foes), someone called or arriving, a card put in the player's piles, a module's move, a
+ * change to the fight. Block, mending, fleeing and what helps the player do not.
+ */
+const THREATS: ReadonlySet<PartKind> = new Set<PartKind>(["hit", "status", "arrives", "call", "junk", "card", "drinks", "advance", "mech", "swap", "rewrite"]);
+
+/** What stood as each player turn began: any foe above zero health, and whether one showed a move that threatens. */
 function standingOf(game: Game, state: GameState): { readonly standing: boolean; readonly shown: boolean } {
   const obs = observe(game, state);
   if (obs.screen.view !== "encounter") return { standing: false, shown: false };
-  const up = (obs.screen as unknown as { readonly enemies: readonly { readonly hp: number; readonly intent: { readonly hesitate: boolean; readonly nothing: unknown; readonly parts: readonly unknown[] } | null }[] }).enemies.filter((e) => e.hp > 0);
-  return { standing: up.length > 0, shown: up.some((e) => e.intent !== null && !e.intent.hesitate && e.intent.nothing === null && e.intent.parts.length > 0) };
+  const up = (obs.screen as unknown as { readonly enemies: readonly { readonly hp: number; readonly intent: { readonly hesitate: boolean; readonly nothing: unknown; readonly parts: readonly PartView[] } | null }[] }).enemies.filter((e) => e.hp > 0);
+  return { standing: up.length > 0, shown: up.some((e) => e.intent !== null && !e.intent.hesitate && e.intent.nothing === null && e.intent.parts.some((x) => THREATS.has(x.part))) };
 }
 
 /** Plays a fight from `state` to its end, booked turn by turn (sim fight-asks.ts AskBook) with what stood before each foe turn. */
@@ -84,18 +94,22 @@ function playRead(game: Game, state0: GameState, bot: Bot, book: AskBook, cap = 
 /** A booked fight read for the boss: what each foe turn did, beside what stood before it. */
 const readOf = (f: AskFight, before: Map<number, { readonly standing: boolean; readonly shown: boolean }>, route: string): BossFight => ({ turns: f.turns, result: f.result, route, foe: f.foe.map((t) => didOf(t, before.get(t.turn))) });
 
-/** Plays a case `n` times from the starter in the lab, every foe turn booked. */
-function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: string, n: number): BossFight[] {
+/**
+ * Plays a case `n` times from the starter in the lab, every foe turn booked, holding `flags` (a run's pieces, which
+ * may stop a foe's moves: the second game's last boss did nothing to a run that held them).
+ */
+function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: string, n: number, flags: readonly string[], route: string): BossFight[] {
   const start = startOf(game, difficulty);
   const bot = makeBot(game, spec);
   const out: BossFight[] = [];
   for (let k = 0; k < n; k++) {
-    const state = fightStart(game, start.build, { case: caseId, difficulty, hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
+    const base = fightStart(game, start.build, { case: caseId, difficulty, hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
+    const state = flags.length === 0 ? base : encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck: start.build.deck.map(([card, upgraded]) => ({ card: card as CardId, upgraded })), relics: [], flags: flags as FlagId[], hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
     const book = new AskBook(game, { seed: 7_000_000 + k, day: 0, shuffle: k });
     book.openOn(state);
     bot.reset();
     const before = playRead(game, state, bot, book);
-    for (const f of book.done) out.push(readOf(f, before, "the starter in the lab"));
+    for (const f of book.done) out.push(readOf(f, before, route));
   }
   return out;
 }
@@ -186,7 +200,10 @@ export async function measureBoss(x: { readonly game: Game; readonly ref: GameRe
   const cases: BossCase[] = hard.flatMap((c) => {
     const fs = reads.filter((r) => r.case === c.id);
     if (fs.length > 0) return [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: fs.map((r) => ({ ...r.fight, route: routeOf(r.deck) })) }];
-    const lab = labFights(x.game, x.spec, x.difficulty, c.id, Math.max(1, x.shuffles) * 4);
+    // Read as dealt, and holding every flag the content keeps: a run that gathered the pieces that stop its moves.
+    const n = Math.max(1, x.shuffles) * 4;
+    const flags = Object.keys(x.game.content.flags);
+    const lab = [...labFights(x.game, x.spec, x.difficulty, c.id, n, [], "the starter in the lab"), ...(flags.length === 0 ? [] : labFights(x.game, x.spec, x.difficulty, c.id, n, flags, "the starter in the lab, holding every flag a run keeps"))];
     return lab.length === 0 ? [] : [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: lab, lab: true as const }];
   });
   return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => ({ name: c.name, tier: c.tier as "elite" | "boss" })), fights: reads.length };
@@ -207,6 +224,8 @@ export type BossRead = {
   /** Of all its turns, what they did, by kind; and turns before the first that did anything, on average. */
   readonly kinds: Readonly<Record<string, number>>;
   readonly waits: number;
+  /** By route: turns after the set-up and those that did nothing (a route of at least BOSS_ROUTE_TURNS is judged too). */
+  readonly routes: readonly { readonly route: string; readonly turns: number; readonly idle: number; readonly share: number }[];
   /** Fights felled on the player's first turn, by route. */
   readonly firstTurn: readonly { readonly route: string; readonly fights: number; readonly felled: number; readonly share: number; readonly common: boolean }[];
   readonly fails: boolean;
@@ -234,6 +253,11 @@ export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] 
       return { route, fights: fs.length, felled, share: Math.round(share * 1000) / 1000, common: share > line.firstTurn };
     });
     const share = after.length === 0 ? null : idle / after.length;
+    const byRoute = routes.map((route) => {
+      const ts = c.fights.filter((f) => f.route === route).flatMap((f) => f.foe.filter((t) => t.turn > line.setup && stood(t)));
+      const n = ts.filter(idleTurn).length;
+      return { route, turns: ts.length, idle: n, share: ts.length === 0 ? 0 : Math.round((1000 * n) / ts.length) / 1000 };
+    });
     return {
       case: c.case,
       name: c.name,
@@ -246,7 +270,8 @@ export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] 
       kinds,
       waits: waited.length === 0 ? 0 : Math.round((waited.reduce((a, b) => a + b, 0) / waited.length) * 10) / 10,
       firstTurn,
-      fails: share !== null && share > line.idle,
+      routes: byRoute,
+      fails: (share !== null && share > line.idle) || byRoute.some((r) => r.turns >= BOSS_ROUTE_TURNS && r.share > line.idle),
       lab: c.lab === true,
     };
   });
@@ -263,7 +288,7 @@ export function kindsSaid(kinds: Readonly<Record<string, number>>): string {
 
 export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: BossLine): string {
   const L: string[] = [`# What each boss does on its turns: ${m.game}`, ""];
-  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when a standing foe showed a move that does something as the player's turn began (whatever the player then did to it), or when it aimed a hit at the player, took health, gave a status or a card, put a card out of play, brought someone in, or changed the board; a turn no foe stood in (every foe down or held by the player) is nobody's turn and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
+  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when a standing foe showed a move that threatens (a hit, a status, someone called, a card given, a module's move; not Block or mending) as the player's turn began (whatever the player then did to it), or when it aimed a hit at the player, took health, gave a status or a card, put a card out of play, brought someone in, or changed the board; a turn no foe stood in (every foe down or held by the player) is nobody's turn and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
   L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | Waits before its first threat | What its turns did | Felled on the first turn |", "|---|---|---|---|---|---|---|---|");
   for (const r of reads)
     L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
