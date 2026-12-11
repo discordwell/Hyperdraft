@@ -257,7 +257,8 @@ function Run(props: Dressed) {
               <span>+{heal}</span>
             </span>
           )}
-          <Plan model={props.model} w={room.w} h={heal === null ? room.h : room.h - line - GAP} open />
+          {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
+          <Plan model={props.model} w={room.w} h={heal === null ? room.h : room.h - line - GAP} open legend={props.model.scene >= scenePictures(pageObs(props.model)).length} />
         </>
       )}
     </Page>

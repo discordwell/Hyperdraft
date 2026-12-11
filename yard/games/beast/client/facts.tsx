@@ -87,8 +87,9 @@ export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`). The title holds the manifest's
   // title (3 words), its hook (28) and CONTINUE, NEW RUN and SETTINGS: 35. The new-run page is the shell's, with two
   // tunings beside the difficulties, as delve's (30). The ending says what the run caged in the parity sheet's words, as
-  // delve's (20). The rest are the client template's.
-  budgets: { title: 36, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 20 },
+  // delve's (20), under the dress's six words that stand on every dressed page (the chapter, the bell, the Route): 30
+  // (the integrator, 2026-12-11: the lost ending read 28). The rest are the client template's.
+  budgets: { title: 36, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {

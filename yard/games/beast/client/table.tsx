@@ -336,10 +336,13 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null };
   // The cards played this turn lie in the discard pile until the turn ends (core `turnState.out`); the page draws them
   // in `played`. Both turns are read, the page's and the newest, so a card played or a press being replayed keeps each
-  // card in one pile only (shape.tsx `PenTurn.played`).
+  // card in one pile only (shape.tsx `PenTurn.played`). A card counts as played from the moment it leaves the hand: while
+  // its play is replayed it is in neither the hand nor a pile of the presented view.
   const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
-  const played = v.discard.filter((u) => out.has(u as unknown as number)).length;
-  return { hand, draw: v.unseen.length, discard: v.discard.length - played, played };
+  const away = new Set<number>([...v.hand.map((h) => h.uid as unknown as number), ...v.unseen.map((u) => u as unknown as number)]);
+  const played = [...out].filter((u) => !away.has(u)).length;
+  const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
+  return { hand, draw: v.unseen.length, discard: v.discard.length - inDiscard, played };
 }
 
 /** A card's definition in the run's game, or null (a card the pack no longer has). */

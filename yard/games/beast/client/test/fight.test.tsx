@@ -26,13 +26,15 @@ import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/pen/cards.ts";
 import { STARTER, kindId } from "../../mechanics/pen/cards.ts";
 import { DRESS } from "../dress.tsx";
+import { script } from "../facts.tsx";
+import { viewsOf } from "../views.tsx";
 import { engine } from "../engine.tsx";
 import { dropKey, endTurnKey, fightKeys, previewKey } from "../fight.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import { forecastLine, oneDoorWhy } from "../pen.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
-import { CONTROL, DROP, HERO, KEY, VALUE, thingFigure } from "../shape.tsx";
+import { CONTROL, DROP, HERO, KEY, VALUE, composeTag, thingFigure } from "../shape.tsx";
 import { framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, statusGlyph } from "../table.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
@@ -353,6 +355,22 @@ describe("the fight page", () => {
     const eyesFig = scene.figures.find((f) => f.id === thingFigure(eyes))!;
     expect(fig!.feet.x).toBeGreaterThan(eyesFig.feet.x);
     expect(scene.figures.find((f) => f.id === HERO)?.kind).toBe("fighter");
+  });
+
+  // The loop's scene frames read 42 to 52 words over the run page's 40 while the plan's key stood under the scene (the
+  // integrator, 2026-12-11): the scene's lines are what is read then.
+  it("drops the plan's key while a scene plays over the run page, and keeps it on the plan at rest", () => {
+    const all = script(null).frames;
+    const scene = all.find((f) => f.id === "scene-a1-home")!;
+    const plain = all.find((f) => f.tags.includes(composeTag("run")))!;
+    const views = viewsOf(DRESS);
+    const playing = render(scene.save as BeastState);
+    expect(views.over(playing.model)).not.toBeNull();
+    expect(playing.markup).toContain('data-region="run"');
+    expect(playing.markup).not.toContain('data-region="map-key"');
+    const atRest = render(plain.save as BeastState);
+    expect(views.over(atRest.model)).toBeNull();
+    expect(atRest.markup).toContain('data-region="map-key"');
   });
 
   it("stands the stage and the page in one window: each plate under its figure", () => {
