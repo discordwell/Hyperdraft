@@ -428,8 +428,9 @@ const act3: Scene[] = [
   {
     key: "a3.ball", title: "The Civic Improvement Ball", act: 3, slot: "cold-open", day: 1, fight: true,
     states: ["ashworth-is-homburg"], names: { people: ["hale", "ashworth"] },
-    drawn: [{ what: "Things with a lit window for a face walked out of the glass.", hint: { cover: null } }, { what: "Ashworth read my affidavit and smiled. He took his gray homburg from a footman, and the mirror behind him opened like a mouth. He stepped into it. The chandeliers went out. The band kept playing.", hint: { cover: null } }],
-    shows: [{ picture: "person.ashworth" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
+    // Her Mark 4c (story v2 C8): the close is a picture with no words, so its drawn hint says what close/ball shows.
+    drawn: [{ what: "Things with a lit window for a face walked out of the glass.", hint: { cover: null } }, { what: "Ashworth half through the mirror with the papers under his arm, the guests gone out through the French doors, the band still playing.", hint: { cover: null } }],
+    shows: [{ picture: "person.ashworth_lectern" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
   },
   { key: "a3.day5", title: "Day 5: the League knows", act: 3, slot: "office", day: 5, states: ["league-knows"], names: { people: ["ashworth"] } },
   {
@@ -490,11 +491,11 @@ const act3: Scene[] = [
   },
   {
     key: "a3.last-car", title: "The Last Car Up the Hill", act: 3, slot: "street", day: 2, fight: true,
-    shows: [{ picture: "person.motorman", as: "the motorman" }, { picture: "char.usher.idle", as: "a man in black", kind: "usher" }],
+    shows: [{ picture: "person.motorman", as: "the motorman" }, { picture: "person.marked_man", as: "the marked man" }, { picture: "char.usher.idle", as: "a man in black", kind: "usher" }],
   },
   {
     key: "a3.truck", title: "A Truck Off Pier Nine", act: 3, slot: "street", day: 2, fight: true,
-    shows: [{ picture: "person.truck_driver", as: "the laundry driver" }],
+    shows: [{ picture: "person.laundry_driver", as: "the laundry driver" }],
   },
   {
     key: "a3.house", title: "The Ashworth House", act: 3, slot: "boss", day: 12, fight: true,
@@ -518,8 +519,9 @@ const pictures: Bible["pictures"] = [
   ...own("augie", "char.augie.idle", "bust.augie"),
   ...own("dot", "person.dot", "bust.dot"),
   ...own("ida", "person.ida", "bust.ida"),
-  // 5.3: at the Ball Ashworth stands as a bystander on his own person figure; behind the glass he fights on his figure.
-  ...own("ashworth", "char.ashworth.idle", "person.ashworth"),
+  // 5.3: at the Ball Ashworth stands as a bystander at the lectern, his own person figure (Her Mark 4c, story v2 C8);
+  // behind the glass he fights on his figure.
+  ...own("ashworth", "char.ashworth.idle", "person.ashworth_lectern"),
   ...own("ragman", "char.ragman.idle"),
   ...own("hale", "char.hale.idle"),
   ...own("tuesday", "person.tuesday", "bust.tuesday"),
@@ -553,7 +555,9 @@ const pictures: Bible["pictures"] = [
   { key: "person.foreman", members: ["the composing-room foreman"] },
   { key: "person.super", members: ["the super"] },
   { key: "person.motorman", members: ["the motorman"] },
-  { key: "person.truck_driver", members: ["the laundry driver"] },
+  // Her Mark 4c (story v2 C9): the laundry truck's own driver, and the marked man on the Last Car, each on a figure of his own.
+  { key: "person.laundry_driver", members: ["the laundry driver"] },
+  { key: "person.marked_man", members: ["the marked man"] },
   ...kinds("goon", "pickpocket", "yard_bull", "rat", "dockhand", "collector", "debtor", "deep_shift", "miner", "crawler", "delegate", "torpedo", "diver", "bootlegger", "bouncer", "dry_agent", "usher", "tenant", "lamplighter", "chorister"),
 ];
 

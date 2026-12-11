@@ -84,25 +84,25 @@
   "why": "first-run.new.md screen 6: panel 2's paper lies folded in thirds in Ida's handkerchief, no words set; the same foot is painted once, large, on panel 4 (set-words.ts:75, :75:2, new:intro-panel-4:*)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:177",
+  "key": "yard/packages/client/src/run/set-words.ts:199",
   "old": "X",
   "new": "X",
   "why": "the intro's panel 4 X, the stove's; panel 2's X (set-words.ts:63:3) is cut with the desk's band"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:179",
+  "key": "yard/packages/client/src/run/set-words.ts:201",
   "old": "WITNESS",
   "new": "Witness: A. Sloane, Fourth Pct.",
   "why": "first-run.new.md screen 8: the patrolman has just signed, so the blank now holds his name; it is the line Ida's words and Augie's sit under"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:176",
+  "key": "yard/packages/client/src/run/set-words.ts:198",
   "old": null,
   "new": "OCT. 1921",
   "why": "first-run.new.md screen 8: the note's date, painted at its foot, so the year needs no line"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:178",
+  "key": "yard/packages/client/src/run/set-words.ts:200",
   "old": null,
   "new": "Ida Pruitt, her mark",
   "why": "first-run.new.md screen 8: written around her X in the patrolman's hand; it is what \"her mark\" and \"witness\" are first shown by (VOICE terms table)"
@@ -144,7 +144,7 @@
   "why": "first-run.new.md screen 114: the Ragman says it in his close (act1's row); the plan puts no quoted line on an act card (STORY.md 7, step 5)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:116",
+  "key": "yard/packages/client/src/run/set-words.ts:125",
   "old": "A. Sloane",
   "new": "A. Sloane",
   "why": "the witness column on Act 1's closing panel 2, painted in pencil on every row; the picture says it, so no line does (VOICE rule 6)"
@@ -204,13 +204,13 @@
   "why": "the pithead at dawn with women at the shaft gate shows the fall; Act 2's call (act2's row) tells it next, so a line here would say it twice (VOICE rule 6)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:216",
+  "key": "yard/packages/client/src/run/set-words.ts:238",
   "old": null,
   "new": "HALE COLLIERY · NO. 9",
   "why": "painted on the headframe, so \"Number Nine\" in Dot's line is a shaft of the Hale Colliery without a line saying so (VOICE terms table: Hale's name kept for Act 2)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:215",
+  "key": "yard/packages/client/src/run/set-words.ts:237",
   "old": null,
   "new": "RE-ELECT MAYOR HALE",
   "why": "the campaign poster on the lamp house, with the billboard's face from intro panel 1: Hale is the mayor and running again, which the front page's «MAYOR LOST» needs (the cold read had to guess it)"
@@ -444,7 +444,7 @@
   "why": "VOICE screens table: the arrival is Nell Pacek behind the door's glass in her husband's pit coat, and the midpoint's pin; her words go on Down Number Nine's lead card, in her voice (act2 writes it; assumed)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:232",
+  "key": "yard/packages/client/src/run/set-words.ts:254",
   "old": "A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls.",
   "new": "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR",
   "why": "painted on the handbill under the door, as Sal's card is in Act 1; its big line, GORSKI FOR MAYOR, reads in the office without pointing. \"Local 12\" is cut: the game never shows what it is, and \"the miners' union hall\" names the room the Last Rally plays in (act2)"
@@ -462,7 +462,7 @@
   "why": "VOICE screens table (day off: none): the desk at two, Dot across from Augie with the colliery's safety reports"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:347",
+  "key": "yard/packages/client/src/run/set-words.ts:376",
   "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
   "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
   "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend"
@@ -894,43 +894,43 @@
   "why": "a count beside a card's name; a label. Cold read r2: needed, the counts"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:198",
+  "key": "yard/packages/client/src/run/set-words.ts:220",
   "old": "IDA PRUITT,",
   "new": "Ida Pruitt,",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:198:2",
+  "key": "yard/packages/client/src/run/set-words.ts:220:2",
   "old": "HER",
   "new": "HER",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:198:3",
+  "key": "yard/packages/client/src/run/set-words.ts:220:3",
   "old": "X",
   "new": "X",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:198:4",
+  "key": "yard/packages/client/src/run/set-words.ts:220:4",
   "old": "MARK",
   "new": "MARK",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:201",
+  "key": "yard/packages/client/src/run/set-words.ts:223",
   "old": "WITNESS",
   "new": "WITNESS",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:201:2",
+  "key": "yard/packages/client/src/run/set-words.ts:223:2",
   "old": "A. SLOANE,",
   "new": "A. Sloane,",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:201:3",
+  "key": "yard/packages/client/src/run/set-words.ts:223:3",
   "old": "FOURTH PCT.",
   "new": "FOURTH PCT.",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"

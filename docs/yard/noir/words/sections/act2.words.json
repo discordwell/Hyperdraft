@@ -2050,7 +2050,7 @@
    "why": "Replaced: Rosa's tell sits on noirStory.cases[last_call_at_the_gilded_bell].cracked[0], without the simile."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:283",
+   "key": "yard/packages/client/src/run/set-words.ts:305",
    "old": "men down the shaft, money up the Hill",
    "new": "Special police, Number Nine, 40 men · Balance to Crown Hill",
    "why": "the scorched pages set on close/coyles_furnace (BUILD-WORDS 4, Act 2), the plan line's words as the table holds them"
@@ -2386,7 +2386,7 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:275",
+   "key": "yard/packages/client/src/run/set-words.ts:297",
    "old": null,
    "new": "Office of the Mayor, City of Harrow · Special police: one week paid in advance",
    "why": "Painted in the open briefcase in front of Last Call's close: the seal and the head of the pay list (the plan's 'Coyle's guns, paid a week ahead as special police')."
@@ -2416,7 +2416,7 @@
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:336",
+   "key": "yard/packages/client/src/run/set-words.ts:138",
    "old": null,
    "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
    "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it."
@@ -2440,13 +2440,13 @@
    "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:279",
+   "key": "yard/packages/client/src/run/set-words.ts:301",
    "old": null,
    "new": "A. Sloane · Hale-for-Mayor Committee",
    "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2)."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:310",
+   "key": "yard/packages/client/src/run/set-words.ts:332",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed."
@@ -2470,7 +2470,7 @@
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:357",
+   "key": "yard/packages/client/src/run/set-words.ts:386",
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'."
@@ -2482,19 +2482,19 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:315",
+   "key": "yard/packages/client/src/run/set-words.ts:337",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:316",
+   "key": "yard/packages/client/src/run/set-words.ts:338",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:321",
+   "key": "yard/packages/client/src/run/set-words.ts:343",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line."
@@ -2506,7 +2506,7 @@
    "why": "Set in code on the three brass plaques the rally's close paints under the portraits (close.last_rally; client run/set-words.ts \"close/last_rally\"), on every run, since the rally is every run's day 11 (the Her Mark 4b look, finding 4: the fight's plate paints no plaques, so the 'family resemblance' landed only after Glass Plates). A plaque there is a hand's width, so it takes the year alone; the face is Hale's own (his poster, his plate), and one face dated forty years apart says the rest (WORDS rule 5). The census reads no string without a letter (as the Numbers Man's 417), so this entry keeps its new: key. Was \"Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929\", planned for the fight's plate; the art run paints blank plaques there and the same constant is set on them."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:288",
+   "key": "yard/packages/client/src/run/set-words.ts:310",
    "old": null,
    "new": "Pay to the order of the Ashworth Trust",
    "why": "Stamped on the back of the miner's note in Augie's hand in the close: the plan's notes endorsed to the Trust."
@@ -2518,7 +2518,7 @@
    "why": "The plan's new kind (STORY.md 9), on its name plate."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:127",
+   "key": "yard/packages/client/src/run/set-words.ts:136",
    "old": null,
    "new": "Ashworth Trust",
    "why": "Stamped on every page of the paymaster's book floating open in front of the close (STORY.md 5.2)."
@@ -2530,7 +2530,7 @@
    "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:329",
+   "key": "yard/packages/client/src/run/set-words.ts:351",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6)."
@@ -2588,6 +2588,12 @@
    "old": "The strikers' coffee",
    "new": "The strikers' coffee",
    "why": "Her Mark 4b, written under VOICE.md for a piece story v2 builds whose name the table lacked (the split's ruling 13), read aloud: the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander, so Off the scabs' wagon has something to point at (act2.pictures.md); whose it is is the case's point, said plainly under the pointer."
+  },
+  {
+   "key": "content.cases[rye_on_the_trolley_act2].rewrites[before_the_next_stop].name",
+   "old": "Off at the car barn",
+   "new": "Off at the car barn",
+   "why": "kept as built: a Rewrite's step name the census did not walk until Her Mark 4c, read aloud; the same words as Act 1's trolley, the same stop"
   }
  ]
 }

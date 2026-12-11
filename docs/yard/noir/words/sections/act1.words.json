@@ -3240,19 +3240,19 @@
   "why": "revision 2: cut with the line it followed (row 118): it said the book went to Dunne's people, and in the plan Augie takes the book off the Ragman's wrist and burns it (seams)"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:225",
+  "key": "yard/packages/client/src/run/set-words.ts:247",
   "old": null,
   "new": "BIG SAL · LOANS · TAR STREET",
   "why": "first-run.new.md screen 16: printed on the card in Augie's door frame, the day Sal's lead arrives; it says who Sal is"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:226",
+  "key": "yard/packages/client/src/run/set-words.ts:248",
   "old": null,
   "new": "SEE SAL",
   "why": "first-run.new.md screen 16: pencilled across the same card"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:268",
+  "key": "yard/packages/client/src/run/set-words.ts:290",
   "old": null,
   "new": "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE",
   "why": "first-run.new.md screen 61: the row painted on Sal's ledger page in front of his close; it teaches \"on account\" (VOICE.md, terms)"
@@ -3264,25 +3264,25 @@
   "why": "Editor (notes/editor.md): F9: one paper, one masthead: the ending's front page and Act 2's closing panel set THE HARROW LEDGER (Over.tsx:43); people still call it the Ledger"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:121",
+  "key": "yard/packages/client/src/run/set-words.ts:130",
   "old": null,
   "new": "Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.",
   "why": "painted on the letter in front of the Anchor's and the study's closes (STORY.md 6.1: silver up the Hill every Friday, the Ragman staked). Revision 2: cold read 2 (cold2/act1.r1.md 13): \"stake\" and \"brought up\" from where were not understood; whole sentences, orders to his house on the Hill, the man who stakes the Ragman. \"C. A.\" is how he signs, unnamed until Act 3"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:123",
+  "key": "yard/packages/client/src/run/set-words.ts:132",
   "old": null,
   "new": "CIVIC IMPROVEMENT LEAGUE · CROWN HILL",
   "why": "revision 2: cold read 2 (cold2/act1.r1.md 42): \"C.I.L. · BY HAND\" was a term never shown, and \"by hand\" read as a pun on the mirrors. Spelled out, the stencil joins Sorkin's charity to the silver and the Hill for a player who holds both; STORY.md 6.1's crates"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:243",
+  "key": "yard/packages/client/src/run/set-words.ts:265",
   "old": null,
   "new": "SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN",
   "why": "the plan's Jungle close (rows 477, 478): the headline of the clipping painted under Dot's lockpicks, beside Augie's photograph; it says she has known who he is"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:267",
+  "key": "yard/packages/client/src/run/set-words.ts:289",
   "old": null,
   "new": "TAR STREET · COLLECTED FOR THE RAGMAN",
   "why": "revision 2: cold read 2 (cold2/act1.r1.md 18, not understood): why Sal's ledger held a debt Ida owed the Ragman. Painted at the head of the page in front of Sal's close, over the row (new:sal-close:ledger-row): Sal keeps the Ragman's books"
@@ -3292,5 +3292,11 @@
   "old": "June Lacey's on the bench. Ragman's lawyer's on his way.",
   "new": null,
   "why": "Words build (2026-12-09): the plan's freeze line, built by stage 4a in other words («in the dock») at content.cases[night_court].opening.says, whose entry holds it and words it; one string for one thing"
+ },
+ {
+  "key": "content.cases[dips_on_the_trolley_act1].rewrites[before_the_next_stop].name",
+  "old": "Off at the car barn",
+  "new": "Off at the car barn",
+  "why": "kept as built: a Rewrite's step name the census did not walk until Her Mark 4c, read aloud; it says where the marked passenger is going, plainly (VOICE 4)"
  }
 ]

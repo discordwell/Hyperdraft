@@ -3,7 +3,8 @@
 // data. Every row's key is the table's own path to the string, so a later tool can find it again by key.
 
 import type { ActDef, ActNo, CaseDef, CastRef, Condition, Content, EndingSays, EndingSlot, Game, LeadDef, Line, TextCtx } from "../../packages/core/src/index.ts";
-import { actionText, cardTextAt, relicText, upgradeText } from "../../packages/core/src/index.ts";
+import type { Effect, Op } from "../../packages/core/src/index.ts";
+import { actionText, cardTextAt, opsIn, relicText, upgradeText } from "../../packages/core/src/index.ts";
 import type { CaseStory, ChannelId, Speaker, Story, Words } from "../../packages/content-noir/src/index.ts";
 import { leadHooks, noirCity, noirStatuses, noirWords, wiki } from "../../packages/content-noir/src/index.ts";
 import type { Pictures } from "./pictures.ts";
@@ -20,7 +21,7 @@ type Ctx = {
 const ACT_WORD: Readonly<Record<ActNo, string>> = { 1: "Act 1", 2: "Act 2", 3: "Act 3" };
 
 /** A flag condition in a player's words: "with letter_burned", "without ragman_warned". */
-const condText = (c: Condition): string => (c.cond === "flag" ? `${c.set ? "with" : "without"} ${c.flag}` : c.cond);
+const condText = (c: Condition): string => (c.cond === "flag" ? `${c.set ? "with" : "without"} ${c.flag}` : c.cond === "piece" ? `${c.held ? "with" : "without"} the ${c.kind}` : c.cond);
 const condsText = (cs: readonly Condition[]): string => cs.map(condText).join(" and ");
 
 function speakerName(ctx: Ctx, s: Speaker | ChannelId): string {
@@ -147,6 +148,11 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   // No act has a call or a caption since W3 and W4: no case card, and no office on an act's day 1.
   ctx.rows.phase = n === 1 ? PHASE.firstCase : body;
 
+  // Rule 190 (Her Mark 4c): the pieces the act's kit starts with, by earlier acts' flags, named on the run bar from day 1.
+  (act.carried ?? []).forEach((c, i) =>
+    row({ key: `content.acts[${idx}].carried[${i}].find.name`, text: c.find.name, kind: "label", screen: KIT_SCREEN, who: null, when: `${A}, from day 1, ${condsText(c.when)}`, picture: ctx.pics.of(c.find.picture ?? `piece/${c.find.kind}`), act: n }),
+  );
+
   // Day 1: the cold opens.
   act.coldOpens.forEach((c, i) => {
     const when = n === 1 ? (i === 0 ? "day 1 of a profile's first run" : "day 1 of a later run (each cold open in turn, unseen first)") : `day 1 of every run that reaches ${A}`;
@@ -186,10 +192,15 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   // Day 11 in an act with a late case (rule 107; Act 2's Last Rally, Her Mark 4b): no lead card brings it.
   if (act.lateCase !== undefined) walkCase(ctx, act.lateCase, `day 11 of every run that reaches ${A} (the act's late case)`, seenCases, row);
 
-  // Day 12: the boss, in each of its forms.
+  // Day 12: the boss, in each of its forms. Rule 192 (Her Mark 4c): a thin kit is topped up as the boss case starts.
+  for (const [kind, name] of Object.entries(act.boss.topUp ?? {}))
+    row({ key: `content.acts[${idx}].boss.topUp.${kind}`, text: name, kind: "label", screen: KIT_SCREEN, who: null, when: `${A}, day 12, when the kit holds fewer than two pieces besides the book and the deck's symbols choose the ${kind}`, picture: ctx.pics.of(`piece/${kind}`), act: n });
   const bosses = [...act.boss.variants.map((v) => ({ case: v.case, when: `day 12, ${condsText(v.when)}` })), { case: act.boss.fallback, when: act.boss.variants.length === 0 ? `day 12 of every run that reaches ${A}` : "day 12, when no other form's flags hold" }];
   for (const b of bosses) walkCase(ctx, b.case, b.when, seenCases, row);
 }
+
+/** Where a kit piece's name shows (rules 189 to 193, K4): under the pointer on the run bar's slot and the office's blotter, a lead's find and the receipt. */
+const KIT_SCREEN = "a piece of the kit, under the pointer: the run bar's slot, the office's blotter, a lead's find and the receipt";
 
 /** The building a day off's scene stands in (the city's own table). */
 function dayOffBuildingOf(act: ActNo, off: "rest" | "study" | "fence"): keyof typeof noirCity.buildings {
@@ -258,9 +269,17 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
     // Rule 175 (Her Mark 4b): a step's line, said as it fills (Dunne's shout at the Rally, Hale over the paymaster's book).
     for (const st of b.steps) if (st.line !== undefined) row({ key: `content.cases[${id}].beats[${bi}].steps[${st.key}].line.says`, text: st.line.says, kind: "case line", screen: "the fight, a speech bubble as the step fills", who: lineWho(content, st.line), when: caseWhen, picture: place, act: n });
   });
+  // Rule 44 (Her Mark 4c): a Rewrite's step name, which the case band shows once its step is rewritten. Before, the census
+  // walked none, so "Back away from the mirror" and others were strings a player reads that no entry held. A Rewrite that
+  // keeps its step's name (it only asks more) shows nothing new.
+  const rewriting = [...def.beats.flatMap((b) => b.steps.map((st) => st.onFill)), ...(def.rival === null ? [] : [def.rival.result]), ...def.waves.flatMap((w) => (w.onIn === undefined ? [] : [w.onIn])), ...(def.scene.pattern?.actions.map((a) => a.effect) ?? [])];
+  const ownName = new Map(def.beats.flatMap((b) => b.steps.map((st) => [st.key as string, st.name] as const)));
+  for (const r of rewritesIn(rewriting).filter((x) => ownName.get(x.step) !== x.name)) row({ key: `content.cases[${id}].rewrites[${r.step}].name`, text: r.name, kind: "step name", screen: "the fight, the case band, once the step is rewritten", who: null, when: caseWhen, picture: place, act: n });
   if (def.optional !== null) row({ key: `content.cases[${id}].optional.name`, text: def.optional.name, kind: "step name", screen: "the fight, the case band's optional step", who: null, when: caseWhen, picture: place, act: n });
   if (def.rival !== null) row({ key: `content.cases[${id}].rival.name`, text: def.rival.name, kind: "step name", screen: "the fight, the rival meter", who: null, when: caseWhen, picture: place, act: n });
   if (def.told !== undefined) row({ key: `content.cases[${id}].told`, text: def.told, kind: "log line", screen: "the log, as the case closes", who: "Augie (narration)", when: caseWhen, picture: null, act: n });
+  // Rule 190 (Her Mark 4c): the piece the case gives the kit as it closes, when the kit takes it.
+  if (def.find !== undefined) row({ key: `content.cases[${id}].find.name`, text: def.find.name, kind: "label", screen: KIT_SCREEN, who: null, when: `${caseWhen}, as it closes, when the kit takes it`, picture: ctx.pics.of(def.find.picture ?? `piece/${def.find.kind}`), act: n });
 
   // The close: the speech by each outcome, its variants by flag, a second speech, and a handed-on lead's lead-in.
   if (cs !== undefined) {
@@ -278,6 +297,13 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
     const handsBy = cs.hands?.by ?? cs.speaker;
     if (cs.hands?.says !== undefined) row({ key: `noirStory.cases[${id}].hands.says`, text: cs.hands.says, kind: "lead card", screen: "the card of a lead this close hands on, before its line", who: speakerName(ctx, handsBy), when: `${def.name}: closed, when it hands on a drawn lead`, picture: ctx.pics.of(handsBy), act: n });
   }
+}
+
+/** The named Rewrites (rule 44) in some effects: the step each rewrites, by key, and its new name; each step once. */
+function rewritesIn(effects: readonly Effect[]): { readonly step: string; readonly name: string }[] {
+  const out = new Map<string, string>();
+  for (const op of effects.flatMap((e) => opsIn(e)) as Op[]) if (op.op === "rewriteStep" && op.step.step === "key" && "name" in op.to && !out.has(op.step.key)) out.set(op.step.key, op.to.name);
+  return [...out].map(([step, name]) => ({ step, name }));
 }
 
 /** Every value in a table, depth first, with the object that holds it: for finding ids wherever a def mentions them. */
@@ -326,6 +352,8 @@ export function walkNames(ctx: Ctx): void {
   };
   const people = personActs(content);
   const flagsBy = flagActs(content);
+  const stepNamesByKey = new Map<string, Set<string>>();
+  for (const c of Object.values(content.cases)) for (const b of c.beats) for (const st of b.steps) stepNamesByKey.set(st.key, (stepNamesByKey.get(st.key) ?? new Set()).add(st.name));
 
   for (const e of Object.values(content.enemies)) {
     row({ key: `content.enemies[${e.id}].name`, text: e.name, kind: "enemy name", screen: "the fight, an enemy's name plate", who: null, when: `whenever ${e.name} is in a case (${e.acts.map((a) => ACT_WORD[a]).join(", ")})`, picture: ctx.pics.of(`char/${e.id}/idle`), act: actOf(e.acts) });
@@ -333,6 +361,9 @@ export function walkNames(ctx: Ctx): void {
       row({ key: `content.enemies[${e.id}].pattern.actions[${a.id}].name`, text: a.name, kind: "intent name", screen: "the fight, an intent's tooltip", who: null, when: `when ${e.name} shows it`, picture: null, act: actOf(e.acts) });
       const t = actionText(tc, a, "enemy");
       if (t !== a.name) row({ key: `content.enemies[${e.id}].pattern.actions[${a.id}]#text`, text: t, kind: "rules", screen: "the fight, an intent's tooltip", who: null, when: `when ${e.name} shows it`, picture: null, act: actOf(e.acts), status: "rules" });
+      // Rule 44 (Her Mark 4c): a Rewrite an enemy's action makes, its step's new name, unless it keeps the name the step
+      // has in every case that holds it (the butler's Search the study only asks more).
+      for (const r of rewritesIn([a.effect]).filter((x) => !(stepNamesByKey.get(x.step) ?? new Set()).has(x.name))) row({ key: `content.enemies[${e.id}].pattern.actions[${a.id}].rewrites[${r.step}].name`, text: r.name, kind: "step name", screen: "the fight, the case band, once the step is rewritten", who: null, when: `when ${e.name} does it`, picture: null, act: actOf(e.acts) });
     }
     // Rule 188 (Her Mark 4b): a trait's chip and tooltip, drawn where statuses sit: rules text, as a status's is.
     for (const t of e.traits ?? []) {

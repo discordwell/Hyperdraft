@@ -300,7 +300,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a3.mirrors": {
     opening: { by: "sorkin", text: "I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?" },
     lines: [
-      { by: "ashworth", text: "Mr. Ashworth is not at home, sir." },
+      { by: "graves", text: "Mr. Ashworth is not at home, sir." },
     ],
     close: { by: "graves", text: "He's downstairs, sir. He's expecting you." },
   },
