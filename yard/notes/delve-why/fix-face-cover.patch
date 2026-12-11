@@ -1,0 +1,50 @@
+diff --git a/yard/games/delve/client/shape.tsx b/yard/games/delve/client/shape.tsx
+index d61849d5d..bdc3f0bf8 100644
+--- a/yard/games/delve/client/shape.tsx
++++ b/yard/games/delve/client/shape.tsx
+@@ -127,6 +127,12 @@ export type Outcome = {
+    * fire, at the tier the row raises it to, and the page shows that before Work.
+    */
+   readonly walls: readonly { readonly at: number; readonly health: number }[];
++  /**
++   * The uid of what stands on the course's last block once the Work is done, or null: the face a thing covers is read off
++   * the forecast's own Work, so the page keeps no rule of its own on which light leaves its block (the owner, 2026-12-10,
++   * LN87: a Light the Room laid on the Fell's face was said to leave it open, and stood there for the fight).
++   */
++  readonly onFace: number | null;
+   /**
+    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
+    * the rings toward the next mark, and a tell owed if the row passes one. Null when the fight has no noise.
+diff --git a/yard/games/delve/client/table.tsx b/yard/games/delve/client/table.tsx
+index a62fb3987..9453d0132 100644
+--- a/yard/games/delve/client/table.tsx
++++ b/yard/games/delve/client/table.tsx
+@@ -1235,10 +1235,10 @@ export function faceCover(o: DelveObs): string | null {
+   if (turn === null || face === undefined) return null;
+   const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
+   const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
+-  const data = card === undefined ? null : cardData(playedGame(o.inner), card.card);
+-  // On the Fell a light keeps its block only for the Work it is laid, then stands beside the course (promise 5).
+-  const beside = turn.course.place === "fell" && data?.ops.some((op) => op.op === "light") === true;
+-  return card !== undefined && (data?.kind === "stands" || data?.kind === "spike") && !beside ? card.name : null;
++  // What the forecast's Work leaves standing there: a Lampstone moves beside the course after its Work, a Light the Room
++  // keeps its block (rule course.stands; work.ts `lampFree`). The page kept its own rule, every light on the Fell only,
++  // and said a Light the Room laid there leaves the face open (the owner, 2026-12-10, LN87).
++  return laid !== undefined && card !== undefined && turn.after.onFace === laid.uid ? card.name : null;
+ }
+ 
+ /**
+diff --git a/yard/games/delve/client/turn.tsx b/yard/games/delve/client/turn.tsx
+index b1ff24384..df4e92d30 100644
+--- a/yard/games/delve/client/turn.tsx
++++ b/yard/games/delve/client/turn.tsx
+@@ -111,7 +111,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
+   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
+   // left" and nothing said three snaps cost the 18).
+   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
+-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
++  const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
++  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+ }
+ 
+ /** Every event of a log, depth first. */

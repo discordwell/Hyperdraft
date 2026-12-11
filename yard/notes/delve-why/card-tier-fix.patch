@@ -1,0 +1,19 @@
+The harness defect alone: --card (sim:runs, card-arms) gave the starting deck no tier, so delve's stone starter played
+at wood. Against trunk aa72b0f6c. A regression test belongs with it.
+
+diff --git a/yard/packages/sim/src/harness.ts b/yard/packages/sim/src/harness.ts
+index 538fefad1..e290cb236 100644
+--- a/yard/packages/sim/src/harness.ts
++++ b/yard/packages/sim/src/harness.ts
+@@ -57,7 +57,10 @@ function startingDeck(game: Game, o: RunOptions): { deck?: { card: CardId; upgra
+   if (o.cards === undefined || o.cards.length === 0) return {};
+   const { content } = game;
+   const cards = [...content.starterDeck, ...(o.difficulty === "hard" ? [content.hardJunk] : []), ...(o.cards as readonly CardId[])];
+-  return { deck: cards.map((card) => ({ card, upgraded: false })) };
++  // DUD fix (scratch only): the deck given whole kept no tier, so every card started at tier 0 (delve's wood, a tier
++  // below its stone starter); the starter's tier is new-run.ts's, and a card added starts where a found card does.
++  const tier = content.tuning.starterTier ?? 0;
++  return { deck: cards.map((card) => ({ card, upgraded: false, tier })) };
+ }
+ 
+ /**

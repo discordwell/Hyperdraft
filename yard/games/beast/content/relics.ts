@@ -1,0 +1,50 @@
+// The probe pack's relics (T4 unit pack): the ten trophies of synthesis 7.3 and 5, with their names and words. Their
+// passives are empty: the modules read each by its id (keys.ts `trophyId`) at named points, the pen the first seven and
+// the dare the three on the risk (types.ts `TrophyKey`, `PressRules`).
+//
+// Core renders a relic's words from its passives alone (core text/render.ts `relicText`), so a trophy a module reads
+// by id shows no words on any screen until the core reads them from content (ask T4-relic-words). Its words are here,
+// as data, for that.
+//
+// Rarity is this seat's draft (A3 sets the game's): the limit lifters and Mixed Bag rare or uncommon, each route's
+// feeder and the Stunt Mat common. No trophy is a boss's: the probe has one act, and its boss ends the run.
+
+import type { RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
+import type { ThingClass, TrophyKey } from "../mechanics/types.ts";
+import { CLASSES, TROPHY_KEYS } from "../mechanics/types.ts";
+import { PEN_TUNING } from "../mechanics/pen/tuning.ts";
+import { trophyId } from "./keys.ts";
+
+/** A trophy's name, its words as a player reads them, and its rarity. */
+export type Trophy = { readonly name: string; readonly says: string; readonly rarity: Exclude<RelicRarity, "boss" | "fence"> };
+
+const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
+/** The Tally Stick's days by class, as the pack's tuning states them. */
+const tally = CLASSES.map((c) => `${CLASS_WORD[c]} ${PEN_TUNING.tallyStick[c]}`).join(", ");
+
+export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
+  // 7.3: lift a limit of the pen, each keeping a price.
+  ceiling: {
+    name: "The One with the High Ceiling",
+    says: "The pen never bursts: what the bars cannot hold rattles twice as hard instead. A pen short of what it holds cannot be shut, and when the rattle takes the last bar, everything in it walks out at its nerve.",
+    rarity: "rare",
+  },
+  indoor: { name: "Indoor Voice", says: `Your first card each turn is quiet, and your last is ${PEN_TUNING.indoorLast === 1 ? "one" : PEN_TUNING.indoorLast} louder.`, rarity: "uncommon" },
+  padlock: { name: "The Old Padlock", says: "The first door you shut each fight leaves its bars standing.", rarity: "uncommon" },
+  // 7.3: feed a route's count and never hand it over (Nan's three things, one a route).
+  tally_stick: { name: "The Tally Stick", says: `Each thing you shut in chalks days on the door by its class: ${tally}.`, rarity: "common" },
+  biscuit: { name: "The Biscuit Tin", says: "The first prize you put in the pot each fight counts twice.", rarity: "common" },
+  bullhorn: { name: "The Bullhorn", says: "The first Hype you gain each fight counts twice.", rarity: "common" },
+  // 5: on the risk.
+  stunt_mat: { name: "Stunt Mat", says: "The first forfeit each fight costs nothing.", rarity: "common" },
+  double: { name: "Double or Nothing", says: "A dare you win pays twice.", rarity: "uncommon" },
+  pleaser: { name: "Crowd Pleaser", says: "At the start of your turn, each open dare frightens every loose thing by 1.", rarity: "uncommon" },
+  // 7.3: what pays for variety (L28).
+  mixed_bag: { name: "Mixed Bag", says: "A cell of two kinds or more pays double.", rarity: "rare" },
+};
+
+/** The relic a trophy makes: `beast_<key>`, its name and rarity, no passives. */
+export const relicDefOf = (k: TrophyKey): RelicDef => ({ id: trophyId(k), name: TROPHIES[k].name, rarity: TROPHIES[k].rarity, passives: { triggers: [], statics: [] } });
+
+/** The ten, in types.ts's order. */
+export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
