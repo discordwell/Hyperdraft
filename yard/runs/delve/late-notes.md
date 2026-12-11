@@ -933,3 +933,10 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: From round 10 on: the gate's one red check, screen.harder-way, fails on two things the content decides (asks T7-elite-pay and T7-hard-one-way), and both are mended in this stage and not left to A1 and A4, since the page a person plays at the stop must not show them. The round names in games/delve/game.json's lanes the content and module paths it needs for the graphics lane, as the third game's T7 did for its module, and mends each at its cause with a test: (1) a harder fight pays something a player sees and wants beyond a plain one (LN45 (3)): ore worth about one working at the forge, named on the reward and on its way before it is taken, a first number that A2 tunes; if the harness's reading of a fight's pay cannot count the game's own run resource, that is an ask to the harness and the item waits on it. (2) No page offers one way on and nothing else (WORDS rule 8): where the design has a second thing to do it is offered, and where the day is forced, as before a boss, the run goes straight on with the fight's name over its first frame. Neither is a cap or a skipped fight, and each keeps every earlier note's work.
 - placed: T7
+
+## LN118
+
+- at: 2026-12-11T19:33:01.073Z
+- by: maintainer
+- rule: From round 11: the harness now reads a module's own pay for a fight (trunk 9e543a8a3; ask T7-pay-module is answered). The course module says what a harder fight pays in Mechanic.pays (core mechanic.ts, type ModulePay: what 'ore', n, words), read from the same harderPay its close pays so the two cannot drift, and the game's test holds that the close pays what pays says. Its words are words the harder way already draws on the run page where a player reads them (its tile, label or tooltip), so screen.harder-way passes on what a player sees and not on words added for the check. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

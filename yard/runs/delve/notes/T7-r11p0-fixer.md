@@ -1,0 +1,23 @@
+# T7 r11 p0 fixer notes
+
+- Started. Lane: yard-trunk-lanes/words (branch yard/delve/T7, head ceee15e20, clean). Scratch: yard-trunk-lanes/delve/scratch/T7/r11/p0/fixer.
+- Late notes read at start: LN1..LN114, LN117, LN118 (no LN115/LN116).
+- Work list: LN118 (course Mechanic.pays + test), lookers' lane findings (paid tags look like next fight's; rewards over words budget + frames; Names-on face clipping; forge invite with no offer; harder ore glyph metal ink; Act 2 section cover turf; refusal line vs tooltip; path jump).
+- LN118 done: forge.ts harderPays, course.pays; harder-pay.test.ts +6 (fail without: 6 red). Client: grid pays from the harness's reading (own), ore first, metal ink on Tag; harder way's aria-label "<title>, a harder fight for 3 bluesilver ore" (the check reads label, not tooltip line).
+- Reward paid: chip on won line (+3 + ore glyph in metal ink), no Harder tag. Forge: short line replaces FORGE_LINE when no offer. Tests edited: one-way, run-page, engine, rendered (forge).
+- Late notes re-read: unchanged (LN1..LN114, LN117, LN118).
+- Reward words: nextWords "Act one is over." / "Last fight: X" / "Next: X"; nextTip holds the rest; act heal + fight heal as Gain marks (glyph +N); TAKE_LINE "Take a card.". Frames added: reward-paid, reward-boss, reward-act-end (Hard run on), names-faces (names:on).
+- Names-on faces: table.tsx byMark splits a face group per mark kind; fight.test "holds one kind of mark to a group".
+- Section cover to turf foot (SECTION.turfFoot 456, coverHeight); run-page test. Refusal shuts tooltip (fight.tsx refuser); fight test. Passage cells for a 2-column dug jump (grid passageOf/Passage); run-page test.
+- Late notes re-read: 116 rows, unchanged.
+- Next: run all client tests, game tests, mutation checks, then pnpm gfx, gfx:input, gate.
+- Work press / W shuts tooltip (course.tsx workPressed). Client suite 369 pass + 1 expected fail; game tests 643 pass. Mutations: 11 of 11 fixes red without them (scratch mutations.log); LN118 6 red without pays.
+- Considering voxel Act 1 foes (Digger, Risen Stone, Woken Bear) via pnpm art:build; models are text in games/delve/art/built/voxel/figures (graphics lane).
+- gfx run 1 green (64 frames; reward frames 25-26 words at rest). screen.harder-way passes (examined 10). Filed ask T7-map-gate-zero.
+- Built Act 1 foes delve_stone, delve_noonman, delve_bear (.vox + art:build); FINAL_ASPECT lines; look test "every foe of Act 1 from its built model" (red without). art check: hue/vibrancy/consistency pass; built pass after grounding the Digger's defeat pick. Packet-voxel section 5 rows added.
+- Next: gfx again (new finals), gfx:input, gate.
+- Names-on face cut moved into faceFor (Names on only; Names off keeps an op whole). gfx-3 green (506 s). gfx:input on port 4931: 34 pass, 3 fail: play.spec flash (base, T7-flash-turn) and names.spec at 1024/1280 on False Dawn in names-faces (8-card hand). Probe without False Dawn: names.spec 5/5 pass. Filed T7-names-fit-room (harness: Card fit can't make room). Kept the frame (truthful).
+- Gate running (gate-1.log). Then pnpm game, cold read, report.
+- Gate 2: all gates pass but screen.clipping: names-faces (False Dawn with Names on) cut "Hit 10" at 1024/1280. Probe: even a 6-card hand at 1024/1280 cannot hold its 5 names' lines. Shell fit's limit -> T7-names-fit-room. names-faces frame now the 8-card hand without False Dawn; the False Dawn rendered test builds its own state. Rerunning gfx, input, screens, gate.
+- Final: gfx-5 green (64 frames); gfx:input 36 pass, 1 fail (flash, base's T7-flash-turn); screens tool art check PASS; gate-3: every gate passes (clipping 320, harder-way 10); bands/advisories: art.screens (composed-build record, stage end), page.look-alike 46, words.cold-read-list (one reader seated). Cold read: FAIL, 1 reader seated (T7-cold-read-seat-2). pnpm game: base's loops/client.test.ts red; two harness tests red under load 69 pass alone.
+- Late notes at end: 116 rows, unchanged. Writing report.

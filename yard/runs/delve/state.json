@@ -279,16 +279,16 @@
     },
     "T7": {
       "status": "ready",
-      "round": 11,
+      "round": 12,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed: screen.harder-way (fail: the harder way The Ice Cave pays nothing beyond a plain way that a word could draw (card choices 1))",
+      "why": "the gate failed: run.stage-end (fail: shrank from 152 to 32 lines with no stated reason (P11); a checkpoint with --shrinks yard/games/delve/client/test/pages.test.tsx=<reason> states one)",
       "work": [
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-11T19:03:36.461Z",
+      "progress": "2026-12-11T21:46:12.588Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -296,7 +296,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": true,
         "look": 0,
         "redo": 0,
