@@ -4565,6 +4565,20 @@
     "proposed": []
   },
   {
+    "id": "B5.29-fights-end",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Every fight ends: under the strongest player and one five times as wide, a fight neither can finish fails the stage with its seed, its board and why, and its mend is the game's rules (what repeats costs more each time it repeats), never a turn limit, a cap on turns or a control that skips the fight; a fight only the narrower player stalls in is the player's, listed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.every-fight-ends"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
