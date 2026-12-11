@@ -15,7 +15,6 @@ import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noi
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { keyOf } from "../../shared/app/legal.ts";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
@@ -26,7 +25,7 @@ import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Calendar } from "../Calendar.tsx";
-import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
@@ -35,6 +34,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
+import { dayWayOn } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -253,7 +253,11 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   );
 }
 
-/** The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. */
+/**
+ * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
+ * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
+ * FOLLOW: the file is no chooser with one choice (Her Mark 4c, item 4).
+ */
 function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
   const snap = useSnap();
@@ -265,11 +269,11 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const h = Math.min(430, H - 180);
   const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   const must = props.board.mustFollow?.lead ?? null;
+  const way = dayWayOn(props.obs, store.game.content);
   return (
-    <div data-region="case-file" role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
+    <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
       <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
-        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: "Follow one, or go out to the map." }} />
-        {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
+        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
         {props.board.leads.map((lead, i) => (
@@ -279,7 +283,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             obs={props.obs}
             content={store.game.content}
             must={must === lead.lead}
-            {...(must !== null ? { followWhy: "file-must-follow" } : {})}
+            follow={way === null}
             arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}
@@ -401,8 +405,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const today = officeToday(act, obs.run.day, snap.told?.office ?? [], snap.told?.scene ?? null);
   const layout = floorLaid(officeNow(), today.props);
   const city = noirCity.acts[act];
-  const walk = keyOf(obs, "walkBeat");
-  const onlyWalk = walk !== null && obs.legal.length === 1;
+  // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
+  const way = dayWayOn(obs, store.game.content);
   const lamp = today.props.includes("landing_lamp");
   const papers = papersToday(act, obs.run.day, today);
   return (
@@ -438,11 +442,13 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} act={act} pic={pic} />
         </Hot>
-        {onlyWalk ? (
-          <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
-            <span data-thing="door" data-walk-door="true" />
+        {way !== null ? (
+          // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
+          // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
+          <ActionButton actionKey={way.key} className="hot hot-lit" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.lead })} />
             <span className="hot-label" style={{ opacity: 1 }}>
-              GO OUT
+              {way.to === "walk" ? "GO OUT" : way.name}
             </span>
           </ActionButton>
         ) : (

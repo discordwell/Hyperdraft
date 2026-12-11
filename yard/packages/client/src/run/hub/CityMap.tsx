@@ -22,7 +22,8 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, useCardWords } from "../LeadCard.tsx";
+import { dayWayOn } from "./way-on.ts";
 import { Fact } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
@@ -371,16 +372,15 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const left = props.x + 40 + props.w > W - 8 ? Math.max(8, props.x - 40 - props.w) : props.x + 40;
-  // Another lead must be followed today: this one's FOLLOW is closed, and the line under the card says why.
-  const other = !props.must && props.obs.screen.view === "board" && props.obs.screen.mustFollow !== null;
-  const top = Math.max(44, Math.min(H - props.h - 8 - (other ? 30 : 0), props.y - props.h / 2));
+  const top = Math.max(44, Math.min(H - props.h - 8, props.y - props.h / 2));
+  // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
+  const follow = dayWayOn(props.obs, store.game.content) === null;
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
       <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: props.h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} {...(other ? { followWhy: "pop-must-follow" } : {})} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
-        {other && <MustFollowLine id="pop-must-follow" style={{ position: "absolute", left: 0, top: props.h + 6, width: props.w, textAlign: "center", textShadow: "0 1px 2px var(--ink)" }} />}
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h }} />
       </div>
     </>
   );
