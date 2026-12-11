@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId } from "../ids.ts";
-import type { ActNo, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
+import type { ActNo, EitherDoes, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -48,6 +48,8 @@ export const onMap = (game: Game): boolean => game.content.map !== undefined;
 
 const isPlainFight = (k: StopKindDef): boolean => k.does.does === "fight" && k.does.tier === "normal" && k.does.cases === undefined;
 const isHarderFight = (k: StopKindDef): boolean => k.does.does === "fight" && k.does.tier === "elite";
+/** A rest, or a stop that offers one among other things (`StopDoes` either): a rest for the map's spacing. */
+const isRest = (k: StopKindDef): boolean => k.does.does === "rest" || (k.does.does === "either" && k.does.of.includes("rest"));
 
 /** The kinds of the game's map whose stops are harder fights: an elite case's tier (rule 100 pays it more). */
 export function harderKinds(rules: MapRules): StopKind[] {
@@ -62,9 +64,9 @@ export function harderKinds(rules: MapRules): StopKind[] {
 export function spacingOf(rules: MapRules): MapSpacing {
   const kinds = Object.entries(rules.kinds);
   const plain = kinds.filter(([, d]) => isPlainFight(d)).map(([k]) => k);
-  const rests = kinds.filter(([, d]) => d.does.does === "rest").map(([k]) => k);
+  const rests = kinds.filter(([, d]) => isRest(d)).map(([k]) => k);
   const from: Record<StopKind, number> = {};
-  for (const [k, d] of kinds) from[k] = isPlainFight(d) ? 0 : isHarderFight(d) || d.does.does === "rest" ? Math.min(2, rules.rows - 1) : Math.min(1, rules.rows - 1);
+  for (const [k, d] of kinds) from[k] = isPlainFight(d) ? 0 : isHarderFight(d) || isRest(d) ? Math.min(2, rules.rows - 1) : Math.min(1, rules.rows - 1);
   const given = rules.spacing ?? {};
   return {
     first: given.first ?? plain,
@@ -384,10 +386,24 @@ export function ensureMap(sim: Sim): MapState {
   return run.map;
 }
 
-/** The board's moves on a map: a stop of the next row along a path. */
+/**
+ * What the stop the player stands on still offers, where it offers one thing or another (`StopDoes` either) and none is
+ * taken yet: its day is the stop's row's (a stop's own act ends the day). Null anywhere else.
+ */
+export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | null {
+  const map = run.map;
+  const rules = mapRulesOf(game);
+  if (map === undefined || rules === null) return null;
+  const here = stopAt(map);
+  if (here === null || here.kind === LAST_STOP) return null;
+  const d = rules.kinds[here.kind]?.does;
+  return d?.does === "either" && run.day === here.row + 1 ? d.of : null;
+}
+
+/** The board's moves on a map: a stop of the next row along a path; none while the stop stood on waits on a choice. */
 export function travelActions(game: Game, state: GameState): Action[] {
   const map = state.run.map;
-  if (!onMap(game) || map === undefined) return [];
+  if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null) return [];
   return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
 }
 
@@ -478,6 +494,9 @@ export function travel(sim: Sim, stop: StopId): void {
       return openFence(sim);
     case "prize":
       return openPrize(sim, d.does, s.id);
+    case "either":
+      // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
+      return;
   }
 }
 
@@ -555,7 +574,16 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
       return { says: "spend gold on cards, or pay to remove one" };
     case "prize":
       return prizePay(d.does);
+    case "either":
+      return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
   }
+}
+
+/** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */
+function doesSays(game: Game, run: RunState, does: EitherDoes): string {
+  if (does === "rest") return `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most`;
+  if (does === "study") return `make ${economyValue(game, run, "studyUpgrades")} cards better`;
+  return "spend gold on cards, or pay to remove one";
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
@@ -608,7 +636,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     paths: map.stops.flatMap((s) => s.to.map((t) => [s.id, t] as const)),
     kinds,
     at: map.at,
-    next: nextStops(map).map((s) => s.id),
+    next: choosingAt(game, run) !== null ? [] : nextStops(map).map((s) => s.id),
     rows: rules.rows,
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),

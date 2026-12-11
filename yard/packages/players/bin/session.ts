@@ -1,9 +1,11 @@
 // The session driver: `pnpm play:session <command> --dir D ...`. A model
 // player plays a whole run through it, one shell call per batch of actions.
 //
-//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME]   start a run in D (the game by its
-//                                       manifest, default four-dollars; NAME: one of the game's tunings, default its
-//                                       own; --build: a blind build the harness planted, harness/run/blind.ts)
+//   new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME] [--arm FORK:ARM]   start a run in D
+//                                       (the game by its manifest, default four-dollars; NAME: one of the game's
+//                                       tunings, default its own; --build: a blind build the harness planted,
+//                                       harness/run/blind.ts; --arm: an arm of a fork of the game's bible/forks.json,
+//                                       its content paths set, so a player seat plays every arm, ask beast T5-armplay)
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   story   --dir D                     reprint the last day's story (office-and-city.md §9.3)
@@ -109,8 +111,38 @@ function withBuild(p: Played, a: Args): Played {
   return { ...p, game: applyOverrides(p.game, { tuning: [], content }) };
 }
 
+/**
+ * An arm of a fork (the game's bible/forks.json; ask beast T5-armplay): `new --arm FORK:ARM` plays the game with the arm's
+ * content paths set, and names it in the run's folder (`arm.json`), so every later command plays the same. A size arm
+ * sizes a measure's fights, not the game, and is refused by name.
+ */
+const ARM_FILE = "arm.json";
+
+function withArm(p: Played, a: Args): Played {
+  const named = a.values.get("--arm") ?? (existsSync(join(a.dir, ARM_FILE)) ? (JSON.parse(readFileSync(join(a.dir, ARM_FILE), "utf8")) as { arm: string }).arm : undefined);
+  if (named === undefined) return p;
+  const [forkId, armName] = named.split(":");
+  if (forkId === undefined || armName === undefined || forkId === "" || armName === "") throw new UsageError(`--arm takes FORK:ARM, as in --arm burst:stays: "${named}"`);
+  const m = readManifest(p.id);
+  const file = join(m.root, "yard", "games", m.id, "bible", "forks.json");
+  if (!existsSync(file)) throw new UsageError(`${m.id} has no forks (yard/games/${m.id}/bible/forks.json)`);
+  type Arm = { readonly name: string; readonly sets: Readonly<Record<string, unknown>>; readonly size?: number };
+  const forks = (JSON.parse(readFileSync(file, "utf8")) as { forks: readonly { readonly id: string; readonly arms: readonly Arm[] }[] }).forks;
+  const fork = forks.find((f) => f.id === forkId);
+  if (fork === undefined) throw new UsageError(`${m.id} has no fork "${forkId}"; its forks are ${forks.map((f) => f.id).join(", ")}`);
+  const arm = fork.arms.find((x) => x.name === armName);
+  if (arm === undefined) throw new UsageError(`fork ${forkId} has no arm "${armName}"; its arms are ${fork.arms.map((x) => x.name).join(", ")}`);
+  if (arm.size !== undefined) throw new UsageError(`arm ${named} sizes the measure's fights (size ${arm.size}), not the game: a run plays the game as it is`);
+  if (a.verb === "new" && !existsSync(join(a.dir, FILES.meta))) {
+    mkdirSync(a.dir, { recursive: true });
+    writeFileSync(join(a.dir, ARM_FILE), `${JSON.stringify({ arm: named })}\n`);
+  }
+  const content = Object.entries(arm.sets).map(([path, value]) => ({ path: path.split("."), value }));
+  return content.length === 0 ? p : { ...p, game: applyOverrides(p.game, { tuning: [], content }) };
+}
+
 const USAGE = `usage:
-  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME]
+  session new     --dir D --seed N [--hard] [--game ID] [--tuning NAME] [--build NAME] [--arm FORK:ARM]
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session story   --dir D
@@ -140,7 +172,7 @@ function parseArgs(argv: readonly string[]): Args {
   const rest: string[] = [];
   for (let i = 0; i < tail.length; i++) {
     const a = tail[i]!;
-    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--build") {
+    if (a === "--dir" || a === "--seed" || a === "--to" || a === "--game" || a === "--tuning" || a === "--fights" || a === "--build" || a === "--arm") {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
@@ -333,7 +365,8 @@ async function main(argv: readonly string[]): Promise<number> {
     // A new run plays the game --game names; every later command, the game its meta names. A blind build (--build) is
     // named in the run's folder, so every later command plays it too.
     if (a.verb !== "new" && a.values.has("--build")) throw new UsageError("--build is for new: every later command plays the build the run's folder names");
-    const p = withBuild(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a);
+    if (a.verb !== "new" && a.values.has("--arm")) throw new UsageError("--arm is for new: every later command plays the arm the run's folder names");
+    const p = withArm(withBuild(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a), a);
     const verb = a.verb;
     switch (verb) {
       case "story":

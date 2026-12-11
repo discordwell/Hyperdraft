@@ -22,7 +22,9 @@ function rewardWith(stones: number): GameState {
       return c;
     }
     const d = player.decide(obs, publicModel(fixture, s));
-    s = step(fixture, s, legalAction(fixture, s, d.key)!.action, { events: false }).state;
+    const r = step(fixture, s, legalAction(fixture, s, d.key)!.action, { events: false });
+    if (!r.ok) throw new Error(`${d.key} was refused`);
+    s = r.state;
   }
   throw new Error("no card reward in the run");
 }

@@ -31,7 +31,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
-import { dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -204,8 +204,10 @@ export function offDutyUsable(game: Game, run: RunState): number {
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
-  // A run on a map goes on along its paths (run/map.ts) in place of the day's one action.
-  const out = onMap(game) ? travelActions(game, state) : dayActions(game, state);
+  // A run on a map goes on along its paths (run/map.ts) in place of the day's one action, once a stop of one thing or
+  // another has had its choice (choosingAt): its own actions until then.
+  const choosing = onMap(game) ? choosingAt(game, run) : null;
+  const out: Action[] = choosing !== null ? choosing.map((what): Action => ({ t: "offDuty", what })) : onMap(game) ? travelActions(game, state) : dayActions(game, state);
   // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's, on every board day, a forced one
   // included (T5 r1 finding F2: the forge was listed and refused on the day a lead had to be followed): none ends the day.
   for (const h of hubOffers(game, run)) out.push(h.action);
