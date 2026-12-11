@@ -17,7 +17,8 @@ import { contentHash } from "@yard/core";
 import type { Overrides } from "@yard/sim";
 import { Pool, gameRefOf, loadGame } from "../src/index.ts";
 import type { BossMeasured } from "../src/boss.ts";
-import { BOSS_READING, judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
+import { BOSS_READING, harvestBoss, judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
+import { withSlots } from "../../lock/src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { playerHash } from "../src/census.ts";
 import { bossLine, censusPlayers } from "./players.ts";
@@ -52,8 +53,10 @@ const recorded = isId ? await (async () => {
   console.log(`boss: ${r.boards.length} boards from people's recorded runs, ${r.people.length} fights as they played them`);
   return r;
 })() : { boards: [], people: [] };
+// The player's whole runs, on this thread under one slot of the worker lock, before the pool takes its slots.
+const harvested = await withSlots(1, () => harvestBoss({ ref, spec: strongest!.spec, difficulty, overrides, runs }), { what: "boss harvest" });
 const pool = new Pool(workers);
-const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded: recorded.boards, people: recorded.people });
+const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded: recorded.boards, people: recorded.people, harvested });
 await pool.close();
 console.log(`boss: ${read.fights} fights read`);
 const result: BossMeasured = {

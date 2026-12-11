@@ -25,6 +25,7 @@ const ROW = "LN79";
 const check: Check = {
   id: "content.dud-census",
   rows: [ROW, "LN81", "LN85", "LN86", "LN88"],
+  gameRows: true,
   level: "lab",
   cls: "band",
   stages: ["T5", "A3", "A6", "F3"],

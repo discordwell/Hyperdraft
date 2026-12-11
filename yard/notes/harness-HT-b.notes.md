@@ -29,3 +29,49 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   on his boards reads most turns idle (walls hold the household; Stand in the Glare's raise never comes due because
   he dies first), so it fails; the trunk's bosses mostly pass (they hit every turn); a set-up-then-ramp pattern and a
   slow burn pass by construction.
+- Built (bb914ceba). On the owner's build (2e351b611, `tools/owner-boss.ts`, the build's own engine and t2): Aldous
+  Stowe as he played him 1 of 1 turns idle (fails); by t2 on his boards 2 of 10 (20%: t2 is weaker than he was, and
+  Stowe's Great Blow kills it in 2 of 6 fights, so the raise before it comes due). Theory was wrong on the player side:
+  I said "most turns idle"; it is 20%. The other bosses there: Great Tor 10%, Ice Cave 11% (pass); Sea Serpent 51%,
+  Maren 77%, Two Cage-Tenders 89% by t2 (fail: after turn 4 or 5 every hit falls on walls t2 has built and never
+  breaks one, for 10 to 25 turns; bare the walls still hold). Walls have health in delve (course/index.ts
+  strikeWalls), so a wall struck is worn, not paid: it counts when it breaks or lets a hit through (`worn`).
+
+### The trunk's games, theory before each reading (0b1c75329; scratch outputs, read only)
+
+- delve: Great Tor passes (~10%); Maren and the Sea Serpent fail (40-70%: the same walls); the act-3 bosses, read in
+  the lab at ten times the starter's health, fail (long fights behind walls). The player is held untrusted there.
+- beast: hits land every turn (nerve), the bosses pass under 15%.
+- four-dollars: Hale passes (he kills 42% of the expert's runs that reach him); the last boss (Graves; 0 to 8 health
+  over 20 to 79 turns) fails far over the line, if any run or the lab reaches him.
+- Read (bb914ceba, discover:boss, 24 confirm runs x 3, the ladder's strongest): delve trunk 17 s: Ice Cave 1%, Great
+  Tor 0%, Thing in the Lake 0%, Mason (lab) 0%, Shield-bearer (lab) 0%, King (lab) 14%: all pass. My theory (Maren,
+  Serpent fail) was of the owner's build: the trunk's delve has other bosses (Mason, King) and its hits land (health
+  taken in most turns). Wrong. beast 156 s: Counting Man 0%, the three elites (lab) 0%: right.
+  four-dollars: running (slow: the reference rung).
+
+## Item 2: every fight ends (8afefbc1d)
+
+- A pushed only types (`f5cb24e5f`, sim/src/fight-ends.ts), merged here. Gate `fights.every-fight-ends` (row
+  B5.29-fights-end, new), plants `fights.both-block` (real fixture change; read when `readFightEnds` lands, test
+  skipped until then) and `fights.only-wide-ends` (a reading: control, listed). The make: `pnpm sim:ends` script
+  looked up in package.json (A's bin name not known); args `--game --<ladder strongest flags> --hard --runs 200
+  --workers --out` (+ `--summary` in T5's job). Checker: align with A's bin.
+- f217a2d05: A's readFightEnds merged (3c58b7768); the real plant `fights.both-block` fails as the game's (6 of 6 dev
+  runs). A's fault "slow" listed as the game's. T5's job chunk via `harness/jobs/ends-chunk.ts` (A's bin takes no
+  --summary). A's merged `sim/test/hub-on-reward.test.ts` fails typecheck (`StepResult.state`): A's, noted.
+
+## Item 3: strength at tiers (0143948f2)
+
+- The lab's slots carry an optional tier; `jobs.ts` starts lab fights through `tiered.ts fightAt` (lab.ts `fightStart`
+  is A's and drops tiers: checker may fold fightAt into it). buildKey keyed tiered decks with untiered ones (bug, test).
+- `pnpm discover:tiers`: each tier the strongest player's decks hold at act 2's boss (else up to topTier), the starter
+  raised evenly to the tier, the card at the tier vs the dead card; judged by A's `judgeContext`. Raising
+  `starterTier` was rejected: delve's module calls an edge "worked" only above the starter tier, so Temper would read
+  no worked edges.
+
+## Item 4: census in a grown deck (ec266afb2)
+
+- Each card failing in the bare starter read again with the census's own table drafter (whole runs; table = bare pay);
+  verdict "grown" passes. Set aside: freezing the deck at act 1's end; the routes' decks (already read where a routes
+  result is passed).

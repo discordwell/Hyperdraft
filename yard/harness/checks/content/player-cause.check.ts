@@ -15,6 +15,7 @@ import { labStamp, readOrMakeTrust } from "./lab-result.ts";
 const check: Check = {
   id: "content.player-cause",
   rows: ["LN90"],
+  gameRows: true,
   level: "lab",
   cls: "advisory",
   stages: ["T5", "A2", "A3", "A6", "F3"],

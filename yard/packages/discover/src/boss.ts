@@ -323,11 +323,10 @@ export type BossMeasured = {
  * as they played them (`people`, booked by the caller from their runs); a case no run reached is fought from the
  * starter in the lab. `overrides` change the game the threads load (a plant's changes).
  */
-export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly pool: Pool; readonly recorded?: readonly CaseBoard[]; readonly people?: readonly BoardRead[] }): Promise<{ readonly cases: BossCase[]; readonly unread: BossMeasured["unread"]; readonly fights: number }> {
+export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly pool: Pool; readonly recorded?: readonly CaseBoard[]; readonly people?: readonly BoardRead[]; /** The boards already harvested (`harvestBoss`, which a command runs under its slot of the worker lock). */ readonly harvested?: readonly CaseBoard[] }): Promise<{ readonly cases: BossCase[]; readonly unread: BossMeasured["unread"]; readonly fights: number }> {
   const hard = Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "elite" || c.tier === "boss");
   const hardIds = new Set(hard.map((c) => c.id as string));
-  const harvest: CaseBoard[] = [];
-  for (const seeds of chunk(seedsOf("confirm", x.runs), 4)) harvest.push(...((await runJob({ kind: "caseHarvest", input: { game: x.ref, spec: x.spec, seeds, difficulty: x.difficulty, overrides: x.overrides, tiers: ["elite", "boss"] } } as never)) as CaseBoard[]));
+  const harvest = x.harvested ?? (await harvestBoss(x));
   const boards = [...harvest, ...(x.recorded ?? [])].filter((b) => hardIds.has(b.caseId));
   const reads = [...(await x.pool.all("boss", chunk(boards, 6).map((bs): BossJob => ({ game: x.ref, spec: x.spec, difficulty: x.difficulty, overrides: x.overrides, boards: bs, samples: x.shuffles })))).flat(), ...(x.people ?? []).filter((p) => hardIds.has(p.case))];
   // A fight's route: the scalers its deck held, by name.
@@ -346,6 +345,13 @@ export async function measureBoss(x: { readonly game: Game; readonly ref: GameRe
     return lab.length === 0 ? [] : [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: lab, lab: true as const }];
   });
   return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => ({ name: c.name, tier: c.tier as "elite" | "boss" })), fights: reads.length };
+}
+
+/** The boards the player's whole runs met each elite and boss on (confirm seeds), played on this thread. */
+export async function harvestBoss(x: { readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number }): Promise<CaseBoard[]> {
+  const out: CaseBoard[] = [];
+  for (const seeds of chunk(seedsOf("confirm", x.runs), 4)) out.push(...((await runJob({ kind: "caseHarvest", input: { game: x.ref, spec: x.spec, seeds, difficulty: x.difficulty, overrides: x.overrides, tiers: ["elite", "boss"] } } as never)) as CaseBoard[]));
+  return out;
 }
 
 export type BossLine = { readonly setup: number; readonly idle: number; readonly firstTurn: number; readonly dueWithin: number };
@@ -452,7 +458,7 @@ export function kindsSaid(kinds: Readonly<Record<string, number>>): string {
 
 export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: BossLine): string {
   const L: string[] = [`# What each boss does on its turns: ${m.game}`, ""];
-  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times, and people's own recorded fights as they played them; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A foe turn threatened when it took something from the player who was there (health, Block he laid, a card of his put out of play) or would have taken health or a card had he answered nothing on his turn before it; a hit standing defence took whole took nothing. A turn that only set something up (a foe's strength raised, someone brought in, a status or a card given, a change on the board) counts when a turn within ${line.dueWithin} after it threatens (boss.due-within); a turn no foe stood in is nobody's and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line), by the player's fights or by people's.`, "");
+  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times, and people's own recorded fights as they played them; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A foe turn threatened when it took something from the player who was there (health, Block he laid, a card of his put out of play) or would have taken health or a card had he answered nothing on his turn before it. A turn that only set something up (a foe's strength raised, someone brought in, a status or a card given, a change on the board, his standing defence worn by a hit it took whole) counts when a turn within ${line.dueWithin} after it threatens (boss.due-within); a turn no foe stood in is nobody's and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line), by the player's fights or by people's.`, "");
   L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | People's fights: turns, did nothing | Waits before its first threat | What its turns were | Felled on the first turn |", "|---|---|---|---|---|---|---|---|---|");
   for (const r of reads)
     L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.people.fights === 0 ? "none" : `${r.people.fights} fights: ${r.people.turns}, ${pct(r.people.share)}`} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);

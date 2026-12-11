@@ -21,6 +21,7 @@ import { judgeTiers, measureTiers, tiersReached } from "../src/tiers.ts";
 import { renderTiers } from "../src/tiers-report.ts";
 import { censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
+import { withSlots } from "../../lock/src/index.ts";
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -57,7 +58,8 @@ const junk = (game.content as { readonly hardJunk?: string }).hardJunk ?? Object
 if (junk === undefined) throw new Error("tiers: the game has no junk card to stand in a card's slot (content.hardJunk)");
 
 const [strongest] = await censusPlayers(isId ? gameArg : null);
-const reached = await tiersReached({ game, ref, spec: strongest!.spec, difficulty, overrides: { tuning: [], content: [] }, runs, act });
+// The player's whole runs, on this thread under one slot of the worker lock, before the pool takes its slots.
+const reached = await withSlots(1, () => tiersReached({ game, ref, spec: strongest!.spec, difficulty, overrides: { tuning: [], content: [] }, runs, act }), { what: "tiers harvest" });
 console.log(`tiers: ${ref.export}; the starter's tier ${starterTier(game)}, the top ${topTier(game)}; read at ${reached.tiers.length === 0 ? "no tier above the starter's" : reached.tiers.join(", ")} (${reached.from.from === "runs" ? `the decks at act ${act}'s boss, ${reached.from.boards} boards of ${runs} runs` : `every tier to the top: no run reached act ${act}'s boss`}); ${ids.length} cards; ${cases.length} cases x ${shuffles}`);
 const runPool = new Pool(workers, new DiskCache(join(dirname(out), "strength-tiers-cache")), strengthSalt(hash, engine));
 const lab = new Lab(runPool, ref, gauntlet, pilot);
