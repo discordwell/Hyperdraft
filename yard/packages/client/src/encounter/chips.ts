@@ -10,7 +10,7 @@
 // the sentence cannot say two things.
 
 import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
-import { STATUSES } from "@yard/core";
+import { STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -74,6 +74,17 @@ export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>,
   const to = p.goals.find((g) => g.goal === "symbols");
   if (now === null || to === undefined || to.goal !== "symbols" || to.count === now) return null;
   return to.count - now;
+}
+
+/**
+ * A Rewrite as a person says it (VOICE.md rule 7), as the engine's own words say it in a tell (Words.rewriteBy "name"):
+ * the step by the name its tile shows, quoted, and what it turns into, or what it asks now when it keeps its name. The
+ * 4d look, finding 4: the rival's tip at Sluice Gate Nine read "The paymaster's book turns into The paymaster's book."
+ * `who` names the enemy a Defeat way of the new step names.
+ */
+export function rewriteLine(p: Extract<PartView, { readonly part: "rewrite" }>, now: string, who: (enemy: EnemyId, cast: string | null) => string): string {
+  const asks = p.goals.map((g) => (g.goal === "symbols" ? `${g.count} of ${orList(SYMBOLS.filter((s) => g.accepts.includes(s)))}` : `defeat ${who(g.enemy, g.cast)}`)).join(", or ");
+  return words("rewrite", { change: now === p.name ? `"${now}" now asks ${asks}.` : `"${now}" turns into "${p.name}" (${asks}).` }).line;
 }
 
 /** A signed count: "+1", "−2". */
@@ -227,7 +238,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const d = rewriteDelta(p, ctx.steps);
         const to = p.goals.find((g) => g.goal === "symbols");
         const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will need ${to.count} symbols instead of ${step?.size ?? 0}.`;
-        out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: `${words("rewrite", { step: step?.name ?? p.step, to: p.name }).line}${counts}` }));
+        const said = rewriteLine(p, step?.name ?? p.name, (_e, cast) => cast ?? "this one");
+        out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: said + counts }));
         break;
       }
       case "swap":

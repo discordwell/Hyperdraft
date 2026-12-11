@@ -322,7 +322,7 @@ export const SYMBOLS = {
     svg: `<path d="M9.2 1.6h5.6v13.2L12 19.6l-2.8-4.8Z"/><path d="M9.4 5h5.2M9.6 14.4h4.8" ${CUT(1.3)}/><path d="M3 22.2h18" ${S} stroke-width="2"/>`,
     name: "Rewrite",
     title: "Rewrite",
-    line: "{step} turns into {to}. What you've put on it stays.",
+    line: "{change} What you've put on it stays.",
   },
   swap: {
     family: "case",
