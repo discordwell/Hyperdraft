@@ -159,6 +159,20 @@ describe("the fight page's controls", () => {
     expect(tagsWith(page, { "data-action-key": KEY.lift(card) })).toHaveLength(1);
   });
 
+  // T7 r9 fixer, 2026-12-11 (the verifier's finding 6): with WORK drawn as a glyph every client test passed; only the
+  // gate's screen.dress, once the records were made again, held it. L61 and L61-dress: the control that ends the turn is
+  // drawn in the game's character and keeps its plain word.
+  it("shows Work's plain word on its control, never a picture in its place (L61, L61-dress)", () => {
+    const { s } = laid();
+    for (const [w, h] of SIZE_GRID) {
+      const page = render(s, w, h);
+      const at = page.search(new RegExp(`<button[^>]*data-control="${CONTROL.work}"`));
+      expect(at, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      const inner = page.slice(page.indexOf(">", at) + 1, page.indexOf("</button>", at));
+      expect(inner.replace(/<[^>]*>/g, "").trim(), `${w}x${h}`).toMatch(/^work$/i);
+    }
+  });
+
   // T7 r1 fixer, 2026-12-09 (the integrator's finding 1, L57): five or six card pictures in a row on the course made the
   // composed fights busier than the screens the owner accepted, at every width in the Salt and the Noon Hall. A laid
   // card shows its glyph in its window; the hand keeps the pictures.
@@ -1006,7 +1020,7 @@ describe("a foe's words", () => {
   // freezes...", the move's name before each part.
   it("names the move once in its figure's hover", () => {
     const thaw = game.content.enemies["delve_thaw" as keyof typeof game.content.enemies]!;
-    const s = frame("encounter-delve_fight_6");
+    const s = frame("encounter-delve_fight_7");
     const e = (engine.observe(s).inner.screen as { readonly enemies: readonly EnemyView[] }).enemies[0]!;
     const breath: IntentView = { ...e.intent!, name: "Breath of Rime", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["rime:2"] }] };
     const words = foeWords(thaw.name, 60, 60, breath, false);
@@ -1357,10 +1371,12 @@ describe("the page after a fight won", () => {
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
     expect(p).toContain('data-region="forge"');
-    expect(p).toContain(html("A raise here takes 3 bluesilver ore. You have none."));
+    expect(p).toContain(html("A raise here takes 3 bluesilver ore."));
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
-    expect(p2).toContain(html("A raise here takes 3 bluesilver ore. You have 1."));
+    expect(p2).toContain(html("A raise here takes 3 bluesilver ore."));
+    // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
+    for (const page of [p, p2]) expect(page).not.toContain("You have");
   });
 });
 
@@ -1527,6 +1543,33 @@ describe("a reward whose choice opens the next fight at once", () => {
     const early = bearWon(1, 3);
     expect(engine.observe(early).next).toBeNull();
     expect(render(early)).not.toContain("data-next-fight");
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-first-timer F6): after the Great Tor the reward said "Act two starts as soon as
+  // you take a card or skip.", and health went from 41 to 62 at the act's end with only the screen reader's line to say
+  // so. The boss's reward says the act is over and what it gives back.
+  it("says on the boss's reward that the act is over, and the health its end gives back", () => {
+    const s = frame("encounter-delve_fight_7");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    let x: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 41, day: game.content.economy.daysPerAct }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    for (let i = 0; i < 6 && x.inner.screen.screen === "encounter"; i++) {
+      const lay = engine.observe(x).legal.find((l) => l.action.t === "lay");
+      const r = engine.step(x, lay === undefined ? KEY.work : x.row.length === 0 ? lay.key : KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      x = r.state;
+    }
+    const o = engine.observe(x);
+    expect(o.inner.screen.view).toBe("reward");
+    expect(o.next?.act).toBe(2);
+    const choice = o.legal.find((l) => l.key.startsWith("skipCard")) ?? o.legal.find((l) => l.key.startsWith("takeCard"))!;
+    const r = engine.step(x, choice.key);
+    if (!r.ok) throw new Error(r.reason);
+    const heal = r.state.inner.run.hp - x.inner.run.hp;
+    expect(heal).toBeGreaterThan(0);
+    expect(o.next?.heal).toBe(heal);
+    expect(nextWords(o.next!)).toBe(`Act one is over, and you get back ${heal} more health. Act two starts as soon as you take a card or skip.`);
+    expect(render(x)).toContain(html(nextWords(o.next!)));
   });
 });
 
@@ -1722,7 +1765,13 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
 
   it("draws everything on a plate in the plate's ink: its statuses and its after tag take no white chip", () => {
     const page = render(frame("salt-row"));
-    for (const t of tagsWith(page, {}).filter((x) => x.includes("data-marks-of=") || x.includes("data-plate-of="))) expect(t).toContain("--chip:var(--plate)");
+    for (const t of tagsWith(page, {}).filter((x) => x.includes("data-marks-of="))) expect(t).toContain("--chip:var(--plate)");
+    // The plate itself keeps no framed chip, but its one chip, the Guard shield, takes Guard's own ink, or it was the
+    // plate's colour and could not be seen (T7 r9 p1 fixer, 2026-12-11, looker-screen 2).
+    for (const t of tagsWith(page, {}).filter((x) => x.includes("data-plate-of="))) {
+      expect(t).toContain("--chip:var(--game-ink-guard)");
+      expect(t).toContain("--chip-frame:var(--plate)");
+    }
   });
 });
 

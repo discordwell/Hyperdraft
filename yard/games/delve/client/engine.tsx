@@ -217,7 +217,9 @@ function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observatio
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
-  return { name: next.case.name, boss, act: r.state.run.act === state.run.act ? null : r.state.run.act };
+  if (r.state.run.act === state.run.act) return { name: next.case.name, boss, act: null };
+  // A card taken changes no health, so what the step gives back is the heal between the acts.
+  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------

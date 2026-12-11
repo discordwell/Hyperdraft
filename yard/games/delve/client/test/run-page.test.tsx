@@ -27,7 +27,7 @@ import { game } from "../../content/index.ts";
 import { CASES, fightId } from "../../content/fights.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
-import { COLS, EDGE, HARDER, SECTION, cellsOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
+import { COLS, EDGE, HARDER, SECTION, cellsOf, coverOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Dug, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, rewardParts, runForge, runParts } from "../views.tsx";
@@ -145,8 +145,34 @@ describe("the run layer", () => {
 
   it("digs the cell a step took, and no cell for the forge", () => {
     const o = obsOf(board);
-    for (const c of cellsOf(o, o.legal)) expect(dugOf(o, c.key)).toEqual({ col: c.place.col, what: c.place.kind });
-    for (const f of forgeOffers(o, o.legal)) expect(dugOf(o, f.key)).toBeNull();
+    for (const c of cellsOf(o, o.legal)) expect(dugOf(o, c.key, [])).toEqual({ col: c.place.col, what: c.place.kind });
+    for (const f of forgeOffers(o, o.legal)) expect(dugOf(o, f.key, [])).toBeNull();
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 6, looker-first-timer F2): the ways stood in the middle of the layer
+  // whatever column Wren had dug, so the cells dug ran down columns 4, 3, 5 and 3 and did not touch. The ways stand round
+  // the column she dug, held inside the layer, and the cell a step digs is the one the page drew.
+  it("puts a row's ways round the column Wren dug, so the way taken touches the cell above", () => {
+    const later = obsOf({ ...eliteBoard(1), run: { ...eliteBoard(1).run, day: 4 } });
+    const n = cellsOf(later, later.legal).length;
+    expect(n).toBe(3);
+    for (let here = 0; here < COLS; here++) {
+      const dug: Dug[] = [
+        { col: 2, what: "fight" },
+        { col: here, what: "fight" },
+      ];
+      const open = layerOf(modelOf(later, dug)).open.map((c) => c.place.col);
+      // Her own column is among them, and every way stands in the layer, as near her as the layer leaves room.
+      expect(open, `Wren in column ${here}`).toContain(here);
+      expect(open.every((c) => c >= 0 && c < COLS)).toBe(true);
+      if (here >= 1 && here <= COLS - 2) expect(open.every((c) => Math.abs(c - here) <= 1), `Wren in column ${here}: ${open}`).toBe(true);
+      // The step's dug cell is the one the page drew.
+      for (const c of layerOf(modelOf(later, dug)).open) expect(dugOf(later, c.key, dug)?.col).toBe(c.place.col);
+    }
+    // Dug down the right-hand way from the middle, the next row's ways are under her and beside her.
+    const right = Math.max(...cellsOf(later, later.legal).map((c) => c.place.col));
+    const next = layerOf(modelOf(later, [{ col: 2, what: "fight" }, { col: right, what: "fight" }])).open.map((c) => c.place.col);
+    expect(next.every((c) => Math.abs(c - right) <= 1)).toBe(true);
   });
 
   it("holds this act's rows only: the cold open on top, then the rows dug since", () => {
@@ -291,6 +317,40 @@ describe("the run page as the place it is", () => {
     const page = render(eliteBoard(1));
     expect(page).toContain('data-art="bg/run"');
     expect(page).not.toMatch(/data-stop=|data-stop-kind=|data-path=/);
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-screen 9; B5.27-run-page): the run page has one section picture, the meadow's,
+  // and the King's Stair's page drew the meadow's house over its layer. Below the meadow its sky, turf and house are
+  // covered by the act's own rock, a stand-in until the art run builds a section for each act.
+  it("draws no meadow house over a layer below the meadow", () => {
+    expect(render(eliteBoard(1))).not.toContain("data-section-cover");
+    for (const act of [2, 3]) {
+      const cover = tagsWithAttr(render(eliteBoard(act)), "data-section-cover");
+      expect(cover, `act ${act}`).toHaveLength(1);
+      expect(cover[0]).toContain(`background:${coverOf(act)}`);
+    }
+    expect(coverOf(2)).not.toBe(coverOf(3));
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-first-timer F9): with Names on, the ways were pictures with no word but the
+  // harder one's "Harder", though Names says it writes each symbol's name under it.
+  it("writes each plain way's kind under it with Names on, and none with Names off", () => {
+    const named = (labels: boolean): string => {
+      const b = boxFor({ w: 1024, h: 768 });
+      if (!b.ok) throw new Error("no box");
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant", labels });
+      store.loadFixture({ inner: eliteBoard(1), row: [] } satisfies DelveState);
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+    };
+    const plain = cellsOf(obsOf(eliteBoard(1)), obsOf(eliteBoard(1)).legal).filter((c) => c.place.kind !== "elite");
+    expect(plain.length).toBeGreaterThan(0);
+    for (const c of plain) {
+      const at = named(true).indexOf(`data-control="cell-${c.place.col}"`);
+      const cell = named(true).slice(at, named(true).indexOf("</button>", at));
+      expect(cell, `way ${c.place.col}`).toContain(`data-label-of="${c.place.glyph}"`);
+    }
+    expect(named(false)).not.toMatch(/data-label-of="(fight|on)"/);
   });
 
   // T4-pack-names: nothing on the run page is the old story's.

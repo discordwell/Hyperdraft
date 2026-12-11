@@ -17,10 +17,10 @@ import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { goesBeside } from "../mechanics/course/standing.ts";
+import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, magnitudeAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
-import type { CourseCardData, CourseOp, CourseTuning, Size as OpSize, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, Who } from "../mechanics/types.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { figureAspect, look } from "./art.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
@@ -987,20 +987,45 @@ const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every:
 const NEXT = "→";
 const RIGHT = "→→";
 
+/** A course with `k` things of `kind` standing on its blocks, for the module's counts (standing.ts) to read. */
+function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; readonly data: (card: string) => CourseCardData } {
+  const built: Built[] = Array.from({ length: Math.max(0, k) }, (_, i) => ({ uid: i, card: kind, tier: 0, at: i, width: 1, health: 1, flat: false, n: 0 }));
+  return { c: { built } as unknown as CourseState, data: () => ({ kind: "stands", feeds: kind, ops: [] }) };
+}
+
+/**
+ * A scaler's first three steps as the module counts them, "5/10/20": the three roads' counts rise faster than a count
+ * times a size, so a face that read "5×" and a Cairn said 5, 10, 15 where Drive Home strikes 5, 10, 20, 35, and drew
+ * Light the Room's straight 5, 10, 15 by the same sign (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F4). Raise the
+ * Fold's and Temper's "+M×" read the same way wrong.
+ */
+const steps = (ns: readonly number[]): string => ns.join("/");
+
+/** The glyph of the kind a count reads. */
+const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : "wall");
+
 /**
  * One op as glyphs and numbers at a tier; the card's sentence is its tooltip (L74: sentences sit behind a hover). Every
  * op has its line, and `tsc` holds the switch whole: an op with none left Drive Home's face blank, and the page with it
- * (LN107; T7 r9 fight unit, 2026-12-11). The three roads read as a size times their count: Drive Home a hit times its
- * Cairns, the Fold a wall's mend times its walls, Temper tiers times its worked edges (asks T4-drive-op, T4-road-ops).
+ * (LN107; T7 r9 fight unit, 2026-12-11). The three roads read as their first steps and the kind they count: Drive Home
+ * its hits by its Cairns, the Fold a wall's mend more by its walls, Temper tiers by its worked edges (asks T4-drive-op,
+ * T4-road-ops; `steps`).
  */
 export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: number): string {
   const n = (s: OpSize) => sizeAt(t, s, tier);
   switch (op.op) {
     case "hit":
       return `${g("hit")}${n(op.size)}${WHO[op.who]}`;
-    case "hitStanding":
-      // Laid, it reads what it strikes for with the Cairns standing as the Work fires it (its `Scale`).
-      return counted === undefined ? `${g("hit")}${n(op.size)}×${g(op.count === "cairn" ? "cairn" : "wall")}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`;
+    case "hitStanding": {
+      // Laid, it reads what it strikes for with the Cairns standing as the Work fires it (its `Scale`); else what it
+      // strikes for with none, one and two standing.
+      if (counted !== undefined) return `${g("hit")}${counted}${WHO[op.who]}`;
+      const at = (k: number) => {
+        const s = standingWith(op.count, k);
+        return n(op.size) * driveTimes(op, s.c, s.data);
+      };
+      return `${g("hit")}${steps([0, 1, 2].map(at))}${g(fedGlyph(op.count))}${WHO[op.who]}`;
+    }
     case "hitPer":
       // Laid, it reads what it strikes for as the Work counts it (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
       return counted === undefined ? `${g("hit")}${op.per}×${g(op.count === "oreDug" ? "ore" : "spike")}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`;
@@ -1021,9 +1046,16 @@ export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: nu
     case "light":
       return g("lit");
     case "edgeTier":
-      return `${g("tier")}+${t.temperPer}×${g("edge")}`;
-    case "foldMend":
-      return `${g("wall")}+${magnitudeAt(t, tier)}×${g("wall")}`;
+      // The tiers it lifts each edge from beside the course, for one, two and three worked edges laid.
+      return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
+    case "foldMend": {
+      // What each wall mends more, for the first three wall counts that pay (from its `from`th).
+      const at = (w: number) => {
+        const s = standingWith(op.count, w);
+        return foldSteps(op, s.c, s.data, t) * magnitudeAt(t, tier);
+      };
+      return `${g("wall")}+${steps([op.from, op.from + 1, op.from + 2].map(at))}${g(fedGlyph(op.count))}`;
+    }
     case "loose":
       return `+${op.n}${g("ore")}`;
     case "oreHits":
@@ -1055,7 +1087,9 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
   const blocks = g("width").repeat(Math.max(1, width));
-  const parts: string[] = [`${blocks} ${g("tier")}${tier}`];
+  // The width and the tier are two groups a line may break between: held as one, with Names on they ran "Width Width
+  // Tier 1" past the Mattock's face at every size, its tier's number cut off (T7 r9 p1 fixer, 2026-12-11, looker-screen 4).
+  const parts: string[] = [blocks, `${g("tier")}${tier}`];
   if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
   if (data.wall !== undefined) parts.push(`${g("wall")}${sizeAt(t, data.wall.health, tier)} +${sizeAt(t, data.wall.mend, tier)}`);
   // A spike that grows says by how much; one that reads a count instead (the Fold, Temper) shows no number that never

@@ -19,7 +19,7 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../..
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { kindId } from "../mechanics/course/kinds.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
@@ -206,6 +206,12 @@ function fill(s: S): S {
 
 const inFight = (s: S): boolean => s.inner.screen.screen === "encounter";
 
+/** Whether a fight's discard pile holds a card: its drawer opens only then (fight.tsx `Pile`). */
+const discardHeld = (s: S): boolean => {
+  const o = engine.observe(s).inner.screen;
+  return o.view === "encounter" && o.discard.length > 0;
+};
+
 /** The key of the first legal action of the pack's of that kind (`takeCard`, `skipCard`, the forge's `mech`). */
 function innerKey(s: S, t: string): ActionKey {
   const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
@@ -348,8 +354,6 @@ export function script(variant: string | null = null): { readonly frames: readon
     if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
     if (courseOf(s)?.blocks.some((b) => b.stands?.wall === true) !== true) throw new Missed("the wall fell before the arrival was told");
     push("fell-told", s);
-    // The discard pile's drawer after a Work, the pile's cards in it.
-    push("fell-discard", s, ["drawer:discard"]);
     let came = false;
     for (let i = 0; i < 6 && inFight(s) && !came; i++) {
       const w = pressed(fill(s), KEY.work);
@@ -396,6 +400,49 @@ export function script(variant: string | null = null): { readonly frames: readon
       if (s.inner.screen.screen !== "board") throw new Missed(`the reward led to ${s.inner.screen.screen}, not the run page`);
     }
     throw new Missed("no run page offered the harder way beside a plain one");
+  });
+
+  // The discard pile's drawer after a Work, the pile's cards in it. Its drawer opens only while it holds one, and on the
+  // starter's ten cards the next hand's draw shuffles the pile back in at every Work, so the frame drawn after the
+  // opening's second Work opened it empty: a page no player sees (T7 r9 p1 fixer, 2026-12-11, looker-screen 8). On a
+  // deck of twice the starter, the pile holds the first Work's cards.
+  moment("the discard pile", () => {
+    let s = enter(fight(1), { variant, deck: kinds(...STARTER, ...STARTER) });
+    for (let i = 0; i < 4 && inFight(s) && !discardHeld(s); i++) s = press(fill(s), KEY.work);
+    if (!inFight(s) || !discardHeld(s)) throw new Missed("the discard pile never held a card while the fight went on");
+    push("fell-discard", s, ["drawer:discard"]);
+  });
+
+  // The act's last run page on Hard, the page before its boss, as the run meets it (the owner plays Hard first, LN42): from
+  // the Hard opening, each fight fought out and its card left, a plain way taken where one is offered, until the run page
+  // whose next day is the boss. screen.harder-way reads it with the rest, so a page that offers one way is read: the
+  // gate recorded only the first run page and the one with the harder way, and on Hard the last offered one way and no
+  // check saw it (T7 r9 p1 fixer, 2026-12-11, looker-rules 2, looker-screen 1; B5.24-harder-shown, WORDS.md rule 8).
+  // The way there is fought with Wren's health raised, as `fill` is no Hard player; the page is drawn with her own, and
+  // with her ore spent, as the rules looker met it (2 bluesilver where a raise takes 3): with a raise on offer the page
+  // holds another choice, and screen.harder-way reads a page with one way and nothing else as a page with one choice.
+  moment("the act's last run page on Hard", () => {
+    const start = run("hard");
+    const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
+    const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
+    const tough = { hp: 999, maxHp: 999 };
+    let s = fightOut(health(start, tough), 16);
+    const last = game.content.economy.daysPerAct - 1;
+    for (let i = 0; i < last + 2; i++) {
+      if (s.inner.screen.screen === "reward") s = press(s, innerKey(s, "skipCard"));
+      if (s.inner.screen.screen !== "board") throw new Missed(`the run led to ${s.inner.screen.screen}, not the run page`);
+      if (s.inner.run.day >= last) {
+        const page = health(s, own);
+        const course = (page.inner.run.mech?.["course"] ?? {}) as object;
+        push(FRAME.runLastHard, { ...page, inner: { ...page.inner, run: { ...page.inner.run, mech: { ...page.inner.run.mech, course: { ...course, ore: {} } } } } });
+        return;
+      }
+      const ways = waysOn(s);
+      // A plain way where one is offered, else the harder one, else digging on.
+      const way = ways.find((w) => !w.elite) ?? ways[0];
+      s = fightOut(press(health(s, tough), way?.key ?? innerKey(s, "walkBeat")), 16);
+    }
+    throw new Missed("the run never reached the act's last run page on Hard");
   });
 
   // Synthesis 9.1, turn by turn, on its own deck (the first hand the Drystone Wall, the Cairn, Drive Home, a Pick, the

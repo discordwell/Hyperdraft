@@ -23,6 +23,8 @@ import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
 import { GLYPHS, INTRO_PANELS, RUN_ART, panelKey } from "../shape.tsx";
 import { GROUND, INK, METAL, ROUND, RUN, SANS, skins, voxel } from "../skin.tsx";
+import { PLATE_INKS } from "../fight.tsx";
+import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {
@@ -401,6 +403,21 @@ describe("the skin", () => {
     const soot = hex(22, 24, 29);
     const planted = { ...voxel, tokens: { ...voxel.tokens, ground: ember, ink: soot } };
     expect(leads(planted).filter((c) => redOrOrange(c) || nearBlack(c))).toEqual([soot, ember]);
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
+  // shell's BlockShield, filled with the chip's ink) was the plate's colour, and "10 123/123" read as one number.
+  it("draws Guard's shield apart from its plate, its number readable on it", () => {
+    const vars = skinVars(voxel);
+    const resolve = (v: string): string => {
+      const ref = /^var\((--[a-z0-9-]+)\)$/.exec(v);
+      return ref === null ? v : resolve(vars[ref[1]!] ?? "");
+    };
+    const inks = PLATE_INKS as Readonly<Record<string, string>>;
+    const shield = resolve(inks["--chip"]!);
+    const number = resolve(inks["--on-chip"]!);
+    expect(ratio(shield, voxel.tokens.plate.fill), `the shield ${shield} on the plate ${voxel.tokens.plate.fill}`).toBeGreaterThanOrEqual(3);
+    expect(ratio(number, shield), `Guard's number ${number} on its shield ${shield}`).toBeGreaterThanOrEqual(4.5);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): a display face whose

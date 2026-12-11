@@ -242,8 +242,8 @@ export function forgeWords(o: Observation): string {
 }
 
 /**
- * Why the forge offers nothing now, in a line under its mark: the ore a raise takes here and the ore held, or that no
- * card can go higher here. The forge stands on every page after a fight won, so its absence never goes unsaid (T7 r5
+ * Why the forge offers nothing now, in a line under its mark: the ore a raise takes here, or that no card can go higher
+ * here. The forge stands on every page after a fight won, so its absence never goes unsaid (T7 r5
  * fixer, 2026-12-09, looker-first-timer F5: the forge's row was on the reward page when the ore covered a raise and gone
  * when it did not, and nothing said a raise takes 3 ore).
  */
@@ -254,7 +254,8 @@ export function forgeShort(o: DelveObs): string | null {
   const price = forgePrice(t, top);
   const have = o.ore[top] ?? 0;
   if (have >= price) return "No card in your deck can go higher here.";
-  return `A raise here takes ${price} ${metalName(top)} ore. You have ${have === 0 ? "none" : have}.`;
+  // The ore held is the run bar's to show, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
+  return `A raise here takes ${price} ${metalName(top)} ore.`;
 }
 
 /** The card the forge raised on this page, as the deck holds it now; null when none was, or it is not yet the raised tier. */
@@ -286,10 +287,18 @@ export const healedWords = (n: number): string => `You get back ${n} health.`;
  */
 export function nextWords(next: Next): string {
   const when = "starts as soon as you take a card or skip.";
-  if (next.act !== null) return `Act ${actWord(next.act)} ${when}`;
+  // The act's end said, and what it gives back (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6).
+  if (next.act !== null) {
+    const ended = `Act ${actWord(next.act - 1)} is over`;
+    const heal = next.heal ?? 0;
+    return `${heal > 0 ? `${ended}, and you get back ${heal} more health.` : `${ended}.`} Act ${actWord(next.act)} ${when}`;
+  }
   if (next.boss) return `${next.name}, the last fight of this act, ${when}`;
   return `The next fight ${when}`;
 }
+
+/** The run page's line under the place's name: what the player does here, and why. */
+export const RUN_LINE = "Choose your way down to the king.";
 
 /**
  * The forge's line while a reward's choice opens the next fight at once: the warning stands by the forge it is about,
@@ -416,7 +425,11 @@ function Run(props: Props) {
         <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
           {PLACE_NAMES[place]}
         </h2>
-        <span className="small">Choose where to dig.</span>
+        {/* What the digging is for, on the page it is done: only the title said "so you dig down to him", and this line
+            tied the digging to nothing (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F7). */}
+        <span className="small" data-run-line="">
+          {RUN_LINE}
+        </span>
       </div>
       <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
@@ -499,16 +512,20 @@ function Reward(props: Props) {
  */
 export const ENDING = { won: "That night, nothing comes up out of the ground.", lost: "You fall, and his things go on to your door." } as const;
 
-/** The run's end: won or lost, and the way back to the title. */
+/**
+ * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
+ * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
+ */
 function Ending(props: Props) {
   const o = pageObs(props.model);
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
+  const tip = useTip({ title: "Back to the title", line: "This run is over. Start a new one from there." });
   return (
     <Page {...props} region="ending" body={{ gap: 28 }}>
       <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", textAlign: "center", maxWidth: "min(90%, 960px)" }}>
         {won ? ENDING.won : ENDING.lost}
       </h1>
-      <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+      <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
         Back to the title
       </button>
     </Page>

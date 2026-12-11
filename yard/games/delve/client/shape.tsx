@@ -92,7 +92,17 @@ export type DelveObs = {
  * next act's first fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7 and F8: "Salt-Eels starts as soon as you take a
  * card or skip" read as a broken sentence, and nothing said the Great Tor was the act's last fight).
  */
-export type Next = { readonly name: string; readonly boss: boolean; readonly act: number | null };
+export type Next = {
+  readonly name: string;
+  readonly boss: boolean;
+  readonly act: number | null;
+  /**
+   * The health the act's end gives back before the next act's first fight (the heal between acts), when `act` is set:
+   * health went from 41 to 62 there and only the screen reader's line said so (T7 r9 p1 fixer, 2026-12-11,
+   * looker-first-timer F6).
+   */
+  readonly heal?: number;
+};
 
 /**
  * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
@@ -438,7 +448,7 @@ export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
  * unread (ask T3-moves-order), and the run page offering the harder way beside plain ones (screen.harder-way: "record
  * a frame of the run page with the harder way on offer"). Each moment the script misses is listed with why.
  */
-export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite" } as const;
+export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", runLastHard: "run-last-hard" } as const;
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
@@ -519,8 +529,11 @@ export type Look = {
 /** The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. */
 export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[]) => CourseTurn | null;
 
-/** The run layer's cell a step took, for the row it digs (slice.tsx `onStep` keeps it); null for a step that is no cell's. */
-export type DugOf = (before: DelveObs, key: ActionKey) => Dug | null;
+/**
+ * The run layer's cell a step took, for the row it digs (slice.tsx `onStep` keeps it); null for a step that is no cell's.
+ * `dug`: the rows kept before the step, which say where Wren stands and so where the row's ways are.
+ */
+export type DugOf = (before: DelveObs, key: ActionKey, dug: readonly Dug[]) => Dug | null;
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */
 export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;

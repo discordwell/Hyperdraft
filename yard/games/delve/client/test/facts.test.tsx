@@ -84,6 +84,30 @@ describe("the scripted frames", () => {
     expect(Object.values(s.inner.run.deck).map((d) => d.card).sort()).toEqual([...game.content.starterDeck].sort());
   });
 
+  // T7 r9 p1 fixer, 2026-12-11 (looker-screen 8): the discard drawer's frame opened the pile empty, "No cards are in the
+  // discard pile.", a page no player sees: the pile's drawer opens only while it holds a card.
+  it("open the discard pile's drawer only on a pile that holds a card", () => {
+    for (const f of all.filter((x) => x.tags.includes("drawer:discard"))) {
+      const o = screenOf(f.id);
+      expect(o.view === "encounter" && o.discard.length > 0, f.id).toBe(true);
+    }
+    expect(all.some((f) => f.tags.includes("drawer:discard"))).toBe(true);
+  });
+
+  // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): the gate read the first run page and the one with the
+  // harder way, and on Hard the act's last run page offered one way, which no check saw. A frame holds that page.
+  it("record the act's last run page on Hard, the page before its boss", () => {
+    const s = stateOf(FRAME.runLastHard);
+    expect(s.inner.run.difficulty).toBe("hard");
+    expect(s.inner.screen.screen).toBe("board");
+    expect(s.inner.run.day).toBe(game.content.economy.daysPerAct - 1);
+    expect(byId(FRAME.runLastHard).tags).toContain("page:run");
+    // Drawn with Wren's own health, not the health the walk there was fought with, and with no raise on offer, so the
+    // ways on are the page's only choice.
+    expect(s.inner.run.maxHp).toBeLessThan(999);
+    expect(obsOf(FRAME.runLastHard).legal.filter((l) => l.key.startsWith("mech:"))).toEqual([]);
+  });
+
   it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {
     for (const v of variants)
       for (const f of scripts.get(v)!.frames) {

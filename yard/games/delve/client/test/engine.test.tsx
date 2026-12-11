@@ -463,6 +463,46 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
   });
 
+  /**
+   * The second turn of a fight whose first hand is all of `deck`, after a first Work of `first` laid from block 0 (a kind
+   * named twice lays its two copies): what that Work set stands beside the course, and the hand holds the rest.
+   */
+  const besideThenHand = (deck: readonly Card[], first: readonly KindKey[]): DelveState => {
+    const s = fightWith(1, deck);
+    const uids = first.map((k, i) => uidsOf(s, k)[first.slice(0, i).filter((x) => x === k).length]!);
+    return act(layRow(s, uids.map((u, i) => [u, i] as const)), KEY.work).state;
+  };
+
+  // T7 r9 fixer, 2026-12-11 (the verifier's finding 3): with every Temper counted, no test failed, since none laid two.
+  // Two Tempers never add up (work.ts `edgeTiers`). Beside the course since an earlier Work, the first rings as it lifts
+  // the edges, and the second, lifting them no higher, rings nothing: the Work counts exactly one.
+  it("with two Tempers beside the course, counts one: the first to fire (ask T7-temper-counts)", () => {
+    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper", "temper"]);
+    const t = engine.observe(next).turn!;
+    const tempers = t.beside.filter((b) => b.card === kindId("temper")).map((b) => b.uid);
+    expect(tempers).toHaveLength(2);
+    const edge = uidsOf(next, "pick").find((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2)!;
+    const scales = engine.observe(layRow(next, [[edge, 0]])).turn!.scales;
+    const read = tempers.map((u) => scales[u] as Extract<Scale, { readonly op: "edgeTier" }>);
+    expect(read.map((x) => x.op)).toEqual(["edgeTier", "edgeTier"]);
+    expect(read.map((x) => x.count)).toEqual([1, 1]);
+    expect(read.map((x) => x.counts)).toEqual([true, false]);
+  });
+
+  // Waits on ask T7-temper-counts (gameplay): a Temper set this Work rings whether or not one beside the course lifts the
+  // edges more (work.ts `temperRings`), and the module names neither the Temper it counts nor its count, so with one
+  // beside and one set both read as counted. `fails` keeps the suite green while the defect stands; once the module names
+  // its Temper and the client reads it, this test passes, `fails` turns it red, and `.fails` is dropped.
+  it.fails("with a Temper beside the course and a second set this Work, counts exactly one (waits on ask T7-temper-counts)", () => {
+    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper"]);
+    const set = uidsOf(next, "temper")[0]!;
+    const edges = uidsOf(next, "pick").filter((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
+    const scales = engine.observe(layRow(next, [[set, 0], [edges[0]!, 1], [edges[1]!, 2]])).turn!.scales;
+    const tempers = Object.values(scales).filter((x): x is Extract<Scale, { readonly op: "edgeTier" }> => x.op === "edgeTier");
+    expect(tempers).toHaveLength(2);
+    expect(tempers.filter((x) => x.counts)).toHaveLength(1);
+  });
+
   it("lists each thing beside the course with its card, its own number and its own fire as the Work starts (asks T4-beside, T5-beside-marks)", () => {
     const s = fightWith(1, ["lamp", "lightroom", "pick", "brace", "chisel"]);
     const lamp = uidsOf(s, "lamp")[0]!;

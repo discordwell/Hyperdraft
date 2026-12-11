@@ -17,8 +17,9 @@ import type { CaseDef, CaseId, LeadId } from "../../../packages/core/src/index.t
 import { wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Legal, RunLayer, Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf, payWords } from "../../../packages/sim/src/fight-pay.ts";
 import { game } from "../content/index.ts";
@@ -148,11 +149,30 @@ const payLine = (p: Pay): string => (p.glyph === "gold" ? `${p.word} gold` : p.w
 type Way = Omit<Cell, "col" | "pays"> & { readonly key: ActionKey; readonly case: CaseId | null };
 
 /**
- * The cells of the row being dug, left to right and centred: one for each legal action that digs it. A harder way's
- * `pays` is what it pays beyond every plain way on the page (B5.24-harder-shown: what a harder fight is worth is what
- * it pays more than the fights beside it).
+ * The column Wren stands in: the last row of this act she dug, else the middle, under the shaft. On day `d` the last
+ * `d - 2` rows kept are this act's (`layerOf`); a row a reload lost is the tunnel down the middle.
  */
-export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): readonly Open[] {
+export function hereOf(day: number, dug: readonly Dug[]): number {
+  const rows = Math.max(0, day - 2);
+  const kept = dug.slice(Math.max(0, dug.length - rows));
+  return kept.at(-1)?.col ?? MID;
+}
+
+/**
+ * Where a row's ways stand: round the column Wren stands in (`from`), held inside the layer, so each way on touches the
+ * cell she dug or the one beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 6, looker-first-timer F2: the ways stood
+ * in the middle whatever column was dug, so the tunnel jumped across columns).
+ */
+export function waysStart(n: number, width: number, from: number): number {
+  return Math.max(0, Math.min(width - n, from - Math.floor((n - 1) / 2)));
+}
+
+/**
+ * The cells of the row being dug, left to right round the column Wren stands in (`from`): one for each legal action
+ * that digs it. A harder way's `pays` is what it pays beyond every plain way on the page (B5.24-harder-shown: what a
+ * harder fight is worth is what it pays more than the fights beside it).
+ */
+export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[], from: number = MID): readonly Open[] {
   if (o === null || o.inner.screen.view !== "board") return [];
   const board = o.inner.screen;
   const act = o.inner.run.act;
@@ -179,7 +199,7 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): rea
   });
   const plain = new Set(ways.filter((w) => w.kind !== "elite").flatMap((w) => payWordsOf(w.case)));
   const width = Math.max(COLS, ways.length);
-  const start = Math.floor((width - ways.length) / 2);
+  const start = waysStart(ways.length, width, from);
   return ways.map(({ key, case: c, ...w }, i) => {
     const pays = w.kind !== "elite" || c === null ? [] : payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x));
     const tip = pays.length === 0 ? w.tip : { ...w.tip, line: `${w.tip.line} Win it for ${pays.map(payLine).join(" and ")}.` };
@@ -188,8 +208,8 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): rea
 }
 
 /** The cell a step took, for the row it digs (shape.tsx `DugOf`): the step's key among the cells it was picked from. */
-export const dugOf: DugOf = (before, key) => {
-  const c = cellsOf(before, before.legal).find((x) => x.key === key);
+export const dugOf: DugOf = (before, key, dug) => {
+  const c = cellsOf(before, before.legal, hereOf(before.inner.run.day, dug)).find((x) => x.key === key);
   return c === undefined ? null : { col: c.place.col, what: c.place.kind };
 };
 
@@ -217,7 +237,7 @@ export function layerOf(m: Model): RunLayer<Cell> {
   const rows = Math.max(0, o.inner.run.day - 2);
   const kept = m.dug.slice(Math.max(0, m.dug.length - rows));
   const lost = Array.from({ length: rows - kept.length }, (): Dug => ({ col: MID, what: "fight" }));
-  return { passed: [topCell(act), ...[...lost, ...kept].map(dugCell)], open: cellsOf(o, o.legal) };
+  return { passed: [topCell(act), ...[...lost, ...kept].map(dugCell)], open: cellsOf(o, o.legal, hereOf(o.inner.run.day, m.dug)) };
 }
 
 // ---- the section the layer is drawn in ----------------------------------------------------------------------------
@@ -366,6 +386,11 @@ function OpenCell(props: { readonly open: Open; readonly size: number; readonly 
   const c = props.open.place;
   const tip = useTip(c.tip);
   const harder = c.kind === "elite";
+  // With Names on, a plain way's kind is written under its face as "Harder" is under the harder way's: the ways were
+  // pictures with no word, though Names says it writes each symbol's name (T7 r9 p1 fixer, 2026-12-11,
+  // looker-first-timer F9).
+  const named = useSnap().shell.settings.labels && !harder;
+  const kind = useGlyphTitle(c.glyph);
   const ring = harder ? "var(--hot)" : "var(--focus)";
   const stamp = Math.round(props.size * 0.78);
   return (
@@ -375,6 +400,13 @@ function OpenCell(props: { readonly open: Open; readonly size: number; readonly 
           {c.foe === undefined ? <Glyph name={c.glyph} size={Math.round(stamp * 0.6)} /> : <Figure artKey={look.figureArt(c.foe)} size={Math.round(stamp * 0.8)} attrs={{ "data-cell-foe": c.foe }} />}
         </span>
       </span>
+      {named && (
+        <span style={{ position: "absolute", left: "50%", top: "calc(100% - 9px)", transform: "translateX(-50%)" }}>
+          <Tag ring={ring} attrs={{ "data-label-of": c.glyph }}>
+            {kind}
+          </Tag>
+        </span>
+      )}
       {/* "Harder" straddles the face's foot, and what it pays hangs below it over the rock of the next row, clear of the ways beside it (the way stands over that row: its z-index). */}
       {harder && (
         <span style={{ position: "absolute", left: "50%", top: "calc(100% - 9px)", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
@@ -443,6 +475,9 @@ export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: n
   );
 }
 
+/** The rock over an act's layer below the meadow: the section's own band for that depth, shut (skin.tsx `RUN`). */
+export const coverOf = (act: number): string => RUN.shut[Math.min(RUN.shut.length - 1, Math.max(0, act - 1))]!;
+
 /**
  * The run page's place: the voxel run's section (`RUN_ART`) covering `room`, and the act's layer in a window cut into
  * its face, the shaft's top under the hole by the house's door. The section's picture is a backdrop, never a control;
@@ -457,6 +492,10 @@ export function RunSection(props: { readonly layer: RunLayer<Cell>; readonly act
     <div data-region="section" style={{ position: "absolute", left: 0, top: 0, width: props.room.w, height: props.room.h }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
+        {/* Below the meadow the section's sky, turf and house are covered by the act's own rock, a stand-in until the
+            art run builds a section for each act: the King's Stair's page drew the meadow's house over its layer (T7 r9 p1
+            fixer, 2026-12-11, looker-screen 9; B5.27-run-page). */}
+        {props.act > 1 && <div data-section-cover={props.act} style={{ position: "absolute", left: 0, right: 0, top: 0, height: Math.max(0, win.y), background: coverOf(props.act) }} />}
       </div>
       <DigGrid
         layer={props.layer}

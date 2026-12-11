@@ -78,7 +78,7 @@ export const slice: Slice<Shape> = {
   // and keeps the forge's place (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11: after a raise the forge's row went
   // and the reward's cards jumped down, and nothing showed the card raised).
   onStep: (step, local) => {
-    const dug = dugOf(step.before, step.key);
+    const dug = dugOf(step.before, step.key, local.dug);
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
