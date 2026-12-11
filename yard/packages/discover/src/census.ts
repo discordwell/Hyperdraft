@@ -218,9 +218,10 @@ type Tally = { fights: number; firstWith: number; firstExpected: number; dealt: 
 
 /** Plays one run of an arm and adds what its fights showed to `t`. */
 export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "difficulty" | "arm" | "watch" | "engine">, s: number, t: Tally): CensusRun {
+  // The run opens inside its first fight, so a first-hand rule has already dealt once by the time newRun returns.
+  moves.length = 0;
   let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty, deck: censusDeck(game, job.difficulty, job.arm.added) });
   bot.reset();
-  moves.length = 0;
   const pick = rng(s ^ 0x5eed);
   const base = starterTierOf(game);
   const acts: ActEnd[] = [];

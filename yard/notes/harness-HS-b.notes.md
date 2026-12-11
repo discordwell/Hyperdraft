@@ -42,3 +42,32 @@ strongest is the ladder's top rung as built and the table drafter is the census'
   alone saturates where taking none beats it every run, as the stub does). LN75, LN77 bound.
 - boss: discover:boss, content.boss-threatens; LN74 bound. A turn that only buffs the boss itself reads as idle: the
   sim's FoeTurn books no status a foe puts on itself (a line for A's fight-asks).
+
+## Readings on the live games: theories written before the runs (2026-12-11)
+
+Copies, read only: delve from the gameplay lane at db7939643 (T5, LN98 applied: growing spikes dealt as any other card),
+beast from the harness lane at 653c1d7a4 (T5, act 1 only), loaded by module from yard-hs-scratch/b/y with packages
+linked to this worktree. Players as built (A not merged): strongest = t2 on the prior run policy, expert = t2 on the
+sim's run policy. Neither takes a delve card (no face operations) and both price ore at 1.
+
+Theory, delve census: both players win about 0% of Hard runs, so pay shows in fights a run only. A place costs about
+half a fight. Struck Lode pays most (the WHY dud reader: +1.78 fights for the shipped expert) and passes; Light the Room
+fails, but no longer by the first hand (LN98 deals it as any other card): its first-hand share reads near an even deal
+and the why points elsewhere. Half the pool fails. The first-hand rule is found, reaching Cairn, Wall and Lampstone, and
+lowers nothing for them. Few flips: the two players are near one player.
+Theory, beast census: the strongest wins about 70% of its one act. The opening-block rule is found in a few fights
+only. A place costs about nothing (its hand grows with the deck). Some pool cards fail; I cannot say which.
+Theory, delve growth: no drafter but the table beats taking none by act 2's end; the table (Struck Lode first) beats it
+by a little, for a player that skips the forge: a pass for the wrong reason, waiting on A's player. One dead card costs
+about half a fight, five about two. The engine as stated is Drive Home alone, met in about 45% of turns.
+Theory, beast growth: the mark is act 1's boss; the table beats taking none.
+Theory, delve boss: act 1's elite and boss read, act 2 thinly, act 3 not reached. Counting a blocked hit as a threat,
+every boss read is under the idle line. The King unread.
+Theory, beast boss: every elite and the boss read, under the line; no first-turn kills.
+Theory, the build WHY read (games/delve at f4ed0f17b, the old first-hand rule: two built things or spikes first, in the
+shuffle's order), census of Light the Room and Struck Lode only, players as built: Light the Room fails; the rule puts it
+in the first hand in about 60% of fights where an even deal gives about 45%; dealt as any other card it pays about a
+quarter of a fight more (the WHY dud reader, shipped expert: -0.89 fights a run with it against the bare starter, -0.65
+not dealt in), so the rule's reading for it is about -0.25, perhaps inside the noise. Struck Lode pays (+1.78 for the
+expert in WHY). WHY's fourteen points are runs won by the mended player (insertion search, beam 60, ore priced at 3):
+not readable until A's player lands; with ore priced at 1 that player won 3%, so runs won read nothing here.
