@@ -3,7 +3,7 @@
 // it (the third game's LN12); and intake bound a game's census to the game's stage, which writes no check, so those rows
 // stayed pending for ever (its LN6, LN9 and LN10). On a fixture run (the probe) and copies of the ledger and carry.json.
 
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { appendLateNote, readLateNotes } from "../../brief/late-notes.ts";
@@ -31,8 +31,14 @@ function run() {
   made.push(f);
   const ledger = join(f.root, "rows.json");
   const carry = join(f.root, "carry.json");
-  copyFileSync(join(HARNESS, "ledger", "rows.json"), ledger);
-  copyFileSync(join(HARNESS, "intake", "carry.json"), carry);
+  // The probe's note is LN90. The real ledger and carry map hold an LN90 of their own since 2026-12-11 (the second
+  // game's), which the copies leave out, so this note's rows are the only ones of that id (HR check: the tests below
+  // read every LN90 row and its carry).
+  const ours = (id: string): boolean => id === "LN90" || id.startsWith("LN90-");
+  const real = JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8")) as { readonly id: string }[];
+  writeFileSync(ledger, `${JSON.stringify(real.filter((r) => !ours(r.id)), null, 2)}\n`);
+  const carried = JSON.parse(readFileSync(join(HARNESS, "intake", "carry.json"), "utf8")) as Record<string, unknown>;
+  writeFileSync(carry, `${JSON.stringify(Object.fromEntries(Object.entries(carried).filter(([id]) => !ours(id))), null, 2)}\n`);
   appendLateNote(f.dir, "probe", { id: "LN90", at: hoursLater(2), by: "maintainer", rule: "The lines this game is built within: a send-up, its licence, a cage, and the tone.", quote: null, mark: "instruction", binding: "kept", placed: "T3" });
   return { f, p: { dir: f.dir, ledger, carry } };
 }
