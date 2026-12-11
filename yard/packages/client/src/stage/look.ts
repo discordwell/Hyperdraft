@@ -68,7 +68,9 @@ export type StageProp = { readonly key: string; readonly x: number; readonly y: 
  * record's frames at 1440): at 0.06 the hat lay under his foot, so it floats at the gate's edge, clear of him.
  */
 const PLATE_PROPS: Readonly<Record<string, readonly { readonly key: string; readonly x: number; readonly w: number; readonly on: "water"; readonly tilt: number }[]>> = {
-  "bg/case/sluice_gate_nine": [{ key: "fx/dunnes_hat", x: 0.025, w: 0.17, on: "water", tilt: -9 }],
+  // w 0.24, was 0.17: about 35 px wide at 1440 it read as debris (the 4d look, finding 5); its right edge stays left of
+  // his back foot.
+  "bg/case/sluice_gate_nine": [{ key: "fx/dunnes_hat", x: 0.025, w: 0.24, on: "water", tilt: -9 }],
 };
 
 export type SetPiece = { readonly key: string; readonly kind: string; readonly x: number; readonly foot: number; readonly h: number };

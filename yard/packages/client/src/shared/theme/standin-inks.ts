@@ -20,6 +20,8 @@ export const STANDIN_INKS = {
   /** Harlan Dunne's bottle-green suit, read off his painting's coat (`char.dunne.idle`), for his hat (Her Mark 4d). */
   dunneGreen: "#283B27",
   dunneGreenLight: "#3E5A3C",
+  /** Its crown where the lamp catches it: on the gate's dark water the suit's own green read as a scrap (the 4d look). */
+  dunneGreenLit: "#6E9A5E",
   dome: "#D7D2C0",
   door: "#8A7A5C",
   dusk: "#C98E5C",
