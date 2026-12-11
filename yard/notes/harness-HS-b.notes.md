@@ -100,3 +100,14 @@ the two players are near one. Boss reading: as predicted, act 1 and 2 read, all 
 - Theory, the King and the Shield-bearer read in the lab (cfd4fbd0a: the starter at ten times its health): the King is
   the boss the owner called idle in the build he played; the trunk's sixth mechanic round set out to make the last boss
   act, so I expect him under the idle line now, and the Shield-bearer under it too.
+- Beast's boss reading, first pass: the Counting Man "idles" on 53% of 443 turns. In the lab he hits on every turn (20,
+  10, 6x2, 8 and Grit). The idle turns were the player's doing: beast's foes stay at zero, held, until the pen takes
+  them, and act in none of those turns. A turn no foe acted in is now nobody's turn, not read as idle. Theory for the
+  rerun: the Counting Man falls under the line; the elites (read in the lab, the strongest player's route meets none)
+  stay at 0%.
+- The delve growth measure (100 runs an arm, with the stall cap): the table drafter (the census's pay) beats taking none
+  by act 2's end, +1.34 [+0.83, +1.86] fights, 30% of runs beat the Mason against 0%; every first offer -1.02, at random
+  -0.77. One dead card costs 1.51 fights, five 4.83; one live card 1.08, five live -0.17 (five pool cards about break
+  even). Drive Home in hand or standing: 60% of act 1's turns, 73% of act 2's; 55% and 65% with one card added. Where I
+  was wrong: the table's lead is larger than "a little", the costs are three times what I said, and the meet is higher
+  (a first hand of about seven of eleven cards).
