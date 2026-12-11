@@ -20,6 +20,7 @@ import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
 
@@ -44,7 +45,12 @@ export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
  * height as the style stood it, in the background's height.
  */
-const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/manifest.json", { eager: true, import: "default" }))[0] as { readonly characters?: Readonly<Record<string, { readonly height?: number }>> } | undefined;
+const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/manifest.json", { eager: true, import: "default" }))[0] as
+  | {
+      readonly stage?: { readonly spritePxPerUnit?: number };
+      readonly characters?: Readonly<Record<string, { readonly height?: number; readonly canvas?: readonly [number, number]; readonly anchor?: number }>>;
+    }
+  | undefined;
 
 /** The final id a figure key draws: `hero` is the Beast's; `enemy/<id>` is a thing's art id, or its content id's. */
 function finalOf(key: string): string | null {
@@ -87,6 +93,25 @@ export function figureScale(key: string): number {
   const hero = heights[HERO_ART]?.height;
   if (own !== undefined && hero !== undefined && hero > 0) return Math.round((own / hero) * 1000) / 1000;
   return lookOf(key).scale;
+}
+
+/**
+ * How far a figure's drawing reaches to either side of its feet, at most, for each unit of its height (the fixer,
+ * 2026-12-11: three moths stood at their style height whatever their width, so at 1024 by 768 their wings covered each
+ * other and the last ran off the window). The stage scales a figure by its idle's height (the shell's stage/actors.ts
+ * `scaleOf`), and a picture's canvas holds every pose at the idle's scale, so the canvas's width either side of the
+ * anchor, over the idle's height in the canvas, bounds how far the idle reaches. A stand-in reaches across its box.
+ */
+export function figureReach(key: string): number {
+  const id = finalOf(key);
+  const c = id === null ? undefined : MANIFEST?.characters?.[id];
+  const perUnit = MANIFEST?.stage?.spritePxPerUnit;
+  if (id !== null && figureUrl(key, "idle") !== null && c?.canvas !== undefined && c.anchor !== undefined && c.height !== undefined && perUnit !== undefined && c.height > 0) {
+    const idleH = c.height * perUnit;
+    return Math.max(c.anchor, c.canvas[0] - c.anchor) / idleH;
+  }
+  const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
+  return w! / 2 / h!;
 }
 
 // ---- the drawing kit: flat colour, one even ink line ------------------------------------------------------------------
@@ -279,10 +304,14 @@ export const standInFamily = (key: string): Family => lookOf(key).family;
 
 /** The drawing that stands in for a figure with no final: the same for its key every time, in every pose. */
 function silhouette(key: string): Drawn {
-  const l = lookOf(key);
-  const d: Drawing =
-    l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : heap(l);
+  const d = drawingOf(key);
   return (size) => svg(size, d.body, d.box);
+}
+
+/** The stand-in's drawing for a figure key, by its family. */
+function drawingOf(key: string): Drawing {
+  const l = lookOf(key);
+  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : heap(l);
 }
 
 // ---- the places: each plate, and the Deep Cells' hall drawn where no plate is kept (packet section 6) -------------------
@@ -415,23 +444,90 @@ function porter(x: number, foot: number, s: number): string {
 }
 
 /**
+ * A person of the cast in a scene's stand-in, drawn as the Porter is (a coat, a head, the hair), in their own colours
+ * (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue cardigan and night-blue hair.
+ */
+const PEOPLE_INKS: Readonly<Record<string, { readonly coat: string; readonly hair: string }>> = {
+  trader: { coat: PALETTE.lilac, hair: PALETTE.creamLight },
+  keeper: { coat: PALETTE.slate, hair: PALETTE.night },
+};
+
+function person(who: string, x: number, foot: number, s: number): string {
+  const ink = PEOPLE_INKS[who]!;
+  const coat = inked(`M${n(x - 11 * s)} ${n(foot - 52 * s)}C${n(x - 13 * s)} ${n(foot - 30 * s)} ${n(x - 14 * s)} ${n(foot - 10 * s)} ${n(x - 15 * s)} ${n(foot - 4 * s)}L${n(x + 15 * s)} ${n(foot - 4 * s)}C${n(x + 14 * s)} ${n(foot - 10 * s)} ${n(x + 13 * s)} ${n(foot - 30 * s)} ${n(x + 11 * s)} ${n(foot - 52 * s)}Z`, ink.coat, 2);
+  const head = inked(ellipse(x, foot - 60 * s, 7 * s, 8 * s), PALETTE.cream, 1.6);
+  const hair = inked(`M${n(x - 8 * s)} ${n(foot - 60 * s)}C${n(x - 9 * s)} ${n(foot - 72 * s)} ${n(x + 9 * s)} ${n(foot - 72 * s)} ${n(x + 8 * s)} ${n(foot - 60 * s)}C${n(x + 4 * s)} ${n(foot - 66 * s)} ${n(x - 4 * s)} ${n(foot - 66 * s)} ${n(x - 8 * s)} ${n(foot - 60 * s)}Z`, ink.hair, 1.6);
+  return `<g data-who="${who}">${coat + head + hair}</g>`;
+}
+
+/** The Site's loudspeaker on the wall, for a voice heard over it (the Director's, from the shelters). */
+function loudspeaker(x: number, y: number, s: number): string {
+  return `<g data-who="speaker">${inked(`M${n(x - 10 * s)} ${n(y - 6 * s)}h${n(8 * s)}l${n(12 * s)} ${n(-8 * s)}v${n(28 * s)}l${n(-12 * s)} ${n(-8 * s)}h${n(-8 * s)}Z`, PALETTE.steel, 2)}</g>`;
+}
+
+/**
+ * Who is in a story picture: the people the bible's scene of that key gives lines to before its fight (the lines the
+ * run plays on its row, content/map.ts), its voice over the wall, and him.
+ */
+function presentIn(key: string): { readonly people: readonly string[]; readonly voice: boolean } {
+  const scene = story.scenes.find((x) => key === `scene/${x.key}`);
+  const lines = scene?.lines ?? [];
+  const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
+  const by = new Set((after < 0 ? lines : lines.slice(0, after)).map((l) => l.by as string));
+  return { people: Object.keys(PEOPLE_INKS).filter((p) => by.has(p)), voice: by.has("boss-2") };
+}
+
+/**
  * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, with the Porter holding a cell
- * door open for the intro's second (story 8: "After you."), and the Beast's figure at the side for any other.
+ * door open for the intro's second (story 8: "After you."), and the Beast's figure at the side for any other, with the
+ * people who speak in the scene beside him and a voice from the shelters on the wall's loudspeaker. Regression (the
+ * lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Nan's and Ruth's lines read as his figure's.
  */
 function panel(key: string): Drawn {
+  if (key === ART.lost) return lostPanel;
   const ground = hall(`panel-${hashId(key)}`);
   const him = beast();
+  const here = presentIn(key);
   return (size) => {
     const { w, h } = size;
     const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
     let out = inner(ground(size));
     if (key === ART.intro(2)) out += porter(w * 0.36, h * 0.86, h / 160);
+    here.people.forEach((p, i) => (out += person(p, w * (0.58 + i * 0.16), h * 0.9, h / 150)));
+    if (here.voice) out += loudspeaker(w * 0.86, h * 0.2, h / 160);
     const fh = h * 0.56;
-    const fx = key === ART.intro(2) ? w * 0.68 : w * (0.2 + (hashId(key) % 60) / 100);
-    out += `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`;
+    const fx = key === ART.intro(2) ? w * 0.68 : here.people.length > 0 ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
+    out += `<g data-who="player" transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`;
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
+
+/**
+ * The lost ending's picture until it is painted: the hall, and him behind a shut cage with a padlock on it, sulking (story
+ * `loss/report`: "The Beast is back in his cell. This time it has a lock."). Regression (the lookers, T7 r1 p1,
+ * 2026-12-11): the lost ending stood its words over his block with the door wide open and no Beast.
+ */
+const lostPanel: Drawn = (size) => {
+  const { w, h } = size;
+  const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  let out = inner(hall("panel-loss")(size));
+  const fh = h * 0.56;
+  const fx = w * 0.5;
+  out += `<g data-who="player" transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`;
+  const cw = fh * 0.9;
+  out += `<g data-lock="" transform="translate(${n(fx - cw / 2)} ${n(h * 0.92 - fh * 1.04)})">${inner(cage({ w: cw, h: fh * 1.04 }))}</g>`;
+  const lx = fx + cw * 0.08;
+  const ly = h * 0.92 - fh * 0.5;
+  const s = h / 200;
+  out += stroke(`M${n(lx - 6 * s)} ${n(ly)}V${n(ly - 7 * s)}a${n(6 * s)} ${n(6 * s)} 0 0 1 ${n(12 * s)} 0V${n(ly)}`, PALETTE.steelDark, 3 * s) + inked(box(lx - 9 * s, ly, 18 * s, 14 * s), PALETTE.steel, 1.6 * s);
+  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
+};
+
+/**
+ * The story pictures one painting stands for: the call, as the run plays it on its row, is the intro's third painting
+ * (story 8: "the call is the third"). Regression (the looker-rules, T7 r1 p1): it drew the stand-in of the hall.
+ */
+const PAINTED_AS: Readonly<Record<string, string>> = { "scene/a1-call": ART.intro(3) };
 
 /** A card's picture not painted yet: his chalk on the Site's green paint, a tally of one to five (kit.py `card`). */
 function cardStandIn(key: string): Drawn {
@@ -508,10 +604,53 @@ const heldDoor: Drawn = (size) => {
   return svg(size, frame + bars + leaf + tick, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
+/**
+ * Whether a figure's caged pose is painted: its `defeat`, the thing sat in its own cage (packet section 9). A stand-in, and
+ * a picture whose defeat is not painted yet, lean their idle for it, which stands in the room like a fighter.
+ */
+export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !== null;
+
+/**
+ * A shut cage drawn over a caged figure whose caged pose is not painted (packet section 9: a flat steel base, a flat steel
+ * top, four thick upright bars, one ink line round every part, his pink paper tag on a string; never mesh across a
+ * figure). Regression (the lookers, T7 r1 p1, 2026-12-11): the Office Chair shut in stood in the room like a fighter,
+ * with no cage and no tag, since its stand-in has no caged pose.
+ */
+const cage: Drawn = (size) => {
+  const { w, h } = size;
+  const lw = Math.max(1.5, w * 0.014);
+  const rail = Math.max(5, h * 0.07);
+  const bar = Math.max(5, w * 0.075);
+  const top = inked(box(lw, lw, w - 2 * lw, rail), PALETTE.steel, lw);
+  const base = inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw);
+  const bars = [0.1, 0.37, 0.63, 0.9].map((f) => inked(box(w * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");
+  const sx = w * 0.9;
+  const string = stroke(`M${n(sx)} ${n(rail + lw)}L${n(sx + w * 0.02)} ${n(rail + h * 0.12)}`, PALETTE.ink, Math.max(1, lw * 0.7));
+  const tag = inked(poly([[sx - w * 0.05, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.12], [sx + w * 0.09, rail + h * 0.22], [sx - w * 0.05, rail + h * 0.22]]), PALETTE.pink, lw);
+  return svg(size, bars + top + base + string + tag, `0 0 ${n(w)} ${n(h)}`, "none");
+};
+
+/**
+ * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
+ * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
+ * cream body, its lens of night blue toward screen-right, where he stands from the floor at his left, the bracket's
+ * steel stub on a foot plate. No light and no dot on it (section 2: no viewfinder, nothing red).
+ */
+const camera: Drawn = (size) => {
+  const hood = inked("M8 30C8 22 14 18 22 18L30 18L30 50L22 50C14 50 8 46 8 38Z", PALETTE.creamLight, 3);
+  const body = inked("M28 16C28 12 32 10 36 10L104 10C110 10 114 14 114 20L114 48C114 54 110 58 104 58L36 58C32 58 28 56 28 52Z", PALETTE.cream, 3);
+  const shade = flat("M34 48L110 48C110 53 107 56 102 56L38 56C35 56 34 54 34 52Z", PALETTE.grey);
+  const lens = inked(ellipse(16, 34, 9, 12), PALETTE.night, 2.6) + flat(ellipse(13, 30, 3, 4), PALETTE.nightLight);
+  const stub = inked("M64 58L64 74L80 74L80 58Z", PALETTE.steel, 2.6);
+  const joint = inked(ellipse(72, 60, 9, 6), PALETTE.steelDark, 2.4);
+  const foot = inked("M50 74L94 74C98 74 100 77 100 80L100 84L44 84L44 80C44 77 46 74 50 74Z", PALETTE.steel, 2.6);
+  return svg(size, `<g transform="translate(120 0) scale(-1 1)">${hood + body + shade + lens + stub + joint + foot}</g>`, "0 0 120 88", "xMidYMax meet");
+};
+
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[(PAINTED_AS[key] ?? key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -558,5 +697,8 @@ export const look: Look = {
     return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
   },
   heldDoor,
+  cage,
+  cagePainted: (figure) => cagePainted(figure),
   tally,
+  camera,
 };

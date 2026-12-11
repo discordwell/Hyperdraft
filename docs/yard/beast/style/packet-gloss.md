@@ -75,11 +75,11 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | The player window | The picture in a rounded window on the site's paper page, held by one thin line | A fight reads as a video being watched. A window round the picture, never a viewfinder over it: no corners, no dot, no battery, no grid of feeds (`look-4`, `comedy-7`) |
 | The host | His face in a ring of his pink, at the bar's left | He is the video's host (LN18). No name beside it: a fight keeps its words few |
 | The run's counts | Health, prize money, trophies; then, when a hard room is left behind, the guards' red-ringed cross, his chalk arrow and the count | Story 9, the Top bar's mark. "Hard fights ahead" is the count's tooltip, the client's |
-| The chapter | *Act 1 · The Deep Cells* in the middle; the place alone on a narrow screen | The act and place as the video's chapter |
+| The chapter | *Act 1: The Deep Cells* in the middle, said in one run; the place alone on a narrow screen | The act and place as the video's chapter. Drawn apart, *Act 1 ·* read cold as nobody's words (T7, the fixer) |
 | The dress | An eye and *214 watching*; his furry thumbs-up with chalk on its tip and *1*; a bell and *12 subscribed* | LN17's references to like and subscribe, each true in the story: the staff watch from the shelters, Ruth is his one viewer, and what he has caged is subscribed. None is a resource or a control, and the 214 never moves with danger. On a narrow screen the words drop and the numbers stay |
 | The Route bar | *Route*, then three plain steel parts, one an act, filled in his chalk as far as he has got | Story 5.4: no clock, no knob, no red; it cannot be dragged and fires nothing. No names and no ticks on it: the chapter says where he is |
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
-| His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights |
+| His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
 | The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and the play disc that says *New run* | Story 9, the title's mark |
 
@@ -97,8 +97,9 @@ holds one.
 - **End turn** is a play triangle in his pink chalk, with the chalk's grain, on a disc of the Site's slate-blue steel
   riveted round its rim. Its label, on a chip under it, says *End turn*. It is this game's own character twice over:
   his chalk on the Site's steel.
-- **The door** is the other control he touches every turn: its two settings, *Held* and *Shut*, sit on the pen by the
-  disc (section 16). The setting in force is his pink chalk; the other is the Site's slate on paper.
+- **The door** is the other control he touches every turn: its two settings, *Hold door* and *Shut door*, sit on the pen by the
+  disc (section 16). The setting in force is his pink chalk; the other is the Site's slate on paper. When only one is
+  offered it is a state, flat and plain, *Stays open* or *Will shut*, never an order a button would give.
 - **No energy.** The game has none (the mechanic, 2.2), so the style stage's tin of chalk sticks is struck (T7,
   decision 6 of the architect's report): the days are his tally on the pen's door, and fewer parts by the disc keep
   the fight's words few.
@@ -152,8 +153,14 @@ The rule is the story's (5.5): the old thing tries its worst, he answers as a ho
 - **Fear is in the eyes and the body.** No sweat drop, mark, symbol or line is drawn beside a figure. Each old
   thing's colour line below says so to the painter, because the packet's format reads no block for it.
 - **The attack is its worst (LN28).** An old thing's attack is the one picture where it is what it has always been:
-  the Counting Man risen to its full height over him, arms wide, its stare cold; the Thing from the Bottom reared into
-  a wave of hide with every eye open and glaring; the thousand eyes all open at once. Its idle and its hit stay afraid
+  the Counting Man risen to its full height and leaning over him to look straight down, its hands closing in from
+  both sides, silent; the Thing from the Bottom reared into a wave of hide with every eye open and glaring; the
+  thousand eyes bent over him like a breaking wave, its long fingers closing round him from both sides like a cage,
+  every eye snapped wide open and staring at him, white, iris and pupil, under a flat frowning lid. Dread is silence
+  and closeness: a roar with arms flung up read as a cartoon shout, and arms raised over him as a reach (T7's verifier
+  and fixer); lids pulled down to a glare read as every eye shut, and the Counting Man's round startled eyes as the
+  idle's fright (T7 r1 p1's looker-rules): its attack's eyes are hard slits under a lowered brow, its mouth a flat
+  slot. Its idle and its hit stay afraid
   of him, so the fight cuts between the horror and the joke. The style stage's two attacks came back afraid because
   each colour line said "it is frightened" to every pose, the attack's too; the lines now say it of every pose but
   the attack, and the first attacks are kept aside in `rejected/gloss/` as `*.afraid.png`.
@@ -209,7 +216,11 @@ Counting Man's colours); *Keep a Camera on It*, *Shut the Door*, *Back to Your C
 you.") and third (draft-2's), and Act 1's close (this round's). Three trophies (the first round's).
 
 **Still stand-ins** (T7; no picture yet, drawn by the client in the packet's inks as an organic silhouette): the
-office chair, the rat swarm and the Hall Monitor. They are G1's to paint.
+office chair, the rat swarm and the Hall Monitor. They are G1's to paint. Caged, a stand-in has no caged pose, so the
+fight draws section 9's cage over it (steel top and base, four bars, his pink tag), as it draws over any figure whose
+`defeat` is not painted yet. A story picture not painted yet is the hall with the Beast and whoever speaks in the
+scene (Nan, Ruth, the Director's loudspeaker); the call is the intro's third painting; the lost ending is him behind a
+locked cage. Each is a stand-in until G1 paints it.
 
 **The thing with a thousand eyes** is a tall soft sack of chalk-white hide stood on end, with dozens of almond eyes
 in emerald lids and two long thin arms. It is held off the Thing from the Bottom by its shape (tall and narrow, never
@@ -377,7 +388,9 @@ Every picture is made with the art tools in `yard/tools/art`, and no other pipel
   (`jobs/t7-r1-a.json`), three painted again (`jobs/t7-r1-a2.json`), and the six poses painted from the new idles
   (`jobs/t7-r1-b.json`). Fifteen sessions; three pictures set aside in `rejected/gloss/` with why in their names
   (the Counting Man's attack still dismayed, the Thing's attack startled, the eyes' bare lids read as leaves). No usage
-  limit was met.
+  limit was met. The fixer painted the Counting Man's and the thousand eyes' attacks again (`jobs/t7-r1-fix.json`, three
+  sessions, 60 to 76 seconds each): the roar (`*.roar.png`), a first try that read blank (`*.blank.png`) and the
+  eyes' reach (`*.reach.png`) are set aside in `rejected/gloss/`.
 - **At the full count** (an estimate; `pnpm art:plan --game beast` counts it once the pool exists): about 16 kinds in
   four poses, nine hard fights in four, three bosses with a contact frame, eight old things of one scene, the people
   and sheets, about 70 cards, about 25 trophies, 17 story pictures and about 15 Unknown rooms. Near 270 pictures, of
@@ -399,7 +412,7 @@ rest, a sentence behind a hover (L74). Two rules hold every part:
 |---|---|---|---|
 | **The pen's plate** | One plate by the play disc, since the pen is one however many stand in it (2.8) | A flat paper plate like a figure's, headed by a small drawing of the pen: a slate-blue steel frame and four thick pale silver-grey bars. Its bars over the push at the press, each a glyph and a number, as a fraction; the days as his pink tally in fives on the drawn pen's door; the pot (a crate glyph) and Hype (a megaphone glyph), shown at 0 when the deck names them; the powers down (Megaphone, the chain of Everybody Back In, Hold the Door's still bars) as small glyphs; the bursts so far as burst glyphs, once the pen counts them | Numbers and glyphs; each line's sentence |
 | **Bars against the push** | On the plate | The bars' number in the Site's slate over the push's number. When the push at the press is more than the bars, the push sits on a hazard-yellow chip with the burst glyph beside it | The burst, the lock or a short pen as a glyph; what it does as a sentence |
-| **The door's switch** | On the pen, by the disc | Two settings side by side, each a small cell door: *Held* is the door ajar with his chalk tick; *Shut* is the door closed with a bar of his chalk across it. The setting in force is outlined and ticked in his pink; the other is slate on paper, a control of its own. When only one is offered (the hundred days' lock, a door a thing shuts), that one is drawn plain and alone, with its reason behind a hover | *Held*, *Shut*; why only one |
+| **The door's switch** | On the pen, by the disc | Two settings side by side, each a small cell door: *Held* is the door ajar with his chalk tick; *Shut* is the door closed with a bar of his chalk across it. The setting in force is outlined and ticked in his pink; the other is slate on paper, a control of its own. When only one is offered (the hundred days' lock, a door a thing shuts), that one is drawn plain and alone, with its reason behind a hover | *Hold door*, *Shut door* (T7's fixer: *Held* alone read cold as nobody's words); why only one |
 | **The forecast** | On the things and the plate, before the press | What the press will do with the door as set (2.4: who runs, a burst, the lock, who is caught) is drawn where it lands: a tick on each thing that runs in, the plate's chip for a burst or the lock, and the *Shut* door glyph by each thing the press will cage. Changing the door's setting redraws it | Glyphs; the press's sentence on the disc |
 | **The play disc** | By the pen | Section 3: his chalk triangle on the riveted steel disc, its chip *End turn*. Under it, the hits after the press as a blow glyph and a number, and what gets past his Block | *End turn*; the plan's name ("End turn: shut the door on two") |
 | **A thing's nerve bar** | On its plate | A flat bar as long as its nerve, slate-edged on paper. Fright fills it from the left in his pink chalk, with the chalk's grain. Past the nerve the chalk runs on over the bar's end, and the panic number sits on a hazard-yellow chip beside it (T3-pen-push) | Fright and nerve as numbers; what panic does |
@@ -467,7 +480,9 @@ Decided at T7, the slice (2026-12-11):
 
 11. **An old thing's attack is its worst, painted again (LN28).** The colour lines say "frightened" of every pose but
     the attack, and each attack's words say its face outright, since a pose painted from the idle copies the idle's
-    face. To overrule: put the `*.afraid.png` in `rejected/gloss/` back in `raw/gloss` and run `pnpm art:finals`.
+    face. To overrule: put the `*.afraid.png` in `rejected/gloss/` back in `raw/gloss` and run `pnpm art:finals`. The
+    fixer's: the Counting Man looms silent over him and the thousand eyes closes round him; to overrule, put the
+    `*.roar.png` and `*.reach.png` back the same way.
 12. **The thing with a thousand eyes is a tall sack of chalk-white hide with emerald lids.** To overrule: its `look`
     in the art tables and its colour line, then its four pictures.
 13. **The drain hands are four slate-teal arms out of one drain, and are not afraid of him.** To overrule: the same.

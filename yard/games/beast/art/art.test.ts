@@ -54,6 +54,23 @@ describe("an old thing's attack is its worst (LN28)", () => {
   });
 });
 
+// Regression (T7 r1 p1's looker-rules, 2026-12-11): the thousand eyes attacked with every lid down, as in its idle (packet
+// section 5: "its attack opens every eye at once"), and the Counting Man with the idle's round startled eyes.
+describe("an old thing's attack shows its worst face (LN28)", () => {
+  it("the thousand eyes opens every eye, its white and iris shown, never shut or half-shut", () => {
+    const p = prompt("char/thousand_eyes/attack");
+    expect(p).toMatch(/snapped wide open at once/);
+    expect(p).toMatch(/the white shows big and plain, with a small emerald iris/);
+    expect(p).toMatch(/never shut, never half-shut/);
+    expect(p).not.toMatch(/narrow, hard glare/);
+  });
+  it("the Counting Man's eyes are hard slits and his mouth a flat slot, never round and startled", () => {
+    const p = prompt("char/boss_1/attack");
+    expect(p).toMatch(/narrowed to two thin, hard, flat slits/);
+    expect(p).toMatch(/No round eyes and no round 'o' mouth/);
+  });
+});
+
 describe("the slice's batch (T7)", () => {
   it.each(PAINTED)("%s is painted in every pose the stage plays, each kept as a final", (id) => {
     for (const pose of POSES) expect(jobs.get(`char/${id}/${pose}`)?.status, `${id} ${pose}`).toBe("real");

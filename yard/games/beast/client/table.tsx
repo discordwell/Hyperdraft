@@ -16,7 +16,8 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { game } from "../content/index.ts";
 import { loudOf, penOps } from "../mechanics/pen/data.ts";
-import { figureScale, look } from "./art.tsx";
+import { figureReach, figureScale, look } from "./art.tsx";
+import { DARE_W } from "./pen.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, DoorPlan, EncounterOf, GlyphName, Model, PenShown, PenTurn, SceneOf, ThingLine, ThingStand } from "./shape.tsx";
 import { HERO, WHERE, thingFigure } from "./shape.tsx";
@@ -143,6 +144,8 @@ export type Layout = {
   readonly dares: Rect;
   /** Where a refused drop's words stand for a moment: across the stage, clear of the plates and the band. */
   readonly refusal: Rect;
+  /** His camera, set down on the floor at his left and pointed at him (LN18, LN26; packet section 2). */
+  readonly camera: Rect;
   /** The table's card slots for a hand of `n`, inside `hand`: side by side while they fit, else fanned (ui/hand.ts). */
   slots(n: number): readonly HandSlot[];
   readonly figures: readonly Placed[];
@@ -152,6 +155,8 @@ export type Layout = {
 export const BAND_H = 214;
 export const HAND_X = 80;
 export const PEN_COLUMN = 312;
+/** The END TURN chip's width: its eight capitals in the display face at the large size, its padding and its edge. */
+export const END_TURN_W = 118;
 
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
@@ -192,22 +197,28 @@ function penSpots(w: number): PenSpots {
   return {
     column: { x, y: 0, w: PEN_COLUMN, h: BAND_H },
     plate: { x: x + 8, y: 6, w: PEN_COLUMN - 16, h: 46 },
-    door: { x: x + 8, y: 60, w: 88, h: 84 },
-    hits: { x: x + 8, y: 152, w: 88, h: 34 },
-    disc: { x: x + 116, y: 82, w: 84, h: 84 },
-    label: { x: x + 108, y: 170, w: 100, h: 30 },
-    beside: { x: x + 104, y: 54, w: PEN_COLUMN - 112, h: 26 },
-    undo: { x: x + 216, y: 120, w: PEN_COLUMN - 224, h: 44 },
+    // The door's switch says each setting in two words ("Hold door", "Shut door"; the fixer, 2026-12-11).
+    door: { x: x + 8, y: 60, w: 116, h: 84 },
+    hits: { x: x + 8, y: 152, w: 116, h: 34 },
+    disc: { x: x + 140, y: 82, w: 84, h: 84 },
+    // As wide as END TURN's chip stands in the display face at the large size, so the control's box holds its words (the
+    // looker-screen, T7 r1 p1, 2026-12-11: the label stood wider than its control at every size).
+    label: { x: x + 125, y: 170, w: END_TURN_W, h: 30 },
+    beside: { x: x + 128, y: 54, w: PEN_COLUMN - 136, h: 26 },
+    undo: { x: x + 244, y: 120, w: PEN_COLUMN - 252, h: 44 },
   };
 }
 
 /**
  * The fight's layout for a box and the places on the stage (`rosterOf`), left to right. `framed`: the window the page
  * stands in and the bar's height over it, for a dressed game (dress.tsx); without one, the whole page under the bar.
- * `scales` gives each place's figure its height beside the Beast's, as the style stood them (art.tsx `figureScale`: a moth
- * is half his height, the Counting Man his own); a place it leaves out stands at the template's height for a thing.
+ * `sizes` gives each place's figure its height beside the Beast's, as the style stood them (art.tsx `figureScale`: a moth
+ * is half his height, the Counting Man his own), and how far its drawing reaches either side of its feet for each unit
+ * of its height (art.tsx `figureReach`): a figure stands no taller than its place holds it whole, so no figure covers
+ * its neighbour or runs off the window (the fixer, 2026-12-11: three moths at 1024 by 768). A place it leaves out stands
+ * at the template's height for a thing.
  */
-export function layoutOf(box: Pick<DesignBox, "size">, things: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null, scales: ReadonlyMap<number, number> = new Map()): Layout {
+export function layoutOf(box: Pick<DesignBox, "size">, things: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null, sizes: ReadonlyMap<number, FigureSize> = new Map()): Layout {
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
@@ -221,13 +232,23 @@ export function layoutOf(box: Pick<DesignBox, "size">, things: readonly number[]
     const h = Math.min(height, tallest);
     return { id, feet: { x, y: ground }, height: h, plate: { x: Math.round(x - plateW / 2), y: ground + 10, w: Math.round(plateW), h: PLATE_H }, intent: { x, y: ground - h - 12 } };
   };
-  const n = Math.max(1, things.length);
   const from = win.x + w * 0.4;
   const to = win.x + w - EDGE;
-  const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
-  const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78);
-  const hero = place(HERO, win.x + w * 0.17, heroH, Math.min(PLATE_W + 10, w * 0.24));
+  // His plate gives way so an open dare's slip stands whole between it and the things' (the lookers, T7 r1 p1,
+  // 2026-12-11: at 1024 by 768 the slip ran under the first thing's plate and its pay "10" read "1").
+  const heroX = win.x + w * 0.17;
+  const hero = place(HERO, heroX, heroH, Math.max(PLATE_LEAST, Math.min(PLATE_W + 10, w * 0.24, Math.floor(2 * (from - GAP - 8 - DARE_W - heroX)) - 2)));
+  // Each thing's share of the things' side, each share a plate and a gap: as wide as its figure stands at the style's
+  // height, shrunk by one measure for all when they do not fit, so no figure covers its neighbour or runs off the window
+  // and each keeps its height beside the others (the fixer, 2026-12-11: three moths at 1024 by 768).
+  const styled = things.map((uid) => Math.min(tallest, heroH * (sizes.get(uid)?.scale ?? THING_SCALE)));
+  const wants = things.map((uid, i) => {
+    const size = sizes.get(uid);
+    return size === undefined ? PLATE_W + GAP : 2 * size.reach * styled[i]! + GAP;
+  });
+  const widths = sharesOf(to - from + GAP, wants, PLATE_LEAST + GAP, things.map((uid) => sizes.get(uid)?.keep === true));
+  const starts = widths.map((_, i) => from - GAP / 2 + widths.slice(0, i).reduce((a, b) => a + b, 0));
   const heroRight = hero.plate.x + hero.plate.w;
   const pen = penSpots(w);
   const handW = w - HAND_X - PEN_COLUMN;
@@ -242,13 +263,95 @@ export function layoutOf(box: Pick<DesignBox, "size">, things: readonly number[]
     pen,
     dares: { x: heroRight + 8, y: ground + 10, w: Math.max(0, from - GAP - heroRight - 8), h: PLATE_H },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
-    slots: (count) => handRow(count, handW, SLOT, SLOT.gap, SLOTS),
+    camera: cameraSpot(win, ground, hero),
+    slots: (count) => handSlots(count, handW),
     figures: [
       hero,
-      ...things.map((uid, i) => place(thingFigure(uid), first + i * (plateW + GAP), heroH * (scales.get(uid) ?? THING_SCALE), plateW)),
+      ...things.map((uid, i) => {
+        const size = sizes.get(uid);
+        const share = widths[i]!;
+        const whole = size === undefined ? Infinity : share / 2 / size.reach;
+        return place(thingFigure(uid), starts[i]! + share / 2, Math.min(styled[i]!, whole), Math.min(PLATE_W, share - GAP));
+      }),
     ],
   };
 }
+
+/**
+ * His camera's place: on the floor at the window's left, its foot on the ground line, at most a quarter of his height and
+ * no nearer him than a fifth of his height from his feet, so it stands clear of his legs and his plate.
+ */
+function cameraSpot(win: Rect, ground: number, hero: Placed): Rect {
+  const room = hero.feet.x - hero.height * 0.2 - (win.x + 12);
+  const w = Math.max(0, Math.round(Math.min(hero.height * 0.26, room)));
+  const h = Math.round((w * 88) / 120);
+  return { x: win.x + 12, y: ground - h, w, h };
+}
+
+/**
+ * The narrowest a hand card is drawn whole, side by side, before the hand fans: its name and its Loud number still read
+ * (the second game's hand cards stood at 96 px at 1024 by 768), and the least gap between two.
+ */
+export const CARD_WHOLE_LEAST = 96;
+const CARD_GAP_LEAST = 4;
+/**
+ * The most cards laid side by side smaller than a card's size: a hand's names are words at rest, and the fight's word
+ * budget (the owner's, `screen.words-at-rest-fight`) holds seven names beside the screen's own words, not nine (the
+ * frame `fight-hand-9` at 1440 by 900 read over it). A larger hand fans, its names behind the peek.
+ */
+export const HAND_WHOLE_MOST = 7;
+
+/**
+ * The hand's slots in a row `room` wide: a card's size side by side while that fits; else each card as wide as lays them
+ * all side by side, down to `CARD_WHOLE_LEAST`; only past that a fan of spines (ui/hand.ts), bottoms on one line.
+ * Regression (the lookers, T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and
+ * drew five of them as spines with no name, so the hand was read by hovering each card.
+ */
+export function handSlots(count: number, room: number): readonly HandSlot[] {
+  const k = Math.max(count, SLOTS, 1);
+  const whole = k === 1 || (room - SLOT.w) / (k - 1) >= SLOT.w;
+  const w = Math.min(SLOT.w, Math.floor((room - (k - 1) * CARD_GAP_LEAST) / k));
+  if (whole || w < CARD_WHOLE_LEAST || k > HAND_WHOLE_MOST) return handRow(count, room, SLOT, SLOT.gap, SLOTS);
+  const card = { w, h: Math.round((SLOT.h * w) / SLOT.w) };
+  return handRow(count, room, card, CARD_GAP_LEAST, SLOTS).map((r) => ({ ...r, y: r.y + SLOT.h - card.h }));
+}
+
+/** The narrowest a thing's plate stands: its Fright, its nerve bar and its push still read. */
+const PLATE_LEAST = 160;
+
+/**
+ * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
+ * else the kept ones (`keep`: an old thing, packet section 9: "the furniture gives way, never the cage and never an old
+ * thing") their whole want and the rest their want times one measure, none under `least`, when that fits; else each its
+ * want times one measure for all, none under `least`; else the span shared evenly. Regression (the looker-rules, T7 r1
+ * p1, 2026-12-11): in the boss's fight of three the Counting Man, "huge, humped and heavy", stood shorter than the Beast.
+ */
+export function sharesOf(span: number, wants: readonly number[], least: number, keep: readonly boolean[] = []): readonly number[] {
+  const n = wants.length;
+  if (n === 0) return [];
+  if (least * n >= span) return wants.map(() => span / n);
+  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? x : 0), 0);
+  const others = wants.filter((_, i) => keep[i] !== true).length;
+  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? x : Math.max(least, x * k)));
+  const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+  let k = 1;
+  if (sum(at(1)) > span) {
+    let lo = 0;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + k) / 2;
+      if (sum(at(mid)) > span) k = mid;
+      else lo = mid;
+    }
+    k = lo;
+  }
+  const xs = at(k);
+  const extra = (span - sum(xs)) / n;
+  return xs.map((x) => x + extra);
+}
+
+/** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
+export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean };
 
 /** How heavy a thing moves, by its role. */
 export function weightOf(def: string): Weight {
@@ -256,14 +359,17 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** Each place's figure's height beside the Beast's, as the style stood it (art.tsx `figureScale`). */
-function scalesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, number> {
-  return new Map(placesOf(m).map((x) => [x.uid, figureScale(look.figureArt(x.enemy))]));
+/** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
+function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
+  return new Map(placesOf(m).map((x) => [x.uid, sizeOf(x.enemy)]));
 }
+
+/** A thing's figure's size, by its content id. */
+export const sizeOf = (enemy: string): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy) !== "medium" });
 
 /** The layout of the model's fight at a box: its places, and the window its dress gives, or none. */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pick<DesignBox, "size">, framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
-  return layoutOf(box, rosterOf(m), framed, scalesOf(m));
+  return layoutOf(box, rosterOf(m), framed, sizesOf(m));
 }
 
 /**
@@ -374,7 +480,9 @@ export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceV
 /** What a card mainly does, as its face's glyph: it frightens, it puts bars up, it gives Block, or it is only noise. */
 export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): GlyphName {
   const def = defOf(o, c.card as string);
-  if (def === null || def.type === "junk") return "loud";
+  // A card never played (Hard's junk) wears the empty ring of a move lost: it does nothing, and it is not noise. It wore
+  // Hello, Everybody!'s speaker (the lookers, T7 r1 p1, 2026-12-11).
+  if (def === null || def.type === "junk") return "lost";
   const face = c.tier > 0 ? def.upgraded : def.base;
   const evs = penOps(face).map((p) => p.ev);
   if (evs.some((e) => e === "scare" || e.startsWith("frightBy"))) return "scare";
@@ -385,6 +493,12 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
   if (evs.includes("hype")) return "hype";
   return "loud";
 }
+
+/**
+ * A card's kind as its face names it, in the game's words: a card that frightens is a scare, never an attack, in a game
+ * that cages and never kills (LN12 (3), B5.22; the looker-rules, T7 r1 p1, 2026-12-11).
+ */
+export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", skill: "skill", power: "power", junk: "junk" };
 
 /**
  * The longest title that shares the card's top with the Loud number: a longer one needs three lines beside it, which the
@@ -406,7 +520,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     uid,
     title,
     text: c.text,
-    kind: c.type,
+    kind: KIND_WORD[c.type] ?? c.type,
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(o, c),
@@ -453,13 +567,33 @@ const PEN_INTENT: Readonly<Record<string, GlyphName>> = { cut: "cut", shut: "shu
  * that the facts leave out would be a false intent: a part of any other kind (none of beast's things has one) is not
  * drawn, as the facts hold it.
  */
+/**
+ * Why a hit lands at its number, from the statuses it counts by then (core `ByThen`): "It's Shaken, so it hits a quarter
+ * softer." or "It will be Riled 3 by then, so each hit lands 3 harder." Empty for a plain hit. Regression (the lookers,
+ * T7 r1 p1, 2026-12-11): a moth's hit went 5, 3, 6 and 10 while its tooltip only ever said "Batter: it hits you for 10.",
+ * so a burst's cost and a scare's softening were never said.
+ */
+export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[]): string {
+  const why = byThen.flatMap((b) => {
+    if (b.on !== "it" || b.stacks <= 0) return [];
+    const def = (game.statuses ?? []).find((d) => d.id === b.status);
+    const name = def?.name ?? b.status;
+    if (def?.behaviour === "dealsLess") return [`It's ${name}, so it hits a quarter softer.`];
+    if (def?.behaviour === "hitBonus") return [`It will be ${name} ${b.stacks}, so each hit lands ${b.stacks} harder.`];
+    return [];
+  });
+  return why.join(" ");
+}
+
 export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
-    case "hit":
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit} on you` : `it hits you for ${p.perHit}`) }];
+    case "hit": {
+      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[]);
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each` : `it hits you for ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
+    }
     case "status":
-      return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status as string)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every thing"}`) }];
+      return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: said(`it gives ${p.on === "you" ? "you" : p.on === "self" ? "itself" : "each of them"} ${p.stacks} ${statusName(p.status as string)}`) }];
     case "mech": {
       const glyph = PEN_INTENT[p.ev];
       return glyph === undefined ? [] : [{ glyph, n: p.ev === "cut" ? p.n : null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
@@ -470,7 +604,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">): Inte
 }
 
 /** What the "lost" chip says: a thing that loses its next move. */
-export const LOST_TIP = "It loses its next move.";
+export const LOST_TIP = "It does nothing on its next turn.";
 
 /**
  * A thing's intent as chips, each with its own words (synthesis 2.8): the unread stamp while it is hidden; a thing held
@@ -479,7 +613,7 @@ export const LOST_TIP = "It loses its next move.";
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden">, line: ThingLine | null): Intent | null {
   if (e.intentHidden === true) return { chips: [], unread: true };
-  if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `Behind the door it loses its move and rattles ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off as the things' turn ends. Each bar chalks a day.` }], unread: false };
+  if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `It's held in the pen, so on its turn it does nothing but knock ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off, and you chalk a day on the door for each one.` }], unread: false };
   const i = e.intent;
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_TIP }], unread: false };

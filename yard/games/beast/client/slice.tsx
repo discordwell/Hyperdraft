@@ -14,14 +14,16 @@ const NONE: Local = { aim: null, rest: null, scene: 0 };
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /**
- * What a step healed at a Rest stop of the Site's plan, or null for any other step. A Rest stop heals as it is taken
- * (core run/map.ts `travel`): the stop's kind is read from the plan after the step, where it is no longer hidden.
+ * What a step healed at a Rest stop of the Site's plan, or null for a step that passed none. A Rest stop heals as it is
+ * taken (core run/map.ts `travel`), by the player's travel or by the core's own where a stop has one way on: every stop
+ * the step took is read from the plan after it, where none is hidden. Regression (the looker-screen, T7 r1 p1,
+ * 2026-12-11): a card taken at a reward went on through a one-way Rest to the Stores, the Rest healed 21, and no page
+ * said so, since only a travel the player chose was read.
  */
 export function restOf(step: Pick<Committed<Shape>, "action" | "before" | "after">): { readonly heal: number } | null {
-  const a = step.action;
-  if (a.t !== "travel") return null;
-  const kind = step.after.run.map?.stops.find((s) => s.id === a.stop)?.kind;
-  if (kind === undefined || game.content.map?.kinds[kind]?.does.does !== "rest") return null;
+  const was = new Set((step.before.run.map?.stops ?? []).filter((s) => s.been === "taken").map((s) => s.id));
+  const took = (step.after.run.map?.stops ?? []).filter((s) => s.been === "taken" && !was.has(s.id));
+  if (!took.some((s) => game.content.map?.kinds[s.kind]?.does.does === "rest")) return null;
   return { heal: Math.max(0, step.after.run.hp - step.before.run.hp) };
 }
 

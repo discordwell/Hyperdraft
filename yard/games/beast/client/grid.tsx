@@ -170,7 +170,7 @@ export function layerOf(m: Model): RunLayer<Place> {
 export function BehindItem(props: { readonly o: Observation | null }) {
   const n = behindCount(game, props.o);
   if (n === null) return null;
-  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`${n} loose ahead`} tip={{ title: `${n} loose ahead`, line: `${n === 1 ? "A hard room" : "Hard rooms"} you walked past. What was in ${n === 1 ? "it" : "them"} is loose up ahead now.` }} />;
+  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={{ title: `Hard rooms walked past: ${n}`, line: `What was in ${n === 1 ? "it" : "them"} got out, and is waiting further on.` }} />;
 }
 
 // ---- the plan of the floor --------------------------------------------------------------------------------------------
@@ -365,11 +365,17 @@ export function keyKinds(map: MapFacts, g: Game = game): readonly { readonly kin
   const order = [...Object.keys(g.content.map?.kinds ?? {}), UNKNOWN_STOP, LAST_STOP];
   const rank = (k: string): number => (order.indexOf(k) < 0 ? order.length : order.indexOf(k));
   const here = [...new Set(map.stops.map((s) => s.kind))].sort((a, b) => rank(a) - rank(b));
+  const glyphs = mapGlyphs(g);
+  // One line a mark, by the first kind that draws it: the last guard post is drawn with the fight's cross, and a key that
+  // gave the cross two names ("Fight", "Guard post") read as two kinds of room (the verifier, 2026-12-11).
   const worded = new Set<string>();
+  const marked = new Set<string>();
   return here.flatMap((kind) => {
     const word = map.kinds[kind] ?? kind;
-    if (worded.has(word)) return [];
+    const mark = glyphs[kind] ?? kind;
+    if (worded.has(word) || marked.has(mark)) return [];
     worded.add(word);
+    marked.add(mark);
     return [{ kind, word }];
   });
 }
@@ -462,7 +468,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const glyph = <Glyph name={props.glyph} size={Math.max(14, Math.round(b.h * 0.72))} title={word} />;
   // His chalk on the door: one tally on a room he cleared, a bar across the foot of one he walked past.
   const chalk = props.state === "taken" || s.been === "passed" ? <span aria-hidden="true" style={{ position: "absolute", left: props.state === "taken" ? b.x + b.w - 10 : b.x + 4, top: props.state === "taken" ? b.y + 3 : b.y + b.h - 2, width: props.state === "taken" ? 3 : b.w - 8, height: props.state === "taken" ? b.h - 6 : 3, borderRadius: 2, background: INK.chalk, transform: props.state === "taken" ? "rotate(12deg)" : undefined, pointerEvents: "none" }} /> : null;
-  const label = props.here ? `${word}, where you are` : word;
+  const label = props.here ? `You are here: ${word}` : word;
   const body =
     props.actionKey !== undefined ? (
       <ActionButton actionKey={props.actionKey} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>

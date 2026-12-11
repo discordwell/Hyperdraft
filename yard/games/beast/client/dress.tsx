@@ -152,20 +152,23 @@ export function placeOf(act: number): string {
 
 /** The bar's width, in design px, under which the chapter drops its act and keeps the place (packet, section 2). */
 export const CHAPTER_NARROW = 1200;
-/** The attribute on the chapter's act, which the narrow rule hides. */
-const ACT_PART = "data-chapter-act";
+/** The attributes on the chapter's two sayings, wide and narrow, which the narrow rule swaps. */
+const WIDE = "data-chapter-wide";
+const NARROW = "data-chapter-narrow";
 
 /**
- * The act and its place as the video's chapter: "Act 1 · The Deep Cells", the place alone on a narrow screen. Between
+ * The act and its place as the video's chapter: "Act 1: The Deep Cells", the place alone on a narrow screen. Each is
+ * said whole in one run: the act drawn apart as "Act 1 ·" read cold as nobody's words (the fixer, 2026-12-11). Between
  * 1024 and 1440 wide the design box is the window's width (layout/screens.ts `boxFor`), so a width query reads it.
  */
 function Chapter(props: { readonly act: number }) {
   const place = placeOf(props.act);
+  const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
   return (
     <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap" }}>
-      <style>{`@media (max-width: ${CHAPTER_NARROW}px) { [${ACT_PART}] { display: none; } }`}</style>
-      <span {...{ [ACT_PART]: "" }} style={{ whiteSpace: "pre" }}>{place === "" ? `Act ${props.act}` : `Act ${props.act} · `}</span>
-      {place !== "" && <span>{place}</span>}
+      <style>{`[${NARROW}] { display: none; } @media (max-width: ${CHAPTER_NARROW}px) { [${WIDE}] { display: none; } [${NARROW}] { display: inline; } }`}</style>
+      <span {...{ [WIDE]: "" }}>{wide}</span>
+      {place !== "" && <span {...{ [NARROW]: "" }}>{place}</span>}
     </span>
   );
 }
@@ -200,26 +203,81 @@ const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.tes
 
 /**
  * A line as captions say it: whole when it stands in CAPTION_WORDS with its speaker's name, else in its sentences, one
- * caption each (Ruth's 25 words in the Room With No Door are three sentences). No sentence is cut.
+ * caption each (Ruth's 25 words in the Room With No Door are three sentences), and a sentence still too long in its
+ * clauses, as many to a caption as stand in CAPTION_WORDS ("There are moths as big as dogs on my block," then "and
+ * they're going for every light."). A clause too long alone is said in as few even pieces as stand in it.
  */
-function captionsOf(by: string, text: string): readonly Said[] {
-  if (wordsIn(`${by} ${text}`) <= CAPTION_WORDS) return [{ by, text }];
-  return text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u).map((sentence) => ({ by, text: sentence }));
+export function captionsOf(by: string, text: string): readonly Said[] {
+  const room = CAPTION_WORDS - wordsIn(by);
+  if (wordsIn(text) <= room) return [{ by, text }];
+  return text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
+}
+
+/** The small words a long clause is cut before, where a reader takes a breath: "coming up / out of the drain". */
+const LINKS = new Set(["and", "but", "or", "of", "in", "on", "to", "with", "from", "for", "at", "into", "out", "up", "by", "like", "where", "while"]);
+
+/**
+ * A clause too long for one caption, cut before a small word nearest its middle where both halves stand in `room`, and
+ * the halves again if need be; at its middle word where no such word is. Regression (the cold read, T7 r1 p1,
+ * 2026-12-11): cut in even halves, "There are grey hands coming up out" read as nobody's words.
+ */
+function cutAtLink(clause: string, room: number): readonly string[] {
+  const words = clause.split(/\s+/);
+  if (words.length <= room) return [clause];
+  const fits = (i: number) => i > 0 && i < words.length && i <= room && words.length - i <= room;
+  const mid = words.length / 2;
+  const at = words.map((w, i) => i).filter((i) => fits(i) && LINKS.has(words[i]!.toLowerCase())).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? Math.round(mid);
+  return [...cutAtLink(words.slice(0, at).join(" "), room), ...cutAtLink(words.slice(at).join(" "), room)];
+}
+
+/** A sentence in pieces of at most `room` words: its clauses (cut after a comma), as many to a piece as stand in it. */
+function piecesOf(sentence: string, room: number): readonly string[] {
+  if (wordsIn(sentence) <= room) return [sentence];
+  const out: string[] = [];
+  for (const clause of sentence.split(/(?<=,)\s+/)) {
+    const last = out.at(-1);
+    if (last !== undefined && wordsIn(`${last} ${clause}`) <= room) out[out.length - 1] = `${last} ${clause}`;
+    else if (wordsIn(clause) <= room) out.push(clause);
+    else out.push(...cutAtLink(clause, room));
+  }
+  return out;
 }
 
 /**
- * The lines said in each room's fight, by its case id: the bible's lines of the room's scene up to the first said after
- * the fight (as content/map.ts reads them), the exchange between the Beast and what is in the room (LN19). A room whose
- * scene plays as he comes to its row says its lines there, not over its fight.
+ * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
+ * of the room's scene up to the first said after the fight (as content/map.ts reads them), the exchange between the
+ * Beast and what is in the room (LN19). A room whose scene plays as he comes to its row says its lines there, not over
+ * its fight. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the way in reached only the hidden log, so the moths'
+ * "There are moths as big as dogs on my block" was never on the screen.
  */
 export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
   PIECES.filter((p) => !SAID_BY_ROW.includes(p.kind)).map((p) => {
-    const lines = sceneOf(p.scene).lines ?? [];
+    const scene = sceneOf(p.scene);
+    const lines = scene.lines ?? [];
     const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-    const said = after < 0 ? lines : lines.slice(0, after);
+    const said = [...(scene.opening === undefined ? [] : [scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
     return [pieceCaseId(p) as string, said.flatMap((l) => captionsOf(speakerName(l.by), l.text))] as const;
   }),
 );
+
+/**
+ * Each room's way out, by its case id: its scene's `close` ("Every moth's in a cage, and they're all still looking at the
+ * light."), said over the reward page after the fight is won. The same looker found no close drawn anywhere.
+ */
+export const FIGHT_CLOSES: ReadonlyMap<string, readonly Said[]> = new Map(
+  PIECES.flatMap((p) => {
+    const close = sceneOf(p.scene).close;
+    return close === undefined ? [] : [[pieceCaseId(p) as string, captionsOf(speakerName(close.by), close.text)] as const];
+  }),
+);
+
+/** The line said over the reward page: the way out of the fight just won, whole, by its speaker; null on any other page. */
+export function closing(o: BeastObs | null): { readonly by: string; readonly text: string } | null {
+  if (o === null || o.screen.view !== "reward" || o.wonLast === null) return null;
+  const pieces = FIGHT_CLOSES.get(o.wonLast) ?? [];
+  if (pieces.length === 0) return null;
+  return { by: pieces[0]!.by ?? speakerName("player"), text: pieces.map((p) => p.text).join(" ") };
+}
 
 /**
  * The line said over the fight now: the room's lines one a turn, from its first turn, the last held to the fight's end

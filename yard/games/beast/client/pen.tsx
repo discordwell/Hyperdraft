@@ -11,7 +11,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -30,11 +31,19 @@ const bars = (n: number): string => (n === 1 ? "bar" : "bars");
 const days = (n: number): string => (n === 1 ? "day" : "days");
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
-/** "the moth", "the moth and a chair", "three things": a list of names as a person says it. */
+/**
+ * "the moth", "the moth and a chair", "both Night Guards", "two Hall Moths and a Drain Hands", "five things": a list of
+ * names as a person says it, things of one name counted once. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the
+ * play disc said "Night Guard and Night Guard run into the pen".
+ */
 export function namesSaid(names: readonly string[]): string {
   if (names.length === 0) return "";
   if (names.length > 3) return `${numberWord(names.length)} things`;
-  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+  const counts = new Map<string, number>();
+  for (const x of names) counts.set(x, (counts.get(x) ?? 0) + 1);
+  const plural = (x: string): string => (/s$/i.test(x) ? x : `${x}s`);
+  const said = [...counts].map(([x, k]) => (k === 1 ? x : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
+  return said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]!}`;
 }
 
 /** A drawing made in code (art.tsx `look`), as markup in a box: his tally, the open door over a held thing. */
@@ -42,15 +51,37 @@ export function DrawnBox(props: { readonly svg: string; readonly w: number; read
   return <span {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: props.w, height: props.h, lineHeight: 0, flex: "none", pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.svg }} />;
 }
 
-/** A glyph and its number, its words a tooltip; a number the page draws for the engine names its field (`field`). */
-export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode }) {
+/**
+ * Danger, as packet section 16 draws it: a small chip of the Site's hazard yellow (the skin's highlighter, `--hot`) with
+ * the ink on it, never a panel. His pink is only what he has done. Regression (the looker-rules, T7 r1 p1, 2026-12-11): a
+ * burst coming, a push past the bars and a thing's panic were drawn in his pink.
+ */
+export const DANGER: CSSProperties = { background: "var(--hot)", color: "var(--on-hot)", borderRadius: 4, padding: "0 3px" };
+
+/**
+ * A glyph and its number, its words a tooltip; a number the page draws for the engine names its field (`field`). With
+ * the NAMES setting on, the glyph's name stands under it, as the shell's intent and status chips do. Regression (the
+ * first-timer, T7 r1 p1, 2026-12-11): with NAMES on, the pen's row, the class marks and the ticks stayed unnamed.
+ */
+export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly danger?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode }) {
   const tip = useTip(props.tip);
+  const labels = useSnap().shell.settings.labels;
+  const title = useGlyphTitle(props.glyph);
   const label = props.n === null ? props.tip.title : `${props.tip.title}. ${props.tip.line}`;
-  return (
-    <span {...tip} {...props.attrs} role="img" aria-label={label} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", color: props.hot === true ? CHALK : "inherit" }}>
+  const chip = (
+    <span {...(labels ? {} : { ...tip, ...props.attrs, role: "img", "aria-label": label })} data-danger-chip={props.danger === true ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", color: props.hot === true ? CHALK : "inherit", ...(props.danger === true ? DANGER : {}) }}>
       {props.lead ?? <Glyph name={props.glyph} size={20} />}
       {props.n !== null && <span data-value-of={props.field}>{props.n}</span>}
       {props.ghost !== undefined && props.ghost !== null && <Ghost n={props.ghost} />}
+    </span>
+  );
+  if (!labels) return chip;
+  return (
+    <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
+      {chip}
+      <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+        {title}
+      </span>
     </span>
   );
 }
@@ -73,23 +104,26 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   if (runs.length > 0) out.push(`${cap(namesSaid(runs))} ${runs.length === 1 ? "runs" : "run"} into the pen.`);
   if (plan.lured.length > 0) out.push(`The pot brings in ${namesSaid(plan.lured.map(nameOf))}.`);
   if (plan.locks) out.push("The door has a hundred days on it, so it locks by itself.");
-  else if (plan.bursts) out.push(`The pen bursts: ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}, and everything in it gets out.`);
-  else if (pen.short) out.push(`The pen is short: ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}.`);
+  else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}, and everything in it gets out.`);
+  else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}.`);
   else if (plan.runs.length + plan.held.length + plan.caught.length > 0) out.push(`The pen holds: ${pen.holds} ${bars(pen.holds)} against a push of ${pen.pushAtPress}.`);
   if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
   if (plan.held.length > 0) out.push(`${cap(namesSaid(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
   if (plan.clears) out.push("That clears the room.");
-  else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits));
+  else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits, "Then they"));
   return out.length === 0 ? "Nothing runs in, and nothing is in the pen." : out.join(" ");
 }
 
-/** The hits after the press, in a sentence. */
-export function hitsLine(h: DoorPlan["hits"]): string {
-  const hidden = h.unknown ? " A hidden move may add more." : "";
-  if (h.total === 0) return `Then the things move.${hidden}`;
-  if (h.afterBlock === h.total) return `Then the things hit you for ${h.total}.${hidden}`;
-  if (h.afterBlock === 0) return `Then the things hit you for ${h.total}, and your Block takes all of it.${hidden}`;
-  return `Then the things hit you for ${h.total}, and ${h.afterBlock} gets past your Block.${hidden}`;
+/**
+ * The hits after the press, in a sentence that opens with `lead` ("Then they", "When you end the turn, they"). "When the
+ * turn ends. Then the things hit you for 15." read cold as nobody's words (the fixer, 2026-12-11).
+ */
+export function hitsLine(h: DoorPlan["hits"], lead = "When you end the turn, they"): string {
+  const hidden = h.unknown ? " One of them hides its move, so it may be more." : "";
+  if (h.total === 0) return `${lead} make their moves.${hidden}`;
+  if (h.afterBlock === h.total) return `${lead} hit you for ${h.total}.${hidden}`;
+  if (h.afterBlock === 0) return `${lead} hit you for ${h.total}, and your Block stops all of it.${hidden}`;
+  return `${lead} hit you for ${h.total}, and ${h.afterBlock} gets past your Block.${hidden}`;
 }
 
 /**
@@ -98,10 +132,13 @@ export function hitsLine(h: DoorPlan["hits"]): string {
  */
 export type PenAhead = { readonly cutNext?: number; readonly rattleNext?: number; readonly barsNext?: number; readonly pushNext?: number; readonly shutKeepsBars?: boolean };
 
-/** Each setting of the door, as its switch says it: its word, its glyph, and what it does. */
+/**
+ * Each setting of the door, as its switch says it: its words, its glyph, and what it does. The switch said "Held" and
+ * "Shut", which three cold readers of three could not read (the fixer, 2026-12-11): each says what it does to the door.
+ */
 export const DOOR: Readonly<Record<Door, { readonly word: string; readonly glyph: GlyphName; readonly tip: TipWords }>> = {
-  hold: { word: "Held", glyph: "held", tip: { title: "Hold the door", line: "Whatever is in the pen stays in it. Each one loses its next move and rattles bars off, and each bar it takes chalks a day on the door." } },
-  shut: { word: "Shut", glyph: "shut", tip: { title: "Shut the door", line: "Everything in the pen is caught as one cell. Its bars go with it, and a new pen stands with none." } },
+  hold: { word: "Hold door", glyph: "held", tip: { title: "Hold the door", line: "What's in the pen stays in it. Each one loses its next move and knocks bars off, and you chalk a day on the door for each bar it knocks off." } },
+  shut: { word: "Shut door", glyph: "shut", tip: { title: "Shut the door", line: "Everything in the pen is locked in a cell, out of the fight for good. Its bars go with it, and a new pen starts with none." } },
 };
 
 /** A setting's words for this pen: a shut says whether its bars go with the cell (M3: said before the shut). */
@@ -115,9 +152,9 @@ export function nextTurnLine(pen: PenShown & PenAhead): string | null {
   if (pen.barsNext === undefined || pen.pushNext === undefined) return null;
   const off: string[] = [];
   if ((pen.cutNext ?? 0) > 0) off.push(`${pen.cutNext} cut down`);
-  if ((pen.rattleNext ?? 0) > 0) off.push(`${pen.rattleNext} rattled off, a day chalked for each`);
+  if ((pen.rattleNext ?? 0) > 0) off.push(`${pen.rattleNext} knocked off, with a day chalked for each`);
   const lost = off.length === 0 ? "" : ` (${off.join(", ")})`;
-  return `Held, ${pen.barsNext} ${bars(pen.barsNext)} stand at your next turn${lost}, against a push of ${pen.pushNext}.`;
+  return `If you hold the door, ${pen.barsNext} ${bars(pen.barsNext)} will stand at your next turn${lost}, against a push of ${pen.pushNext}.`;
 }
 
 /** Why the menu offers one setting only, for its hover. */
@@ -139,9 +176,9 @@ export function outcomeOf(pen: Pick<PenShown, "short" | "walksOut">, plan: DoorP
   const locks = preview?.locks ?? plan?.locks ?? false;
   const bursts = preview?.bursts ?? plan?.bursts ?? false;
   if (locks) return { glyph: "lock", tip: { title: "The door locks", line: "It has a hundred days on it: when you end the turn it locks by itself on whatever is in the pen." } };
-  if (bursts) return { glyph: "burst", tip: { title: "The pen bursts", line: "When you end the turn the push is more than the bars: the bars are gone, and everything in it gets out with its Fright kept." } };
-  if (pen.short) return { glyph: "still", tip: { title: "The pen is short", line: pen.walksOut ? "It can't hold its push and won't burst. Its rattle takes the last bar, so everything in it walks out." : "It can't hold its push and won't burst: the door can't be shut, and what's in it keeps its move." } };
-  if (plan?.clears === true) return { glyph: "cage", tip: { title: "The room clears", line: "The door shuts on the last of them." } };
+  if (bursts) return { glyph: "burst", tip: { title: "The pen breaks open", line: "When you end the turn, the push beats the bars: they break, and everything in the pen gets out, still as frightened as it was." } };
+  if (pen.short) return { glyph: "still", tip: { title: "The pen can't hold", line: pen.walksOut ? "It can't hold its push and won't burst. Its rattle takes the last bar, so everything in it walks out." : "It can't hold its push and won't burst: the door can't be shut, and what's in it keeps its move." } };
+  if (plan?.clears === true) return { glyph: "cage", tip: { title: "This ends the fight", line: "When you end the turn, the door shuts on the last of them." } };
   return null;
 }
 
@@ -154,31 +191,31 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
   const p = props.pen;
   const pv = props.preview;
   const ghost = (now: number, then: number | undefined) => (then === undefined || then === now ? null : then);
-  const holdsMore = p.holds > p.bars ? ` The days add ${p.holds - p.bars} more the rattle can't take.` : "";
+  const holdsMore = p.holds > p.bars ? ` The days on the door add ${p.holds - p.bars} more that can't be knocked off.` : "";
   const bursting = (pv?.bursts ?? props.plan?.bursts ?? p.bursts) === true;
   const ahead = (props.plan?.door ?? "hold") === "hold" && !bursting ? nextTurnLine(p) : null;
   const out = outcomeOf(p, props.plan, pv);
-  const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days make a bar the rattle can't take.` : p.days >= p.lockAt ? "When you end the turn the door locks by itself on whatever is in the pen." : `At ${p.lockAt} the door locks by itself on whatever is in the pen.`;
+  const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days add a bar that can't be knocked off.` : p.days >= p.lockAt ? "When you end the turn, the door locks by itself on whatever is in the pen." : `At ${p.lockAt} days, the door locks by itself on whatever is in the pen.`;
   return (
     <div data-region="pen" role="group" aria-label="The pen" className="plate" style={{ ...at(props.spot), display: "flex", alignItems: "center", gap: 14, padding: "4px 12px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: "var(--radius)", fontSize: "var(--fs-lg)", zIndex: "var(--z-live)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-        <Count glyph="bars" n={p.bars} field={VALUE.bars} ghost={ghost(p.bars, pv?.bars)} tip={{ title: `Bars ${p.bars}`, line: `The pen holds while its bars are at least what's inside pushes with.${holdsMore}${ahead === null ? "" : ` ${ahead}`}` }} />
+        <Count glyph="bars" n={p.bars} field={VALUE.bars} ghost={ghost(p.bars, pv?.bars)} tip={{ title: `Bars: ${p.bars}`, line: `The pen holds as long as its bars are at least as strong as the push of what's inside.${holdsMore}${ahead === null ? "" : ` ${ahead}`}` }} />
         <span aria-hidden="true" style={{ opacity: 0.6 }}>
           /
         </span>
-        <Count glyph="push" n={p.pushAtPress} field={VALUE.pushAtPress} hot={bursting} ghost={ghost(p.pushAtPress, pv?.pushAtPress)} tip={{ title: `Push ${p.pushAtPress} as the turn ends`, line: `What everything in the pen will push the bars with once you end the turn: ${p.push} now, and whatever runs in.` }} />
+        <Count glyph="push" n={p.pushAtPress} field={VALUE.pushAtPress} danger={bursting} ghost={ghost(p.pushAtPress, pv?.pushAtPress)} tip={{ title: `Push when you end the turn: ${p.pushAtPress}`, line: `How hard everything in the pen will push on the bars once you end the turn: ${p.push} now, plus whatever runs in.` }} />
       </span>
-      <Count glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `${cap(numberWord(p.days))} ${days(p.days)} on the door`, line: `Each bar a held thing rattles off chalks a day. ${lockSaid}` }} />
-      {(p.pot > 0 || p.potNamed) && <Count glyph="pot" n={p.pot} field={VALUE.pot} tip={{ title: `The pot ${p.pot}`, line: "When you end the turn it pays what a loose thing is short of its nerve, nearest first, and that thing comes in." }} />}
-      {(p.hype > 0 || p.hypeNamed) && <Count glyph="hype" n={p.hype} field={VALUE.hype} tip={{ title: `Hype ${p.hype}`, line: "The cards that read Hype grow with it." }} />}
+      <Count glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `Days on the door: ${p.days}`, line: `You chalk a day on the door for each bar a thing in the pen knocks off. ${lockSaid}` }} />
+      {(p.pot > 0 || p.potNamed) && <Count glyph="pot" n={p.pot} field={VALUE.pot} tip={{ title: `The pot: ${p.pot}`, line: "When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." }} />}
+      {(p.hype > 0 || p.hypeNamed) && <Count glyph="hype" n={p.hype} field={VALUE.hype} tip={{ title: `Hype: ${p.hype}`, line: "The cards that read Hype grow with it." }} />}
       {p.megaphone && <Count glyph="megaphone" n={null} tip={{ title: "Megaphone", line: "For the rest of the fight, each card you aim at a thing also frightens it by your Hype." }} />}
       {p.chain > 0 && <Count glyph="chain" n={p.chain} tip={{ title: "Everybody Back In", line: `For the rest of the fight, each thing that runs in frightens every loose thing ${p.chain} for each thing in the pen.` }} />}
       {p.still && <Count glyph="still" n={null} tip={{ title: "Hold the Door", line: "Nothing rattles this turn." }} />}
-      {p.cells > 0 && <Count glyph="cage" n={p.cells} field={VALUE.cells} tip={{ title: `${cap(numberWord(p.cells))} ${p.cells === 1 ? "cell" : "cells"} shut`, line: `${cap(numberWord(p.caught))} caught this fight.` }} />}
-      {p.burstsSoFar !== undefined && p.burstsSoFar > 0 && <Count glyph="burst" n={p.burstsSoFar} attrs={{ "data-bursts": String(p.burstsSoFar) }} tip={{ title: `The pen has burst ${p.burstsSoFar === 1 ? "once" : `${numberWord(p.burstsSoFar)} times`}`, line: "Each burst this fight costs more than the last." }} />}
+      {p.cells > 0 && <Count glyph="cage" n={p.cells} field={VALUE.cells} tip={{ title: `Cells locked this fight: ${p.cells}`, line: `Things locked up in them: ${p.caught}.` }} />}
+      {p.burstsSoFar !== undefined && p.burstsSoFar > 0 && <Count glyph="burst" n={p.burstsSoFar} field={VALUE.bursts} attrs={{ "data-bursts": String(p.burstsSoFar) }} tip={{ title: `The pen has burst ${p.burstsSoFar === 1 ? "once" : `${numberWord(p.burstsSoFar)} times`}`, line: burstCostLine(p.burstsSoFar) }} />}
       {out !== null && (
         <span style={{ marginLeft: "auto" }}>
-          <Count glyph={out.glyph} n={null} hot={out.glyph === "burst" || out.glyph === "lock"} attrs={{ "data-at-press": out.glyph }} tip={out.tip} />
+          <Count glyph={out.glyph} n={null} hot={out.glyph === "lock"} danger={out.glyph === "burst"} attrs={{ "data-at-press": out.glyph }} tip={out.tip} />
         </span>
       )}
     </div>
@@ -187,7 +224,7 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
 
 // ---- the door's switch, the play disc and the hits after it -------------------------------------------------------------
 
-const SEG: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 6, width: "100%", minHeight: 0, flex: 1, padding: "0 8px", fontSize: "var(--fs-lg)", textTransform: "none", borderRadius: "var(--radius)" };
+const SEG: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 5, width: "100%", minHeight: 0, flex: 1, padding: "0 6px", fontSize: "var(--fs-md)", whiteSpace: "nowrap", textTransform: "none", borderRadius: "var(--radius)" };
 
 /**
  * The door's two settings on the pen (2.4): with two offered, each a control that sets it (`door:<d>`), the one in
@@ -203,13 +240,18 @@ export function DoorSwitch(props: { readonly turn: PenTurn; readonly legal: read
   );
 }
 
+/** The setting in force, as a person says it. */
+const SET_SAID: Readonly<Record<Door, string>> = { hold: "The door will be held when you end the turn", shut: "The door will be shut when you end the turn" };
+
 /** The setting in force, of two: drawn pressed, taking nothing. */
 function DoorSet(props: { readonly door: Door; readonly tip: TipWords }) {
   const d = DOOR[props.door];
-  const tip = useTip({ title: props.tip.title, line: `${props.tip.line} The door is set to this.` });
+  // "Hold the door: set" read cold as nobody's words (the fixer, 2026-12-11).
+  const said = SET_SAID[props.door];
+  const tip = useTip({ title: said, line: props.tip.line });
   return (
-    <span {...tip} data-door={props.door} data-door-set="" role="img" aria-label={`${d.tip.title}: set`} className="display" style={{ ...SEG, background: "var(--chip)", color: "var(--on-chip)", border: `var(--stroke-heavy) solid ${CHALK}` }}>
-      <Glyph name={d.glyph} size={20} />
+    <span {...tip} data-door={props.door} data-door-set="" role="img" aria-label={said} className="display" style={{ ...SEG, background: "var(--chip)", color: "var(--on-chip)", border: `var(--stroke-heavy) solid ${CHALK}` }}>
+      <Glyph name={d.glyph} size={18} />
       {d.word}
     </span>
   );
@@ -222,20 +264,26 @@ function DoorPick(props: { readonly door: Door; readonly tip: TipWords; readonly
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.legal.some((l) => l.key === key) ? key : null} tip={tip} attrs={{ "data-door": props.door }} className="display" style={{ ...SEG, border: "var(--stroke) solid var(--btn-frame)" }}>
-      <Glyph name={d.glyph} size={20} />
+      <Glyph name={d.glyph} size={18} />
       {d.word}
     </ActionButton>
   );
 }
 
-/** The one setting offered, drawn plain: its glyph and its word, and why behind a hover. */
+/**
+ * The one setting offered, as a state and not an order (no button says "Hold door" here): what the door will be when the
+ * turn ends. Regression (the looker-screen, T7 r1 p1, 2026-12-11): a lone "Hold door" read as a button that did nothing.
+ */
+export const ONE_DOOR_WORD: Readonly<Record<Door, string>> = { hold: "Door stays open", shut: "Door will shut" };
+
+/** The one setting offered, drawn plain and flat: its glyph and its state, and why behind a hover. */
 function OneDoor(props: { readonly door: Door; readonly why: string }) {
   const d = DOOR[props.door];
   const tip = useTip({ title: d.tip.title, line: props.why });
   return (
-    <span {...tip} data-door={props.door} data-door-set="" role="img" aria-label={`${d.tip.title}. ${props.why}`} className="display" style={{ ...SEG, flex: "none", height: 40, opacity: 0.9 }}>
-      <Glyph name={d.glyph} size={20} />
-      {d.word}
+    <span {...tip} data-door={props.door} data-door-set="" role="img" aria-label={props.why} className="small" style={{ display: "flex", alignItems: "center", gap: 6, flex: "none", height: 40, padding: "0 4px", fontSize: "var(--fs-md)", border: "none", background: "transparent" }}>
+      <Glyph name={d.glyph} size={18} />
+      {ONE_DOOR_WORD[props.door]}
     </span>
   );
 }
@@ -264,15 +312,22 @@ export function DiscFace(props: { readonly size: number }) {
  * Its face is the dress's drawing of the disc (dress.tsx `endTurn`), else the disc drawn here. During a pending choice
  * DONE stands in its place (fight.tsx).
  */
+/**
+ * Where the play disc's tooltip opens: over the pen's plate, never on it, so the press's forecast is read beside the
+ * numbers it is about. Regression (the lookers, T7 r1 p1, 2026-12-11): opened over the disc, it covered the pen's plate
+ * and the door's switch, so the forecast could not be read against them.
+ */
+export const discTipAnchor = (): HTMLElement | null => (typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="pen"]'));
+
 export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly plan: DoorPlan | null; readonly line: string; readonly disc: Rect; readonly label: Rect; readonly face?: ReactNode }) {
   const name = props.plan?.name ?? "End turn";
-  const tip = useTip({ title: name, line: props.line, key: PRESS_KEY });
+  const tip = useTip({ title: name, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
   const box: Rect = { x: Math.min(props.disc.x, props.label.x), y: props.disc.y, w: Math.max(props.disc.w, props.label.w), h: props.label.y + props.label.h - props.disc.y };
   const size = Math.min(props.disc.w, props.disc.h);
   return (
     <ActionButton actionKey={props.pressKey} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ ...at(box), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: props.label.y - props.disc.y - size, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
       <span style={{ width: size, height: size, display: "grid", placeItems: "center", flex: "none" }}>{props.face ?? <DiscFace size={size} />}</span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: props.label.h, padding: "0 12px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: props.label.h / 2, fontSize: "var(--fs-lg)" }}>END TURN</span>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: props.label.h, padding: "0 8px", boxSizing: "border-box", maxWidth: props.label.w, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: props.label.h / 2, fontSize: "var(--fs-lg)" }}>END TURN</span>
     </ActionButton>
   );
 }
@@ -280,10 +335,10 @@ export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly 
 /** The things' hits after the press with the door in force: what gets past his Block, over all of it (2.4; VALUE.hits). */
 export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect }) {
   const h = props.plan.hits;
-  const tip = useTip({ title: "When the turn ends", line: hitsLine(h) });
+  const tip = useTip({ title: "Hits coming", line: hitsLine(h) });
   if (props.plan.clears) return null;
   return (
-    <span {...tip} data-region="hits" role="img" aria-label={`When the turn ends. ${hitsLine(h)}`} className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="hits" role="img" aria-label={hitsLine(h)} className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
       <Glyph name="hit" size={20} />
       <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>
       {h.afterBlock !== h.total && (
@@ -298,13 +353,13 @@ export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect 
 
 // ---- the dares ---------------------------------------------------------------------------------------------------------------
 
-const payWords = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} gold` : `${n} more cards next turn`);
+const payWords = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} prize money` : `${n} more cards next turn`);
 const byWords = (turns: number): string => (turns <= 0 ? "this turn" : "next turn");
 
 /** An open dare's words for its hover, as the dare's own narration says it. */
 export function dareLine(d: DareView["open"][number], pays: DareView["pays"]): { readonly title: string; readonly line: string } {
-  if (d.met) return { title: "Dare met", line: `The door shut on ${numberWord(d.bet)}. It pays ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
-  return { title: `Dare: shut the door on ${numberWord(d.bet)}`, line: `By the end of ${byWords(d.turns)}. Won, it pays ${payWords(d.pays, pays)}. Lost, you take ${d.forfeit}.` };
+  if (d.met) return { title: "Dare met", line: `You shut the door on ${numberWord(d.bet)}. You get ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
+  return { title: `Dare: shut the door on ${numberWord(d.bet)} by the end of ${byWords(d.turns)}`, line: `Do it and you get ${payWords(d.pays, pays)}. Miss it and you lose ${d.forfeit} health.` };
 }
 
 /**
@@ -327,6 +382,20 @@ export function Dares(props: { readonly dare: DareView; readonly spot: Rect }) {
   );
 }
 
+/**
+ * What the next burst costs, after `soFar` this fight (mechanics/pen/port.ts `rile`: a burst lets everything in the pen
+ * out riled by half its hit for each burst of the fight, its own included). Regression (the first-timer, T7 r1 p1,
+ * 2026-12-11): the count said each burst "costs more than the last" and never what it costs.
+ */
+export function burstCostLine(soFar: number): string {
+  const halves = soFar + 1;
+  const times = halves === 1 ? "half again as hard" : halves % 2 === 0 ? `${halves === 2 ? "twice" : `${numberWord(1 + halves / 2)} times`} as hard` : `${numberWord(1 + (halves - 1) / 2)} and a half times as hard`;
+  return `Each time it bursts, everything in it gets out riled and hits harder than the time before. Next time, each of them hits ${times}.`;
+}
+
+/** An open dare's slip, as wide as its bet, its forfeit and its pay stand on one line: the layout keeps it that room (table.tsx). */
+export const DARE_W = 124;
+
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 6, fontSize: "var(--fs-md)", whiteSpace: "nowrap" };
 
 function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly pays: DareView["pays"] }) {
@@ -334,7 +403,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   const w = dareLine(d, props.pays);
   const tip = useTip(w);
   return (
-    <span {...tip} data-dare={String(props.i)} data-dare-due={d.turns <= 0 ? "now" : "next"} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...CHIP, border: `var(--stroke) ${d.turns <= 0 ? "solid" : "dashed"} ${d.met ? CHALK : "var(--chip-frame)"}` }}>
+    <span {...tip} data-dare={String(props.i)} data-dare-due={d.turns <= 0 ? "now" : "next"} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...CHIP, width: DARE_W, boxSizing: "border-box", justifyContent: "space-between", border: `var(--stroke) ${d.turns <= 0 ? "solid" : "dashed"} ${d.met ? CHALK : "var(--chip-frame)"}` }}>
       <Glyph name={d.met ? "shut" : "dare"} size={18} />
       <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
       <Glyph name="forfeit" size={16} />

@@ -9,9 +9,9 @@ import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/sr
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { PIECES, SAID_BY_ROW, pieceCaseId } from "../../content/fights.ts";
+import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, caption, route } from "../dress.tsx";
+import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, caption, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
@@ -22,7 +22,7 @@ const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.te
 /** A new run's first page: the cold open's fight (two Night Guards on seed 7). */
 function opening(): BeastObs {
   const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
-  return { ...observe(game, s), door: "hold", turn: null, inCells: 0 };
+  return { ...observe(game, s), door: "hold", turn: null, inCells: 0, wonLast: null, owed: [] };
 }
 
 /** The same page, standing in another room's fight. */
@@ -102,10 +102,11 @@ describe("beast's dress is never a control", () => {
 
 describe("the chapter", () => {
   it("is the act and its place, the place alone on a narrow screen", () => {
+    // Each saying whole in one run: "Act 1 ·" drawn apart read cold as nobody's words (the fixer, 2026-12-11).
     const html = markup(DRESS.middle!(opening()));
-    expect(textOf(html)).toBe(`Act 1 · ${game.content.acts[0]!.name}`);
-    expect(html).toMatch(/<span data-chapter-act=""[^>]*>Act 1 · <\/span>/);
-    expect(html).toContain(`@media (max-width: ${CHAPTER_NARROW}px) { [data-chapter-act] { display: none; } }`);
+    expect(html).toContain(`<span data-chapter-wide="">Act 1: ${game.content.acts[0]!.name}</span>`);
+    expect(html).toContain(`<span data-chapter-narrow="">${game.content.acts[0]!.name}</span>`);
+    expect(html).toContain(`@media (max-width: ${CHAPTER_NARROW}px) { [data-chapter-wide] { display: none; } [data-chapter-narrow] { display: inline; } }`);
   });
 });
 
@@ -117,22 +118,48 @@ describe("the lines said over a fight", () => {
   });
   it("say a line too long for one caption in its whole sentences, one a turn", () => {
     const room = FIGHT_LINES.get(pieceCaseId({ key: "fire_door" }))!;
-    expect(room.map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
-    expect(new Set(room.map((l) => l.by))).toEqual(new Set(["Ruth"]));
+    expect(room.slice(-3).map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
+    expect(new Set(room.slice(-3).map((l) => l.by))).toEqual(new Set(["Ruth"]));
+  });
+  // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a room's way in and way out reached only the hidden log, so the
+  // moths' "There are moths as big as dogs on my block" was never on the screen.
+  it("open each room with its way in, said whole in its clauses, and keep its way out for the reward page", () => {
+    let rooms = 0;
+    for (const p of PIECES.filter((x) => !SAID_BY_ROW.includes(x.kind))) {
+      const scene = sceneOf(p.scene);
+      const lines = FIGHT_LINES.get(pieceCaseId(p))!;
+      if (scene.opening !== undefined) {
+        rooms++;
+        const way = captionsOf(speakerName(scene.opening.by), scene.opening.text);
+        expect(lines.slice(0, way.length), p.key).toEqual(way);
+        expect(way.map((l) => l.text).join(" "), p.key).toBe(scene.opening.text);
+      }
+      if (scene.close !== undefined) expect(FIGHT_CLOSES.get(pieceCaseId(p))!.map((l) => l.text).join(" "), p.key).toBe(scene.close.text);
+    }
+    expect(rooms).toBeGreaterThan(10);
+    // The moths' way in, as the captions say it over the first two turns.
+    expect(captionsOf("The Beast", "There are moths as big as dogs on my block, and they're going for every light.").map((l) => l.text)).toEqual(["There are moths as big as dogs on my block,", "and they're going for every light."]);
+    for (const lines of FIGHT_CLOSES.values()) for (const l of lines) expect(tokens(`${l.by} ${l.text}`).length, l.text).toBeLessThanOrEqual(CAPTION_WORDS);
+    // A clause too long alone is cut before a small word near its middle, never in even halves (the cold read: "There
+    // are grey hands coming up out" read as nobody's words).
+    expect(captionsOf("The Beast", "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles.").map((l) => l.text)).toEqual(["There are grey hands coming up", "out of the drain in my floor,", "and they're feeling for ankles."]);
   });
   it("name each speaker as a person would, never by the bible's key", () => {
     for (const lines of FIGHT_LINES.values()) for (const l of lines) expect(l.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
   });
-  it("play the room's exchange one line a turn and hold the last (LN19)", () => {
+  it("play the room's way in, then its exchange, one line a turn, and hold the last (LN19)", () => {
     const boss = inRoom(opening(), "boss");
-    expect([1, 2, 3, 4, 9].map((t) => caption(at(boss, t)))).toEqual([
+    const way = FIGHT_LINES.get(boss.screen.view === "encounter" ? (boss.screen.case.id as string) : "")!.length - 3;
+    expect(way).toBeGreaterThan(0);
+    expect([1, 2, 3].map((t) => caption(at(boss, way + t)))).toEqual([
       { by: "The Counting Man", text: "Ninety-nine." },
       { by: "The Beast", text: "One hundred! Found you!" },
       { by: "The Counting Man", text: "No. You're meant to hide." },
-      { by: "The Counting Man", text: "No. You're meant to hide." },
-      { by: "The Counting Man", text: "No. You're meant to hide." },
     ]);
-    expect(caption(at(opening(), 1))).toEqual({ by: "The Beast", text: "You first." });
+    expect(caption(at(boss, way + 9))).toEqual({ by: "The Counting Man", text: "No. You're meant to hide." });
+    expect(caption(at(boss, 1))?.by).toBe("The Beast");
+    const guards = FIGHT_LINES.get(opening().screen.view === "encounter" ? (opening().screen as { case: { id: string } }).case.id : "")!;
+    expect(guards.at(-1)).toEqual({ by: "The Beast", text: "You first." });
   });
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
     const o = opening();

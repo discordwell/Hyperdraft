@@ -226,10 +226,21 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
 
   it("each card names its own bet, in the Beast's voice, rendered from its data", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe("dare: shut the door on two this turn or next for 10 gold, or lose 7 health, 3 more per dare open");
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. Dare: shut the door on one this turn or next for 5 gold, or lose 7 health, 3 more per dare open.");
+    expect(betText("bet", 2, said)).toBe("dare: shut the door on two this turn or next for 10 prize money, or lose 7 health, 3 more per dare open");
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. Dare: shut the door on one this turn or next for 5 prize money, or lose 7 health, 3 more per dare open.");
     // T5 r2 (R6): it carries the bars for the two it bets on.
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. Dare: shut the door on two this turn or next for 10 gold, or lose 7 health, 3 more per dare open\. /);
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. Dare: shut the door on two this turn or next for 10 prize money, or lose 7 health, 3 more per dare open\. /);
+  });
+
+  // Regression (the lookers, T7 r1 p1, 2026-12-11): the dare's words paid "10 gold" while the bar, Nan's hatch and the
+  // dare's own note said prize money, the bible's word: one money with two names.
+  it("names the run's money as the bible does, prize money, in every word the dare says", () => {
+    expect(plan.promises.join(" ")).toMatch(/pays prize money/);
+    const rules = (dare as unknown as { readonly rules: readonly { readonly text: string }[] }).rules.map((r) => r.text).join(" ");
+    for (const said of [rules, betText("bet", 2, (noun) => `1 ${noun(1)}`), betText("bet", "x" as never, (noun) => `1 ${noun(1)}`), cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)]) {
+      expect(said).not.toMatch(/\bgold\b/);
+      expect(said).toMatch(/prize money/);
+    }
   });
 
   it("a won dare pays gold by its bet, twice under Double or Nothing", () => {
@@ -365,12 +376,12 @@ describe("the dare's worth at the leaf, its view and its words", () => {
     const s0 = withHand(fight("last", { relics: [STUNT_MAT, PLEASER_RELIC] }), [BET_I_CAN]);
     const taken = act(s0, `play:${inHand(s0, BET_I_CAN)}`).state;
     expect(lines(taken)).toEqual(expect.arrayContaining([
-      `Dare: the door shuts on two by the end of next turn. Won, it pays ${pays(2)} gold. Lost, a forfeit of ${T.forfeit} health.`,
+      `Dare: the door shuts on two by the end of next turn. Won, it pays ${pays(2)} prize money. Lost, a forfeit of ${T.forfeit} health.`,
       "The Stunt Mat takes the first forfeit this fight.",
       `At the start of next turn every loose thing takes ${PLEASER} Fright from Crowd Pleaser.`,
     ]));
     const shut = act(taken, "endTurn:shut:2").state;
-    expect(lines(shut)).toContain(`Dare met: the door shut on two. It pays ${pays(2)} gold at the end of this turn.`);
+    expect(lines(shut)).toContain(`Dare met: the door shut on two. It pays ${pays(2)} prize money at the end of this turn.`);
   });
 
   it("its lines in the narration, and the run line", () => {

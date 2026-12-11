@@ -16,11 +16,11 @@
   "boss_1": {
    "height": 0.4704,
    "canvas": [
-    840,
+    847,
     893
    ],
    "baseline": 889,
-   "anchor": 431,
+   "anchor": 461,
    "facing": "left",
    "poses": [
     "idle",
@@ -159,11 +159,11 @@
   "thousand_eyes": {
    "height": 0.378,
    "canvas": [
-    413,
+    453,
     719
    ],
    "baseline": 715,
-   "anchor": 214,
+   "anchor": 254,
    "facing": "left",
    "poses": [
     "idle",

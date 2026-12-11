@@ -241,6 +241,18 @@ describe("the figures", () => {
 });
 
 describe("the drawings made in code", () => {
+  // Regression (the lookers, T7 r1 p1, 2026-12-11): every scene's stand-in drew the Beast alone, so Nan's, Ruth's and the
+  // Director's lines read as said by his figure; and the call drew the hall though it has a painting, the intro's third.
+  it("draws in a scene's stand-in the people who speak in it, and the call as its painting", () => {
+    const who = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who="([a-z]+)"/g)].map((m) => m[1]!).sort();
+    expect(who("scene/a1-home")).toEqual(["player", "trader"]);
+    expect(who("scene/a1-shut-out")).toEqual(["keeper", "player", "speaker"]);
+    expect(who("scene/a1-late")).toEqual(["keeper", "player"]);
+    expect(who("scene/a1-mid")).toEqual(["player"]);
+    expect(art.picture("scene/a1-call")).not.toBeNull();
+    expect(art.picture("scene/a1-call")).toBe(art.picture(ART.intro(3)));
+  });
+
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known"].map((k) => art.standIn(k)(STAND_IN_BOX)),

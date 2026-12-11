@@ -399,7 +399,11 @@ describe("the slice", () => {
     const local = slice.onStep!({ key, action: { t: "travel", stop: rest.id }, before: a.before, after: a.after, shown: a.shown, lines: [], ended: null }, slice.init());
     expect(a.after.run.hp).toBeGreaterThan(40);
     expect(local.rest).toEqual({ heal: a.after.run.hp - 40 });
-    const fought = slice.onStep!({ key: "endTurn:hold" as ActionKey, action: { t: "endTurn", payload: "hold" }, before: a.before, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
+    const fought = slice.onStep!({ key: "endTurn:hold" as ActionKey, action: { t: "endTurn", payload: "hold" }, before: a.after, after: a.after, shown: [], lines: [], ended: null }, { ...local, scene: 2, aim: 3 });
     expect(fought).toEqual({ aim: null, rest: null, scene: 0 });
+    // Regression (the looker-screen, T7 r1 p1, 2026-12-11): a card taken at a reward went on through a one-way Rest, which
+    // healed 21 with no page saying so. A step the player did not take to the Rest heals there all the same.
+    const passed = slice.onStep!({ key: "takeCard:x" as ActionKey, action: { t: "takeCard", card: "x" } as never, before: a.before, after: a.after, shown: [], lines: [], ended: null }, slice.init());
+    expect(passed.rest).toEqual({ heal: a.after.run.hp - 40 });
   });
 });

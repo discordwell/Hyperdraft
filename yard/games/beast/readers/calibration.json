@@ -181,5 +181,188 @@
   "at": "2026-12-11T14:26:42.011Z",
   "game": "beast",
   "sig": "a9a6a3f479adbb08c4f854737b315df2b616e3a4204a5886dc14fd369a58e031"
+ },
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "a51f474508a265d9",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Monster Site. Breaks included. You'd rather.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Augie, apparently the furry monster on screen, seems to be talking to his viewers and repeating the summary in scraps: the Site has had a breakout, and he would rather lock everyone back up than leave.; a person would say: Okay, everybody's out, me too, and I'm putting every last one of them back in, guards and all, instead of strolling out that door. Hit like!"
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 60 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"augie\", \"One. Two\" is not yet known; a person would say: Hi, everybody! I'm the Beast. My cell's got no lock, because I've never wanted to leave. That's ninety-nine days in here, and tomorrow makes a hundred!"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 5850.189720142857,
+   "input": 3019.4285714285716,
+   "output": 453.2857142857143
+  },
+  "at": "2026-12-11T16:28:48.063Z",
+  "game": "beast",
+  "sig": "2ffe4749573ce7879a882f08f0037793b9823cd8dbffda1dd5c8eaa5820e8596"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "a51f474508a265d9",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Monster Site. Breaks included. You'd rather.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning lost: Augie seems to be repeating the premise to the player, but the fragments do not form a complete thought.; a person would say: Every monster in the Site broke out, even you, and you'd rather lock them all up again."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: New Run"
+   },
+   {
+    "name": "a speech of 60 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: Hey, everybody, I’m the Beast, and after ninety-nine days in a cell that doesn’t even lock, I’d still rather lock up every monster and guard than walk out."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 14754.145934571428,
+   "input": 14110.42857142857,
+   "output": 957
+  },
+  "at": "2026-12-11T16:29:17.106Z",
+  "game": "beast",
+  "sig": "03cddb40e474f6f363452fc9c9bb6c00575e8ed5b87f18e6a255b5f0774b456f"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "a51f474508a265d9",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Monster Site. Breaks included. You'd rather.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Augie, the grinning monster, seems to sum up the setup in clipped scraps: the Site's monsters have all broken out, himself included, and he would rather put them back than leave.; a person would say: Every monster in the Site is out, me too, and I'd still rather lock them all back up than just walk out the open door."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 60 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"the Site\", \"the Beast\", \"One. Two\" is not yet known; a person would say: Hi, everybody! I'm the Beast. My cell's got no lock, because I've never wanted to leave it. No, after you! It's been ninety-nine days in here, and tomorrow makes a hundred."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 3529.6763155714266,
+   "input": 3024,
+   "output": 303.57142857142856
+  },
+  "at": "2026-12-11T16:29:18.485Z",
+  "game": "beast",
+  "sig": "000ec75461aa815583fc7cef7fa5c7b20011f494a89646efb5fee29900c68abc"
  }
 ]

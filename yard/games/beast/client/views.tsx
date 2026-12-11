@@ -8,13 +8,16 @@
 // action its own control, and the actions left over a plain button with its name. The words are the game's own and plain
 // (docs/yard/harness/WORDS.md): prize money, not gold; a trophy, not a relic (asks T4-money-words, T4-relic-words).
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useState } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -23,11 +26,13 @@ import { ThingHeld, ThingOffer, offerWidth } from "../../../packages/shell/src/u
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
+import { closing, speakerName } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
-import type { Model, Shape } from "./shape.tsx";
-import { ART, CONTROL, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
+import type { BeastObs, Model, Shape } from "./shape.tsx";
+import { ART, CONTROL, DROP, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -77,7 +82,7 @@ export function Trophies(props: { readonly o: Observation }) {
 /** Opens the plan over the page (the map drawer), from any page of the run. */
 export function MapButton(props: { readonly send: Props["send"] }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="The plan" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The plan", line: "Every room of the floor, and the ways between them." }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every room on this floor, and the ways between them." }} />;
 }
 
 /** The run bar on a page between fights, under the video's dress: health, prize money, trophies, the deck, the hard rooms walked past, the plan. */
@@ -95,14 +100,28 @@ function Bar(props: Dressed) {
         <>
           <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: "Every door you shut pays it, more the more it holds. Spend it at a shop." }} />
           <Trophies o={o} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
           <BehindItem o={o} />
+          <OwedItem o={o as BeastObs} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
     />
   );
+}
+
+/**
+ * A forfeit owed (a dare lost as a room cleared): its health in the bar between fights, with when it lands behind a hover.
+ * Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit of 7 was owed across the reward, a scene and the Stores
+ * with nothing on any page, and landed at the next fight's start unannounced.
+ */
+export function OwedItem(props: { readonly o: BeastObs }) {
+  const owed = props.o.owed ?? [];
+  if (owed.length === 0) return null;
+  const n = owed.reduce((a, b) => a + b, 0);
+  const line = `A dare was lost as the room cleared. You take ${n} at the start of your next fight's first turn.`;
+  return <BarItem glyph="forfeit" n={n} valueOf={undefined} label={`Forfeit owed: ${n} health`} tip={{ title: `Forfeit owed: ${n} health`, line }} />;
 }
 
 /** A page's body: in its window, its parts in a column. */
@@ -173,21 +192,56 @@ function keyOf(legal: readonly Legal<Shape>[], is: (a: Legal<Shape>["action"]) =
 }
 
 /**
- * A card's face drawn small: a face narrower than a hand card leaves its Loud number to its text ("Loud 1."), so its name
- * has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide).
+ * A card's face drawn small, off the hand: a face the shell draws narrow (under 136 px) leaves its Loud number to its text
+ * ("Loud 1."), so its name has the width (the speaker's chip broke "Surprise!" across two lines at 96 wide, and in Nan's
+ * hatch at 128 wide "EVERYBOD / Y BACK IN" and "MEGAPHO / NE": the first-timer, T7 r1 p1, 2026-12-11). The hand keeps
+ * the chip: there its Loud number is read at a glance.
  */
-const small = (f: CardFace, w: number): CardFace => (w < HAND_W ? { ...f, cost: null } : f);
+export const small = (f: CardFace, w: number): CardFace => (w < NARROW_FACE ? { ...f, cost: null } : f);
+/** The shell's narrow face (Card.tsx `narrow`): its name steps are smaller and its chip takes a third of its title's room. */
+export const NARROW_FACE = 136;
 const HAND_W = 120;
 /** A small face's height over its width: taller than a hand card's, so a long text keeps its room ("I Bet I Can" at 96). */
 const TALL = 1.56;
 
-/** A card offered, the button that takes it. */
+/**
+ * A card offered, the button that takes it. One that cannot be taken now (sold, or more than the prize money he has) is
+ * drawn faded, with why behind a hover on it: a disabled button takes no hover in some browsers. Regression (the
+ * first-timer, T7 r1 p1, 2026-12-11): with 22 prize money a 30 card looked like the 10 one, and a click on it did nothing
+ * and said nothing.
+ */
 function CardButton(props: { readonly face: CardFace; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode }) {
-  return (
-    <ActionButton actionKey={props.k} reason={props.reason} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+  const button = (
+    <ActionButton actionKey={props.k} reason={props.reason} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
       {props.under}
     </ActionButton>
+  );
+  return props.k === null && props.reason !== undefined ? <NotNow title={props.face.title} why={props.reason}>{button}</NotNow> : button;
+}
+
+/**
+ * A card drawn narrower than a hand card off the hand (the deck drawer, the deck in Nan's hatch): its name, picture,
+ * glyph and kind, with its rules behind its hover. The rules of a card like I Bet I Can do not stand in such a face at
+ * any size the shell draws (11 px, the picture cut to a quarter), so they were cut at its foot. Regression (the lookers,
+ * T7 r1 p1, 2026-12-11): "...shut the door on" at 1024, and "Loud 4." lost in Nan's take-out row at 1440.
+ */
+function SmallFace(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly zone: string; readonly selected?: boolean; readonly onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void }) {
+  const tip = useTip({ title: props.face.title, line: props.face.text }, { focusable: false });
+  return (
+    <span {...tip} data-rules-hover="" style={{ display: "inline-block", lineHeight: 0 }}>
+      <Card face={{ ...small(props.face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+    </span>
+  );
+}
+
+/** Why a thing on offer cannot be taken now, behind a hover on it. */
+function NotNow(props: { readonly title: string; readonly why: string; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.title, line: props.why });
+  return (
+    <span {...tip} data-not-now="" style={{ display: "inline-flex" }}>
+      {props.children}
+    </span>
   );
 }
 
@@ -305,12 +359,48 @@ function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
   return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={{ title: `Keep ${props.t.name}`, line: "It works for the rest of the run." }} moveOn="relic" />;
 }
 
+/**
+ * A line of the story said over a page between fights, whole and in its speaker's name, in the caption's inks: not a
+ * caption said over the stage, so it is not cut to a caption's twelve words. Regression (the cold read, T7 r1 p1,
+ * 2026-12-11): the way out cut in two captions read "Every moth's in a cage," as a line of its own.
+ */
+function StoryLine(props: { readonly line: { readonly by: string; readonly text: string } }) {
+  return (
+    <p data-story-line="" style={{ margin: 0, flex: "none", display: "flex", alignItems: "baseline", gap: 8, maxWidth: "100%", padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "center" }}>
+      <span data-words="story" className="display" style={{ flex: "none", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
+        {props.line.by}
+      </span>
+      <span data-words="story">{props.line.text}</span>
+    </p>
+  );
+}
+
+/**
+ * A Rest the step passed on its way to this page (slice.tsx `restOf`): what it healed, over the page. The run page draws
+ * its own; a reward or Nan's hatch the core went on to through a one-way Rest draws this.
+ */
+function RestedNote(props: { readonly heal: number | null }) {
+  const tip = useTip({ title: "You slept", line: `You passed a bunk room on the way and slept: +${props.heal ?? 0} health.` });
+  if (props.heal === null) return null;
+  return (
+    <span {...tip} data-rested={String(props.heal)} role="img" aria-label={`Slept, and healed ${props.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "none", fontSize: "var(--fs-lg)" }}>
+      <Glyph name="rest" size={26} />
+      <span>+{props.heal}</span>
+    </span>
+  );
+}
+
 function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
+  // The room's way out, said over the reward page as the video's captions (the looker-rules, T7 r1 p1, 2026-12-11: no
+  // fight's close reached the screen).
+  const close = closing(pageObs(props.model) as BeastObs | null);
   return (
     <Page {...props} region="reward">
       {() => (
         <>
+          {close !== null && <StoryLine line={close} />}
+          <RestedNote heal={props.model.rest?.heal ?? null} />
           {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={pageObs(props.model)} cards={parts.cards} size={{ ...CARD, perRow: parts.cards.length }} />}
           {parts.trophies.length > 0 && (
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
@@ -377,10 +467,12 @@ function Shop(props: Dressed) {
         const goods = { w: GOODS_W, h: Math.round(GOODS_W * ASPECT) };
         const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
-        const left = room.h - (goods.h + PRICE_H) - leave - head - 3 * GAP;
+        const rested = props.model.rest === null ? 0 : 30 + GAP;
+        const left = room.h - (goods.h + PRICE_H) - leave - head - 3 * GAP - rested;
         const deck = fitCards(parts.remove.length, room.w, left, 96);
         return (
           <>
+            <RestedNote heal={props.model.rest?.heal ?? null} />
             <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
               <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
                 {parts.cards.map((c) => (
@@ -395,12 +487,7 @@ function Shop(props: Dressed) {
                 </div>
               )}
             </div>
-            {parts.removal !== null && (
-              <>
-                <RemovePrice n={parts.removal} />
-                <CardRows zone="remove" o={pageObs(props.model)} cards={parts.remove} size={deck} />
-              </>
-            )}
+            {parts.removal !== null && <TakeOut n={parts.removal} cards={parts.remove} o={pageObs(props.model)} size={deck} send={props.send} />}
             <Plain legal={parts.plain} />
           </>
         );
@@ -409,14 +496,62 @@ function Shop(props: Dressed) {
   );
 }
 
-/** What taking a card out costs, over the deck she would take it from. */
-function RemovePrice(props: { readonly n: number }) {
-  const tip = useTip({ title: `Take a card out: ${props.n} prize money`, line: "Pick a card of your deck, and it goes for good." });
+/** The drop target a card of the deck is dragged onto to go (page.ts `data-drop`): the take-out control. */
+const BIN = DROP.takeOut;
+
+/**
+ * The key the take-out control sends: the removal of the card picked, or null while none is (a card of the deck is
+ * picked first, then taken out).
+ */
+export function takeOutKey(cards: readonly Offered[], picked: number | null): ActionKey | null {
+  return cards.find((c) => c.uid === picked)?.k ?? null;
+}
+
+/**
+ * Taking a card of the deck out: the deck drawn small, each card picked by a click, and the take-out control, which
+ * takes the card picked out for its price; or a card dragged onto that control. Regression (the first-timer, T7 r1 p1,
+ * 2026-12-11): each card of the deck was the button that took it out, so one click to look at a card deleted it, with
+ * no word at rest and no undo.
+ */
+function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"] }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const { w, h, perRow } = props.size;
+  const key = takeOutKey(props.cards, picked);
+  const name = props.cards.find((c) => c.uid === picked);
+  const title = name === undefined ? null : faceOf(name.card, name.uid, props.o).title;
+  const tip = useTip({ title: `Take a card out: ${props.n} prize money`, line: "Pick a card of your deck, then take it out here. It goes for good." });
   return (
-    <span {...tip} role="img" aria-label={`Take a card out for ${props.n} prize money`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 28, flex: "none", fontSize: "var(--fs-lg)" }}>
-      <Glyph name="discard" size={22} />
-      <Price n={props.n} />
-    </span>
+    <>
+      <ActionButton actionKey={key} reason="Pick a card of your deck first." tip={tip} attrs={{ "data-drop": BIN }} control="take-out" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
+        <Glyph name="discard" size={22} />
+        <span className="display">{title === null ? "Take a card out" : `Take out ${title}`}</span>
+        <Price n={props.n} />
+      </ActionButton>
+      <div className="row" data-zone="remove" data-glide="" style={{ justifyContent: "center", gap: 8, width: Math.min(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
+        {props.cards.map((c) => {
+          const face = faceOf(c.card, c.uid, props.o);
+          return (
+            // Each its own name (`pick-out:<uid>`): the resize sweep tells controls of one name apart by their order,
+            // which shifts while a neighbour glides, and read the row as jumping (gfx:input, T7 r1 p1).
+            <UiButton key={c.uid} control={`pick-out:${c.uid}`} label={`Pick ${face.title}`} selected={picked === c.uid} disabled={c.k === null} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+              <SmallFace
+                face={face}
+                w={w}
+                h={h}
+                zone="remove"
+                selected={picked === c.uid}
+                onPointerDown={(e) => {
+                  const k = c.k;
+                  if (k === null) return;
+                  startDrag({ uid: c.uid, from: "remove", event: e.nativeEvent, card: designRect(e.currentTarget), blocked: () => false, onDrop: (_card, target) => (target === BIN ? (props.send({ kind: "act", key: k }), "taken") : "none") });
+                }}
+              />
+            </UiButton>
+          );
+        })}
+      </div>
+      <DragLayer faceOf={(uid) => { const c = props.cards.find((x) => x.uid === uid); return c === undefined ? null : small(faceOf(c.card, c.uid, props.o), w); }} />
+    </>
   );
 }
 
@@ -448,28 +583,32 @@ function Study(props: Dressed) {
 
 /**
  * The ending's words: the story's own (bible/story.ts). Lost, the Site's report and his one line (`loss/report`,
- * `loss/line`); won, his first line of the act's close (`a1-close`): the night's first day done. He is the telling's
- * voice, so his lines are said with no name, as the plan's scenes say them. The report is said a sentence a line, its
+ * `loss/line`); won, his first line of the act's close (`a1-close`): the night's first day done. The report is said a sentence a line, its
  * second sentence as two: a line over the picture holds at most twelve words (screen.dress), and the story's second
- * sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report to the story's lane).
+ * sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report to the story's lane). His own lines carry
+ * his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the telling's own.
  */
 export function endingLines(won: boolean): readonly { readonly by: string | null; readonly text: string }[] {
-  if (won) return [{ by: null, text: "That's day one. Ninety-nine to go." }];
-  return ["Incident closed.", "The Beast is back in his cell.", "This time it has a lock.", "Hey! Who locked this?"].map((text) => ({ by: null, text }));
+  const him = speakerName("player");
+  if (won) return [{ by: him, text: "That's day one. Ninety-nine to go." }];
+  return [...["Incident closed.", "The Beast is back in his cell.", "This time it has a lock."].map((text) => ({ by: null, text })), { by: him, text: "Hey! Who locked this?" }];
 }
 
 /**
  * His block at the end: what this run caged, as the pen's own words carry it ("9 cells, one at a hundred days";
  * mechanics/pen/index.ts `run.carried`), and not a dare's forfeit still owed, which the run's end makes moot.
  */
-function Caged(props: { readonly o: Observation }) {
+function Caged(props: { readonly o: BeastObs }) {
   const lines = (props.o.run.carried ?? []).filter((l) => /\bcells?\b/.test(l));
-  const tip = useTip({ title: "Your block", line: "What this run shut in." });
+  const tip = useTip({ title: "Your block", line: "What this run shut in: how many, and in how many cells." });
   if (lines.length === 0) return null;
+  // Said by the count the bell keeps (the subscribed, `inCells`), then its cells, so the two numbers on the page are one
+  // count. Regression (the lookers, T7 r1 p1, 2026-12-11): "13 subscribed" stood beside "Locked up: 9 cells".
+  const said = `Locked up: ${props.o.inCells}, in ${lines.join(", ")}`;
   return (
-    <span {...tip} role="img" aria-label={lines.join(", ")} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-lg)" }}>
+    <span {...tip} role="img" aria-label={said} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-lg)" }}>
       <Glyph name="cage" size={24} />
-      <span>{lines.join(", ")}</span>
+      <span>{said}</span>
     </span>
   );
 }
@@ -481,9 +620,9 @@ function Ending(props: Dressed) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={ART.home} lines={endingLines(won)} words="story">
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={won ? ART.home : ART.lost} lines={endingLines(won)} words="story">
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-          {o !== null ? <Caged o={o} /> : <span />}
+          {o !== null ? <Caged o={o as BeastObs} /> : <span />}
           <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
             TITLE SCREEN
           </button>
@@ -511,9 +650,7 @@ function Deck(props: Props) {
   const size = deckFit(cards.length, props.box.size.h);
   return (
     <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: Math.min(cards.length, size.perRow) * (size.w + 6) - 6 }}>
-      {cards.map((c) => (
-        <Card key={c.uid} face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />
-      ))}
+      {cards.map((c) => (size.w < HAND_W ? <SmallFace key={c.uid} face={faceOf(c, c.uid, o)} w={size.w} h={size.h} zone={ZONE.deck} /> : <Card key={c.uid} face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />))}
     </div>
   );
 }
@@ -528,7 +665,10 @@ function MapDrawer(props: Props) {
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
 export function scenePictures(o: Observation | null): readonly ScenePicture[] {
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })));
+  // His own lines are named as every other speaker's are, as the intro and the fight's captions name him. Regression (the
+  // lookers, T7 r1 p1, 2026-12-11): a scene dropped his name, so in Cell One "I told him to go first." read as nobody's,
+  // or as Nan's, and VOICE.md has no narrator.
+  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? speakerName("player") : l.name, text: l.says })) })));
 }
 
 /**
@@ -572,6 +712,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   return {
+    // The title as his video's cover (cover.tsx).
+    title: Cover,
     run: at(Run),
     layer: layerOf,
     fight: at(Fight),

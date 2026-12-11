@@ -141,6 +141,13 @@ export type BeastObs = Observation & {
    * the block only as words (`run.carried`).
    */
   readonly inCells: number;
+  /**
+   * The fight just won, by its case id, on the reward page that follows it (the core's `run.lastEncounter`), so the page
+   * says the room's way out (its scene's `close`); null on every other page.
+   */
+  readonly wonLast: string | null;
+  /** The forfeits of dares lost as a room cleared, owed at the next fight's first turn (the dare's run state, `owed`). */
+  readonly owed: readonly number[];
 };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
@@ -210,7 +217,7 @@ export const ZONE = {
 export const WHERE = { card: (uid: number) => `card:${uid}`, thing: (uid: number) => `thing:${uid}` } as const;
 
 /** Drop targets (`data-drop`): each thing not behind the door, by its figure id. */
-export const DROP = { thing: (uid: number) => thingFigure(uid) } as const;
+export const DROP = { thing: (uid: number) => thingFigure(uid), takeOut: "take-out" } as const;
 
 /**
  * Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key
@@ -246,6 +253,8 @@ export const VALUE = {
   /** Cells shut this fight, and the things caught in them. */
   cells: "cells",
   caught: "caught",
+  /** The pen's bursts this fight (S21: each costs more than the last), the plate's one sign of that. */
+  bursts: "bursts",
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with and its rattle, by figure. */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
@@ -320,6 +329,8 @@ export const ART = {
   post: "bg/cells/post",
   home: "bg/block/home",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
+  /** The lost ending: him back in his cell, its door locked on him (story `loss/report`); drawn in code until painted. */
+  lost: "panel/loss",
 } as const;
 
 /**
@@ -392,8 +403,14 @@ export type Look = {
   cardArt(card: string): string | null;
   /** The open pen's door drawn over a held thing (bars in front, the door ajar, his chalk tick), at a figure's box (2.8). */
   heldDoor: Drawn;
+  /** A shut cage drawn over a caged figure whose caged pose is not painted (packet section 9), at its figure's box. */
+  cage: Drawn;
+  /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */
+  cagePainted(figure: string): boolean;
   /** His chalk tally of `n` days, in fives, for the pen's door and a cell's mark. */
   tally(n: number): Drawn;
+  /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
+  camera: Drawn;
 };
 
 /** A rect a part of the fight is placed in, in design pixels, as the layout gives it. */

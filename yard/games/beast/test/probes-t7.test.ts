@@ -400,8 +400,8 @@ describe("M6: the Hall Monitor's Shut the Door is explained before the press it 
 describe("M10: a dare's stakes are on the card before it is played", () => {
   it("Last to Leave and I Bet I Can say what they pay and what they cost", () => {
     const text = (k: KindKey) => cardText({ game: pack, combat: null }, pack.content.cards[kindId(k)]!, false);
-    expect(text("last_to_leave")).toMatch(/for 5 gold, or lose 7 health, 3 more per dare open/);
-    expect(text("bet_i_can")).toMatch(/for 10 gold, or lose 7 health/);
+    expect(text("last_to_leave")).toMatch(/for 5 prize money, or lose 7 health, 3 more per dare open/);
+    expect(text("bet_i_can")).toMatch(/for 10 prize money, or lose 7 health/);
   });
 });
 

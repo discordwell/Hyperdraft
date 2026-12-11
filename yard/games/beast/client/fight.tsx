@@ -13,7 +13,7 @@
 // their numbers (`PenTurn.previews`: M1, LN43, the push a thing will have is on the screen before the play that pushes
 // it past its nerve).
 
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -39,11 +39,11 @@ import { behindCount } from "./behind.ts";
 import { look } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DISC, DRESS } from "./dress.tsx";
-import { CHALK, Count, Dares, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, PlayDisc, forecastLine } from "./pen.tsx";
+import { CHALK, Count, DANGER, Dares, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, PlayDisc, forecastLine } from "./pen.tsx";
 import type { BeastObs, DoorPlan, GlyphName, Keys, Model, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
 import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { AtPress, HandCard, Layout, Placed, ThingShown } from "./table.tsx";
-import { atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, stageDress, standing, thingShown } from "./table.tsx";
+import { SLOT, atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, sizeOf, stageDress, standing, thingShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -113,17 +113,24 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
  * behind a hover. A count not known yet (the fight's first turn has not begun) is left blank.
  */
 function PlayedSpot(props: { readonly n: number | null }) {
-  const tip = useTip({ title: "Played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." });
+  const tip = useTip({ title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." });
   return (
-    <span {...tip} data-zone={ZONE.played} role="img" aria-label={props.n === null ? "Played this turn" : `Played this turn ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85, fontSize: "var(--fs-lg)" }}>
+    <span {...tip} data-zone={ZONE.played} role="img" aria-label={props.n === null ? "Cards played this turn" : `Cards played this turn: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85, fontSize: "var(--fs-lg)" }}>
       <Glyph name="played" size={24} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.played}>{props.n}</span>}
     </span>
   );
 }
 
+/**
+ * The turn the play disc speaks for: the one the page shows, so while a press plays out its tooltip still says that
+ * turn's forecast; else the newest. Regression (the looker-screen, T7 r1 p1, 2026-12-11): it said the next turn's
+ * forecast ("Then they hit you for 23") while the screen still played this turn's hits.
+ */
+export const discTurn = (m: Pick<Model, "obs" | "shown">): PenTurn | null => (m.shown as BeastObs | null)?.turn ?? (m.obs as BeastObs | null)?.turn ?? null;
+
 /** What the play disc's tooltip says: what the press will do with the door in force, or that it ends the turn. */
-function pressLine(t: PenTurn | null, pen: PenShown | null, nameOf: (uid: number) => string): string {
+export function pressLine(t: PenTurn | null, pen: PenShown | null, nameOf: (uid: number) => string): string {
   const p = planNow(t);
   const pv = t?.pen ?? pen;
   return p === null || pv === null ? "Ends your turn. Then the things move." : forecastLine(p, pv, nameOf);
@@ -145,7 +152,7 @@ export function Held(props: { readonly o: Observation }) {
 function LeftBehind(props: { readonly o: Observation }) {
   const n = behindCount(game, props.o);
   if (n === null) return null;
-  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`${n} loose ahead`} tip={{ title: `${n} loose ahead`, line: `${n === 1 ? "A hard room" : "Hard rooms"} you walked past. What was in ${n === 1 ? "it" : "them"} is loose up ahead now.` }} />;
+  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={{ title: `Hard rooms walked past: ${n}`, line: `What was in ${n === 1 ? "it" : "them"} got out, and is waiting further on.` }} />;
 }
 
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
@@ -167,19 +174,30 @@ const CLASS_WORD: Readonly<Record<ThingLine["cls"], string>> = { safe: "Safe", e
 
 /** What a thing's class mark says behind its hover: how hard it is to hold, and what it would push with and why. */
 export function classLine(x: ThingLine): string {
-  const parts = [`its strain of ${x.strain}`];
-  if (x.panic > 0) parts.push(`${x.panic} of panic`);
-  const took = x.took > 0 ? `, less the ${x.took} it took of the prize` : "";
-  const where = x.inside ? "In the pen it pushes" : x.runs === null ? "In the pen it would push" : "It runs in as the turn ends and pushes";
-  return `${where} the bars with ${x.push}: ${parts.join(" and ")}${took}. Held, it rattles ${x.rattle} ${x.rattle === 1 ? "bar" : "bars"} off each turn.`;
+  // "In the pen it would push the bars with 6: its strain of 6. Held, it rattles 1 bar off" read cold as nobody's words
+  // (the fixer, 2026-12-11): what it pushes with, and why when there is more to it than its kind.
+  const where = x.inside ? "In the pen, it pushes on the bars with" : x.runs === null ? "Once it's in the pen, it will push on the bars with" : "It runs into the pen when you end the turn, and pushes on the bars with";
+  const more = [...(x.panic > 0 ? [`${x.panic} more for being frightened past its nerve`] : []), ...(x.took > 0 ? [`less the ${x.took} the pot paid it`] : [])];
+  const why = more.length === 0 ? "" : ` That's ${x.strain} for its kind, ${more.join(", and ")}.`;
+  return `${where} ${x.push}.${why} While you hold the door, it knocks ${x.rattle} ${x.rattle === 1 ? "bar" : "bars"} off each turn.`;
 }
 
 /** What the tick on a thing says: how it comes into the pen at the press with the door in force, or that the door catches it. */
 export function tickTip(a: NonNullable<AtPress>, x: ThingLine | null): { readonly glyph: GlyphName; readonly title: string; readonly line: string } {
-  const push = x === null ? "" : `, pushing ${x.push}`;
-  if (a === "caught") return { glyph: "cage", title: "Caught as the turn ends", line: "The door shuts on it when you end the turn." };
-  if (a === "lured") return { glyph: "lured", title: "The pot brings it in", line: `It comes into the pen as the turn ends, for ${x?.took ?? 0} of the prize${push}.` };
-  return { glyph: "runs", title: "Runs in as the turn ends", line: `Its Fright has reached its nerve: it runs into the pen as the turn ends${push}.` };
+  const push = x === null ? "" : `, and pushes on the bars with ${x.push}`;
+  if (a === "caught") return { glyph: "cage", title: "Locked up when you end the turn", line: "The door shuts on it when you end the turn, and it's out of the fight for good." };
+  if (a === "lured") return { glyph: "lured", title: "The pot brings it in", line: `The pot pays it ${x?.took ?? 0} to come into the pen when you end the turn${push}.` };
+  return { glyph: "runs", title: "Runs into the pen when you end the turn", line: `It's frightened up to its nerve, so it runs into the pen when you end the turn${push}.` };
+}
+
+/** A hand card that cannot be played: faded, with why behind its hover. */
+function DeadCard(props: { readonly name: string; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: "This card can't be played. It does nothing in your hand." });
+  return (
+    <span {...tip} data-unplayable="" style={{ display: "block", width: "100%", height: "100%", opacity: 0.55, filter: "grayscale(0.6)" }}>
+      {props.children}
+    </span>
+  );
 }
 
 /** The nerve bar (2.1): Fright fills it in his chalk and runs past its end by the panic; a preview is drawn dashed after it. */
@@ -210,7 +228,7 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
   const x = t.line;
   const fig = t.figure;
   const arrived = useArrived(fig);
-  const tip = useTip({ title: t.name, line: x === null ? "" : `Fright ${t.fright} of nerve ${t.nerve}.${t.panic > 0 ? ` ${t.panic} past it, which it pushes with.` : ""}` }, { focusable: props.actionKey === null });
+  const tip = useTip({ title: t.name, line: x === null ? "" : t.panic > 0 ? `Fright ${t.fright} out of ${t.nerve}: it's ${t.panic} past its nerve, and pushes that much harder in the pen.` : `Fright ${t.fright} out of ${t.nerve}. At ${t.nerve} it runs into the pen.` }, { focusable: props.actionKey === null });
   const ghost = props.preview === null || props.preview.fright === t.fright ? null : props.preview.fright;
   const pushGhost = props.preview === null || x === null || props.preview.push === x.push ? null : props.preview.push;
   const tick = props.press !== null ? tickTip(props.press, x) : props.preview !== null && props.preview.runs !== null && x?.inside !== true ? tickTip(props.preview.runs === "prize" ? "lured" : "runs", x) : null;
@@ -228,7 +246,7 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
         )}
         {x !== null && !x.porter && <NerveBar t={t} ghost={ghost} />}
         {t.panic > 0 && (
-          <span className="display" style={{ color: CHALK, fontSize: 16, flex: "none" }}>
+          <span className="display" data-danger-chip="" style={{ ...DANGER, fontSize: 16, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{t.panic}</span>
           </span>
         )}
@@ -252,7 +270,7 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
       data-plate-of={fig}
       className="plate"
       role="group"
-      aria-label={`${t.name}, Fright ${t.fright} of nerve ${t.nerve}`}
+      aria-label={`${t.name}, Fright ${t.fright} out of ${t.nerve}`}
       // The plate's own hover is the tooltip's too when the tooltip is the plate's: a handler set here alone would stand in
       // place of the tooltip's, and its tooltip would never open on entering (the input loop's tip spec, 2026-12-11).
       onPointerEnter={(e) => {
@@ -280,12 +298,21 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
  * A hover over a figure on the stage, naming it (the stage draws no words): its box, under its intent and its plate. It
  * takes no press and holds no control.
  */
-function FigureTip(props: { readonly f: Placed; readonly title: string; readonly line: string; readonly width?: number }) {
+function FigureTip(props: { readonly f: Placed; readonly title: string; readonly line: string; readonly width?: number; readonly actionKey?: ActionKey | null }) {
   const arrived = useArrived(props.f.id);
   const tip = useTip({ title: props.title, line: props.line }, { focusable: false });
   const h = props.f.height;
   const w = props.width ?? Math.round(h * 0.6);
-  return <div {...tip} data-figure-tip={props.f.id} aria-hidden="true" style={{ position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, width: w, height: h, ...arrivedStyle(arrived) }} />;
+  const box = { position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, width: w, height: h, ...arrivedStyle(arrived) } as const;
+  // With a card picked up that can be aimed at it, the figure plays it, as its plate does: a player clicks the thing
+  // (the first-timer, T7 r1 p1, 2026-12-11: a click on the moth showed its tooltip and played nothing).
+  if (props.actionKey !== undefined && props.actionKey !== null)
+    return (
+      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.f.id }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
+        <span />
+      </ActionButton>
+    );
+  return <div {...tip} data-figure-tip={props.f.id} aria-hidden="true" style={box} />;
 }
 
 /** The open pen's door drawn over a held thing (2.8: bars in front, the door ajar, his chalk tick), at its figure's box. */
@@ -294,6 +321,17 @@ function HeldDoor(props: { readonly f: Placed }) {
   const h = props.f.height;
   const w = Math.round(h * 0.72);
   return <DrawnBox svg={look.heldDoor({ w, h })} w={w} h={h} attrs={{ "data-held-door": props.f.id }} style={{ position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, zIndex: 1, ...arrivedStyle(arrived) }} />;
+}
+
+/**
+ * A shut cage over a caged thing whose caged pose is not painted (art.tsx `cage`), at its figure's box and as wide as the
+ * figure reaches: a stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter
+ * (the lookers, T7 r1 p1, 2026-12-11: the Office Chair shut in).
+ */
+function CageOver(props: { readonly f: Placed; readonly enemy: string }) {
+  const h = props.f.height;
+  const w = Math.round(h * Math.min(1.3, Math.max(0.7, 2 * sizeOf(props.enemy).reach + 0.1)));
+  return <DrawnBox svg={look.cage({ w, h })} w={w} h={h} attrs={{ "data-cage-drawn": props.f.id }} style={{ position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, zIndex: 1 }} />;
 }
 
 /**
@@ -311,6 +349,38 @@ export function cageDays(pen: Pick<PenShown, "cellsShut"> | null, caged: readonl
   return out;
 }
 
+// ---- the hand's places -----------------------------------------------------------------------------------------------------
+
+/** Where each card of the hand stands this turn: its slot by uid, for the turn it was laid out in. */
+export type Places = { readonly turn: string; readonly at: ReadonlyMap<number, number> };
+
+/**
+ * Each hand card's slot: the one it had earlier this turn, else the first slot no card holds; a new turn lays the hand
+ * out afresh. A card played leaves its slot empty until the turn ends, so the card beside it does not slide under the
+ * pointer. Regression (the looker-screen, T7 r1 p1, 2026-12-11): the hand closed up after a click play, Lean on It slid
+ * from 674 to 544 px under the pointer, and a second click played a card the player had not aimed at.
+ */
+export function keepPlaces(prev: Places | null, turn: string, hand: readonly number[]): Places {
+  const kept = prev !== null && prev.turn === turn ? prev.at : new Map<number, number>();
+  const now = new Set(hand);
+  const at = new Map<number, number>();
+  // The cards still in hand keep their slots; a card played this turn keeps its slot empty (and takes it back on undo).
+  for (const uid of hand) {
+    const was = kept.get(uid);
+    if (was !== undefined && ![...at.values()].includes(was)) at.set(uid, was);
+  }
+  for (const [uid, i] of kept) if (!now.has(uid) && ![...at.values()].includes(i)) at.set(uid, i);
+  const taken = new Set(at.values());
+  let next = 0;
+  for (const uid of hand) {
+    if (at.has(uid)) continue;
+    while (taken.has(next)) next++;
+    at.set(uid, next);
+    taken.add(next);
+  }
+  return { turn, at };
+}
+
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
 /** A refused drop's words, shown over the hand for a moment. */
@@ -326,6 +396,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [overThing, setOverThing] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const touched = useRef(false);
+  const places = useRef<Places | null>(null);
   const latest = useRef(m);
   latest.current = m;
   const drag = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
@@ -392,10 +463,19 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     });
   };
   const hero = placed(HERO)!;
-  const slots = l.slots(held.hand.length);
+  // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
+  const turnKey = `${enc.case.id as string}:${v?.turn ?? 0}`;
+  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
+  places.current = kept;
+  // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest.
+  const slotCount = Math.max(held.hand.length, ...[...kept.at.values()].map((i) => i + 1));
+  const slots = l.slots(slotCount);
+  const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
+  for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const peekUid = peek ?? aim;
-  const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
-  const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
+  const peekAt = peekUid === null ? -1 : inSlot.findIndex((x) => x?.uid === peekUid);
+  // A card drawn by its spine, or narrower than a card's size, shows its whole face above its slot while pointed at.
+  const peeked = peekAt < 0 || (slots[peekAt]?.spine !== true && (slots[peekAt]?.w ?? SLOT.w) >= SLOT.w) ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
@@ -412,7 +492,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `Prize money ${o.run.gold}`, line: "Spent between fights." }} />}
         right={
           <>
-            <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you have." }} />
+            <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you have." }} />
             <Held o={o} />
             <LeftBehind o={o} />
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every room of the floor and the ways between them." }} />}
@@ -422,10 +502,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
+      {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <FigureTip f={hero} title="The Beast" line="You. Get every one of them back in a cage." />
       {things.map((t) => {
         const f = placed(t.figure);
-        return f === undefined ? null : <FigureTip key={`tip-${t.uid}`} f={f} title={t.name} line={t.stand === "held" ? "Behind the door, held. Shut it to cage what's in there." : t.line === null ? "Loose." : `Loose. Frighten it to its nerve and it runs into the pen.`} />;
+        return f === undefined ? null : <FigureTip key={`tip-${t.uid}`} f={f} actionKey={t.stand === "held" ? null : (aimKeys.find((k) => k.target === t.uid)?.key ?? null)} title={t.name} line={t.stand === "held" ? "Behind the door, held. Shut it to cage what's in there." : t.line === null ? "Loose." : `Loose. Frighten it to its nerve and it runs into the pen.`} />;
       })}
       {caged.map((c) => {
         const f = placed(thingFigure(c.uid));
@@ -457,6 +539,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {caged.map((c) => {
         const f = placed(thingFigure(c.uid));
+        return f === undefined || look.cagePainted(look.figureArt(c.enemy)) ? null : <CageOver key={`cage-${c.uid}`} f={f} enemy={c.enemy} />;
+      })}
+      {caged.map((c) => {
+        const f = placed(thingFigure(c.uid));
         const days = cellDays.get(c.uid);
         if (f === undefined || days === undefined) return null;
         return <DrawnBox key={c.uid} svg={look.tally(days)({ w: 44, h: 26 })} w={44} h={26} attrs={{ "data-cage-days": String(days), "data-cage-of": f.id }} style={{ position: "absolute", left: f.feet.x - 22, top: f.feet.y - Math.round(f.height * 0.42), zIndex: 1 }} />;
@@ -480,17 +566,30 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
           {slots.map((r, i) => {
-            const h = held.hand[i];
+            const h = inSlot[i];
             const spot = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
-            // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
-            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...spot, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            // The table's slots keep their places whether or not a card is in them, and an empty one draws nothing: a dashed
+            // well where a card was played read as a missing card (the verifier, 2026-12-11).
+            if (h === undefined) return null;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h, h.uid, o)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />;
+            // A card narrower than a card's size (a hand of six or seven at 1024 by 768) shows its name, its Loud number
+            // and its glyph, its rules on the peek: Last to Leave's rules did not stand in a 98 px face (screen.clipping,
+            // the gate of T7 r1 p1), and L74 puts sentences behind a hover.
+            const narrowCard = r.w < SLOT.w && !r.spine;
+            const card = <Card face={narrowCard ? { ...faceOf(h, h.uid, o), text: "" } : faceOf(h, h.uid, o)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />;
+            // A card that can never be played (Hard's junk) is drawn faded, and says so when pointed at (the lookers, T7 r1
+            // p1, 2026-12-11: Dead Air looked playable, and a click did nothing and said nothing).
+            const dead = choice === null && !h.playable && plays.length === 0;
+            const face = dead ? <DeadCard name={h.name}>{card}</DeadCard> : card;
             const fan = { "data-fan": "hand" };
-            const control =
-              choice !== null ? (
+            // A dead card is no control: a disabled button takes no hover in some browsers, and its words are its hover.
+            const control = dead ? (
+              <span data-fan="hand" style={{ position: "absolute", inset: 0 }}>
+                {face}
+              </span>
+            ) : choice !== null ? (
                 <ActionButton actionKey={chosen} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
@@ -533,7 +632,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             DONE
           </ActionButton>
         ) : (
-          <PlayDisc pressKey={press} plan={planNow(nowTurn)} line={pressLine(nowTurn, pen, nameOf)} disc={ps.disc} label={ps.label} face={dress?.endTurn === undefined ? undefined : <span style={{ display: "inline-block", transform: `scale(${Math.min(ps.disc.w, ps.disc.h) / DISC})`, transformOrigin: "center", lineHeight: 0 }}>{dress.endTurn}</span>} />
+          <PlayDisc pressKey={press} plan={planNow(discTurn(m))} line={pressLine(discTurn(m), pen, nameOf)} disc={ps.disc} label={ps.label} face={dress?.endTurn === undefined ? undefined : <span style={{ display: "inline-block", transform: `scale(${Math.min(ps.disc.w, ps.disc.h) / DISC})`, transformOrigin: "center", lineHeight: 0 }}>{dress.endTurn}</span>} />
         )}
         {plan !== null && choice === null && <HitsAfter plan={plan} spot={ps.hits} />}
         {/* The dress by the play disc, outside it (LN27; dress.tsx `byEndTurn`): while the disc ends the turn, never by DONE. */}

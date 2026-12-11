@@ -12,7 +12,8 @@ import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../p
 import { game } from "../content/index.ts";
 import { blockOf } from "../mechanics/pen/index.ts";
 import type { PenView } from "../mechanics/pen/words.ts";
-import { DOORS, PEN } from "../mechanics/types.ts";
+import type { DareRun } from "../mechanics/types.ts";
+import { DARE, DOORS, PEN } from "../mechanics/types.ts";
 import { DOOR_BLOCK, KEY } from "./shape.tsx";
 import type { BeastEvent, BeastObs, BeastState, Door, DoorEvent, Shape } from "./shape.tsx";
 import { inForce, menuOf, turnFrom, waits } from "./turn.tsx";
@@ -174,7 +175,10 @@ export const engine: Engine<Shape> = {
   observe: (s) => {
     const g = played(s.inner);
     const o = observe(g, s.inner);
-    return { ...o, door: s.door, turn: turnFrom(g, s.inner, s.door, o), inCells: inCellsOf(s.inner, o) };
+    const last = s.inner.run.lastEncounter;
+    const wonLast = o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
+    const owed = ((s.inner.run.mech?.[DARE] as DareRun | undefined)?.owed ?? []).slice();
+    return { ...o, door: s.door, turn: turnFrom(g, s.inner, s.door, o), inCells: inCellsOf(s.inner, o), wonLast, owed };
   },
   legal: legalOf,
   step: stepOf,

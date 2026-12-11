@@ -54,7 +54,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   map: { svg: inked("M3 4h18v16H3Z", PALETTE.sheet) + line("M3 12h8.5M11.5 4v16M11.5 15H21", 1.6) + dot(17, 8, 2.1, PALETTE.pink), title: "Map" },
   draw: { svg: line("M4 6.5h9v13H4ZM18.5 4v10M15.5 11l3 3 3-3"), title: "Draw pile" },
   discard: { svg: line("M11 6.5h9v13h-9ZM5.5 14V4M2.5 7l3-3 3 3"), title: "Discard pile" },
-  played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Played this turn" },
+  played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Cards played this turn" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
 
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----
@@ -102,7 +102,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   cut: { svg: line("M4.5 3.5v17M19.5 3.5v17", 2.4) + line("M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6", 2) + inked(ellipse(7, 17.4, 2, 2) + ellipse(17, 17.4, 2, 2), PALETTE.lemon, 1.2), title: "Cuts the bars" },
   shuts: { svg: inked("M10 3h11v18H10Z", PALETTE.door) + line("M2 12h6.4M5.4 8.8L8.6 12l-3.2 3.2", 2.2), title: "Shuts the door" },
   opens: { svg: line("M3 3h9v18H3Z") + inked("M12 3l6 2.2v13.6L12 21Z", PALETTE.door, 1.4) + line("M15.6 12h6.4M19 8.8l3.2 3.2-3.2 3.2", 2), title: "Opens the door" },
-  lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Loses its move" },
+  lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   unread: { svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="${CUR}" stroke-width="1.6" stroke-dasharray="3 2.6"/>` + line(QUESTION, 2) + dot(12.4, 17.4, 1.3), title: "Unknown move" },
 
   // ---- statuses: chips under their owner ----

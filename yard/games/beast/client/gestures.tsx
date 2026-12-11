@@ -8,6 +8,8 @@
 //   door:<d>        a click on the door's switch, the setting that carries its key            (pen.tsx DoorSwitch)
 //   endTurn:<d>     a click on the play disc (`data-control="end-turn"`), which carries the press's key; E too
 //                   (fight.tsx `fightKeys`; its keycap shows in the disc's tooltip once a key has been used)
+//   removeCard      a drag of the deck's card in Nan's hatch onto the take-out control (views.tsx `TakeOut`; a click
+//                   on the card, then on the control, too): no single click takes a card out
 //   anything else   a click on the control that carries its key (the run on the Site's plan, a reward, Nan's hatch,
 //                   the rest, the ending, a choice from the hand)
 
@@ -27,5 +29,6 @@ export const gestures: Gestures<Shape> = (l, obs) => {
     return { kind: "click", at: sel.action(l.key) };
   }
   if (a.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
+  if (a.t === "removeCard") return { kind: "drag", from: `${sel.card(a.card as unknown as number)}[data-card-zone="remove"]`, to: sel.drop(DROP.takeOut) };
   return { kind: "click", at: sel.action(l.key) };
 };

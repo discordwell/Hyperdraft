@@ -220,13 +220,13 @@ describe("the facts", () => {
       for (const x of e.enemies) want.push(valueField.hp(thingFigure(x.uid)), valueField.maxHp(thingFigure(x.uid)), valueField.block(thingFigure(x.uid)));
       const turn = o.turn;
       if (turn !== null) {
-        want.push(VALUE.bars, VALUE.holds, VALUE.push, VALUE.pushAtPress, VALUE.days, VALUE.pot, VALUE.hype, VALUE.cells, VALUE.caught, VALUE.hits, VALUE.hitsPast);
+        want.push(VALUE.bars, VALUE.holds, VALUE.push, VALUE.pushAtPress, VALUE.days, VALUE.pot, VALUE.hype, VALUE.cells, VALUE.caught, VALUE.bursts, VALUE.hits, VALUE.hitsPast);
         for (const x of turn.pen.things) want.push(VALUE.fright(thingFigure(x.uid)), VALUE.nerve(thingFigure(x.uid)), VALUE.panic(thingFigure(x.uid)), VALUE.thingPush(thingFigure(x.uid)), VALUE.rattle(thingFigure(x.uid)));
         turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
       }
       expect(want.filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plate's).
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|in-cells|bars|holds|push|push-at-press|days|pot|hype|cells|caught|hits|hits-past)|(fright|nerve|panic|push|rattle):e\d+|dare-(bet|forfeit|pays):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|in-cells|bars|holds|push|push-at-press|days|pot|hype|cells|caught|bursts|hits|hits-past)|(fright|nerve|panic|push|rattle):e\d+|dare-(bet|forfeit|pays):\d+)$/);
     }
   });
 
