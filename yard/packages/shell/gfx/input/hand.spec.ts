@@ -88,6 +88,9 @@ for (const size of SIZES) {
     await page.mouse.move(2, 2);
     await expect.poll(() => peekName(page)).toBeNull();
     mkdirSync(OUT, { recursive: true });
+    // A hand played by dragging alone (the bench's: cards laid on slots) has no control a key or a touch presses.
+    const pressed = await page.evaluate(() => document.querySelector('[data-zone="hand"] button [data-card-uid]') !== null);
+    test.skip(!pressed, "the game's hand is played by dragging its cards, not by pressing them");
     // Focused by the keys: Tab reaches each card in turn, and its face is shown.
     await page.locator(`${sel(cards[0]!.uid)}`).locator("xpath=ancestor::button[1]").focus();
     for (const c of cards.slice(0, 4)) {

@@ -180,6 +180,7 @@ row, a prize stop, hard fights that leave a flag the last fight reads) drawn by 
 | A hand larger than a row of whole cards | the shell's `handRow` (ui/hand.ts), Card `spine` | past what stands side by side the row fans: every card but the last by its spine (cost and glyph, no word), at least `SPINE_LEAST` wide, the cards narrower only past what the row holds (eighteen at 1024 by 768 in the template); the whole face over the row while pointed at, focused or picked (the template's peek); a first touch on a spine picks the card, a second plays it. The gesture driver presses a control where it is seen (gfx/drive.ts `seenPoint`) |
 | A stage too small to read | the walker, `screen.figure-size` | the walker records the stage's figures' drawn heights (`PageRead.stage`); the tallest on a fight stands at least half the art check's figure band (rows 430 to 880 of 1080), 20.8% of the screen (row L57-figure-size) |
 | A filled dress | the template's `clientWith(dress)` | a game that fills `DRESS` gets its pages dressed and its window handed to the shell (`GameClient.frame`) |
+| The input loop on a new game's slice | the shell's specs | `dress.spec` reads any framed game's own dress (the frame fixture's exact dress and its `?dress=over` only where the game says it plants them, `__yard.game.dressPlants`); a scene may follow the introduction; no spec acts on a page under a panel (it goes on from it, or picks another frame) |
 
 ## 3. What T7 of a game does
 

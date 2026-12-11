@@ -94,7 +94,7 @@ const PEEK_LIFT = 44;
  * A fanned card's whole face, drawn above its slot over the row while it is pointed at, focused or picked: its name,
  * its picture and its text, which its spine leaves out. It takes no pointer, so the row under it is pressed as before.
  */
-function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
   const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
   return (
     <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
