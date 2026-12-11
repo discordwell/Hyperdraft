@@ -50,6 +50,25 @@ export type StageLook = {
    * before the glass opens: each picture, its foot on the floor at the mark, its height.
    */
   readonly pieces: readonly SetPiece[];
+  /**
+   * Things laid over the plate that its painting lacks (PLATE_PROPS), each its picture, where its waterline or foot
+   * stands on screen, its width and its tilt in degrees.
+   */
+  readonly props: readonly StageProp[];
+};
+
+export type StageProp = { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly tilt: number };
+
+/**
+ * A plate's props: what its painting lacks that the picture must show, drawn in code until the art run paints it. x a
+ * share of the plate, w a share of Augie's height; `on: "water"` floats it on the rival's water, its waterline at the
+ * surface, rising and falling with it. Sluice Gate Nine (act2.read.md screen 435; Her Mark 4d, item 5): Dunne's green
+ * hat against the open gate by its valve wheel (content's subject at 0.05). Augie lunges left at the wheel from 0.12
+ * and 0.14, his back foot reaching about 0.06 and his coat about 0.05 at the water's high levels (looked at in the
+ * record's frames at 1440): at 0.06 the hat lay under his foot, so it floats at the gate's edge, clear of him.
+ */
+const PLATE_PROPS: Readonly<Record<string, readonly { readonly key: string; readonly x: number; readonly w: number; readonly on: "water"; readonly tilt: number }[]>> = {
+  "bg/case/sluice_gate_nine": [{ key: "fx/dunnes_hat", x: 0.025, w: 0.17, on: "water", tilt: -9 }],
 };
 
 export type SetPiece = { readonly key: string; readonly kind: string; readonly x: number; readonly foot: number; readonly h: number };
@@ -70,7 +89,7 @@ const PIECE_ASIDE = 0.035;
  */
 export type Wading = { readonly who: string; readonly x0: number; readonly x1: number; readonly top: number };
 
-export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [], pieces: [] };
+export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [], pieces: [], props: [] };
 
 /** The lamps a meter lights, as shares of the plate (read off the paintings on a 0.05 grid). */
 const LAMPS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -176,7 +195,9 @@ export function lookOf(i: LookInput): StageLook {
         const x = pic.x + (markX(s.at) + (s.faces === "left" ? -PIECE_ASIDE : PIECE_ASIDE)) * pic.w;
         return [{ key: s.piece.picture, kind: s.piece.kind, x, foot: i.layout.floor + pic.h * 0.015, h: (PIECE_H[s.piece.kind] ?? 0.15) * i.augieHeight }];
       });
-  return { grade, night, overlays, landlord, level, lamps, pieces };
+  // A prop on the water rides its surface: none while no water stands (the level is the water's).
+  const props = (PLATE_PROPS[i.plateKey] ?? []).flatMap((p): StageProp[] => (level === null || level.kind !== p.on ? [] : [{ key: p.key, x: pic.x + (i.mirror ? 1 - p.x : p.x) * pic.w, y: level.top, w: p.w * i.augieHeight, tilt: i.mirror ? -p.tilt : p.tilt }]));
+  return { grade, night, overlays, landlord, level, lamps, pieces, props };
 }
 
 /** A split tone as a colour matrix (Pixi's 4 by 5, row major): `k` of the way to `low + L * (high - low)`, L the luminance. */

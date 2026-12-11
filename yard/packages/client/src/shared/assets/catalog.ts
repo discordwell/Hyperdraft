@@ -67,6 +67,11 @@ export const SEAM_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.
 /** Room 9's scenes, one thing on the table each (BUILD-WORDS W10 and W13, 2026-12-09; Room9.tsx `Room9Thing`). */
 export const ROOM9_THINGS = ["room9.coffee", "room9.tag", "room9.statement", "room9.face_down", "room9.last_page"] as const;
 export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone", ...SEAM_PANELS, ...ROOM9_THINGS] as const;
+/**
+ * Things the stage lays over a plate that its painting lacks (look.ts PLATE_PROPS), each drawn in code until the art run
+ * paints it (draw/stage-props.ts): Dunne's green hat on the water by Sluice Gate Nine's wheel (Her Mark 4d, item 5).
+ */
+export const STAGE_PROPS = [{ key: "fx/dunnes_hat", kind: "fx", id: "dunnes_hat", act: 2 }] as const;
 /** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
 export const OVERLAYS = [
   { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },
@@ -279,6 +284,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const a of [1, 2, 3]) rows.push(row({ key: `bg/act/${a}`, kind: "bgAct", contentId: String(a), file: `bg.act.${a}`, standin: ACT_PLATE[a] ?? null, facing: "right", poseScale: 1, role: null, act: a }));
   for (const c of cases) rows.push(row({ key: `scene/${c.id}`, kind: "scene", contentId: c.id, file: `scene.${c.id}`, standin: null, facing: "left", poseScale: 1, role: null, act: c.act }));
   for (const o of OVERLAYS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
+  for (const o of STAGE_PROPS) rows.push(row({ key: o.key, kind: o.kind, contentId: o.id, file: `${o.kind}.${o.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: o.act }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cards) rows.push(row({ key: `card/${c.id}`, kind: "card", contentId: c.id, file: `card.${c.id}`, standin: CARD_STANDIN[c.id] ?? null, facing: "right", poseScale: 1, role: null, act: null }));
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));

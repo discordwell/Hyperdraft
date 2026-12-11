@@ -188,7 +188,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   for (const [id, act] of Object.entries(ACT_PLATES)) push(ahead(`bg/case/${id}`, "bgCase", id, `bg.case.${id}`, "right", null, act));
   for (const id of ACT_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, 3));
   for (const id of STORY_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, null));
-  for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
+  for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, o.act ?? 3));
   // The screens between cases (art-hub, 2026-12-06; hub.ts): the map, the office, the shops, the library, the intro panels.
   for (const [key, h] of Object.entries(HUB)) push(ahead(key, h.kind, key, hubFile(key), "right", null, h.act));
   // Words-art (2026-12-09; words.ts): the closes, the lead cards' pictures and the day-off closes the new words need, each a

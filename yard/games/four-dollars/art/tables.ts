@@ -533,13 +533,14 @@ export function noirTables(o: {
       }
       case "scene":
       case "fx": {
-        // Act 3's two overlays (acts.ts OVERLAYS): a cut-out laid over a plate; content's own Scene rows draw nothing.
+        // The overlays (acts.ts OVERLAYS): a cut-out laid over a plate, in its act's core (Act 3's two; Dunne's hat, Act
+        // 2's); content's own Scene rows draw nothing.
         const ov = OVERLAYS[row.contentId];
         if (ov === undefined || ov.kind !== row.kind) {
           skip("no Scene in content is drawn (story §13: only the Landlord, painted as an overlay)", "none");
           break;
         }
-        job({ need: "other", size: SIZE.portrait, transparent: true, head: [ov.frame, ov.subject], body: [...style("figure", 3, "one small detail of the figure"), recipe.spriteBackground] });
+        job({ need: "other", size: SIZE.portrait, transparent: true, head: [ov.frame, ov.subject], body: [...style("figure", ov.act ?? 3, "one small detail of the figure"), recipe.spriteBackground] });
         break;
       }
       case "card": {

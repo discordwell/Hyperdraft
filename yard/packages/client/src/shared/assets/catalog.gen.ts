@@ -432,6 +432,7 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"scene/wine_cellar","kind":"scene","contentId":"wine_cellar","file":"scene.wine_cellar","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"fx/mirror_door","kind":"fx","contentId":"mirror_door","file":"fx.mirror_door","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"scene/landlord","kind":"scene","contentId":"landlord","file":"scene.landlord","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"fx/dunnes_hat","kind":"fx","contentId":"dunnes_hat","file":"fx.dunnes_hat","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/absinthe","kind":"card","contentId":"absinthe","file":"card.absinthe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/ace_in_the_hole","kind":"card","contentId":"ace_in_the_hole","file":"card.ace_in_the_hole","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/airtight_case","kind":"card","contentId":"airtight_case","file":"card.airtight_case","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

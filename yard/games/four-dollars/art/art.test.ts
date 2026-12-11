@@ -1391,7 +1391,7 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
     for (const [id, o] of Object.entries(OVERLAYS)) {
       const j = job(`${o.kind}/${id}`);
       expect([j.transparent, j.file], id).toEqual([true, `${o.kind}.${id}.png`]);
-      expect(j.prompt, id).toContain(core(3));
+      expect(j.prompt, id).toContain(core(o.act ?? 3));
       expect(j.prompt.split("\n").at(-1), id).toMatch(/^Background: fully transparent/);
     }
     for (const id of ACT_PANELS) {

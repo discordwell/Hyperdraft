@@ -1,5 +1,6 @@
 // Draws a StageLook (look.ts) on the stage: the grade as a filter on the plate, the overlays and the Landlord clipped to
-// their openings over the plate, the lamps' glows on it, and a level (the water, the concrete) over the figures' legs.
+// their openings over the plate, the lamps' glows on it, a plate's props (Dunne's hat on the water), and a level (the
+// water, the concrete) over the figures' legs.
 
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { Point } from "../shared/layout/screens.ts";
@@ -49,6 +50,8 @@ export class LookLayer {
   /** Over the figures, under the band's shade: the level, and the rite's pieces set on the floor. */
   readonly front = new Container();
   private readonly pieces = new Container();
+  /** Over the plate, under the figures and the water: a plate's props, the water's surface across each one's waterline. */
+  private readonly props = new Container();
   /** The picture each set piece's sprite shows. */
   private readonly pieceKeys = new WeakMap<Sprite, string>();
   private readonly grade = new ColorMatrixFilter();
@@ -67,7 +70,7 @@ export class LookLayer {
   constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
     this.track = track;
     this.plate = plate;
-    this.back.addChild(this.lamps, this.landlord.root, this.wading);
+    this.back.addChild(this.lamps, this.landlord.root, this.props, this.wading);
     this.lamps.blendMode = "add";
     this.front.addChild(this.level, this.pieces);
   }
@@ -108,6 +111,7 @@ export class LookLayer {
       this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
     }
     this.drawPieces(look, act);
+    this.drawProps(look, act);
     this.level.clear();
     this.wading.clear();
     const v = look.level;
@@ -127,11 +131,44 @@ export class LookLayer {
   }
 
   /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level, the set pieces. */
-  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean; readonly pieces: readonly string[] } {
+  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean; readonly pieces: readonly string[]; readonly props: readonly string[] } {
     const l = this.look;
     // The level as drawn (K5's check: it matches the meter both ways): the meter's boxes it is drawn at, and its top.
-    const pieces = this.pieces.children.filter((c) => c.visible && (c as Sprite).texture !== Texture.EMPTY).map((c) => c.label);
-    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "", pieces };
+    const drawn = (c: Container) => c.children.filter((x) => x.visible && (x as Sprite).texture !== Texture.EMPTY).map((x) => x.label);
+    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "", pieces: drawn(this.pieces), props: drawn(this.props) };
+  }
+
+  /**
+   * A plate's props (look.ts `props`), each its own picture: its waterline at its `y`, three quarters down the picture
+   * (the quarter under it is under the water, which the level's tint covers), tipped by its tilt.
+   */
+  private drawProps(look: StageLook, act: number): void {
+    while (this.props.children.length < look.props.length) {
+      const s = new Sprite();
+      s.anchor.set(0.5, 0.75);
+      this.props.addChild(s);
+    }
+    this.props.children.forEach((c, n) => {
+      const sprite = c as Sprite;
+      const p = look.props[n];
+      sprite.visible = p !== undefined;
+      if (p === undefined) return;
+      if (this.pieceKeys.get(sprite) !== p.key) {
+        this.pieceKeys.set(sprite, p.key);
+        sprite.label = p.key;
+        sprite.texture = Texture.EMPTY;
+        void this.track(loadPlate(p.key, act)).then((t) => {
+          if (t === null || this.pieceKeys.get(sprite) !== p.key) return;
+          sprite.texture = t.texture;
+          if (this.look !== null) this.drawProps(this.look, act);
+        });
+      }
+      const t = sprite.texture;
+      if (t === Texture.EMPTY || t.width === 0) return;
+      sprite.scale.set(p.w / t.width);
+      sprite.rotation = (p.tilt * Math.PI) / 180;
+      sprite.position.set(p.x, p.y);
+    });
   }
 
   /** The rite's pieces on the floor at their marks (look.ts `pieces`), each its own picture standing on its foot. */
