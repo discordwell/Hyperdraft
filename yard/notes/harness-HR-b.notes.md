@@ -65,3 +65,9 @@ Scratch: yard-hr-scratch/b/ (outside every checkout).
     page with a panel over it.
 - Also found: the bench's adapter to the template's model lacked `scene` (packages/shell/test/bench typecheck); the
   shell test's typed import of the template's index reached React through the shell's project. Both mended.
+- The bench fixture's own hand fanned too (handRow, spines, the template's peek); its template moment frames, failing
+  at the base too, left out; hand.spec skips keys and touch for a drag-only hand; fan.spec opens the page afresh per
+  frame (the plant's moved elements were reused by the next frame on the bench).
+- Merged origin/yard-trunk at cc8387312 (Her Mark's Act 2; no file of mine touched). Final runs on the merged head in
+  yard-hr-scratch/b/final/m: two chains, browser loops (one game at a time) and the rest. A first loop chain failed on
+  a server left on the port by a loop I had stopped (my own process); rerun.

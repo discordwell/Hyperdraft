@@ -163,9 +163,30 @@ stub-map's pack (its sims and route bands read it).
 
 ## Runs
 
-At the head with every change in, one browser at a time, 2 workers, `TMPDIR` in scratch; the machine's load stood
-between 60 and 150 (other sessions).
+At the head with the trunk merged (cc8387312, Her Mark's Act 2) and every change in, from `yard/`, one browser at a
+time, 2 workers, `TMPDIR` in scratch; the machine's load stood between 15 and 150 (other sessions' labs and stages
+held the worker lock). Logs: `yard-hr-scratch/b/final/m/`.
 
 | Command | Result |
 |---|---|
-| RUNS_TABLE | |
+| `pnpm typecheck` | clean but `games/delve/client` and its test (the trunk's own `table.tsx`, as HP left it) |
+| `pnpm yard ledger check` | ok |
+| `vitest --config packages/shell/vitest.config.ts` | 324 passed (313 at the base) |
+| `vitest --config harness/checks/screen/test/vitest.config.ts` | 229 passed (215 at the base) |
+| `vitest --config harness/test/vitest.config.ts` | 380 passed |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | DRYRUN |
+| `pnpm game --workers 2 --game four-dollars` | ok in 357 s; fast tests 4,310 passed, 22 skipped; wiki check 364 pages |
+| `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 319 s and 321 s |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (1,017 s) |
+| `pnpm gfx --game stub-plan`, `gfx:input`, `yard check --stage T7` | green, 97 frames; 43 passed, 6 skipped (the dress specs: no frame); every screen gate passes (scene-shown 25 pages, map-shows-ahead 45, figure-size 375) |
+| the same on `stub-frame` | green, 34 frames; 49 passed; every screen gate passes but `screen.harder-way` on the lead board ("a page with one choice"), as at the trunk |
+| the same on `stub` | green, 34 frames; 43 passed, 6 skipped; the same, `screen.harder-way` as at the trunk |
+| the same on `stub-map` | green, 34 frames; 43 passed, 6 skipped; every screen gate passes |
+| the same on `bench` | BENCH |
+| the same on the scratch slice `zz-hr-t7` (removed) | green, 97 frames; 47 passed, 2 skipped (the fixture's own dress plants); every screen gate passes |
+
+Not screen gates, failing on every fixture by what a fixture is: `art.screens` (no art run) and the cold read's
+advisory (no readers asked).
