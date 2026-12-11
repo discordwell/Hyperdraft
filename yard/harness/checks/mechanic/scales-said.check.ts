@@ -66,6 +66,10 @@ const check: Check = {
     if (carried.length === 0 || scales === null)
       return { ...base, state: "pass", examined: 0, evidence: carried.length === 0 ? "no card carries a module's data: core's operations are read as they are" : `${carried.length} cards carry a module's data and ${defining.id} states nothing for them to agree with (mechanic.scales fails that)` };
     const said: Said = ctx.plan.scalesSaid ?? {};
+    // Who states: the defining module, the risk module, or both (moduleScalesOf reads both).
+    const stating = [defining, game.rules.mechanics.risk].flatMap((m) => (m?.scales === undefined ? [] : [m.id]));
+    const who = stating.join(" and ");
+    const states = stating.length === 1 ? "states" : "state";
     const faults: Fault[] = [];
     const fault = (code: string, path: string, message: string, fix: string): void => void faults.push({ code, path, message, row: ROW, fix });
     const statements = new Map<CardDef, readonly string[]>();
@@ -83,7 +87,7 @@ const check: Check = {
       fault(
         "mechanic.scales-unsaid",
         `${ctx.plan.source}: scalesSaid`,
-        `${carried.length} cards carry ${defining.id}'s data and the plan gives no words for what they grow with${stated.length === 0 ? "" : ` (${stated.join("; ")})`}: no statement can be read against a card's own words`,
+        `${carried.length} cards carry a module's data and the plan gives no words for what they grow with${stated.length === 0 ? "" : ` (${stated.join("; ")})`}: no statement can be read against a card's own words`,
         "in the plan, give `scalesSaid` (harness/checks/types.ts Plan): for each count `scales` names, the words a card's text says the card grows with it",
       );
       return { ...base, state: "fail", examined: carried.length, evidence: `${carried.length} cards carry a module's data; the plan gives no words for their counts`, faults };
@@ -95,14 +99,14 @@ const check: Check = {
       for (const [count, w] of Object.entries(said)) {
         const heard = words.some((t) => says(t, w));
         if (heard && !statement.includes(count))
-          fault("mechanic.scales-missed", `cards.${card.id}`, `${card.name} says it grows with ${count} ("${text}") and ${defining.id} states ${statement.length === 0 ? "nothing for it" : statement.join(", ")}: the scaling measure does not read it as growing with that`, `name ${count} in ${defining.id}'s scales for ${card.name}, or, if it does not grow with it, change its words or the plan's words for ${count}`);
+          fault("mechanic.scales-missed", `cards.${card.id}`, `${card.name} says it grows with ${count} ("${text}") and ${who} ${states} ${statement.length === 0 ? "nothing for it" : statement.join(", ")}: the scaling measure does not read it as growing with that`, `name ${count} in the scales of ${who} for ${card.name}, or, if it does not grow with it, change its words or the plan's words for ${count}`);
       }
       for (const count of statement) {
         const w = said[count];
         if (w === undefined)
-          fault("mechanic.scales-stray", `cards.${card.id}`, `${defining.id} states ${card.name} grows with ${count}, and the plan gives no words for ${count}: nothing says a card grows with it`, `give ${count} its words in the plan's scalesSaid, or state the count ${card.name} grows with as the plan words it`);
+          fault("mechanic.scales-stray", `cards.${card.id}`, `${who} ${states} ${card.name} grows with ${count}, and the plan gives no words for ${count}: nothing says a card grows with it`, `give ${count} its words in the plan's scalesSaid, or state the count ${card.name} grows with as the plan words it`);
         else if (!words.some((t) => says(t, w)))
-          fault("mechanic.scales-stray", `cards.${card.id}`, `${defining.id} states ${card.name} grows with ${count}, and its words never say so ("${text}")`, `state only what ${card.name} reads, or word it so its text says it grows with ${count}`);
+          fault("mechanic.scales-stray", `cards.${card.id}`, `${who} ${states} ${card.name} grows with ${count}, and its words never say so ("${text}")`, `state only what ${card.name} reads, or word it so its text says it grows with ${count}`);
       }
       if (statement.length > 0) counted.push(`${card.name}: ${statement.join(", ")}`);
     }
