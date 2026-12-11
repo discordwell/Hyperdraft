@@ -85,3 +85,27 @@ Scratch: yard-ht-scratch/check/.
   --la-kinds relic,fence, which no measure plays. beast T5-unknown-passed is built twice (A in core map.ts `hidden`, C
   in protocol text.ts `hiddenAhead`), the same count: consistent, C's copy could read `m.hidden`.
 - The stop tests run inside harness/intake/test's config (it includes stop/test): the 129 count them.
+- sim:cause READ, T4 r4 copy, the strongest player at beam 60: 120 of 11,718 turns beaten (1.0%), runs won 0.460 to
+  0.465 wider, +0.005 [-0.012, +0.022]: TRUSTED (709 s). Theory right (A: 1.1%).
+- Item 5 READ (tools/item5.ts on the X4 fixture, firstChoice at start): the run opens on it (reward, opening true;
+  three takes and a skip); random skips, greedy, t2, c3, P4 every kind and the measuring player take Brace, draft none
+  skips, draft first and draft random take Heavy; the text game lists it; the plain fixture opens on its fight with no
+  opening. Right.
+- Item 7 READ (tools/item7.ts, stub-map with its own words, 12 greedy runs, 2.07 M chars read): "chits" 1,936 times,
+  the reached form ("hits for 6: 5 into Block, and you take 1"), the opening title 24 times, no "has no", no "taken"
+  form. NOT on every line: the map's Ahead line still says "15 gold and a card", "spend gold on cards" (core run/map.ts
+  saysOf, C's T4-money-words rest). Status ends, the day-off actions and the relic word were not reached by these runs
+  (no status fell to 0, the rest stops act on entry, the pack has no relic). Theory half wrong: I expected "relic" in
+  the reward lines; no relic was offered. The text game's "Choose a relic:" does not read Words.relic (only the screen
+  check does): beast's trophies print as relics in the text game.
+- Item 4 READ (tools/item4.ts; Brace made Block 2 as found, Block 60 and a draw raised; foes at 8x): tier 0 Brace +0.6,
+  ordinary (the scaffold's Guard carries this hard fixture as found, 15x); tier 1 Brace +15.5, 2.95 times Guard: it
+  carries, named at tier 1. Right (the first try, Brace Block 4 and a draw as found, was already the strongest at tier 0
+  under the line; read/item4.log).
+- Item 2 READ (tools/item2.ts, my plant on stub-map: every act-1 foe braces 7, every starter card blocks 4): FAILS as
+  the game's, 2 faults (Scaffold Brawl, Scaffold First), seed and board each; why: no-health over 20 turns, the board
+  kept from turn 82 every turn, the player played nothing. Control (the fixture as it is): passes, 21 fights, every one
+  ended. Right.
+- Item 9 READ (tools/item9.ts, the registry, stub): every plant fails its check (both-block, boss-waits, boss-walled,
+  the four far-stronger, dud-card, dealt-first-dud, growth-never-pays); the two controls pass (only-wide-ends listed,
+  player-is-cause an advisory). Right.
