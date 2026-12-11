@@ -5,8 +5,8 @@
 // against the same deck with the game's own dead card (its junk, which does nothing) in that slot, paired fight by
 // fight on every case of every act, entered at full health on the difficulty, by the lab's pilot. A fight's value is
 // the health it leaves, a loss at minus a share of the starting health (the lab's value). The slot is kept, not
-// emptied: a deck one card thinner draws its strongest card more often, which on the second game made every card but
-// the strongest read as worth less than nothing and hid the strongest's lead.
+// emptied: a deck one card thinner draws its strongest card more often, so every card's reading would carry part of the
+// strongest's (on the second game the median card read -2.4 health a fight so).
 //
 // It reads cards through the engine as the game deals them, so no module can hide what a card does from it: a card
 // whose effect is a module's data is played by the module like any other, and the dead card is the game's own.

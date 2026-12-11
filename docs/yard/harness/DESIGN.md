@@ -1763,8 +1763,9 @@ them, and the stand-in for a card is the game's own dead card.
   plain card built from the pool's medians (probe "lift") reads the owner's
   card at 2.5 times the next, but its plain card for a module's card is that
   module's own code. A thinner deck as the stand-in, tried first here, draws
-  the strongest card more often, so every card but the strongest read below
-  nothing. What a card asks of the player (probe "choice") fails three of the
+  the strongest card more often whenever another is out, so every card's
+  reading carries part of the strongest's (the median card read -2.4 health a
+  fight on the owner's build). What a card asks of the player (probe "choice") fails three of the
   first game's accepted cards in its tenfold nine-turn fights and moved Drive
   Home from 8.8 to 3.1 between seed pools. The research's own split is the
   same: a card worth much in every deck with nothing arranged is an auto-pick,
