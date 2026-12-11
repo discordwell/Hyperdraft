@@ -7,7 +7,8 @@ import type { EnemyDef, Game } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { idleBosses } from "../../../harness/plants/fights/idle-boss.plant.ts";
 import { overridesOf } from "../../../harness/checks/fights/run.ts";
-import { Pool, gameRefOf, judgeBoss, measureBoss } from "../src/index.ts";
+import { AskBook, encounterState } from "@yard/sim";
+import { Pool, didOf, gameRefOf, idleTurn, judgeBoss, measureBoss } from "../src/index.ts";
 
 const longer: Game = { ...scaffold, content: { ...scaffold.content, enemies: Object.fromEntries(Object.entries(scaffold.content.enemies).map(([id, e]) => [id, { ...(e as EnemyDef), hp: (e as EnemyDef).hp * 4 }])) as Game["content"]["enemies"] } };
 const LINE = { setup: 2, idle: 0.25, firstTurn: 0.1 };
@@ -38,4 +39,22 @@ describe("the boss reading, played", () => {
     expect(waits.lab).toBe(true);
     expect(waits.fails).toBe(true);
   }, 120_000);
+});
+
+describe("a foe turn that raises a foe's own strength", () => {
+  // Regression (HS check, 2026-12-11): the sim booked no status a foe put on itself, so a boss whose hidden move only
+  // grew its strength read as idle, where the owner's "he increases the danger" is a threat.
+  it("is booked by the sim and read as a threat even when the move was hidden", () => {
+    const boss = Object.entries(scaffold.content.cases).find(([, c]) => c.tier === "boss")![0];
+    const s = encounterState(scaffold, { caseId: boss as never, difficulty: "hard", soured: false, deck: scaffold.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 1);
+    const book = new AskBook(scaffold, { seed: 1, day: 0, shuffle: 0 });
+    book.openOn(s);
+    book.onStep(s, [{ block: "enemyTurn", label: "the foes' turn", children: [{ e: "status", unit: { unit: "enemy", uid: 1 }, status: "grit", delta: 2, after: 2 }] }] as never);
+    book.finish(s);
+    const turn = book.done[0]!.foe[0]!;
+    expect([turn.raised, turn.statuses]).toEqual([2, 0]);
+    const read = didOf(turn, { standing: true, shown: false });
+    expect(read.did).toEqual(["raised"]);
+    expect(idleTurn(read)).toBe(false);
+  });
 });

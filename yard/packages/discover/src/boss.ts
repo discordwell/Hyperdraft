@@ -7,7 +7,8 @@
 // - a hit aimed at the player, whatever stopped it (Block the player laid, a wall that took it): the player answered a
 //   threat, so the turn threatened;
 // - health taken by anything else; a status or a card given; a card of the player's put out of play; someone brought
-//   in; a change on the module's board.
+//   in; a change on the module's board; a foe's own strength raised (a status it put on itself or another foe: the
+//   owner's "he increases the danger").
 //
 // A turn with none of these did nothing. A boss may take its first `setup` turns to set up; after them, the share of
 // its turns that did nothing is its idle share. A boss felled on the player's first turn is not idle: it never had a
@@ -30,7 +31,7 @@ import { scalersOf } from "./scalers.ts";
  * threatening move that the player stopped before any of it was thrown (made to hesitate). A turn no foe stood in
  * (every foe down or held by the player, waiting for the fight's rule to take it) is nobody's turn.
  */
-export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board")[]; readonly standing?: boolean; readonly shown?: boolean };
+export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board" | "raised")[]; readonly standing?: boolean; readonly shown?: boolean };
 
 /** A turn read as doing nothing: a foe stood, showed no move that threatens, and nothing landed. */
 export const idleTurn = (t: BossTurn): boolean => t.standing !== false && t.shown !== true && t.did.length === 0;
@@ -168,7 +169,7 @@ export type BossMeasured = {
 };
 
 /** A foe turn booked by the sim (fight-asks.ts FoeTurn), read for what it did. */
-export function didOf(t: { readonly turn: number; readonly hit: number; readonly held: number; readonly hpLost: number; readonly statuses: number; readonly cards: number; readonly lost: number; readonly arrived: number; readonly moved: number }, before?: { readonly standing: boolean; readonly shown: boolean }): BossTurn {
+export function didOf(t: { readonly turn: number; readonly hit: number; readonly held: number; readonly hpLost: number; readonly statuses: number; readonly cards: number; readonly lost: number; readonly arrived: number; readonly moved: number; readonly raised?: number }, before?: { readonly standing: boolean; readonly shown: boolean }): BossTurn {
   const did: BossTurn["did"][number][] = [];
   // A hit standing defence took whole (a wall laid turns ago) asked nothing of this turn; what passed it, Block met.
   if (t.hit - t.held > 0) did.push("hit");
@@ -178,6 +179,7 @@ export function didOf(t: { readonly turn: number; readonly hit: number; readonly
   if (t.lost > 0) did.push("lost");
   if (t.arrived > 0) did.push("arrived");
   if (t.moved > 0) did.push("board");
+  if ((t.raised ?? 0) > 0) did.push("raised");
   // A shown move counts as the threat only when nothing of it was thrown: the player stopped it before it landed.
   return { turn: t.turn, did, ...(before === undefined ? {} : { standing: before.standing, shown: before.shown && t.hit === 0 }) };
 }
