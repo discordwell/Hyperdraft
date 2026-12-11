@@ -65,7 +65,12 @@ export const KINDS = {
   hold_door: { name: "Hold the Door", group: "plain", aimed: false, rarity: "common", base: face(0, pen("bars", 5), pen("still")), upgraded: face(0, pen("bars", 7), pen("still")) },
 
   // ---- the pot ----
-  prize: { name: "A Prize Nobody Asked For", group: "pot", route: "pot", aimed: false, rarity: "common", base: face(1, pen("pot", 5)), upgraded: face(1, pen("pot", 7)) },
+  // 8 (T5 r4, LN42; was 5): two prizes and a doubling made 20, short of a fresh moth's gap at Act 2's size, so the pot
+  // lured only things already near their nerve and was spent on them at every press (its scalers were played at a pot
+  // of 10 to 14), and no pot deck a strong player builds came level with the strongest plain decks (best 15.42 health
+  // lost a fight). At 8 the built pot deck loses 6.26 at Act 2's size, and with seventeen cards at Act 3's size beats the
+  // boss 5 to 7 times of 12 where the strongest plain deck beats him 4 and its own deck unscaled none (synthesis 7.1).
+  prize: { name: "A Prize Nobody Asked For", group: "pot", route: "pot", aimed: false, rarity: "common", base: face(1, pen("pot", 8)), upgraded: face(1, pen("pot", 11)) },
   raise_stakes: { name: "Raise the Stakes", group: "pot", route: "pot", aimed: false, rarity: "uncommon", base: face(1, pen("potDouble")), upgraded: face(0, pen("potDouble")) },
   heard_prize: { name: "You Haven't Heard the Prize!", group: "pot", route: "pot", aimed: true, rarity: "uncommon", base: face(1, pen("frightByPot", 2)), upgraded: face(1, pen("frightByPot", 3)) },
 
@@ -78,10 +83,16 @@ export const KINDS = {
   // ---- Hype ----
   turn_up: { name: "Turn It Up", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(1, pen("hype", 3)), upgraded: face(1, pen("hype", 5)) },
   hype_man: { name: "Hype Man", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(3, pen("hype", 5)), upgraded: face(3, pen("hype", 7)) },
-  wait_for_it: { name: "Wait For It", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(0, pen("hype", 2), { block: 4 }), upgraded: face(0, pen("hype", 3), { block: 6 }) },
+  // Wait For It 4 Hype and Crowd Barrier three times it (T5 r4, LN42; were 2 and twice): Hype came 2 a Wait For It, so
+  // its scalers read 4 to 6 as they were played (The Unboxing at 3.9, Crowd Barrier at 6.2) and each did what one plain
+  // find does. Bars are what the route's deck lacked beside the plain deck: The Unboxing at 4 a Hype read no better.
+  // Now the built Hype deck loses 4.09 health a fight at Act 2's size against the strongest plain deck's 4.34, and 9.07
+  // with its two scalers swapped for Steel Bars and Found You!; at Act 3's size with seventeen cards it beats the boss
+  // 9 times of 12 where the strongest plain deck beats him 4 (synthesis 7.1).
+  wait_for_it: { name: "Wait For It", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(0, pen("hype", 4), { block: 4 }), upgraded: face(0, pen("hype", 6), { block: 6 }) },
   megaphone: { name: "Megaphone", group: "hype", route: "hype", aimed: false, usedUp: true, rarity: "rare", base: face(1, pen("megaphone")), upgraded: face(0, pen("megaphone")) },
   unboxing: { name: "The Unboxing", group: "hype", route: "hype", aimed: true, rarity: "uncommon", base: face(1, pen("frightByHype", 3)), upgraded: face(1, pen("frightByHype", 4)) },
-  crowd_barrier: { name: "Crowd Barrier", group: "hype", route: "hype", aimed: false, rarity: "uncommon", base: face(1, pen("barsByHype", 2)), upgraded: face(1, pen("barsByHype", 3)) },
+  crowd_barrier: { name: "Crowd Barrier", group: "hype", route: "hype", aimed: false, rarity: "uncommon", base: face(1, pen("barsByHype", 3)), upgraded: face(1, pen("barsByHype", 4)) },
 
   // ---- a held door (no route, 7.4) ----
   pile_in: { name: "Everybody Back In", group: "held", aimed: false, usedUp: true, rarity: "rare", base: face(1, pen("chain", 2)), upgraded: face(1, pen("chain", 3)) },

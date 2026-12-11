@@ -54,6 +54,8 @@ round 2's prints, on round 2's rules.
   the noise. Plain cards frighten and build by the card, loudly, and under panic every extra card costs bars. In
   fights beside a plain deck of its own size, each route deck wins more fights and more bosses at Act 2's and Act
   3's sizes (7.2). A plain deck that keeps finding is the open case: at twenty-four cards it is level with them.
+  As built (T5 r4, 7.1's note): beside the strongest plain deck a strong player builds, a quiet Block deck, Hype and
+  the pot give the boss at Act 3's size and the hundred days give nothing yet.
 - **Four growth systems that multiply** (section 6): the deck, Ruth's pages, trophies, and the block.
 - **What grows by act** (10.5): nerve and strain, three times and four times Act 1's; hits by less. The number a
   deck must meet is its bars in a cycle against what stands behind one door.
@@ -257,11 +259,12 @@ six numbers (section 25): the three plain finds are smaller, Read Me the Rules i
 Day One Hundred reads the whole count and Crowd Barrier twice his Hype. The cards of a held door are pool cards and
 no route (7.4).
 
-> **As built (T5).** The pack differs from this table in five numbers: Found You! 12, Steel Bars 13 and Take Cover 12
+> **As built (T5).** The pack differs from this table in eight numbers: Found You! 12, Steel Bars 13 and Take Cover 12
 > (T5 r1, F10: round 3's quarter cut given back, as no reading showed what it bought; LN37), Never Seen Anything Like
-> It 6 a status (T5 r1, F11: at 4 it frightened a Shaken thing less than Surprise! for the same Loud), and I Bet I
-> Can bars 8 at Loud 4 (T5 r2, R6). The pack's numbers are `yard/games/beast/mechanics/pen/cards.ts`; A3 writes the
-> pool from them.
+> It 6 a status (T5 r1, F11: at 4 it frightened a Shaken thing less than Surprise! for the same Loud), I Bet I
+> Can bars 8 at Loud 4 (T5 r2, R6), A Prize Nobody Asked For 8, Wait For It 4 Hype and Crowd Barrier three times his
+> Hype (T5 r4, LN42: section 7.1's note). The pack's numbers are `yard/games/beast/mechanics/pen/cards.ts`; A3 writes
+> the pool from them.
 
 
 | Group | Card | Format | What it does | Loud |
@@ -423,6 +426,37 @@ a door that nothing gets out of. Hype makes one Surprise! empty a Keter's nerve 
 
 None grows with turns passing. None pays for being played last behind whatever is in hand: each reads a count only
 its own partners raise (LN13).
+
+> **As built (T5 r4; LN42).** The pack's routes read in its own fights (the reference player, Hard, the eight fights
+> from full health, dev seeds), each beside the strongest plain deck a strong player builds of its size and beside its
+> own deck with its scalers swapped for plain finds, not beside section 7.2's plain deck. The strongest plain deck of
+> seventeen is a quiet Block deck: Found You!, Steel Bars, four Take Cover and Hold the Door. At Act 2's size it loses
+> 4.34 health a fight (a loss counted 70) and beats the boss 19 times of 20; at Act 3's size it beats the boss 4 times
+> of 12; with its finds twice it loses 0.11 a fight at Act 3's size. Section 7.2's numbers are `sim.py`'s, and the
+> pack's routes did not meet them: before this round no route deck a strong player builds came level with the
+> strongest plain decks anywhere (the run's results/T5/r4/p0/looker-rules.md, finding 1).
+>
+> - **Hype** gives the boss at the height. Its count came 2 a Wait For It, so its scalers read 4 to 6 as they were
+>   played and did what one plain find does; the bars were short, not the Fright (The Unboxing at 4 a Hype read no
+>   better). Wait For It now gives 4 Hype and Crowd Barrier three times his Hype. Crowd Barrier, The Unboxing, two Wait
+>   For It and three Take Cover lose 4.09 a fight at Act 2's size and beat every boss; at Act 3's size with seventeen
+>   cards they beat the boss 9 times of 12. With the two scalers swapped for Steel Bars and Found You!, 9.07 and 0 of 12.
+> - **The pot** gives the boss at Act 3's size and the fastest fights, but loses more health than the quiet Block deck.
+>   Two prizes and a doubling made 20, short of a fresh moth's gap at Act 2's size, so the pot lured only things near
+>   their nerve and was spent on them at every press. A Prize Nobody Asked For now puts 8 in the pot. Raise the Stakes,
+>   You Haven't Heard the Prize!, two prizes, Steel Bars and two Take Cover lose 6.26 a fight at Act 2's size in 3.7
+>   turns; with the two scalers swapped for Found You! and Steel Bars 7.97, and on the confirm seeds 7.78 against 7.36,
+>   so at that size the scalers' worth is within the noise. At Act 3's size with seventeen cards the pot's decks beat
+>   the boss 5 and 7 times of 12 (6 on the confirm seeds), the unscaled deck none.
+> - **The hundred days** give nothing a plain deck does not, and no number tried changes it (open). The count rises
+>   only behind a held door, and in a fight of two or three things the first is held halfway through: its scalers are
+>   dead slots in six of the eight fights (Night Guards: 9 days chalked by the fight's end). Its best deck loses 11.23 a
+>   fight at Act 2's size. Tried: A Week Goes By at 10 and 14 days, at Block 6, Day One Hundred never past a thing's
+>   nerve and at twice the days, Jump Cut tripling, each alone and together (best 11.24 on its deck of two Steel Bars
+>   from 14.90). Only day cards chalking on any pen moved it far (14.90 to 10.54), which is promise 9's rule reversed.
+>
+> So this section's line "each breaks the game a little when arranged" holds for Hype, holds for the pot at the boss,
+> and does not hold for the hundred days.
 
 ### 7.2 What the simulation read (sections 14.3 and 14.8)
 

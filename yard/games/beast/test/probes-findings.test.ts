@@ -77,7 +77,8 @@ describe("T5 r1 findings, each failing until fixed at its cause", () => {
   // leaf (`mechanics/pen/value.ts`) prices a held thing at HELD_SHARE of a catch and the bars it keeps only up to the push
   // and six over, and prices nothing of what a hold buys at the next turn: the scarecrow's Fright on the loose things,
   // the held thing's lost move, the bars kept for the thing still to come. Only HOLD_PRICE, for a deck of day cards,
-  // lifts it, so the days deck alone holds. The band is the rattle fork's direction (bible/forks.json): a fifth to a half.
+  // lifted it, so the days deck alone held (T5 r4 took HOLD_PRICE out: it paid for owning a card, looker-rules finding
+  // 2). The band is the rattle fork's direction (bible/forks.json): a fifth to a half.
   it("F2: the reference player holds the door on at least a fifth of the presses it could, with the starter and the plain deck", () => {
     const fights = [...referenceFights("starter", FIGHTS, 3), ...referenceFights("plain", FIGHTS, 3)];
     expect(M.rattle(fights).held ?? 0).toBeGreaterThanOrEqual(1 / 5);

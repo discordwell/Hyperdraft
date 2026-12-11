@@ -46,10 +46,12 @@ const POT_READ = 0.12;
 const HYPE_READ = 0.5;
 const HYPE_TOP = 30;
 const POWER = 3;
-/** sim.py `HOLD_PRICE`: what the first thing behind the door is worth for each day card of a deck that also reads days. */
-const HOLD_PRICE = 5;
-/** sim.py `priceOf`: a held-door card (Everybody Back In, Squeeze In, Head Count) makes each held thing worth this more. */
-const HELD_CARD = 2;
+// sim.py's `HOLD_PRICE` (5 for each day card of a deck that also reads days, for holding at all) and `priceOf`'s 2 a held
+// thing for each held-door card are not priced here (T5 r4, looker-rules finding 2; LN90, LN37 (2)): both paid for owning
+// a card, not for what it does this fight. With Head Count, Everybody Back In or Jump Cut in the starter the reference
+// player held two moths with the Counting Man loose for a card it never played, threw their bars down at last and lost
+// the boss (5, 0 and 2 of 20 against a dead card's 10; with both prices out, 12, 6 and 11). A held door's worth is its
+// catch, and what a held-door or day card does is priced when it is played.
 
 /** A thing's own price at the leaf's prices: its nerve and its strain (the Fright and the bars a catch takes), standing. */
 function ownPrice(nerve: number, strain: number): number {
@@ -62,17 +64,17 @@ function defPrice(es: EncSim, def: EnemyDef, t: PenTuning): number {
 }
 
 /**
- * What the deck turns a count into (sim.py `priceOf`): its readers of each count, its day cards, its held-door cards, its
- * bars a turn, its noise a turn (the Loud numbers of half the deck, the hand a turn draws: promise 22), and its aimed
- * Fright a turn (its scares' numbers, half of them).
+ * What the deck turns a count into (sim.py `priceOf`): its readers of each count, its cards that add days (Jump Cut
+ * doubles days and adds none of its own: a deck whose only day card is Jump Cut has no adder, T5 r4), its bars a turn,
+ * its noise a turn (the Loud numbers of half the deck, the hand a turn draws: promise 22), and its aimed Fright a turn
+ * (its scares' numbers, half of them).
  */
-type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly heldCards: number; readonly barsTurn: number; readonly loudTurn: number; readonly scareTurn: number };
+type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly barsTurn: number; readonly loudTurn: number; readonly scareTurn: number };
 
-const READS: Readonly<Record<"day" | "pot" | "hype" | "held", readonly PenCardEv[]>> = {
+const READS: Readonly<Record<"day" | "pot" | "hype", readonly PenCardEv[]>> = {
   day: ["daysDouble", "frightByDays"],
   pot: ["potDouble", "frightByPot"],
   hype: ["megaphone", "frightByHype", "barsByHype"],
-  held: ["chain", "barsByHeld", "drawByHeld"],
 };
 
 function deckOf(es: EncSim): Deck {
@@ -80,7 +82,6 @@ function deckOf(es: EncSim): Deck {
   let dayAdd = 0;
   let potRead = 0;
   let hypeRead = 0;
-  let heldCards = 0;
   let bars = 0;
   let loud = 0;
   let scare = 0;
@@ -91,15 +92,14 @@ function deckOf(es: EncSim): Deck {
     const evs = penOps(face).map((o) => o.ev as PenCardEv);
     const has = (list: readonly PenCardEv[]) => evs.some((e) => list.includes(e));
     if (has(READS.day)) dayRead++;
-    if (evs.includes("days") || evs.includes("daysDouble")) dayAdd++;
+    if (evs.includes("days")) dayAdd++;
     if (has(READS.pot)) potRead++;
     if (has(READS.hype)) hypeRead++;
-    if (has(READS.held)) heldCards++;
     for (const o of penOps(face)) if (o.ev === "bars" && typeof o.n === "number") bars += o.n;
     for (const o of penOps(face)) if (o.ev === "scare" && typeof o.n === "number") scare += o.n;
     loud += loudOf(face);
   }
-  return { dayRead, dayAdd, potRead, hypeRead, heldCards, barsTurn: bars / 2, loudTurn: loud / 2, scareTurn: scare / 2 };
+  return { dayRead, dayAdd, potRead, hypeRead, barsTurn: bars / 2, loudTurn: loud / 2, scareTurn: scare / 2 };
 }
 
 /**
@@ -193,12 +193,11 @@ export function penValue(es: EncSim, s: PenState): number {
   // A held door: while the bars hold and something loose is left for it to frighten (the scarecrow) or to wait for,
   // each thing behind it is a catch, a whole one while the pen is safe to the next press and most of one while it is
   // not. With nothing loose, a held door holds out only the room still to come, which is no reason (LN38): a held thing
-  // is then worth the hit it loses. The first is worth the days a deck of day cards chalks.
+  // is then worth the hit it loses.
   const reason = loose.length > 0;
   if (holds) {
     const share = safe ? 1 : HELD_SHARE;
-    for (const x of inside) v += (reason ? share * (room + ownPrice(x.nerve, (x.strain * t.strainBps) / 10000)) : hitOf(x.uid)) + HELD_CARD * deck.heldCards;
-    if (inside.length > 0 && deck.dayRead > 0 && deck.dayAdd > 0 && s.days < t.hundred) v += HOLD_PRICE * deck.dayAdd;
+    for (const x of inside) v += reason ? share * (room + ownPrice(x.nerve, (x.strain * t.strainBps) / 10000)) : hitOf(x.uid);
   }
 
   // Bars are worth what they will hold: all of what is in or running in, and a share of what is on its way.
