@@ -52,9 +52,8 @@ async function makeEnds(ctx: Ctx): Promise<string | null> {
   const bin = endsScript(ctx.root);
   if (bin === null) return "this tree has no `pnpm sim:ends` (the reading of fights that cannot end, builder A's)";
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
-  const { rungsOf } = await import("../../jobs/ladder.ts");
   const { censusPlayerFlags } = await import("../content/lab-result.ts");
-  const flags = censusPlayerFlags(rungsOf(readManifest(ctx.gameId)).rungs);
+  const flags = await censusPlayerFlags(readManifest(ctx.gameId));
   if (flags === null) return "the game's ladder has no strongest rung to read it with";
   const out = fightEndsPath(ctx);
   mkdirSync(dirname(out), { recursive: true });

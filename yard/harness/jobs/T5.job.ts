@@ -12,9 +12,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { JobCtx } from "../cmd/job.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
-import { causeArgv, censusPlayerFlags } from "../checks/content/lab-result.ts";
+import { causeArgv } from "../checks/content/lab-result.ts";
 import { endsArgv, endsScript } from "../checks/fights/every-fight-ends.check.ts";
-import { rungsOf } from "./ladder.ts";
+import { measuringRung } from "./ladder.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 
@@ -45,7 +45,7 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
   const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
-  const flags = censusPlayerFlags(rungsOf(m).rungs);
+  const flags = measuringRung(m)?.flags ?? null;
   const cause = flags === null ? [] : [causeChunk(m.id, ctx.runs ?? null, flags)];
   const ends = flags === null ? null : endsChunk(m.id, ctx.runs ?? null, flags, YARD);
   return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null), ...(ends === null ? [] : [ends])] };

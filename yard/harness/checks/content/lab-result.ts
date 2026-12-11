@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import { madeRuns } from "../players/job-result.ts";
+import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 export type LabTool = "census" | "growth" | "boss";
@@ -112,8 +113,7 @@ export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly
  */
 export async function makePlayerCause(ctx: Ctx): Promise<void> {
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
-  const { rungsOf } = await import("../../jobs/ladder.ts");
-  const flags = censusPlayerFlags(rungsOf(readManifest(ctx.gameId)).rungs);
+  const flags = await censusPlayerFlags(readManifest(ctx.gameId));
   if (flags === null) return;
   const out = playerCausePath(ctx);
   mkdirSync(dirname(out), { recursive: true });
@@ -123,9 +123,11 @@ export async function makePlayerCause(ctx: Ctx): Promise<void> {
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
 }
 
-/** The census's strongest player as the ladder states it: its top rung (packages/discover/bin/players.ts censusPlayers). */
-export const censusPlayerFlags = (rungs: readonly { readonly id: string; readonly flags: readonly string[] }[]): readonly string[] | null =>
-  (rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search"))?.flags ?? null;
+/** The census's strongest player as the ladder states it: its measuring player (packages/discover/bin/players.ts censusPlayers). */
+export const censusPlayerFlags = async (m: Manifest): Promise<readonly string[] | null> => {
+  const { measuringRung } = await import("../../jobs/ladder.ts");
+  return measuringRung(m)?.flags ?? null;
+};
 
 /** The player-cause reading's command from yard/: the census's player on Hard over the census's runs, written to `out`. */
 export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["packages/sim/bin/cause.ts", "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
