@@ -27,6 +27,7 @@
 //   --run name=N                a run policy weight override, repeatable (study=4)
 //   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N --la-chance N   P4's lookahead numbers (and the fit's rollouts')
+//   --la-kinds card,relic,board,fence,hub   the run decisions P4 makes by lookahead (default all; hub: a module's act between fights)
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
 //   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
@@ -46,6 +47,8 @@ import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
 import { resolve } from "node:path";
 import type { DraftSpec } from "./drafter.ts";
+import type { RunKind } from "./lookahead.ts";
+import { RUN_KINDS } from "./lookahead.ts";
 
 export type Config = {
   readonly spec: BotSpec;
@@ -160,7 +163,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
   let policy: string | undefined;
-  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number } } = {};
+  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number; chanceSamples?: number }; kinds?: RunKind[] } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
     const next = (): string => {
@@ -313,6 +316,13 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--la-chance":
         la.rollout = { ...la.rollout, chanceSamples: Math.max(0, int(flag, next())) };
         break;
+      case "--la-kinds": {
+        const kinds = next().split(",").filter(Boolean);
+        const bad = kinds.filter((k) => !(RUN_KINDS as readonly string[]).includes(k));
+        if (bad.length > 0) throw new Error(`--la-kinds takes ${RUN_KINDS.join(", ")}; not ${bad.join(", ")}`);
+        la.kinds = kinds as RunKind[];
+        break;
+      }
       case "--hard":
         difficulty = "hard";
         break;
