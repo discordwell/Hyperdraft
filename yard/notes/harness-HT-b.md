@@ -1,0 +1,101 @@
+# Harness unit HT, builder B: a boss that threatens, fights that end, cards read where they are meant to work
+
+You said of the boss you played: "he basically pauses for two turns and then he doesn't do stuff", and that "he has
+to do things to threaten you, the player." The harness read him as busy. It now reads each boss turn by what it cost
+you, and it fails him on your own fight.
+
+What the harness now catches, in every game, before you play:
+
+- **A boss that never touches you.** Each boss turn counts only when it costs you health, Block you laid or a card,
+  or when it would have cost you had you done nothing that turn. A raise or a board move counts only if it lands
+  within two turns. Your own fight with Aldous Stowe, replayed from your saved run on the build you played: he did
+  nothing for two turns. Then the household's blow fell on a wall you had laid on turn one, and you won the next turn
+  at full health. The check now fails him: 1 of 1 turns after his set-up did nothing. The old reading counted the
+  wall being struck and his strength rising as threats, so it passed him.
+- **A fight nobody can finish.** If neither the strongest player nor one five times as wide can end a fight, the stage
+  fails. The failure names the seed, the board and why the fight never ends. The fix is always in the rules: what
+  repeats must cost more each time it repeats. A turn limit or a skip button is never allowed. A fight only the
+  weaker player gets stuck in is listed as that player's fault.
+- **A card that breaks the game once raised.** Each card is read again at every tier a run raises cards to by the
+  second act, so a card that is ordinary as found and far too strong a tier up now fails. Temper did that on your
+  second game.
+- **A card judged in the wrong deck.** A card that draws or finds cards is judged again in a deck that has grown.
+  It is called a dud only if it is weak in the bare starter and in the grown deck too.
+
+What each reading reads on the three games today is in the table below, each with the guess I wrote before running
+it.
+
+---
+
+## For the maintainer
+
+Branch `yard-ht-b` (pushed). Builder A's commits are merged in as they landed (`f5cb24e5f`, `0f21202ab`, `9091b5579`
+and their neighbours), so the checker sees what this branch was tested against. Notes:
+`yard/notes/harness-HT-b.notes.md` (each theory before its run). Scratch: `yard-ht-scratch/b/` (the owner's build
+`own/`, tools `tools/`, readings `read/`).
+
+(The rest of this report is filled in below.)
+
+### Built, item by item
+
+| Item | What | Commits |
+|---|---|---|
+| 1. A boss threatens (LN74) | `content.boss-threatens` rebuilt on what each foe turn cost the player who was there. A turn is a threat when it took health, Block the player laid, or a card of his (a wall broken), or when it would have taken health or a card had he ended his turn at once. That is one forked step on the defining module's payload of a turn that does nothing (`bareTurn`). A set-up (a raise, someone brought in, a status, a card, a board move, standing defence worn by a hit it took whole) counts when a turn within `boss.due-within` (2, proposed) after it threatens. Health a status the foes gave takes between their turns is booked to them. People's own recorded fights are booked as they played them (`recordedBoards(..., { people: true })`) and judged apart. The two set-up turns and the first-turn kill stay as they were. A result booked by the old reading is stale (`reading: 2`). Plant `content.boss-walled` (the owner's fight). The fault names the cause: hits on old walls, raises that never land, moves a held piece stops. A4's text says it. | `bb914ceba`, `8e02fa5d6` (the harvest under the lock), `d2d9e45df` |
+| 2. Every fight ends (gate) | `fights.every-fight-ends` (new row `B5.29-fights-end`) reads A's `FightEnds` at `runs/<game>/lab/fight-ends.json`. When the reading is missing or of other content, the gate makes it with `pnpm sim:ends`, and T5's job makes it too, through `harness/jobs/ends-chunk.ts`. It fails each fight neither player ends, one fault per fight, with the seed, the board and why. It lists A's "slow" fights as the game's and the player's stalls as the player's; `content.player-cause` lists the player's stalls too. The fix text and T5's and A2's texts say the mend is the rules (what repeats costs more each time), never a turn limit, a cap or a control that skips the fight. Earliest stage T5 (the first with whole runs of the acts' fights). It also gates A1, A3, A4, A6, A7, F1, F3, F4 and F6, the stages that change rules or content, plus F6, where every gate is read at one head. Plants: `fights.both-block` (a real fixture change: the cold open's foes only raise Block and the starter's cards only block; it fails as the game's in 6 of 6 dev runs) and `fights.only-wide-ends` (a reading, the control: listed, passed). | `8afefbc1d`, `f217a2d05` |
+| 3. Strength at the tiers a run reaches (ask T5-strength-tier) | `pnpm discover:tiers` (`src/tiers.ts`, `bin/tiers.ts`, `src/tiers-report.ts`) reads every card a player can hold again, in the starter raised to each tier the strongest player's decks hold at act 2's boss, or every tier up to `Tuning.topTier` where no run reaches that boss. The card itself is at the tier and is read against the dead card on the strength measure's gauntlet, judged tier by tier with the strength measure's own `judgeContext`. `bold.far-stronger` fails a card that carries the raised starter, naming the tier and the card's reading at the starter's tier. The gate makes the reading, and T5's job does too (`tiersChunk`). The lab's slot may name a tier (A's `fightStart`, `9091b5579`). A regression test covers `buildKey`, which keyed a tiered deck with the deck as found, so a raised deck read cached fights. Plant `bold.far-stronger-tier`; a played test on the scaffold (a Heavy whose upgraded face hits 160 is ordinary as found and carries the deck a tier up). | `0143948f2`, `1d0ae70da` |
+| 4. The census in the deck a card is meant for (HS not-built 7) | Each card that fails in the bare starter is read again in the deck the census's own table drafter grows through the run (it takes the offered card of the highest bare pay above zero), against a dead card in its place. Verdict "grown" passes (LN79). A dud's fault states both pays. | `ec266afb2` |
+| 5. Rows waiting on a holder | LN73 by `bold.routes`, LN78 and LN80 by `content.dud-census`, LN89 by `content.player-cause`. Each of those checks now holds a game's rows (`gameRows`). LN76 by T1's brief line, observed in `balance.growth-pays`'s evidence. | `8e02fa5d6` |
+| 6. Asks | beast T5-strength-out (`madeRuns`), delve T3-rides-by-damage and T4-routes-copies (routes.ts), delve T5-strength-tier (item 3), the five LN holders (item 5) | `7f9433cb5`, `d4be8ea5b` |
+
+### Each ask, answered for every game (the checker files them: `pnpm yard ask --game <g> --answer <id> --by "harness HT" --how "<the sentence>"`)
+
+The second game (`--game delve`):
+
+- **T5-strength-tier**: `bold.far-stronger` reads every card again at each tier a run's growth gives by the second act (`pnpm discover:tiers`: the starter raised to the tier, the card at it, against the dead card), and fails a card that carries the raised starter as it fails the starter's scaler (`0143948f2`).
+- **T3-rides-by-damage**: a deck rides an arranged route only when it holds a partner beyond the copies the starter deals, so a starter that deals the scaler and a partner no longer rides it by construction (`d4be8ea5b`).
+- **T4-routes-copies**: the routes measure takes a partner again when its next copy's gain holds on fresh fights, so a scaler that counts copies of a kind reads with up to three of them (`d4be8ea5b`).
+- **LN73-holder**: held by `bold.routes`, which now holds a game's rows: a build that left Drive Home's route the only one to reach the line fails it, and `bold.one-route` fails one route riding every winning deck (`8e02fa5d6`).
+- **LN76-holder**: held by T1's brief line ("How the reference games make a growing deck worth more than a thin deck's consistency"), observed in `balance.growth-pays`'s evidence, which fails a game where no drafter beats taking none (`8e02fa5d6`).
+- **LN78-holder**: held by `content.dud-census`: while Light the Room pays nothing for its place in the bare starter and in a grown deck it fails, with its cause measured (`8e02fa5d6`).
+- **LN80-holder**: held by `content.dud-census`, which passes Struck Lode as feeding the run (LN81: its ore spent on raises, the deck no weaker); a change that took its ore away would fail it as a dud (`8e02fa5d6`).
+- **LN89-holder**: held by `content.player-cause`, which reads the census's player against a search five times as wide: a player that does not lay the Cairn first is beaten on those turns and named the cause, and every census, growth and boss reading then reads untrusted (`8e02fa5d6`).
+- **T5-census-smith**: not answered (not built): the census now reads a failing card in a deck its table drafter grows, but not a road on a population inside its range (worked edges capped); the tier measure reads the smith's cards with every edge worked, which is the other end of the range.
+- **T3-routes-tier**: not answered (not built): the lab now deals a slot at its tier (A's `9091b5579`) and the strength measure reads at the tiers, but the routes measure's partner search does not yet search raises of the deck's own cards.
+
+The third game (`--game beast`):
+
+- **T5-strength-out**: a measure the gate makes when it is missing or stale (the strength measure, the tiers, the census, growth, boss, player-cause and fight-ends readings) is made and read under the game's scratch beside its lanes when the check runs in a lane with no `--runs`, never in the lane's tree (`7f9433cb5`).
+
+Asks of both games that are not this builder's: the words and screen asks (builder C's), the players' and the chassis's (builder A's: T3-wave-leaf, T5-first-morning, T5-relic-value, T5-search-order, T5-unknown-passed, T4-probe-held, T4-probe-dares).
+
+### What the checker must merge
+
+- **Builder A's commits** are merged into this branch as they landed (up to `9091b5579`); merge A's branch on top and
+  take A's side in `packages/sim`, `packages/core`, `packages/discover/src/{lab,harvest,strength*}.ts`.
+- **`package.json`**: one script, `"discover:tiers": "node packages/discover/bin/tiers.ts"`, beside A's `sim:ends`.
+- **`harness/ledger/rows.json`**: one new row, `B5.29-fights-end` (held by `fights.every-fight-ends`), and the holders
+  of LN73, LN76, LN78, LN80 and LN89 (each `pending` before). No other row was touched.
+- **`harness/targets.ts`**: LIMIT `boss.due-within` (2, proposed); `boss.threatens`'s `what`, `line` and `note`.
+- **The fight-ends make**: the gate and T5's job call `pnpm sim:ends` with the ladder's strongest rung's flags and
+  `--hard --runs <census.runs> --workers N --out <file>` (A's bin takes no `--summary`, so T5's chunk runs
+  `harness/jobs/ends-chunk.ts`, which writes the chunk's line). If A renames the script or its flags, `endsScript` and
+  `endsArgv` in `harness/checks/fights/every-fight-ends.check.ts` follow it.
+- **`packages/discover/src/types.ts`**: `Slot` has an optional third member, the tier (A's `fightStart` reads it).
+- **`harness/test/stage/game-lanes.test.ts`**: one test (a measure the gate makes stays outside a lane's tree).
+- A's merged `packages/sim/test/hub-on-reward.test.ts` fails `pnpm typecheck` (`Property 'state' does not exist on
+  type 'StepResult'`, line 25): A's file, left as it is.
+
+### Not built
+
+1. **The boss reading by a player as strong as the owner.** On the owner's own boards, the build's one-turn search
+   meets Aldous Stowe's blow (he kills it in 2 of 6 fights), so his raise comes due and his idle share is 20%, under the
+   line. The owner killed him before he struck. The check fails him only because it reads people's fights too. A
+   reading by A's stronger player in `censusPlayers` (`packages/discover/bin/players.ts`) would read nearer the owner.
+2. **Asks T3-routes-tier and T5-census-smith** (above).
+3. **A deck raised as a run raised it.** The tier measure raises every card of the starter to the tier. A focused run
+   raises a few cards higher and leaves the rest. The decks at act 2's boss decide only which tiers are read.
+4. **A grown deck frozen at the first act's end.** The census's grown deck is the table drafter's through the whole
+   run. Each route's deck is read only where a routes result is passed to the census (as before).
+5. **`sim:growth` as a check** (HS not-built 3): still a command.
+6. **The fight-ends reading of the first game at the census's 200 runs**: read below at fewer runs; at 200, the
+   reference rung's runs cost hours there.

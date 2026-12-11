@@ -91,3 +91,7 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   carries at tier 1.
 - sim:ends (40 runs each): beast fails as the game's (Cell Nine's loop, S21); delve ends (no stall reported on the
   trunk); four-dollars lists Graves as slow (20 to 79 turns), not as the game's that cannot end.
+- READ discover:tiers delve (1 worker, 351 s, 6900 fights; no run of 24 reached act 2's boss, so tiers 2 to 4): Temper
+  carries the starter raised to tier 2 (+25.5 a fight, 3.4 times Cairn's +7.5, bound 2.5): fails bold.far-stronger
+  there. At tier 3 Temper +14.6 and Cairn +11.4 (no card carries); at tier 4 every fight is won at full health and no
+  card shows (saturated). Theory (carries at 2 to 4): right at 2, wrong at 3 and 4.

@@ -12,7 +12,8 @@ export function renderTiers(m: StrengthTiers, judged: readonly { readonly tier: 
   if (judged.length === 0) L.push("No tier above the starter's is read: the game raises no card past it.");
   for (const t of judged) {
     const j = t.judged;
-    L.push(`## Tier ${t.tier}`, "", `The median card ${f1(j.median)} health a fight; ${j.carries.length === 0 ? "no card carries the raised starter" : `**${j.carries.join(", ")} carr${j.carries.length === 1 ? "ies" : "y"} it**, ${Number.isFinite(j.times) ? `${j.times.toFixed(1)} times` : "far past"} the next strongest (bound ${j.timesLo})`}.`, "", "| Card | Health a fight over the dead card | 90% interval |", "|---|---|---|");
+    const name = (id: string): string => j.cards.find((c) => c.card === id)?.name ?? id;
+    L.push(`## Tier ${t.tier}`, "", `The median card ${f1(j.median)} health a fight; ${j.carries.length === 0 ? "no card carries the raised starter" : `**${j.carries.map(name).join(", ")} carr${j.carries.length === 1 ? "ies" : "y"} it**, ${Number.isFinite(j.times) ? `${j.times.toFixed(1)} times` : "far past"} the next strongest (bound ${j.timesLo})`}.`, "", "| Card | Health a fight over the dead card | 90% interval |", "|---|---|---|");
     for (const c of j.cards.slice(0, 8)) L.push(`| ${c.name}${c.inStarter ? " (starter)" : ""} | ${f1(c.excess)} | [${f1(c.lo)}, ${f1(c.hi)}] |`);
     L.push("");
   }
