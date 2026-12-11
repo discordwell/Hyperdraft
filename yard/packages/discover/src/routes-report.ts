@@ -14,8 +14,8 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   const out: string[] = [];
   out.push(`# Routes: ${m.game} on ${m.difficulty}`, "");
   out.push(
-    `Growth is damage a turn over turns ${m.shape.late[0]} to ${m.shape.late[1]} against the base's over turns ${m.shape.early[0]} to ${m.shape.early[1]}; the base is the starter less its scalers (${names(m.starter.filter((c) => !m.reads.some((r) => r.scaler.id === c)))}).`,
-    `Fights: ${m.fights.length} bosses and elites, ${m.shape.fights} fights an arm, each read to turn ${m.shape.late[1]} with enemy health and the player's times ${m.shape.stress}; the pilot ${m.pilot}. The line: ${f2(j.line)}.`,
+    `Growth is damage a turn over turns ${m.shape.late[0]} to ${m.shape.late[1]} against the base's over turns ${m.shape.early[0]} to ${m.shape.early[1]}; the base is the starter less its scalers (${names(m.starter.filter((c) => !m.reads.some((r) => r.scaler.id === c)))})${m.sized === true ? ", with the starter's plain cards added up to each deck's own size, since its hand grows with its deck" : ""}.`,
+    `Fights: ${m.fights.length} bosses and elites, ${m.shape.fights} fights an arm, each read to turn ${m.shape.late[1]} ${m.stressBy === "refill" ? `with each foe at its own health and the room filled again as it is cleared, the player's health times ${m.shape.stress}` : `with enemy health and the player's times ${m.shape.stress}`}; the pilot ${m.pilot}. The line: ${f2(j.line)}.`,
     `Filler: hands of ${m.shape.partners} cards drawn at random from the pool's cards that are not scalers, each read on ${m.shape.quick} fights; ${m.shape.hands} hands at first, more while the share that start a scaler is undecided, up to ${m.shape.handsMost}.`,
     `The base: ${f2(m.base.early)} a turn early, ${f2(m.base.late)} late (its own ratio ${f2(m.base.own)}).`,
     "",

@@ -14,7 +14,8 @@
 //
 // - **Rules a run can meet**: a scene plays in an act the game has, on a row a run of it reaches (the first row to the
 //   last fight's); a follow-up stands in a kind dealt as the player enters, after a first piece some stop deals; a
-//   piece's own row is a row of stops. No map shows these, so the census above passes them (HP check).
+//   piece's own row is a row of stops; a kind's count names a kind of the map and asks no more than it allows. No map
+//   shows these, so the census above passes them (HP check). A count no map can hold is each map's own fault.
 //
 // A game whose run has no map passes with nothing examined: the lead board asks nothing of it.
 
@@ -120,6 +121,12 @@ export function unmetRules(game: Game): string[] {
     if (!entered.has(after)) out.push(`the follow-up ${after} stands in no kind dealt as the player enters, so it is never dealt`);
   }
   for (const [c, row] of Object.entries(rules.caseRows ?? {})) if ((dealt.has(c) || entered.has(c)) && row > rules.rows - 1) out.push(`${c}'s own row ${row + 1} is past the last row of stops (${rules.rows})`);
+  // A kind's count (`counts`): of a kind the game names, and a least no higher than its most. Whether a map can hold it
+  // is the census's (each map's own faults name a count it misses).
+  for (const [k, n] of Object.entries(rules.counts ?? {})) {
+    if (rules.kinds[k] === undefined) out.push(`a count is set for ${k}, a kind the map does not name`);
+    else if ((n.least ?? 0) > (n.most ?? Infinity)) out.push(`${k}'s count asks at least ${n.least} and at most ${n.most}`);
+  }
   return out;
 }
 

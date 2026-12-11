@@ -670,6 +670,12 @@ export type Tuning = {
   readonly exposedExtra?: number;
   /** Stacks added to every Shaken applied to an enemy. Absent is 0. */
   readonly shakenExtra?: number;
+  /**
+   * Ask T3-played-out: a card played this turn is left in the discard pile by a shuffle until the turn ends, so no card
+   * is played twice in a turn (a game whose every card is free, where a card that draws could shuffle itself back).
+   * Absent or false: a shuffle takes the whole discard pile (rule 19).
+   */
+  readonly playedStaysOut?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -765,7 +771,19 @@ export type MapRules = {
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
    */
   readonly follows?: Readonly<Record<CaseId, CaseId>>;
+  /**
+   * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
+   * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
+   * it stand, and `mapFaults` names a map that does not. Absent: kinds stand by weight alone.
+   */
+  readonly counts?: Readonly<Record<StopKind, KindCount>>;
 };
+
+/**
+ * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
+ * the start by at least `ways` routes (2: never a stop only one way leads to).
+ */
+export type KindCount = { readonly least?: number; readonly most?: number; readonly ways?: number };
 
 /**
  * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
@@ -808,6 +826,12 @@ export type Content = {
    * Absent: a foe shows its intent alone.
    */
   readonly movesShown?: true;
+  /**
+   * The game's rules say a foe whose moves repeat opens on the first of them, seen or not (delve's light.order; ask delve
+   * T5-moves-first-turn): before a foe has moved, the observation marks that first move as its next (`MovesView.next`)
+   * though its intent is unread. Absent: an unread foe's next move is never marked.
+   */
+  readonly firstMoveShown?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

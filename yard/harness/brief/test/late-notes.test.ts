@@ -37,7 +37,7 @@ async function yardNote(...argv: string[]): Promise<{ code: number; out: string 
 describe("yard note", () => {
   it("appends rows with the next free id, each with who, when, its rule and its mark; the file reads back the same", async () => {
     const dir = fresh("notes-a");
-    const a = await yardNote("--game", "notes-a", "--runs", runs, "--now", "2026-12-07T01:00:00Z", "--quote", "Every new monster needs a new skin.", "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own.");
+    const a = await yardNote("--game", "notes-a", "--runs", runs, "--by", "owner", "--now", "2026-12-07T01:00:00Z", "--quote", "Every new monster needs a new skin.", "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own.");
     expect(a.code).toBe(0);
     expect(a.out).toMatch(/^LN1 appended to/);
     const b = await yardNote("--game", "notes-a", "--runs", runs, "--now", "2026-12-07T02:00:00Z", "--by", "maintainer", "--placed", "G3", "The art lane redraws the sandhog.");
@@ -53,14 +53,14 @@ describe("yard note", () => {
 
   it("places a row, once; refuses a mark that is not one, a row with no rule, and a game with no run", async () => {
     const dir = fresh("notes-b");
-    await yardNote("--game", "notes-b", "--runs", runs, "--now", "2026-12-07T01:00:00Z", "Tune the elites on Hard first.");
+    await yardNote("--game", "notes-b", "--runs", runs, "--by", "owner", "--now", "2026-12-07T01:00:00Z", "Tune the elites on Hard first.");
     expect((await yardNote("--game", "notes-b", "--runs", runs, "--place", "LN1=A6")).out).toBe("LN1 placed at A6");
     await yardNote("--game", "notes-b", "--runs", runs, "--place", "LN1=A6");
     expect(readLateNotes(dir)[0]!.placed).toBe("A6");
     expect(readJournal(dir).filter((r) => r.key.startsWith("note-placed|"))).toHaveLength(1);
-    expect((await yardNote("--game", "notes-b", "--runs", runs, "--mark", "hunch", "A rule with a bad mark.")).code).toBe(2);
-    expect((await yardNote("--game", "notes-b", "--runs", runs, "short")).code).toBe(2);
-    expect((await yardNote("--game", "no-such-game", "--runs", runs, "A rule for a game with no run.")).code).toBe(2);
+    expect((await yardNote("--game", "notes-b", "--runs", runs, "--by", "owner", "--mark", "hunch", "A rule with a bad mark.")).code).toBe(2);
+    expect((await yardNote("--game", "notes-b", "--runs", runs, "--by", "owner", "short")).code).toBe(2);
+    expect((await yardNote("--game", "no-such-game", "--runs", runs, "--by", "owner", "A rule for a game with no run.")).code).toBe(2);
     expect((await yardNote("--game", "notes-b", "--runs", runs, "--place", "LN9=A6")).code).toBe(2);
   });
 });
@@ -79,7 +79,7 @@ describe("where a row stands", () => {
   it("open while a stage that was running when it came is still out; taken once a result takes it", async () => {
     const dir = fresh("states-a");
     appendJournal(dir, [started("T1", 1), started("T6", 1)]);
-    await yardNote("--game", "states-a", "--runs", runs, "--now", at(2), "A row the research takes.");
+    await yardNote("--game", "states-a", "--runs", runs, "--by", "owner", "--now", at(2), "A row the research takes.");
     appendJournal(dir, [returned(dir, "T6", 3, [{ id: "LN1", status: "not mine", by: ["looker: not mine"] }])]);
     expect(states(dir)).toEqual({ LN1: "open" });
     appendJournal(dir, [returned(dir, "T1", 4, [{ id: "LN1", status: "taken", by: ["unit: taken"] }])]);
@@ -89,7 +89,7 @@ describe("where a row stands", () => {
   it("red after one cycle: every stage running when it came is back, and none took it; a placement clears it", async () => {
     const dir = fresh("states-b");
     appendJournal(dir, [started("T1", 1), started("T6", 1)]);
-    await yardNote("--game", "states-b", "--runs", runs, "--now", at(2), "A row nobody owns.");
+    await yardNote("--game", "states-b", "--runs", runs, "--by", "owner", "--now", at(2), "A row nobody owns.");
     // T1 comes back without it: written after its last read, so it is owed by the next round (N6), not red yet.
     appendJournal(dir, [returned(dir, "T6", 3, [{ id: "LN1", status: "not mine" }]), returned(dir, "T1", 4, [])]);
     expect(states(dir)).toEqual({ LN1: "open" });
@@ -104,7 +104,7 @@ describe("where a row stands", () => {
 
   it("with nothing running when it came, the first stages launched after it make its cycle; a job reads no notes", async () => {
     const dir = fresh("states-c");
-    await yardNote("--game", "states-c", "--runs", runs, "--now", at(1), "A row before any launch.");
+    await yardNote("--game", "states-c", "--runs", runs, "--by", "owner", "--now", at(1), "A row before any launch.");
     appendJournal(dir, [started("T5", 2, "job")]);
     expect(states(dir)).toEqual({ LN1: "open" });
     appendJournal(dir, [started("T1", 3), started("T6", 3), started("T2", 5)]);
@@ -117,8 +117,8 @@ describe("where a row stands", () => {
   it("advance's step journals a row taken, and a row red, once each", async () => {
     const dir = fresh("states-d");
     appendJournal(dir, [started("T1", 1)]);
-    await yardNote("--game", "states-d", "--runs", runs, "--now", at(2), "A row the research takes.");
-    await yardNote("--game", "states-d", "--runs", runs, "--now", at(2), "A row nobody owns.");
+    await yardNote("--game", "states-d", "--runs", runs, "--by", "owner", "--now", at(2), "A row the research takes.");
+    await yardNote("--game", "states-d", "--runs", runs, "--by", "owner", "--now", at(2), "A row nobody owns.");
     appendJournal(dir, [returned(dir, "T1", 3, [{ id: "LN1", status: "taken" }, { id: "LN2", status: "not mine" }])]);
     for (let i = 0; i < 2; i++) {
       const t = new Tx(at(4));

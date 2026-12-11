@@ -594,6 +594,16 @@ blocks until the job ends was set aside: a job runs for hours, and `advance`
 is run any time; so was recording the launcher's process for the end to leave
 alone, which trusts the session to start the job the one right way.
 
+**The session is told when a job ends** (harness unit HR-C, 2026-12-10). The
+job's start line and every later `advance` while it runs name `pnpm yard wait
+--game <id>`, which the session runs in the background. It reads the run's
+launched jobs from their plans, exits once a job's process has exited, and
+prints that job's last log lines and `pnpm yard advance --game <id>`; with
+none running it exits at once. Before, the session heard nothing and watched a
+process id by hand. A wait inside `advance` was set aside for the reason
+above, and a notice sent by the job itself was set aside too: a job killed
+mid-chunk sends nothing, and its process's exit is what `advance` reads.
+
 **State on disk**, in `yard/runs/<game>/`, tracked in git:
 
 | File | Holds |

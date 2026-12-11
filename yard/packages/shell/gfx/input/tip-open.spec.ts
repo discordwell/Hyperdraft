@@ -28,7 +28,8 @@ async function runLayer(page: Page): Promise<{ readonly save: unknown; readonly 
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.every((t) => !t.startsWith("drawer:"))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
-    if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "run") continue;
+    // A run page under a panel (a scene the run plays) is not one a player acts on until they go on from it.
+    if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "run" || (await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const key = (await page.evaluate(() => (window as unknown as Win).__yard.ahead())).find((a) => a.page === "fight")?.key;
     if (key !== undefined) return { save, key };
   }

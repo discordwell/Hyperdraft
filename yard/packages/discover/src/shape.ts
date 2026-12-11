@@ -84,7 +84,18 @@ function harderPattern<P extends PatternDef | null>(pattern: P, k: number): P {
   return { ...pattern, actions: pattern.actions.map((a) => ({ ...a, effect: harder(a.effect as unknown as Json, k) })) } as unknown as P;
 }
 
-/** The game as `shape` changes it. Masks on one card stack. */
+/**
+ * How many times stress fills again the room of a game whose foes stay on the board at 0 (core `atZero: "stays"`; ask
+ * beast T3-routes-shape): enough for a room cleared every turn of the measure's windows, three times over.
+ */
+export const REFILLS = 30;
+
+/**
+ * The game as `shape` changes it. Masks on one card stack. Stress makes a fight last: every foe's health times `stress`;
+ * but a game whose foes are not defeated by damage (they stay at 0 until its module takes them) keeps each foe's own
+ * health, and each case's room is filled again with its own foes as it is cleared, `REFILLS` times, so what the module
+ * does with a foe at 0 happens inside the windows the routes measure reads.
+ */
 export function shaped(game: Game, shape: Shape): Game {
   if (shape.masks.length === 0 && shape.stress === 1 && (shape.hits ?? 1) === 1) return game;
   const cards = { ...game.content.cards } as Record<string, CardDef>;
@@ -96,11 +107,19 @@ export function shaped(game: Game, shape: Shape): Game {
   let enemies = game.content.enemies;
   let cases = game.content.cases;
   const hits = shape.hits ?? 1;
+  const refill = shape.stress > 1 && game.rules.mechanics.defining.atZero === "stays";
   if (shape.stress !== 1 || hits !== 1) {
     enemies = Object.fromEntries(
-      Object.entries(game.content.enemies as Record<string, EnemyDef>).map(([id, e]) => [id, { ...e, hp: Math.ceil(e.hp * shape.stress), pattern: hits === 1 ? e.pattern : harderPattern(e.pattern, hits) }]),
+      Object.entries(game.content.enemies as Record<string, EnemyDef>).map(([id, e]) => [id, { ...e, hp: refill ? e.hp : Math.ceil(e.hp * shape.stress), pattern: hits === 1 ? e.pattern : harderPattern(e.pattern, hits) }]),
     ) as typeof enemies;
   }
+  if (refill)
+    cases = Object.fromEntries(
+      Object.entries(cases).map(([id, c]) => {
+        const [first, ...rest] = c.enemies;
+        return [id, first === undefined ? c : { ...c, waves: [...c.waves, ...Array.from({ length: REFILLS }, () => ({ enemies: [first, ...rest] as const, turn: null }))] }];
+      }),
+    ) as typeof cases;
   // A room that hits (its own pattern) hits harder too.
   if (hits !== 1) cases = Object.fromEntries(Object.entries(game.content.cases).map(([id, c]) => [id, { ...c, scene: { ...c.scene, pattern: harderPattern(c.scene.pattern, hits) } }])) as typeof cases;
   return { ...game, content: { ...game.content, cards: cards as typeof game.content.cards, enemies, cases } };

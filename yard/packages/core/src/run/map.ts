@@ -179,6 +179,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       kinds[r]![c] = pick.length === 0 ? fallback : pick[rollWeighted(run.seed, key, n++, weights.every((w) => w === 0) ? weights.map(() => 1) : weights)]!;
     }
   }
+  if (rules.counts !== undefined) meetCounts(rules, sp, usable, fallback, widths, to, kinds, rowSet, (bound) => rollBelow(run.seed, key, n++, bound));
   // Cases: each kind's pool in a shuffled order, row by row, again from the top once it runs out; a case no lower than
   // its own row (`caseRows`). A kind dealt as the player enters is dealt then (`dealOnEntry`).
   const left = new Map<StopKind, CaseId[]>();
@@ -203,6 +204,66 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   }
   stops.push({ id: stopId(rules.rows, 0), row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] });
   return { act, stops, at: null, taken: [], passed: [] };
+}
+
+/**
+ * The kinds' counts (`MapRules.counts`), met where the spacing lets them stand: a counted kind's stop reached by too few
+ * routes becomes another kind; one too many becomes another kind; one too few is placed on a stop the spacing allows it
+ * on, the plain fights first, never taking a stop from another counted kind. Each choice is rolled, so the map stays
+ * the seed's. What cannot be met is left for `mapFaults` to name (and `makeMap` to try again).
+ */
+function meetCounts(
+  rules: MapRules,
+  sp: MapSpacing,
+  usable: readonly StopKind[],
+  fallback: StopKind,
+  widths: readonly number[],
+  to: readonly (readonly (readonly number[])[])[],
+  kinds: StopKind[][],
+  rowSet: (r: number) => readonly StopKind[] | null,
+  roll: (bound: number) => number,
+): void {
+  const counts = rules.counts ?? {};
+  const counted = new Set(Object.keys(counts));
+  const parents = (r: number, c: number): number[] => (r === 0 ? [] : to[r - 1]!.flatMap((outs, p) => (outs.includes(c) ? [p] : [])));
+  const children = (r: number, c: number): readonly number[] => (r + 1 < rules.rows ? to[r]![c]! : []);
+  // Routes from the start into each stop.
+  const ways: number[][] = widths.map((w) => Array.from({ length: w }, () => 0));
+  for (let r = 0; r < rules.rows; r++) for (let c = 0; c < widths[r]!; c++) ways[r]![c] = r === 0 ? 1 : parents(r, c).reduce((t, p) => t + ways[r - 1]![p]!, 0);
+  const at = (k: StopKind): [number, number][] => kinds.flatMap((row, r) => row.flatMap((x, c): [number, number][] => (x === k ? [[r, c]] : [])));
+  const fits = (k: StopKind, r: number, c: number): boolean => {
+    if (sp.through[r] !== undefined) return false;
+    const set = rowSet(r);
+    if (set !== null && !set.includes(k)) return false;
+    if ((sp.from[k] ?? 0) > r || !usable.includes(k)) return false;
+    if (sp.notTwice.includes(k) && (parents(r, c).some((p) => kinds[r - 1]![p] === k) || children(r, c).some((x) => kinds[r + 1]![x] === k))) return false;
+    return ways[r]![c]! >= (counts[k]?.ways ?? 0);
+  };
+  const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
+  /** What a counted stop becomes: the plain fight where it fits, else a kind no count names that fits. */
+  const other = (r: number, c: number): StopKind | null => {
+    const not = usable.filter((k) => !counted.has(k) && k !== kinds[r]![c] && fits(k, r, c));
+    return not.includes(fallback) ? fallback : not.length > 0 ? pick(not) : null;
+  };
+  const leave = (r: number, c: number): void => {
+    const k = other(r, c);
+    if (k !== null) kinds[r]![c] = k;
+  };
+  for (const [k, n] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0)) leave(r, c);
+    for (let extra = at(k).length - (n.most ?? Infinity); extra > 0; extra--) {
+      const [r, c] = pick(at(k));
+      leave(r, c);
+      if (kinds[r]![c] === k) break;
+    }
+    for (let short = (n.least ?? 0) - at(k).length; short > 0; short--) {
+      const free = kinds.flatMap((row, r) => row.flatMap((x, c): [number, number][] => (!counted.has(x) && fits(k, r, c) ? [[r, c]] : [])));
+      const plain = free.filter(([r, c]) => kinds[r]![c] === fallback);
+      if (free.length === 0) break;
+      const [r, c] = pick(plain.length > 0 ? plain : free);
+      kinds[r]![c] = k;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -287,6 +348,23 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       out.push(`${s.id} is a ${s.kind} with no case of its pool that may stand on row ${r + 1} on any route`);
     if (s.case !== null && (rules.caseRows?.[s.case] ?? 0) > r) out.push(`${s.id} holds ${s.case} below its row ${(rules.caseRows?.[s.case] ?? 0) + 1}`);
     if (s.case !== null && rules.follows?.[s.case] !== undefined) out.push(`${s.id} holds the follow-up ${s.case} as the map is made, before any route has met ${rules.follows[s.case]}`);
+  }
+  // The kinds' counts (`MapRules.counts`): how many, and by how many routes each is reached.
+  if (rules.counts !== undefined) {
+    const into = new Map<string, number>();
+    for (const s of [...map.stops].sort((a, b) => a.row - b.row)) {
+      if (s.row === 0) into.set(s.id, 1);
+      for (const t of s.to) into.set(t, (into.get(t) ?? 0) + (into.get(s.id) ?? 0));
+    }
+    for (const [k, n] of Object.entries(rules.counts)) {
+      const of = map.stops.filter((s) => s.kind === k);
+      if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
+      if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
+      for (const s of of) {
+        const w = into.get(s.id) ?? 0;
+        if (n.ways !== undefined && w < n.ways) out.push(`${s.id} is a ${k}, reached by ${w} way${w === 1 ? "" : "s"}, fewer than ${n.ways}`);
+      }
+    }
   }
   // Real choices: never one line, never a choice of the same.
   const m = routeMeasure(map);

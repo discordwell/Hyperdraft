@@ -195,14 +195,16 @@ export function App() {
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
   const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
-  // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys).
+  // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
+  // under a panel over the page (a scene the run plays): a key or a tab reaches the panel's controls alone.
   const under = intro !== null;
+  const panelled = under || Over !== undefined;
   const layers: ReactNode = (
     <>
       {frame !== null && <FramePage at={frame} />}
-      {scene !== null && <StageLayer box={f} scene={scene} inert={under} frame={frame} />}
+      {scene !== null && <StageLayer box={f} scene={scene} inert={panelled} frame={frame} />}
       {frame !== null && <FrameLine at={frame} />}
-      <div inert={under} style={{ position: "absolute", inset: 0 }}>
+      <div inert={panelled} style={{ position: "absolute", inset: 0 }}>
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
