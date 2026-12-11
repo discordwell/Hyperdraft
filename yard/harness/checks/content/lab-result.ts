@@ -1,0 +1,90 @@
+// A whole-run measure's result as a check reads it (the dud census, the growth measure and the boss reading; harness
+// unit HS-B): `pnpm discover:<tool> --game <id>` writes `<runs>/<game>/lab/<tool>.json`. A result that is missing, of
+// other content, another engine or other players, or that left a card of the game unread is a fault by name: a check
+// that read nothing has not passed. When the gate reads the game itself and the result is not the tree's, the check
+// makes it first, on its slots of the worker lock, so a gate reads the tree it gates.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { contentHash } from "../../../packages/core/src/index.ts";
+import { runsOf } from "../players/job-result.ts";
+import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
+
+export type LabTool = "census" | "growth" | "boss";
+
+/** What every such result carries for its stamp. */
+export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
+
+export const labPath = (ctx: Ctx, tool: LabTool): string => join(runsOf(ctx), ctx.gameId, "lab", `${tool}.json`);
+/** As a verdict names it: from the yard folder, never an absolute path. */
+export const labShown = (ctx: Ctx, tool: LabTool): string => join("runs", ctx.gameId, "lab", `${tool}.json`);
+export const labCommand = (ctx: Ctx, tool: LabTool): string => `pnpm discover:${tool} --game ${ctx.gameId}`;
+
+/** Runs the measure's own command, writing where the check reads; its log is kept beside the result. */
+export function makeLab(ctx: Ctx, tool: LabTool): void {
+  const out = labPath(ctx, tool);
+  mkdirSync(dirname(out), { recursive: true });
+  const argv = [join(ctx.root, "packages", "discover", "bin", `${tool}.ts`), "--game", ctx.gameId, "--workers", String(Math.max(1, ctx.workers)), "--out", out];
+  const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
+}
+
+export type LabRead<T> = { readonly result: T | null; readonly faults: Fault[]; readonly shown: string };
+
+/**
+ * Reads the result, or says why it cannot be read: missing, unparsed, of another tool, of other content, another
+ * engine or other players. `unread` names what the result should hold and does not.
+ */
+export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread: (r: T) => readonly string[] = () => []): Promise<LabRead<T>> {
+  const file = labPath(ctx, tool);
+  const shown = labShown(ctx, tool);
+  const faults: Fault[] = [];
+  const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: shown, message, row, fix });
+  const cmd = labCommand(ctx, tool);
+  if (!existsSync(file)) {
+    fault(`content.no-${tool}`, `no ${tool} result for ${ctx.gameId}`, `run it: ${cmd}`);
+    return { result: null, faults, shown };
+  }
+  let r: T;
+  try {
+    r = JSON.parse(readFileSync(file, "utf8")) as T;
+  } catch (e) {
+    fault(`content.no-${tool}`, `the ${tool} result does not parse: ${e instanceof Error ? e.message : String(e)}`, `run it again: ${cmd}`);
+    return { result: null, faults, shown };
+  }
+  if (r.tool !== `discover:${tool}`) fault(`content.no-${tool}`, `the file is not the ${tool} measure's result`, `run it: ${cmd}`);
+  else if (r.contentHash !== contentHash(game.content)) fault(`content.stale-${tool}`, `the ${tool} measure read content ${r.contentHash}; the game's is ${contentHash(game.content)}`, `run it again: ${cmd}`);
+  else if (ctx.plant === null) {
+    const { engineHash } = await import("../../../packages/discover/src/strength.ts");
+    const { playerHash } = await import("../../../packages/discover/src/census.ts");
+    const engine = engineHash(ctx.root, join(ctx.root, "games", ctx.gameId));
+    const players = playerHash(ctx.root);
+    if (r.engineHash !== engine) fault(`content.stale-${tool}`, `the ${tool} measure read the engine ${r.engineHash}; the engine is ${engine} now`, `run it again: ${cmd}`);
+    else if (r.playerHash !== players) fault(`content.stale-${tool}`, `the ${tool} measure was read by players ${r.playerHash}; the players' code is ${players} now`, `run it again: ${cmd}`);
+  }
+  const missing = faults.length === 0 ? unread(r) : [];
+  if (missing.length > 0) fault(`content.${tool}-unread`, `${missing.length} cards a player can be offered were not read (${missing.join(", ")})`, `run it again over every card: ${cmd}`);
+  return { result: faults.length === 0 ? r : null, faults, shown };
+}
+
+/** Reads, and makes the result first when the gate reads the game itself and the result is not the tree's. */
+export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[]): Promise<LabRead<T>> {
+  let r = await readLab<T>(game, ctx, tool, row, unread);
+  if (ctx.plant === null && r.result === null) {
+    makeLab(ctx, tool);
+    r = await readLab<T>(game, ctx, tool, row, unread);
+  }
+  return r;
+}
+
+export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
+  return {
+    ...ctx.stamp,
+    player: r === null ? "none" : r.players.map((p) => p.name).join(","),
+    difficulty: r?.difficulty ?? "none",
+    acts: r === null ? "none" : "whole runs",
+    seeds: r === null ? "none" : `${r.seeds.pool} from ${r.seeds.from}, ${r.seeds.runs} runs an arm`,
+    contentHash: r?.contentHash ?? ctx.stamp.contentHash,
+  };
+}

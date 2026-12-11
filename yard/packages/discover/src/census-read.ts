@@ -267,7 +267,7 @@ export function whyOf(c: CardRead): string {
   const out: string[] = [];
   if (p.first !== null && p.first.asAny !== null)
     out.push(`a rule deals it into the first hand in ${pct(p.first.share)} of fights where an even deal gives ${pct(p.first.even)}; dealt as any other card it pays ${est(p.first.asAny)}`);
-  else if (p.first !== null) out.push(`it is in the first hand in ${pct(p.first.share)} of fights, as an even deal gives (${pct(p.first.even)})`);
+  else if (p.first !== null) out.push(`it is in the first hand in ${pct(p.first.share)} of fights, about what an even deal gives (${pct(p.first.even)})`);
   out.push(`it adds ${f1(p.byTurn.early)} damage a turn up to turn ${p.byTurn.half} and ${f1(p.byTurn.late)} after, and half the fights are over by turn ${p.byTurn.half}`);
   if (p.lostIn !== null) out.push(`its extra lost runs fall in act ${p.lostIn.act} (${p.lostIn.extra} more than with the dead card)`);
   return out.join("; ");

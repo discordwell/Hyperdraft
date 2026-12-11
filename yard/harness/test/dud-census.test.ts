@@ -1,0 +1,84 @@
+// `content.dud-census` (ledger LN79, LN81, LN85, LN86, LN88; harness unit HS-B): no card offered pays less than its
+// place. It passes a sound census, a weak card that feeds the run, and a card whose pay changes sign between the
+// players (listed, for the stage to explain); it fails its plants, a card that pays nothing and a card a rule deals
+// first, each with the theory of why and a fix that keeps the card and the round; and it fails a result that is
+// missing, of other content, or that left an offered card unread.
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import type { Ctx, Game, Verdict } from "../checks/types.ts";
+import census from "../checks/content/dud-census.check.ts";
+import dudCard from "../plants/content/dud-card.plant.ts";
+import dealtFirst from "../plants/content/dealt-first-dud.plant.ts";
+import { plantLab, soundCensus } from "../plants/content/census-base.ts";
+import { game as scaffold } from "../scaffold/content/index.ts";
+
+const game = scaffold as unknown as Game;
+const root = mkdtempSync(join(tmpdir(), "yard-census-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
+// A planted context: the check reads the result where the plant wrote it and never makes one.
+const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };
+const codes = (v: Verdict) => (v.faults ?? []).map((f) => f.code).sort();
+const first = async (): Promise<string> => (await import("../../packages/discover/src/index.ts")).rewardPool(game)[0]!;
+
+describe("content.dud-census", () => {
+  it("passes a sound census and prints the price of a place", async () => {
+    const v = await census.run(game, plantLab(ctx, "sound", "census", await soundCensus(game, "stub")));
+    expect(codes(v)).toEqual([]);
+    expect(v.state).toBe("pass");
+    expect(v.examined).toBe(3);
+    expect(v.evidence).toMatch(/a place costs \+0\.50 \[\+0\.50, \+0\.50\] fights a run/);
+  });
+
+  it("fails an offered card that pays nothing for its place, with why and a fix that keeps it", async () => {
+    const made = await dudCard.make(game, ctx);
+    const v = await census.run(made.game, made.ctx);
+    expect(codes(v)).toEqual(["content.dud-card"]);
+    const f = v.faults![0]!;
+    expect(f.path).toBe(await first());
+    expect(f.message).toMatch(/takes a place and pays nothing for it: .* -0\.35 \[-0\.35, -0\.35\] fights a run against a card that is never played/);
+    expect(f.message).toMatch(/Why, as measured: it is in the first hand in 25% of fights, about what an even deal gives \(25%\); it adds .* damage a turn up to turn 3/);
+    expect(f.fix).toMatch(/Keep the card and the round: never drop it or redo the round for it/);
+  });
+
+  it("fails a card a rule deals first, naming the rule as the cause, and the rule", async () => {
+    const made = await dealtFirst.make(game, ctx);
+    const v = await census.run(made.game, made.ctx);
+    expect(codes(v)).toEqual(["content.dud-card", "content.first-hand-rule"]);
+    const dud = v.faults!.find((f) => f.code === "content.dud-card")!;
+    expect(dud.message).toMatch(/a rule deals it into the first hand in 90% of fights where an even deal gives 25%; dealt as any other card it pays \+1\.00/);
+    const rule = v.faults!.find((f) => f.code === "content.first-hand-rule")!;
+    expect(rule.message).toMatch(/dealt first against dealt as any other card -1\.10 \[-1\.10, -1\.10\]/);
+    expect(rule.fix).toMatch(/the rule names the cards it deals first and leaves .* out/);
+  });
+
+  it("passes a card weak in a fight that feeds the run (LN81): more raises by the act's end, its gold spent", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: -0.2, raises: 5 } : null));
+    const v = await census.run(game, plantLab(ctx, "feeds", "census", r));
+    expect(codes(v)).toEqual([]);
+    expect(v.evidence).toMatch(/feeds the run \(LN81\): its pay -0\.20 .* at act 1's end \+3\.00/);
+  });
+
+  it("lists a card whose pay changes sign between the players, for the stage to explain, and fails nothing for it", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x, p) => (x === c ? { pay: p === "strongest" ? 0.8 : -0.8 } : null));
+    const v = await census.run(game, plantLab(ctx, "flips", "census", r));
+    expect(v.state).toBe("pass");
+    expect(v.entries).toEqual([{ path: c }]);
+    expect(v.evidence).toMatch(/the stage explains before any number moves: .* pays \+0\.80 .* for strongest and -0\.80 .* for expert/);
+  });
+
+  it("fails a result that is missing, of other content, or that left an offered card unread", async () => {
+    const missing = await census.run(game, { ...ctx, runs: join(root, "none") });
+    expect(codes(missing)).toEqual(["content.no-census"]);
+    const sound = await soundCensus(game, "stub");
+    const stale = await census.run(game, plantLab(ctx, "stale", "census", { ...sound, contentHash: "other" }));
+    expect(codes(stale)).toEqual(["content.stale-census"]);
+    const unread = await census.run(game, plantLab(ctx, "unread", "census", { ...sound, cards: sound.cards.slice(1) }));
+    expect(codes(unread)).toEqual(["content.census-unread"]);
+  });
+});

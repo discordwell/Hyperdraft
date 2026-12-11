@@ -37,7 +37,7 @@ export const CENSUS_DEAD = "census_dead";
  * How an arm takes cards between fights. `none` takes no card (a reward is skipped, the shop's cards are not bought);
  * `first` takes the first card of every reward; `random` one of every reward's cards, drawn from the run's seed; a
  * `table` the offered card of the highest worth above 0, else skips; `own` leaves every choice to the player. Every
- * drafter but `own` buys no card at the shop: the deck grows only as the drafter says.
+ * drafter but `own` buys no card at the shop and removes none: the deck changes only as the drafter says.
  */
 export type Drafter = "none" | "first" | "random" | "own" | { readonly table: Readonly<Record<string, number>> };
 
@@ -182,7 +182,7 @@ export const CENSUS_CAP = 40_000;
 const starterTierOf = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
 /** The starting deck: the game's own (Hard's junk included) with `added` after it, every card at the starter's tier. */
-function deckOf(game: Game, difficulty: Difficulty, added: readonly string[]): { card: CardId; upgraded: boolean; tier: number }[] {
+export function censusDeck(game: Game, difficulty: Difficulty, added: readonly string[]): { card: CardId; upgraded: boolean; tier: number }[] {
   const t = starterTierOf(game);
   const c = game.content;
   return [...c.starterDeck.map((card) => ({ card, upgraded: false, tier: t })), ...(difficulty === "hard" ? [{ card: c.hardJunk, upgraded: false, tier: 0 }] : []), ...added.map((card) => ({ card: card as CardId, upgraded: false, tier: t }))];
@@ -204,7 +204,7 @@ type Tally = { fights: number; firstWith: number; firstExpected: number; dealt: 
 
 /** Plays one run of an arm and adds what its fights showed to `t`. */
 export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "difficulty" | "arm" | "watch" | "engine">, s: number, t: Tally): CensusRun {
-  let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty, deck: deckOf(game, job.difficulty, job.arm.added) });
+  let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty, deck: censusDeck(game, job.difficulty, job.arm.added) });
   bot.reset();
   moves.length = 0;
   const pick = rng(s ^ 0x5eed);
@@ -270,7 +270,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     const own = legalAction(game, state, key);
     if (own === null) throw new Error(`census: the player chose ${key}, which is not legal`);
     if (obs.screen.view === "reward" && obs.screen.choice.choice === "card" && (own.action.t === "takeCard" || own.action.t === "skipCard")) key = drafted(game, state, obs.legal, job.arm.draft, pick) ?? key;
-    else if (own.action.t === "buyCard" && job.arm.draft !== "own") key = obs.legal.find((l) => l.action.t === "leaveFence")?.key ?? obs.legal.find((l) => l.action.t !== "buyCard")?.key ?? key;
+    else if ((own.action.t === "buyCard" || own.action.t === "removeCard") && job.arm.draft !== "own") key = obs.legal.find((l) => l.action.t === "leaveFence")?.key ?? obs.legal.find((l) => l.action.t !== "buyCard" && l.action.t !== "removeCard")?.key ?? key;
     const legal = legalAction(game, state, key);
     if (legal === null) throw new Error(`census: the drafter chose ${key}, which is not legal`);
     const inFight = state.screen.screen === "encounter";
