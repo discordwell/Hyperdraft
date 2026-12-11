@@ -236,14 +236,14 @@
       "status": "ready",
       "round": 10,
       "part": 0,
-      "role": "fix",
-      "why": "open items name what is not there: bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan). (names both asks and a band: one defect an item)",
+      "role": "look-fix",
+      "why": "1 defect still open: A second Raise the Fold still costs the mason (21.5% against 78.0% on strike-base; 50% against 90% on the final tree, 60 seeds); two Folds stand in 11.6% of its Works; the theory (a Fold the Work does not count holds a wall's block) is not yet tested against the deck place's cost.",
       "work": [
-        "play"
+        "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-11T11:48:38.789Z",
+      "progress": "2026-12-11T11:51:27.177Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -251,9 +251,9 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -266,8 +266,10 @@
       "listed": {
         "bands": [],
         "defects": [
-          "bold.far-stronger reads cards at the starter's tier, so it cannot see Temper with worked edges, where the smith wins with the forge alone. (waits on ask T5-strength-tier)",
-          "The fight page still draws a built Light the Room as a light that keeps its block (LN108). Since F2 it leaves its block after its Work. (waits on ask T5-lightroom-leaves)"
+          "The smith is all forge: with every edge worked it wins 98.0% of Hard runs with no card taken and 10.0% with two worked edges at most, so promise 34 fails for it (LN110 sends it to A2's tuning). (waits on ask T5-smith-forge)",
+          "bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan). (waits on ask T5-strength-tier)",
+          "The played game has no first morning: the chassis offers no run-start choice, so the road cards every whole-run measure and LN110's deck start with come only as rewards. (waits on ask T5-first-morning)",
+          "Light the Room is a card only the mason wants (mason +2.5, cairn road -5.0, smith -2.5) and saves no health in Act 3 (LN102); its retune is A3's by LN110. (waits on ask T5-lightroom-want)"
         ],
         "pictures": [],
         "advisories": []
