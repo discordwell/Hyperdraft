@@ -127,3 +127,8 @@ Scratch: yard-ht-scratch/check/.
   Cairn, Temper +2.99 (dealt first lowers the deck by 3.57: the first-hand rule hurts it), Chisel, Wall, Brace,
   Mattock +0.58, Pick +0.56, Dazzle, Drive Home +0.33. Theory: place 0.5-1.5 (wrong: 1.92), 3-6 fail (right: 5),
   Light the Room fails (WRONG: it pays second best; T5 retuned it, LN78), Lode stands by feeding (half: it pays outright).
+- Growth READ (trunk delve, the measuring player, 100 runs an arm, 1,000 runs, 0.295 thread-hours, 558 s): PASSES,
+  "table beat taking none": +2.05 [+1.56, +2.54] fights by act 2's end, act 2's boss beaten 36% against 0%, runs won 3%
+  against 0%; every first offer -0.79 [-1.54, -0.04] fights (boss 10%), at random -0.27 (7%). The next card costs 1.92
+  fights dead and 1.45 live; five cost 6.17 dead and 0.87 live. Theory (fails) WRONG: T5 r10's plain starter (LN109)
+  makes growing pay where T4 r4's did not (HS's player that digs, A's census player).
