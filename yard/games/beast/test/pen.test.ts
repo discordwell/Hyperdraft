@@ -106,6 +106,28 @@ describe("promise 9: days last the fight", () => {
   });
 });
 
+/** A Week Goes By on an empty pen chalks nothing; played again with a moth behind the door it chalks 7. */
+function promise9Cards(game: Game): void {
+  const deck: readonly Entry[] = ["week", "week", "duck", "duck", "duck"];
+  const weeks = deckOf(fightOf("moths", deck, { game }), "week");
+  let s = edit(fightOf("moths", deck, { game }), (es) => {
+    for (const u of weeks) toHand(es, u);
+  }, game);
+  s = play(s, weeks[0]!, null, game).state;
+  expect(penIn(s, game).days).toBe(0);
+  s = edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid), game);
+  s = play(s, weeks[1]!, null, game).state;
+  expect(penIn(s, game).days).toBe(7);
+}
+
+describe("promise 9: a day card chalks only while someone is behind the door", () => {
+  it("promise 9: A Week Goes By on an empty pen chalks nothing, and 7 with a moth behind the door", () => promise9Cards(fixture));
+
+  it("break: a day chalked by a day card on an empty pen (round 1's rule), caught by promise 9", () => {
+    expect(() => promise9Cards(withTuning({ days: "any-pen" }))).toThrow();
+  });
+});
+
 // ---- promise 10 ----------------------------------------------------------------------------------------------------
 
 /** The Beast's health lost to the eyes' first hit (10) after a press that holds an empty pen, at a Fright, with cards played first. */
@@ -542,6 +564,45 @@ describe("the door, the draw and the run line", () => {
     if (!won(next)) expect(read(next).enc.piles.hand.length).toBe(8);
   });
 
+});
+
+// ---- promise 22 through the engine ------------------------------------------------------------------------------------
+
+/**
+ * Seventeen cards with Read Me the Rules played on turn 1 (2 more drawn that turn): turn 2's hand is half his deck as
+ * ever, 8, and turn 1 held the 9 of half his deck plus the card's 2. Synthesis 19.3's break "a hand that is smaller
+ * the turn after a card that draws" is the module's `draw` read from what is left of the draw pile alone.
+ */
+function promise22(game: Game): void {
+  const deck: readonly Entry[] = [...STARTER_DECK, "read_rules", "duck", "duck", "duck", "duck", "duck", "duck"];
+  const start = fightOf("moths", deck, { game });
+  const rules = deckOf(start, "read_rules")[0]!;
+  // Read Me the Rules is drawn into the first hand in place of its last card (an opening position).
+  let s = edit(start, (es, p) => {
+    const hand = es.enc.piles.hand;
+    const last = hand.pop()!;
+    toHand(es, rules);
+    es.enc.piles.unseen.unshift(last.uid);
+    p.bars = 999;
+  }, game);
+  expect(read(s, game).enc.piles.hand.length).toBe(9);
+  s = play(s, rules, null, game).state;
+  expect(read(s, game).enc.piles.hand.length).toBe(8 + 2);
+  s = press(s, "hold", game).state;
+  expect(won(s)).toBe(false);
+  expect(read(s, game).enc.piles.hand.length).toBe(8);
+}
+
+describe("promise 22 through the engine: a card that draws takes nothing from the next hand", () => {
+  it("promise 22: Read Me the Rules on turn 1 of seventeen cards; turn 2 still draws half his deck, 8", () => promise22(fixture));
+
+  it("break: a hand that is smaller the turn after a card that draws (the draw read from the draw pile alone), caught by promise 22", () => {
+    const fromPile: Mechanic = { ...pen, draw: (es) => Math.ceil(es.enc.piles.unseen.length / 2) };
+    expect(() => promise22(withPen(fromPile))).toThrow();
+  });
+});
+
+describe("the block and the run line", () => {
   it("the block keeps every cell, and the run line says how many and how many went down at a hundred days", () => {
     const close = pen.run!;
     const s = edit(fightOf("three"), (_es, p) => void (p.cells = [{ heads: 1, kinds: ["fx_moth"], days: 100 }, { heads: 2, kinds: ["fx_moth"], days: 3 }]));

@@ -4,7 +4,7 @@
 // `mechanic.contract`, clean on the pack (its faults and its probe) and failing its plants.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import type { GameState, Mechanic } from "../../../packages/core/src/index.ts";
 import { cloneState, foldEvents, intentHidden, legalAction, legalActions, newRun, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import check from "../../../harness/checks/mechanic/contract.check.ts";
@@ -122,6 +122,22 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   it("passes: the plan's two modules are the pack's, they fit the contract, and the probe runs clean", async () => {
     const v = await check.run(game, ctx);
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
+  });
+
+  // Synthesis 19.3: "`progress` that falls at a burst", caught by promise 20's example (pen.test.ts) and by the gate's
+  // probe. The probe's walks on the pack never hold a thing behind the door (119 fight states, none held), so it does
+  // not catch it: this test fails on that alone until the harness answers ask T4-probe-held, and then flips.
+  it.fails("break: progress that counts the held and falls at a burst, caught by mechanic.contract's probe (waits on ask T4-probe-held)", async () => {
+    const pen = game.rules.mechanics.defining;
+    const leaky: Mechanic = {
+      ...pen,
+      progress: (_es, s) => {
+        const p = s as unknown as PenState;
+        return Math.min(1, (p.cells.reduce((n, c) => n + c.heads, 0) + p.inside.length) / Math.max(1, p.written));
+      },
+    };
+    const v = await check.run({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: leaky } } }, ctx);
+    expect(await added(v)).toEqual([["mechanic.progress", expect.anything()]]);
   });
 
   it("break: the dare declares a write of the pen's state, caught by mechanic.contract (its plant, L62)", async () => {
