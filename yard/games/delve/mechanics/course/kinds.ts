@@ -60,10 +60,11 @@ export const KINDS = {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
-  // LN92 (1) and (2) (2026-12-11, the maintainer; LN78, LN80): Light the Room and Struck Lode are offered as rewards
-  // (rare, as round 5 built them), and Light the Room leaves its block after the Work it is set, as a Lampstone does,
-  // settled against LN88 (a card that holds a place and does little is a fault); fork light-room keeps the other arm.
-  lightroom: { name: "Light the Room", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "hitPer", who: "every", count: "own", per: 5 }], spike: { grows: 1, ring: "ring" } } },
+  // LN92 (1) (2026-12-11, the maintainer; LN78, LN80): Light the Room and Struck Lode are offered as rewards (rare, as
+  // round 5 built them). LN99 (2026-12-11, the maintainer) settles LN92 (2) against LN88 by measure: moved beside the
+  // course after its first Work it wins what it wins keeping its block (+0.0 [-3.4, +3.4], 74.0% of Hard runs with the
+  // insertion search), so its block is not what it costs, and it keeps its block for the fight.
+  lightroom: { name: "Light the Room", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "lamplight", ops: [{ op: "light" }, { op: "hitPer", who: "every", count: "own", per: 5 }], spike: { grows: 1, ring: "ring" } } },
   lode: {
     name: "Struck Lode", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "own", per: 3 }, { op: "loose", n: 1 }, { op: "oreHits", who: "every", per: 3 }], spike: { grows: 1, ring: "ore" } },

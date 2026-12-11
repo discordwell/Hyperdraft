@@ -158,8 +158,8 @@ export type CourseCardData = {
   /**
    * After the Work it is built in, it stands beside the course: it holds no block, still lights if it is a light, and
    * fires as each later Work starts, before block 1 (standing.ts `goesBeside`). The Lampstone (T5 r1; every place's
-   * from T3 round 3), Temper (round 5) and Light the Room (LN92 (2), settled against LN88: a card that holds a place
-   * and does little is a fault). `false` is a fork's arm (light-room's keeps-its-block), reached by a content path.
+   * from T3 round 3) and Temper (round 5). Light the Room keeps its block (LN99, 2026-12-11: measured against LN88, its
+   * block is not what it costs). `false` says the same as absent.
    */
   readonly beside?: boolean;
   /** On the seam's face it digs this many times D in place of its ops (Pick 1, Mattock 2). */
@@ -213,7 +213,7 @@ export type Built = {
   readonly card: string;
   /** Its instance tier as it was built. */
   readonly tier: Tier;
-  /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone, Temper and Light the Room after the Work they are set). */
+  /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone and Temper after the Work they are set). */
   at: number;
   /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
   width: number;
@@ -480,7 +480,7 @@ export type CourseTuning = {
    * A built Lampstone frees its block from the next turn and stands beside the course, still lighting: the light costs no
    * course block after its Work (LN23 (2)'s bolder arm, which T5 r1 closed fork fell-light on; every place's rule from
    * T3 round 3, LN53, so it asks no place). False: it keeps its block, fork fell-light's arm lamp-keeps-its-block. It
-   * reads a thing that stands with `beside` (the Lampstone); a spike's `beside` (Temper, Light the Room) is its card's
+   * reads a thing that stands with `beside` (the Lampstone); a spike's `beside` (Temper) is its card's
    * alone (standing.ts `goesBeside`).
    */
   readonly lampFree: boolean;

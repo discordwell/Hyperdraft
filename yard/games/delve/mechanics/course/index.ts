@@ -13,7 +13,7 @@ import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { forge, forgePrice, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
-import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
+import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
@@ -144,9 +144,14 @@ function init(es: EncSim): Json {
   // The first hand (2.12; round 6, promise 20): up to `firstHand` of the cards that stand go to the top of the pile, a
   // spike first (the first the shuffle gave) and then the rest in the shuffle's order: a road's scaler must stand before
   // its kind pays. The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps
-  // its order.
+  // its order. LN98 (2026-12-11, the maintainer): the spikes that grow (Light the Room, Struck Lode) are dealt as any
+  // other card, since dealt first they took the starter's built things' place (14.5 and 18.0 points of Hard runs won).
   const pile = es.enc.piles.unseen;
-  const kind = (u: CardUid) => cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
+  const dataOf = (u: CardUid) => cardData(es.game, es.run.deck[u]?.card ?? "");
+  const kind = (u: CardUid) => {
+    const d = dataOf(u);
+    return d?.kind === "spike" && (d.spike?.grows ?? 0) > 0 ? "grows" : d?.kind;
+  };
   const built = pile.filter((u) => kind(u) === "stands" || kind(u) === "spike");
   const spike = built.find((u) => kind(u) === "spike");
   const first = (spike === undefined ? built : [spike, ...built.filter((u) => u !== spike)]).slice(0, Math.max(0, t.firstHand));
@@ -246,9 +251,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left." },
   { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
-  // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) and
-  // Light the Room (LN92 (2), LN87, LN88) stand beside the course as a Lampstone does, and fire there (2.5, 6.1).
-  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
+  // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
+  // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room keeps its block (LN99, 2026-12-11).
+  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone and a Temper keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
@@ -267,7 +272,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
   // Round 6 (2.12, promise 20): a spike first.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, a spike first, then in the shuffle's order." },
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, Raise the Fold or Temper first, then in the shuffle's order. Light the Room and Struck Lode come as any other card." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
@@ -351,7 +356,7 @@ export const course: Mechanic = {
       seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
       grow: (es, payload) => {
         const row = rowOf(payload);
-        return row === null || row.length === 0 ? [] : grown(rowView(es, courseOf(es)), row).map(payloadOf);
+        return row === null || row.length === 0 ? [] : grownInto(rowView(es, courseOf(es)), row).map(payloadOf);
       },
     },
   },

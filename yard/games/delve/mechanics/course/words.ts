@@ -150,8 +150,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
 
 /**
  * The first sentence of a card that stands. One that moves beside the course after its Work (standing.ts `goesBeside`:
- * a Lampstone, Temper, Light the Room) says so, and where a light is it still shines (T4 round 4; LN87, LN92 (2)); any
- * other keeps its block for the fight. It names no place: a light leaves its block in every place since T3 round 3
+ * a Lampstone, Temper) says so, and where a light is it still shines (T4 round 4; LN87); any other keeps its block for
+ * the fight, Light the Room among them (LN99, LN101). It names no place: a light leaves its block in every place since T3 round 3
  * (LN53; synthesis 16.1 item 3; ask T7-lamp-place).
  */
 function standsText(data: CourseCardData, beside: boolean): string {
@@ -370,7 +370,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
  */
 export function fireText(card: string, block: number, tier: number, times: number, own: number, byTier: boolean): string {
   const again = times > 1 ? " again" : "";
-  // A thing beside the course fires as the Work starts, from no block (T4 round 4: Temper, Light the Room; WorkPort `fired` at -1).
+  // A thing beside the course fires as the Work starts, from no block (T4 round 4: Temper; WorkPort `fired` at -1).
   const where = block < 0 ? "Beside the course" : `Block ${block + 1}`;
   if (!byTier) return `${where}: ${card} fires${again}.`;
   const up = tier - own;

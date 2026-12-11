@@ -74,7 +74,7 @@ export type RunPlan = { readonly road: Road; readonly grants: readonly Grant[]; 
 export type WorkRecord = {
   /** Kinds standing on the course as the Work began, with how many: on a block and not lying flat. */
   readonly stood: Readonly<Record<string, number>>;
-  /** Kinds standing beside the course as the Work began (a Lampstone, Temper, Light the Room after their Work). */
+  /** Kinds standing beside the course as the Work began (a Lampstone, Temper after their Work). */
   readonly beside: Readonly<Record<string, number>>;
   /** Walls standing on the course as the Work began: things with a wall's numbers (the Fold and drystone walls), not lying flat. */
   readonly walls: number;

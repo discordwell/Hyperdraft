@@ -26,7 +26,8 @@ import type { RunFight, WorkRecord } from "../players/runs.ts";
 import { STRONG, STRONG_ORE, oreAt } from "../players/runs.ts";
 import * as M from "../players/measures.ts";
 import type { ActRecord, FightRecord, OrderCard, TurnRecord } from "../players/record.ts";
-import { arrivalsIn, courseData, courseFacts, ordersOf, workRules } from "../players/record.ts";
+import { arrivalsIn, courseData, courseFacts, ordersOf } from "../players/record.ts";
+import { workRules } from "../mechanics/course/data.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
@@ -551,6 +552,14 @@ describe("the whole-run forks' measures on made-up runs", () => {
     // Every road's row prints its own bosses felled on a first Work (LN84).
     expect(m.roads.edge.bossFirstWork).toEqual({ "1": 0.3333, "2": 0, "3": 0.3333 });
     expect(m.roads.cairn.bossFirstWork).toEqual({});
+  });
+
+  // The T4 r4 verifier's break M2: a boss fight that ends on its first Work with Wren fallen is no fall of the boss.
+  it("temper-step: a boss fight lost on its first Work is not a boss felled on its first Work", () => {
+    const lost = rf({ fight: "boss1", name: "Boss 1", act: 1, boss: true, won: false, works: [work()] });
+    const m = M.temperStep([run("edge", false, [lost])]);
+    expect(m.b).toEqual({ "1": { boss: "Boss 1", firstWork: 0, reached: 1 } });
+    expect(m.roads.edge.bossFirstWork).toEqual({ "1": 0 });
   });
 
   it("light-room, by road and paired by seed: (a) won with it less without; (b) held blocks in the Works it stood through; (c) its share of the health", () => {

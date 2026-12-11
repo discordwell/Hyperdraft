@@ -120,8 +120,8 @@ function promise4(m: Course): void {
 
 /**
  * Promise 5: a built thing keeps its block for the fight and fires at every Work; a thing set beside the course (a
- * Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in
- * every place, where a light still lights (T3 round 3, LN53; LN92 (2), LN87). The course says each one went.
+ * Lampstone, Temper) keeps its block only for the Work it is laid, then stands beside the course, in every place, where
+ * a light still lights (T3 round 3, LN53; LN87). The course says each one went. Light the Room keeps its block (LN99).
  */
 function promise5(m: Course): void {
   const r = rulesOf("salt");
@@ -137,11 +137,11 @@ function promise5(m: Course): void {
   expect(callsOf(two.calls, "built")).toEqual([]);
   expect(callsOf(two.calls, "fired").map((x) => [x.at, x.card])).toEqual([[1, 1], [2, 3]]);
   expect(hitsBy(two.calls, 3)).toEqual([M(BLUESILVER)]);
-  // A Lampstone, a Temper and a Light the Room, each set in the caves and in the Old Country: each block is free on the
-  // next turn, and the course says the thing went beside it. A light there still lights every foe, so Dazzle (which hits
-  // only lit foes) reaches them all.
+  // A Lampstone and a Temper, each set in the caves and in the Old Country: each block is free on the next turn, and the
+  // course says the thing went beside it. A light there still lights every foe, so Dazzle (which hits only lit foes)
+  // reaches them all.
   for (const place of ["salt", "hall"] as const) {
-    for (const key of ["lamp", "temper", "lightroom"] as const) {
+    for (const key of ["lamp", "temper"] as const) {
       const label = `${KINDS[key].name} in ${place}`;
       const rp = rulesOf(place);
       const set = plain(place);
@@ -613,10 +613,11 @@ function promise32(m: Course): void {
 }
 
 /**
- * Promise 33, the Work's part (LN92 (2), LN87, LN88): Light the Room keeps its block only for the Work it is set, then
- * stands beside the course, where it still lights every foe and at each later Work adds one to its number, rings and
- * strikes every foe. In every place, and in each way it can be set: alone, fired twice behind Swing Through, on the
- * last block, and laid over a thing on a full course (LN87: the owner saw it not go away "sometimes").
+ * Promise 33, the Work's part (LN99, 2026-12-11, which settles LN92 (2) against LN88; LN87): Light the Room keeps its
+ * block for the fight, where it lights every foe and at each later Work adds one to its number, rings and strikes every
+ * foe. In every place, and in each way it can be set: alone, fired twice behind Swing Through, on the last block, and
+ * laid over a thing on a full course. LN87's "it didn't disappear sometimes": the light that left in some places was
+ * the Lampstone (yard/notes/delve-why/WHY.md), which promise 5 holds leaving in every place; this light never leaves.
  */
 function promise33(m: Course): void {
   for (const place of PLACES) {
@@ -626,30 +627,29 @@ function promise33(m: Course): void {
     const one = fakeFight([{}, {}]);
     m.work(c, [lay(1, "lightroom", 0)], one.port, r);
     expect(hitsBy(one.calls, 1), `${label}, as it is set`).toEqual([5, 5]);
-    expect(movedBeside(one.calls), `${label} leaves its block`).toEqual([{ card: 1, block: 0 }]);
-    expect(m.freeBlocks(c, 2, r)[0], `${label} leaves its block`).toBe(true);
+    expect(movedBeside(one.calls), `${label} keeps its block`).toEqual([]);
+    expect(m.freeBlocks(c, 2, r)[0], `${label} keeps its block`).toBe(false);
     const two = fakeFight([{}, {}]);
-    m.work(c, [lay(2, "pick", 0)], two.port, r);
-    expect(callsOf(two.calls, "fired")[0], `${label} fires from beside the course first`).toMatchObject({ at: -1, card: 1 });
+    m.work(c, [lay(2, "pick", 1)], two.port, r);
+    expect(callsOf(two.calls, "fired")[0], `${label} fires from its block first`).toMatchObject({ at: 0, card: 1 });
     expect(builtOf(c, 1)?.n, `${label} at Work 2`).toBe(2);
     expect(hitsBy(two.calls, 1), `${label} at Work 2`).toEqual([10, 10]);
     expect(eventsOf(two.calls, "rang"), `${label} rings at Work 2`).toEqual([1]);
-    expect(m.lit(c, r.data), `${label} still lights`).toBe(true);
+    expect(m.lit(c, r.data), `${label} lights`).toBe(true);
   }
-  // Each way it can be set leaves its block: fired twice behind Swing Through, on the last block, and over a thing
+  // Each way it can be set keeps its block: fired twice behind Swing Through, on the last block, and over a thing
   // standing on a full course.
   const r = rulesOf("salt");
   const swung = plain("salt");
   m.work(swung, [lay(2, "swing", 0), lay(1, "lightroom", 1)], fakeFight().port, r);
-  expect(builtOf(swung, 1), "Light the Room behind Swing Through").toMatchObject({ at: -1, width: 0, n: 2 });
+  expect(builtOf(swung, 1), "Light the Room behind Swing Through").toMatchObject({ at: 1, width: 1, n: 2 });
   const last = plain("salt");
   m.work(last, [lay(1, "lightroom", 4)], fakeFight().port, r);
-  expect(builtOf(last, 1), "Light the Room on the last block").toMatchObject({ at: -1, width: 0 });
+  expect(builtOf(last, 1), "Light the Room on the last block").toMatchObject({ at: 4, width: 1 });
   const full = plain("fell");
   m.work(full, [lay(10, "cairn", 0), lay(11, "wall", 1), lay(12, "hone", 2), lay(13, "wall", 3)], fakeFight().port, rulesOf("fell"));
   m.work(full, [lay(1, "lightroom", 2)], fakeFight().port, rulesOf("fell"));
-  expect(builtOf(full, 1), "Light the Room laid over a Hone on a full course").toMatchObject({ at: -1, width: 0 });
-  expect(m.freeBlocks(full, 3, rulesOf("fell"))[2], "Light the Room laid over a Hone on a full course").toBe(true);
+  expect(builtOf(full, 1), "Light the Room laid over a Hone on a full course").toMatchObject({ at: 2, width: 1 });
 }
 
 // ---- the tests ---------------------------------------------------------------------------------------------------
@@ -679,7 +679,7 @@ describe("the Work's promises", () => {
   it("promise 1: the course fires from left to right, laid cards and built things alike", () => promise1(real));
   it("promise 3: next is the block after a card's last block; an empty one does nothing, and the Work says so, as it does for a word to the right with nothing there", () => promise3(real));
   it("promise 4: a tier gained lasts this Work, stacks, and has no top", () => promise4(real));
-  it("promise 5: a built thing keeps its block for the fight and fires at every Work; a Lampstone, a Temper and a Light the Room free their blocks after their Work in the caves and the Old Country, and a light still lights", () => promise5(real));
+  it("promise 5: a built thing keeps its block for the fight and fires at every Work; a Lampstone and a Temper free their blocks after their Work in the caves and the Old Country, and a light still lights", () => promise5(real));
   it("promise 7: a stone Pick on the meadow's face digs, a wood one hits, and a prop moves the face", () => promise7(real));
   it("promise 12: the growing spikes read forty after forty Works; the Fold's step at Work 40 is its step at Work 2; Temper beside stone edges lifts nothing and does not ring", () => promise12(real));
   it("promise 18: a spike that is a wall lies flat, keeps its block and stands again at its next fire; Topple to its right throws down a drystone wall and frees its block", () => promise18(real));
@@ -692,7 +692,7 @@ describe("the Work's promises", () => {
   it("promise 29: under temperSet whole (round 5's arm of fork temper-step) Temper lifts the whole count in the Work it is set", () => promise29(real, "whole"));
   it("promise 32: every road's count rises: Drive Home 2M, 4M, 7M; the Fold's step 0, 1, 3; Temper 3, 9, 18; two Swing Throughs make three fires", () => promise32(real));
   it.todo("promise 32: two removals at Tansy's are better than one (section 7.1): waits on A1's door, the run layer's deck manipulation");
-  it("promise 33: Light the Room leaves its block after the Work it is set, in every place and every way it is set, and from beside the course still lights, adds one, rings and strikes", () => promise33(real));
+  it("promise 33: Light the Room keeps its block for the fight, in every place and every way it is set, and from it lights, adds one, rings and strikes", () => promise33(real));
 });
 
 describe("the Work's rules beside the promises", () => {
@@ -732,14 +732,14 @@ describe("the Work's rules beside the promises", () => {
   it("things beside the course fire first, in the order they were set; a Lampstone's fire does nothing", () => {
     const r = rulesOf("salt");
     const c = plain("salt");
-    real.work(c, [lay(1, "lightroom", 2)], fakeFight([{}, {}]).port, r);
-    real.work(c, [lay(2, "lamp", 0), lay(3, "temper", 1)], fakeFight([{}, {}]).port, r);
-    expect(c.built.map((b) => [b.uid, b.at])).toEqual([[1, -1], [2, -1], [3, -1]]);
+    real.work(c, [lay(1, "lamp", 2)], fakeFight([{}, {}]).port, r);
+    real.work(c, [lay(2, "temper", 1)], fakeFight([{}, {}]).port, r);
+    expect(c.built.map((b) => [b.uid, b.at])).toEqual([[1, -1], [2, -1]]);
     const f = fakeFight([{}, {}]);
     real.work(c, [lay(4, "pick", 0, BLUESILVER)], f.port, r);
-    expect(callsOf(f.calls, "fired").map((x) => [x.at, x.card])).toEqual([[-1, 1], [-1, 2], [-1, 3], [0, 4]]);
-    expect(hitsBy(f.calls, 2)).toEqual([]);
-    expect(callsOf(f.calls, "emit").filter((x) => x.ev === "rang").map((x) => x.about)).toEqual([{ card: 1 }, { card: 3 }]);
+    expect(callsOf(f.calls, "fired").map((x) => [x.at, x.card])).toEqual([[-1, 1], [-1, 2], [0, 4]]);
+    expect(hitsBy(f.calls, 1)).toEqual([]);
+    expect(callsOf(f.calls, "emit").filter((x) => x.ev === "rang").map((x) => x.about)).toEqual([{ card: 2 }]);
     expect(firedTiers(f.calls, 4)).toEqual([BLUESILVER + 3]);
   });
 
@@ -784,12 +784,12 @@ describe("the Work's rules beside the promises", () => {
     expect(c.dug).toBe(0);
   });
 
-  it("a Light the Room beside the course that ends the fight as the Work starts: no laid card fires, and the Work says so", () => {
+  it("a Light the Room on block 1 that ends the fight as it fires: no laid card to its right fires, and the Work says so", () => {
     const r = rulesOf("salt");
     const c = plain("salt");
     real.work(c, [lay(1, "lightroom", 0)], fakeFight([{}]).port, r);
     const f = fakeFight([{ hp: 10 }]);
-    real.work(c, [lay(2, "pick", 0)], f.port, r);
+    real.work(c, [lay(2, "pick", 1)], f.port, r);
     expect(callsOf(f.calls, "fired").map((x) => x.card)).toEqual([1]);
     expect(eventsOf(f.calls, "unfired")).toEqual([1]);
   });
@@ -972,10 +972,9 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise5(m)).toThrow(/Lampstone in salt: expected/);
   });
 
-  it("break: Light the Room that keeps its block (LN87, the owner's complaint), caught by promise 33 and promise 5", async () => {
-    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!goesBeside(r.data(b.card), t) || r.data(b.card).ops.some((op) => op.op === \"hitPer\")) continue;"]);
-    expect(() => promise33(m)).toThrow(/Light the Room in fell leaves its block: expected/);
-    expect(() => promise5(m)).toThrow(/Light the Room in salt: expected/);
+  it("break: Light the Room that leaves its block after the Work it is set (LN92 (2)'s rule, which LN99 settled), caught by promise 33", async () => {
+    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!(goesBeside(r.data(b.card), t) || (r.data(b.card).kind === \"spike\" && r.data(b.card).ops.some((op) => op.op === \"light\")))) continue;"]);
+    expect(() => promise33(m)).toThrow(/Light the Room in fell keeps its block: expected/);
   });
 
   // Promise 25's breaks (16.3; T3 rounds 3 to 5). Each names the case of the example that catches it.

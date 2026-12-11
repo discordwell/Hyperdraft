@@ -432,28 +432,22 @@
     },
     {
       "id": "light-room",
-      "from": "LN92 (2); LN78, LN82, LN84, LN87, LN88, LN91; the T3 r6 referee's finding 2",
+      "from": "LN92 (2), LN99; LN78, LN82, LN84, LN87, LN88, LN91; the T3 r6 referee's finding 2",
       "measure": "Whole runs on Hard: each road's deck from its seed with its kind granted after fights 3 and 6 won, with Light the Room given at the starter's tier after the third fight won, against the same deck and seeds without it: (a) runs won with it less without it, by road; (b) the share of the Works after it is set in which a card was left in hand while no block was free (what the place it holds costs, LN88); (c) its share of the health taken off foes in the runs that hold it.",
-      "direction": "(a) higher is better, and at or above none for at least one road (LN78: a card a deck wants); (b) lower is better. Of the two arms, the one with the higher (a) summed over the roads; a tie goes to as-decided, which holds no block after its Work (LN88).",
+      "direction": "(a) higher is better, and at or above none for at least one road (LN78: a card a deck wants); (b) lower is better. One arm: LN99 (the maintainer, 2026-12-11) settled LN92 (2)'s question by measure, so Light the Room keeps its block for the fight as decided, and the fork reads the card for its retune (LN102).",
       "player": "the reference player at the strong player's settings (makeBot t2, the module's leaf with its road and wave terms: the planning player of synthesis 13.15), drafting and forging by the population's lists (players/runs.ts)",
       "population": "the three roads' decks from their seeds with their kind granted after fights 3 and 6 won, each with and without Light the Room granted after fight 3 x 200 dev seeds (0 to 199), Hard, whole runs",
       "arms": [
         {
           "name": "as-decided",
           "sets": {}
-        },
-        {
-          "name": "keeps-its-block",
-          "sets": {
-            "cards.delve_lightroom.mech.course.beside": false
-          }
         }
       ]
     }
   ],
   "job": {
     "what": "delve's forks on the real module, each arm on its population for the reference player (players/forks.ts; whole runs by players/runs.ts)",
-    "arms": 39,
+    "arms": 38,
     "seeds": 20,
     "interval": "about 7 points either way on a share near one half, read over 700 to 2,800 fights' turns an arm (the populations in each fork); 40 seeds for fell-light; the three whole-run forks (mason-blow, temper-step, light-room) play 200 dev seeds an arm in ten chunks of 20, about 7 points either way on a share near one half",
     "chunks": [
@@ -3801,236 +3795,6 @@
           "light-room",
           "--arm",
           "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 180,
-        "to": 200
-      },
-      {
-        "id": "light-room-keeps-its-block-0",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "light-room-keeps-its-block-1",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 20,
-        "to": 40
-      },
-      {
-        "id": "light-room-keeps-its-block-2",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 40,
-        "to": 60
-      },
-      {
-        "id": "light-room-keeps-its-block-3",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 60,
-        "to": 80
-      },
-      {
-        "id": "light-room-keeps-its-block-4",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 80,
-        "to": 100
-      },
-      {
-        "id": "light-room-keeps-its-block-5",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 100,
-        "to": 120
-      },
-      {
-        "id": "light-room-keeps-its-block-6",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 120,
-        "to": 140
-      },
-      {
-        "id": "light-room-keeps-its-block-7",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 140,
-        "to": 160
-      },
-      {
-        "id": "light-room-keeps-its-block-8",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 160,
-        "to": 180
-      },
-      {
-        "id": "light-room-keeps-its-block-9",
-        "cmd": [
-          "node",
-          "games/delve/players/forks.ts",
-          "--fork",
-          "light-room",
-          "--arm",
-          "keeps-its-block",
           "--pool",
           "dev",
           "--from",

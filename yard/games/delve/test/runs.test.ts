@@ -5,9 +5,9 @@
 // runs fast; the record is the same code the strong player's is.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, cloneState, createLog, encSim, newRun, seed } from "../../../packages/core/src/index.ts";
-import { seedsOf } from "../../../packages/sim/src/index.ts";
+import type { CaseId, Game, GameState, LegalAction, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, cloneState, createLog, encSim, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { SEEDS } from "../content/seeds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -16,7 +16,9 @@ import type { Built, CourseState } from "../mechanics/types.ts";
 import { ROADS } from "../mechanics/types.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
-import { courseData, fightStart, widthOn, workRules } from "../players/record.ts";
+import { courseData, fightStart, widthOn } from "../players/record.ts";
+import { courseOf, rowView, workRules } from "../mechanics/course/data.ts";
+import { grown, payloadOf, rowOf } from "../mechanics/course/row.ts";
 import type { RunPlan, RunRecord } from "../players/runs.ts";
 import { OTHER, dealtIn, fightOf, firedKind, forgeChoice, kindOf, noiseIn, playRun, runSeat, workOf } from "../players/runs.ts";
 
@@ -230,4 +232,57 @@ describe("the forge's choice", () => {
     expect(pick(plan({ forge: ["mattock", "wall"], workedCap: 2 }), offered, r)).toBe(raise(uid("mattock")).key);
     expect(pick(plan({ forge: ["mattock", "wall"], workedCap: 0 }), [raise(uid("mattock")), raise(uid("wall"))], run)).toBe(raise(uid("wall")).key);
   });
+});
+
+// ---- LN100: the turn search grows a row by insertion ----------------------------------------------------------------
+
+/** The game with the course's turn search as built before LN100: a row grows only to the right of its last card. */
+function rightwardOnly(game: Game): Game {
+  const course = game.rules.mechanics.defining;
+  const end = course.endTurn!;
+  const grow = (es: Parameters<NonNullable<NonNullable<typeof end.search>["grow"]>>[0], payload: string): string[] => {
+    const row = rowOf(payload);
+    return row === null || row.length === 0 ? [] : grown(rowView(es, courseOf(es)), row).map(payloadOf);
+  };
+  const defining: Mechanic = { ...course, endTurn: { ...end, search: { ...end.search!, grow } } };
+  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+}
+
+/** The strong player's row at a run's first Work on Hard (the starter, Hard's Rubble), as kinds at their blocks from 0. */
+function firstWork(game: Game, runSeed: number): string[] {
+  const s0 = runSeat(game);
+  s0.bot.reset();
+  let s: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  for (let i = 0; s.screen.screen !== "encounter"; i++) {
+    if (i > 50) throw new Error(`seed ${runSeed}: no fight`);
+    const l = legalAction(game, s, s0.bot.decide(observe(game, s), publicModel(game, s)).key);
+    if (l === null) throw new Error(`seed ${runSeed}: the player chose an action that is not legal`);
+    const r = step(game, s, l.action);
+    if (!r.ok) throw new Error(`seed ${runSeed}: a legal action was refused`);
+    s = r.state;
+  }
+  const payload = s0.bot.decide(observe(game, s), publicModel(game, s)).key.replace(/^endTurn:/, "");
+  return (rowOf(payload) ?? []).map((l) => `${kindOf(s.run.deck[l.uid as never]!.card)}@${l.at}`);
+}
+
+describe("LN100: the strong player's first Work of a run on Hard, the search growing a row by insertion", () => {
+  // LN100's example as the maintainer gave it (2026-12-11): on these dev seeds the run's first Work lays the Cairn on
+  // block 1. On this lane's leaf, which prices where a Cairn stands (value.ts CAIRN_PLACE, LN89), the search as built
+  // lays it there too, so the seeds below hold the growth.
+  it("LN100: on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1", () => {
+    for (const s of [1000234, 1000360, 1000374]) expect(firstWork(pack, s)[0], `seed ${s}`).toBe("cairn@0");
+  }, 120_000);
+
+  // T4 r4 fixer (2026-12-11): the first Works of dev seeds 0 to 399 where the two searches differ, Read the Grain's four:
+  // it lifts every card to its right, so alone it is worth nothing and the search as built pruned it.
+  const GRAIN_SEEDS = [1000248, 1001438, 1001697, 1002341];
+
+  it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
+    for (const s of GRAIN_SEEDS) expect(firstWork(pack, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);
+  }, 120_000);
+
+  it("break: the search as built, growing a row only to the right of its last card, caught by Read the Grain left in hand", () => {
+    const asBuilt = rightwardOnly(pack);
+    for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
+  }, 120_000);
 });

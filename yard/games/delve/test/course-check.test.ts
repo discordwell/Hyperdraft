@@ -127,10 +127,10 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("temper", { ...json(KINDS.temper.course), feeds: "wall" }), "card", "feeds is on a card that does not stand (spike)")).toBeDefined();
   });
 
-  it("break: `beside` on a card that is not built, or not a yes or no, caught by course.check; `beside: false` is fork light-room's arm, and no fault", () => {
+  it("break: `beside` on a card that is not built, or not a yes or no, caught by course.check; `beside: false` is no fault", () => {
     expect(found(withCard("pick", { ...json(KINDS.pick.course), beside: true }), "card", "beside is on a card that is not built (edge)")).toBeDefined();
     expect(found(withCard("lamp", { ...json(KINDS.lamp.course), beside: "yes" }), "card", "beside is true, false or absent")).toBeDefined();
-    expect(faults(withCard("lightroom", { ...json(KINDS.lightroom.course), beside: false }))).toEqual([]);
+    expect(faults(withCard("temper", { ...json(KINDS.temper.course), beside: false }))).toEqual([]);
   });
 
   // The scalers' ops before round 5 (T4 round 3's data): each field the course no longer reads is refused by name, so a

@@ -425,8 +425,8 @@ export const work: WorkFn = (c, row, port, r) => {
     port.emit("widened", gained);
   }
   // Each thing built this Work that goes beside the course moves there (standing.ts `goesBeside`): a Lampstone under
-  // `lampFree`, in every place (promise 5; LN53), Temper (promise 29) and Light the Room (LN92 (2), promise 33). It
-  // holds no block from the next Work, still lights if it is a light, and the course says it went (LN87).
+  // `lampFree`, in every place (promise 5; LN53), and Temper (promise 29). It holds no block from the next Work, still
+  // lights if it is a light, and the course says it went (LN87). Light the Room keeps its block (LN99, promise 33).
   for (const b of builtNow) {
     if (b.at < 0 || !c.built.includes(b) || !goesBeside(r.data(b.card), t)) continue;
     port.emit("beside", 1, { card: b.uid, block: b.at });

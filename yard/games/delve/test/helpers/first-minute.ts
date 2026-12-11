@@ -14,7 +14,8 @@ import { COURSE } from "../../mechanics/types.ts";
 import { FORKS_FILE, POPULATIONS, REFERENCE, armGame, playUnit, playUnits, readForks, seatsFor, type FightUnit } from "../../players/forks.ts";
 import * as M from "../../players/measures.ts";
 import type { FightRecord } from "../../players/record.ts";
-import { ordersOf, widthOn, workRules } from "../../players/record.ts";
+import { ordersOf, widthOn } from "../../players/record.ts";
+import { workRules } from "../../mechanics/course/data.ts";
 
 /**
  * Fork fell-turn's two lines, as its `direction` in bible/forks.json words them (LN20 (1), LN23 (1)): (a) order beats

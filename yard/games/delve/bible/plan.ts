@@ -25,14 +25,16 @@ import { story } from "./story.ts";
  * T3 round 5 rewrote 12 and 25 and added 28 to 32 (the three roads, LN44, LN71); T3 round 6 rewrote 20, 28, 29 and 31
  * and added 33 and 34 (LN72); LN92 (the module stage's five changes to round 6, 2026-12-11) rewrote 29 (Temper's wait is
  * a fork's arm, LN74), 33 (Light the Room and Struck Lode are offered, and Light the Room leaves its block, LN78, LN80,
- * LN87, LN88) and 34 (LN84's test; LN75), and 5 says what stands beside the course. T4 round 4 wrote them here.
+ * LN87, LN88) and 34 (LN84's test; LN75), and 5 says what stands beside the course. T4 round 4 wrote them here. Its
+ * fixer (2026-12-11) rewrote 5 and 33 by LN99 (Light the Room keeps its block, measured against LN88) and 20 by LN98
+ * (Light the Room and Struck Lode are not dealt first).
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
   "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
   "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
@@ -47,7 +49,7 @@ export const PROMISES = [
   "Each keeper's thing takes one thing off the King's side.",
   "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
   "A thing built on the last block covers the face.",
-  "A fight's first hand holds up to two built things: a spike first, then the shuffle's order.",
+  "A fight's first hand holds up to two built things: a spike that counts first, then the shuffle's order; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
@@ -60,7 +62,7 @@ export const PROMISES = [
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
   "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
-  "Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block only for the Work it is set, then stands beside the course, where it still lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+  "Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block for the fight in every place and every way it is set, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
 ] as const;
 

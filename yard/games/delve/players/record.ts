@@ -14,14 +14,16 @@
 
 import type { CardId, CaseId, Difficulty, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import {
-  SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, starterTier, step,
+  SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, step,
 } from "../../../packages/core/src/index.ts";
 import type { Bot, EvalWeights, LeafContext, PublicModel, T2Params } from "../../../packages/sim/src/index.ts";
 import { evaluate, flat, hpAfterFight, leafValue, publicModel, rootContext, simOf } from "../../../packages/sim/src/index.ts";
 import type { CourseCardData, CourseState, CourseTuning, Laid, Place, WorkRules } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
+// The Work's rules as the module passes them in play (data.ts `workRules`), so a recorder's dry run reads what the
+// engine reads (the T4 r4 verifier's break D6: a copy here let a test hold the copy and not the module's).
+import { workRules } from "../mechanics/course/data.ts";
 import { oreCount } from "../mechanics/course/forge.ts";
-import { courseTuning } from "../mechanics/course/tuning.ts";
 import { faceOf, freeBlocks } from "../mechanics/course/work.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 
@@ -129,20 +131,6 @@ export function widthOn(game: Game, t: CourseTuning, card: string): number {
 export const holdsLight = (d: CourseCardData | undefined): boolean => d?.ops.some((o) => o.op === "light") === true;
 /** The card is a wall (Drystone Wall, Raise the Fold). */
 export const isWall = (d: CourseCardData | undefined): boolean => d?.wall !== undefined;
-
-/** The work rules of the course in this game and place (types.ts `WorkRules`), for work.ts's readers: the starter's tier is core's (Temper's worked edge is above it). */
-export function workRules(game: Game, place: Place): WorkRules {
-  return {
-    place,
-    t: courseTuning(game),
-    data: (card) => {
-      const d = courseData(game, card);
-      if (d === undefined) throw new Error(`card ${card} has no course data`);
-      return d;
-    },
-    starterTier: starterTier(game),
-  };
-}
 
 // ---- a fight's start ------------------------------------------------------------------------------------------------
 
