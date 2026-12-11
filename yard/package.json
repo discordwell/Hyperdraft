@@ -43,6 +43,7 @@
     "sim:digest": "node packages/sim/bin/digest.ts",
     "sim:route-gain": "node packages/sim/bin/route-gain.ts",
     "sim:cause": "node packages/sim/bin/cause.ts",
+    "sim:ends": "node packages/sim/bin/ends.ts",
     "sim:growth": "node packages/sim/bin/growth.ts",
     "sim:text-digest": "node packages/sim/bin/text-digest.ts",
     "anchor:baseline": "node packages/content-anchor/bin/baseline.ts",

@@ -46,8 +46,15 @@ export type StallWhy =
   /** The player played no card and laid nothing over the window's `turns` turns: it waits (the player's, when the wider player ends it). */
   | { readonly why: "player-waits"; readonly turns: number };
 
-/** Whose fault a long fight is: the game's when the wider player cannot end it either, the player's when it can. */
-export type LongFightFault = "game" | "player";
+/**
+ * Whose a long fight is:
+ * - "game": neither player ends it (both are cut at the cap): the fight cannot end, and the gate fails the game;
+ * - "slow": it ends, but far beyond the game's ordinary fights for the wider player too (the first game's last boss, 20
+ *   to 79 turns): the game's, listed;
+ * - "player": the wider player ends it within the fence, or ends it where the strongest player is cut: the player
+ *   dawdles, and the player is mended.
+ */
+export type LongFightFault = "game" | "slow" | "player";
 
 /** One fight past the fence or cut off at the cap. */
 export type LongFight = {
@@ -85,8 +92,8 @@ export type TurnFence = {
   readonly cap: number;
 };
 
-/** "ends": no fight past the fence; "game": a fight neither player ends; "player": only the strongest player's. */
-export type FightEndsVerdict = "ends" | "game" | "player";
+/** The worst of the long fights: "game" (one cannot end), else "slow", else "player"; "ends" when none is past the fence. */
+export type FightEndsVerdict = "ends" | "game" | "slow" | "player";
 
 /** The reading's result: what the gate binds. */
 export type FightEnds = {
@@ -102,7 +109,7 @@ export type FightEnds = {
   /** Every fight the strongest player played. */
   readonly fights: number;
   readonly fence: TurnFence;
-  /** Every fight past the fence or cut at the cap, the game's first, then by turns, most first. */
+  /** Every fight past the fence or cut at the cap: the game's first, then the slow, then the player's; by turns, most first. */
   readonly long: readonly LongFight[];
   readonly verdict: FightEndsVerdict;
   /** The verdict in words, one line a fight (at most ten), for a fault's text. */
