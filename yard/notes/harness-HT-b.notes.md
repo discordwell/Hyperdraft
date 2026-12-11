@@ -108,3 +108,6 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   passes, lists them. Theory (fails as the game's, Cell Nine's loop): wrong on the trunk's content at 40 dev runs; S21
   was found on the T5 r4 lane's content (run seed 1001515, a looker's walk). Dev index 1515 read alone: 8 fights,
   the Counting Man slow at 7 turns.
+- READ discover:tiers beast (0 to 1, 1 worker, 87 s, 3300 fights): no card carries the starter raised to tier 1 (the
+  strongest, A Prize Nobody Asked For, +1.5 against a median +1.0). Theory: right.
+- Text digest sample (packages/sim/test/text-digest.test.ts) at 241be20ba's parent with A's merges: 2 of 2.

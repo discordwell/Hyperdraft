@@ -58,7 +58,7 @@ The second game (`--game delve`):
 - **LN80-holder**: held by `content.dud-census`, which passes Struck Lode as feeding the run (LN81: its ore spent on raises, the deck no weaker); a change that took its ore away would fail it as a dud (`8e02fa5d6`).
 - **LN89-holder**: held by `content.player-cause`, which reads the census's player against a search five times as wide: a player that does not lay the Cairn first is beaten on those turns and named the cause, and every census, growth and boss reading then reads untrusted (`8e02fa5d6`).
 - **T5-census-smith**: not answered (not built): the census now reads a failing card in a deck its table drafter grows, but not a road on a population inside its range (worked edges capped); the tier measure reads the smith's cards with every edge worked, which is the other end of the range.
-- **T3-routes-tier**: not answered (not built): the lab now deals a slot at its tier (A's `9091b5579`) and the strength measure reads at the tiers, but the routes measure's partner search does not yet search raises of the deck's own cards.
+- **T3-routes-tier**: not answered (not built): the lab now deals a slot at its tier (A's `9091b5579`) and the strength measure reads at the tiers, but the routes measure's partner search does not yet search raises of the deck's own cards. The tier measure's even raise is no substitute there: with every card of the starter raised, a scaler that counts worked edges is fed for free and reads as starting by itself, not as an arranged road; the search must take "raise this card" as a partner.
 
 The third game (`--game beast`):
 
@@ -111,7 +111,7 @@ from scratch copies.
 | Second, the owner's build | the rest on his boards (t2) | not written | Great Tor 10%, Ice Cave 11% pass; Sea Serpent 51%, Maren 77%, Two Cage-Tenders 89% fail: from turn 4 or 5, t2's walls take every hit whole for 10 to 25 turns and never break |
 | Second, the trunk (T5 r10 content) | every boss and elite (24 runs x 3, 17 s) | Great Tor passes, Maren and the Serpent fail, the act-3 bosses fail in the lab | **all pass**: Ice Cave 1%, Great Tor 0%, Thing in the Lake 0%, the Mason 0%, the Shield-bearer 0% and the King 14% (the last three in the lab: no run reached them). Wrong: the trunk's bosses are others than the owner's build's, and their hits reach the player |
 | Third, the trunk | every boss and elite (156 s) | pass, under 15% | **all pass**: the Counting Man 0%; A Thousand Eyes, the Hall Monitor, Side by Side 0% (in the lab). Right |
-| Second, the trunk | each card at the tiers a run reaches (`discover:tiers`, 351 s; no run of 24 reached act 2's boss, so tiers 2 to 4) | Temper carries at 2 to 4 | **Temper fails at tier 2**: +25.5 a fight, 3.4 times Cairn (+7.5), bound 2.5. At tier 3, Temper +14.6 and Cairn +11.4 (none carries). At tier 4 every fight is won at full health and no card shows. Right at 2, wrong at 3 and 4 |
+| Second, the trunk | each card at the tiers a run reaches (`discover:tiers`, 351 s; no run of 24 reached act 2's boss, so tiers 2 to 4) | Temper carries at 2 to 4 | **Temper fails at tier 2**: +25.5 a fight, 3.4 times Cairn (+7.5), bound 2.5, where at the starter's tier the trunk's strength measure reads it 2.2 under the median card. At tier 3, Temper +14.6 and Cairn +11.4 (none carries). At tier 4 every fight is won at full health and no card shows. Right at 2, wrong at 3 and 4 |
 
 ### What each live game must change for its next stage (one sentence each)
 
@@ -126,3 +126,15 @@ from scratch copies.
   differently, and no check here writes to its content or its text).
 | Second, the trunk | whether every fight ends (`sim:ends`, 40 dev runs, 7 s) | every fight ends | **passes**: 263 fights, the ordinary ones over by turn 5 (far fence 12); none cannot end; the Great Tor runs 13 to 14 turns for both players in 6 fights, listed as slow. Right |
 | Third, the trunk | whether every fight ends (`sim:ends`, 40 dev runs) | fails as the game's: Cell Nine's loop (S21) | **passes**: 290 fights, ordinary ones over by turn 3 (fence 10); none cannot end; six slow (the Barricade 12 and 19 turns, Cell Nine 19, the Hall Monitor 14, the Counting Man 12 and 13), listed. Wrong: S21 was found on the T5 r4 lane's content by a looker's walk, and 40 runs of the trunk's content do not meet a loop |
+
+### The commands, from `yard/` on the trunk after the merge
+
+- `node_modules/.bin/vitest run --config harness/test/vitest.config.ts --maxWorkers=2` (474 of 474 on this branch,
+  one worker), `harness/brief/test` (90), `harness/checks/story/test` (50, 1 skipped), `harness/test/dryrun` (38),
+  `harness/test/stage` (69).
+- `node_modules/.bin/vitest run packages/discover/test/boss.test.ts packages/discover/test/census.test.ts packages/discover/test/tiers.test.ts packages/discover/test/routes.test.ts packages/discover/test/routes-seed.test.ts packages/discover/test/no-ids.test.ts`
+- `pnpm yard ledger check` (ok on this branch).
+- The answers, each with the sentence above: `pnpm yard ask --game delve --answer T5-strength-tier --by "harness HT"
+  --how "..."`, and the same for delve's T3-rides-by-damage, T4-routes-copies, LN73-holder, LN76-holder, LN78-holder,
+  LN80-holder, LN89-holder, and beast's T5-strength-out.
+| Third, the trunk | each card a tier up (`discover:tiers`, 87 s) | no card carries | **passes**: the strongest, A Prize Nobody Asked For, adds +1.5 a fight against a median card's +1.0. Right |
