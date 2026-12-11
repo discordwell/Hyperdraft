@@ -174,7 +174,6 @@ const check: Check = {
       evidence: [
         `the reading ${shownPath(ctx)}: ${e.arm}; ${e.fights} fights; a long fight is past ${e.fence.far} turns (the far fence over ${e.fence.fights} ${e.fence.from} fights: median ${e.fence.median}, quartiles ${e.fence.q1} and ${e.fence.q3}) or cut off at ${e.fence.cap}`,
         e.long.length === 0 ? "every fight ended" : `${j.faults.length} the game's that cannot end, ${e.long.filter((f) => f.fault === "slow").length} the game's that end slowly, ${e.long.filter((f) => f.fault === "player").length} the player's`,
-        ...e.reasons,
         ...j.lines,
       ].join("; "),
     };
