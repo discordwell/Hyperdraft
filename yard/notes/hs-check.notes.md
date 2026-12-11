@@ -102,3 +102,43 @@ Fixed 97111132f: a stage whose lanes cannot write the client merges and carries 
 late note placed at the next stage that draws the game (T7 from T5), written once; a stage that can write it is
 refused as before. Test client-suite.test.ts (red before: the old end refused). Stage 68/68, lanes-run 25/25.
 Also 8f165722c: a player-cause reading carries its content hash; a stale one is set aside (test red before).
+- Her Mark trace at the merged head (7643530d2 .. 97111132f): `node packages/sim/bin/trace.ts --workers 2 --game
+  four-dollars`: 101 items, 0 differ, identical (1007 s on 2 workers). Theory before: unchanged (no grow, tier 0, no
+  named loss, no 100-turn fight); held.
+- Census with a player that digs (scratch tools/delve-runworth.ts: trunk delve, tuning.runWorth 3 passed to the
+  course's value; census's strongest at beam 10; Light the Room, Struck Lode, Pick; 152 s, 0.082 thread-hours):
+  the starter wins 25 of 200; a place costs 2.11 fights and 9.5 points of runs won. Pick: dud (-1.88 fights, -3.0
+  points). Struck Lode: pay -0.24 [-0.85, +0.37], -2.5 points, verdict "feeds" (act 2 raises +1.50 [+0.96, +2.03]):
+  it stands as a resource card, LN81's reason; with the ore-at-1 player it stood by plain pay (+1.85), the wrong
+  reason. Light the Room: +0.24 [-0.31, +0.80] fights, -2.0 points, "pays" on the fights line. The first-hand rule
+  lowers the deck for the starter's own Lampstone by 3.09 fights and the Cairn by 1.35 with this player.
+  Theory before: Lode fails by pay and stands by "feeds"; LtR fails. Half right: LtR passes the fights line (0.24 >
+  0.1) while its runs won sit at -2.0 inside the noise.
+- The census's strongest on trunk delve, sim:cause (200 runs, 60 s): verdict player, 954 of 7662 turns beaten (12.5%),
+  mean 56 HP; runs won 0 -> 0 wider. Worst turns: a Work laying no card where the wider search lays a whole row.
+  Theory before: player (A read the expert at 12.4%). Held.
+- Fix 36c8b5d75: nothing made that reading at a stage, so delve's T5 gate would have acted on a census and growth
+  measure its player is the cause of (8 duds; growth "pays"). A gate that reads them now makes the reading of the
+  census's player when missing or stale (1 minute on delve). With it, those bands read untrusted, the stage lists
+  them ("no change may be made from its reading") and acts on none, as LN90 and delve's LN105 say.
+- Census of the owner's build (2e351b611, content bcb6d3d9; LtR and Lode; 51 s): Light the Room FAILS as a dud
+  (-0.87 fights strongest, -1.40 expert): first hand 57% vs 51%, dealt normally -0.72; "adds -1.7 damage a turn up to
+  turn 3 and +45.9 after, and half the fights are over by turn 3". Struck Lode passes, feeds (act 1 raises +3.56).
+  The cause it names unprompted is the late pay, with the first-hand rule a small part (0.15) for this player; WHY's
+  mended player put most of it on the first hand. Different players, different causes: the reading is the player's.
+- Boss reading, trunk delve (24 runs x 3, 264 fights, 10 s): every boss and elite 0%; the King (lab) 4%, under the
+  line. "raised" (the fix) now shows on every boss (Great Tor 100, King 103).
+- Growth with a player that digs (rw module, beam 10, 200 runs an arm, 109 s): FAILS, "No drafter beats taking none by
+  the act's end: growing the deck does not pay". Act 2's boss beaten 40.5% taking none; 17.5% every first offer, 19.5%
+  random, 17% the table; runs won 12.5% none, 0.5% first. The reason is printed with the next cards' cost. So the
+  check fails the second game today for a player that uses the forge, and passes it for the trunk's ore-at-1 player.
+- Owner's build boss reading (scratch owner/, his 5 runs' boards read: 67; census's strongest replays each 3 times;
+  tools/item5-owner.ts; 4 s): Aldous Stowe met on 2 of his boards, 6 fights, 10 turns after set-up, 0% idle; his turns:
+  "- S br h", "- - r", "- S br h", "- - r b", "- S br b", "- S br" (- nothing, S a shown move stopped, b board, r
+  raised, h hit). Not counting raises, 2 of 10 idle (20%), under the 25% line either way. So content.boss-threatens
+  PASSES the boss the owner called idle: it counts his board moves and strength raises as threats. Not held.
+  Theory before: fails (he pauses two turns then does nothing). Wrong: by the reading's words he acts from turn 3.
+- The owner's words as patterns (tools/item5-judge.ts): "--H-----" x50 fails; with one first-turn kill in 50 still
+  fails; "--HHHHA" with one first-turn kill passes; "HSHSHH" passes. The line holds his words; the reading of Aldous
+  does not produce them.
+- Text digest sample (packages/sim/test/text-digest.test.ts): 2 of 2, Her Mark's text unchanged.
