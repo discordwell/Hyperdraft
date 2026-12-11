@@ -71,3 +71,20 @@ quarter of a fight more (the WHY dud reader, shipped expert: -0.89 fights a run 
 not dealt in), so the rule's reading for it is about -0.25, perhaps inside the noise. Struck Lode pays (+1.78 for the
 expert in WHY). WHY's fourteen points are runs won by the mended player (insertion search, beam 60, ore priced at 3):
 not readable until A's player lands; with ore priced at 1 that player won 3%, so runs won read nothing here.
+
+## The first delve reading (lane db7939643, 200 runs an arm, 11,400 runs, 663 s on 2 workers)
+
+What it read, and the census's own faults it showed (each fixed in fc9122fa2, then read again):
+- The starter's own cards read "0% of fights in the first hand": the base arm watched no card. Fixed: every card's place in
+  the first hand is read in every arm.
+- "An even deal gives 100%" for a card with two copies: the even chance was h*k/n capped at 1. Fixed: the exact chance.
+- Lampstone, Pick and Mattock "feed the run": the raises counted the read card's own raises, and a dead card is never
+  raised. Fixed: the read card's own raises are not counted.
+- The King and the Shield-bearer unread: the strongest player never reaches act 3; the check passed anyway. Fixed: an
+  unread boss leaves the boss reading blind; a game id adds people's recorded boards.
+Against the theory: a place costs 1.4 fights a run, not half (wrong by three times). Light the Room pays +0.74 (as
+predicted, no longer a first-hand dud under LN98). Raise the Fold is the census's first-hand dud now: dealt first in 100%
+of fights, -0.78; dealt as any other card +0.45; the rule lowers the deck by 1.22 (I did not predict it). The rule also
+"lowers" the deck for the starter's own Cairn and Lampstone with this player: a player that cannot use a first Cairn
+(LN90) more likely than a game fault; waits on A's player. Struck Lode +1.80 (expert +1.99), as WHY's +1.78. No flips:
+the two players are near one. Boss reading: as predicted, act 1 and 2 read, all under the line, act 3 unread.
