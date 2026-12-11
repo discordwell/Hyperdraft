@@ -12,7 +12,7 @@ import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
-import { foundTier } from "./rewards.ts";
+import { foundTier, openFirstChoice } from "./rewards.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -150,6 +150,8 @@ export function newRun(base: Game, setup: RunSetup): GameState {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(false) };
-  startDay(sim);
+  // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
+  if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
+  else startDay(sim);
   return state;
 }

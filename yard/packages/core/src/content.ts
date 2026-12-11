@@ -896,6 +896,23 @@ export type Content = {
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */
   readonly map?: MapRules;
+  /**
+   * A choice the run offers of its own, from this data (ask delve T5-first-morning; the Beast's opening choice, Nan's
+   * three things): before the first fight, or with the first fight's rewards. Absent: no such choice, and the run starts
+   * and goes on as before.
+   */
+  readonly firstChoice?: FirstChoice;
+};
+
+/**
+ * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
+ * choice left, as a reward's. A card joins at the starter's tier (`Tuning.starterTier`).
+ */
+export type FirstChoice = {
+  /** "start": the run opens on it, before its first fight. "firstFight": after the first fight won, after its rewards. */
+  readonly at: "start" | "firstFight";
+  readonly cards?: readonly CardId[];
+  readonly relics?: readonly RelicId[];
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */
