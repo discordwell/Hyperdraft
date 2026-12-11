@@ -32,7 +32,8 @@ it.
 Branch `yard-ht-b` (pushed). Builder A's commits are merged in as they landed (`f5cb24e5f`, `0f21202ab`, `9091b5579`
 and their neighbours), so the checker sees what this branch was tested against. Notes:
 `yard/notes/harness-HT-b.notes.md` (each theory before its run). Scratch: `yard-ht-scratch/b/` (the owner's build
-`own/`, tools `tools/`, readings `read/`).
+`own/`, tools `tools/`, readings `read/`; the owner's stepped runs were removed, and `tools/owner-steps.ts` makes them
+again for `tools/owner-boss.ts`).
 
 ### Built, item by item
 
