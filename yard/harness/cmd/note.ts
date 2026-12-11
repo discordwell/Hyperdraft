@@ -52,7 +52,7 @@ import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
 import { bindRow, carryOf, filedAs, holderRefusal, ledgerRows, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
 
-export const about = '--game <id> "<row>" | --place <id>=<where> | --maintainers <id> --why "<why>" | --list | apply: a late note for every running stage; apply is intake';
+export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
