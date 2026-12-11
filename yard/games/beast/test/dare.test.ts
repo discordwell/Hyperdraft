@@ -226,10 +226,10 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
 
   it("each card names its own bet, in the Beast's voice, rendered from its data", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe("a dare: the door shuts on two by the end of next turn; won, it pays 10 gold; lost, a forfeit of 7 health, and 3 more for each dare open");
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: the door shuts on one by the end of next turn; won, it pays 5 gold; lost, a forfeit of 7 health, and 3 more for each dare open.");
+    expect(betText("bet", 2, said)).toBe("a dare: shut the door on two by next turn's end for 10 gold, or lose 7 health, and 3 more for each dare open");
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: shut the door on one by next turn's end for 5 gold, or lose 7 health, and 3 more for each dare open.");
     // T5 r2 (R6): it carries the bars for the two it bets on.
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. A dare: the door shuts on two by the end of next turn; won, it pays 10 gold; lost, a forfeit of 7 health, and 3 more for each dare open\. /);
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. A dare: shut the door on two by next turn's end for 10 gold, or lose 7 health, and 3 more for each dare open\. /);
   });
 
   it("a won dare pays gold by its bet, twice under Double or Nothing", () => {

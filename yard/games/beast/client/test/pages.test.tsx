@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
@@ -244,7 +245,12 @@ describe("the pages between fights", () => {
 
   it("ends on the story's own words: the Site's report and his line when lost", () => {
     const said = new Map((story.strings ?? []).map((x) => [x.path, x.text] as const));
-    expect(endingLines(false).map((l) => l.text)).toEqual([said.get("loss/report"), said.get("loss/line")]);
+    // Lost: the report a sentence a line, each within a line's twelve words (screen.dress), and his line.
+    const lost = endingLines(false).map((l) => l.text);
+    const words = (s: string) => s.toLowerCase().replace(/[^a-z' ]/g, "").split(" ").filter((w) => w !== "" && w !== "and");
+    expect(words(lost.slice(0, -1).join(" "))).toEqual(words(said.get("loss/report")!));
+    expect(lost.at(-1)).toBe(said.get("loss/line"));
+    for (const l of lost) expect(l.split(" ").length, l).toBeLessThanOrEqual(CAPTION_WORDS);
     const close = story.scenes.find((x) => x.key === "a1-close")!;
     expect(endingLines(true).map((l) => l.text)).toEqual([close.lines![0]!.text]);
   });

@@ -449,10 +449,13 @@ function Study(props: Dressed) {
 /**
  * The ending's words: the story's own (bible/story.ts). Lost, the Site's report and his one line (`loss/report`,
  * `loss/line`); won, his first line of the act's close (`a1-close`): the night's first day done. He is the telling's
- * voice, so his lines are said with no name, as the plan's scenes say them.
+ * voice, so his lines are said with no name, as the plan's scenes say them. The report is said a sentence a line, its
+ * second sentence as two: a line over the picture holds at most twelve words (screen.dress), and the story's second
+ * sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report to the story's lane).
  */
 export function endingLines(won: boolean): readonly { readonly by: string | null; readonly text: string }[] {
-  return won ? [{ by: null, text: "That's day one. Ninety-nine to go." }] : [{ by: null, text: "Incident closed. The Beast is back in his cell, and this time it has a lock." }, { by: null, text: "Hey! Who locked this?" }];
+  if (won) return [{ by: null, text: "That's day one. Ninety-nine to go." }];
+  return ["Incident closed.", "The Beast is back in his cell.", "This time it has a lock.", "Hey! Who locked this?"].map((text) => ({ by: null, text }));
 }
 
 /**

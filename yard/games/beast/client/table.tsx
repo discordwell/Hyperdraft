@@ -386,21 +386,30 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
 }
 
 /**
+ * The longest title that shares the card's top with the Loud number: a longer one needs three lines beside it, which the
+ * shell's frame cuts ("Never Seen Anything Like It" in Nan's hatch at 1024 by 768, screen.clipping, the integrator
+ * 2026-12-11). Such a card says its Loud number in its text alone, as a small face does.
+ */
+export const LOUD_TITLE_MOST = 20;
+
+/**
  * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
- * number), its picture where the style painted one for it, and what it mainly does as its glyph. An offered card (no
- * uid) takes the one given. `o` is the observation the card is shown in, for the run's tuning.
+ * number) when its title leaves room for it, its picture where the style painted one for it, and what it mainly does as
+ * its glyph. An offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's
+ * tuning.
  */
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): CardFace {
   const { word, plus } = c.tierMark;
+  const title = word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`;
   return {
     uid,
-    title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
+    title,
     text: c.text,
     kind: c.type,
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(o, c),
-    cost: loudNumber(o, c),
+    cost: title.length > LOUD_TITLE_MOST ? null : loudNumber(o, c),
     upgraded: plus > 0,
   };
 }

@@ -35,7 +35,7 @@ import client from "../index.tsx";
 import { forecastLine, oneDoorWhy } from "../pen.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, VALUE, composeTag, thingFigure } from "../shape.tsx";
-import { framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, statusGlyph } from "../table.tsx";
+import { LOUD_TITLE_MOST, faceOf, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, statusGlyph } from "../table.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -407,6 +407,20 @@ describe("the fight page", () => {
     expect(at(early)).toEqual(at(model));
     // Only the things folded in are drawn.
     expect(sceneOf(early, box)!.figures.filter((f) => f.id !== HERO).map((f) => f.id)).toEqual([thingFigure(first.uid as unknown as number)]);
+  });
+
+  // screen.clipping cut "Never Seen Anything Like It" in Nan's hatch at 1024 by 768: three lines of title beside the
+  // Loud number (the integrator, 2026-12-11).
+  it("leaves a long title the card's whole top, and says its Loud number in its text", () => {
+    const inner = newRun(game, { seed: seed(3), difficulty: "regular", deck: (["never_seen", "heard_prize", "surprise"] as const).map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) });
+    const deck = engine.observe({ inner, door: "hold" }).run.deck;
+    const face = (name: string) => faceOf(deck.find((c) => c.name === name)!, 1);
+    for (const name of ["Never Seen Anything Like It", "You Haven't Heard the Prize!"]) {
+      expect(face(name).title.length, name).toBeGreaterThan(LOUD_TITLE_MOST);
+      expect(face(name).cost, name).toBeNull();
+      expect(face(name).text, name).toMatch(/Loud \d/);
+    }
+    expect(face("Surprise!").cost).toBe(1);
   });
 
   it("names each figure on the stage behind a hover", () => {
