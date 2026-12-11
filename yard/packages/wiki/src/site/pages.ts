@@ -5,11 +5,11 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import { caseSlots, hasEnergyPool, healthWord, wordsOf } from "@yard/core";
+import { andList, caseSlots, hasEnergyPool, healthWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
-import { tierText } from "../cases.ts";
+import { kitKinds, tierText } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
 import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
@@ -450,13 +450,16 @@ function casePath(c: CaseFacts): string {
 
 /**
  * A case's name, with its act when another case has the same name, and its own id in words when one of the same act
- * does too ("Under Crown Hill (Act 3, the long stair)").
+ * does too, or the kit's kinds for a form of the last boss ("The Ashworth House (Act 3, the bell and the chant)").
  */
 function caseLabel(model: Model, c: CaseFacts): string {
   const same = model.cases.filter((x) => x !== c && x.def.name === c.def.name);
   if (same.length === 0) return c.def.name;
   const twin = same.some((x) => x.def.act === c.def.act);
-  return `${c.def.name} (Act ${c.def.act}${twin ? `, ${c.def.id.replace(/_/g, " ")}` : ""})`;
+  // The last boss's forms, one a kit (rule 193), are told apart by the kit's kinds: "the bell and the chant".
+  const kinds = kitKinds(model.game, c.def.id);
+  const own = kinds === null ? c.def.id.replace(/_/g, " ") : andList(kinds.map((k) => `the ${k}`));
+  return `${c.def.name} (Act ${c.def.act}${twin ? `, ${own}` : ""})`;
 }
 
 function caseThumb(model: Model, from: string, c: CaseFacts): string {

@@ -10,7 +10,7 @@ import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
-const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set() });
+const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set(), pieces: new Set() });
 /** The claims of a Behaviour checked the way checks.ts claimResults checks them, with its swaps mapped back. */
 const results = (b: Behaviour, tracks: readonly Track[]) => {
   const swaps = new Map<ActionId, ActionId[]>();
@@ -29,10 +29,8 @@ describe("enemy sentences", () => {
   });
 
   it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
-    expect(text(enemyId("hale"))).toContain(
-      // The words table's case names (2026-12-09): the long stair is The Ashworth House.
-      "In The Ashworth House and Under Crown Hill, once the optional step “Talk Dot down” fills, Harrow Endures, Alone: gains 1 Grit replaces Harrow Endures for the rest of the fight.",
-    );
+    // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move.
+    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 9 replaces Hold the Note for the rest of the fight.");
   });
 
   // Regression (review R37): the page said "each turn ... about 65% Punch", the long-run share, while a Goon's first pick,
@@ -142,7 +140,7 @@ describe("claims against simulated tracks", () => {
     const stepSwap = { when: { swap: "stepFilled", step: s }, from: c, to: d } as const;
     const onStep: Claim = { kind: "swap", swap: stepSwap, order: [stepSwap] };
     const look = (at: number, action: ActionId, filled: boolean, base: ActionId = c): Sighting => ({ at, action, base, filled: new Set(filled ? [s] : []) });
-    const fight = (shown: Sighting[], flags: readonly FlagId[] = []): Track => ({ actions: new Map(), shown, flags: new Set(flags) });
+    const fight = (shown: Sighting[], flags: readonly FlagId[] = []): Track => ({ actions: new Map(), shown, flags: new Set(flags), pieces: new Set() });
 
     it("holds when the swap comes the moment the step fills, wherever the pattern gives the old action", () => {
       expect(checkClaim(onStep, [fight([look(0, c, false), look(1, a, false, a), look(1, a, true, a), look(2, d, true)])]).ok).toBe(true);
@@ -223,12 +221,22 @@ describe("swap sentences against the engine (review R35)", () => {
   // The trunk merge (2026-12-07): the simulated fights set each flag at even odds by a hash of its place, which set
   // Ashworth's letter_found and letter_burned together on every seed, so his second swap was never seen deciding.
   it("hold for two flag swaps on one action, each seen deciding without the other (Ashworth's letter, run-whole.md R4)", () => {
-    const ashworth = noir.content.enemies[enemyId("ashworth")]!;
-    const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(ashworth.id)).map((c) => c.id);
-    const flagSwaps = ashworth.pattern.swaps.filter((s) => s.when.swap === "flag");
+    // Graves holds the letter's two swaps since Ashworth became the last boss (Her Mark 4c, C9).
+    const graves = noir.content.enemies[enemyId("graves")]!;
+    const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(graves.id)).map((c) => c.id);
+    const flagSwaps = graves.pattern.swaps.filter((s) => s.when.swap === "flag");
     expect(flagSwaps.length).toBe(2);
     expect(flagSwaps[0]!.from).toBe(flagSwaps[1]!.from);
-    const checked = results(describeEnemy(noir, ashworth), simulateFights(noir, 60, cases).enemies.get(ashworth.id)!).filter((r) => r.claim.kind === "swap");
+    const checked = results(describeEnemy(noir, graves), simulateFights(noir, 60, cases).enemies.get(graves.id)!).filter((r) => r.claim.kind === "swap");
+    expect(checked.map((r) => [r.ok, r.detail])).toEqual(graves.pattern.swaps.map(() => [true, expect.any(String)]));
+  });
+
+  it("hold for a piece's swaps, each seen deciding and not, the boss's forms played with the kits that choose them (rules 139, 193)", () => {
+    const ashworth = noir.content.enemies[enemyId("ashworth")]!;
+    const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(ashworth.id)).map((c) => c.id);
+    const pieceSwaps = ashworth.pattern.swaps.filter((s) => s.when.swap === "piece");
+    expect(pieceSwaps.map((s) => (s.when.swap === "piece" ? s.when.kind : null))).toEqual(["chant", "candle", "bell"]);
+    const checked = results(describeEnemy(noir, ashworth), simulateFights(noir, 30, cases).enemies.get(ashworth.id)!).filter((r) => r.claim.kind === "swap");
     expect(checked.map((r) => [r.ok, r.detail])).toEqual(ashworth.pattern.swaps.map(() => [true, expect.any(String)]));
   });
 });

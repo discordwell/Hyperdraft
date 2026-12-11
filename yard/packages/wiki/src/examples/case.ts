@@ -410,4 +410,31 @@ export const lastHp: RunExample = {
 };
 
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves];
+/** The five exhibits the Ball's examples hold (rule 141's group: seven flags at 1 each, no more than 3 from them). */
+const FIVE_EXHIBITS = ["letter_found", "sorkin_tickets", "survey_read", "plates_read", "payroll_figure"].map(flagId);
+const ballDeck = { deck: [card("JabA", "jab"), card("JabB", "jab"), card("DuckA", "duck"), card("DuckB", "duck"), card("CaseFile", "case_file")], shuffles: [["JabA", "JabB", "DuckA", "DuckB", "CaseFile"]] };
+
+/**
+ * A step's start from flags (Her Mark 4c, R5): Serve the papers asks 6 and starts with 1 for each exhibit you hold, no
+ * more than 3 from them, and 1 more with the lapel lamp. Five exhibits and the lamp start it at 4.
+ */
+export const startFromFlags: RunExample = {
+  kind: "run",
+  id: "start-from-flags",
+  title: "A step that starts with symbols on it",
+  teaches: [141],
+  setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3 }),
+  script: [expect({ check: "case", steps: [[4, 6], [0, 4], [0, 4]] })],
+};
+
+/** Hard in Acts 2 and 3: the case's largest symbol step asks 1 more, so the same start is 4 of 7 (rule 136). */
+export const hardLargestStep: RunExample = {
+  kind: "run",
+  id: "hard-largest-step",
+  title: "A case of the last act on Hard",
+  teaches: [136],
+  setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
+  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 4]] })],
+};
+
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];
