@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
@@ -117,7 +118,11 @@ function leads(s: Skin): readonly string[] {
 }
 
 const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
-const drawnOf = (b: ReturnType<typeof stage.backdrop>): string | null => ("picture" in b ? b.picture : null);
+/** The picture the shell's stage draws for a backdrop key, as `backdropSource` reads it, or null for a drawing. */
+const drawnOf = (key: string): string | null => {
+  const s = backdropSource(stage, art, key, { w: 1440, h: 520 });
+  return s.kind === "picture" ? s.url : null;
+};
 
 // ---- the tests ----------------------------------------------------------------------------------------------------
 
@@ -183,7 +188,9 @@ describe("the finals", () => {
 
   it("stands each fight on its place's plate, and the run page on the run's layer", () => {
     for (const p of PLACES) {
-      const url = drawnOf(stage.backdrop(look.backdrop(p)));
+      // Through the shell's own reading (T7 r9 integrator, 2026-12-11: the stage table handed the shell a URL where it
+      // reads a key, so every fight drew the missing picture's box while this read the URL and passed).
+      const url = drawnOf(look.backdrop(p));
       expect(url, p).not.toBeNull();
       expect(loadsFinal(url!, PLATE[p]), p).toBe(true);
     }

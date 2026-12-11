@@ -9,7 +9,7 @@
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -29,7 +29,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { oneOf } from "../mechanics/noise/index.ts";
-import { figureAspect, look } from "./art.tsx";
+import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
 import { Chip, Course } from "./course.tsx";
 import type { CourseTurn, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
@@ -577,6 +577,21 @@ export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => 
  */
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
+/**
+ * The ground's cut face under the stage, from the stage's foot to the page's, in the place's strata (packet sections 3
+ * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
+ * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
+ */
+function CutFace(props: { readonly place: Place; readonly l: FightLayout }) {
+  const { l } = props;
+  const top = l.stage.y + l.stage.h;
+  const w = l.size.w;
+  const h = Math.max(0, l.size.h - top);
+  const block = cutFaceBlock(l.stage);
+  const svg = useMemo(() => cutFace(props.place, block)({ w, h }), [props.place, block, w, h]);
+  return <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
   // The newest model, for a drop that lands after the model it began on.
@@ -644,6 +659,7 @@ export function Fight(props: Props) {
   const others = o.legal.filter((x) => x.action.t === "inner");
   return (
     <div data-region="fight" style={FIGHT}>
+      <CutFace place={place} l={l} />
       {bar}
       <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={{ title: "Wren", line: `You have ${hp} of ${o.inner.run.maxHp} health.` }} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
@@ -680,8 +696,9 @@ export function Fight(props: Props) {
         </div>
       )}
       {/* The hand's band meets the course's by its tone alone: a pale line across the whole screen was a double edge in
-          the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). */}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)" }} />
+          the figures' band at 1280 and 1920 (T7 r7 fixer, 2026-12-10, looker-screen 1). It is the place's last stratum,
+          flat, the ink under the hand (packet section 4; T7 r9 integrator, 2026-12-11). */}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: `var(--game-${place}-under)` }} />
       <Pile glyph="draw" n={dealt ? v.unseen.length : null} title="Draw pile" line="Cards still to draw. When it runs out, the discard pile is shuffled in." field={VALUE.draw} zone={ZONE.draw} r={l.piles.draw} open={{ control: CONTROL.draw, go: () => send({ kind: "drawer", open: "draw" }) }} />
       <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards laid and Worked, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />

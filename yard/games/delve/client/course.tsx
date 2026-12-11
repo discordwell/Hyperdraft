@@ -183,6 +183,9 @@ export function faceWords(floor: number | null): string {
 export const softWords = (s: Pick<Soft, "name" | "tier" | "metal">): string => `${s.name} fires at ${tierName(s.tier)}, too soft to dig ${tierName(s.metal)}, so it hits instead.`;
 
 /** The face's words when the card laid on it never fires. */
+/** The words of the ore a card shakes loose as it fires. */
+export const looseWords = (name: string, n: number): TipWords => ({ title: "Ore shaken loose", line: `${name} shakes ${n} ore loose. It's yours when you win the fight.` });
+
 export const UNFIRED_FACE = "The fight is over before the card laid here fires, so nothing is dug.";
 
 /** What a thing on the last block does to the seam: it covers the face while it stands. */
@@ -605,7 +608,6 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   // What each road on a block reads in the Work as laid, at rest: a laid one's on its first block, a standing one's on
   // its block (asks T4-road-ops, T5-fold-chip).
   const scaled = fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
-  const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...walls.keys(), ...scaled.keys()])].sort((a, b) => a - b);
   // The thing beside the course firing now, as the Work starts.
   const now = fired > 0 ? shownTurn?.fires[fired - 1] : undefined;
   const besideFiring = now !== undefined && now.at < 0 ? now.uid : null;
@@ -614,6 +616,16 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card;
     return card === undefined ? null : cardData(played, card);
   };
+  // The ore a card firing on its block shakes loose (Struck Lode), over that block while it fires: the moment beats.tsx
+  // holds for it (ask T5-loosed-beat; T7 r9 integrator, 2026-12-11: the hold lit the block and nothing said why the run
+  // bar's ore rose).
+  const loosed = ((): { readonly at: number; readonly n: number; readonly name: string } | null => {
+    if (now === undefined || now.at < 0) return null;
+    const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
+    const name = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid)?.name;
+    return op === undefined || op.op !== "loose" || name === undefined ? null : { at: now.at, n: op.n, name };
+  })();
+  const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
   // The tier a thing standing on a block fires at this Work, when the row raises it past its own.
   const raisedAt = (b: CourseView["blocks"][number]): number | null => {
     const tiers = (shownTurn?.fires ?? []).filter((f) => f.uid === b.stands?.uid).map((f) => f.tier);
@@ -636,6 +648,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
+            {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${wall.name} stands with ${wall.health} health.${then}` }} />}
             {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} unfired={idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1))} floor={floor} soft={soft} />}

@@ -35,7 +35,7 @@ import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pres
 import { movesLine } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, UNFIRED_FACE, idleWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
@@ -2032,5 +2032,30 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     expect(line(unread)).not.toContain("Next is");
     expect(movesLine({ opener: [], then: { kind: "pick", options: ["Bite", "Tear", "Howl"] } })).toBe("It picks its move at random from Bite, Tear and Howl.");
     expect(movesLine(undefined)).toBeNull();
+  });
+});
+
+describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
+  // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
+  // page said why the run bar's ore rose.
+  it("shows the ore shaken loose over its block while it fires, and not at rest", () => {
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.setSettings({ speed: "normal" });
+    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "lode");
+    store.loadFixture(s);
+    store.settleNow();
+    const lay = store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0);
+    expect(lay, "Struck Lode lays on block 1").toBeDefined();
+    expect(store.press(lay!.key)).toBeNull();
+    store.settleNow();
+    expect(renderStore(store)).not.toContain(html(looseWords("Struck Lode", 1).title));
+    expect(store.press(KEY.work)).toBeNull();
+    let seen = false;
+    for (let t = 0; t < 400 && !seen; t++) {
+      clock.advance(25);
+      seen = renderStore(store).includes(html(looseWords("Struck Lode", 1).title));
+    }
+    expect(seen, "the ore shaken loose shows while Struck Lode fires").toBe(true);
   });
 });

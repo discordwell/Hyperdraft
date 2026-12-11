@@ -143,7 +143,9 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
   const glyph = faceOf(c, c.uid, props.o).face.glyph ?? "card";
   const ore = offer.ore;
   return (
-    <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, width: TILE.w, height: TILE.h, padding: "6px 8px", border: "var(--stroke-hair) solid var(--line)", display: "flex", alignItems: "center", gap: 8 }}>
+    // The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
+    // (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread).
+    <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, color: "var(--paper)", width: TILE.w, height: TILE.h, padding: "6px 8px", border: "var(--stroke-hair) solid var(--line)", display: "flex", alignItems: "center", gap: 8 }}>
       <Glyph name={glyph} size={30} />
       <span className="col" style={{ gap: 4, minWidth: 0, alignItems: "flex-start" }}>
         <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.05, textAlign: "left" }}>

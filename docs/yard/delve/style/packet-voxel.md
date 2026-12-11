@@ -51,7 +51,9 @@ in code and takes only the figure finals.
   - the figures, by hand, one `figures/<id>.vox` each, every pose a `pose` block;
   - each place's plate, the run's layer, the house, the card pictures, the relics and the panels, written as props and
     scenes by `art-runs/yard-delve/style/voxel/compose/world.py`, because a world of blocks is a grid and a grid is a
-    loop.
+    loop;
+  - the intro's dusk and night props, written by `props/intro_panels.py` from `world.py`'s pieces; their two scenes
+    are written by hand, because they place the cast in the valley.
 - **Drawn in code** (the client; `compose/screens.py` on the composed screens):
   - the cut face of the ground under the stage, as rows of blocks in the place's strata; the last stratum, the one
     under the hand, is the place's own ground colour (section 4);
@@ -95,6 +97,8 @@ hue is azure on the meadow, with emerald within five points of it, cyan on the S
 | Crawler (Act 2) | `figures/delve_crawler.vox` | low and wide; three pale rose shell segments, six legs, a tuft of glowing moss on its back | 0.55 |
 | King's folk (Act 3) | `figures/delve_household.vox` | tall and narrow, dark stone; a hood and sash of the King's green; a pale mask with two lit eyes; a stone maul | 1.26 |
 | Keld | `figures/smith.vox` | broad; a plum dress with the sleeves rolled, a teal apron, a grey bun, a hammer | 1.17 |
+| The Great Tor (Act 1's boss) | `figures/delve_tor.vox` | a crag with shoulders: a hunched heap of stepped slate-blue rock on two short pillars; its shoulders are two boulders above a face that is only a brow ledge with the King's gold eyes under it; short forelimbs end in fists of blocks; a pale stepped peak on its crown, the hill's turf over its shoulders, moss in its lee; the King's rose ore glows in the crack down its middle | 1.54 |
+| The Thaw (Act 1's elite) | `figures/delve_thaw.vox` | a low, long-headed beast whose hind half is still frozen in a block of the cave's ice, which it drags; deep teal hide, a pale ruff, a ridge of ice shards leaning back along its spine, ice claws and teeth, pale lit eyes, melt running down the block | 1.21 tall, about 1.5 long |
 
 A figure's file is named for its content id, so the art check's coverage counts it. The King's content id is still
 `delve_stowe`; the story keeps every foe's key.
@@ -205,7 +209,7 @@ enemy is built in five poses, and a figure with a weapon adds a contact frame.
 | contact | the blow landing: the blade or the maul down at a foe's chest height | Wren, a boss, the King's folk |
 | hit | knocked back; Wren's eyes swap for a wince, the King's eyes shut | every fighter |
 | recover | halfway back to idle | every fighter |
-| defeat | Wren sits down hard; the King goes to one knee, his crown slipped; a beast comes apart at the joints; the folk kneel and drop the maul | every fighter |
+| defeat | Wren sits down hard; the King goes to one knee, his crown slipped; a beast comes apart at the joints; the folk kneel and drop the maul; the Great Tor splits down its middle into blocks; the Thaw's shards fall off its back and it slumps on its block | every fighter |
 
 The shell makes the rest in code: the walk, the lunge, the knock, the shake, a bystander's flinch and the idle bob. It
 shows stills; an in-between is one more pose and a render, never a tween.
@@ -327,6 +331,8 @@ these lines say what must not drift.
 - **Starving Wolf**: lean and long-legged with its ribs showing, lilac with a darker violet mane, frost along its back, pale lit eyes.
 - **Crawler**: low and wide, three pale rose shell segments on six legs, small sea-green lit eyes on feelers, a tuft of glowing green moss on its back.
 - **King's Folk**: tall and narrow, dark violet-grey stone, a hood and a sash of moss green, a pale mask with two pale gold lit eyes, a stone maul on a dark haft.
+- **The Great Tor**: a crag that walks, slate-blue stone in stepped blocks, the pale peak of the hill's crag on its crown, green turf and a flower over its shoulders, teal moss in its lee, two pale gold lit eyes under a heavy brow ledge, a glowing rose crack down its middle.
+- **The Thaw**: a long low beast with a deep teal hide and a pale sea-green ruff, its hind half frozen in a block of pale blue ice with blue melt running down it, a ridge of white-blue ice shards along its back, ice claws and teeth, pale lit eyes.
 
 ## Pose words
 
@@ -339,14 +345,14 @@ these lines say what must not drift.
 
 ## 13. Cost at the full count
 
-Nothing from the image plan. All 44 finals render in under a minute, and a change renders only what it touches.
+Nothing from the image plan. All 57 finals render in under a minute, and a change renders only what it touches.
 The cost is modelling.
 
 | Part | Made | Left | Cost each |
 |---|---|---|---|
-| A figure kind, all its poses | 6 | 13 enemy kinds, Tansy, Marl, the keepers | 45 to 160 lines, 20 to 40 minutes with looking |
+| A figure kind, all its poses | 8 | 11 enemy kinds, Tansy, Marl, the keepers | 45 to 160 lines, 20 to 40 minutes with looking |
 | A card picture | 5 | 18 | a prop of 10 to 20 lines and a scene, about 5 minutes |
 | A fight's place | 3 kinds | the catalog's 20 fights, as variants of the three | a variant is a seed and a few props |
-| A panel | 2 | the intro's other two, four seam cutscenes, the ending's house | a prop and a scene, 15 to 30 minutes |
+| A panel | 4 | four seam cutscenes, the ending's house | a prop and a scene, 15 to 30 minutes |
 
 The rest of the game is about two working days of modelling.

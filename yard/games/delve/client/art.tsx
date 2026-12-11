@@ -586,6 +586,15 @@ const placeOfKey = (key: string): Place | null => (Object.keys(PLATE) as Place[]
  * stratum running to the foot. It is the page behind the plates, the course and the hand; no two places share the ink
  * under the hand.
  */
+/**
+ * A plate's size in its own pixels and one world block in them (packet section 3; `compose/world.py` BLOCK 6 voxels at
+ * FIGHT_PX 12.5): the cut face's blocks are the plate's blocks at the scale the stage covers it.
+ */
+export const PLATE_PX = { w: 1672, h: 941, block: 75 } as const;
+
+/** The cut face's block on a stage of a size, the plate covering it as the shell draws a picture (`coverRect`). */
+export const cutFaceBlock = (stage: { readonly w: number; readonly h: number }): number => Math.max(8, Math.round(PLATE_PX.block * Math.max(stage.w / PLATE_PX.w, stage.h / PLATE_PX.h)));
+
 export function cutFace(place: Place, block: number): Drawn {
   return (size) => {
     const { w, h } = size;
@@ -634,10 +643,10 @@ export const stage: StageTable = {
   poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => figureUrl(key, p) !== null)),
   // A struck figure flashes toward the skin's pale rime, never red (packet section 7).
   looks: (key) => ({ hit: "flash", defeat: DEFEAT[lookOf(key).kin] }),
-  backdrop: (key) => {
-    const url = art.picture(key);
-    return url !== null ? { picture: url } : { drawn: art.standIn(key) };
-  },
+  // The plate's art key, which the shell reads through the art table, its stand-in included (T7 r9 integrator,
+  // 2026-12-11: the URL passed here was looked up again as a key, found nothing, and every fight stood on the missing
+  // picture's box).
+  backdrop: (key) => ({ picture: key }),
   pool: "rings",
 };
 
