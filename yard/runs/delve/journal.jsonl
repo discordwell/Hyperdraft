@@ -928,3 +928,6 @@
 {"at":"2026-12-11T09:38:55.839Z","key":"note-taken|LN105","event":"note","row":"LN105","state":"taken","by":["T5 r8 p1"]}
 {"at":"2026-12-11T09:38:55.839Z","key":"note-taken|LN109","event":"note","row":"LN109","state":"taken","by":["T5 r8 p1"]}
 {"at":"2026-12-11T09:38:55.839Z","key":"ready|T5|r9|p0","event":"ready","stage":"T5","round":9,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-11T09:40:25.135Z","key":"note|LN110","event":"note","row":"LN110","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T09:40:25.135Z","key":"bind|LN110|2026-12-11T09:40:25.135Z","event":"note","what":"bound in the ledger","row":"LN110","holder":"a judge, no check: session"}
+{"at":"2026-12-11T09:40:38.296Z","key":"started|T5|r9|p0|wf_a5704191-bb2","event":"started","stage":"T5","round":9,"part":0,"work":"look-fix","run":"wf_a5704191-bb2"}
