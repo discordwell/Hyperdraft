@@ -234,18 +234,17 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 3,
+      "part": 0,
+      "role": "fix",
+      "why": "open items name what is not there: bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (names both asks and a band: one defect an item)",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_5b239ded-bfa",
-      "started": "2026-12-11T05:01:08.538Z",
-      "progress": "2026-12-11T05:12:19.050Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-11T08:23:54.008Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -253,21 +252,24 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-11T05:01:08.538Z",
         "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Relics show no words on any screen. (waits on ask T4-relic-words)",
+          "Wording asks already open: Fright told as Bleeding, gold words, the Beast's health as nerve, the play control's head count. (waits on ask T4-fright-say, T4-money-words, T4-hero-health, T4-door-heads)"
+        ],
         "pictures": [],
         "advisories": []
       }
