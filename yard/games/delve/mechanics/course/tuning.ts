@@ -41,6 +41,18 @@ export const COURSE_TUNING: CourseTuning = {
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],
   dead: [],
+  // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
+  // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
+  foldFresh: "whole",
+  foldShape: "rising",
+  toppleFold: 0,
+  temperPer: 3,
+  temperRings: true,
+  temperBar: "worked",
+  // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and
+  // often, with no rule that forbids a first-Work kill (LN74). As decided here, between the two T3 read: one step fewer
+  // in the Work it is set (the T3 r6 referee's finding 5 names it); T5 settles it (LN93).
+  temperSet: "fewer",
 };
 
 /** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */

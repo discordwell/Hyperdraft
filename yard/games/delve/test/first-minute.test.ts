@@ -1,6 +1,6 @@
 // The meadow's first minute (LN27 (1); T5 r2): the starter holds cards that read where they stand, the first foes ask
 // for an order, and fork fell-turn's two lines hold on the first fight the owner plays. The Work's rules on a fake
-// fight, the real port on the pack's fight 1 (Drive Home's count, T3 round 4, promise 25; the snap, promise 24), the
+// fight, the real port on the pack's fight 1 (Drive Home's count, round 5, promise 25; the snap, promise 24), the
 // leaf's worth of a thing by where it stands, and the first fight's measure through the fork's own runner on dev seeds.
 // The whole population's lines are in first-minute.soak.test.ts. Drive Home's every case, and its breaks, are in
 // work.test.ts.
@@ -20,7 +20,7 @@ import { courseValue } from "../mechanics/course/value.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { FIRST_MINUTE, fellRecords, firstMinute } from "./helpers/first-minute.ts";
-import { BLUESILVER, STONE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
+import { BLUESILVER, STARTER_TIER, STONE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
 
 const M = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
 const plain = (over: Partial<CourseState> = {}): CourseState => courseOf("fell", { seam: { metal: 0, ore: 0, start: 0 }, ...over });
@@ -44,7 +44,7 @@ const workEvents = (s: GameState, payload: string) => {
   return flat(r.events);
 };
 
-describe("Drive Home counts what stands on the course as it fires (2.4; T3 round 4)", () => {
+describe("Drive Home counts the Cairns standing on the course as it fires (2.4; round 5)", () => {
   // The meadow's draw is its four blocks and two more, so a deck of six is the whole first hand. No card in it but the
   // Pick hits, and no row below lays the Pick, so every hit on a foe in the step is Drive Home's.
   const DECK: readonly KindKey[] = ["cairn", "wall", "lamp", "drive", "swing", "pick"];
@@ -53,19 +53,23 @@ describe("Drive Home counts what stands on the course as it fires (2.4; T3 round
   const drive = (row: readonly (readonly [KindKey, number])[]): number[] =>
     workEvents(s, row.map(([k, at]) => `${uidOf(s, k)}@${at}`).join(",")).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 
-  it("promise 25: on the first fight, through the engine, a Cairn and a wall built to its left give Drive Home 3M a tier up, a Lampstone laid to its left as well 6M, and Swing Through before it twice that", () => {
+  it("promise 25: on the first fight, through the engine, the starter's Cairn built to its left gives Drive Home 2M a tier up, and Swing Through before it twice that; a wall and a Lampstone laid with it add nothing", () => {
     expect(DECK.filter((k) => KINDS[k].course.ops.some((o) => o.op === "hit" || o.op === "hitPer" || o.op === "stone"))).toEqual(["pick"]);
     for (const k of DECK) expect(uidOf(s, k), `${k} in the first hand`).toBeDefined();
-    expect(drive([["cairn", 0], ["wall", 1], ["drive", 2]])).toEqual([3 * M(BLUESILVER)]);
-    expect(drive([["cairn", 0], ["wall", 1], ["lamp", 2], ["drive", 3]])).toEqual([6 * M(BLUESILVER)]);
-    expect(drive([["cairn", 0], ["wall", 1], ["swing", 2], ["drive", 3]])).toEqual([3 * M(BLUESILVER), 3 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["drive", 1]])).toEqual([2 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["swing", 1], ["drive", 2]])).toEqual([2 * M(BLUESILVER), 2 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["wall", 1], ["lamp", 2], ["drive", 3]])).toEqual([2 * M(BLUESILVER)]);
   });
 
-  it("the same cards in another order are worth less: laid before what it counts, Drive Home hits once", () => {
+  it("the same cards in another order are worth less: laid before the Cairn it counts, Drive Home hits once", () => {
     // Nothing stands yet as it fires: M.
     expect(drive([["drive", 0], ["cairn", 1], ["wall", 2]])).toEqual([M(STONE)]);
-    // The Cairn stands and raises it a tier; the wall laid to its right is not built yet: M at bluesilver.
-    expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([M(BLUESILVER)]);
+    // The Cairn stands to its left: it counts, and raises it a tier.
+    expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([2 * M(BLUESILVER)]);
+  });
+
+  it("the fake fight's starter tier is the pack's, so a worked edge in work.test is one the game calls worked", () => {
+    expect(game.content.tuning.starterTier).toBe(STARTER_TIER);
   });
 
   it("a card laid before it adds nothing: a Pick and a Brace before it with nothing standing leave it at M", () => {

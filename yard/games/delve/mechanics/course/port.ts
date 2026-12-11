@@ -68,13 +68,22 @@ export function coursePort(es: EncSim): WorkPort {
     usedUp: (card) => leaveHand(es, card),
     toppled: (card) => toDiscard(es, card as CardUid),
     emit: (ev, n, about) => emitAbout(es, ev, n, about),
-    // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it.
+    // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
+    // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
+    // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).
     fired: (at, card, tier, times) =>
-      emitMech(es, COURSE, "fired", tier, () => {
-        const inst = es.run.deck[card as CardUid];
-        const data = inst === undefined ? null : cardData(es.game, inst.card);
-        return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
-      }),
+      emitMech(
+        es,
+        COURSE,
+        "fired",
+        tier,
+        () => {
+          const inst = es.run.deck[card as CardUid];
+          const data = inst === undefined ? null : cardData(es.game, inst.card);
+          return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
+        },
+        { card: card as CardUid, block: at },
+      ),
     over: () => es.enc.outcome !== null,
   };
 }

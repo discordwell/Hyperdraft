@@ -24,7 +24,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
   const filled = (blocks: readonly number[]): GameState => {
     const built: readonly KindKey[] = ["cairn", "hone", "temper", "wall"];
     const s = fightOf("wolf", [...built, ...PICKS]);
-    return edit(s, (es, c) => blocks.forEach((b, i) => raise(es, c, deckOf(s, built[i]!)[0]!, b, built[i] === "wall" ? { health: 10 } : built[i] === "temper" ? { n: 3 } : {})));
+    return edit(s, (es, c) => blocks.forEach((b, i) => raise(es, c, deckOf(s, built[i]!)[0]!, b, built[i] === "wall" ? { health: 10 } : {})));
   };
 
   it("promise 26: on a course full of what stands, a card may be laid over a thing; the thing goes to the discard pile and the card takes its block", () => {
@@ -158,15 +158,16 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
     expect(open[0]).toMatch(/^Forecast: Work: Pick \(stone\) #1 on 1, Pick \(stone\) #2 on 2, Drive Home \(stone\) #8 on 3, Drystone Wall \(stone\) #9 on 4\./);
     expect(open).toContain("  > Block 3: Drive Home fires at stone.");
-    // T3 round 4 (promise 25): with nothing standing Drive Home hits its size once, so the front wolf lives through the
-    // three hits and snaps at each (the pack's meadow sizes, T3 round 4).
+    // T3 rounds 4 and 5 (promise 25): with no Cairn standing Drive Home hits its size once, so the front wolf lives through
+    // the three hits and snaps at each (the pack's meadow sizes, T3 round 4).
     expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(3);
     expect(open.at(-1)).toMatch(/After it: HP 52\/70/);
     const walled = forecastText(game, s, "Work: Cairn+ #7 on 1, Drystone Wall+ #9 on 2, Pick+ #1 on 3, Drive Home+ #8 on 4", forecastWork);
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
-    // A Cairn and a wall standing: Drive Home a tier up hits three sizes, 24 at bluesilver, and the forecast says it.
+    // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits two sizes, 16 at bluesilver (the wall is no
+    // Cairn), and the forecast says it.
     expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
-    expect(walled).toContain("  > Starving Wolf 1 takes 24.");
+    expect(walled).toContain("  > Starving Wolf 1 takes 16.");
     expect(walled.at(-1)).toMatch(/After it: HP 70\/70/);
     expect(stateHash(s)).toBe(before);
     expect(hand(s).length).toBeGreaterThan(0);

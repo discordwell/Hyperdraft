@@ -4451,5 +4451,65 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "LN98",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The first hand that T4 builds from round 6's 2.12 ('two built things, a spike first') does not deal Light the Room or Struck Lode first, because with the insertion search Light the Room dealt into the opening hand by the trunk's rule costs the starter 14.5 and 18.0 points of Hard runs won on two seed sets and dealt like any other card costs 0.0 and 5.0, Struck Lode gets 11.5 points back the same way, and a spike-first rule would deal them into every opening hand they reach (LN78, LN88, LN92).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN100",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The course module's turn search grows a row by laying the next card on any free block, before, between or after the cards laid (grownInto in yard/notes/delve-why/insertion-search.patch), since growth along one order prunes a set-up card before the cards it lifts are laid; with the strong player on Hard it takes the starter from 61.0% to 88.5% of runs won (55 gained, 0 lost) and leaves a deck with no set-up card as it was, and its regression test is that on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1, where the search as built keeps it in hand (LN89, LN90).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN106",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The fight page reads what will stand on the seam's face from the forecast's own Work, through a new Outcome.onFace, and keeps no copy of which light leaves its block, so Light the Room laid on the meadow's face is said to cover it and a Lampstone laid there in any place is said to leave it open; the fix is yard/notes/delve-why/fix-face-cover.patch and its regression test is client/test/light-leaves.test.tsx from yard/notes/delve-why/test-light-leaves.patch, red 3 of 6 on the trunk and green 6 of 6 with the fix (LN87).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN107",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The fight page renders a hand that holds Drive Home again: client/table.tsx opLine has no case for the hitStanding op that T4 round 3 gave Drive Home (bbf921057), so the page goes blank whenever Drive Home is drawn, and 44 of the delve client suite's 268 tests fail on the trunk at 9cbd0289a, those 44 being its regression test.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
   }
 ]
