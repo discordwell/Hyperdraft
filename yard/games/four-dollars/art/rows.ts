@@ -134,6 +134,10 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
     if (r.kind === "person" && r.parent !== null && PEOPLE[r.contentId] !== undefined) return { ...r, parent: null };
     const as = ENEMY_NAMES[r.contentId];
     if (r.kind === "char" && as !== undefined && r.parent === null) return { ...r, parent: `char/${as}/${r.pose ?? "idle"}` };
+    // Her Mark 4c (W13): a pose the client reads from another pose's painting (catalog.ts POSE_FILE: Ashworth, painted as
+    // an elite, strikes first as the boss in his attack painting) shows that pose, so the painting has one job.
+    const painted = r.file.slice(r.file.lastIndexOf(".") + 1);
+    if (r.kind === "char" && r.parent === null && r.pose !== null && painted !== r.pose) return { ...r, parent: `char/${r.contentId}/${painted}` };
     const hub = HUB[r.key];
     if (r.kind === "hub" && hub !== undefined) return { ...r, kind: hub.kind };
     return own(r) ? { ...r, parent: null } : r;
