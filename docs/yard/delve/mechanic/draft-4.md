@@ -1,507 +1,582 @@
-# Ground: holding the room
+# Three stacks: each route counts its own kind
 
-Stage T3 (mechanic) of *The Buried Sun* (working id `delve`), round 1, draft-4. LN19 gave this draft its starting
-point: what is scarce is ground, a small field of cells between Wren and what comes, where placed blocks and light
-decide where it can come from and what her cards reach. The draft keeps that starting point. Section 11 says what it
-changed on the way and why.
+Stage T3 (mechanic) of *The King Below* (working id `delve`), round 5, draft-4, 2026-12-10. Written blind, without the
+other drafts. It replaces round 1's draft-4 (*Ground*), which stays in the history.
 
-The throwaway simulation is `draft-4/sim.py` beside this file (standard library, one process, about 35 seconds).
-In `draft-4/`, `python3 sim.py` writes `results.json`, and `python3 sim.py --trace "The Frozen Spring" --deck example
---seed 0` replays section 5's fight. Every number in this file is the simulation's, at draft numbers, with its population.
+**Why this round runs.** The owner sent the run back (LN44, LN70). Drive Home "just kind of scales by itself", and
+there must be more than one way to break the game, each one arranged. LN71 puts it in this stage's terms: raise the
+mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands; change Drive
+Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it;
+prove it in whole runs with each route's share of the damage printed; leave every other rule as it stands. LN48 and
+LN50 keep the course's rules and the new world's names.
 
-## 1. What is scarce in a turn
+**The idea.** Each route's scaler counts one kind of card that the player chooses and that holds a block. No two routes
+count the same kind:
 
-**Ground: the free paces of floor between Wren and the nearest thing that has come out of the dark, because every
-card she plays is set down on a pace of its own, every block she raises keeps its pace for the fight, and every
-creature that comes closer takes the paces behind it.**
+- Drive Home counts **Cairns**.
+- Raise the Fold counts **drystone walls**.
+- Temper counts the **Chisels** laid to its right.
 
-There is no energy. A turn's budget is the floor Wren holds, and both sides change it inside the turn: a kill or a
-shove opens ground for the next card, a wall holds the line but keeps its pace, a creature that drops through a seam
-behind the line takes it away.
+The starter holds one of each kind. Turns add nothing to any of the three counts.
 
-## 2. The turn, in one paragraph
+Every number below comes from runs of the real module in a patched scratch copy (section 12), and each is given with
+its population. No target's number is written here as this draft's own: the growth line is `routes.line` in
+`yard/harness/targets.ts`.
 
-Every fight is a room seen from the side: Wren stands at the back, at the mouth of her own tunnel, and four paces of
-floor run from her to the mouth of the dark. She draws five cards and sets them down one at a time, each on a free
-pace of her ground, and each acts from where it is set: a pick strikes the nearest creature in front of it, a chisel
-thrown from far back hits harder for every open pace it crosses, a wall or a lampstone stays on its pace. When she
-ends the turn, the dark moves: each creature steps toward her until something is in its reach, then strikes the first
-thing standing in front of it, a block or Wren. Arrivals come in at the mouth or up through seams in the roof and
-floor, wherever the dark still touches the room. Light shuts the seams it falls on and, on the Fell, no night thing
-steps into it. So the decision of a turn is a line: which cards, on which paces, in what order, given that each kill
-moves the line and each block holds it.
+## On one page
 
-## 3. The rules
+- **What is scarce.** Room on the course (section 1).
+- **The turn.** Draw two more cards than the course has blocks. Lay cards into free blocks in the order you choose, each
+  taking its width. Press **Work**: the row fires once, left to right. Then the foes act. Built things keep their
+  block and fire at every Work. There is no energy, and no card is played alone.
+- **Drive Home** (the starter's card) hits M, then M more for the first Cairn standing, 2M more for the second and 3M
+  more for the third. That gives M, 2M, 4M, 7M and 11M. Walls, hones and spikes no longer feed it.
+- **Raise the Fold** (the mason's spike) gives every wall a bonus while a Fold stands. Each wall mends 32 more for the
+  second drystone wall standing, 64 more for the third and 96 more for the fourth. That gives 0, 32, 96 and 192 for one
+  to four drystone walls. Each wall strikes the front foe for what it mends. The Fold no longer grows with the Works,
+  and two Folds do not add.
+- **Temper** (the edge's spike) gives every edge to its right a tier bonus. The bonus is 3 for the first Chisel laid
+  to its right this Work, 6 more for the second and 9 more for the third: 3, 9 and 18. Temper no longer grows with the
+  Works.
+- **The opening choice.** On the first morning Keld offers the three routes' seeds: a Cairn; a Raise the Fold with a
+  Drystone Wall; a Temper with a Chisel.
+- **What it buys** (200 confirm runs a deck, Hard, the strong player; section 12):
+  - The bare starter no longer wins by itself: 60.5% as built, 14.0% here.
+  - The Cairn route wins 73.5%, the Chisel-Temper route 22.0% and the mason 17.0%.
+  - In the Temper's and the mason's wins Drive Home deals 17% and 22% of the damage. As built it dealt 44 to 65% in
+    every winning deck.
+  - A run is won with Drive Home never laid: 7.0% of Temper runs and 2.5% of mason runs.
+  - By the routes measure Drive Home and the Fold are two separate arranged routes. Temper reads dead (3.5).
+- **What it costs.** The mason and the Temper decks win less than as built, where Drive Home rode them (47.5% and
+  62.0%). This is the first open item (15).
+- **Left as they stand** (LN71). Light the Room and Struck Lode still grow with the Works that pass, and the measure
+  reads both as starting by themselves (3.5).
 
-These are the rules the simulation plays. Numbers in brackets are draft numbers for A3 and A4.
+## 1. What is scarce, in one sentence
 
-### 3.1 The room
+Each turn, room on the course is scarce: Wren holds more cards than the course has free blocks, every built thing keeps
+its block for the fight, and each route's count is a kind of card that takes a block, so a route is paid for in blocks.
 
-- A fight's room is a row of paces numbered from Wren's (pace 0) to the last (pace 4 in Act 1). Past the last pace is
-  the mouth: the dark the fight's arrivals come out of.
-- A pace holds at most one thing that stands: a creature or a block. Wren's pace holds only Wren.
-- Some paces have a seam in the roof or the floor, named by the fight. A seam is a way in.
-- A fight may have a vein in its roof over one pace: bluesilver ore, slate or lampstone.
-- The room is drawn on the side-view stage the client has: each pace is a spot on the picture (`Mark`), and the
-  blocks are drawn in code as the packet's stacked blocks.
+## 2. The turn, as a player reads it
 
-### 3.2 Ground
+Every rule of the course stands as the mechanic's document gives it (`synthesis.md`, section 2; LN48, LN50, LN71).
+This section gives the turn in full so the draft reads alone, and marks the three rules this round changes.
 
-- **Wren's ground is every pace from hers up to the nearest creature, not including it.** With no creature in the
-  room, her ground is the whole room.
-- A pace of her ground is **free** if no block stands on it and no card has been set on it this turn.
-- Ground changes inside a turn. Kill the nearest creature and the ground runs on to the next one. Shove it back and the
-  pace it left is free.
+1. **The course.** A row of blocks along the floor, from Wren's feet toward what she fights. It has four blocks on the
+   meadow, five in the caves and six in the Old Country. A prop adds a block for the fight, and the course holds at
+   most eight.
+2. **The draw.** Wren draws two more cards than the course has blocks. Nothing stays in the hand. A fight's first hand
+   holds up to two of the deck's built things, in the shuffle's order.
+3. **Laying.** Lay cards into free blocks in the order you choose. A card takes as many touching blocks as its width
+   (1, 2 or 3). Width is its only cost. A laid card can be lifted until Work is pressed. When no block is free, a card
+   may be laid over a thing that stands, which goes to the discard pile.
+4. **Work.** The row fires once, left to right: each laid card, and each thing built earlier in the fight. A card fires
+   at its tier (its material), raised this Work by what lies to its left. The rules use two position words, and no card
+   points left: **next** is the block after a card, and **to the right** is every block after it.
+5. **Built things stay.** A drystone wall, a cairn, a hone and a spike are built when the Work reaches them. Each keeps
+   its block for the fight and fires at every Work. A lampstone keeps its block only for the Work it is laid, then
+   shines beside the course. A drystone wall at no health goes to the discard pile, and a spike that is a wall lies
+   flat.
+6. **The foes' turn.** Foes act on the intents they showed. A hit meets Wren's Guard, then her walls, the wall nearest
+   the foes first. Some hits batter walls, some reach past them, and some leave rime on the rightmost free blocks. A
+   wolf or the Great Tor struck by a card laid this Work while no wall stands snaps back at once.
+7. **The seam.** The last block faces the fight's ore seam. A pick or mattock laid there digs instead of hitting. Ore
+   goes to the pack and buys tiers at the forge. Digging is heard.
+8. **Noise.** Each ore dug and each ring of a spike is heard. Every third noise is a mark. A mark tells an arrival at
+   the next turn's start and brings it in about a turn later, heavier with each mark. What a fight heard goes on to the
+   act's count, so the act's later fights open louder.
+9. **The dark and the light.** Each place's dark does one thing, and a lampstone set down answers it (section 9).
 
-### 3.3 Setting cards
+**What this round changes: what three scalers count.**
 
-- Wren sets a card on a free pace of her ground. That is the card's whole cost. A pace takes one card a turn, her own
-  pace included.
-- The card acts from its pace when it is set, and goes to the discard at the turn's end. A block's card stays with its
-  block; it goes to the discard when the block breaks.
-- What she does not set is discarded at the turn's end. She draws five at each turn's start [5].
-- Nothing is built on the last pace, the mouth's lip: the dark keeps its way in.
-
-### 3.4 Tools and what they reach
-
-- **Pick** [6]: strikes the nearest creature in front of its pace, at any distance. Wren strikes over her own walls
-  (the Fell's fold walls are waist-high).
-- **Maul** [12]: strikes only a creature on the very next pace.
-- **Twin Pick** [4, twice].
-- **Chisel**, thrown [3, +2 for each free pace it crosses]: set it far back and first, before other cards fill the
-  paces it would cross.
-- **Lob** [8]: over the nearest creature, to the one behind it.
-- **Shove** [2]: set on the pace right in front of a creature, it pushes that creature one pace back. If the pace behind
-  is taken, or is past the last pace, the creature takes 3 more instead.
-- **Guard** [5]: the chassis's Block, renamed because "block" is this world's word for a block. It takes the next
-  strikes on Wren until her next turn.
-- **Edge** (a status): +1 to every tool strike for each point. **Whetstone**: a tool set on a pace next to a whetstone
-  strikes for 3 more.
-
-### 3.5 Blocks: the built things of a fight
-
-Every built thing is a block set on a pace. A creature cannot pass a block: it strikes the block until it breaks.
-
-| Block | Made from | Health | What it does |
-|---|---|---|---|
-| **Drystone wall** | slate, salt-block | [8 slate, 14 drystone] | Holds its pace. Has **cut** [1, 2]: a creature that strikes it takes that much. Wren strikes over it. **Topple**, set on the pace behind it, drops it on the pace in front: the creature there takes the wall's health, and the wall is gone. |
-| **Lampstone** | lampstone | [3, bright 5] | Lights its pace and the pace each side [one; bright two]. Light does what the act says (3.6). |
-| **Whetstone** | slate, quartz | [3] | A tool set next to it strikes for [3] more. |
-| **Prop** | slate | [9] | A slate block on a slate post. Holds a pace; shuts a seam above or below it. |
-| **Pail of daylight** | taken from Stowe's people, never made | — | Not a block: set on a pace and spent. Every night thing within two paces takes [12] (the Great Tor twice that); anything else [4]. A Noonman drops his pail when he falls. |
-
-Light passes a drystone wall (it is laid without mortar). Light does not stop Wren's strikes and walls do not stop
-light.
-
-### 3.6 Light, act by act
-
-The splinter lights Wren's pace and the next. A lampstone adds its own light.
-
-| Act | The dark does | Light does |
+| Card | As built (round 4) | Draft-4 |
 |---|---|---|
-| 1, the Fell | Night things (risen stones, thawers, the Ridge Stone, the Great Tor) come at the edge of the light, and what stands past the light shows its strike as `?` | No night thing steps into a lit pace. No arrival comes in through a lit seam. Animals (wolves, bears, gnawers) and Stowe's men walk into light. |
-| 2, the Salt | The old sea's things wake in the dark | What the light falls on goes still: no creature steps into a lit pace. No arrival comes in through a lit seam. |
-| 3, the Noon Hall | The glare: nothing casts a shadow, so every strike shows as `?` and a wall gives no cover from Stowe | Only a lampstone's coloured light shows a strike. Light shuts no seam; only a block does. The kit's colour gives the shadows back (3.10). |
+| **Drive Home** (the starter's, a move) | Hits M × n(n+1)/2, never under M; n is every thing standing on the course | Hits M × (1 + n(n+1)/2); n is the **Cairns** standing on the course |
+| **Raise the Fold** (the mason's spike) | Stands as a wall. Its number rises by one at each Work. Every wall mends 4 more for each point, summed over Folds, and strikes the front foe for what it mends | Stands as a wall. Its number is the **drystone walls** standing. While a Fold stands, every wall mends 32 × d(d−1)/2 more and strikes the front foe for what it mends. Folds do not add to each other, and turns add nothing |
+| **Temper** (the edge's spike) | Stands. Its number rises by one at each Work, and every edge to its right fires that many tiers higher | Stands. Its number this Work is 3 × c(c+1)/2, where c is the **Chisels** laid to its right this Work. Every edge to its right fires that many tiers higher, and turns add nothing |
 
-**Daylight's reach** is every lit pace and one pace past the light's edge, toward the mouth: where the night things
-stand looking in. **Stone** (a status) is what daylight does there: a creature with Stone takes that much at the start
-of every dark's turn, and Stone does not fade. **Gleam** puts [3] Stone on everything in daylight's reach.
+Light the Room and Struck Lode keep their rules (LN71: every other rule stands). Section 3.5 says what that leaves.
 
-### 3.7 The dark's turn
+## 3. The routes: what each scaler counts, and what the player arranges
 
-1. Each creature with Stone takes its Stone.
-2. Each creature acts, nearest to Wren first. With nothing in its reach, it steps toward Wren as far as its speed
-   allows [1 pace; wolves and eels 2], into free floor it may enter. Then, if something is in its reach, it strikes
-   the first standing thing in front of it: a block, or Wren. Other creatures do not stop a strike. Reach is [1] for
-   most, [2] for risen stones, the Ridge Stone and the household, [3] for thawers; the Great Tor and Stowe strike the first standing
-   thing at any distance. A gnawer and the Ridge Stone strike blocks for double.
-3. Arrivals come in. Each shows its strike and acts at the next dark's turn, not this one (L117).
+DESIGN 5.24 sets the test (the owner, LN44). A scaler reaches its height only with the partners it names. It never gets
+there with any cards beside it, by being laid last, or by the Works passing. The course makes that cheap to state:
+every route's partners are one kind of card, and the kinds do not overlap.
 
-**Ways in.** An arrival comes in at its own opening if that way is open: the mouth puts it on the last pace; a seam
-puts it on the seam's pace, if that pace is free and, in Acts 1 and 2, unlit. If its way is shut, the dark finds
-another: the mouth, then the open seam nearest the mouth. With every way shut it waits in the mouth and tries again at
-the next dark's turn.
-
-**The press.** When the mouth's pace is taken, a crowd in the mouth pushes the file in front of it one pace toward
-Wren, if the pace ahead of the file is open floor. Light does not stop a press: the crowd behind does not care. A block
-stops it, and nothing is pushed into the pace beside Wren. Nothing pushes what fills the throat (an immobile boss).
-
-**No clock (L75).** Each fight's arrivals are a written plan, as Inscryption writes its turn plans (siege R84): who
-comes, from where, around which turn. A planned turn moves by one either way by the seed, so no rule fires on an
-announced turn. The tell is the arrival strip, the turn before. Nothing counts down on screen. The night is the run's
-(story 5.3), not a fight's.
-
-### 3.8 The fight's vein: digging, and the noise (the risk module)
-
-- A tool set on the vein's pace may dig the vein instead of striking. That is the fight's optional step, and it always
-  pays at once (B 5.14): slate gives a Slate Wall card into the hand now, lampstone gives a Lampstone card now,
-  bluesilver goes to the pack for Keld.
-- The dug vein leaves the roof open over that pace: a new way in.
-- Its ringing is **noise**: an arrival of the fight's noise kind (a risen stone on the Fell, a wolf in the folds, an
-  eel in the Salt) is billed around two turns later, with its tell the turn before.
-- **The run layer's noise** is the same module. Each cell Wren opens in an act's layer (story 6.1) adds to one count
-  for the act; at each later fight's start the count adds arrivals to the plan, at the mouth, around the middle of the
-  fight, each with its tell. The count starts again at each seam.
-- The noise module writes only the chassis's arrival plan (`WaveDef`s). It never reads or writes a pace, a block, the
-  light or the ground, and it never takes the haul. It bills at a later turn's start. That holds L62 by structure
-  (DESIGN 6.1).
-
-### 3.9 How a fight ends
-
-A fight is won when its plan is spent, the mouth is empty, nothing billed is still to come and the room is clear; a
-boss fight when the boss falls. It is lost when Wren's health reaches 0. **`secondWay` is false**: holding ground is how
-Wren fights, not a second way through. A sealed room would be a turtle that wins by itself (research finding 9).
-
-### 3.10 The last fight and the kit
-
-Stowe stands before the cage on the last pace and strikes the first standing thing at any distance. A cage-tender
-stands at the cage beside him, never leaves it, and mends him [8 a turn]. The household comes to the glare [every second turn] through a roof seam.
-Each piece of the morning takes one of these off his side (story 7.4):
-
-| Piece | Takes off Stowe's side |
-|---|---|
-| door (the pin, every run) | why the fight can end |
-| dew | the tenders' mending |
-| song | the household coming to his side |
-| colour | the glare: strikes show, Wren's light works as in any place, and a wall covers her again |
-| warmth | his first heavy blow [15 or more], once |
-
-## 4. What the engine must carry
-
-Sizes and rows are engine-costs §3's. S is under about 300 changed lines, M 300 to 1,500, L more.
-
-| Part | engine-costs row | Size | What it needs |
-|---|---|---|---|
-| The room, ground, setting a card on a pace | A row of places where things are put and stay | **M** | The module's state (paces, what stands where, seams, the vein); a play whose target is a pace (`play.target` is an enemy uid or null today); selectors "this pace", "the next pace", "nearest creature in front"; a count of free paces. The side-view stage already stands things at `Mark`s. |
-| Creatures with a pace, stepping | (the same row; movement is not costed there) | **M** | Each enemy's pace in module state, keyed by uid; a step intent beside the chassis's attack; the stage moves a figure to a `Mark` as it moves the hero today. |
-| Blocks with health that take strikes | Structures with their own health, in a fight | **M to L** | Blocks live in the module, so `UnitRef` does not grow; but an enemy's strike must land on a block (`attack` always hits the player today), cut must answer it, and the forecast and Tier 0's fold must show both. That is the L part. |
-| Light that hides a strike, per creature | Light that hides intents (per enemy) | **S to M** | A per-enemy hidden flag read where the five sites read `hideIntents` today, set from the module's light. |
-| Arrivals at an opening, the press | Waves on a schedule | **S to M** | `WaveDef`s exist; the module chooses the pace an arrival enters and runs the press. |
-| Noise (the risk module) | A resource gathered in a fight | **S to M** | A counter, and arrivals added to the plan at a later turn's start. |
-| Cards made in the fight (a dug vein's slate or lampstone) | Cards made in a fight | **S** | `addCard` is allowed on cards. |
-
-**In all: L** (the sum lands at about 2,500 to 3,500 changed lines, at the rows' middles), most of it the room and the
-blocks as strike targets. It needs X4's contract and X3's word table (Guard for Block, the statuses' names), as every
-T3 draft does.
-
-**What it costs the search, measured.** The simulation's searching player is a model of the chassis's T2: one turn,
-a beam of 10, every prefix scored after playing the dark's turn out, hidden strikes at their mean. Over 3,337 of its
-decisions (4 decks, 19 fights, dev seeds 0 to 4), plays at the root ran median 6, p90 9, highest 18; leaves valued a
-decision ran median 24, p90 61, highest 159; and beam 10's best line was worse than beam 50's in 1.9% of decisions.
-The first game's own probe, on its own turns, measured median 6 and p90 13 plays at the root, median 47 and p90 159
-leaves, and 8.8% worse (research finding 12). A room of five paces keeps the search where it is today; a grid would
-not.
-
-### 4.1 The contract (DESIGN 6.1, G A.2)
-
-| Member | Ground (`defining`) | Noise (`risk`) |
-|---|---|---|
-| `init` | The fight's room: its length, seams, vein; creatures' paces from the plan's first arrivals. | The act's count, and the arrivals it adds to this fight's plan. |
-| `legal` | Every (card, free pace) pair whose card acts from there, and a tool on the vein's pace to dig. | — (it has no action) |
-| `apply` | Resolves the card from its pace: strike the nearest creature, throw, shove, topple, set a block, gleam, dig. | — |
-| `hooks` | `turnStart`: the spikes (Edge, Course, Ripening). `turnEnd`: free the paces. `enemyDefeated`: the ground runs on; a Noonman's pail. Needs one hook the contract does not list yet: the enemy's turn, to step creatures and land strikes on blocks. | `turnStart`: bill what is due. |
-| `won` | Always false (`secondWay: false`). | false |
-| `progress` | Arrivals beaten over arrivals planned: it never falls. | 0 |
-| `vocabulary` | Ops: set block, strike nearest, throw, shove, topple, gleam, dig. Selectors: this pace, next pace, nearest creature, daylight's reach. Counts: free paces, walls, lit paces. Conditions: in the light, cornered (ground of one). | Op: bill an arrival. |
-| `observe` | The room: each pace's contents, seams, the vein, the light, free ground, each creature's strike or `?`. | The tell only (the count shows no number). |
-| `narrate` | One line a room: `Wren · · lamp · stone 24 (?) · mouth`. | "Your pick rings on it." |
-| `features` | Free ground, distance to the nearest creature, walls' health and cut, lit paces, creatures in daylight's reach, open seams, Edge, Course, Stone. | Billed arrivals to come. |
-| `frameTags` | cornered, seam-open, press, dug, toppled. | billed |
-
-The risk module writes none of the defining module's state or limits (L62): it only adds `WaveDef`s, which the
-chassis owns and the ground module places.
-
-## 5. An example fight, turn by turn
-
-*The Frozen Spring* (Act 1, day 7): "The Fell's spring, frozen to the bottom, and things moving in it." The room runs
-from pace 0 to pace 4, with floor seams at paces 2 and 3 and a lampstone vein in the roof at pace 3. Wren has 60
-health and a deck of 12: the starter (4 Pick, 3 Guard, Shove, Slate Wall, Lampstone) with a Chisel and a Drystone
-Wall from earlier fights. Two kinds of creature: the **thawer**, a night thing of the ice (26 health, strikes 10 at reach
-3), and the **gnawer**, an animal (16 health, strikes 10 at reach 1, double on blocks). This is the searching player's
-fight on seed 0; the plan for this seed brings a second thawer around turn 4 and a second gnawer around turn 5.
-
-| Turn | The room at the turn's start (Wren on 0) | Ground | What Wren sets, and why | The dark's turn | Health |
-|---|---|---|---|---|---|
-| 1 | gnawer 16 on 2 (through its seam), thawer 26 on 4 (unlit: `?`) | 0, 1 | Slate Wall on 1, to hold the gnawer off. Pick from 0: gnawer 10. | The gnawer gnaws the wall down (double on blocks) and takes its cut: 9. With the wall gone the thawer steps to 3, has Wren in reach, and strikes her for 10. | 50 |
-| 2 | gnawer 9 on 2, thawer 26 on 3 | 0, 1 | Pick from 0 and Pick from 1 kill the gnawer: the ground runs on to pace 2. Shove from 2 pushes the thawer back to 4 (24): pace 3 is free. Drystone Wall on 3. Four cards, because each kill and shove opened the next pace. | The thawer strikes the wall (4 left) and takes its cut (22). | 50 |
-| 3 | thawer 22 on 4, wall 4 on 3 | 0, 1, 2 | Pick from 0 and Pick from 1, over the wall: thawer 10. Two Guards and the Shove stay in the hand: the wall stands between. | The thawer breaks the wall and takes its cut (8). | 50 |
-| 4 | thawer 8 on 4; tell: a thawer at the mouth | 0 to 3 | Chisel from 0 crosses three free paces: 9, and the thawer falls. The room is empty and the vein is in reach: a Pick on 3 digs it. A Lampstone card comes into her hand, the roof over 3 is open now, and its ringing is billed. She sets that Lampstone on 1: it lights 0 to 2 and shuts the floor seam at 2. | The second thawer comes in on 4. | 50 |
-| 5 | thawer 26 on 4; tell: a gnawer up at 3 | 0, 2, 3 (the lamp holds 1) | Chisel from 0 crosses paces 2 and 3: 7 (19). Pick from 2: 13. Shove from 3 cannot push it past the last pace: 5 (8). | The thawer smashes the lampstone, the first thing in its reach. The gnawer comes up at 3, outside the light. | 50 |
-| 6 | gnawer 16 on 3, thawer 8 on 4; tell: a stone at the mouth (the vein's noise) | 0, 1, 2 | Three Picks from 0, 1 and 2 kill the gnawer: the ground runs on to 3. Lampstone on 3 lights the thawer: its strike shows. | The thawer smashes that lampstone too. The noise's risen stone reaches the mouth, the press pushes the thawer to 3, and the stone stands on 4. | 50 |
-| 7 | thawer 8 on 3, stone 24 on 4 | 0, 1, 2 | Drystone Wall on 2, to take the stone's blows. Picks from 0 and 1 kill the thawer: the ground runs on to 3. | The stone (reach 2) strikes the wall (3 left) and takes its cut (22). | 50 |
-| 8 | stone 22 on 4, wall 3 on 2 | 0, 1, 3 | Chisel from 0 crosses paces 1 and 3 (the wall's pace is not free): 7 (15). Pick from 1: 9. Shove from 3: it cannot go back past the mouth, so 5 (4). | The stone breaks the wall and takes its cut (2). | 50 |
-| 9 | stone 2 on 4 | 0 to 3 | Drystone Wall on 1. (A Pick would end it too.) | The stone strikes the wall and its cut finishes it. The plan is spent and the room is clear. | 50 |
-
-Won in 9 turns with 50 health; 97 damage from tools and 11 from the walls' cut. At the start of turns 1, 2, 5, 7 and 8
-Wren held more cards she could use than free paces: ground bound the turn. The vein paid a Lampstone and cost one more
-risen stone.
-
-## 6. Growth: systems that multiply, and a spike for each archetype
-
-### 6.1 The archetypes are Keld's three makings
-
-The story's smith makes "edges from ore, lights from lampstone, props from slate" (story 6.2). Those are the three
-archetypes, so a deck's identity is what Wren dug and what Keld made of it.
-
-| Archetype | Plan | Its own damage channel | Its spike (unconditional, every turn, no further act) |
-|---|---|---|---|
-| **Edges** | Many tool strikes from the right paces | Tool strikes: (tier + Edge + whetstone) x hits | **Temper**: at each turn's start, Edge +2. |
-| **Walls** (props and walls) | Hold the line, hit over it, let the walls do the work | Cut (retaliation), toppled health | **Coursing**: at each turn's start, Course +2 (every wall's cut, now and later; a broken wall loses none of it), every wall +4 health, and every wall cuts what stands at it. With no wall standing, a slate wall rises on the free pace nearest the line. |
-| **Lights** | Hold night things at the light's edge and turn them to stone | Stone (damage over time that does not fade) | **Ripening**: at each turn's start, the splinter's light reaches one pace further, and everything in daylight's reach gains 2 Stone. |
-
-### 6.2 Growth systems, and how they multiply
-
-Five ways to grow across the run (L9):
-
-1. **Ground held.** The defining mechanic's own payoff: how many cards act each turn. Grown by the house's lampstone
-   lantern (the splinter lights one pace more), keepsakes (a room one pace deeper), and every light, wall and shove in
-   the deck.
-2. **The material ladder.** A tool's base strike by tier: [bluesilver 6, salt-iron 9, roots-metal 15]. Roots-metal is
-   found only in the Roots (story 5.3), and its jump is the largest, the genre's gem-tier spike (finding 11).
-3. **Fight stats that grow every turn.** Edge (tools), Course (walls), Stone (lights): what the spikes and their cards
-   raise.
-4. **The deck.** Rewards, and what Keld makes from the pack: tools, lights, props and walls as new cards.
-5. **Keepsakes and the house.** The house's four raised things (story 6.2): the **lampstone lantern** (one pace more of
-   the splinter's light in every fight), the **larder** (a rest restores more), the **workbench** (Keld makes one more
-   card a visit), **Tansy's shelves** (a wider stock).
-
-Ground snowballs, as the genre does (L133): ground held lets more cards act, more cards kill sooner, and each kill
-runs the ground on to the next creature. Losing it runs the other way, which is why a cornered turn is the danger.
-
-They multiply. A turn's damage from tools is about (cards set, which ground bounds) x (tier + Edge + whetstone) x
-hits. A wall build's is (cut + Course) x the strikes landing on walls, plus whatever health a topple drops. A light
-build's is Stone x the creatures in daylight's reach x the turns they stand there, and Ripening grows both the reach
-and the Stone. Ground sits in every one of those products, because it bounds how many cards act.
-
-### 6.3 The spikes, measured
-
-The starter deck plus one spike card, against the starter alone, in the three elite and boss fights (The Ridge Stone,
-The Noon Captain, The Great Tor), 10 dev seeds each, the searching player. "Growth" is DESIGN 5.5's measure: damage a
-turn over the last third of a fight against the first third, median over fights.
-
-| Deck | Won | Health lost (mean) | Growth | Best turn (median) |
+| Route | Scaler | Its count | What the player arranges | What it costs |
 |---|---|---|---|---|
-| starter | 60.0% | 32.2 | 0.80 | 18 |
-| starter + Temper | 93.3% | 19.7 | 1.76 | 32.5 |
-| starter + Coursing | 83.3% | 15.0 | 1.70 | 24.5 |
-| starter + Ripening | 86.7% | 16.8 | 1.31 | 24 |
-| walls deck | 50.0% | 37.0 | 0.86 | 20 |
-| walls deck + Coursing | 93.3% | 10.9 | 1.85 | 31 |
-| lights deck | 63.3% | 27.4 | 1.07 | 20 |
-| lights deck + Ripening | 93.3% | 8.7 | 1.29 | 26 |
-| edges deck | 96.7% | 19.7 | 0.90 | 30 |
-| edges deck + Temper | 96.7% | 17.0 | 1.05 | 37 |
+| **The cairn stack** (the starter's) | Drive Home | Cairns standing: M × (1 + n(n+1)/2) | Draft Cairns (uncommon) and stand them to Drive Home's left early. Each Cairn also raises every card to its right a tier. Keep a block for Drive Home | Every Cairn holds a block for the fight; on the meadow three Cairns leave one block |
+| **The wall line** (the mason) | Raise the Fold | Drystone walls standing while a Fold stands: each wall mends and strikes 32 × d(d−1)/2 more | Draft drystone walls (common) and keep them standing, since a battered wall goes to the discard pile. Topple them for their health when the row needs it | Every wall and the Fold hold blocks. Walls do nothing against a hit that reaches past them. The Fold rings |
+| **The tempered edge** (the edge) | Temper | Chisels laid to its right this Work: the edges to its right fire 3 × c(c+1)/2 tiers higher | Draft Chisels (common). Stand Temper on the left, then lay Chisels and other edges to its right in the same Work | Temper holds a block and rings. A Chisel is a weak hit of its own |
 
-Each spike lifts the starter's growth above the starter's own. Whether each clears the growth line is read against
-`targets.ts` by the harness; this file names no line. No spike carries a cap.
+### 3.1 Drive Home counts Cairns
 
-### 6.4 Payoffs that compound, and what each costs (P1)
+- **Why Cairns.** The starter holds one. Round 4 counted every thing standing, so every route fed Drive Home: the
+  mason's walls, the edge's Hones and the spikes themselves. As built, the strong player's winning decks of every kind
+  got 44 to 65% of their damage from it (12.2). A count of one kind feeds only the deck that drafts that kind.
+- **Why this shape.** The starter's own Cairn makes Drive Home a hit of 2M and no more. The second, third and fourth
+  Cairn add 2M, 3M and 4M. Round 4's lesson stands: each next step is worth more than the last. The starter's free
+  part is 2M where round 4's was 3M. The shape (n+1)(n+2)/2 gives 3M with one Cairn; it was measured and not taken
+  (12.3).
+- **What it costs the bare starter.** The bare starter wins 14.0% of Hard runs, against 60.5% as built with the same
+  forge list. That is LN51's finding answered: the best player no longer wins by taking no card. The starter still
+  clears Act 1 in 100% of those runs (LN43: Act 1 is not made harder for one who knows the game).
+- **Its height.** With four Cairns to its left, a stone Drive Home fires four tiers up at 11M: 11 × 34 = 374. A Swing
+  Through before it fires it twice. The cairn stack is the strongest route measured, at 73.5%.
 
-| Payoff | Upside | Its own cost |
+### 3.2 Raise the Fold counts drystone walls
+
+- **The rule.** Raise the Fold stands as a wall with health 2M and rings at every Work, as built. Its number is the
+  drystone walls standing. While a Fold stands, every wall (the Fold among them) mends 32 more for the second drystone
+  wall, 64 more for the third and 96 more for the fourth, and strikes the front foe for what it mends. A second Fold is
+  one more wall to strike with, never a second bonus. The Works that pass add nothing.
+- **Why drystone walls and not every wall.** The routes measure reads a scaler alone with up to three copies of itself
+  added. If the count included Folds, three Folds would be their own partners.
+- **Why the first drystone wall pays nothing.** The starter holds one. A shape that pays for it (32, 96, 192) wins
+  34.0% of whole runs, twice the decided shape. But the measure reads that shape as starting by itself: alone 4.34
+  times the base and 6.38 among filler. The Fold and the starter's wall would reach the line with nothing arranged,
+  which is the owner's fault exactly. The decided shape reads arranged (3.5). The whole-run cost is open item 1.
+- **Its height.** In section 6, three drystone walls and the Fold strike 104, 104, 108 and 108 in one Work, with nothing
+  laid. A wall's health grows by what it mends with no top, so Topple throws a wall line down for hundreds.
+- **What beats it.** Hits that reach past walls (the lamp-eaters, the Mason's spear, the King's great blow) and hits
+  that batter them (the Great Tor). Its runs end most often at the lamp-eaters (63 of 166 losses) and at the Tor (38).
+
+### 3.3 Temper counts the Chisels laid to its right
+
+- **The rule.** Temper stands and rings, as built. As it fires, its number is set to 3 for the first Chisel laid to its
+  right, 6 more for the second and 9 more for the third. Every edge to its right (a Pick, Mattock, Sledge or Chisel)
+  fires that many tiers higher. The Works that pass add nothing.
+- **Why Chisels.** The starter holds one, so Temper with the starter alone gives +3 to the edges after it, and only
+  when the Chisel lands there. Chisels are common and one block wide. They never stand, and each raises the next card a
+  tier. A Chisel route fills the row, not the course.
+- **Why not Hones** (a Hone stands, and the next card gains a tier). Temper growing by one at each Work for each Hone
+  standing is the cleanest count by the measure, since the starter holds no Hone. In whole runs it lost. A Temper and
+  two Hones hold three of four or five blocks for the fight, and the deck lays one card a Work. Four Hone forms were
+  measured: on the course or beside it, and growing or set each Work. Each won 0 to 14% (12.3).
+- **Why not every edge to its right.** The starter holds four edges, so that count feeds itself. It won 17%.
+- **Its height.** Take Temper, Chisel, Chisel, Mattock on a five-block course at bluesilver. The Chisels and the Mattock
+  fire nine tiers up, and the second Chisel raises the Mattock one more. The Mattock hits 2 × 104 + 2 = 210.
+
+### 3.4 Why blocks keep the decks apart
+
+Each route's partners take blocks: Cairns and walls for the fight, Chisels for their Work. The course has four, five or
+six blocks. A deck that drafts two routes' partners fills the course with neither at its height. So two strong decks do
+not look alike. The winning decks measured drafted Cairns and Swing Throughs, or walls and Topple, or Chisels. None of
+the three spends its blocks on another route's kind.
+
+### 3.5 What the routes measure reads, and what is left as it stands
+
+`pnpm discover:routes` is the harness's routes measure, run here under the rule with a stand-in for `scales` (12.4). It
+reads each scaler three ways: alone (the starter less its scalers, plus the scaler at up to three copies), with the
+partners it finds, and among filler drawn at random. The results, at the tool's own seed:
+
+- **Drive Home is arranged.** Alone 1.81 times the base, among filler 1.58, and 15.05 with three Cairns. Its partners
+  without it read 1.03.
+- **Raise the Fold is arranged, at the line.** Alone 1.18, among filler 2.27 with an interval to 2.55, and 25.23 with
+  three drystone walls.
+- **Temper reads dead.** Alone 1.34, among filler 1.43, and the tool's partner search found no set that lifts it. In
+  whole runs its Chisels deal half the damage and it wins 22.0%. Either the lab's pilot does not stand Temper left of
+  the Chisels inside one Work, or the tool's shortlist misses Chisels. This draft did not find which (open item 3).
+- **Two separate arranged routes clear the line**, where round 4 read one. `routes.count` asks for more than one.
+
+Light the Room and Struck Lode keep their rules (LN71: every other rule left as it stands). Both still grow with the
+Works that pass, and the measure reads both as starting by themselves: Light the Room alone 5.81 times the base and
+Struck Lode alone 3.68. Each would take the same treatment in one line. Light the Room's shine would count the
+Lampstones shining beside the course. Struck Lode's number would be the ore dug this fight. That is the pool stage's
+work (LN63) or a later round's.
+
+## 4. The cards
+
+Every other card is as section 3 of the mechanic's document gives it. M is the magnitude of the card's tier: wood 3,
+stone 5, bluesilver 8, lake-iron 12, roots-metal 24, then 10 more for each tier after that.
+
+| Card | Width | Kind | Text |
+|---|---|---|---|
+| Drive Home | 1 | move | Hit the front foe M, then M more for the first Cairn standing on the course, 2M more for the second, 3M more for the third, and so on. |
+| Raise the Fold | 1 | spike, stands as a wall | Health 2M. Rings at every Work. While it stands, every wall mends 32 more for the second drystone wall standing, 64 more for the third, 96 more for the fourth, and so on, and strikes the front foe for what it mends. |
+| Temper | 1 | spike, stands | Rings at every Work. Every edge to its right fires 3 tiers higher for the first Chisel laid to its right this Work, 6 more for the second, 9 more for the third. |
+| Cairn | 1 | stands | Every card to its right gains a tier. Unchanged; it is now Drive Home's count. |
+| Drystone Wall | 1 | stands | Unchanged; it is now the Fold's count. |
+| Chisel | 1 | edge | Hit the farthest foe M. The next card gains a tier. Unchanged; it is now Temper's count. |
+| Hone | 1 | stands | The next card gains a tier. Unchanged; it no longer feeds Drive Home. |
+
+**The starter is unchanged:** two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home,
+a Drystone Wall and a Lampstone, all stone. It holds one card of each route's partner kind and one scaler. LN50 asks
+the starter's scaler to change as LN44 asks; that change is Drive Home's count.
+
+**Names.** Every name is the story's (its section 12), and this draft adds no word. *Drive Home* keeps its name. The
+story offers *Crosscut* if a later stage wants the old name gone.
+
+## 5. Growth systems that multiply (L9), and the routes they give
+
+1. **The course's length.** Four, five and six blocks by place; a prop adds one for the fight; keepsakes add more, up to
+   eight. Every route's count is bounded by blocks, so length raises each route's height.
+2. **The ladder.** Keld raises a card a tier with ore, and the last step (lake-iron to roots-metal) is a jump. Every
+   route's hit is sized by M at its tier.
+3. **The row.** Swing Through fires the next card twice. Read the Grain raises every card to its right. A Cairn, a Hone
+   and a Chisel raise what comes after them.
+4. **The three stacks.** Cairns for Drive Home, drystone walls for the Fold, Chisels for Temper. Each rises with its
+   count, and the first step pays least. None rises with the Works.
+5. **Keepsakes and the house** (the mechanic's document, sections 4.3 and 7).
+
+**They multiply inside one Work.**
+
+- **The cairn stack.** Four Cairns on a six-block course (length) raise Drive Home four tiers (row) and give it 11M
+  (stack). Forged once to bluesilver (ladder), it fires at tier six, roots-metal plus 20: 11 × 44 = 484. After a Swing
+  Through it fires twice, for 968.
+- **The wall line.** A lake-iron wall (ladder) mends 12 + 96 with three drystone walls standing (stack). After a Swing
+  Through it fires twice (row): 216 in one Work from one wall.
+- **The tempered edge.** Temper, Chisel, Chisel, Mattock (length five) fires the Mattock ten tiers up.
+
+| Route | The scaler | What grows with a count the game keeps | What the player arranges to feed it | Its height alone or among any cards? |
+|---|---|---|---|---|
+| Cairn stack | Drive Home | Cairns standing | Cairns drafted and stood to its left, with a block kept for Drive Home | No. The starter's Cairn gives 2M. Measure: alone 1.81, filler 1.58 |
+| Wall line | Raise the Fold | Drystone walls standing | Walls drafted and kept standing; Topple | No. The starter's wall gives nothing. Measure: alone 1.18, filler 2.27 (at the line) |
+| Tempered edge | Temper | Chisels laid to its right this Work | Chisels drafted, Temper stood on the left | No. The starter's Chisel gives +3 to the edges after it. Measure: dead (3.5) |
+
+## 6. The example fight, turn by turn
+
+**The setup.** The fight is the Mason, Act 2's boss: 300 health; he calls his watch, guards and rises, spears past
+walls and batters walls. It is played on Hard with the mason's deck at bluesilver: the starter plus a Raise the Fold,
+two more Drystone Walls, a Topple and a Brace. The player is the searching player (beam 60), on the real module under
+this draft's rule, fight seed 2. The full print is in the seat's scratch folder (`out/trace-mason2-2.txt`). Seeds 3
+and 4 are won on turn 3. Seed 1 is won on turn 17, after the Mason broke the walls twice.
+
+| Turn | Laid, left to right | What the Work did | The foes' turn |
+|---|---|---|---|
+| 1 | 1 Drystone Wall, 2 Drystone Wall, 3 Mattock (two blocks), 5 Chisel | Two walls stand. The Mattock hits 18 and the Chisel 8. | The Mason strikes 14 and 14. Wren 52. |
+| 2 | 3 Cairn, 4 Pick, 5 Raise the Fold | The walls mend 8 each; no Fold stands yet. The Cairn stands, and the Pick fires a tier up for 12. The Fold is built a tier up and rings. Two drystone walls now stand, so the bonus is 32. | A Stair Watch arrives. |
+| 3 | 4 Drystone Wall | Each wall mends 8 + 32 and strikes for 40. The third drystone wall is built a tier up; the bonus is now 96. The Fold mends 12 + 96 and strikes 108. | The Mason guards 24 and rises 3. The watch's hit is taken by the walls. |
+| 4 | nothing | The walls strike 104, 104 and 108: the Mason falls. The Fold strikes the watch for 108, and it falls. | Won on turn 4, Wren 52, healed to 64. What the dark had told never came. |
+
+**What each turn asked.** Turn 1: whether the hand's two walls take blocks before the Fold is drawn. Turn 2: where the
+Fold goes, since the Cairn to its left raises it a tier. Turn 3: whether the free block holds a third wall or a hit.
+That third wall is the step that pays 64 more on every wall. On turn 4 the row was empty: the wall line works by itself
+once arranged. That is the route's height, and its cost is four of five blocks held.
+
+## 7. The built things of a fight, and what is made from what was found
+
+The story's section 12 names the built things, and each has a block on the course. This round gives three of them a
+second job: each is a route's count.
+
+| Built thing | On the course | The route that counts it | Made from (Keld) |
+|---|---|---|---|
+| **Cairn** | Stands; every card to its right fires a tier higher | Drive Home's: each Cairn standing raises Drive Home's hit, and its tier if it stands to Drive Home's left | stone |
+| **Drystone Wall** | Stands with health 2M; takes hits after Guard; mends at every later Work | The mason's: each drystone wall standing raises what every wall mends and strikes for while a Fold stands | stone |
+| **Raise the Fold** | Stands as a wall and rings | The mason's scaler | stone |
+| **Temper** | Stands and rings | The edge's scaler, which reads the Chisels laid to its right | ore |
+| **Hone** | Stands; the next card fires a tier higher | none: it feeds no scaler now, and stays the edge deck's raiser | stone |
+| **Lampstone** | Keeps its block for the Work it is laid, then shines beside the course and lights every foe | none (Light the Room keeps its turns) | lampstone |
+| **Set a Prop**, **False Dawn** | Used up | none | stone; lampstone |
+
+**What is made from what was dug** (story 6.2; no recipe and no typed list, LN3). Keld works one piece at a time and
+shows what it will be before she takes it.
+
+- **Ore** becomes an edge at its metal's tier, or one tier on any card up to that metal. This is the ladder, and it is
+  what Temper's edges and Drive Home's tier are raised with.
+- **Stone** becomes a wall, a cairn, a hone or a prop. Two routes' partners (Cairns and walls) are stone, so the forge
+  is where a player who has chosen a route turns what was dug into its next partner.
+- **Lampstone** becomes a Lampstone or a False Dawn.
+
+Prices are A3's. The forge's raise costs 3, 4 or 6 ore of the place's metal, as built (fork dig-price).
+
+**The opening choice** (story 6.2: "I got these out from under it. Take one."). On the first morning Keld offers three
+things and Wren takes one. The story left what they are to the mechanic. Here they are the routes' seeds:
+
+- a **Cairn**, for Drive Home, which is already in the deck;
+- a **Raise the Fold with a Drystone Wall**: a fold is a pen of drystone;
+- a **Temper with a Chisel**.
+
+Taking one does not lock the run, since the other routes' cards still come as rewards. The choice makes each route
+reachable in every run, where the two spikes are rare and a run that never saw one could not ride it. Every route run
+in section 12 starts from its seed.
+
+## 8. The run on its map
+
+The story's run goes down one layer an act, a cross-section of blocks dug cell by cell (story 6.1). In the harness's
+shape (`MapRules`, `yard/packages/core/src/content.ts`) that is a map of branching paths:
+
+- a row is a depth band of the layer, and a stop is a cell the lamp shows;
+- from a cell, the three ways on are the cells below-left, below and below-right;
+- the rock to either side is shut (LN46);
+- climbing back up one's own tunnels is drawn, not chosen: it is how a stop of the house is reached.
+
+| Kind (its id) | The player's word | What it does | Weight | Where |
+|---|---|---|---|---|
+| `hollow` | Eyes in the dark | a plain fight of the act's pool | 6 | every row |
+| `vein` | Ore, and more eyes | a harder fight (tier `elite`) beside a vein; `named`, so the stop names what it pays | 2 | from row 2; never twice in a row |
+| `find` | Something left here | a scene from the act's own pool (`cases`): the story's no-fight pieces, such as Keld's Cottage or A Lampstone Seam | 1 | from row 1 |
+| `bunk` | Back to the house to sleep | `rest`: the bunk, which eats a loaf from the pack | 1 | from row 2; never twice in a row |
+| `forge` | Back to Keld | `study`, which the game words as Keld's making: one thing made, or one card raised | 1 | from row 1; never twice in a row |
+| `door` | Tansy at the door | `fence`: trade, and one card taken out | 1 | from row 1; never twice in a row |
+| (the core's `last`) | **The way down** | the act's boss | | alone, after the last row |
+
+- **Rows and widths.** Eleven rows an act, each three or four cells wide (`rows: 11`, `width: [3, 4]`). The story's
+  days order depth bands, not digs (story 6.1). Its cold open is day 1 and its boss day 12, so row 0 is the cold open
+  and the boss follows row 10.
+- **Spacing the story needs.**
+  - Row 0 holds the act's three cold opens and nothing else (`first: ["hollow"]`, filled from the spine's three).
+  - Rows 5 and 9 are the midpoint and the late scene. Every path runs through them (`through: { 5: "hollow", 9:
+    "hollow" }`), each being the spine's own fight.
+  - The row before the boss holds only the house's three stops (`beforeLast: ["bunk", "forge", "door"]`), so every run
+    meets the boss having chosen one of them.
+- **The house's services are scarce and timed** (B5.14-office). Each is a stop, so each is taken in place of a fight,
+  the same way in every act. The forge's raise after every fight won stays as built (T5 r1; LN28): it spends only that
+  fight's ore. The `forge` stop is Keld's making, the rival use of a piece (section 4.2 of the mechanic's document).
+- **A harder fight pays more** (LN45 (3)). A `vein` fight is an elite of the place. Its seam is twice the plain one
+  (8, 12 and 16 ore), its card offer is one rarity up, and it gives a keepsake. It is louder too: its cell adds two to
+  the act's count, where a plain cell adds one (the run layer's bill, story 6.1). The stop names its pay before it is
+  chosen (`named`), and the map draws more eyes in its dark (LN46).
+- **Fighting every foe is a full way through, with no bonus** (L76). No path needs an optional fight to reach the boss.
+  A plain fight pays a plain fight's pay, and nothing counts the fights taken.
+
+## 9. Hidden intent, and the answer the player has (B5.23-hidden)
+
+The dark hides a foe's next move in two places and nowhere else. Each place's answer is on the screen, and each is the
+player's choice.
+
+| Where | What is hidden | The answer the player sees | The answer the player chooses |
+|---|---|---|---|
+| The meadow | the next move of each foe behind the front; the front foe stands in Wren's lamp | the foe's plate lists its moves in order, lit or not, and a foe that repeats its moves opens on the first (rule `light.order`); a row that lays its walls first turns a hit whichever move it is | a Lampstone, which the starter holds: one block for one Work, then every foe is lit for the fight, and a night thing in the dark loses its next move |
+| The Old Country | the next move of every unlit foe | the same plate | a Lampstone; Light the Room; the lamp-thief's sack at the King |
+| The caves | nothing: their dark makes night things Ravenous | | a light settles them |
+
+Six of the pack's foes pick their moves at random: the wolf, the risen stone, the Thaw, the eel, the crawler and the
+lamp-eater (T5 r6 F9). For those, the plate says the move is drawn, and the only answer is a light. That is the cost the
+owner felt on first turns (LN45 (2), LN53). This draft keeps the rule as it stands (LN71) and names the answers. On the
+meadow the answer is the starter's own Lampstone, or a wall laid before the hits. In the Old Country it is a light. When
+no light is in the hand, the hiding has no answer that turn. A4's first-turn work (LN45 (2), LN52) is where that gets
+paid down.
+
+## 10. The copy checks (research section 2)
+
+- **Slay the Spire: is "play cards for energy against shown intents" still the main decision?** No. There is no energy,
+  and no card is played alone. The turn is one row, laid into the free blocks in an order and worked at once. Each
+  route's count is a kind of card holding a block, so the main decision is which blocks go to things that stay and
+  which to the cards that fire. The reference game's turn holds no such choice.
+- **Four Dollars: does a rule complete a typed list by playing matching cards?** No. Each count is how many things of
+  one kind stand now, or lie to Temper's right in this Work. Nothing is filled, completed or spent, and a Cairn counts
+  the moment it stands.
+- **Backpack Hero, the nearest slot game (finding 2).** As there, position decides power and a row fires in order. Here
+  the row is one line with two position words. It is laid fresh from a drawn hand each turn and keeps only what was
+  built this fight, and its pieces cost blocks, not energy.
+- **The other games of this yard.** Four Dollars spends energy and fills a case's steps. Neither is here.
+
+## 11. What it costs to build, and the gate's three parts
+
+**Engine size.** The course is several M units and no L part, as section 11 of the mechanic's document prices it from
+`docs/yard/delve/research/engine-costs.md`:
+
+- "a row of places where things are put and stay": M;
+- "structures with their own health": M in a fight;
+- "light that hides intents" per enemy: S to M;
+- "waves on a schedule": S to M.
+
+This round adds **S**. The three counts are the course's own state (what stands on it, of which kind, and what lies to
+a card's right in the Work). Each is read where the Work fires the scaler, priced at the leaf and stated in `scales`.
+No core member changes. No new screen part is needed beyond the number on the Fold and on Temper, which a spike's plate
+already shows.
+
+**The gate** (`yard/harness/graph.ts`, T3):
+
+| Part | Where it is met |
+|---|---|
+| The module's contract fits (`docs/yard/harness/X4-contract.md`) | Each count is the course's own state, read in its own Work (`work`), priced in its own `value` and stated in its own `scales`: "Cairns standing on the course", "drystone walls standing on the course", "Chisels laid to its right this Work". No member the contract lacks is needed. The module's own `check` changes with the rule: today it refuses a spike whose `grows` is under one. A spike's number may now come from a count of a kind. |
+| Three or more growth systems that multiply | Section 5: five systems, four of which multiply inside one Work. |
+| The risk module writes none of the defining module's state | Unchanged. `noise` reads the course's `dug` and `rang` events and writes nothing of the course. This round touches no line of `noise`. |
+
+## 12. The simulation
+
+### 12.1 What it plays, and its populations
+
+The comparison runs the real module, not a new model of it. It is a copy of the lane's `yard/` in the seat's scratch
+folder (`pnpm yard stage scratch T3 --game delve --round r5 --part p0 --seat draft-4` prints the folder). The copy has:
+
+- one switch per rule of this draft in `mechanics/course/tuning.ts`: `driveCount`, `driveShape`, `foldCounts`,
+  `foldPer`, `foldFirstPays`, `temperGrows`, `temperPer`, `firstPays`, `temperBeside`, and the player's `temperLeaf`;
+- the counts in `course/standing.ts`, the Work in `work.ts`, and the leaf's price for each count in `value.ts`;
+- `notes/delve-balance/drive.ts` changed to record each hit under the card that fired it.
+
+The scripts are in `probe/` there (`arm.sh`, `batch1.sh` to `batch17.sh`, `final.sh`, `final2.sh`, `sum.py`,
+`fights.ts`, `trace2.ts`, `scales.ts`, `routes.sh`). The runs are in `out/runs/`, one JSON line a run.
+
+- **Whole runs.** The player is the balance read's strong player (`drive.ts`: the engine's searching player at beam 60,
+  with ore priced at three times its leaf price). Runs are on Hard, with a take list and a forge list for each deck.
+  Exploration used dev seeds 0 to 99 or 0 to 199; the decided rule and its controls used confirm seeds 0 to 199. Every
+  job held its slots of the worker lock. Intervals are 95% Wilson.
+- **A route's seed.** A route's deck starts with its seed (`--start`), the opening choice of section 7.
+- **The forge list matters more than any rule here.** The balance read's list raises edges before the wall. With that
+  list, every deck that adds a card reaches the Mason with a stone wall. Adding a Pick to the bare starter took it from
+  42% to 7%, and a Temper that was never laid took it to 6%. With the wall raised early, the bare starter wins 60.5% as
+  built, where the read's list gave 33.5%. Every number below uses a wall-early list. This finding is about the
+  reference player, and it goes to A2 (LN56).
+
+### 12.2 Whole runs: each route, and its share of the damage
+
+Each row is 200 runs on confirm seeds 0 to 199, Hard, played by the strong player. A route's share counts the health
+taken off foes, credited to the card that fired the hit. Drive Home's route is Drive Home alone. The mason's route is
+the drystone walls, the Fold and Topple. The edges are the Picks, Mattocks, Sledges and Chisels.
+
+| Deck (take list; seed) | Rules | Won [95%] | Act 1 | Act 2 | Drive Home's share, all runs / in wins / most in one win | Its own route's share in wins |
+|---|---|---|---|---|---|---|
+| The bare starter (none) | as built | 60.5% [53.6, 67.0] | 100% | 95.0% | 63% / 63% / 72% | |
+| The bare starter (none) | **draft-4** | **14.0%** [9.9, 19.5] | 100% | 53.0% | 52% / 49% / 57% | |
+| Cairn route (cairn ×4, brace ×2, swing; a Cairn) | as built | 69.5% [62.8, 75.5] | 99.5% | 98.5% | 65% / 65% / 76% | Drive Home 65% |
+| Cairn route | **draft-4** | **73.5%** [67.0, 79.1] | 99.5% | 97.0% | 62% / 62% / 78% | Drive Home 62% |
+| Mason (wall ×5, brace ×2, topple; the Fold) | as built | 47.5% [40.7, 54.4] | 99.5% | 89.5% | 44% / 44% / 65% | mason 34% |
+| Mason (the Fold and a wall) | **draft-4** | **17.0%** [12.4, 22.8] | 73.5% | 63.0% | 25% / 22% / 42% | **mason 58%** |
+| Mason, the first wall paying (32, 96, 192; not taken, 3.2) | draft-4 variant | 34.0% [27.8, 40.8] | 96.0% | 93.5% | 22% / 21% / 35% | mason 57% |
+| Temper (brace ×2, pick ×2; Temper) | as built | 62.0% [55.1, 68.4] | 98.0% | 96.0% | 51% / 51% / 64% | edges 49% |
+| Temper (chisel ×4, brace ×2, swing; Temper and a Chisel) | **draft-4** | **22.0%** [16.8, 28.2] | 93.0% | 72.5% | 22% / 17% / 36% | **edges 83%** |
+
+**A run is won without Drive Home.** These arms have Drive Home in the deck but never laid (the tuning's `dead`):
+
+| Deck | Won [95%] | Act 1 | Its own route's share in wins |
+|---|---|---|---|
+| Temper (seed Temper) | 7.0% [4.2, 11.4] | 64.5% | edges 100% |
+| Mason (decided Fold; seed the Fold) | 2.5% [1.1, 5.7] | 33.5% | mason 72% |
+| Mason (first wall paying) | 11.0% [7.4, 16.1] | 81.0% | mason 72% |
+
+**What the table says.**
+
+- **Drive Home's count changed as LN71 asks.** In the Temper and mason decks it deals 17 to 22% of the damage in their
+  wins, and their own route deals 58 to 83%. As built, Drive Home dealt 44 to 65% in every deck. The bare starter, which
+  is the deck built round it, no longer wins by itself.
+- **Every route wins whole runs on Hard**, and runs are won with Drive Home never laid.
+- **Not met: "raised".** The mason and the Temper decks win less than as built (17.0% against 47.5%, 22.0% against
+  62.0%). As built they won because Drive Home counted their walls, their Temper and their Hones. Cut apart, their own
+  power is what is left. It is the first open item.
+- **The cairn stack is the strongest route by far**, at 73.5%. LN44's "two strong decks do not look alike" holds in what
+  each deck drafts. It does not hold in how often each wins.
+- **Act 1** (LN43): the bare starter clears it in 100% of runs under both rules. The mason deck seeded with a Fold
+  clears it in 73.5%: the Fold pays nothing until a second drystone wall stands, and the Great Tor batters walls.
+
+### 12.3 What was tried and not taken
+
+Each row is 100 or 200 runs on dev seeds, Hard, played by the strong player.
+
+| What | Arm | Won | Why it was not taken |
+|---|---|---|---|
+| Drive Home on Cairns, (n+1)(n+2)/2 (3M with the starter's Cairn) | bare / Cairn route / mason (F 16) / Temper (every edge, ×2) | 61% / 78% / 49% / 42% | Drive Home stays free: the bare starter wins 61% and gets 62% of its damage from Drive Home. That is LN51's solved state again |
+| Drive Home on Cairns, 1 + n(n+1)/2: **taken** | bare / Cairn route | 15% / 77% | |
+| The Fold, every drystone wall paying (d(d+1)/2), F 4, 10, 16 (tri shape) | mason | 20.5%, 32.0%, 34.5% | self-starting by the measure (3.2) |
+| The Fold, F 24 and 32 (plus shape) | mason | 37%, 39% | the same |
+| The Fold, the first drystone wall free, F 32 and 48: **taken at 32** | mason | 17%, 20% | |
+| The Fold, linear in drystone walls, F 4 and 8 | mason | 19.5%, 24.0% | weaker than rising, and self-starting |
+| Temper grows one a Work for each Hone standing | Temper | 0 to 8% | the course fills: Temper and two Hones hold three blocks |
+| Temper set each Work to H(H+1)/2 for H Hones | Temper | 0% | the same |
+| Temper beside the course after its Work (as a Lampstone), Hones | Temper | 0 to 14% | the same, less so |
+| Temper set by the edges to its right, less one; every edge; ×2 | Temper | 29% (tri); 28%, 42% (tri); 17% (plus) | the starter's four edges feed it |
+| Temper set by the Chisels to its right, ×1, ×2, ×3 (tri) | Temper | 21%, 25%, — | |
+| Temper set by the Chisels, ×3: **taken**; ×2 | Temper | 22%, 10% (plus) | |
+| The Chisel count with the first Chisel free, ×3 and ×5 | Temper | 8%, 9% | |
+| The leaf's term for Temper's edges (the player) | as built, Temper alone | 17% against 25% without | made the player worse; not used in any reported row |
+| Temper never laid; Temper with no ring | starter + Temper | 6%; 3% | its cost was the forge list, not its ring (12.1) |
+
+### 12.4 The routes measure: each scaler alone, with partners, and among filler
+
+The measure is `pnpm discover:routes --game delve --scales <stand-in> --runs 0 --workers 2`. It runs the lab's pilot
+on the six bosses and elites, on Hard, 48 fights an arm, at the tool's own seed. Each figure is growth: damage a turn
+over turns 7 to 9 against the base's damage a turn over turns 1 to 3 (the base reads 23.7). The interval is 90%. The
+line is `routes.line`.
+
+| Scaler | Reads | Alone | Among filler | With its partners (named) | Partners without it | Verdict |
+|---|---|---|---|---|---|---|
+| Drive Home | Cairns standing | 1.81 [1.69, 1.94], 3 copies added | 1.58 [1.52, 1.64] | 15.05 (Cairn, Cairn, Cairn) | 1.03 | **arranged** |
+| Raise the Fold, decided | drystone walls standing | 1.18 [1.05, 1.31], 2 copies added | 2.27 [1.99, 2.55] | 25.23 (three Drystone Walls) | 0.80 | **arranged, at the line** |
+| Raise the Fold, first wall paying | the same | 4.34 [4.11, 4.56] | 6.38 [5.82, 6.96] | 41.63 | 0.80 | self-starting |
+| Temper | Chisels laid to its right | 1.34 [1.23, 1.44] | 1.43 [1.36, 1.51] | none found | 1.29 | dead |
+| Light the Room (as built) | turns | 5.81 | 6.13 | 11.77 (Struck Lode) | 3.68 | self-starting |
+| Struck Lode (as built) | turns | 3.68 | 3.78 | 11.77 (Light the Room) | 5.81 | self-starting |
+| Burst the Vein, Topple | ore dug; walls' health to its left | 1.26, 1.28 | 1.35, 1.38 | none found | | dead |
+
+- **Two separate arranged routes clear the line: Drive Home's and the Fold's.** Round 4 read one, and `routes.count`
+  asks for more than one.
+- **How the decided rule was read.** It was read in two runs that differ only in Temper's first step and the Fold's.
+  The Fold's row comes from the run with the first drystone wall free. Drive Home's and Temper's rows come from the run
+  with the first step paying. Drive Home's readings are identical in both runs. Light the Room and Struck Lode are the
+  same in both.
+- **One seed only.** Round 4's referee found that the filler reading turns at some of the tool's seeds 1 to 12. This
+  draft read only the tool's own seed, and the Fold's filler interval reaches 2.55 (open item 4).
+
+### 12.5 A random, a greedy and a searching player on the same fights
+
+The population is the pack's twenty fights, each at its place's health and tier (stone, bluesilver, lake-iron), with
+two fight seeds each, on Hard, under the decided rule: 40 fights a deck and player. The decks read each scaler three
+ways:
+
+- **alone**: the starter, plus the scaler where it is not the starter's;
+- **with partners**: Drive Home with two Cairns and a Swing Through; the Fold with two walls and a Topple; Temper with
+  two Chisels and a Swing Through;
+- **among filler**: three cards drawn at random from the pool.
+
+The "late" column is damage a turn over turns 4 to 6, and the share is the route's share of the health taken off foes.
+
+| Deck | Random: won / its share | Greedy: won / lost / early / late / its share | Searching, beam 10: the same |
+|---|---|---|---|
+| Drive Home alone (the starter) | 5% / 34% | 87.5% / 28.8 / 51.5 / 40.3 / 39% | identical to greedy |
+| Drive Home with partners | 5% / 34% | 92.5% / 29.9 / 58.7 / 53.3 / 50% | identical |
+| Drive Home among filler | 2.5% / 17% | 87.5% / 31.5 / 48.5 / 53.4 / 30% | identical |
+| Fold alone | 0% / 16% | 92.5% / 23.2 / 45.4 / 52.7 / 13% | identical |
+| Fold with partners | 0% / 15% | 92.5% / 16.6 / 47.9 / 57.9 / **41%** | identical |
+| Fold among filler | 5% / 30% | 87.5% / 28.8 / 46.4 / 57.5 / 11% | identical |
+| Temper alone | 0% / 73% | 87.5% / 32.8 / 47.7 / 43.9 / 65% | identical |
+| Temper with partners | 2.5% / 70% | 82.5% / 36.8 / 50.6 / 42.8 / 72% | identical |
+| Temper among filler | 5% / 56% | 85.0% / 34.6 / 49.9 / 45.3 / 60% | identical |
+
+- **The greedy and the searching player chose the same row in every turn of this population.** A turn here is one
+  action (the row), and at beam 10 the search's extra depth adds nothing. The strong player of 12.2 (beam 60, ore
+  priced) is the searching player that differs.
+- **The wide searching player (beam 60) on the same 40 fights a deck** wins more with every deck's partners: Drive Home
+  100% (90.0% alone, 90.0% among filler), the Fold 100% (90.0%, 92.5%), Temper 97.5% (87.5%, 90.0%). Its damage a turn
+  over turns 4 to 6 with partners is 80.0, 58.1 and 99.3, against 52.3 for the starter. With partners it lost 20.0,
+  12.0 and 13.8 health a fight, against 20.3 for the starter. Each route's share: Drive Home 55% with partners, 27%
+  among filler; the Fold 41% and 13%; Temper's edges 90% and 70%.
+- **Each scaler's share is highest with its partners and low among filler.** Drive Home 50% with partners against 30%
+  among filler; the Fold 41% against 11%. Temper's share is the edges', which the starter is made of, so it reads high
+  everywhere. The measure of 12.4 is the one that separates it.
+- **Random play loses** with every deck, 0 to 5%. Arranging is what the routes ask.
+
+## 13. What round 4 left, what this draft carries, and what it drops
+
+| Round 4 (its result, `run/results/T3/r4/`) | Here | Why |
 |---|---|---|
-| Topple | A wall's whole health as one blow; with Coursing, the big turn | The wall is gone, and the line it held with it |
-| Digging the vein | Coin, ore for the ladder, or a card now | A pace this turn, a new way in, and an arrival billed later |
-| Chisel | Grows with every open pace it crosses | Open floor is floor creatures can walk into |
-| Coursing's risen wall | A free wall each turn none stands | It takes the pace nearest the line: one card fewer |
-
-## 7. The copy checks (research §2)
-
-- **Slay the Spire's turn** (play cards for energy against shown intents as the main decision): there is no energy.
-  The budget is the free floor, which the board sets and both sides change inside the turn, and the decision is which
-  card on which pace, in what order. Intents still show (L8). The ablation that moves the result most is lifting the
-  pace rule, not anything about intents (section 10.2).
-- **Four Dollars' symbols** (a rule completes a typed list by matching cards): no rule reads a card's type to fill a
-  list. There are no steps and no symbols. Keld makes from material in the pack, by what was dug, with no recipe grid.
-- **Every card play-or-spend?** No. Every card is set for its own effect. One choice spends a tool's strike on the
-  vein instead of a creature; nothing else has a second use.
-- **Backpack Hero** (slots whose pieces act on their neighbours): only the whetstone and Topple act on a neighbouring
-  pace. The room belongs to the creatures as much as to Wren, its size is set each turn by where they stand, and
-  nothing chains along it.
-- **Into the Breach**, the nearest board game: Wren has no units to move, a fight has no fixed turn count, and threats
-  come through openings that light and blocks shut, not by pushing units into each other.
-- **LN2 and LN3**: the turn plays unlike Spire's, and no rule completes a typed list by playing matching cards.
-
-## 8. The built things of a fight, and what is made from what was found
-
-- **In a fight**: the drystone wall, the lampstone, the whetstone, the prop and the pail of daylight (3.5), each the
-  story's own word (story 13). Every one stands on a pace, so every one costs ground for as long as it stands: a
-  structure is one card fewer each turn, and that is its price.
-- **From the room's vein**: slate becomes a Slate Wall card in Wren's hand that turn; lampstone becomes a Lampstone
-  card; ore goes to the pack.
-- **Between fights**: Keld makes from the pack. Ore makes edges (a tool, or a tool's next tier on the ladder);
-  lampstone makes lights; slate and salt-block make props and walls. What a making costs, in what, is A3's.
-- **The home**: each act Wren raises one of four things on the Hanging House (6.2). The lantern feeds the defining
-  mechanic directly: with it, the starter deck's searching player won 98.9% of the 19 fights and lost 5.6 health a
-  fight, against 93.7% and 10.8 without (190 fights each).
-
-### 8.1 The theme's four verbs (LN4), in this world's words
-
-| Verb | In the story | In the mechanic | On screen (the packet) |
-|---|---|---|---|
-| Dig | Wren's own tunnels down; every cell opened is heard below | The room's vein: a tool's strike spent on it pays, opens the roof, and is billed in noise | A dug cell is a block taken out; the noise as rose rings |
-| Craft | Keld makes edges, lights and props from what was dug | The three archetypes; the ladder's tiers; a vein's slate or lampstone becomes a card in the fight | Material reads by the block; the ladder on a shelf by the forge |
-| Build | The Hanging House raised one thing an act; walls and props in a fight | Every built thing is a block on a pace, paid for in ground | Stacked blocks in the print's finish |
-| Survive the night | One night above for the whole run; below, each place's own dark | The dark's turn, its ways in, and light that bars, stills or shows | Light as rings of ink; what stands past it printed in the dark's ink with a moonlight rim |
-
-## 9. Fit to the story's run layer and its last fight
-
-- **Your own tunnels down, noise billed later** (story 6.1): the run layer's noise is this mechanic's risk module
-  (3.8). A diver reaches the boss with quiet fights; a sweeper fights heavier rooms, more crowded mouths and more
-  presses.
-- **Light spent in every act** (story 5.3): on the Fell it holds the night back and shows what comes; in the Salt it
-  stills what it touches; in the Hall it is the coloured light that shows a strike.
-- **Daylight turns what the dark woke back to stone** (*The Dropped Pail*, the Great Tor): Stone and the pail.
-- **The kit's jobs at the last fight** (3.10), measured on Stowe with Wren at [90] health and each built deck with its
-  spike, 10 dev seeds:
-
-| Kit (with the pin) | Edges + Temper | Walls + Coursing | Lights + Ripening |
-|---|---|---|---|
-| dew, song | 60% | 0% | 0% |
-| colour, warmth | 50% | 70% | 20% |
-| dew, colour | 50% | 60% | 10% |
-| dew, song, colour | 100% | 100% | 100% |
-| song, colour, warmth | 100% | 100% | 100% |
-
-  A thin kit is a harder fight to the same ending, and which pieces matter depends on the build: a wall build wants
-  colour (so walls cover), a light build wants song and colour. At these draft numbers a two-piece kit is too hard for
-  the wall and light builds: A4 sizes Stowe (open item 2).
-
-## 10. The simulation
-
-### 10.1 What it is
-
-- **Fights**: the story's 18 Act 1 fights (its three cold opens, its ten pool fights, both elites, the midpoint, the
-  late case and the boss), *Salt-Eels* from Act 2, and, for the kit only, *Aldous Stowe*. Each is written as the room,
-  the seams, the vein and a plan of arrivals, from the story's own opening lines.
-- **Population**: every fight starts at 60 health with the named deck: no run, no rewards between fights. 19 fights x
-  10 dev seeds (0 to 9 of this simulation; a seed keys the shuffle and the arrival jitter) = 190 fights for each
-  player and deck.
-- **Players**. Random: a uniform pick among the legal plays and ending the turn. Greedy: the play with the best
-  immediate gain (damage dealt, a kill, guard against what will strike), until none gains. Search: section 4's model
-  of T2.
-- **Decks**: the starter (10 cards) and three built decks, each the starter plus six cards of its archetype.
-
-### 10.2 Results
-
-| Player / deck | Won | Health lost, mean | Lost, median of wins (p90) | Turns | Cards set a turn | Free ground at turn start | Turns where ground bound | Plays at the root, mean (p90) | Dug the vein |
-|---|---|---|---|---|---|---|---|---|---|
-| random / starter | 1.6% | 59.7 | 35 (35) | 9.1 | 1.31 | 1.89 | 83.9% | 4.3 (7) | 27.9% |
-| greedy / starter | 68.9% | 31.1 | 11 (45) | 8.8 | 2.45 | 2.39 | 63.3% | 5.2 (8) | 23.7% |
-| search / starter | 93.7% | 10.8 | 0 (22) | 9.2 | 2.66 | 2.62 | 59.8% | 5.9 (9) | 18.9% |
-| random / edges | 10.0% | 56.3 | 30 (57) | 8.4 | 1.49 | 1.91 | 93.8% | 5.7 (9) | 32.6% |
-| greedy / edges | 89.5% | 17.6 | 10 (33) | 7.2 | 2.49 | 2.54 | 76.0% | 6.9 (12) | 50.0% |
-| search / edges | 99.5% | 7.2 | 0 (22) | 7.0 | 2.57 | 2.75 | 76.4% | 7.7 (12) | 54.7% |
-| random / walls | 2.1% | 59.3 | 30 (30) | 9.8 | 1.23 | 1.84 | 74.0% | 3.9 (6) | 22.1% |
-| greedy / walls | 80.5% | 24.8 | 11 (40) | 11.4 | 2.12 | 2.00 | 73.6% | 4.4 (7) | 11.1% |
-| search / walls | 92.1% | 11.0 | 0 (22) | 10.1 | 2.35 | 2.39 | 65.4% | 5.4 (8) | 11.1% |
-| random / lights | 7.9% | 57.6 | 39 (49) | 9.6 | 1.35 | 1.91 | 87.4% | 4.7 (7) | 26.8% |
-| greedy / lights | 66.3% | 37.3 | 24 (53) | 9.2 | 2.10 | 2.12 | 79.1% | 5.1 (8) | 8.9% |
-| search / lights | 94.2% | 9.7 | 0 (23) | 9.5 | 2.19 | 2.50 | 71.0% | 6.0 (9) | 23.7% |
-
-"Ground bound" counts the turns where the hand held more different cards with a legal play than there were free
-paces. Damage by channel for the searching player: edges 97% tools; walls 67% tools, 19% topple, 11% cut; lights 52%
-tools, 44% Stone; starter 92% tools. The largest channel differs between builds, as DESIGN 5.5 asks.
-
-By band, searching player, starter deck: Act 1's ordinary fights 100% won, 7.3 health lost; the elites 90%, 18.4;
-the Great Tor 0%; *Salt-Eels* 100%. With a built deck the Tor falls 90% of the time to edges and 20% to lights.
-
-**Ablations** (the searching player; won, health lost a fight; 190 fights each):
-
-| Change | Starter | Walls | Lights |
-|---|---|---|---|
-| none (this draft) | 93.7%, 10.8 | 92.1%, 11.0 | 94.2%, 9.7 |
-| ground unbound: a pace takes any number of cards a turn | 94.7%, 4.0 | 97.9%, 4.0 | 98.4%, 2.6 |
-| two cards at Wren's feet | 94.7%, 6.6 | 97.4%, 6.3 | 98.4%, 4.0 |
-| a hand of six | 94.7%, 8.0 | 95.3%, 6.7 | 97.4%, 4.9 |
-| no light (it shuts no seam and hides nothing) | 90.0%, 14.1 | 90.5%, 12.8 | 92.1%, 11.2 |
-| walls stop Wren's strikes (the rule first tried) | 93.7%, 10.8 | 92.1%, 11.5 | 94.2%, 9.8 |
-| no press | 93.7%, 11.7 | 93.2%, 11.1 | 95.3%, 8.5 |
-| no digging | 93.7%, 11.1 | 92.1%, 11.0 | 94.2%, 9.4 |
-| digging is silent (no noise) | 93.7%, 10.7 (dug 59.5%) | 92.1%, 10.8 (dug 37.4%) | 94.2%, 9.4 (dug 48.9%) |
-| the house's lantern | 98.9%, 5.6 | — | 99.5%, 3.4 |
-| a room one pace deeper | 94.2%, 5.9 | — | 97.9%, 2.9 |
-
-What they say:
-
-- **Ground is the scarce thing.** Lifting the one-card-a-pace rule cuts the health a fight costs by 2.7 times for
-  the starter (10.8 to 4.0), more than any other change.
-- **Skill pays (L49).** Random wins 2% with the starter, greedy 69%, search 94%; greedy loses three times the
-  health. Greedy loses most where a crowd must be held off before it arrives: *Wolves at the Fold* and *The Noon
-  Captain* 0% (search 100% and 80%), *The Ridge Stone* 30% (100%), *The Shepherds' Hut* 40% (100%).
-- **Light earns its place.** Without it the starter loses 3.3 more health a fight and 3.7 points of wins.
-- **The noise holds the dig back.** With noise the searching player digs in 19% of fights; with a silent dig, 60%.
-  Forbidding the dig moves the health lost by 0.3. So the vein's pay and its bill sit close together, finding 10's
-  wide window rather than a coin flip; T5 reads how close (section 13).
-- **The press** decides where a crowd comes in more than how much it hurts: without it, crowds wait and then come up
-  the seams nearer Wren, and the starter loses 0.9 more health a fight.
-
-### 10.3 What the simulation does not show
-
-- It plays fights, not runs: no rewards, no healing, no act growth, no death spiral across fights.
-- The searching player looks one turn ahead. The engine's T2 does too; a run-level player would weigh the vein's pay
-  against the run.
-- The decks and enemies are draft numbers sized in this simulation, not A3's pool or A4's enemies. The Great Tor and
-  Stowe are sized so a built deck with its spike beats them often, the starter seldom.
-- It does not model the Salt's or the Hall's own creatures beyond *Salt-Eels* and Stowe's fight.
-
-## 11. Where this draft left its starting point, and why
-
-- **The field is a row, not a grid.** A row of five paces with seams above and below gives "where it can come from"
-  (mouth, roof, floor) at the row's engine size (M, not L) and the search's cost of today (section 4). A grid would
-  need a new stage and multiply the leaves (finding 12).
-- **One card a pace, Wren's own included.** Two at her feet softened the lock of being cornered, but then ground
-  barely bound (lifting it moved wins by 1 point). With one, it binds (section 10.2), and the cornered turn is the
-  danger a player must play around.
-- **Wren strikes over her walls.** First tried: a wall stops her strikes too. That made walls a mode that switched
-  fighting off, and the wall build stood apart from every other card. The ablation now costs nothing either way, so
-  the simpler and more readable rule stays.
-- **Light bars night things; it does not only show them.** First tried: night things walked into light and only took a
-  little Stone there, so light decided little about ground. Light they will not step into makes ground the thing light
-  buys, which is the story's line ("Keep a light by you"). Without light the starter now loses 3.3 more health a
-  fight (section 10.2).
-- **The press, and light does not stop it.** Without a press, arrivals came one at a time and died at the door. With a
-  press that light stopped, a crippled creature held at the light's edge plugged the mouth and stalled the fight for
-  good; the simulation's own player found it.
-- **Nothing is built on the mouth's pace.** A wall there sealed the room; the simulation found that first.
-- **Tools reach the nearest creature at any distance.** With a pick's reach of two paces, only the two paces behind
-  the line could strike, so ground past them bought nothing and a turn capped at two strikes. Reach now belongs to a
-  few cards (the Maul, Shove, Topple), and the free floor itself is the budget.
-- **A creature steps, then strikes, in one turn.** When it could only do one or the other, every creature gave Wren a
-  free turn as it came into reach, and the searching player took almost no damage anywhere.
-- **Nothing pushes what fills the throat.** The press first moved the Great Tor out of the throat.
-
-## 12. Promises (the examples T4 owes)
-
-1. A card is set on a free pace of Wren's ground; a pace takes one card a turn, her own included.
-2. The nearest creature bounds the ground; a kill or a shove opens it mid-turn.
-3. A block holds its pace for the fight; a creature cannot pass it and strikes it first.
-4. Wren strikes over her own walls; a wall's cut answers every strike on it.
-5. Nothing is built on the last pace.
-6. On the Fell, no night thing steps into light, and nothing comes in through a lit seam; in the Salt, no creature
-   steps into light; in the Hall, light shuts nothing.
-7. A crowd in the mouth presses the file in; light does not stop the press; nothing is pushed into the pace beside
-   Wren.
-8. An arrival shows its strike and acts a turn later (L117); its turn moves by one either way (L75).
-9. Digging the vein pays at once, opens a way in, and bills an arrival around two turns later with a tell; the noise
-   never touches the room (L62).
-10. Each spike fires at every turn's start with no further act.
-
-## 13. Forks for T5 (each with what settles it)
-
-| Fork | Options | What settles it |
-|---|---|---|
-| Wren's feet | one card, two cards | The death-spiral probe (finding 8) on whole runs, and the share of turns cornered. |
-| The hand | five, six | Turns where ground binds (it must stay the binding limit) against decisions a turn. |
-| Room length by act | 4, 5 paces | Plays at the root and the screen's 12-place budget, per act. |
-| How loud a vein is | one arrival, two | The share of dig choices whose two sides are close in value (finding 10). |
-| The press | on, off | The turtle and stall probes of A5. |
+| Every rule of the course, the noise, the light, the draw, the first hand, the foes' sizes | Carried whole | LN48, LN50, LN71 |
+| Drive Home counts every thing standing, n(n+1)/2 | Dropped: it counts Cairns, 1 + n(n+1)/2 | every route fed it (12.2); LN71 |
+| Drive Home is no edge | Carried | Temper must not feed it |
+| The leaf's term for Drive Home's count (`DRIVE_TERM`, a quarter) | Carried, reading Cairns | it is the player, not a rule |
+| Temper and the Fold grow one a Work | Dropped: each counts its kind | LN44: a lasting effect that grows by itself is the fault |
+| The opening choice left to "keepsakes" | Changed: the three routes' seeds | each route reachable in every run |
+| The meadow's sizes (`FELL_SIZE`) | Carried unchanged | the bare starter clears Act 1 in 100% of runs |
+| LN52's first hand | Carried as built (two built things) | A2's (LN66) |
 
 ## 14. Decided in this seat
 
-| Choice | The alternative | Why this | How to overrule |
+Each choice can be undone. The switch for each is named in 12.1.
+
+| Choice | The alternative | The evidence | How to overrule |
 |---|---|---|---|
-| A row of paces with seams | A grid of cells | Engine M against L, today's search cost, the side-view stage | Ask for the grid; section 4's rows then cost L and a new stage |
-| One card a pace, Wren's own included | Two at her feet | Ground binds only with one (10.2) | Set `FEET = 2` in the simulation and the rule |
-| Wren strikes over her walls | Walls stop her strikes | The ablation is even; the rule is simpler and keeps walls in every build | Flip `wallsshut` |
-| Draft numbers sized here | A3's and A4's | No pool or enemies exist yet | A3 and A4 replace every bracketed number |
-| `secondWay: false` | A sealed room wins | A turtle must not win by itself | Declare it true and add the sealing rule |
+| Drive Home counts Cairns, 1 + n(n+1)/2 | (n+1)(n+2)/2, so 3M with the starter's Cairn | the bare starter at 15% against 61%; Drive Home's free part halved; the route at 77% either way | `driveShape` tri |
+| The Fold counts drystone walls; the first one pays nothing (F 32) | the first pays (34% of runs) | the measure reads the paying shape self-starting (alone 4.34) | `foldFirstPays` true |
+| Temper counts the Chisels laid to its right (×3) | Hones; every edge to its right | Hones lost every run form (0 to 14%); every edge feeds on the starter | `temperGrows` |
+| Light the Room and Struck Lode left as they stand | the same treatment (lights shining; ore dug) | LN71 | a round on them |
+| The opening choice is the three routes' seeds | keepsakes (A3's list) | rare spikes otherwise never reach a run | story 6.2's three things |
+| The run's map shape (11 rows, widths 3 to 4, six stop kinds) | the lead board as built | the story's run is a cross-section dug downward (story 6.1, LN46) | A1's |
+| No change to the meadow's sizes | resize the meadow | Act 1 100% for the bare starter | `FELL_SIZE` |
+
+## 15. Open, worst first
+
+1. **The mason and the Temper routes win less than as built** (17.0% and 22.0% against 47.5% and 62.0%), and the cairn
+   stack wins 73.5%. As built they won with Drive Home riding them. The levers measured are the Fold's first step (34%
+   if it pays, but then it starts by itself) and the opening seed. The levers not measured are a Temper that reads
+   Chisels laid anywhere in the Work, larger steps, and a pool that offers the walls and Chisels these routes need
+   (A3).
+2. **Light the Room and Struck Lode still start by themselves** (LN71 left them). The treatment for each is one line
+   (3.5).
+3. **Temper reads dead by the routes measure** while it wins runs with its Chisels. It is either the lab's pilot or the
+   tool's shortlist; not found.
+4. **The Fold's filler reading is at the line** (2.27, interval to 2.55) at the tool's own seed. Seeds 1 to 12 were not
+   read.
+5. **The forge list decides the strong player's runs more than any rule here** (12.1): from 33.5% to 60.5% for the bare
+   starter as built. This goes to A2 (LN56).
+6. **The mason's Act 1** is 73.5% cleared: the Fold pays nothing until a second drystone wall stands.

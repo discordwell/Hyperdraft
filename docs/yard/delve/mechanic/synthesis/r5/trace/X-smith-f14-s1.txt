@@ -1,0 +1,31 @@
+-- Turn 1 (Wren 70); hand: wall, temper, pick, lamp, chisel, grain, rubble
+   Block 1: Temper fires.
+   Temper stands on block 1.
+   Temper on block 1 rings: 1 noise.
+   Block 2: Read the Grain fires.
+   Block 3: Chisel fires 10 tiers up, at roots-metal +8.
+   The Mason 1 takes 104.
+   Block 4: Pick fires 11 tiers up, at roots-metal +9.
+   The Mason 1 takes 114.
+   The Mason 1: you take 14.
+   The Mason 1: you take 14.
+   Turn 2.
+   You draw Chisel (bluesilver), Pick (bluesilver), Drive Home (stone), Cairn (stone), Mattock (bluesilver), Swing Through (stone).
+   The discard pile is shuffled into a new draw pile of 6.
+   You draw Pick (bluesilver).
+-- Turn 2 (Wren 42); hand: chisel, pick, drive, cairn, mattock, swing, pick
+   Temper on block 1 rings: 1 noise.
+   Block 1: Mattock fires 9 tiers up, at roots-metal +7.
+   The Mason 1 takes 190.
+   Block 4: Swing Through fires.
+   Block 5: Pick fires 9 tiers up, at roots-metal +7.
+   Pick digs 6 ore from the seam.
+   Block 5: Pick fires again 9 tiers up, at roots-metal +7.
+   The Mason 1 takes 94.
+   The Mason 1 is defeated.
+   The dark heard you.
+   What stirred in the dark never came.
+   Fight won on turn 2.
+   You heal 12, to 54.
+   +100 gold, 100 in all.
+== ended on screen reward, Wren 54
