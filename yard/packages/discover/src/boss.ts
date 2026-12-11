@@ -25,7 +25,7 @@
 
 import type { CardDef, CardId, CaseDef, CaseId, Difficulty, FlagId, Game, GameState, LogEntry } from "@yard/core";
 import { createLog, encSim, legalAction, newRun, observe, payloadsOf, seed as toSeed, step } from "@yard/core";
-import type { AskFight, Bot, BotSpec, CaseBoard, FoeTurn, GameRef, Overrides } from "@yard/sim";
+import type { Bot, BotSpec, CaseBoard, FoeTurn, GameRef, Overrides } from "@yard/sim";
 import { AskBook, applyOverrides, chunk, encounterState, makeBot, mix, publicModel, runJob, seedsOf } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { startOf } from "./harvest.ts";
@@ -160,10 +160,6 @@ export class BossBook {
   constructor(game: Game, at: { readonly seed: number; readonly day: number; readonly shuffle: number }, look: BossLook = coreLook(game)) {
     this.look = look;
     this.ask = new AskBook(game, at);
-  }
-
-  get done(): readonly AskFight[] {
-    return this.ask.done;
   }
 
   openOn(state: GameState): void {
