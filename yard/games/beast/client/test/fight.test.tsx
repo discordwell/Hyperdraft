@@ -395,6 +395,20 @@ describe("the fight page", () => {
     expect(plated.filter((id) => !ids.has(id))).toEqual([]);
   });
 
+  // The input loop's start spec at motion off read the first thing's plate over a figure that then moved (the
+  // integrator, 2026-12-11): its place was laid for the things folded in so far, not for the fight.
+  it("gives each thing its place for the whole fight from the first frame the replay folds it in", () => {
+    const { model, box } = render(example(), 1024, 768);
+    const v = model.view!.encounter!;
+    const first = v.enemies[0]!;
+    const early: Model = { ...model, view: { ...model.view!, encounter: { ...v, enemies: [first] } } };
+    const at = (m: Model) => layoutOfModel(m, box).figures.find((f) => f.id === thingFigure(first.uid as unknown as number))!.feet;
+    expect(v.enemies.length).toBeGreaterThan(1);
+    expect(at(early)).toEqual(at(model));
+    // Only the things folded in are drawn.
+    expect(sceneOf(early, box)!.figures.filter((f) => f.id !== HERO).map((f) => f.id)).toEqual([thingFigure(first.uid as unknown as number)]);
+  });
+
   it("names each figure on the stage behind a hover", () => {
     const s = example();
     const { markup } = render(s, 1024, 768);

@@ -90,12 +90,21 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 }
 
 /**
- * Every place on the stage, in the order the things stood when they came in: the standing and the caged, by uid (a
- * fight's things are dealt in board order, and one that comes in later stands to their right).
+ * Every place on the stage, in the order the things stood when they came in: every thing of the page's fight, the
+ * standing and the caged, by uid (a fight's things are dealt in board order, and one that comes in later stands to their
+ * right). The places are the page's whole fight from its first frame, not only the things the replay has folded in so
+ * far, so a figure stands where it ends from the moment it is drawn (the input loop's start spec at motion off, the
+ * integrator 2026-12-11: the first thing stood in a roster of one, then moved as the others came in).
  */
 export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
-  const uids = new Set<number>([...standing(m).map((e) => e.uid as unknown as number), ...cagedOf(m).map((c) => c.uid)]);
-  return [...uids].sort((a, b) => a - b);
+  return [...new Set<number>(placesOf(m).map((x) => x.uid))].sort((a, b) => a - b);
+}
+
+/** Every thing the stage has a place for: the page's fight's things, those the view has folded in, and the caged. */
+function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
+  const enc = encounterOf(pageObs(m));
+  const all = [...(enc?.enemies ?? []), ...standing(m)].map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
+  return [...all, ...cagedOf(m)];
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
@@ -248,8 +257,7 @@ export function weightOf(def: string): Weight {
 
 /** Each place's figure's height beside the Beast's, as the style stood it (art.tsx `figureScale`). */
 function scalesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, number> {
-  const all = [...standing(m).map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string })), ...cagedOf(m)];
-  return new Map(all.map((x) => [x.uid, figureScale(look.figureArt(x.enemy))]));
+  return new Map(placesOf(m).map((x) => [x.uid, figureScale(look.figureArt(x.enemy))]));
 }
 
 /** The layout of the model's fight at a box: its places, and the window its dress gives, or none. */
