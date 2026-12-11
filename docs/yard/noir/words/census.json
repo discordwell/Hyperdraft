@@ -2474,7 +2474,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179",
+   "key": "yard/packages/client/src/encounter/chips.ts:181",
    "text": "{i.name} · Block {p.amount}",
    "words": 3,
    "kind": "tooltip",
@@ -2486,7 +2486,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:181:2",
    "text": "Gains {p.amount} Block. {words(\"shield\", { n: p.amount }).line}",
    "words": 4,
    "kind": "tooltip",
@@ -2498,7 +2498,19 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:181:3",
+   "text": "Gives {p.name} {p.amount} Block.",
+   "words": 4,
+   "kind": "tooltip",
+   "screen": "the fight",
+   "who": null,
+   "when": "in every fight",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:181:4",
    "text": "Gives the enemy on its left {p.amount} Block.",
    "words": 8,
    "kind": "tooltip",
@@ -2510,7 +2522,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:184",
+   "key": "yard/packages/client/src/encounter/chips.ts:186",
    "text": "{i.name} · {name} {p.stacks}",
    "words": 3,
    "kind": "tooltip",
@@ -2522,7 +2534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:184:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:186:2",
    "text": "Puts {p.stacks} {name} on you. {what}",
    "words": 6,
    "kind": "tooltip",
@@ -2534,7 +2546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:185",
+   "key": "yard/packages/client/src/encounter/chips.ts:187",
    "text": "{i.name} · {name} +{p.stacks}",
    "words": 3,
    "kind": "tooltip",
@@ -2546,7 +2558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:185:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:187:2",
    "text": "{p.on === \"self\" ? \"It gains\" : \"Every enemy gains\"} {p.stacks} {name}. {what}",
    "words": 4,
    "kind": "tooltip",
@@ -2558,7 +2570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:192",
+   "key": "yard/packages/client/src/encounter/chips.ts:194",
    "text": "{i.name} · {names} {count === 1 ? \"comes\" : \"come\"} in",
    "words": 4,
    "kind": "tooltip",
@@ -2570,7 +2582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196",
+   "key": "yard/packages/client/src/encounter/chips.ts:198",
    "text": "{i.name} · Leaves",
    "words": 2,
    "kind": "tooltip",
@@ -2582,7 +2594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:198:2",
    "text": "Walks out of the fight.",
    "words": 5,
    "kind": "tooltip",
@@ -2594,7 +2606,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:198:3",
    "text": "{p.count} walk out of the fight.",
    "words": 6,
    "kind": "tooltip",
@@ -2606,7 +2618,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:199",
+   "key": "yard/packages/client/src/encounter/chips.ts:201",
    "text": "{i.name} · {p.name}",
    "words": 2,
    "kind": "tooltip",
@@ -2618,7 +2630,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:202",
+   "key": "yard/packages/client/src/encounter/chips.ts:204",
    "text": "{i.name} · {p.name}",
    "words": 2,
    "kind": "tooltip",
@@ -2630,7 +2642,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:205",
+   "key": "yard/packages/client/src/encounter/chips.ts:207",
    "text": "{i.name} · Pours you one",
    "words": 4,
    "kind": "tooltip",
@@ -2642,7 +2654,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209",
+   "key": "yard/packages/client/src/encounter/chips.ts:211",
    "text": "{i.name} · Advance {p.n}",
    "words": 3,
    "kind": "tooltip",
@@ -2654,7 +2666,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:211:2",
    "text": "Fills {p.n} more of the red track.",
    "words": 7,
    "kind": "tooltip",
@@ -2666,7 +2678,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:211:3",
    "text": "{m.name}: {m.filled} of {m.size}, {p.n} more if you end now.",
    "words": 10,
    "kind": "tooltip",
@@ -2678,7 +2690,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:216",
+   "key": "yard/packages/client/src/encounter/chips.ts:218",
    "text": "{i.name} · {p.name} {p.amount}",
    "words": 3,
    "kind": "tooltip",
@@ -2690,7 +2702,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:216:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:218:2",
    "text": "Each {p.name} takes {p.amount}.",
    "words": 4,
    "kind": "tooltip",
@@ -2702,7 +2714,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220",
+   "key": "yard/packages/client/src/encounter/chips.ts:222",
    "text": "{i.name} · −{p.n}",
    "words": 2,
    "kind": "tooltip",
@@ -2714,7 +2726,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:222:2",
    "text": "Takes {p.n} off the red track.",
    "words": 6,
    "kind": "tooltip",
@@ -2726,7 +2738,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:222:3",
    "text": "{m.name}: {m.filled} of {m.size}, {p.n} less if you end now.",
    "words": 10,
    "kind": "tooltip",
@@ -2738,7 +2750,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:227",
+   "key": "yard/packages/client/src/encounter/chips.ts:229",
    "text": "It will need {to.count} symbols instead of {step?.size ?? 0}.",
    "words": 8,
    "kind": "notice",
@@ -2750,7 +2762,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:228",
+   "key": "yard/packages/client/src/encounter/chips.ts:230",
    "text": "{i.name} · Rewrite",
    "words": 2,
    "kind": "tooltip",
@@ -2762,7 +2774,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:228:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:230:2",
    "text": "{words(\"rewrite\", { step: step?.name ?? p.step, to: p.name }).line}{counts}",
    "words": 2,
    "kind": "tooltip",
@@ -2774,7 +2786,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:232",
+   "key": "yard/packages/client/src/encounter/chips.ts:234",
    "text": "{i.name} · Changes a move",
    "words": 4,
    "kind": "tooltip",
@@ -2786,7 +2798,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:232:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:234:2",
    "text": "One of its moves becomes another.",
    "words": 6,
    "kind": "tooltip",
@@ -2798,7 +2810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:241",
+   "key": "yard/packages/client/src/encounter/chips.ts:243",
    "text": "A reward.",
    "words": 2,
    "kind": "tooltip",
@@ -2810,7 +2822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:244",
+   "key": "yard/packages/client/src/encounter/chips.ts:246",
    "text": "{i.name} · Heal {p.amount}",
    "words": 3,
    "kind": "tooltip",
@@ -2822,7 +2834,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:244:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:246:2",
    "text": "Heals {p.amount}.",
    "words": 2,
    "kind": "tooltip",
@@ -2834,7 +2846,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:262",
+   "key": "yard/packages/client/src/encounter/chips.ts:264",
    "text": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the Ragman starts gaining 2 Grit every turn.",
    "words": 11,
    "kind": "notice",
@@ -2846,7 +2858,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:286",
+   "key": "yard/packages/client/src/encounter/chips.ts:288",
    "text": "As they come in",
    "words": 4,
    "kind": "label",
@@ -2858,7 +2870,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:299",
+   "key": "yard/packages/client/src/encounter/chips.ts:301",
    "text": "{words(\"folder\").line} {setsLine(sets)}",
    "words": 2,
    "kind": "tooltip",
@@ -2870,7 +2882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:301",
+   "key": "yard/packages/client/src/encounter/chips.ts:303",
    "text": "That fills the last steps, so the case closes before anyone else comes in.",
    "words": 14,
    "kind": "tooltip",
@@ -2882,7 +2894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:303",
+   "key": "yard/packages/client/src/encounter/chips.ts:305",
    "text": "They come back each time the room is cleared.",
    "words": 9,
    "kind": "notice",
@@ -2894,7 +2906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:303:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:305:2",
    "text": "The room is clear, so the next wave comes in at once.",
    "words": 12,
    "kind": "notice",
@@ -2906,7 +2918,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:331",
+   "key": "yard/packages/client/src/encounter/chips.ts:333",
    "text": "Next turn · {c.tip.title}",
    "words": 3,
    "kind": "tooltip",
@@ -20078,7 +20090,7 @@
    "act": 3
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:39",
+   "key": "yard/packages/client/src/run/Over.tsx:36",
    "text": "That'll do, Mr. Sloane. We'll keep this one.",
    "words": 8,
    "kind": "won screen",
@@ -20090,7 +20102,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:113",
+   "key": "yard/packages/client/src/run/Over.tsx:59",
    "text": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "words": 4,
    "kind": "loss screen",
@@ -20102,7 +20114,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:113:2",
+   "key": "yard/packages/client/src/run/Over.tsx:59:2",
    "text": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "words": 5,
    "kind": "loss screen",
@@ -20114,7 +20126,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:114",
+   "key": "yard/packages/client/src/run/Over.tsx:60",
    "text": "You died here.",
    "words": 3,
    "kind": "loss screen",
@@ -20126,7 +20138,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:114:2",
+   "key": "yard/packages/client/src/run/Over.tsx:60:2",
    "text": "Closed the case.",
    "words": 3,
    "kind": "loss screen",
@@ -20138,7 +20150,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:115",
+   "key": "yard/packages/client/src/run/Over.tsx:61",
    "text": "Day {l.day}: {l.name}",
    "words": 3,
    "kind": "tooltip",
@@ -20150,7 +20162,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:115:2",
+   "key": "yard/packages/client/src/run/Over.tsx:61:2",
    "text": "{how}{hp}",
    "words": 2,
    "kind": "tooltip",
@@ -20162,7 +20174,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:122",
+   "key": "yard/packages/client/src/run/Over.tsx:68",
    "text": "HP {l.hpIn} to {l.hpOut}.",
    "words": 4,
    "kind": "loss screen",
@@ -20174,7 +20186,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:123",
+   "key": "yard/packages/client/src/run/Over.tsx:69",
    "text": "Day {l.day}: {name}",
    "words": 3,
    "kind": "tooltip",
@@ -20186,7 +20198,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:198",
+   "key": "yard/packages/client/src/run/Over.tsx:142",
    "text": "You won.",
    "words": 2,
    "kind": "won screen",
@@ -20198,7 +20210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:198:2",
+   "key": "yard/packages/client/src/run/Over.tsx:142:2",
    "text": "You lost.",
    "words": 2,
    "kind": "loss screen",
@@ -20210,7 +20222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:214",
+   "key": "yard/packages/client/src/run/Over.tsx:158",
    "text": "NEW RUN",
    "words": 2,
    "kind": "button",
@@ -20222,7 +20234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:214:2",
+   "key": "yard/packages/client/src/run/Over.tsx:158:2",
    "text": "AGAIN, FROM THE TOP",
    "words": 4,
    "kind": "button",
@@ -20234,7 +20246,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:216",
+   "key": "yard/packages/client/src/run/Over.tsx:160",
    "text": "TITLE",
    "words": 1,
    "kind": "button",
@@ -20246,7 +20258,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:228",
+   "key": "yard/packages/client/src/run/Over.tsx:172",
    "text": "Your deck, {run.deck.length} cards",
    "words": 4,
    "kind": "tooltip",
@@ -20258,7 +20270,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:235",
+   "key": "yard/packages/client/src/run/Over.tsx:179",
    "text": "×{g.n}",
    "words": 1,
    "kind": "loss screen",
@@ -20270,7 +20282,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:243",
+   "key": "yard/packages/client/src/run/Over.tsx:187",
    "text": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "words": 2,
    "kind": "tooltip",
@@ -20282,7 +20294,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:243:2",
+   "key": "yard/packages/client/src/run/Over.tsx:187:2",
    "text": "Point at one for what it does.",
    "words": 7,
    "kind": "tooltip",
@@ -21290,7 +21302,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:220",
+   "key": "yard/packages/client/src/shared/app/store.ts:218",
    "text": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
    "words": 8,
    "kind": "notice",
@@ -21302,7 +21314,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:228",
+   "key": "yard/packages/client/src/shared/app/store.ts:226",
    "text": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
    "words": 15,
    "kind": "notice",
@@ -21314,7 +21326,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:230",
+   "key": "yard/packages/client/src/shared/app/store.ts:228",
    "text": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
    "words": 12,
    "kind": "notice",
@@ -21326,7 +21338,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:988",
+   "key": "yard/packages/client/src/shared/app/store.ts:987",
    "text": "You're on your own now. The rats will keep coming.",
    "words": 10,
    "kind": "notice",
@@ -21338,7 +21350,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1166",
+   "key": "yard/packages/client/src/shared/app/store.ts:1161",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -21350,7 +21362,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1168",
+   "key": "yard/packages/client/src/shared/app/store.ts:1163",
    "text": "Your spend slots are full.",
    "words": 5,
    "kind": "notice",
@@ -21362,7 +21374,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1254",
+   "key": "yard/packages/client/src/shared/app/store.ts:1249",
    "text": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "words": 10,
    "kind": "notice",
@@ -21710,8 +21722,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:320",
-   "text": "You draw {drawn.join(\", \")}.",
+   "key": "yard/packages/protocol/src/narrate.ts:322",
+   "text": "You draw {drawn.join(drawn.some((d) => d.includes(\",\")) ? \"; \" : \", \")}.",
    "words": 3,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -21722,7 +21734,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:368",
+   "key": "yard/packages/protocol/src/narrate.ts:370",
    "text": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "words": 10,
    "kind": "log line",
@@ -21734,7 +21746,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:368:2",
+   "key": "yard/packages/protocol/src/narrate.ts:370:2",
    "text": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "words": 12,
    "kind": "log line",
@@ -21746,7 +21758,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:376",
+   "key": "yard/packages/protocol/src/narrate.ts:378",
    "text": "{n.card(e.card)} gets its symbols back.",
    "words": 5,
    "kind": "log line",
@@ -21758,7 +21770,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:379",
+   "key": "yard/packages/protocol/src/narrate.ts:381",
    "text": "Your hand is full.",
    "words": 4,
    "kind": "log line",
@@ -21770,7 +21782,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:384",
+   "key": "yard/packages/protocol/src/narrate.ts:386",
    "text": "(not an attack)",
    "words": 3,
    "kind": "log line",
@@ -21782,8 +21794,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:393",
-   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "key": "yard/packages/protocol/src/narrate.ts:395",
+   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
    "words": 11,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -21794,8 +21806,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:394",
-   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "key": "yard/packages/protocol/src/narrate.ts:396",
+   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
    "words": 9,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -21806,8 +21818,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:397",
-   "text": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {healthWord(w)} lost.",
+   "key": "yard/packages/protocol/src/narrate.ts:399",
+   "text": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {you ? heroHealthWord(w) : healthWord(w)} lost.",
    "words": 10,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -21818,8 +21830,8 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:398",
-   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "key": "yard/packages/protocol/src/narrate.ts:400",
+   "text": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
    "words": 11,
    "kind": "log line",
    "screen": "the log (L) and the notebook",
@@ -21830,7 +21842,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:403",
+   "key": "yard/packages/protocol/src/narrate.ts:405",
    "text": "You heal {e.delta}, to {e.after}.",
    "words": 5,
    "kind": "log line",
@@ -21842,7 +21854,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:415",
+   "key": "yard/packages/protocol/src/narrate.ts:417",
    "text": "Drunk {e.after}.",
    "words": 2,
    "kind": "log line",
@@ -21854,7 +21866,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:418",
+   "key": "yard/packages/protocol/src/narrate.ts:420",
    "text": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
    "words": 6,
    "kind": "log line",
@@ -21866,7 +21878,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:447",
+   "key": "yard/packages/protocol/src/narrate.ts:449",
    "text": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "words": 3,
    "kind": "log line",
@@ -21878,7 +21890,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:451",
+   "key": "yard/packages/protocol/src/narrate.ts:453",
    "text": "Hunch: {e.wilds} wild.",
    "words": 3,
    "kind": "log line",
@@ -21890,7 +21902,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:455",
+   "key": "yard/packages/protocol/src/narrate.ts:457",
    "text": "The Floor: {e.wilds} wild.",
    "words": 4,
    "kind": "log line",
@@ -21902,7 +21914,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:467",
+   "key": "yard/packages/protocol/src/narrate.ts:469",
    "text": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
    "words": 9,
    "kind": "log line",
@@ -21914,7 +21926,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:475",
+   "key": "yard/packages/protocol/src/narrate.ts:477",
    "text": "Out of the picture: {leaving(e.leaves, before)}.",
    "words": 5,
    "kind": "log line",
@@ -21926,7 +21938,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:479",
+   "key": "yard/packages/protocol/src/narrate.ts:481",
    "text": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "words": 5,
    "kind": "log line",
@@ -21938,7 +21950,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:482",
+   "key": "yard/packages/protocol/src/narrate.ts:484",
    "text": "The rival's meter: {e.after}.",
    "words": 4,
    "kind": "log line",
@@ -21950,7 +21962,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:485",
+   "key": "yard/packages/protocol/src/narrate.ts:487",
    "text": "The rival's meter is full.",
    "words": 5,
    "kind": "log line",
@@ -21962,7 +21974,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:491",
+   "key": "yard/packages/protocol/src/narrate.ts:493",
    "text": "Turn {e.turn}.",
    "words": 2,
    "kind": "log line",
@@ -21974,7 +21986,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:496",
+   "key": "yard/packages/protocol/src/narrate.ts:498",
    "text": "You go down{when}.",
    "words": 4,
    "kind": "log line",
@@ -21986,7 +21998,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:500",
+   "key": "yard/packages/protocol/src/narrate.ts:502",
    "text": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
    "words": 6,
    "kind": "log line",
@@ -21998,7 +22010,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:513",
+   "key": "yard/packages/protocol/src/narrate.ts:515",
    "text": "Relic, drawn at random: {n.relic(e.relic)}.",
    "words": 5,
    "kind": "log line",
@@ -22010,7 +22022,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:513:2",
+   "key": "yard/packages/protocol/src/narrate.ts:515:2",
    "text": "Relic: {n.relic(e.relic)}.",
    "words": 2,
    "kind": "log line",
@@ -22022,7 +22034,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:516",
+   "key": "yard/packages/protocol/src/narrate.ts:518",
    "text": "(it leaves at the end of the {e.lifetime})",
    "words": 8,
    "kind": "log line",
@@ -22034,7 +22046,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:518",
+   "key": "yard/packages/protocol/src/narrate.ts:520",
    "text": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "words": 6,
    "kind": "log line",
@@ -22046,7 +22058,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:523",
+   "key": "yard/packages/protocol/src/narrate.ts:525",
    "text": "Act {e.act}, day {e.day}.",
    "words": 4,
    "kind": "log line",
@@ -22058,7 +22070,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:529",
+   "key": "yard/packages/protocol/src/narrate.ts:531",
    "text": "The run is won.",
    "words": 4,
    "kind": "log line",
@@ -22070,7 +22082,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:529:2",
+   "key": "yard/packages/protocol/src/narrate.ts:531:2",
    "text": "The run is over.",
    "words": 4,
    "kind": "log line",
@@ -22082,7 +22094,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:541",
+   "key": "yard/packages/protocol/src/narrate.ts:543",
    "text": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
    "words": 3,
    "kind": "log line",
@@ -22094,7 +22106,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:549",
+   "key": "yard/packages/protocol/src/narrate.ts:551",
    "text": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "words": 6,
    "kind": "log line",
@@ -22106,7 +22118,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:552",
+   "key": "yard/packages/protocol/src/narrate.ts:554",
    "text": "You gain {e.delta} energy ({e.after}).",
    "words": 5,
    "kind": "log line",
@@ -22118,7 +22130,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:576",
+   "key": "yard/packages/protocol/src/narrate.ts:578",
    "text": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "words": 8,
    "kind": "log line",
@@ -22130,7 +22142,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:579",
+   "key": "yard/packages/protocol/src/narrate.ts:581",
    "text": "{n.card(e.card)} leaves your deck.",
    "words": 4,
    "kind": "log line",
@@ -22142,7 +22154,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:585",
+   "key": "yard/packages/protocol/src/narrate.ts:587",
    "text": "{raised.name} is raised to {raised.tierMark.word}.",
    "words": 5,
    "kind": "log line",
@@ -22154,7 +22166,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:595",
+   "key": "yard/packages/protocol/src/narrate.ts:597",
    "text": "Kit: {e.piece.name}.",
    "words": 2,
    "kind": "log line",
@@ -22166,7 +22178,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:595:2",
+   "key": "yard/packages/protocol/src/narrate.ts:597:2",
    "text": "Kit: {e.piece.name}, in place of {e.replaced.name}.",
    "words": 6,
    "kind": "log line",
@@ -22178,7 +22190,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:599",
+   "key": "yard/packages/protocol/src/narrate.ts:601",
    "text": "Your kit has no room for {e.find.name}.",
    "words": 7,
    "kind": "log line",
@@ -22779,8 +22791,8 @@
   },
   {
    "key": "content.enemies[butler].pattern.actions[turns_down_the_lamps]#text",
-   "text": "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens",
-   "words": 14,
+   "text": "Turn Down the Lamps: Advance 1 and \"Search the study\" now asks 4 of lens",
+   "words": 15,
    "kind": "rules",
    "screen": "the fight, an intent's tooltip",
    "who": null,
@@ -23847,8 +23859,8 @@
   },
   {
    "key": "content.enemies[diver].pattern.actions[stand_between]#text",
-   "text": "Stand Between: the enemy on its left gains 12 Block",
-   "words": 10,
+   "text": "Stand Between: Mayor Hale gains 12 Block",
+   "words": 7,
    "kind": "rules",
    "screen": "the fight, an intent's tooltip",
    "who": null,
@@ -31251,8 +31263,8 @@
   },
   {
    "key": "content.flags[letter_found].meaning",
-   "text": "Mr. Ashworth's letter",
-   "words": 3,
+   "text": "You have Mr. Ashworth's letter.",
+   "words": 5,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31311,8 +31323,8 @@
   },
   {
    "key": "content.flags[joe_named].meaning",
-   "text": "The drowned man at the morgue is Whistling Joe Mercer.",
-   "words": 10,
+   "text": "You know the drowned man at the morgue is Whistling Joe Mercer.",
+   "words": 12,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31323,8 +31335,20 @@
   },
   {
    "key": "content.flags[sorkin_tickets].meaning",
-   "text": "Sorkin's pawn tickets",
-   "words": 3,
+   "text": "You went through Sorkin's pawn tickets.",
+   "words": 6,
+   "kind": "tooltip",
+   "screen": "the Casebook and the leads and cases that read the flag",
+   "who": null,
+   "when": "once the flag is set, or on a lead that reads it",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.flags[sal_page].meaning",
+   "text": "You tore Ida's page out of Big Sal's ledger.",
+   "words": 9,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31347,8 +31371,8 @@
   },
   {
    "key": "content.flags[ragman_paying].meaning",
-   "text": "The Ragman has put a price on you. One of his men joins every case.",
-   "words": 15,
+   "text": "The Ragman's men have Dot. One of them joins every case.",
+   "words": 11,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31383,8 +31407,8 @@
   },
   {
    "key": "content.flags[strike_broken].meaning",
-   "text": "One more man joins every case.",
-   "words": 6,
+   "text": "Hale wants the strike broken before the vote. One more man joins every case.",
+   "words": 14,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31395,8 +31419,8 @@
   },
   {
    "key": "content.flags[survey_read].meaning",
-   "text": "Walt Pacek's reports",
-   "words": 3,
+   "text": "You found Walt Pacek's reports.",
+   "words": 5,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31407,8 +31431,8 @@
   },
   {
    "key": "content.flags[payroll_figure].meaning",
-   "text": "The special police's pay",
-   "words": 4,
+   "text": "You found out what the special police are paid.",
+   "words": 9,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31419,8 +31443,8 @@
   },
   {
    "key": "content.flags[plates_read].meaning",
-   "text": "Ostrow's plates",
-   "words": 2,
+   "text": "You kept Ostrow's plates.",
+   "words": 4,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31431,8 +31455,8 @@
   },
   {
    "key": "content.flags[lapel_lamp].meaning",
-   "text": "A brass lamp pin",
-   "words": 4,
+   "text": "You found a brass lamp pin under the seats at the union hall.",
+   "words": 13,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31455,8 +31479,8 @@
   },
   {
    "key": "content.flags[hill_signed].meaning",
-   "text": "C. Ashworth's signature",
-   "words": 3,
+   "text": "You found C. Ashworth's signature in the deposit books.",
+   "words": 9,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31467,8 +31491,8 @@
   },
   {
    "key": "content.flags[coyle_pages].meaning",
-   "text": "Coyle's payroll pages",
-   "words": 3,
+   "text": "You pulled Coyle's payroll pages out of his furnace.",
+   "words": 9,
    "kind": "tooltip",
    "screen": "the Casebook and the leads and cases that read the flag",
    "who": null,
@@ -31512,6 +31536,114 @@
    "picture": null,
    "status": "built",
    "act": 3
+  },
+  {
+   "key": "content.flags[letter_found].name",
+   "text": "Mr. Ashworth's letter",
+   "words": 3,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.flags[sorkin_tickets].name",
+   "text": "Sorkin's pawn tickets",
+   "words": 3,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.flags[sal_page].name",
+   "text": "Big Sal's ledger page",
+   "words": 4,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.flags[survey_read].name",
+   "text": "Walt Pacek's reports",
+   "words": 3,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.flags[payroll_figure].name",
+   "text": "The special police's pay",
+   "words": 4,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.flags[plates_read].name",
+   "text": "Ostrow's plates",
+   "words": 2,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.flags[lapel_lamp].name",
+   "text": "A brass lamp pin",
+   "words": 4,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.flags[hill_signed].name",
+   "text": "C. Ashworth's signature",
+   "words": 3,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
+  },
+  {
+   "key": "content.flags[coyle_pages].name",
+   "text": "Coyle's payroll pages",
+   "words": 3,
+   "kind": "label",
+   "screen": "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it",
+   "who": null,
+   "when": "once the flag is set, or on a step it starts",
+   "picture": null,
+   "status": "built",
+   "act": 2
   },
   {
    "key": "noirWords.hero",
@@ -31817,6 +31949,18 @@
    "key": "noirWords.storyStarts",
    "text": "when the first case closes",
    "words": 5,
+   "kind": "log line",
+   "screen": "the log and the prompts, a word core's sentences use",
+   "who": null,
+   "when": "in the log and on buttons",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "noirWords.rewriteBy",
+   "text": "name",
+   "words": 1,
    "kind": "log line",
    "screen": "the log and the prompts, a word core's sentences use",
    "who": null,

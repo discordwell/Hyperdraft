@@ -2,11 +2,11 @@
  "about": "Section act2 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act2",
  "brief": "Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its people, the water, its boss.",
- "rows": 320,
- "words": 1765,
+ "rows": 326,
+ "words": 1822,
  "built": {
-  "rows": 299,
-  "words": 1423
+  "rows": 305,
+  "words": 1480
  },
  "planned": {
   "rows": 21,
@@ -325,13 +325,19 @@
   {"key":"content.people[company_guard].name","kind":"person name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The company guard"},
   {"key":"content.people[coffee_wagon].name","kind":"person name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The strikers' coffee"},
   {"key":"content.flags[special_police].meaning","kind":"tooltip","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The company has hired gunmen as special police. One more man joins every case."},
-  {"key":"content.flags[strike_broken].meaning","kind":"tooltip","act":2,"status":"built","words":6,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"One more man joins every case."},
-  {"key":"content.flags[survey_read].meaning","kind":"tooltip","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Walt Pacek's reports"},
-  {"key":"content.flags[payroll_figure].meaning","kind":"tooltip","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The special police's pay"},
-  {"key":"content.flags[plates_read].meaning","kind":"tooltip","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Ostrow's plates"},
-  {"key":"content.flags[lapel_lamp].meaning","kind":"tooltip","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"A brass lamp pin"},
+  {"key":"content.flags[strike_broken].meaning","kind":"tooltip","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Hale wants the strike broken before the vote. One more man joins every case."},
+  {"key":"content.flags[survey_read].meaning","kind":"tooltip","act":2,"status":"built","words":5,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You found Walt Pacek's reports."},
+  {"key":"content.flags[payroll_figure].meaning","kind":"tooltip","act":2,"status":"built","words":9,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You found out what the special police are paid."},
+  {"key":"content.flags[plates_read].meaning","kind":"tooltip","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You kept Ostrow's plates."},
+  {"key":"content.flags[lapel_lamp].meaning","kind":"tooltip","act":2,"status":"built","words":13,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You found a brass lamp pin under the seats at the union hall."},
   {"key":"content.flags[walt_home].meaning","kind":"tooltip","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Walt Pacek is home."},
-  {"key":"content.flags[hill_signed].meaning","kind":"tooltip","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"C. Ashworth's signature"},
-  {"key":"content.flags[coyle_pages].meaning","kind":"tooltip","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Coyle's payroll pages"}
+  {"key":"content.flags[hill_signed].meaning","kind":"tooltip","act":2,"status":"built","words":9,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You found C. Ashworth's signature in the deposit books."},
+  {"key":"content.flags[coyle_pages].meaning","kind":"tooltip","act":2,"status":"built","words":9,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You pulled Coyle's payroll pages out of his furnace."},
+  {"key":"content.flags[survey_read].name","kind":"label","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Walt Pacek's reports"},
+  {"key":"content.flags[payroll_figure].name","kind":"label","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The special police's pay"},
+  {"key":"content.flags[plates_read].name","kind":"label","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Ostrow's plates"},
+  {"key":"content.flags[lapel_lamp].name","kind":"label","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"A brass lamp pin"},
+  {"key":"content.flags[hill_signed].name","kind":"label","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"C. Ashworth's signature"},
+  {"key":"content.flags[coyle_pages].name","kind":"label","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Coyle's payroll pages"}
  ]
 }

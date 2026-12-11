@@ -2,11 +2,11 @@
  "about": "Section act1 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act1",
  "brief": "Act 1: every case in its pool on every outcome and flag (lead cards, openings, lines, closes, step and room names), its people, its boss, its days off and its office passages.",
- "rows": 379,
- "words": 2451,
+ "rows": 383,
+ "words": 2471,
  "built": {
-  "rows": 366,
-  "words": 2237
+  "rows": 370,
+  "words": 2257
  },
  "planned": {
   "rows": 13,
@@ -383,14 +383,18 @@
   {"key":"content.people[brakeman].name","kind":"person name","act":1,"status":"built","words":2,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The brakeman"},
   {"key":"content.people[motorman].name","kind":"person name","act":1,"status":"built","words":2,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The motorman"},
   {"key":"content.flags[letter_burned].meaning","kind":"tooltip","act":1,"status":"built","words":5,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The butler burned the letter."},
-  {"key":"content.flags[letter_found].meaning","kind":"tooltip","act":1,"status":"built","words":3,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Mr. Ashworth's letter"},
+  {"key":"content.flags[letter_found].meaning","kind":"tooltip","act":1,"status":"built","words":5,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"You have Mr. Ashworth's letter."},
   {"key":"content.flags[cufflink].meaning","kind":"tooltip","act":1,"status":"built","words":8,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"You took a cufflink off Mr. Ashworth's desk."},
   {"key":"content.flags[fire_unanswered].meaning","kind":"tooltip","act":1,"status":"built","words":7,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Nobody answered the fire on Tar Street."},
   {"key":"content.flags[tuesday_taught].meaning","kind":"tooltip","act":1,"status":"built","words":7,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Old Tuesday taught you the chalk marks."},
   {"key":"content.flags[mark_copied].meaning","kind":"tooltip","act":1,"status":"built","words":9,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"You copied the chalk mark off the water tower."},
-  {"key":"content.flags[sorkin_tickets].meaning","kind":"tooltip","act":1,"status":"built","words":3,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Sorkin's pawn tickets"},
+  {"key":"content.flags[sorkin_tickets].meaning","kind":"tooltip","act":1,"status":"built","words":6,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"You went through Sorkin's pawn tickets."},
+  {"key":"content.flags[sal_page].meaning","kind":"tooltip","act":1,"status":"built","words":9,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"You tore Ida's page out of Big Sal's ledger."},
   {"key":"content.flags[word_out].meaning","kind":"tooltip","act":1,"status":"built","words":13,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Word is out that you're looking for Dot. Cases have more enemies now."},
-  {"key":"content.flags[ragman_paying].meaning","kind":"tooltip","act":1,"status":"built","words":15,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The Ragman has put a price on you. One of his men joins every case."},
-  {"key":"content.flags[ragman_warned].meaning","kind":"tooltip","act":1,"status":"built","words":4,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The Ragman was warned."}
+  {"key":"content.flags[ragman_paying].meaning","kind":"tooltip","act":1,"status":"built","words":11,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The Ragman's men have Dot. One of them joins every case."},
+  {"key":"content.flags[ragman_warned].meaning","kind":"tooltip","act":1,"status":"built","words":4,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"The Ragman was warned."},
+  {"key":"content.flags[letter_found].name","kind":"label","act":1,"status":"built","words":3,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Mr. Ashworth's letter"},
+  {"key":"content.flags[sorkin_tickets].name","kind":"label","act":1,"status":"built","words":3,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Sorkin's pawn tickets"},
+  {"key":"content.flags[sal_page].name","kind":"label","act":1,"status":"built","words":4,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Big Sal's ledger page"}
  ]
 }

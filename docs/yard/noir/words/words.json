@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1511,
-  "rewritten": 735,
-  "cut": 61,
+  "kept": 1512,
+  "rewritten": 742,
+  "cut": 65,
   "added": 7,
-  "before": 12020,
-  "after": 11105
+  "before": 12104,
+  "after": 11126
  },
  "entries": [
   {
@@ -1452,259 +1452,266 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179",
+   "key": "yard/packages/client/src/encounter/chips.ts:181",
    "old": "{i.name} · Block {p.amount}",
    "new": "{i.name} · Block {p.amount}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:181:2",
    "old": "Gains {p.amount} Block. {words(\"shield\", { n: p.amount }).line}",
    "new": "Gains {p.amount} Block. {words(\"shield\", { n: p.amount }).line}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:179:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:181:3",
+   "old": null,
+   "new": "Gives {p.name} {p.amount} Block.",
+   "why": "Her Mark 4d (engine's ask 7, item 5, ruling 10), written under VOICE.md and read aloud: the Diver's Stand Between gives Mayor Hale the Block wherever the Diver stands, so the chip names him («Gives Mayor Hale 12 Block.»), as the line beside it names the enemy on its left; plain, exact and to you, under the pointer only (rule 7)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:181:4",
    "old": "Gives the enemy on its left {p.amount} Block.",
    "new": "Gives the enemy on its left {p.amount} Block.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:184",
+   "key": "yard/packages/client/src/encounter/chips.ts:186",
    "old": "{i.name} · {name} {p.stacks}",
    "new": "{i.name} · {name} {p.stacks}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:184:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:186:2",
    "old": "{p.stacks} {name} on you. {what}",
    "new": "Puts {p.stacks} {name} on you. {what}",
    "why": "cold read r2: ««stacks» «name» on you» had no verb",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:185",
+   "key": "yard/packages/client/src/encounter/chips.ts:187",
    "old": "{i.name} · {name} +{p.stacks}",
    "new": "{i.name} · {name} +{p.stacks}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:185:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:187:2",
    "old": "{p.on === \"self\" ? \"It gains\" : \"Every enemy gains\"} {p.stacks} {name}. {what}",
    "new": "{p.on === \"self\" ? \"It gains\" : \"Every enemy gains\"} {p.stacks} {name}. {what}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:192",
+   "key": "yard/packages/client/src/encounter/chips.ts:194",
    "old": "{i.name} · {names} {count === 1 ? \"comes\" : \"come\"} in",
    "new": "{i.name} · {names} {count === 1 ? \"comes\" : \"come\"} in",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196",
+   "key": "yard/packages/client/src/encounter/chips.ts:198",
    "old": "{i.name} · Leaves",
    "new": "{i.name} · Leaves",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:198:2",
    "old": "Walks out of the fight.",
    "new": "Walks out of the fight.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:196:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:198:3",
    "old": "{p.count} walk out of the fight.",
    "new": "{p.count} walk out of the fight.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:199",
+   "key": "yard/packages/client/src/encounter/chips.ts:201",
    "old": "{i.name} · {p.name}",
    "new": "{i.name} · {p.name}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:202",
+   "key": "yard/packages/client/src/encounter/chips.ts:204",
    "old": "{i.name} · {p.name}",
    "new": "{i.name} · {p.name}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:205",
+   "key": "yard/packages/client/src/encounter/chips.ts:207",
    "old": "{i.name} · Pours you one",
    "new": "{i.name} · Pours you one",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209",
+   "key": "yard/packages/client/src/encounter/chips.ts:211",
    "old": "{i.name} · Advance {p.n}",
    "new": "{i.name} · Advance {p.n}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:211:2",
    "old": "Fills {p.n} of the rival's boxes.",
    "new": "Fills {p.n} more of the red track.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:209:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:211:3",
    "old": "{m.name}: {m.filled} of {m.size}, {p.n} more if you end now.",
    "new": "{m.name}: {m.filled} of {m.size}, {p.n} more if you end now.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:216",
+   "key": "yard/packages/client/src/encounter/chips.ts:218",
    "old": "{i.name} · {p.name} {p.amount}",
    "new": "{i.name} · {p.name} {p.amount}",
    "why": "Her Mark 4b (screen's K5), a string the screen adds: the room's move's chip title when its water hurts a kind it names (rule 60), as Block's and Advance's titles read: the move, the kind, the number.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:216:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:218:2",
    "old": "Each {p.name} takes {p.amount}.",
    "new": "Each {p.name} takes {p.amount}.",
    "why": "Her Mark 4b (screen's K5), a string the screen adds: the chip's one plain line (VOICE rule 7), the faces beside it saying who.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220",
+   "key": "yard/packages/client/src/encounter/chips.ts:222",
    "old": "{i.name} · −{p.n}",
    "new": "{i.name} · −{p.n}",
    "why": "Her Mark 4b (screen's K5), a string the screen adds: the room's move's chip title when it drains the red track (rule 60), Advance's title the other way.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:222:2",
    "old": "Takes {p.n} off the red track.",
    "new": "Takes {p.n} off the red track.",
    "why": "Her Mark 4b (screen's K5), a string the screen adds: Advance's line ('Fills {p.n} more of the red track.') the other way; the red track is W7's name for the rival's meter.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:220:3",
+   "key": "yard/packages/client/src/encounter/chips.ts:222:3",
    "old": "{m.name}: {m.filled} of {m.size}, {p.n} less if you end now.",
    "new": "{m.name}: {m.filled} of {m.size}, {p.n} less if you end now.",
    "why": "Her Mark 4b (screen's K5), a string the screen adds: Advance's line with its meter ('{p.n} more if you end now') the other way.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:227",
+   "key": "yard/packages/client/src/encounter/chips.ts:229",
    "old": "It will take {to.count}, where it takes {step?.size ?? 0} now.",
    "new": "It will need {to.count} symbols instead of {step?.size ?? 0}.",
    "why": "cold read r1: «It will take «count», where it takes «…» now» was not said",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:228",
+   "key": "yard/packages/client/src/encounter/chips.ts:230",
    "old": "{i.name} · Rewrite",
    "new": "{i.name} · Rewrite",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:228:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:230:2",
    "old": "{words(\"rewrite\", { step: step?.name ?? p.step, to: p.name }).line}{counts}",
    "new": "{words(\"rewrite\", { step: step?.name ?? p.step, to: p.name }).line}{counts}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:232",
+   "key": "yard/packages/client/src/encounter/chips.ts:234",
    "old": "{i.name} · Changes a move",
    "new": "{i.name} · Changes a move",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:232:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:234:2",
    "old": "One of its moves becomes another.",
    "new": "One of its moves becomes another.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:241",
+   "key": "yard/packages/client/src/encounter/chips.ts:243",
    "old": "A reward.",
    "new": "A reward.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:244",
+   "key": "yard/packages/client/src/encounter/chips.ts:246",
    "old": "{i.name} · Heal {p.amount}",
    "new": "{i.name} · Heal {p.amount}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:244:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:246:2",
    "old": "Heals {p.amount}.",
    "new": "Heals {p.amount}.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:262",
+   "key": "yard/packages/client/src/encounter/chips.ts:264",
    "old": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the interest starts, and it grows every turn after.",
    "new": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the Ragman starts gaining 2 Grit every turn.",
    "why": "cold read r2: «the interest» was never named as something an enemy has; the line says what the loft's interest does (content-noir act1/spine.ts:229, 2 Grit to the Ragman each turn after the count). The title «Interest due in 5» keeps the word. It is the only interest in the game; a second would need its own line",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:286",
+   "key": "yard/packages/client/src/encounter/chips.ts:288",
    "old": "As they come in",
    "new": "As they come in",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:299",
+   "key": "yard/packages/client/src/encounter/chips.ts:301",
    "old": "{words(\"folder\").line} {setsLine(sets)}",
    "new": "{words(\"folder\").line} {setsLine(sets)}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:301",
+   "key": "yard/packages/client/src/encounter/chips.ts:303",
    "old": "It fills the case's last steps: the case closes, and nobody comes in.",
    "new": "That fills the last steps, so the case closes before anyone else comes in.",
    "why": "cold read r1: «It fills the case's last steps: the case closes» was a machine's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:303",
+   "key": "yard/packages/client/src/encounter/chips.ts:305",
    "old": "They come back each time the room is cleared.",
    "new": "They come back each time the room is cleared.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:303:2",
+   "key": "yard/packages/client/src/encounter/chips.ts:305:2",
    "old": "The room is clear, so the next wave comes in at once.",
    "new": "The room is clear, so the next wave comes in at once.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/chips.ts:331",
+   "key": "yard/packages/client/src/encounter/chips.ts:333",
    "old": "Next turn · {c.tip.title}",
    "new": "Next turn · {c.tip.title}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -7348,29 +7355,29 @@
   {
    "key": "plan:STORY.md §5.1 [Day 9]",
    "old": "The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money.",
-   "new": "The Ragman's men have Dot. One of them joins every case.",
-   "why": "the plan's day-9 flag in the game's words (rule 7): what happened, and what it changes; \"every hard case on the waterfront\" was a story line in a tooltip",
+   "new": null,
+   "why": "said by key content.flags[ragman_paying].meaning, where Her Mark 4d (C1) built the table's words for it; one string for one thing",
    "section": "act1"
   },
   {
    "key": "plan:STORY.md §5.1 [Cracked]",
    "old": "Under Dot's lockpicks, a clipping: my picture, from the captain's trial. \"Ragman's kid,\" Tuesday said. \"Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her.\"",
-   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
-   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it Ruling (notes/rulings.md, 2026-12-09): the check: 37 words on every run, two facts and a warning about a later act, and VOICE lists its older form as Tuesday's wrong line. Cut to what he says to this man at his fire, over Dot's tin of picks: whose she was, and the mark. Where the others go is Act 3's to show.",
+   "new": null,
+   "why": "said by key noirStory.cases[the_jungle_under_the_viaduct].cracked[0], built in these words («The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it Ruling (notes/rulings.md, 2026-12-09): the check: 37 words on every run, two facts and a warning about a later act, and VOICE lists its older form as Tuesday's wrong line. Cut to what he says to this man at his fire, over Dot's tin of picks: whose she was, and the mark. Where the others go is Act 3's to show.",
    "section": "act1"
   },
   {
    "key": "plan:STORY.md §5.1 [Passed]",
    "old": "The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. \"Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill.\"",
-   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
-   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477 Ruling (notes/rulings.md, 2026-12-09): the same close either way.",
+   "new": null,
+   "why": "said by key noirStory.cases[the_jungle_under_the_viaduct].passed[0], built in these words («The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477 Ruling (notes/rulings.md, 2026-12-09): the same close either way.",
    "section": "act1"
   },
   {
    "key": "plan:STORY.md §5.1 [Arrival]",
    "old": "Come about a debt, Mr. Sloane? You witnessed hers, at my stove.",
-   "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
-   "why": "the plan's line as the loft opens, with Dot in his cage: \"this one\" is the girl in the cage, and the stove is panel 4's (rule 1)",
+   "new": null,
+   "why": "said by key content.cases[the_ledger_cage].opening.says, content.cases[sorkins_vault].opening.says and content.cases[the_roofs].opening.says, built in these words («Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: the plan's line as the loft opens, with Dot in his cage: \"this one\" is the girl in the cage, and the stove is panel 4's (rule 1)",
    "section": "act1"
   },
   {
@@ -9176,7 +9183,7 @@
    "key": "plan:STORY.md §5.2 [Day 9]",
    "old": "Hale wants the strike broken before the vote.",
    "new": null,
-   "why": "Replaced: the same line sits on content.flags[dunne_paying].meaning, which the plan renames strike_broken.",
+   "why": "said by key content.flags[strike_broken].meaning, whose first sentence it is since Her Mark 4d (item 2); one string for one thing. Before: Replaced: the same line sits on content.flags[dunne_paying].meaning, which the plan renames strike_broken.",
    "section": "act2"
   },
   {
@@ -11763,126 +11770,126 @@
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:39",
+   "key": "yard/packages/client/src/run/Over.tsx:36",
    "old": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
    "new": "That'll do, Mr. Sloane. We'll keep this one.",
    "why": "Strand, beside his portrait, closing a statement. Shown only on a profile that has lost a run, and so has sat in Room 9 while Strand took the statement from the top (act3): \"keep this one\" answers that. A profile that has never lost sees no line, since nothing has set the statement up. The count is cut: \"once\" contradicted \"keep this one\", and a number dropped into a fixed sentence read as a machine's. Words stand after cold read r2, which met it with no Strand and no Room 9 before it: a player who sees it has sat across from that face in Room 9 (act3 screen 97: \"Take it from the top.\") and met his name at Section Four (act2). The picture now gives \"this one\" its object: Strand's portrait squares the typed statement on Room 9's table",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:113",
+   "key": "yard/packages/client/src/run/Over.tsx:59",
    "old": "HP {l.hpClose}.",
    "new": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "why": "a closed case that cost nothing: \"No HP lost.\" (cold read r2 found \"HP 58.\" said nothing a player needs); a heal comes after, in the order it happened",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:113:2",
+   "key": "yard/packages/client/src/run/Over.tsx:59:2",
    "old": "HP {l.hpIn} to {l.hpClose}.",
    "new": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "why": "what the fight cost, then what the close healed, in the order they happened. Cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as a heal of 6 that left him 12 lower; the heal now follows the fight: \"HP 70 to 58, then healed 6.\" (the heal moves here from Over.tsx:129:2)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:114",
+   "key": "yard/packages/client/src/run/Over.tsx:60",
    "old": "Augie went down.",
    "new": "You died here.",
    "why": "the lost tile's one line, which the screen reader also reads (it has no HP line: the case never closed). Cold read r2: \"The run ended here.\" is nobody's sentence, and a person says \"You died here.\"; Room 9 calls a loss dying (\"You say you died\"). The game's own words, to \"you\" (VOICE rule 7)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:114:2",
+   "key": "yard/packages/client/src/run/Over.tsx:60:2",
    "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
    "new": "Closed the case.",
    "why": "a closed case's tooltip starts with how it ended; the heal moves after the HP line (Over.tsx:128:2), since cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as numbers that disagree",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:115",
+   "key": "yard/packages/client/src/run/Over.tsx:61",
    "old": "Day {l.day}: {l.beat ? \"on the beat, \" : \"\"}{l.name}",
    "new": "Day {l.day}: {l.name}",
    "why": "cold read r1 asked; it stands: a label, read «Day 4: The Fire Bell»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:115:2",
+   "key": "yard/packages/client/src/run/Over.tsx:61:2",
    "old": "{how}{hp}",
    "new": "{how}{hp}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:122",
+   "key": "yard/packages/client/src/run/Over.tsx:68",
    "old": "HP {l.hpIn} to {l.hpOut}.",
    "new": "HP {l.hpIn} to {l.hpOut}.",
    "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads. Stands after cold read r2, which saw no rest in it: the tooltip's title over it reads \"Day 10: Rest\" (chrome's), and the rise is the rest's heal",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:123",
+   "key": "yard/packages/client/src/run/Over.tsx:69",
    "old": "Day {l.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
    "new": "Day {l.day}: {name}",
    "why": "cold read r1: the read showed «Day «day»: «…»«…»»; {name} is the day off's name as the word table gives it (Rest, Study, Shop), capitalized as now",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:198",
+   "key": "yard/packages/client/src/run/Over.tsx:142",
    "old": "The run is won.",
    "new": "You won.",
    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is won.\" was nobody's sentence. Stands after cold read r2: a heading read at a glance, not a line anybody says; without it a player who skipped the ending's panels cannot tell the run is over",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:198:2",
+   "key": "yard/packages/client/src/run/Over.tsx:142:2",
    "old": "The run is lost.",
    "new": "You lost.",
    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is lost.\" was nobody's sentence. Stands after cold read r2, which thought the struck tile says it: the tile says where, the heading says that the run is over, in two words",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:214",
+   "key": "yard/packages/client/src/run/Over.tsx:158",
    "old": "NEW RUN",
    "new": "NEW RUN",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:214:2",
+   "key": "yard/packages/client/src/run/Over.tsx:158:2",
    "old": "AGAIN, FROM THE TOP",
    "new": "AGAIN, FROM THE TOP",
    "why": "passes: the owner's dated wording (BRIEF 5.17), and a phrase people say (\"again, from the top\")",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:216",
+   "key": "yard/packages/client/src/run/Over.tsx:160",
    "old": "TITLE",
    "new": "TITLE",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:228",
+   "key": "yard/packages/client/src/run/Over.tsx:172",
    "old": "Your deck, {run.deck.length} cards",
    "new": "Your deck, {run.deck.length} cards",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:235",
+   "key": "yard/packages/client/src/run/Over.tsx:179",
    "old": "×{g.n}",
    "new": "×{g.n}",
    "why": "a count beside a card's name; a label. Cold read r2: needed, the counts",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:243",
+   "key": "yard/packages/client/src/run/Over.tsx:187",
    "old": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "new": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:243:2",
+   "key": "yard/packages/client/src/run/Over.tsx:187:2",
    "old": "Point at one for what it does.",
    "new": "Point at one for what it does.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -12470,49 +12477,49 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:220",
+   "key": "yard/packages/client/src/shared/app/store.ts:218",
    "old": "{nameIn(enc, uid)} is no longer staged: {where}.",
    "new": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
    "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out. Check A's open list: the reasons are the code's own `where` (store.ts:202), word for word the table's, so apply.ts writes it; a player reads the same words",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:228",
+   "key": "yard/packages/client/src/shared/app/store.ts:226",
    "old": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
    "new": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
    "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:230",
+   "key": "yard/packages/client/src/shared/app/store.ts:228",
    "old": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
    "new": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
    "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:988",
+   "key": "yard/packages/client/src/shared/app/store.ts:987",
    "old": "You are off the notes now. The rats keep coming.",
    "new": "You're on your own now. The rats will keep coming.",
    "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1166",
+   "key": "yard/packages/client/src/shared/app/store.ts:1161",
    "old": "That card cannot be spent.",
    "new": "That card cannot be spent.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1168",
+   "key": "yard/packages/client/src/shared/app/store.ts:1163",
    "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
    "new": "Your spend slots are full.",
    "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1254",
+   "key": "yard/packages/client/src/shared/app/store.ts:1249",
    "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
    "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "why": "cold read r1: «returned: spend limit «n»» was a receipt",
@@ -12715,280 +12722,280 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:320",
-   "old": "You draw {drawn.join(\", \")}.",
-   "new": "You draw {drawn.join(\", \")}.",
-   "why": "passes: a plain line in the log, which a player opens to check what happened",
+   "key": "yard/packages/protocol/src/narrate.ts:322",
+   "old": "You draw {drawn.join(drawn.some((d) => d.includes(\",\")) ? \"; \" : \", \")}.",
+   "new": "You draw {drawn.join(drawn.some((d) => d.includes(\",\")) ? \"; \" : \", \")}.",
+   "why": "passes: a plain line in the log, which a player opens to check what happened The trunk (2026-12-11, beast T5 r3): a card whose name holds a comma is told apart by semicolons; no card of Her Mark's has one, so its log reads as before.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:368",
+   "key": "yard/packages/protocol/src/narrate.ts:370",
    "old": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "new": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:368:2",
+   "key": "yard/packages/protocol/src/narrate.ts:370:2",
    "old": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "new": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:376",
+   "key": "yard/packages/protocol/src/narrate.ts:378",
    "old": "{n.card(e.card)} gets its symbols back.",
    "new": "{n.card(e.card)} gets its symbols back.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:379",
+   "key": "yard/packages/protocol/src/narrate.ts:381",
    "old": "Your hand is full.",
    "new": "Your hand is full.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:384",
+   "key": "yard/packages/protocol/src/narrate.ts:386",
    "old": "(not an attack)",
    "new": "(not an attack)",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:393",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
-   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
+   "key": "yard/packages/protocol/src/narrate.ts:395",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too. The trunk (2026-12-11, beast T5) names the hero's health by its own word ({you ? heroHealthWord(w) : healthWord(w)}; \"HP\" either way in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:394",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
-   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
+   "key": "yard/packages/protocol/src/narrate.ts:396",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too. The trunk (2026-12-11, beast T5) names the hero's health by its own word ({you ? heroHealthWord(w) : healthWord(w)}; \"HP\" either way in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:397",
-   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {healthWord(w)} lost.",
-   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No {healthWord(w)} lost.",
-   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
+   "key": "yard/packages/protocol/src/narrate.ts:399",
+   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {you ? heroHealthWord(w) : healthWord(w)} lost.",
+   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No {you ? heroHealthWord(w) : healthWord(w)} lost.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too. The trunk (2026-12-11, beast T5) names the hero's health by its own word ({you ? heroHealthWord(w) : healthWord(w)}; \"HP\" either way in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:398",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
-   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
+   "key": "yard/packages/protocol/src/narrate.ts:400",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} {you ? heroHealthWord(w) : healthWord(w)}.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too. The trunk (2026-12-11, beast T5) names the hero's health by its own word ({you ? heroHealthWord(w) : healthWord(w)}; \"HP\" either way in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:403",
+   "key": "yard/packages/protocol/src/narrate.ts:405",
    "old": "You heal {e.delta}, to {e.after}.",
    "new": "You heal {e.delta} and have {e.after} HP.",
    "why": "cold read r2: «, to «after»» read as a template's tail",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:415",
+   "key": "yard/packages/protocol/src/narrate.ts:417",
    "old": "Drunk {e.after}.",
    "new": "Your Drunk is {e.after}.",
    "why": "cold read r2: «Drunk 3.» is a label, not a log's sentence; the card text's own words («Your Drunk becomes 0»)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:418",
+   "key": "yard/packages/protocol/src/narrate.ts:420",
    "old": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
    "new": "You can spend {Math.abs(e.delta)} {e.delta > 0 ? \"more\" : \"fewer\"} {Math.abs(e.delta) === 1 ? \"card\" : \"cards\"} this {e.lasts}.",
    "why": "cold read r1: «Spend limit +«delta»» was a receipt",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:447",
+   "key": "yard/packages/protocol/src/narrate.ts:449",
    "old": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "new": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:451",
+   "key": "yard/packages/protocol/src/narrate.ts:453",
    "old": "Hunch: {e.wilds} wild.",
    "new": "Hunch: {e.wilds} wild.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:455",
+   "key": "yard/packages/protocol/src/narrate.ts:457",
    "old": "The Floor: {e.wilds} wild.",
    "new": "Bad hand: {e.wilds} wild.",
    "why": "as SpendClip.tsx:333, the log's line beside «Hunch: 1 wild.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:467",
+   "key": "yard/packages/protocol/src/narrate.ts:469",
    "old": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
    "new": "{e.added} saved for the next steps.",
    "why": "cold read r2: «(«…» in all)» read as generated; the spend's «Saved for the next steps» chip shows what is held, so the log says what was added",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:475",
+   "key": "yard/packages/protocol/src/narrate.ts:477",
    "old": "Out of the picture: {leaving(e.leaves, before)}.",
    "new": "Out of the picture: {leaving(e.leaves, before)}.",
    "why": "Her Mark 4b (engine's R6), a log line the text game adds: a bystander who leaves the picture when a step fills (the strikers climbing out at Sluice Gate Nine), named as the log names who comes in.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:479",
+   "key": "yard/packages/protocol/src/narrate.ts:481",
    "old": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "new": "{n.step(e.step)} turns into {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "why": "cold read r1: «is Rewritten to» was a machine's; the words of symbols.ts:325",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:482",
+   "key": "yard/packages/protocol/src/narrate.ts:484",
    "old": "The rival's meter: {e.after}.",
    "new": "The red track is at {e.after}.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:485",
+   "key": "yard/packages/protocol/src/narrate.ts:487",
    "old": "The rival's meter is full.",
    "new": "The red track is full.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:491",
+   "key": "yard/packages/protocol/src/narrate.ts:493",
    "old": "Turn {e.turn}.",
    "new": "Turn {e.turn}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:496",
+   "key": "yard/packages/protocol/src/narrate.ts:498",
    "old": "You go down{when}.",
    "new": "You go down{when}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:500",
+   "key": "yard/packages/protocol/src/narrate.ts:502",
    "old": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
    "new": "{e.delta >= 0 ? \"You get\" : \"You pay\"} {Math.abs(e.delta)} gold and have {e.after}.",
    "why": "cold read r2: «, «after» in all» read as generated; a sentence, the way the heal's now reads",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:513",
+   "key": "yard/packages/protocol/src/narrate.ts:515",
    "old": "Relic, drawn at random: {n.relic(e.relic)}.",
    "new": "Relic, drawn at random: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:513:2",
+   "key": "yard/packages/protocol/src/narrate.ts:515:2",
    "old": "Relic: {n.relic(e.relic)}.",
    "new": "Relic: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:516",
+   "key": "yard/packages/protocol/src/narrate.ts:518",
    "old": "(it leaves at the end of the {e.lifetime})",
    "new": "(it leaves at the end of the {e.lifetime})",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:518",
+   "key": "yard/packages/protocol/src/narrate.ts:520",
    "old": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "new": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:523",
+   "key": "yard/packages/protocol/src/narrate.ts:525",
    "old": "Act {e.act}, day {e.day}.",
    "new": "Act {e.act}, day {e.day}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:529",
+   "key": "yard/packages/protocol/src/narrate.ts:531",
    "old": "The run is won.",
    "new": "The run is won.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:529:2",
+   "key": "yard/packages/protocol/src/narrate.ts:531:2",
    "old": "The run is over.",
    "new": "The run is over.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:541",
+   "key": "yard/packages/protocol/src/narrate.ts:543",
    "old": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
    "new": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
    "why": "Words build (2026-12-09), a string stage 4a added: the act card in the log (rule 186); a line every game shares, kept. It reads the act's name, which the table cuts (content.acts[*].name): W3, which takes the name off the act card, takes it off this line too. the fixer (2026-12-09), the words build's lookers: the log printed the cut name, «ACT TWO: BLACK WATER.»; a game whose words say `actNames: false` (Her Mark's) prints the act's number alone, as its act card does",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:549",
+   "key": "yard/packages/protocol/src/narrate.ts:551",
    "old": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "new": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "why": "Words build (2026-12-09): a line every game shares; HG put the total's form in the game's words (Words.totals), so the cold read's fix (no brackets) is noirWords.totals «to»: «you gain 3 Block, to 8.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:552",
+   "key": "yard/packages/protocol/src/narrate.ts:554",
    "old": "You gain {e.delta} energy ({e.after}).",
    "new": "You gain {e.delta} energy and have {e.after}.",
    "why": "as narrate.ts:465",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:576",
+   "key": "yard/packages/protocol/src/narrate.ts:578",
    "old": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "new": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:579",
+   "key": "yard/packages/protocol/src/narrate.ts:581",
    "old": "{n.card(e.card)} leaves your deck.",
    "new": "{n.card(e.card)} leaves your deck.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:585",
+   "key": "yard/packages/protocol/src/narrate.ts:587",
    "old": "{raised.name} is raised to {raised.tierMark.word}.",
    "new": "{raised.name} is raised to {raised.tierMark.word}.",
    "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a card raised to a tier the game names; a line every game shares, kept",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:595",
+   "key": "yard/packages/protocol/src/narrate.ts:597",
    "old": "Kit: {e.piece.name}.",
    "new": "Kit: {e.piece.name}.",
    "why": "engine, Her Mark 4c (rule 190), written under VOICE.md and read aloud: a piece goes into the kit (a find, the carried chalk, the boss's top-up), said as the log says a relic; the game's own plain words",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:595:2",
+   "key": "yard/packages/protocol/src/narrate.ts:597:2",
    "old": "Kit: {e.piece.name}, in place of {e.replaced.name}.",
    "new": "Kit: {e.piece.name}, in place of {e.replaced.name}.",
    "why": "engine, Her Mark 4c (rule 191), written under VOICE.md and read aloud: an elite's piece puts out the one it replaces; the game's own plain words",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:599",
+   "key": "yard/packages/protocol/src/narrate.ts:601",
    "old": "Your kit has no room for {e.find.name}.",
    "new": "Your kit has no room for {e.find.name}.",
    "why": "engine, Her Mark 4c (rule 190), written under VOICE.md and read aloud: a find the kit did not take; the 15 gold line follows; the game's own plain words",
@@ -15524,8 +15531,8 @@
   {
    "key": "content.flags[letter_found].meaning",
    "old": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
-   "new": "Mr. Ashworth's letter",
-   "why": "Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence",
+   "new": "You have Mr. Ashworth's letter.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you have Mr. Ashworth's letter»; a thing's name there read «if Mr. Ashworth's letter», no sentence. The name this entry held is the flag's name now (content.flags[letter_found].name). Before: Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence",
    "section": "act1"
   },
   {
@@ -15559,15 +15566,22 @@
   {
    "key": "content.flags[joe_named].meaning",
    "old": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
-   "new": "The drowned man at the morgue is Whistling Joe Mercer.",
-   "why": "cold read r1 asked; it stands: it shows in the Casebook only once the flag is set, in the case that names him",
+   "new": "You know the drowned man at the morgue is Whistling Joe Mercer.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: as a clause after «if» the meaning asked whether he is («if the drowned man at the morgue is Whistling Joe Mercer»), where the flag says you know it (No Name on the Tag, or the Reading Room's Read one more page, names him); said to you, as the Casebook's other lines are. Before: cold read r1 asked; it stands: it shows in the Casebook only once the flag is set, in the case that names him",
    "section": "chrome"
   },
   {
    "key": "content.flags[sorkin_tickets].meaning",
    "old": "Augie read Abe Sorkin's pawn tickets.",
-   "new": "Sorkin's pawn tickets",
-   "why": "Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are",
+   "new": "You went through Sorkin's pawn tickets.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you went through Sorkin's pawn tickets» (went through, not read: «if you read» reads as now); a thing's name there read «if Sorkin's pawn tickets», no sentence. The name this entry held is the flag's name now (content.flags[sorkin_tickets].name). Before: Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are",
+   "section": "act1"
+  },
+  {
+   "key": "content.flags[sal_page].meaning",
+   "old": null,
+   "new": "You tore Ida's page out of Big Sal's ledger.",
+   "why": "Her Mark 4d (C1), written under VOICE.md and read aloud: the plan's line (story v3 BUILD 5, C1: «Augie tore Ida Pruitt's page out of Big Sal's ledger: one girl, on account, 1921, witness A. Sloane.») said to you, as the other Act 1 meanings are, and as the close shows it (Augie's hand tearing the page; Sal: «Tear it out if you like, Sloane.»); the row's words are the close's picture (new:sal-close:ledger-row), so the meaning does not say them again. A condition reads it «if you tore Ida's page out of Big Sal's ledger»",
    "section": "act1"
   },
   {
@@ -15580,8 +15594,8 @@
   {
    "key": "content.flags[ragman_paying].meaning",
    "old": "The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money.",
-   "new": "The Ragman has put a price on you. One of his men joins every case.",
-   "why": "the game's own words, to 'you' (rule 7); shown in the Casebook and on what reads the flag; the built flag (the plan's is row 475)",
+   "new": "The Ragman's men have Dot. One of them joins every case.",
+   "why": "Story v2 C1 (Her Mark 4d): the plan's day-9 line, which plan:STORY.md §5.1 [Day 9] held until C1 built it here (its reason: the plan's day-9 flag in the game's words (rule 7): what happened, and what it changes; \"every hard case on the waterfront\" was a story line in a tooltip); from day 9 the road kid says the Ragman's men grabbed her. A condition reads its first sentence, «if the Ragman's men have Dot». Before: the game's own words, to 'you' (rule 7); shown in the Casebook and on what reads the flag; the built flag (the plan's is row 475) It said «The Ragman has put a price on you. One of his men joins every case.»",
    "section": "act1"
   },
   {
@@ -15601,36 +15615,36 @@
   {
    "key": "content.flags[strike_broken].meaning",
    "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
-   "new": "One more man joins every case.",
-   "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it",
+   "new": "Hale wants the strike broken before the vote. One more man joins every case.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: as a clause after «if» the meaning said what the day changes, not what happened («if one more man joins every case»), so it says first what happened, the plan's day-9 line (STORY.md 5.2; plan:STORY.md §5.2 [Day 9] said it sat here, and now it does), then what it changes, as day 5 and Acts 1 and 3 say theirs; a condition reads «if Hale wants the strike broken before the vote». Before: Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it",
    "section": "act2"
   },
   {
    "key": "content.flags[survey_read].meaning",
    "old": "Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station.",
-   "new": "Walt Pacek's reports",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: shorten the Casebook's entries to the names alone. Every report is on Number Nine.",
+   "new": "You found Walt Pacek's reports.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found Walt Pacek's reports»; a thing's name there read «if Walt Pacek's reports», no sentence. The name this entry held is the flag's name now (content.flags[survey_read].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): the reader: shorten the Casebook's entries to the names alone. Every report is on Number Nine.",
    "section": "act2"
   },
   {
    "key": "content.flags[payroll_figure].meaning",
    "old": "Augie knows the dig's payroll figure from Coyle's bookkeeper.",
-   "new": "The special police's pay",
-   "why": "An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure.",
+   "new": "You found out what the special police are paid.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found out what the special police are paid» (Rosa's close says the figure); a thing's name there read «if the special police's pay», no sentence. The name this entry held is the flag's name now (content.flags[payroll_figure].name). Before: An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure.",
    "section": "act2"
   },
   {
    "key": "content.flags[plates_read].meaning",
    "old": "Augie has read Ostrow's plates of Section Four.",
-   "new": "Ostrow's plates",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); Ostrow's name is under his portrait in Glass Plates.",
+   "new": "You kept Ostrow's plates.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you kept Ostrow's plates» (Ostrow's close: «You keep the plates.»); a thing's name there read «if Ostrow's plates», no sentence. The name this entry held is the flag's name now (content.flags[plates_read].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); Ostrow's name is under his portrait in Glass Plates.",
    "section": "act2"
   },
   {
    "key": "content.flags[lapel_lamp].meaning",
    "old": "Augie picked up a brass lamp pin under the union hall's seats.",
-   "new": "A brass lamp pin",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was.",
+   "new": "You found a brass lamp pin under the seats at the union hall.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found a brass lamp pin under the seats at the union hall» (the optional step The pin under the seats, in the scene The Union Hall); a thing's name there read «if a brass lamp pin», no sentence. The name this entry held is the flag's name now (content.flags[lapel_lamp].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was.",
    "section": "act2"
   },
   {
@@ -15643,15 +15657,15 @@
   {
    "key": "content.flags[hill_signed].meaning",
    "old": null,
-   "new": "C. Ashworth's signature",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed.",
+   "new": "You found C. Ashworth's signature in the deposit books.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found C. Ashworth's signature in the deposit books» (the step The deposit books); a thing's name there read «if C. Ashworth's signature», no sentence. The name this entry held is the flag's name now (content.flags[hill_signed].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed.",
    "section": "act2"
   },
   {
    "key": "content.flags[coyle_pages].meaning",
    "old": null,
-   "new": "Coyle's payroll pages",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader).",
+   "new": "You pulled Coyle's payroll pages out of his furnace.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you pulled Coyle's payroll pages out of his furnace» (the step The pages that haven't burned, at Coyle's Furnace); a thing's name there read «if Coyle's payroll pages», no sentence. The name this entry held is the flag's name now (content.flags[coyle_pages].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader).",
    "section": "act2"
   },
   {
@@ -15674,6 +15688,69 @@
    "new": "You put down the man in the rain without saying his name.",
    "why": "the game's words to 'you' (VOICE 7); the last image reads it",
    "section": "act3"
+  },
+  {
+   "key": "content.flags[letter_found].name",
+   "old": null,
+   "new": "Mr. Ashworth's letter",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act1"
+  },
+  {
+   "key": "content.flags[sorkin_tickets].name",
+   "old": null,
+   "new": "Sorkin's pawn tickets",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act1"
+  },
+  {
+   "key": "content.flags[sal_page].name",
+   "old": null,
+   "new": "Big Sal's ledger page",
+   "why": "Her Mark 4d (C1), written under VOICE.md and read aloud: the Ball's eighth exhibit (story v2 C1; wave c's ruling 9 left it for C1), named as a thing, as the other exhibits are; the table had none (BUILD-WORDS 3, C1's row, gives only its Casebook line to Act 1). The page is Ida's, but «Ida's paper» is the 1921 note on the blotter (VOICE.md, the story's terms), so the name says whose ledger it came out of",
+   "section": "act1"
+  },
+  {
+   "key": "content.flags[survey_read].name",
+   "old": null,
+   "new": "Walt Pacek's reports",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[payroll_figure].name",
+   "old": null,
+   "new": "The special police's pay",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[plates_read].name",
+   "old": null,
+   "new": "Ostrow's plates",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[lapel_lamp].name",
+   "old": null,
+   "new": "A brass lamp pin",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[hill_signed].name",
+   "old": null,
+   "new": "C. Ashworth's signature",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
+  },
+  {
+   "key": "content.flags[coyle_pages].name",
+   "old": null,
+   "new": "Coyle's payroll pages",
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name",
+   "section": "act2"
   },
   {
    "key": "noirWords.hero",
@@ -15855,6 +15932,13 @@
    "old": "when the first case closes",
    "new": "when the first case closes",
    "why": "The merge with the trunk (2026-12-10): the trunk's words for the text game's «story» before any passage, «No story yet: it starts when the first case closes.»; plain, understood cold, kept",
+   "section": "chrome"
+  },
+  {
+   "key": "noirWords.rewriteBy",
+   "old": "name",
+   "new": "name",
+   "why": "Her Mark 4d (engine, item 3): not a word on screen: how a Rewrite reads in a tip, an intent and a rival's result (Words.rewriteBy), by the step's own name and what it becomes or asks now",
    "section": "chrome"
   },
   {

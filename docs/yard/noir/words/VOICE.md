@@ -20,6 +20,8 @@ The people in the picture talk to Augie Sloane. The picture, the board and the n
    Right: Sal, over the ledger page that reads the row: "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed." Wrong: the cousins on the frozen frame, the case card and the fight · "They keep the car on Pier Nine." (planted)
 7. **The game's own words belong to nobody.** Buttons, notes, tooltips and card text speak plainly to "you", once a profile where they teach; then the symbol does the work. No character's voice, no workshop word (draft, not measured), and the story never teaches a rule.
    Right: "Close the case before this fills." · "This one goes cold after today." · TUTORIAL. Wrong: "The map is the way out." · "This is their step. If it fills before yours, it comes true." · THE WINE CELLAR, GUIDED
+   A Rewrite names the step as its tile does, in quotes, and says what it turns into or asks now (Her Mark 4d, 2026-12-11). Right: '"Out the side door" turns into "Back away from the mirror" (4 of book)' · '"The paymaster's book" now asks 6 of lens or book'. Wrong: "Rewrite step 2 to 4 of book" (the chassis's own words, which the anchor keeps).
+   A flag the run holds as a thing has a name, and its meaning is a sentence said to you, which reads after "if" (Her Mark 4d, 2026-12-11). Right: the name "Big Sal's ledger page" under the pointer, and "You tore Ida's page out of Big Sal's ledger." in the Casebook. Wrong: "If Mr. Ashworth's letter when the fight starts" · "It starts with 1 if a brass lamp pin".
 
 The lines quoted in `story-v3/STORY.md` and `BUILD.md` say what happens; each is rewritten under this page before it is built. "Start with what I signed." and "Ma's carbon. Your name under her mark. That's a case." fail it.
 
