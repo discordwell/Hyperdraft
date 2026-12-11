@@ -96,6 +96,14 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |
   | `leads:<n>` | Leads open on the board (with `screen:board` or `screen:rest`). |
   | `tip` | The board holds the hot tip's elite, open today only (rule 187). |
+  | `forced:<rule>` | The board on a day a lead must be followed (rule 120, the midpoint on the act's last free day; rule 132, Hard's first elite): the office's door is the way on, and the case file and the map drawn from it (`#forced-file`, `#forced-map`) carry no FOLLOW. |
+  | `find` | The board holds a lead whose case would give a piece of the kit today (rule 190), shown beside its pay on its card and pin. |
+  | `last:<case>` | The board's close tells this case (the run's last encounter). Of Act 2's office the morning after Down Number Nine, both of its closes are drawn (`screen:close` with `close:down_number_nine` and `close:down_number_nine.walt_home`, Walt home toggled in the save). |
+  | `kit:<n>` | In the act that keeps a kit (rule 189): the pieces in it, the book's too. On every frame of that act. |
+  | `found:in`, `found:refused` | A card reward whose step put the closed case's find in the kit, or paid its 15 gold for a find the kit did not take (rule 190): the receipt shows it. |
+  | `rite:<n>`, `set:<n>` | In a fight whose open beat's steps are worked with the kit's pieces (rule 193, the last boss's rite): how many steps wear one, and how many have filled, each piece set at its mark; after that beat, `set:<n>` alone. |
+  | `foe:<id>` | In a fight: each kind standing (Graves, Ashworth's Reflection). |
+  | `started-by` | In a fight: a step started with symbols from flags or a piece (rules 141, 193), named under its pointer (the Ball's exhibits on Serve the papers). |
 
 Beside the frame file the graphics loop draws the client's own frames (`packages/client/gfx/client-frames.ts`, written
 to `gfx/out/client-frames.jsonl`): the combat screen's reference states (`ref/<id>`, three of them on staged games,

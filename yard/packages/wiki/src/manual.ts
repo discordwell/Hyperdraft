@@ -30,7 +30,6 @@ export type ManualSection = { readonly id: string; readonly title: string; reado
 
 export type Manual = { readonly title: string; readonly lede: string; readonly sections: readonly ManualSection[] };
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function symbolsText(syms: readonly string[]): string {
@@ -203,15 +202,16 @@ export function packManual(model: Model): Manual {
  * words with rules 41 and 187 and the seam's 101, 107, 133 and 186; Both, Bystander, Exposed, Floor, Just in, On-fill,
  * Paired, Passing by fighting, Scry and Wave point to their rules), or when the line runs past 24 words (Her Mark 4b,
  * 2026-12-10: to stay under 12,000 words with rule 188 and the late case's rules 107, 108, 120, 132 and 158; Drunk,
- * Elite, Hard, Hot tip, Midpoint lead, Miss, Off duty and Spend point to their rules). The site's glossary keeps every
- * line.
+ * Elite, Hard, Hot tip, Midpoint lead, Miss, Off duty and Spend point to their rules), and now whenever the line runs
+ * past 18 words (Her Mark 4c, 2026-12-10: to stay under 12,000 words with the kit's rules 189 to 193 and the piece
+ * clauses of 105, 107, 139 and 141; Bleeding, Dead symbols, Defeat step, Discard, Draw, Energy, Follow-up lead, Habit,
+ * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules). The site's
+ * glossary keeps every line.
  */
 function glossaryLine(model: Model, t: Model["terms"][number]): string {
   const own = model.book.rules.find((r) => r.n === t.rules[0]);
   if (own === undefined) return t.short;
-  const named = new RegExp(`\\*\\*${escapeRe(t.name)}`, "i").test(own.text);
-  const words = wordCount(t.short);
-  return words > 24 || (named && words > 20) ? `Rule ${own.n}.` : t.short;
+  return wordCount(t.short) > 18 ? `Rule ${own.n}.` : t.short;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */

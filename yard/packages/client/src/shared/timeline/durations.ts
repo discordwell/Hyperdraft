@@ -104,6 +104,10 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0 }),
   relic: () => fixed(600),
+  // Rules 190-192 (Her Mark 4c, K4): a piece flies into the kit's slot as a relic flies to the shelf; a refused find's
+  // gold follows as its own event.
+  piece: () => fixed(600),
+  pieceRefused: () => fixed(300),
   day: () => fixed(600),
   leadArrived: () => ({ dur: 400, gap: 120 }),
   leadGone: (e) => {

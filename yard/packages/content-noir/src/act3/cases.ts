@@ -1,16 +1,17 @@
-// Act 3's variant cases (act3-staged.md sections 3.3 to 3.8): three ordinary cases and three elites, each elite setting
-// a flag the boss reads, which is what makes it the risk a strong player chooses in Act 3 (BRIEF 5.2). The calendar's
-// people (rule 185: league_knows from day 5, tenants_out from day 9) are given per case.
+// Act 3's variant cases (act3-staged.md sections 3.3 to 3.8): three ordinary cases and three elites. Each shows a find
+// (story v2 C9, rule 190): a piece of the rite for the kit the boss is built from, and an elite's always goes in (rule
+// 191), which is what makes it the risk a strong player chooses in Act 3 (BRIEF 5.2). The calendar's people (rule 185:
+// league_knows from day 5, tenants_out from day 9) are given per case.
 
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED } from "../flags.ts";
 import { TUESDAY } from "../people.ts";
 import { eliteTake } from "../act1/cases.ts";
-import { FOREMAN } from "../act2/people.ts";
+import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, setFlag, step, symbols, together, wave } from "../dsl.ts";
-import { COLUMN_PULLED, HYMN_BROKEN, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, OCTOBER_STRUCK, TENANTS_OUT } from "./flags.ts";
-import { ASHWORTH, CHORISTER, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
+import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
+import { CHORISTER, GRAVES, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
 export const MAN_IN_THE_RAIN = caseId("the_man_in_the_rain");
 export const LAMPLIGHTERS_ROUND = caseId("the_lamplighters_round");
@@ -56,6 +57,7 @@ export const manInTheRain: CaseDef = {
   optional: null, rival: null,
   onClose: [{ op: "if", cond: { cond: "passed" }, then: [setFlag(JOE_PUT_DOWN)], else: [] }],
   followUps: [],
+  find: { kind: "chalk", name: "Yellow chalk" },
 };
 
 // ---------------------------------------------------------------------------
@@ -84,6 +86,7 @@ export const lamplightersRound: CaseDef = {
     step("break_up_the_round", "Run off the lamplighters", [symbols(6, "boot", "lips")], { at: 0.32, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
+  find: { kind: "candle", name: "A lamplighter's taper", picture: "piece/taper" },
 };
 
 // ---------------------------------------------------------------------------
@@ -111,7 +114,8 @@ export const stopPress: CaseDef = {
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
   // next elite will be, for one day only (the hot tip, ops/tip.ts).
   optional: { key: stepKey("the_night_wire"), name: "Read the telegrams", goal: symbols(1, "book"), reward: [{ op: "tip" }] },
-  rival: null, onClose: [setFlag(COLUMN_PULLED)], followUps: [],
+  rival: null, onClose: [], followUps: [],
+  find: { kind: "chant", name: "A hymn verse" },
 };
 
 // ---------------------------------------------------------------------------
@@ -126,27 +130,29 @@ const studyLit: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: 
 export const ashworthsMirrors: CaseDef = {
   id: ASHWORTHS_MIRRORS, name: "Ashworth's Mirrors", act: 3, tier: "elite", street: false,
   place: ashworthsGate,
-  opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Mr. Ashworth is not at home, sir." },
+  // Story v2 C9: Graves answers the door, waiting in the hall until his wave comes in (rule 184).
+  opening: { who: { by: "enemy", enemy: GRAVES }, says: "Mr. Ashworth is not at home, sir." },
   people: [],
   // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
   // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2
-  // wave is Ashworth's own entrance): the first three turns stay in lint 8's band (they fell to 11.3 of 16). The
+  // wave is Graves's own entrance): the first three turns stay in lint 8's band (they fell to 11.3 of 16). The
   // whole-run tune measures it.
   enemies: [slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST)],
-  waves: [wave([slot(ASHWORTH)], 2, undefined, { waits: { x: 0.5, lift: 0.12 } }), wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.elite)],
+  waves: [wave([slot(GRAVES)], 2, undefined, { waits: { x: 0.5, lift: 0.12 } }), wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.elite)],
   scene: { name: "Crown Hill", pattern: null },
   beats: [
     together(step("the_front_gate", "Open the gate", [symbols(4, "key")], { at: 0.34, pose: "key", subject: { thing: "the gate's lock", at: 0.42 } })),
     {
       steps: [
         step("what_the_glass_shows", "Look in the mirror", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
-        step("defeat_alderman_ashworth", "Defeat Graves", [defeat(ASHWORTH)], { at: 0.38, pose: "boot" }),
+        step("defeat_graves", "Defeat Graves", [defeat(GRAVES)], { at: 0.38, pose: "boot" }),
       ],
       place: studyLit
     },
     together(step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })),
   ],
-  optional: null, rival: null, onClose: [setFlag(MIRROR_BROKEN), eliteTake], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  find: { kind: "bell", name: "A service bell" },
 };
 
 // ---------------------------------------------------------------------------
@@ -178,7 +184,8 @@ export const athenaeumChoir: CaseDef = {
       step("defeat_honoria_vail", "Defeat Honoria Vail", [defeat(VAIL)], { at: 0.38, pose: "boot" }),
     ),
   ],
-  optional: null, rival: null, onClose: [setFlag(HYMN_BROKEN), eliteTake], followUps: [],
+  optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  find: { kind: "chant", name: "The choir's hymn" },
 };
 
 // ---------------------------------------------------------------------------
@@ -188,8 +195,13 @@ export const athenaeumChoir: CaseDef = {
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
-  opening: null,
-  people: [],
+  // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie. As the fight opens, not as
+  // its second beat does (the Her Mark 4c look, finding 2): he stands from turn 1, so the expert put him down before
+  // the October books were found, and rule 175 dropped the case's only line (lint 26).
+  opening: { who: { by: "enemy", enemy: PENHALLOW }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
+  // Story v2 C9 (the split's ruling 14): the black candle he writes by, on the counter between Augie and the Recorder
+  // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
+  people: [{ who: BLACK_CANDLE, at: 0.46 }],
   enemies: [slot(PENHALLOW), slot(LAMPLIGHTER)],
   waves: [wave([slot(LAMPLIGHTER), cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
   scene: { name: "The Recorder's Office", pattern: null },
@@ -200,13 +212,12 @@ export const everyDeath: CaseDef = {
         step("the_signature", "Compare the signatures", [symbols(6, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
         step("defeat_the_recorder", "Defeat the Recorder", [defeat(PENHALLOW)], { at: 0.38, pose: "boot" }),
       ],
-      // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie.
-      line: { who: { by: "enemy", enemy: PENHALLOW }, says: "Mr. Ashworth has signed the October pages himself for eighty-two years." },
     },
   ],
   optional: null,
   rival: { name: "The office lamps", meter: 2, advancedBy: [LAMPLIGHTER], result: [{ op: "summon", enemy: GUEST_FROM_BELOW, count: 1, upTo: 1 }] },
-  onClose: [setFlag(OCTOBER_STRUCK), eliteTake], followUps: [],
+  onClose: [eliteTake], followUps: [],
+  find: { kind: "candle", name: "A black candle" },
 };
 
 export const act3VariantCases: readonly CaseDef[] = [manInTheRain, lamplightersRound, stopPress, ashworthsMirrors, athenaeumChoir, everyDeath];

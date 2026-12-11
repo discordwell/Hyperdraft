@@ -9,7 +9,7 @@ import type { EncounterView } from "@yard/core";
 import { catalogRow, personEntry, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
-import { figureBox, openingOnScreen } from "../shared/layout/stand.ts";
+import { figureBox, markX, openingOnScreen } from "../shared/layout/stand.ts";
 import type { StagePerson } from "./scene.ts";
 
 /** A grade as a split tone: shadows toward `low`, highlights toward `high`, `k` of the way (RGB shares). */
@@ -44,7 +44,24 @@ export type StageLook = {
   readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number; readonly boxes: number; readonly wading?: readonly Wading[] } | null;
   /** Lamps lit by a rival meter, on screen, each with its glow's radius; dark ones are not listed. */
   readonly lamps: readonly { readonly x: number; readonly y: number; readonly r: number }[];
+  /**
+   * Rule 193 (Her Mark 4c, K4): the kit's pieces set at their steps' marks along the dais as each step fills (the book
+   * open, the bell beside it, the candle lit, the hymn sheet unfolded, the chalked door), so the rite stands assembled
+   * before the glass opens: each picture, its foot on the floor at the mark, its height.
+   */
+  readonly pieces: readonly SetPiece[];
 };
+
+export type SetPiece = { readonly key: string; readonly kind: string; readonly x: number; readonly foot: number; readonly h: number };
+
+/**
+ * Each piece's height set on the floor, as a share of Augie's: a book and a hymn sheet lie low, a bell and a candle stand
+ * taller, the chalked door is a sheet with its door drawn on it. Read off the pieces' paintings against Augie's.
+ */
+const PIECE_H: Readonly<Record<string, number>> = { book: 0.13, bell: 0.17, candle: 0.2, chant: 0.13, chalk: 0.15 };
+
+/** How far a set piece stands from its step's mark toward the glass, as a share of the picture: clear of Augie's feet. */
+const PIECE_ASIDE = 0.035;
 
 /**
  * A person standing in the water upstage of the fight, where the level drawn from the fight line does not reach: the
@@ -53,7 +70,7 @@ export type StageLook = {
  */
 export type Wading = { readonly who: string; readonly x0: number; readonly x1: number; readonly top: number };
 
-export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [] };
+export const NO_LOOK: StageLook = { grade: null, night: 0, overlays: [], landlord: null, level: null, lamps: [], pieces: [] };
 
 /** The lamps a meter lights, as shares of the plate (read off the paintings on a 0.05 grid). */
 const LAMPS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -92,6 +109,9 @@ export const WATER = [0.07, 0.27, 0.5, 0.7];
  */
 export const WADE = 0.5;
 
+/** The plates whose reverse shot looks through the opened glass at the house of windows (`scene/landlord`): the chamber's. */
+const HOUSE_GLASS: ReadonlySet<string> = new Set(["bg/case/under_crown_hill"]);
+
 /** The Landlord's pattern leans closer on enemy turns 1, 4, 7 (content act3/spine.ts `landlord`): how many by turn `t`, at most 4. */
 const leansBy = (turn: number): number => Math.min(4, turn <= 1 ? 0 : Math.floor((turn - 2) / 3) + 1);
 
@@ -122,7 +142,10 @@ export function lookOf(i: LookInput): StageLook {
     return poly === null ? [] : [{ key: w.overlay.replace(".", "/"), poly: openingOnScreen(pic, poly, i.mirror) }];
   });
   const mirror = wayOpening(i.plateKey, "mirror");
-  const landlord = i.enc.scene.name === "The Landlord" && mirror !== null ? { poly: openingOnScreen(pic, mirror, i.mirror), near: leansBy(i.enc.turn) / 4 } : null;
+  // The house of windows behind the glass (the split's ruling 21, Her Mark 4c): in the Ashworth House's reverse shot,
+  // once the glass has opened (beat 2), the Landlord's figure stands full in it, as near as it comes.
+  const behind = i.mirror && HOUSE_GLASS.has(i.plateKey);
+  const landlord = mirror === null ? null : behind ? { poly: openingOnScreen(pic, mirror, i.mirror), near: 1 } : i.enc.scene.name === "The Landlord" ? { poly: openingOnScreen(pic, mirror, i.mirror), near: leansBy(i.enc.turn) / 4 } : null;
   let level: StageLook["level"] = null;
   if (as === "water") {
     const boxes = Math.min(WATER.length - 1, meter!.filled);
@@ -144,7 +167,16 @@ export function lookOf(i: LookInput): StageLook {
   }
   const lampsAt = as === "lamps" ? (LAMPS[i.plateKey] ?? []) : [];
   const lamps = lampsAt.slice(0, meter?.filled ?? 0).map(([x, y]) => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h, r: pic.h * 0.07 }));
-  return { grade, night, overlays, landlord, level, lamps };
+  // The rite's pieces stand where they were set while the room is seen as it was set (the reverse shot behind the glass
+  // looks the other way: none there).
+  const pieces = i.mirror
+    ? []
+    : (i.enc.beats ?? []).flatMap((b) => b.steps).flatMap((s): SetPiece[] => {
+        if (s.piece === undefined || !s.filled) return [];
+        const x = pic.x + (markX(s.at) + (s.faces === "left" ? -PIECE_ASIDE : PIECE_ASIDE)) * pic.w;
+        return [{ key: s.piece.picture, kind: s.piece.kind, x, foot: i.layout.floor + pic.h * 0.015, h: (PIECE_H[s.piece.kind] ?? 0.15) * i.augieHeight }];
+      });
+  return { grade, night, overlays, landlord, level, lamps, pieces };
 }
 
 /** A split tone as a colour matrix (Pixi's 4 by 5, row major): `k` of the way to `low + L * (high - low)`, L the luminance. */

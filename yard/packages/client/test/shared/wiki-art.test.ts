@@ -43,7 +43,9 @@ describe("the wiki's pictures", () => {
     // The words table (2026-12-09) took Doc's and the housekeeper's fight lines (cut, or Strand's), so they speak only on
     // lead cards and in closes, which no wiki page reads yet (the wiki's, with W5 and W6). The shift boss speaks Section
     // Four's beat line again since Her Mark 4b (C3), so his case's page names him.
-    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["doc", "housekeeper", "clerk"]);
+    // Mayor Hale the person left the Ball's picture (Her Mark 4c, the split's ruling 5: his portrait in crepe stands there
+    // as a thing); he stays defined for no case.
+    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["doc", "housekeeper", "hale", "clerk"]);
     const none = Object.keys(c.people).filter((id) => onAPage(id) && noirArt.person(id) === null && !(id in noirArt.paintedIn));
     expect(none).toEqual([]);
   });

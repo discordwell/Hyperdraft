@@ -81,6 +81,10 @@ const BUSTS: { readonly [P in PersonId | SpeakerId]: Bust } = {
   // Harlan Dunne (Her Mark 4b): broad, a walrus moustache, a green suit and a watch chain. A stand-in: no bust is painted
   // (`bust/dunne`, for the art run), and his face beside his line is cut from his figure where it is painted (Face.tsx).
   dunne: { hat: null, hair: "silver", shoulders: 52, collar: "suit", beard: true, extra: (k, [x, y]) => path(`M${x - 30} ${y + 44} q 14 10 28 0`, "none", ` stroke="${k.spot}" stroke-width="2.4"`) },
+  // Alderman Ashworth at the Ball (Her Mark 4c, C8): silver hair, a white tie, a dove-grey glove at his lapel. A
+  // stand-in: no bust is painted (`bust/ashworth`, for the art run); his face beside his two lines at the lectern is cut
+  // from his figure (Face.tsx, heads.ts PERSON_HEADS).
+  ashworth: { hat: null, hair: "slick", shoulders: 40, collar: "suit", extra: (k, [x, y]) => poly([[x - 7, y + 28], [x + 7, y + 34], [x - 7, y + 34], [x + 7, y + 28]], k.paper) + rect(x + 16, y + 38, 12, 8, k.spot) },
 };
 
 function hairOf(kind: Hair, c: Pt, r: number, k: Inks): string {
@@ -174,12 +178,19 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGUR
   chairman_seated: { bust: "chairman", dress: "coat", apron: false, seated: true, stout: 1.2 },
   dot_clerk: { bust: "dot", dress: "coat", apron: false, seated: true, stout: 0.85 },
   old_miner: { bust: "shift_boss", dress: "coat", apron: false, seated: false, stout: 1.18 },
-  dot_league: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   // Dot behind the Ragman's bars, his wire and in the last pigeon loft, one painting for each boss form (W13).
   dot_vault: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   dot_cage: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   dot_loft: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
   landlady_word: { bust: "ida", dress: "dress", apron: true, seated: false, stout: 1.3 },
+  // Act 3's (Her Mark 4c, W13): each told apart by its bust and build until its painting is synced.
+  ashworth: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.12 },
+  ashworth_lectern: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.14 },
+  hale_crepe: { bust: "hale", dress: "coat", apron: false, seated: true, stout: 1.07 },
+  laundry_driver: { bust: "benny", dress: "coat", apron: true, seated: false, stout: 1.08 },
+  marked_man: { bust: "drifter", dress: "coat", apron: false, seated: false, stout: 0.96 },
+  black_candle: { bust: "super", dress: "dress", apron: false, seated: true, stout: 0.6 },
+  dot_ledgers: { bust: "dot", dress: "dress", apron: false, seated: true, stout: 0.88 },
 };
 
 /** A bystander's full figure, as SVG text, in the act's spot: a still body, arms in, no stance a fighter would take. */

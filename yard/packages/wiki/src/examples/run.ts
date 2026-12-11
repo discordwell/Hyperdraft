@@ -373,4 +373,20 @@ export const coldOpenProfile: RunExample = {
   script: [expect({ check: "playing", case: caseId("night_court") })],
 };
 
-export const runExamples: readonly RunExample[] = [boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];
+/**
+ * The last boss's day with a thin kit (Her Mark 4c, R4): only the book, so two pieces come in as the boss case starts,
+ * the missing kinds whose symbols the starting deck holds most. It holds 3 boots, 3 lenses, 3 keys and 2 lips: the bell
+ * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle.
+ */
+export const kitTopUp: RunExample = {
+  kind: "run",
+  id: "kit-top-up",
+  title: "The last boss tops up a thin kit",
+  teaches: [192, 193],
+  setup: { difficulty: "regular", seed: 1, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
+  script: [
+    expect({ check: "kit", pieces: ["The Trust's books", "The gate bell", "A hall candle"] }, { check: "playing", case: caseId("the_ashworth_house_bell_candle") }),
+  ],
+};
+
+export const runExamples: readonly RunExample[] = [kitTopUp, boss, loftInterest, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];

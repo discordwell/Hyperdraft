@@ -127,7 +127,11 @@ export type PickOption = {
 
 /** Rule 139: a pattern swaps one action for another. */
 export type PatternSwap = {
-  readonly when: { readonly swap: "stepFilled"; readonly step: StepKey } | { readonly swap: "flag"; readonly flag: FlagId };
+  readonly when:
+    | { readonly swap: "stepFilled"; readonly step: StepKey }
+    | { readonly swap: "flag"; readonly flag: FlagId }
+    /** Rules 139, 193: for the whole encounter when the kit holds a piece of `kind` as it starts. */
+    | { readonly swap: "piece"; readonly kind: PieceKind };
   readonly from: ActionId;
   readonly to: ActionId;
 };
@@ -194,6 +198,25 @@ export type Goal = SymbolsGoal | DefeatGoal;
  */
 export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
 
+// ---------------------------------------------------------------------------
+// The kit (rules 189-193): the last act's ritual pieces.
+
+/** Rules 189-193: the five kinds of ritual piece; the book sits outside the kit's cap of three. */
+export type PieceKind = "book" | "bell" | "candle" | "chant" | "chalk";
+
+/**
+ * Rule 190: a piece as content names it: its kind, its name (where it came from, the table's words) and its picture, an
+ * art key (`piece/<id>`); absent, its kind's `piece/<kind>`.
+ */
+export type FindDef = { readonly kind: PieceKind; readonly name: string; readonly picture?: string };
+
+/** Rules 141 and 193: start progress beside `startProgress`. */
+export type StartFrom =
+  /** Rule 141: `amount` for each of `flags` that is set, no more than `cap` from the group (the Ball's exhibits: 1 each, up to 3). */
+  | { readonly flags: NonEmpty<FlagId>; readonly amount: number; readonly cap: number }
+  /** Rule 193: `amount` when the kit holds a piece of `piece` as the encounter starts (the chalk: Back through the glass starts with 2). */
+  | { readonly piece: PieceKind; readonly amount: number };
+
 export type StepDef = {
   readonly name: string;
   readonly goals: StepGoals;
@@ -201,6 +224,8 @@ export type StepDef = {
   readonly onFill: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
+  /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
+  readonly startFrom?: readonly StartFrom[];
 };
 
 /**
@@ -333,6 +358,8 @@ export type CaseStepDef = StepDef & {
   readonly names?: DefeatTarget;
   /** Rule 175: said the moment the step fills, after its on-fill effect, until your next action; not said when its enemy speaker is gone (as a beat's). */
   readonly line?: Line;
+  /** Rule 193: the kit's piece this step is worked with. No rule reads it; the observation gives the kit's piece of this kind on the step. */
+  readonly piece?: PieceKind;
 };
 
 /**
@@ -353,6 +380,8 @@ export type BeatDef = {
   readonly line?: Line;
   /** A wordless picture shown as the beat opens, like the opening tableau, play not stopping (act3-staged.md section 9 ask 1: `panel.ball`). */
   readonly panel?: string;
+  /** Rule 183: done as the beat opens, before its line is chosen and said; the caseEffect slot (summon, flee, swapAction). Absent: nothing. */
+  readonly onOpen?: Effect;
 };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
@@ -424,6 +453,13 @@ export type CaseDef = {
   readonly tier: CaseTier;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
+  /**
+   * Rule 122: a street case that tells one event (one named person, one night: the laundry truck off Pier Nine) is not
+   * offered (rule 149) or walked (rule 111) again while a street case of its act that has not been played is left, so a
+   * run does not meet the same truck go off the same pier twice (the Her Mark 4c look, finding 3). Absent on a street
+   * case that can happen any night.
+   */
+  readonly once?: true;
   /** The picture as the encounter opens; a beat may change it. */
   readonly place: Place;
   /**
@@ -455,6 +491,8 @@ export type CaseDef = {
    * fills): Act 2's twist at Sluice Gate Nine, the Reading Room's "Dot kept page eleven." (run-whole.md R1, R8).
    */
   readonly told?: string;
+  /** Rule 190: the piece this case gives as it closes, cracked or passed, when the kit takes it; else 15 gold. Absent: none. */
+  readonly find?: FindDef;
 };
 
 // ---------------------------------------------------------------------------
@@ -497,6 +535,8 @@ export type LeadDef = {
 export type BossDef = {
   readonly variants: readonly { readonly when: readonly Condition[]; readonly case: CaseId }[];
   readonly fallback: CaseId;
+  /** Rule 192: the names of the pieces a thin kit is topped up with as the boss case starts, one for each kind but the book (pictures: `piece/<kind>`). Absent: no top-up. */
+  readonly topUp?: Readonly<Record<Exclude<PieceKind, "book">, string>>;
 };
 
 export type ActDef = {
@@ -538,6 +578,11 @@ export type ActDef = {
   readonly ending?: readonly EndingSlot[];
   /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
   readonly lateCase?: CaseId;
+  /**
+   * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
+   * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
+   */
+  readonly carried?: readonly { readonly when: readonly Condition[]; readonly find: FindDef }[];
 };
 
 /**

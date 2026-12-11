@@ -28,6 +28,7 @@ import { caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
 import { bossCase } from "./days.ts";
+import { topUpKit } from "./kit.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
@@ -451,7 +452,11 @@ export function travel(sim: Sim, stop: StopId): void {
     const flag = o.case === null ? undefined : rules.passed?.[o.case];
     if (flag !== undefined) setFlag(sim, flag);
   }
-  if (s.kind === LAST_STOP) return startEncounter(sim, { caseId: bossCase(game, run), soured: false, street: null });
+  if (s.kind === LAST_STOP) {
+    // Rule 192 on a map: a thin kit is topped up as the last act's last fight starts, before its form is chosen.
+    topUpKit(sim);
+    return startEncounter(sim, { caseId: bossCase(game, run), soured: false, street: null });
+  }
   const d = rules.kinds[s.kind];
   if (d === undefined) throw new Error(`${s.id} is of no kind the game names (${s.kind})`);
   switch (d.does.does) {

@@ -10,8 +10,8 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
+import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
+import { KIT_KINDS, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 
@@ -36,6 +36,8 @@ export type Track = {
   readonly shown: Sighting[];
   /** The flags set as the fight started, which decide its flag swaps for the whole fight. */
   readonly flags: ReadonlySet<FlagId>;
+  /** The kinds the kit held as the fight started, which decide its piece swaps for the whole fight (rules 139, 193). */
+  readonly pieces: ReadonlySet<PieceKind>;
 };
 
 /** Every enemy's tracks, and every case's Scene tracks. */
@@ -83,7 +85,13 @@ function simGame(game: Game): { game: Game; cases: CaseId[] } {
 }
 
 /** One fight's tracks as they are recorded: each enemy's by uid, and the Scene's. */
-type Fight = { readonly content: Content; readonly enemies: Map<EnemyUid, { readonly enemy: EnemyId; readonly track: Track }>; readonly scene: Track; readonly flags: ReadonlySet<FlagId> };
+type Fight = {
+  readonly content: Content;
+  readonly enemies: Map<EnemyUid, { readonly enemy: EnemyId; readonly track: Track }>;
+  readonly scene: Track;
+  readonly flags: ReadonlySet<FlagId>;
+  readonly pieces: ReadonlySet<PieceKind>;
+};
 
 /** The action the pattern gives the position just shown, before any swap: its opener, its cycle, or the engine's last pick (intents.ts nextAction). */
 function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null {
@@ -109,7 +117,7 @@ function see(fight: Fight, enc: EncounterState, actor: IntentActor, filled: Read
   if (intent === null || pattern === null || cursor.taken === 0) return;
   let track = fight.scene;
   if (e !== undefined) {
-    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), shown: [], flags: fight.flags } };
+    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), shown: [], flags: fight.flags, pieces: fight.pieces } };
     fight.enemies.set(e.uid, live);
     track = live.track;
   }
@@ -142,6 +150,15 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
   });
 }
 
+/** Rule 193: the kinds a boss form's variant names as held, the book among them; null for a case no variant reads the kit for. */
+function kitFor(game: Game, id: CaseId): PieceKind[] | null {
+  for (const act of game.content.acts) {
+    const v = act.boss.variants.find((x) => x.case === id && x.when.some((c) => c.cond === "piece"));
+    if (v !== undefined) return ["book", ...v.when.flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []))];
+  }
+  return null;
+}
+
 /** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. */
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[]): Tracks {
   const sim = simGame(game);
@@ -159,9 +176,13 @@ export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId
       // hash of the flag's place: a hash of neighbouring places set Ashworth's two flags together on every seed.
       const odds = rand(Math.imul(s, 0x9e3779b1));
       const flags = s % 4 === 0 ? flagIds : s % 2 === 0 ? flagIds.filter(() => odds.chance(0.5)) : [];
-      let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
+      // The kit likewise (rules 189-193): a boss form chosen by the kit plays with the kit that chooses it, and any other
+      // case's piece swaps are seen deciding and not with the kinds at even odds.
+      const pieces = new Set<PieceKind>(kitFor(game, id) ?? (s % 4 === 0 ? KIT_KINDS : s % 2 === 0 ? KIT_KINDS.filter(() => odds.chance(0.5)) : []));
+      const kit = [...pieces].map((kind) => ({ kind, name: kind }));
+      let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, ...(kit.length === 0 ? {} : { kit }) }, s);
       const started = new Set(flags);
-      const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started }, flags: started };
+      const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started, pieces }, flags: started, pieces };
       record(fight, state);
       for (let i = 0; i < ACTION_CAP; i++) {
         if (state.screen.screen !== "encounter" || state.screen.enc.turn > TURN_CAP) break;
@@ -251,9 +272,9 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         for (const s of t.shown) {
           if (s.base === null) continue;
-          const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : s.filled.has(w.when.step));
+          const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : w.when.swap === "piece" ? t.pieces.has(w.when.kind) : s.filled.has(w.when.step));
           const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
-          const flagged = claim.order.filter((w) => w.when.swap === "flag" && live(w));
+          const flagged = claim.order.filter((w) => w.when.swap !== "stepFilled" && live(w));
           // Two orders: the engine's as an intent is picked (step swaps, then flag swaps), and a step filling on a shown
           // intent, which swaps the flag's form at once (rule 139).
           // A case's own swap (a swapAction) may have replaced the pattern's action first, so a chain may start from its

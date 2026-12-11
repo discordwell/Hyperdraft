@@ -101,13 +101,15 @@ const PLACES: Readonly<Record<string, Place>> = {
   "a3.coffee": { case: "coffee_in_the_jungle_act3" },
   "a3.last-car": { case: "the_last_car_up_the_hill_act3" },
   "a3.truck": { case: "a_truck_off_pier_nine_act3" },
-  "a3.house": { case: "the_long_stair" },
+  // Story v2 C10 (Her Mark 4c): the house is ten cases, one for each kit, with the same lines; the bible reads the first.
+  "a3.house": { case: "the_ashworth_house_bell_candle" },
   "a3.ending": { ending: true },
 };
 
 /** The game's speaker ids the bible's cast names otherwise: a person's, a fighter's cast name, a bust's. */
 const CAST: Readonly<Record<string, string>> = {
-  // Act 2's Hale is a second enemy id beside Act 3's until C10 (the split's ruling 1); one person in the bible.
+  // Act 2's Hale keeps the kind id mayor_hale (Her Mark 4b's ruling 3); one person in the bible. Since C10 (Her Mark 4c)
+  // he is the one kind named Mayor Hale.
   mayor_hale: "hale",
   // The Miner (the kind's id stays `sandhog`, the split's ruling 3).
   sandhog: "miner",
@@ -124,12 +126,10 @@ const CAST: Readonly<Record<string, string>> = {
 };
 /**
  * The spoken lines the game does not build yet (`plan:` and `new:` keys whose text the table keeps), placed in their
- * scene after the game's lines, by the speaker the table's `why` names. Act 2's went as Her Mark 4b built them: the
- * shift boss's beat line, Dunne's shout and Hale's line over the book are the game's.
+ * scene after the game's lines, by the speaker the table's `why` names. None since Her Mark 4c: Act 2's went as 4b built
+ * them, and Ashworth's "Come in, Mr. Sloane. That one is yours." is the house's beat line (story v2 C10).
  */
-const PLANNED: Readonly<Record<string, readonly { readonly key: string; readonly by: string }[]>> = {
-  "a3.house": [{ key: "plan:STORY.md §5.3 [Behind the glass]", by: "ashworth" }],
-};
+const PLANNED: Readonly<Record<string, readonly { readonly key: string; readonly by: string }[]>> = {};
 
 /**
  * Lines the game gives a stand-in until the story build makes the speaker the plan names (the table's `why`). None since
