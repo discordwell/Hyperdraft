@@ -40,3 +40,8 @@ export const trophyId = (k: TrophyKey): RelicId => relicId(`${PREFIX}${k}`);
 /** The statuses the pen writes (7.5; `content/statuses.ts`): Shaken (deals less, core's `shakenBps`) and Riled (a burst's harder hit). */
 export const SHAKEN: StatusKey = "shaken";
 export const RILED: StatusKey = "riled";
+/**
+ * The Counting Man's count (T5 r1, F3; LN74): each move he counts on, and every hit after lands harder by the count.
+ * Under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts `statusValue`).
+ */
+export const COUNTED = "grit" as const satisfies StatusKey;

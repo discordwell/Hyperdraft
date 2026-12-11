@@ -13,7 +13,10 @@ export const PEN_TUNING: PenTuning = {
   hundred: 100,
   hundredDays: "as-given",
   countUpEvery: 10,
-  burst: "half",
+  // Fork burst, closed on "stays" by T5 r1 (bible/forks.json `settled`): read again with the mended reference player, the
+  // three arms' gaps were 2.25, 2.33 and 2.32, flat, and stays, the widest with bursts twice running in 0.14% of
+  // fights, is the larger swing: a burst costs the bars and a riled hit, never the turns of Fright already landed.
+  burst: "stays",
   shakenAt: 5000,
   hand: "half",
   handLeast: 5,
@@ -29,6 +32,7 @@ export const PEN_TUNING: PenTuning = {
   tallyStick: { safe: 3, euclid: 5, keter: 8 },
   // Indoor Voice (7.3): "his first card each turn is quiet; his last is one louder".
   indoorLast: 1,
+  openBars: "stand",
 };
 
 /** The pen's tuning in this game: the content's `tuning.mech.pen` over the defaults. */

@@ -2,9 +2,8 @@
 // passives are empty: the modules read each by its id (keys.ts `trophyId`) at named points, the pen the first seven and
 // the dare the three on the risk (types.ts `TrophyKey`, `PressRules`).
 //
-// Core renders a relic's words from its passives alone (core text/render.ts `relicText`), so a trophy a module reads
-// by id shows no words on any screen until the core reads them from content (ask T4-relic-words). Its words are here,
-// as data, for that.
+// Core renders a relic's words from its passives, or from its `says` where the pack writes it (core content.ts
+// `RelicDef.says`, built for ask T4-relic-words in T5 r3): a trophy a module reads by id says its words from here.
 //
 // Rarity is this seat's draft (A3 sets the game's): the limit lifters and Mixed Bag rare or uncommon, each route's
 // feeder and the Stunt Mat common. No trophy is a boss's: the probe has one act, and its boss ends the run.
@@ -26,7 +25,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 7.3: lift a limit of the pen, each keeping a price.
   ceiling: {
     name: "The One with the High Ceiling",
-    says: "The pen never bursts: what the bars cannot hold rattles twice as hard instead. A pen short of what it holds cannot be shut, and when the rattle takes the last bar, everything in it walks out at its nerve.",
+    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out at its nerve.",
     rarity: "rare",
   },
   indoor: { name: "Indoor Voice", says: `Your first card each turn is quiet, and your last is ${PEN_TUNING.indoorLast === 1 ? "one" : PEN_TUNING.indoorLast} louder.`, rarity: "uncommon" },
@@ -43,8 +42,8 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   mixed_bag: { name: "Mixed Bag", says: "A cell of two kinds or more pays double.", rarity: "rare" },
 };
 
-/** The relic a trophy makes: `beast_<key>`, its name and rarity, no passives. */
-export const relicDefOf = (k: TrophyKey): RelicDef => ({ id: trophyId(k), name: TROPHIES[k].name, rarity: TROPHIES[k].rarity, passives: { triggers: [], statics: [] } });
+/** The relic a trophy makes: `beast_<key>`, its name, rarity and words (core `RelicDef.says`), no passives. */
+export const relicDefOf = (k: TrophyKey): RelicDef => ({ id: trophyId(k), name: TROPHIES[k].name, rarity: TROPHIES[k].rarity, passives: { triggers: [], statics: [] }, says: TROPHIES[k].says });
 
 /** The ten, in types.ts's order. */
 export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);

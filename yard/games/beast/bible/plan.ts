@@ -17,17 +17,30 @@ import { story } from "./story.ts";
  * Promise 24's path is the pen's own (LN36): every scare and every Loud number is the pen's event, the pen lowers a
  * thing's nerve itself and keeps what runs past it as panic. Promise 22's example also shows L26 (two cards that draw
  * bring more of the deck round than one); no promise is added for it.
+ *
+ * T5 r1 settled the seven forks (bible/forks.json `settled`; the run's results/T5/r1/p1/triage.md and fixer.md). Five
+ * closed on the arm the pack already played (strain, rattle, dare, megaphone, hidden). Burst closed on "stays" once the
+ * reference player was mended (the fixer's re-read), so promise 4 now lets a burst's things out with their Fright and
+ * panic kept, and promise 24's panic outlasts a burst; 19.3's break "a burst that leaves things at their nerve" is now
+ * "a burst that calms what it lets out". One fork stays open as a named variant (variants/): hundred-days as count-up,
+ * the owner's at stop 1, which promise 8 already names.
+ *
+ * T5 r2 (the fixer; the run's results/T5/r2/p0/fixer.md) kept every fork as T5 r1 closed it. Burst stays on "stays",
+ * read again with the reference player mended to price a burst it can never win back (forks.json). LN37 (1), what a
+ * deck of quiet bars and Block pays, is settled in the pen's rules with "stand" (bars stand while the pen is open)
+ * against two other answers tried (`PenTuning.openBars`): it pays in turns and the room's hits, not in bars. Promise 9
+ * names the Tally Stick's days as the exception it already was.
  */
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
   "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too.",
   "At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left.",
-  "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls to half its nerve.",
+  "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press.",
   "A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move.",
   "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
   "At each turn's start each loose thing takes one Fright for each thing in the pen.",
   "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
-  "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away and by day cards played while someone is behind the door, never by a turn passing and never on an empty pen.",
+  "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen.",
   "A thing at half its nerve or more hits a quarter softer, read as it acts.",
   "What the screen shows before the press is what the press does.",
   "The fight is won only when the last thing is shut in. A held thing is not caught.",

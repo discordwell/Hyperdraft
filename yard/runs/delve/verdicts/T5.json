@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-11T11:49:35.250Z",
+  "at": "2026-12-11T11:51:30.365Z",
   "machine": {
     "mechanicsHash": "24c377a971341291",
     "contentHash": "d1c80c2bc3c5dfcc",
-    "commit": "09aa767b47b7",
-    "load": 9.46
+    "commit": "82671b52ae4b",
+    "load": 11
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -109,8 +109,8 @@
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
         "mechanicsHash": "24c377a971341291",
         "contentHash": "d1c80c2bc3c5dfcc",
-        "commit": "09aa767b47b7",
-        "load": 9.46
+        "commit": "82671b52ae4b",
+        "load": 11
       },
       "faults": [],
       "evidence": "the strength measure runs/delve/lab/strength.json (seed 1, 0.028 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Pick 33% of the damage for 29% of the effort, Mattock 47% of the damage for 43% of the effort, Chisel 20% of the damage for 28% of the effort; in the starter: Light the Room +15.5 [+11.0, +19.6], Cairn +12.9 [+9.3, +16.5], Drystone Wall +7.7 [+5.7, +9.8], Read the Grain +5.7 [+3.5, +7.9]; the strongest 1.2 times the next (bound 0.9); the median card +1.5; 100 fights a card; in random drafts (printed; they decide nothing): Light the Room +15.9 [+11.5, +20.5], Cairn +12.1 [+8.4, +15.7], Drystone Wall +8.9 [+5.3, +12.5], False Dawn +4.1 [+1.4, +7.1]; the strongest 1.3 times the next (bound 0.8); the median card +2.3; 100 fights a card; no card carries a deck"

@@ -6,9 +6,12 @@
 // `endTurnPlan` carries the same ones, since it runs this code):
 // - `ran` (about a thing, n what it pushes with as it goes in); `lured` (about a thing, n what it took of the pot);
 // - `locked` (n the heads behind the door at a hundred days); `shut` (n the heads of the cell: one a cell, on a lock too);
-// - `burst` (n the things let out); `held` (about a thing, n 1);
+// - `burst` (n the things let out); `held` (about a thing, n 1); `short` (n the things in a short pen that does not
+//   burst, under The One with the High Ceiling: none is held, each keeps its move);
 // - `rattled` (about a thing, n the bars it took); `chalked` (n the days on the door after the chalk);
-// - `walked` (n the things that walk out of a pen with no bars under The One with the High Ceiling).
+// - `walked` (n the things that walk out of a pen with no bars under The One with the High Ceiling);
+// - `scared` (n the Fright the scarecrow gives each loose thing at a turn's start). A lock is `locked` alone: the cell it
+//   makes is not told again as `shut`.
 // Where sim.py and the words differ on a case the words leave open, this follows sim.py and says so.
 
 import { idiv } from "../../../../packages/core/src/index.ts";
@@ -153,15 +156,20 @@ export const press: PressFn = (pen, door, port, t, r) => {
 
   // (3) Hold or burst. The One with the High Ceiling: the pen never bursts, and a short pen cannot be shut.
   const burst = !locked && short && !r.ceiling ? burstPen(pen, port, t) : [];
+  // Under the Ceiling a short pen keeps what is in it, but its bars do not hold it: nothing in it loses its move (T5 r2,
+  // looker-rules finding 1: a held short pen cost the Counting Man every move with no bars up, so bars stopped mattering).
+  const leaks = !locked && short && r.ceiling;
 
   // (4) Shut or held.
   const cell: number[] = [];
   const held: number[] = [];
-  if (pen.inside.length > 0 && (locked || (setting === "shut" && !short))) {
+  if (leaks) port.emit("short", pen.inside.length);
+  else if (pen.inside.length > 0 && (locked || (setting === "shut" && !short))) {
     cell.push(...pen.inside);
     const kinds = [...new Set(inside.map((x) => x.enemy))];
     const made: Cell = { heads: cell.length, kinds, days: pen.days };
-    port.emit("shut", cell.length);
+    // A lock is told once, as `locked` (T5 r3, S19: "The door locks by itself on two" and then "The door shuts on two").
+    if (!locked) port.emit("shut", cell.length);
     port.cage(cell);
     pen.cells.push(made);
     pen.inside = [];
@@ -187,7 +195,7 @@ export const press: PressFn = (pen, door, port, t, r) => {
   }
 
   shakeAll(pen, port, t);
-  return { ran, lured, locked, burst, cell, held };
+  return { ran, lured, locked, burst, cell, held, short: leaks };
 };
 
 /**
@@ -195,16 +203,20 @@ export const press: PressFn = (pen, door, port, t, r) => {
  * thing takes its class's rattle off the bars, and a day is chalked for each bar taken (`rattled`, `chalked`). With
  * `pen.still` nothing rattles, and `still` clears. In the count-up variant the days' bars are not the rattle's to take.
  * The One with the High Ceiling: a pen short of its push rattles twice as hard, and once the rattle has taken its last
- * bar everything in it walks out at its nerve, neither riled nor calmer.
+ * bar, or a short pen has none left to take, everything in it walks out at its nerve, neither riled nor calmer.
  */
 export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRules): void {
   if (pen.still) {
     pen.still = false;
     return;
   }
-  if (pen.inside.length === 0) return;
+  if (pen.inside.length === 0) {
+    openPen(pen, port, t);
+    return;
+  }
   const things = port.things();
-  const twice = r.ceiling && holdsOf(pen, t) < pushInside(pen, things, t) ? 2 : 1;
+  const short = holdsOf(pen, t) < pushInside(pen, things, t);
+  const twice = r.ceiling && short ? 2 : 1;
   let chalked = 0;
   for (const u of pen.inside) {
     const x = viewOf(port, u);
@@ -216,18 +228,45 @@ export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRul
     port.emit("rattled", took, u);
   }
   if (chalked > 0) port.emit("chalked", pen.days);
-  if (r.ceiling && chalked > 0 && pen.bars === 0) {
+  // A short pen with no bars left (Cut the Bars took the last, or none went up) walks out too (T5 r2, looker-rules
+  // finding 1: it held for ever, rattling nothing).
+  if (r.ceiling && pen.bars === 0 && (chalked > 0 || short)) {
     port.emit("walked", pen.inside.length);
     for (const u of pen.inside) delete pen.took[key(u)];
     pen.inside = [];
   }
 }
 
-/** The scarecrow (2.6, promise 7): each loose thing takes `t.scarecrow` Fright for each thing in the pen. */
+/**
+ * An empty pen's bars as the things' turn ends (`t.openBars`; LN37 (1)): they stand; or sag by half, rounded up; or each
+ * loose thing but the Porter knocks its class's rattle off them. No day is chalked: days rise only by a held door.
+ * Emits `sagged` (n the bars that came down).
+ */
+function openPen(pen: PenState, port: PressPort, t: PenTuning): void {
+  const took = openLoss(pen, port.things(), t);
+  if (took <= 0) return;
+  pen.bars -= took;
+  port.emit("sagged", took);
+}
+
+/** The bars an empty pen loses as the things' turn ends (`openPen`), read without changing anything: 0 for a pen with someone in it, or under Hold the Door. */
+export function openLoss(pen: PenState, things: readonly ThingView[], t: PenTuning): number {
+  if (pen.still || pen.inside.length > 0 || pen.bars <= 0 || t.openBars === "stand") return 0;
+  const down = t.openBars === "sag" ? Math.ceil(pen.bars / 2) : things.reduce((n, x) => n + (x.porter ? 0 : t.rattle[x.cls]), 0);
+  return Math.min(pen.bars, down);
+}
+
+/**
+ * The scarecrow (2.6, promise 7): each loose thing takes `t.scarecrow` Fright for each thing in the pen. Told first
+ * (`scared`, n the Fright each takes), so the Fright lines after it have a cause (T5 r3, S15 and N4).
+ */
 export function scarecrow(pen: PenState, port: PressPort, t: PenTuning): void {
   const n = t.scarecrow * pen.inside.length;
   if (n <= 0) return;
-  for (const x of port.things()) if (!pen.inside.includes(x.uid)) frighten(pen, port, x.uid, n, t);
+  const loose = port.things().filter((x) => !x.porter && !pen.inside.includes(x.uid));
+  if (loose.length === 0) return;
+  port.emit("scared", n);
+  for (const x of loose) frighten(pen, port, x.uid, n, t);
 }
 
 /** Shaken set again from each loose thing's Fright (2.1, promise 10): after the scarecrow, and in the press before the things act. */

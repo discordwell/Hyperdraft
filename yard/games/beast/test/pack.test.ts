@@ -12,7 +12,7 @@ import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.t
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { FIGHT_KEYS, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
+import { COUNTED, FIGHT_KEYS, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { ThingKey } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -80,8 +80,12 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   rats: [19, 11, "euclid", [[4, 3], [6, 1]]],
   eyes: [29, 18, "keter", [[10, 1], [6, 1], [14, 1]]],
   monitor: [34, 21, "keter", [[14, 1], [8, 1], [18, 1]]],
-  counting: [68, 38, "keter", [[8, 1], [10, 1], [6, 2], [24, 1]]],
+  // T5 r1, F3 (LN74): he starts at once with Ready or Not, then Seek, Peek and One, Two, where he counts on by 3, so
+  // each turn round he hits harder. The simulation's were 8, 10, 6 twice and 24, and he landed nothing.
+  counting: [68, 38, "keter", [[14, 1], [17, 1], [8, 2], [13, 1]]],
 };
+/** What each move counts on by (content/keys.ts `COUNTED` on himself): every move of the Counting Man's (T5 r2, L2). */
+const COUNTS: readonly (readonly [ThingKey, number, number])[] = [["counting", 0, 2], ["counting", 1, 2], ["counting", 2, 2], ["counting", 3, 2]];
 /** The probe's two additions to the simulation's things (the T4 architect): the guard's second move cuts 2 bars, the Hall Monitor's third shuts the door. */
 const PEN_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [
   ["guard", 1, "cut", 2],
@@ -132,6 +136,10 @@ describe("the probe pack", () => {
     }
     const said = THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a, i) => penOps(a.effect).map(([ev, n]) => [k, i, ev, n] as const)));
     expect(said).toEqual(PEN_MOVES);
+    const counted = THING_KEYS.flatMap((k) =>
+      thing(k).pattern.actions.flatMap((a, i) => a.effect.flatMap((op) => (op.op === "applyStatus" && op.status === COUNTED && op.target.sel === "self" ? [[k, i, op.stacks] as const] : []))),
+    );
+    expect(counted).toEqual(COUNTS);
   });
 
   it("each of the eight fights holds the simulation's things, at its tier, and is won by clearing its room", () => {
@@ -175,11 +183,11 @@ describe("the probe pack", () => {
   it("plays the pen and the dare on the Site's plan, in the game's words and statuses", () => {
     expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual(["pen", "dare"]);
     expect(game.content.map).toBe(PLAN);
-    expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
+    expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve left", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
     expect(statusTableFaults(game.statuses!)).toEqual([]);
     const shaken = game.statuses!.find((s) => s.id === "shaken");
     const riled = game.statuses!.find((s) => s.id === "riled");
-    expect([shaken?.behaviour, shaken?.ticks, riled?.behaviour, riled?.ticks]).toEqual(["dealsLess", "never", "hitBonus", "sideEnd"]);
+    expect([shaken?.behaviour, shaken?.ticks, riled?.behaviour, riled?.ticks]).toEqual(["dealsLess", "never", "hitBonus", "never"]);
     // The turn search's leaf reads a unit's statuses by the classic four's keys (ask T4-leaf-statuses).
     expect(game.statuses!.map((s) => s.id)).toEqual(expect.arrayContaining(["grit", "exposed", "shaken", "bleeding"]));
   });

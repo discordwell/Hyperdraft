@@ -40,12 +40,16 @@ const lastMoth = (game: Game): GameState =>
     p.bars = 20;
   }, game), game);
 
-/** A moth in a held pen with bars over its push, and the eyes loose at Fright 10: the door's choice, for a deck. */
+/**
+ * A moth in a held pen with bars over its push, and the eyes loose at Fright 14, within a turn of the deck's Fright of
+ * their nerve: the door's choice, for a deck. (At Fright 10 the eyes were out of a turn's reach, and since T5 r3 a thing
+ * out of reach is no reason to shut: looker-rules finding 3.)
+ */
 const mothAndEyes = (deck: readonly Entry[]): GameState =>
   emptyHand(edit(fightOf("eyes", deck), (es, p) => {
     holdIn(es, p, es.enc.enemies[1]!.uid);
     p.bars = 12;
-    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 10;
+    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 14;
   }));
 
 const DAYS_DECK: readonly Entry[] = ["week", "week", "tally", "tally", "jump_cut", "jump_cut", "day_hundred", "lean", "lean", "duck", "put_up_bars", "put_up_bars"];
@@ -81,6 +85,51 @@ describe("the pen's value: its state in health at a search's leaf", () => {
   it("the searching player holds a door with a moth behind it for a deck of day cards, and shuts it for a plain deck", () => {
     expect(door(fixture, mothAndEyes(DAYS_DECK))).toBe("endTurn:hold");
     expect(door(fixture, mothAndEyes(STARTER_DECK))).toBe("endTurn:shut");
+  });
+
+  // T5 r1, F2 (LN90): the reference player held the door on none of the presses it could with the starter and the plain
+  // deck, though a shut throws away the bars a hold keeps for the next thing in. A pen that after the next rattle still
+  // holds what is in it, and with a turn of the deck's bars could take the biggest thing still loose beside it, holds a
+  // whole catch; beside a thing it could not take (the eyes, above) a hold only puts off a burst.
+  it("the searching player holds a moth while the bars could take the next moth beside it, and the hold is worth the whole catch", () => {
+    const s = emptyHand(edit(fightOf("three", STARTER_DECK), (es, p) => {
+      holdIn(es, p, es.enc.enemies[0]!.uid);
+      p.bars = 14;
+    }));
+    expect(door(fixture, s)).toBe("endTurn:hold");
+    const held = press(s, "hold").state;
+    const shut = press(s, "shut").state;
+    // Both leaves hold the one moth's catch; the hold keeps its bars for the next moth in, the shut throws them away.
+    expect(value(held)).toBeGreaterThan(value(shut));
+  });
+
+  // T5 r1 (LN37 (2), LN90): with Found You! the reference player frightened the Counting Man toward his nerve before the
+  // bars could hold him, and every loud card after brought the burst nearer. A thing within a turn's noise of its nerve
+  // that the pen cannot take with a turn of the deck's bars costs the pen the turns it must wait; with the bars up it
+  // costs nothing.
+  it("a big thing frightened within a turn's noise of its nerve costs the pen while the bars cannot take it, and not once they can", () => {
+    const eyesAt = (left: number, bars: number): GameState =>
+      emptyHand(edit(fightOf("eyes_alone", STARTER_DECK), (es, p) => {
+        es.enc.enemies[0]!.hp = left;
+        p.bars = bars;
+      }));
+    // The starter's noise a turn is 5 (half its Loud numbers): 2 left is in reach, 12 is not.
+    expect(value(eyesAt(2, 0))).toBeLessThan(value(eyesAt(12, 0)));
+    expect(value(eyesAt(2, 20))).toBeGreaterThanOrEqual(value(eyesAt(12, 20)));
+  });
+
+  // T5 r1, F12 (LN37 (2), LN90): the reference player played Everybody Back In into a room near its nerve and could
+  // then play no loud card without a burst; the leaf priced the chain as a flat power. Read by the press itself, run on
+  // the room at its nerve: a power while the pen and a turn of bars hold it all, a cost while they do not.
+  it("Everybody Back In down is worth a power while the bars hold the room at its nerve, and costs while they do not", () => {
+    const chained = (bars: number, chain: number): GameState =>
+      emptyHand(edit(fightOf("three", STARTER_DECK), (es, p) => {
+        for (const e of es.enc.enemies) e.hp = 2;
+        p.bars = bars;
+        p.chain = chain;
+      }));
+    expect(value(chained(0, 2))).toBeLessThan(value(chained(0, 0)));
+    expect(value(chained(40, 2))).toBeGreaterThan(value(chained(40, 0)));
   });
 
   it("a pen that will burst is worth less than one that holds the same things, and a held thing with nothing loose is worth no more than its hit and the bars that hold it", () => {

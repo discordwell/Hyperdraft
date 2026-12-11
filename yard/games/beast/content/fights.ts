@@ -154,7 +154,9 @@ export const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.m
 
 export const FLAGS: readonly FlagDef[] = HARD.map((c) => {
   const name = CASES.find((x) => x.id === c)!.name;
-  return { id: LOOSE[c]!, meaning: `the Hard fight ${c} was walked past, and its thing is loose ahead (story 6.2)`, name: `${name}, loose ahead` };
+  // The player reads `meaning` (core observe.ts, the narration), so it names the room and never the case's key or a
+  // document's section (T5 r1, F6). What it promises is story 6.2's: the thing climbs ahead of him to the front gate.
+  return { id: LOOSE[c]!, meaning: `you walked past ${name}, and what was in it climbs the stairs ahead of you to the front gate.`, name: `${name}, loose ahead` };
 });
 
 /** The pool's pieces (a Fight, an Unknown room or a Hard fight): each stands on a row of its own and up. */

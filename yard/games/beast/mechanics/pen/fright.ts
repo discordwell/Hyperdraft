@@ -16,7 +16,11 @@ export function frighten(pen: PenState, port: PressPort, uid: number, n: number,
   const thing = port.things().find((x) => x.uid === uid);
   if (thing === undefined || thing.porter) return 0;
   const past = n - port.loseNerve(uid, n);
-  if (past > 0) pen.past[key(uid)] = panicOf(pen, uid) + past;
+  if (past > 0) {
+    pen.past[key(uid)] = panicOf(pen, uid) + past;
+    // Told, with the push it adds (T5 r2, S3 and L3: only the part down to the nerve was ever told).
+    port.emit("panicked", past, uid);
+  }
   return n;
 }
 

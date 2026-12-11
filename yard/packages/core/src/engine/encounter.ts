@@ -1,6 +1,6 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import { initEncMech, mechRefusal, runFightClose } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechRefusal, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark } from "../content.ts";
@@ -399,10 +399,11 @@ export function staysAtZero(game: Game): boolean {
 }
 
 /**
- * The enemies a card can aim at now (rule 71): every one on the board, but one a game keeps at 0 (`atZero: "stays"`),
- * which nothing aims at until its module removes it.
+ * The enemies a card can aim at now (rule 71): those the defining module names (`aimable`), or with none named every
+ * one on the board, but one a game keeps at 0 (`atZero: "stays"`), which nothing aims at until its module removes it.
  */
 export function aimable(es: EncSim): EnemyState[] {
+  if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid) === true);
   return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
 }
 
