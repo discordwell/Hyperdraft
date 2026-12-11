@@ -15,7 +15,7 @@
 import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
 import { chunk, seedsOf } from "@yard/sim";
 import type { Difficulty, Game } from "@yard/core";
-import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun, Drafter } from "./census.ts";
+import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
 import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreOf, wonOf } from "./census.ts";
 import type { Pool } from "./pool.ts";
 import type { Est } from "./stats.ts";
@@ -87,12 +87,11 @@ export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty
   });
 }
 
-const plain = (player: string, what: string, added: readonly string[], draft: Drafter = "none"): CensusArm => ({ id: armId(player, what), player, added, draft, dealAny: [] });
+const plain = (player: string, what: string, added: readonly string[]): CensusArm => ({ id: armId(player, what), player, added, draft: "none", dealAny: [] });
 
 /** The census: base, dead and every card for each player; then each card a first-hand rule reached, dealt as any other, for the first player. */
 export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const first = x.players[0]!;
-  const specOf = new Map(x.players.map((p) => [p.name, p.spec] as const));
   const want = x.players.flatMap((p) => [
     { arm: plain(p.name, "base", []), bot: p.spec, watch: null },
     { arm: plain(p.name, "dead", [CENSUS_DEAD]), bot: p.spec, watch: CENSUS_DEAD },
@@ -106,14 +105,14 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const reachedStarter = Object.keys(base.agg.movedUp).sort();
   const reachedCards = x.cards.filter((c) => (byId.get(armId(first.name, `card:${c}`))?.agg.movedUp[c] ?? 0) > 0);
   const again = [
-    ...reachedStarter.map((c) => ({ arm: { ...plain(first.name, `base:dealt-any:${c}`, []), dealAny: [c] }, bot: specOf.get(first.name)!, watch: c })),
-    ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: specOf.get(first.name)!, watch: c })),
+    ...reachedStarter.map((c) => ({ arm: { ...plain(first.name, `base:dealt-any:${c}`, []), dealAny: [c] }, bot: first.spec, watch: c })),
+    ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: first.spec, watch: c })),
   ];
   if (again.length > 0) x.log(`census: a rule deals cards first; ${again.length} arms read each card it reached dealt as any other (${[...reachedStarter, ...reachedCards].join(", ")})`);
   // Each card that does not pay, read again in each part the game states.
   const dead = byId.get(armId(first.name, "dead"))!;
   const failing = x.cards.filter((c) => pairBy(byId.get(armId(first.name, `card:${c}`))!, dead, scoreOf).mean <= x.payLine);
-  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: specOf.get(first.name)!, watch: c })));
+  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec, watch: c })));
   if (parts.length > 0) x.log(`census: ${failing.length} cards do not pay; ${parts.length} arms read each in the parts the game states (${x.parts!.names.join(", ")})`);
   const more = [...again, ...parts];
   return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
