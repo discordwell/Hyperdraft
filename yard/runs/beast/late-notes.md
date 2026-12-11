@@ -232,3 +232,17 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 3 keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the dares and the map of section 10.6, tries more than one answer in the simulation before it picks, and settles in the rules what keeps quiet scarce for a deck that has grown and what a route gives that plain cards do not, proved in fights beside a plain deck of each route deck's own size at Act 2's and Act 3's sizes (run/results/T3/r2/p0/referee.md, findings 1 to 5): the player who plays every card loses with any deck, each route deck beats the plain deck of its size, no one card lifts the starter far more than the next, a held room earns nothing by waiting, and a card that draws is worth more than a card that does nothing.
 - mark: instruction, kept
 - placed: T3
+
+## LN33
+
+- at: 2026-12-10T22:15:49.450Z
+- by: owner
+- rule: The map's hard rooms stand no lower than their pieces' own rows: section 7.1 puts the hard pieces at rows 6 and 7, so with Hard fights kept off rows 2 and 3 alone a hard room on row 4 or 5 holds no piece, one map in twenty breaks and content.map-made fails it at A1; settle the hard rooms from row 7 (spacing.from, counted from 0 at row 1: 6), or give rows 4 and 5 hard pieces of their own.
+- placed: T3
+
+## LN34
+
+- at: 2026-12-10T22:15:49.935Z
+- by: owner
+- rule: Before T7's gate, from the checkout's root, record the scenes' readings into docs/yard/beast/style/references.json: node yard/tools/art/check/record.ts --carry-scenes --into docs/yard/beast/style/references.json, then node yard/tools/art/check/record.ts --style-scenes art-runs/yard-beast/style/gloss/scenes --into docs/yard/beast/style/references.json --what "the kept style gloss's own scenes"; without them every scene composed beside the screens fails art.screens.
+- placed: T7
