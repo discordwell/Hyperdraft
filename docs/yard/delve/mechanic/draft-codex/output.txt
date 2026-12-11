@@ -1,83 +1,13 @@
-Held stroke | fixed fight fixtures
-Seeds: 17, 91, 217, 503, 801, 1229, 2903, 4099
-Population: 20 fights x 8 seeds = 160 games per policy
-Fixture median initial enemy HP by act: 25, 41.5, 68
-Search: 3 turns, width 5, two public samples. Guardrail: 45 decision turns.
-
-random: wins 2/160 (1.3%); timeouts 0
-  wins by act: 2/64 (3.1%) | 0/48 (0.0%) | 0/48 (0.0%)
-  real choices 540/717 (75.3%); distinct from greedy 617/717 (86.1%)
-  actions: take 383, wind 256, lean 23, release 25, ring 30
-  median decision turns 4; median winner HP 14.5; rings 30; noise HP paid 490; seams cut 0
-  ringing actions that end the fight in a win: 0/30 (0.0%)
-  spike fired in 31/160 (19.4%) games
-    deepEdge: 18/60 (30.0%); ticked 15
-    archfall: 9/60 (15.0%); ticked 8
-    wideLamp: 4/40 (10.0%); ticked 3
-  elite/boss raw medians: {"bigTurn":0.28,"growth":0,"growthN":33,"count":64}
-
-greedy: wins 44/160 (27.5%); timeouts 0
-  wins by act: 32/64 (50.0%) | 9/48 (18.8%) | 3/48 (6.3%)
-  real choices 577/775 (74.5%); distinct from greedy 0/775 (0.0%)
-  actions: take 534, wind 179, lean 8, release 16, ring 38
-  median decision turns 5; median winner HP 11; rings 38; noise HP paid 1654; seams cut 0
-  ringing actions that end the fight in a win: 3/38 (7.9%)
-  spike fired in 96/160 (60.0%) games
-    deepEdge: 32/60 (53.3%); ticked 31
-    archfall: 42/60 (70.0%); ticked 42
-    wideLamp: 22/40 (55.0%); ticked 22
-  elite/boss raw medians: {"bigTurn":0.65,"growth":0.42,"growthN":40,"count":64}
-
-search: wins 111/160 (69.4%); timeouts 0
-  wins by act: 56/64 (87.5%) | 35/48 (72.9%) | 20/48 (41.7%)
-  real choices 590/805 (73.3%); distinct from greedy 384/805 (47.7%)
-  actions: take 221, wind 281, lean 88, release 44, ring 171
-  median decision turns 5; median winner HP 15; rings 171; noise HP paid 1436; seams cut 0
-  ringing actions that end the fight in a win: 81/171 (47.4%)
-  spike fired in 78/160 (48.8%) games
-    deepEdge: 27/60 (45.0%); ticked 17
-    archfall: 34/60 (56.7%); ticked 33
-    wideLamp: 17/40 (42.5%); ticked 11
-  elite/boss raw medians: {"bigTurn":1.72,"growth":2.98,"growthN":26,"count":64}
-
-Paired search vs greedy: search-only 68; greedy-only 1; both win 43; median HP delta in both-win pairs 8
-Fight-by-fight wins (random, greedy, search):
-  1 ordinary The Stones Get Up: 1, 6, 8
-  1 ordinary The Bread Store: 0, 4, 8
-  1 ordinary Wolves at the Fold: 0, 7, 8
-  1 ordinary Rime in the Vein: 1, 8, 8
-  1 ordinary The Dropped Pail: 0, 1, 6
-  1 elite The Ridge Stone: 0, 3, 8
-  1 elite The Noon Captain: 0, 1, 2
-  1 boss The Great Tor: 0, 2, 8
-  2 ordinary Salt-Eels: 0, 0, 7
-  2 ordinary The Brine Crust: 0, 2, 5
-  2 ordinary Watch on the Shelf: 0, 0, 7
-  2 ordinary The Shell: 0, 6, 8
-  2 elite The Salt Serpent: 0, 1, 8
-  2 boss Maren on the Salt Stair: 0, 0, 0
-  3 ordinary The Cage-Tenders: 0, 1, 1
-  3 ordinary The Heat-Hungry: 0, 0, 2
-  3 ordinary The Colour Vault: 0, 2, 8
-  3 elite The First Thing: 0, 0, 4
-  3 elite Stowe's Steward: 0, 0, 1
-  3 boss Aldous Stowe: 0, 0, 4
-
-Single-card spike probe | The Great Tor | starter plus one rare | search
-  starter: fired 0/8 (0.0%); ticked 0; wins 4; raw all-game medians {"bigTurn":1.32,"growth":1,"growthN":5,"count":8}
-  deepEdge: fired 8/8 (100.0%); ticked 8; wins 8; raw all-game medians {"bigTurn":3.12,"growth":9.75,"growthN":2,"count":8}
-  archfall: fired 6/8 (75.0%); ticked 5; wins 7; raw all-game medians {"bigTurn":2.44,"growth":14.75,"growthN":4,"count":8}
-  wideLamp: fired 0/8 (0.0%); ticked 0; wins 7; raw all-game medians {"bigTurn":3.14,"growth":13,"growthN":4,"count":8}
-
-Worked fight | The Great Tor | seed 91
-{"turn":1,"hp":40,"wall":0,"held":null,"hand":["pick","pick","bar"],"enemies":[{"hp":86,"guard":0,"move":"?","idle":false}],"move":{"mode":"take","card":"bar","target":0}}
-{"hpAfter":37,"guardAfter":0,"wallAfter":0,"enemiesAfter":[82],"nextNoise":0,"tolls":[],"end":null}
-{"turn":2,"hp":37,"wall":0,"held":null,"hand":["lamp","split","wall"],"enemies":[{"hp":82,"guard":0,"move":"?","idle":false},{"hp":9,"guard":0,"move":"4","idle":true}],"move":{"mode":"take","card":"wall","target":null}}
-{"hpAfter":37,"guardAfter":0,"wallAfter":8,"enemiesAfter":[82,9],"nextNoise":0,"tolls":[],"end":null}
-{"turn":3,"hp":37,"wall":8,"held":null,"hand":["bar","whet","pail"],"enemies":[{"hp":82,"guard":0,"move":"?","idle":false},{"hp":9,"guard":0,"move":"4","idle":false}],"move":{"mode":"wind","card":"pail","target":null}}
-{"hpAfter":28,"guardAfter":0,"wallAfter":0,"enemiesAfter":[82,9],"nextNoise":0,"tolls":[],"end":null}
-{"turn":4,"hp":28,"wall":0,"held":{"card":"pail","force":2},"hand":["prop","archfall","pick"],"enemies":[{"hp":82,"guard":0,"move":"?","idle":false},{"hp":9,"guard":0,"move":"?","idle":false}],"move":{"mode":"lean","card":"pail","target":null}}
-{"hpAfter":22,"guardAfter":0,"wallAfter":0,"enemiesAfter":[82,9],"nextNoise":0,"tolls":[],"end":null}
-{"turn":5,"hp":22,"wall":0,"held":{"card":"pail","force":4},"hand":["wall","lamp","pick"],"enemies":[{"hp":82,"guard":12,"move":"?","idle":false},{"hp":9,"guard":0,"move":"?","idle":false}],"move":{"mode":"ring","card":"pail","target":null}}
-{"hpAfter":22,"guardAfter":0,"wallAfter":0,"enemiesAfter":[0,0],"nextNoise":20,"tolls":[],"end":"win"}
-Example ends win with 22 HP.
+Course fight probe. Fights (20): Wolves at the Door | Walking Rocks | Under the Floor | Bear in the Hill | Three Wolves | The Ice Cave | The Great Tor | Out of the Lake | The Shell-Beast | Crawlers | Watch on the Shelf | Shell and Eel | The Thing in the Lake | The Mason | His Folk | A Mender at the Wall | Lamp-eaters | The Menders' Yard | The Shield-bearer | The King
+Fight seeds: 17, 41, 73, 131, 191, 257, 311, 401, 487, 563 (each offset by fight index × 1009). Same decks and fight seeds per pilot.
+random: 81/200 won (40.5%); 0 capped; 1348 Works
+greedy: 122/200 won (61.0%); 2 capped; 1173 Works
+searching: 180/200 won (90.0%); 0 capped; 766 Works
+Same hand, same slots, reverse one-block cards: 498/529 changed forecast by at least 1 leaf point (94.1%), 498/766 of all Works (65.0%).
+Paired population win-rate gap, searching minus greedy: 29.0 percentage points.
+Route probe seeds: 17, 41, 73, 131. 80 fights per arm and route, searching, sixfold HP, at most 9 Works. Raw route-hit damage per observed Work 7–9 (overkill included).
+Drive Home: alone 19.26 (240 Works, 1 ended before or on 9); partners 81.73 (226 Works, 13 ended before or on 9); random 15.51 (236 Works, 4 ended before or on 9)
+Raise the Fold: alone 0.00 (240 Works, 0 ended before or on 9); partners 268.64 (121 Works, 46 ended before or on 9); random 28.48 (232 Works, 4 ended before or on 9)
+Temper: alone 0.00 (240 Works, 0 ended before or on 9); partners 136.40 (198 Works, 22 ended before or on 9); random 41.11 (224 Works, 8 ended before or on 9)
+Dazzle: alone 43.63 (238 Works, 3 ended before or on 9); partners 52.05 (202 Works, 19 ended before or on 9); random 37.18 (232 Works, 5 ended before or on 9)
+Burst the Vein: alone 1.90 (240 Works, 0 ended before or on 9); partners 29.00 (231 Works, 7 ended before or on 9); random 7.35 (236 Works, 3 ended before or on 9)

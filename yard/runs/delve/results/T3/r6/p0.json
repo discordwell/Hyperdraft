@@ -1,0 +1,2142 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T3",
+  "round": 6,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r6/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Three acts by place; unchanged."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The turn is the course's and is not touched."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Each road counts one kind; no typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig and craft are the smith's road, build is two roads, the night is the dark."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No name added."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The bench stands; rules were compared by whole runs, not argument."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The built things are round 5's; Keld's bench is leaned on and not built."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Measured with the harness's driver, routes measure and worker lock; one gap filed as ask T3-wave-leaf."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The drafts' starting points; this is a revise seat."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "The base stands; no limit added."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Stopped for nothing; each choice has how to overrule."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The art plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks; two forks' readings are handed to it in document 16.4."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5 round 2's; the first minute was not read again."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer; the bench it owes is leaned on."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's; the planning player's two leaf terms are handed to it."
+        },
+        {
+          "id": "LN30",
+          "status": "taken",
+          "how": "The order line is not moved by round 6 and was not read again; T5's by LN65."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "No string a player reads was written."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "taken",
+          "how": "Every whole run is the strong player's on Hard."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Act 1 is cleared in 98.0% to 100% on every road; the meadow is not resized."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "The round's subject: each way has to be built during the run."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "In part. Its (2): a spike first in the opening hand. Its (1) is A4's: no road fells the King on a first Work in more than 3.5% of runs."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The rules stand; no name moved."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Each open item carries its asks and its band."
+        },
+        {
+          "id": "LN50",
+          "status": "taken",
+          "how": "The starter's scaler keeps round 5's count."
+        },
+        {
+          "id": "LN51",
+          "status": "taken",
+          "how": "Three built decks beat the bare starter by 29 to 83 points; each share is printed."
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "A spike first in the first hand is taken. Every built thing below the meadow was read again and left to A2."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The light is unchanged; Lampstones stay offered."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's; the stall's cause at the third eel is found and filed as ask T3-wave-leaf."
+        },
+        {
+          "id": "LN56",
+          "status": "taken",
+          "how": "Read against a player that finds the line (the planning player), with round 5's player beside it."
+        },
+        {
+          "id": "LN57",
+          "status": "taken",
+          "how": "The scales words are round 5's; what each scaler counts did not change."
+        },
+        {
+          "id": "LN58",
+          "status": "taken",
+          "how": "No scaler's height is cut."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Round 4's fence."
+        },
+        {
+          "id": "LN63",
+          "status": "taken",
+          "how": "In part: the routes measure was run at the tool's seed 1 under the decided rule; seeds 1 to 12 on the written pool are A3's."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4's leaf; two examples are added to what it builds (document 16.0)."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2's; this round's numbers on the first hand go to it."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "This stage's part: whole runs name the ability that is ahead (Raise the Fold, for a player that plans it); the check is the harness's (ask LN70-holder)."
+        },
+        {
+          "id": "LN71",
+          "status": "taken",
+          "how": "Its four proofs were read again under round 6's rule and hold: mason 95.0%, smith 44.5%; with Drive Home never laid 94.0% and 41.5%; Drive Home 5% and 9% of their damage."
+        },
+        {
+          "id": "LN72",
+          "status": "taken",
+          "how": "The round's fence, clause by clause in the report: four clauses met, the first-Work clause met for the smith and the mason and not for the cairn road at the Great Tor."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Great Tor falls on a first Work to the cairn road in 14.0% of runs that hold a second Cairn by its fight, and in 9.0% with Cairns taken as the pack offers them. LN72 asks for a few in a hundred. The meadow's sizes stand, and the rule that holds it (Drive Home counts only Cairns that stood as the Work began) halves the road.",
+          "worst": 8,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The mason is far ahead for a player that plans it: 95.0% to 98.0% of Hard runs against the cairn road's 75.5% and the smith's 44.5%, and its seed alone wins 69.0%. The lever is the first strike's size (fork mason-blow).",
+          "worst": 7,
+          "ask": [
+            "LN70-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The cairn road's fourth Cairn gains little (13 seeds gained, 10 lost); its height in whole runs is three Cairns.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Three ways stand, not four: Light the Room and Struck Lode are no longer offered and no count was built for either.",
+          "worst": 5,
+          "ask": [],
+          "band": "bold.routes"
+        },
+        {
+          "what": "The planning player's two leaf terms are a probe's, sized by hand at one value; the mason moves fifty points with them and the smith twenty.",
+          "worst": 5,
+          "ask": [
+            "T3-wave-leaf"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Round 5's three band items stand: bold.one-route fails by construction, the routes measure cannot read the smith's road, and Drive Home reads pool-fed on the probe pack.",
+          "worst": 4,
+          "ask": [
+            "T3-rides-by-damage",
+            "T3-routes-tier",
+            "T3-filler-partners"
+          ],
+          "band": "bold.one-route"
+        }
+      ],
+      "left": [
+        "The first minute's two lines and the smith's row for order were not read again (T5's by LN65).",
+        "Act 1 with a seed for the two shipped players was not read (T5's).",
+        "Hard is to be tuned again, and LN52's first hand below the meadow waits on it (A2's).",
+        "Keld's bench, the first morning's choice and the vein are not built (A1's); a road's kind was given as a card after the third, sixth and twelfth fight won.",
+        "The two example fights of document 9.0 that round 6 moves are corrected in words and not played again (T4 plays them).",
+        "The story's section 12 still calls four cards 'the four things that stand and grow' (the story stage's file).",
+        "No code: the module, the pack, plan.ts and the tests still say round 4. T4 builds from document 16.0.",
+        "Dev-seed arms are 60 or 100 runs; the routes measure is at the tool's seed 1 only.",
+        "The lane's whole loop was not run: no file of the game changed.",
+        "No person has played the rule. Nothing is committed: the stage's end does that."
+      ],
+      "decisions": [
+        {
+          "kind": "rule",
+          "what": "Each of Keld's three first-morning things is a road's scaler alone: a second Drive Home; Raise the Fold; Temper.",
+          "alternative": "Round 5's seeds (a Cairn; the Fold and a wall; Temper and a worked Chisel), or keepsakes.",
+          "evidence": "Round 5's seeds alone won 54% to 68%. The scalers alone win 22.5%, 69.0% and 0.0% for the planning player, and the roads built on them 75.5%, 98.0% and 44.5% (200 confirm seeds).",
+          "overrule": "Document 4.3; the seeds' data (content/seeds.ts when T4 builds it)."
+        },
+        {
+          "kind": "rule",
+          "what": "The cairn road's seed is a second Drive Home.",
+          "alternative": "A Cairn (the seed alone then wins 64% on dev seeds), a Set a Prop, or nothing.",
+          "evidence": "It is the road's scaler, as the other two seeds are. It adds to the Tor's first-Work share: 9 of the 28 kills held both Drive Homes.",
+          "overrule": "Document 4.3 and open item 1."
+        },
+        {
+          "kind": "rule",
+          "what": "Raise the Fold's count pays from the second wall (0, 1, 3, 6; round 5 paid 1, 3, 6).",
+          "alternative": "Round 5's count.",
+          "evidence": "With round 5's count the Fold and the starter's one wall won 94% of the planning player's Hard runs on dev seeds.",
+          "overrule": "The Fold's op field `from`; fork mason-blow."
+        },
+        {
+          "kind": "rule",
+          "what": "The first hand deals a spike before any other built thing, two built things in all.",
+          "alternative": "The shuffle's order (round 5), or every built thing below the meadow (LN52's option).",
+          "evidence": "The Fold stands on the first Work in 92% of fights below the meadow against 54%. Every built thing below the meadow puts a seed at 85% to 100% on the pack's sizes.",
+          "overrule": "Document 2.12; A2 holds LN52's option by LN66."
+        },
+        {
+          "kind": "rule",
+          "what": "Temper lifts nothing in the Work it is set.",
+          "alternative": "Round 5's rule (it raises the row to its right that Work), or a smaller step.",
+          "evidence": "Bosses felled on a first Work: 0, 0, 0 against 32, 28, 21% of runs. The smith still wins 44.5%.",
+          "overrule": "Fork temper-step."
+        },
+        {
+          "kind": "rule",
+          "what": "Light the Room and Struck Lode are not offered as rewards until each has a count that wins runs.",
+          "alternative": "Build and measure a count for each now (document section 8 names it).",
+          "evidence": "LN72 gives both ways. The referee's arms: 0% each added to the starter, 1.5% and 5.5% with their cards, Act 1 lowered by 8 to 19 points. Three roads were the round's work.",
+          "overrule": "Send either card to this stage by name."
+        },
+        {
+          "kind": "measure",
+          "what": "Whole runs are read with a planning player (two leaf terms: a written wave priced as foes in the room; a road's kind standing priced so it is laid) beside round 5's player.",
+          "alternative": "Round 5's player alone.",
+          "evidence": "Round 5's player leaves the Fold in hand at the Lamp-eaters and stalls 60 Works at the third eel. The mason's third wall loses 66 seeds with it and gains 17 with the planning player.",
+          "overrule": "Read the ys- arms in synthesis/r6/arms.jsonl; switches T3R6_ROADBONUS and T3R6_WAVETERM."
+        },
+        {
+          "kind": "measure",
+          "what": "A road's kind joins the deck as a card after the third, sixth and twelfth fight won, so paired arms differ by one card.",
+          "alternative": "Take the kind from rewards as offered (read in three arms), or add it from the first fight.",
+          "evidence": "Rewards offer a Cairn or a wall in some runs only; taken as offered the cairn road wins 61.0% and the mason 84.0%.",
+          "overrule": "drive.ts --grant, or the take lists of y3.sh."
+        },
+        {
+          "kind": "open",
+          "what": "The Great Tor's first-Work share is left open and not held by a rule.",
+          "alternative": "Drive Home counts only the Cairns that stood as the Work began.",
+          "evidence": "Under that rule no boss falls on a first Work and the cairn road wins 37.5%, 35.0% and 31.0% (bare starter 8.5%). The meadow's sizes stand by the send-back's row.",
+          "overrule": "Open item 1 lists three ways: the Tor's first move, no Cairn on the meadow, another seed."
+        },
+        {
+          "kind": "open",
+          "what": "The mason's lead is left to its fork and not toned down now.",
+          "alternative": "A first strike at the wall's base mend, or none.",
+          "evidence": "At the base mend the fourth wall loses seeds (75, 86, 88, 84% on dev seeds); with no strike 62, 48, 61, 70%.",
+          "overrule": "Fork mason-blow."
+        },
+        {
+          "kind": "scope",
+          "what": "Drive Home's carry past a felled foe, the first hand below the meadow, and foes sized up below the meadow were measured and not taken.",
+          "alternative": "Take them and read the roads on a Hard sized for them.",
+          "evidence": "Each puts a seed at the ceiling on the pack's sizes and none gives the cairn road a third step; at 1.5 health the smith wins 0% to 3%.",
+          "overrule": "Switches driveThrough and firstHandBy; T3R5_PLACE for sizes."
+        },
+        {
+          "kind": "scope",
+          "what": "The story's stale line was not edited, and one ask was filed to the harness (T3-wave-leaf).",
+          "alternative": "Correct the story's file; work round the leaf by hand only.",
+          "evidence": "The story document is the story stage's. The stall comes from the chassis's leaf, which every game uses.",
+          "overrule": "The story stage corrects its line; decline the ask."
+        }
+      ],
+      "tests": [],
+      "asks": [
+        "T3-wave-leaf"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r6/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: three acts by place."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held by structure; the smith's row is unread for order."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Held: one kind a road, no typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held verb by verb in the rows' table."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held: round 6 adds no name."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's; withdrawn in part by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Held: the bench stands; rules compared by whole runs."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held on its letter."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (3) and (4) held under the story's built things."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held. My runs used the harness's driver and worker lock in a scratch copy."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The drafts' starting points; this is a revise round."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Held: the base stands."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I stopped for nothing. Each reading says how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G1's and G3's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Its starter is weighed against LN77 in reading 8; its two lines were not read again."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's. The bench it owes is leaned on (finding 1)."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. Findings 4 and 7 are evidence for it."
+        },
+        {
+          "id": "LN30",
+          "status": "taken",
+          "how": "The order line is T5's by LN65; not read again."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "Neither the revise nor I wrote a string a player reads."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "taken",
+          "how": "I read the heads of the owner's five runs for finding 2: the build he played and the cards he took."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Held for the strong player; the blind first run with a seed is T5's."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Held: findings 1, 3 and 8."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's. LN74 restates its (1)."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Held: the rules stand but for round 6's four changes."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Each open item carries its asks and its band."
+        },
+        {
+          "id": "LN50",
+          "status": "taken",
+          "how": "Held."
+        },
+        {
+          "id": "LN51",
+          "status": "taken",
+          "how": "Held: three built decks beat the bare starter."
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "Held: a spike first; the rest is A2's. Reading 6."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "Held: the light is unchanged. Finding 2 reads the played build's light."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's. None of my runs stalled."
+        },
+        {
+          "id": "LN56",
+          "status": "taken",
+          "how": "Held: every number is the planning player's, the stronger pilot."
+        },
+        {
+          "id": "LN57",
+          "status": "taken",
+          "how": "Held: the scales words did not change."
+        },
+        {
+          "id": "LN58",
+          "status": "taken",
+          "how": "Held; reading 5 on the Fold's step."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Round 4's fence."
+        },
+        {
+          "id": "LN63",
+          "status": "taken",
+          "how": "Held: partly, A3's; the routes measure stands at the tool's seed 1."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4's leaf. Findings 4 and 7 give it two examples."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "Held: finding 3. By hand the whole runs now name the Fold; no check exists."
+        },
+        {
+          "id": "LN71",
+          "status": "taken",
+          "how": "Held: its proofs stand; finding 7 on two controls."
+        },
+        {
+          "id": "LN72",
+          "status": "taken",
+          "how": "Held clause by clause, and marked where LN84 changes it."
+        },
+        {
+          "id": "LN73",
+          "status": "taken",
+          "how": "Held in the LN84 clause table; reading 10 closes 'three ways, not four'."
+        },
+        {
+          "id": "LN74",
+          "status": "taken",
+          "how": "Held: finding 5 and reading 2. First-Work kills read on my seeds for each road."
+        },
+        {
+          "id": "LN75",
+          "status": "taken",
+          "how": "Held: finding 6, promise 34 is the test it forbids."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1's research. Finding 1 needs it."
+        },
+        {
+          "id": "LN77",
+          "status": "taken",
+          "how": "Held: finding 1 and reading 8. Read in whole runs with 21 arms."
+        },
+        {
+          "id": "LN78",
+          "status": "taken",
+          "how": "Held: finding 2, Light the Room was withdrawn where it is to be made wanted."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "T5's measure. Finding 1's table is its first reading by hand."
+        },
+        {
+          "id": "LN80",
+          "status": "taken",
+          "how": "Held: finding 2 and reading 7, Struck Lode goes back as it is."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "T5's measure."
+        },
+        {
+          "id": "LN82",
+          "status": "taken",
+          "how": "Held with LN78: finding 2."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN84",
+          "status": "taken",
+          "how": "Held clause by clause as the round's fence in place of LN72."
+        },
+        {
+          "id": "LN85",
+          "status": "taken",
+          "how": "Held: the round is kept; nothing in the report asks that it be thrown out."
+        },
+        {
+          "id": "LN86",
+          "status": "taken",
+          "how": "Each finding carries a theory of why and the arms I ran to test it."
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "Held: finding 2 gives a theory with its evidence (the played build moved a light off its block on the meadow only; Light the Room is a spike that keeps its block)."
+        },
+        {
+          "id": "LN88",
+          "status": "taken",
+          "how": "Held: finding 2, no card is yet weighed against what its block would have held."
+        },
+        {
+          "id": "LN89",
+          "status": "taken",
+          "how": "Measured: finding 4, a Cairn is laid as far left as it could go in 84.2% of lays."
+        },
+        {
+          "id": "LN90",
+          "status": "taken",
+          "how": "Held: finding 4 says the cairn road's numbers are a floor until the play is mended."
+        },
+        {
+          "id": "LN91",
+          "status": "taken",
+          "how": "Held with LN87: finding 2."
+        }
+      ],
+      "found": [
+        {
+          "what": "Almost no card is worth taking (LN84's new test, LN77, B5.25-kind). Planning player, Hard, confirm seeds 0-199. Cairn seed alone 22.5%: one Brace 43.0% (54 gained, 13 lost); Braces and Swing Throughs 41.5%; one Swing Through 20.0%; Chisels, Read the Grains, a Hone 4.5%; every first offer 0.0%. Mason's seed alone 69.0%: one Cairn 91.0%, Cairns as offered 85.0%; one Brace 63.0%; Braces and a Topple 59.0%; Swing Throughs and Chisels 41.0%; every first offer 1.0%. Smith 44.5%: Braces and walls 57.5%; more edges 33.0%; Swing Throughs and Read the Grains 29.0%; every first offer 0.0%. So each road passes on one kind of card; no other reward lifts a road. Found cards at the act's metal change little (theory A mostly wrong). Missing: LN84's test in 13.15 with a drafter that knows its road; LN77's two parts in the document (what the starter holds and why; the means that lessens a larger deck's cost); a test of the theory that the starter's movers are the cause.",
+          "worst": 8,
+          "ask": [
+            "LN77-holder",
+            "LN79-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Struck Lode and Light the Room were withdrawn from the rewards, and the owner has since ruled on both (LN80, LN78, LN82, LN87, LN91, LN88). Struck Lode goes back as it is. Light the Room is made a card a deck wants, proved in whole runs, weighed against what its block would have held, and its not going away held by a test. Theory for LN87: every recorded run of the owner's is on a build where work.ts moved a set-down light off its block on the meadow only, and he took Light the Room in two of five runs, a spike that keeps its block by rule. The document says otherwise in 'On one page', section 3, 6.1's round 6 table, section 8, 16.0 item 14, promise 33, 17.2 and 17.6.",
+          "worst": 7,
+          "ask": [
+            "LN78-holder",
+            "LN87-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Fold is far ahead of every other ability (LN70, LN44, P1). Taken alone on the first morning it wins 72.2% of 400 runs; the other seeds 24.5% and 0.0%; the bare starter 13.5%. Built: 97.2% against 74.2% and 45.0%. With one Cairn 91.0%, with one wall 89.0%. Theory, tested: a wall is count, blow and guard at once; health lost a won fight by act is 0.4, 6.2, 7.0 for the mason against 5.5, 9.0, 11.6 for the cairn road. No check catches it. Missing: each first-morning card alone side by side in 13.15 as a line the document holds itself to, and a measured cost of the Fold's own (fork mason-blow moves only the strike).",
+          "worst": 7,
+          "ask": [
+            "LN70-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The players miss the Cairn's place, so the cairn road is read low (LN89, LN90). Of 7,196 lays the planning player puts a Cairn as far left as it could go in 84.2%; in 15.8% a card laid that Work lies left of it, in 5.3% a Drive Home (Old Country: 21.6% and 9.3%). Round 5's player: 8.7% and 3.0%. At a beam of 240 the miss is 12.7% and the road wins 79 of the same 100 seeds against 71 (8 gained, 0 lost), so most of the miss is the leaf's, which prices how many Cairns stand and not where. Missing: an example by behaviour for 16.0 item 8 (two Cairns and a Drive Home in hand, three blocks free: Cairn, Cairn, Drive Home), and the cairn arms read again after it.",
+          "worst": 6,
+          "ask": [
+            "LN89-holder",
+            "LN90-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Temper's wait forbids a first-Work kill and is half the smith (LN74, LN73, L125). The decided rule without the wait: the smith wins 96.0% [92.3, 98.0], bosses fall on a first Work in 43.0%, 31.5% and 22.5% of runs, a fight is 1.7 Works. With the wait: 44.5% and never. LN74 asks for rare and welcome with no rule that forbids it. Missing: a size between, read with the planning player; fork temper-step has no such arm.",
+          "worst": 6,
+          "ask": [
+            "LN74-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Promise 34 and its test fail a road when copies of its kind do not lift it, which LN75 forbids and LN84 withdraws. On unseen seeds the mason's third wall (10 gained, 13 lost) and the cairn road's fourth Cairn (14, 13) would fail it. Missing: promise 34 rewritten to LN84's test, with 16.0 item 10 and 17.4; the head, 'On one page' and 'What round 6 changed' still cite LN72 as the fence.",
+          "worst": 5,
+          "ask": [
+            "LN75-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Two controls say more than they show, because the planning term pays for things that do nothing (L129, LN90). 'The same deck and walls, no Fold: 0.0%' where the bare starter wins 15.0%; 'the cairn road, Drive Home never laid' clears Act 1 in 38.0%. The term reads the same at 15 and 30 and as round 5's player at 0. Missing: both rows marked as the pilot's in 13.15, and an example that the pilot lays no wall where no Fold is in the deck.",
+          "worst": 4,
+          "ask": [
+            "T3-wave-leaf"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The cairn road's first-morning card is nearly a blank (LN44, LN75). No seed and one Cairn: 60.0%. The seed and the same Cairn: 63.0% (23 gained, 17 lost). The seed alone: 24.5% of 400 against the bare starter's 13.5%. It is a second copy of a starter's card. Missing: a cairn seed a player would pick, measured beside the other two.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Words now stale (L52): the head and 'What round 6 changed' give LN72 as the fence; 19 item 1 says LN72 asks for a few in a hundred (LN74 allows it); 19 item 4 says three ways, not four (LN73 closes it); section 8 says neither spike is offered; 13.15 says the mason moves fifty points with the planning term (true from 0 to 15, nothing moves from 15 to 30).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "Almost no card is worth taking: each road passes LN84's test on one kind of card, and a deck that takes every first offer wins 0% to 1% (finding 1).",
+          "worst": 8,
+          "ask": [
+            "LN77-holder",
+            "LN79-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Struck Lode and Light the Room are withdrawn against LN80 and LN78; LN87's test is not written (finding 2).",
+          "worst": 7,
+          "ask": [
+            "LN78-holder",
+            "LN87-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Fold is far ahead of every other ability: its seed alone wins 72.2% of 400 runs (finding 3).",
+          "worst": 7,
+          "ask": [
+            "LN70-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The players miss the Cairn's place in one lay of six, so the cairn road's numbers are a floor (finding 4).",
+          "worst": 6,
+          "ask": [
+            "LN89-holder",
+            "LN90-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Temper's wait forbids a first-Work kill and halves the smith: 96.0% without it, 44.5% with it (finding 5).",
+          "worst": 6,
+          "ask": [
+            "LN74-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Promise 34 fails a road when copies do not lift it, against LN75 (finding 6).",
+          "worst": 5,
+          "ask": [
+            "LN75-holder"
+          ],
+          "band": ""
+        },
+        {
+          "what": "bold.one-route fails by construction while a ride is read by holding (round 5's, unchanged).",
+          "worst": 5,
+          "ask": [
+            "T3-rides-by-damage"
+          ],
+          "band": "bold.one-route"
+        },
+        {
+          "what": "The routes measure cannot read the smith's road at forged tiers (round 5's, unchanged).",
+          "worst": 5,
+          "ask": [
+            "T3-routes-tier"
+          ],
+          "band": "bold.routes"
+        },
+        {
+          "what": "Drive Home reads pool-fed on the probe pack (round 5's, unchanged).",
+          "worst": 5,
+          "ask": [
+            "T3-filler-partners"
+          ],
+          "band": "bold.spike-proved"
+        },
+        {
+          "what": "Two controls overstate what a scaler carries, because the planning term pays for walls and Cairns that do nothing (finding 7).",
+          "worst": 4,
+          "ask": [
+            "T3-wave-leaf"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The cairn road's first-morning card adds about three points (finding 8).",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Five places in the document are stale against LN73, LN74, LN80 and LN84 (finding 9).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Temper beside the course has no place on a screen yet.",
+          "worst": 2,
+          "ask": [
+            "T3-lamp-beside"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No code, document or ask was changed: I wrote the report and my notes only.",
+        "The first minute's two lines and the smith's row for order were not read again (T5's by LN65).",
+        "Act 1 with a seed for the two shipped players was not read (T5's).",
+        "The routes measure was not run again; I read its published table.",
+        "LN84's test was read on three take lists a road, mine, and one deck that takes every first offer; no drafter searched for the best list.",
+        "The theory that the starter's own movers make a taken card a loss was not tested apart.",
+        "No rule was looked for: not Light the Room's, not a cost for the Fold, not a size between for Temper.",
+        "The dev-seed arms that reached the rule were not rerun; I checked their rows in arms.jsonl.",
+        "The story's section 12 line is the story stage's.",
+        "No person has played the rule."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I held the revise's result against LN73 to LN91, which were added three minutes after the revise ended and while I worked, with LN84 as the round's fence in place of LN72.",
+          "alternative": "Hold it against LN72 alone and leave the new rows to the next round.",
+          "evidence": "Late notes outrank the brief; LN84 says round 6 works to it; T4 builds from this document next. The report keeps a separate table for LN72 as the revise worked to it.",
+          "overrule": "Read the section 'LN72, as the revise worked to it' as the verdict."
+        },
+        {
+          "kind": "measure",
+          "what": "I ran 55 whole-run arms of my own in a scratch copy: 16 on unseen confirm seeds, 21 for LN84's test, 8 for where a Cairn is laid, 8 for the planning term's size, one for Temper without its wait, one reproduction.",
+          "alternative": "Read the revise's outputs only.",
+          "evidence": "LN84's new test, LN89's play and LN74's cost had no reading at all; four of the revise's arms reproduced to the digit.",
+          "overrule": "Ignore my tables; the scripts are probe/ref1.sh to ref5.sh in my scratch folder."
+        },
+        {
+          "kind": "reading",
+          "what": "'Cards other than copies' in LN84 are read as cards that are not the road's own kind (no Cairn or Drive Home for the cairn road, no wall or Fold for the mason, any card for the smith).",
+          "alternative": "Only exact copies of the first-morning card count as copies.",
+          "evidence": "LN75 speaks of drafting more of a road's own cards. On this reading the mason passes only by taking a Cairn.",
+          "overrule": "Say which cards count; reading 1 of the report."
+        },
+        {
+          "kind": "measure",
+          "what": "The take lists for LN84's test are mine: three a road, and 'every first offer'.",
+          "alternative": "A drafter that searches lists.",
+          "evidence": "None exists; the lists tested two theories (a guard, the row's movers).",
+          "overrule": "Read finding 1 as a first reading only and have the fixer search more lists."
+        },
+        {
+          "kind": "ranking",
+          "what": "Finding 1 (almost no card is worth taking) has worst 8 and stands first.",
+          "alternative": "The two withdrawn cards first, as the plainest contradiction of an owner's row.",
+          "evidence": "It is LN84's one new measure, and its cause reaches the starter (LN77).",
+          "overrule": "Take finding 2 first."
+        },
+        {
+          "kind": "reading",
+          "what": "The Great Tor falling on a first Work to the cairn road in 9% to 14% of runs is a reading for the owner, not a finding.",
+          "alternative": "A finding, as the revise had it open under LN72.",
+          "evidence": "LN74 allows a first-Work kill and gives no number for rare.",
+          "overrule": "Say one run in seven is not rare; the ways open are in the document's 19, item 1."
+        },
+        {
+          "kind": "path",
+          "what": "I filed no ask and changed no document; I added a record of where a Cairn is laid to a copy of the driver in my scratch folder.",
+          "alternative": "File asks for the Cairn's play and the leaf; read placement from traces by hand.",
+          "evidence": "The brief gives me my report and my notes; LN89-holder and LN90-holder are open already.",
+          "overrule": "The fixer files what it needs."
+        },
+        {
+          "kind": "scale",
+          "what": "worst runs from 1 to 10, as earlier rounds used it.",
+          "alternative": "Another scale.",
+          "evidence": "The brief gives none.",
+          "overrule": "Rescale."
+        }
+      ],
+      "claims": [
+        "The revise's numbers are run: the patch applies clean, four arms reproduce to the digit, and its table holds on confirm seeds 200 to 399.",
+        "The gate's three parts are met: the contract fits, five growth systems are named, noise writes none of course's state.",
+        "LN73 to LN91 were added after the revise ended; against LN84 the round is partly answered, with two decisions contradicted (Struck Lode and Light the Room withdrawn) and one promise (34) forbidden by LN75.",
+        "LN84's new test passes for each road on one kind of card only: a Brace for the cairn road, Braces and walls for the smith, a Cairn for the mason.",
+        "The Fold taken alone wins 72.2% of 400 Hard runs for the planning player; the other first-morning cards win 24.5% and 0.0%.",
+        "Without Temper's wait the smith wins 96.0% and fells bosses on a first Work in 22.5% to 43.0% of runs; with it 44.5% and never.",
+        "The planning player lays a Cairn with another card of that Work to its left in 15.8% of lays; a beam four times wider wins 8 more seeds of 100."
+      ],
+      "tests": [],
+      "asks": [],
+      "model_runs": 0
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "revise: taken (Three acts by place; unchanged.)",
+        "referee: taken (Held: three acts by place.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "revise: taken (The turn is the course's and is not touched.)",
+        "referee: taken (Held by structure; the smith's row is unread for order.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "revise: taken (Each road counts one kind; no typed list.)",
+        "referee: taken (Held: one kind a road, no typed list.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "revise: taken (Dig and craft are the smith's road, build is two roads, the night is the dark.)",
+        "referee: taken (Held verb by verb in the rows' table.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Four Dollars' figures.)",
+        "referee: not mine (Four Dollars' figures.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's research.)",
+        "referee: not mine (T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (No name added.)",
+        "referee: taken (Held: round 6 adds no name.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T2's story.)",
+        "referee: not mine (T2's story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's; withdrawn in part by LN48.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "revise: taken (The bench stands; rules were compared by whole runs, not argument.)",
+        "referee: taken (Held: the bench stands; rules compared by whole runs.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T1's second round.)",
+        "referee: not mine (T1's second round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken (No identifier carries the title or the hook.)",
+        "referee: taken (Held on its letter.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The shape of a story draft.)",
+        "referee: not mine (The shape of a story draft.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "revise: taken (The built things are round 5's; Keld's bench is leaned on and not built.)",
+        "referee: taken (Its (3) and (4) held under the story's built things.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The shape of a style draft.)",
+        "referee: not mine (The shape of a style draft.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "revise: taken (Measured with the harness's driver, routes measure and worker lock; one gap filed as ask T3-wave-leaf.)",
+        "referee: taken (Held. My runs used the harness's driver and worker lock in a scratch copy.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The drafts' starting points; this is a revise seat.)",
+        "referee: not mine (The drafts' starting points; this is a revise round.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "revise: taken (The base stands; no limit added.)",
+        "referee: taken (Held: the base stands.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "revise: taken (Stopped for nothing; each choice has how to overrule.)",
+        "referee: taken (I stopped for nothing. Each reading says how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The art plan.)",
+        "referee: not mine (G1's and G3's.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's forks; two forks' readings are handed to it in document 16.4.)",
+        "referee: not mine (T4's forks.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "revise: not mine (T5 round 2's; the first minute was not read again.)",
+        "referee: taken (Its starter is weighed against LN77 in reading 8; its two lines were not read again.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's run layer; the bench it owes is leaned on.)",
+        "referee: not mine (A1's. The bench it owes is leaned on (finding 1).)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's; the planning player's two leaf terms are handed to it.)",
+        "referee: not mine (A2's. Findings 4 and 7 are evidence for it.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "taken",
+      "by": [
+        "revise: taken (The order line is not moved by round 6 and was not read again; T5's by LN65.)",
+        "referee: taken (The order line is T5's by LN65; not read again.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "revise: taken (No string a player reads was written.)",
+        "referee: not mine (Neither the revise nor I wrote a string a player reads.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "taken",
+      "by": [
+        "revise: taken (Every whole run is the strong player's on Hard.)",
+        "referee: taken (I read the heads of the owner's five runs for finding 2: the build he played and the cards he took.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "revise: taken (Act 1 is cleared in 98.0% to 100% on every road; the meadow is not resized.)",
+        "referee: taken (Held for the strong player; the blind first run with a seed is T5's.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round's subject: each way has to be built during the run.)",
+        "referee: taken (Held: findings 1, 3 and 8.)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "taken",
+      "by": [
+        "revise: taken (In part. Its (2): a spike first in the opening hand. Its (1) is A4's: no road fells the King on a first Work in more than 3.5% of runs.)",
+        "referee: not mine (A4's. LN74 restates its (1).)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G1's.)",
+        "referee: not mine (G1's.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "revise: taken (The rules stand; no name moved.)",
+        "referee: taken (Held: the rules stand but for round 6's four changes.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "taken",
+      "by": [
+        "revise: taken (Each open item carries its asks and its band.)",
+        "referee: taken (Each open item carries its asks and its band.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "taken",
+      "by": [
+        "revise: taken (The starter's scaler keeps round 5's count.)",
+        "referee: taken (Held.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "taken",
+      "by": [
+        "revise: taken (Three built decks beat the bare starter by 29 to 83 points; each share is printed.)",
+        "referee: taken (Held: three built decks beat the bare starter.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "taken",
+      "by": [
+        "revise: taken (A spike first in the first hand is taken. Every built thing below the meadow was read again and left to A2.)",
+        "referee: taken (Held: a spike first; the rest is A2's. Reading 6.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "revise: taken (The light is unchanged; Lampstones stay offered.)",
+        "referee: taken (Held: the light is unchanged. Finding 2 reads the played build's light.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's; the stall's cause at the third eel is found and filed as ask T3-wave-leaf.)",
+        "referee: not mine (A1's. None of my runs stalled.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "taken",
+      "by": [
+        "revise: taken (Read against a player that finds the line (the planning player), with round 5's player beside it.)",
+        "referee: taken (Held: every number is the planning player's, the stronger pilot.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "taken",
+      "by": [
+        "revise: taken (The scales words are round 5's; what each scaler counts did not change.)",
+        "referee: taken (Held: the scales words did not change.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "taken",
+      "by": [
+        "revise: taken (No scaler's height is cut.)",
+        "referee: taken (Held; reading 5 on the Fold's step.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (Round 4's fence.)",
+        "referee: not mine (Round 4's fence.)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "taken",
+      "by": [
+        "revise: taken (In part: the routes measure was run at the tool's seed 1 under the decided rule; seeds 1 to 12 on the written pool are A3's.)",
+        "referee: taken (Held: partly, A3's; the routes measure stands at the tool's seed 1.)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's leaf; two examples are added to what it builds (document 16.0).)",
+        "referee: not mine (T4's leaf. Findings 4 and 7 give it two examples.)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's; this round's numbers on the first hand go to it.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G1's.)",
+        "referee: not mine (G1's.)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "taken",
+      "by": [
+        "revise: taken (This stage's part: whole runs name the ability that is ahead (Raise the Fold, for a player that plans it); the check is the harness's (ask LN70-holder).)",
+        "referee: taken (Held: finding 3. By hand the whole runs now name the Fold; no check exists.)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "taken",
+      "by": [
+        "revise: taken (Its four proofs were read again under round 6's rule and hold: mason 95.0%, smith 44.5%; with Drive Home never laid 94.0% and 41.5%; Drive Home 5% and 9% of their damage.)",
+        "referee: taken (Held: its proofs stand; finding 7 on two controls.)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round's fence, clause by clause in the report: four clauses met, the first-Work clause met for the smith and the mason and not for the cairn road at the Great Tor.)",
+        "referee: taken (Held clause by clause, and marked where LN84 changes it.)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held in the LN84 clause table; reading 10 closes 'three ways, not four'.)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 5 and reading 2. First-Work kills read on my seeds for each road.)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 6, promise 34 is the test it forbids.)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "referee: not mine (T1's research. Finding 1 needs it.)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 1 and reading 8. Read in whole runs with 21 arms.)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 2, Light the Room was withdrawn where it is to be made wanted.)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "referee: not mine (T5's measure. Finding 1's table is its first reading by hand.)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 2 and reading 7, Struck Lode goes back as it is.)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "referee: not mine (T5's measure.)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held with LN78: finding 2.)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held clause by clause as the round's fence in place of LN72.)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: the round is kept; nothing in the report asks that it be thrown out.)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "taken",
+      "by": [
+        "referee: taken (Each finding carries a theory of why and the arms I ran to test it.)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 2 gives a theory with its evidence (the played build moved a light off its block on the meadow only; Light the Room is a spike that keeps its block).)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 2, no card is yet weighed against what its block would have held.)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "taken",
+      "by": [
+        "referee: taken (Measured: finding 4, a Cairn is laid as far left as it could go in 84.2% of lays.)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held: finding 4 says the cairn road's numbers are a floor until the play is mended.)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "taken",
+      "by": [
+        "referee: taken (Held with LN87: finding 2.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "The first minute's two lines and the smith's row for order were not read again (T5's by LN65).",
+    "Act 1 with a seed for the two shipped players was not read (T5's).",
+    "Hard is to be tuned again, and LN52's first hand below the meadow waits on it (A2's).",
+    "Keld's bench, the first morning's choice and the vein are not built (A1's); a road's kind was given as a card after the third, sixth and twelfth fight won.",
+    "The two example fights of document 9.0 that round 6 moves are corrected in words and not played again (T4 plays them).",
+    "The story's section 12 still calls four cards 'the four things that stand and grow' (the story stage's file).",
+    "No code: the module, the pack, plan.ts and the tests still say round 4. T4 builds from document 16.0.",
+    "Dev-seed arms are 60 or 100 runs; the routes measure is at the tool's seed 1 only.",
+    "The lane's whole loop was not run: no file of the game changed.",
+    "No person has played the rule. Nothing is committed: the stage's end does that.",
+    "No code, document or ask was changed: I wrote the report and my notes only.",
+    "The first minute's two lines and the smith's row for order were not read again (T5's by LN65).",
+    "Act 1 with a seed for the two shipped players was not read (T5's).",
+    "The routes measure was not run again; I read its published table.",
+    "LN84's test was read on three take lists a road, mine, and one deck that takes every first offer; no drafter searched for the best list.",
+    "The theory that the starter's own movers make a taken card a loss was not tested apart.",
+    "No rule was looked for: not Light the Room's, not a cost for the Fold, not a size between for Temper.",
+    "The dev-seed arms that reached the rule were not rerun; I checked their rows in arms.jsonl.",
+    "The story's section 12 line is the story stage's.",
+    "No person has played the rule."
+  ],
+  "claims": [
+    "The revise's numbers are run: the patch applies clean, four arms reproduce to the digit, and its table holds on confirm seeds 200 to 399.",
+    "The gate's three parts are met: the contract fits, five growth systems are named, noise writes none of course's state.",
+    "LN73 to LN91 were added after the revise ended; against LN84 the round is partly answered, with two decisions contradicted (Struck Lode and Light the Room withdrawn) and one promise (34) forbidden by LN75.",
+    "LN84's new test passes for each road on one kind of card only: a Brace for the cairn road, Braces and walls for the smith, a Cairn for the mason.",
+    "The Fold taken alone wins 72.2% of 400 Hard runs for the planning player; the other first-morning cards win 24.5% and 0.0%.",
+    "Without Temper's wait the smith wins 96.0% and fells bosses on a first Work in 22.5% to 43.0% of runs; with it 44.5% and never.",
+    "The planning player lays a Cairn with another card of that Work to its left in 15.8% of lays; a beam four times wider wins 8 more seeds of 100."
+  ],
+  "asks": [
+    "T3-wave-leaf"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "rule",
+      "what": "Each of Keld's three first-morning things is a road's scaler alone: a second Drive Home; Raise the Fold; Temper.",
+      "alternative": "Round 5's seeds (a Cairn; the Fold and a wall; Temper and a worked Chisel), or keepsakes.",
+      "evidence": "Round 5's seeds alone won 54% to 68%. The scalers alone win 22.5%, 69.0% and 0.0% for the planning player, and the roads built on them 75.5%, 98.0% and 44.5% (200 confirm seeds).",
+      "overrule": "Document 4.3; the seeds' data (content/seeds.ts when T4 builds it)."
+    },
+    {
+      "kind": "rule",
+      "what": "The cairn road's seed is a second Drive Home.",
+      "alternative": "A Cairn (the seed alone then wins 64% on dev seeds), a Set a Prop, or nothing.",
+      "evidence": "It is the road's scaler, as the other two seeds are. It adds to the Tor's first-Work share: 9 of the 28 kills held both Drive Homes.",
+      "overrule": "Document 4.3 and open item 1."
+    },
+    {
+      "kind": "rule",
+      "what": "Raise the Fold's count pays from the second wall (0, 1, 3, 6; round 5 paid 1, 3, 6).",
+      "alternative": "Round 5's count.",
+      "evidence": "With round 5's count the Fold and the starter's one wall won 94% of the planning player's Hard runs on dev seeds.",
+      "overrule": "The Fold's op field `from`; fork mason-blow."
+    },
+    {
+      "kind": "rule",
+      "what": "The first hand deals a spike before any other built thing, two built things in all.",
+      "alternative": "The shuffle's order (round 5), or every built thing below the meadow (LN52's option).",
+      "evidence": "The Fold stands on the first Work in 92% of fights below the meadow against 54%. Every built thing below the meadow puts a seed at 85% to 100% on the pack's sizes.",
+      "overrule": "Document 2.12; A2 holds LN52's option by LN66."
+    },
+    {
+      "kind": "rule",
+      "what": "Temper lifts nothing in the Work it is set.",
+      "alternative": "Round 5's rule (it raises the row to its right that Work), or a smaller step.",
+      "evidence": "Bosses felled on a first Work: 0, 0, 0 against 32, 28, 21% of runs. The smith still wins 44.5%.",
+      "overrule": "Fork temper-step."
+    },
+    {
+      "kind": "rule",
+      "what": "Light the Room and Struck Lode are not offered as rewards until each has a count that wins runs.",
+      "alternative": "Build and measure a count for each now (document section 8 names it).",
+      "evidence": "LN72 gives both ways. The referee's arms: 0% each added to the starter, 1.5% and 5.5% with their cards, Act 1 lowered by 8 to 19 points. Three roads were the round's work.",
+      "overrule": "Send either card to this stage by name."
+    },
+    {
+      "kind": "measure",
+      "what": "Whole runs are read with a planning player (two leaf terms: a written wave priced as foes in the room; a road's kind standing priced so it is laid) beside round 5's player.",
+      "alternative": "Round 5's player alone.",
+      "evidence": "Round 5's player leaves the Fold in hand at the Lamp-eaters and stalls 60 Works at the third eel. The mason's third wall loses 66 seeds with it and gains 17 with the planning player.",
+      "overrule": "Read the ys- arms in synthesis/r6/arms.jsonl; switches T3R6_ROADBONUS and T3R6_WAVETERM."
+    },
+    {
+      "kind": "measure",
+      "what": "A road's kind joins the deck as a card after the third, sixth and twelfth fight won, so paired arms differ by one card.",
+      "alternative": "Take the kind from rewards as offered (read in three arms), or add it from the first fight.",
+      "evidence": "Rewards offer a Cairn or a wall in some runs only; taken as offered the cairn road wins 61.0% and the mason 84.0%.",
+      "overrule": "drive.ts --grant, or the take lists of y3.sh."
+    },
+    {
+      "kind": "open",
+      "what": "The Great Tor's first-Work share is left open and not held by a rule.",
+      "alternative": "Drive Home counts only the Cairns that stood as the Work began.",
+      "evidence": "Under that rule no boss falls on a first Work and the cairn road wins 37.5%, 35.0% and 31.0% (bare starter 8.5%). The meadow's sizes stand by the send-back's row.",
+      "overrule": "Open item 1 lists three ways: the Tor's first move, no Cairn on the meadow, another seed."
+    },
+    {
+      "kind": "open",
+      "what": "The mason's lead is left to its fork and not toned down now.",
+      "alternative": "A first strike at the wall's base mend, or none.",
+      "evidence": "At the base mend the fourth wall loses seeds (75, 86, 88, 84% on dev seeds); with no strike 62, 48, 61, 70%.",
+      "overrule": "Fork mason-blow."
+    },
+    {
+      "kind": "scope",
+      "what": "Drive Home's carry past a felled foe, the first hand below the meadow, and foes sized up below the meadow were measured and not taken.",
+      "alternative": "Take them and read the roads on a Hard sized for them.",
+      "evidence": "Each puts a seed at the ceiling on the pack's sizes and none gives the cairn road a third step; at 1.5 health the smith wins 0% to 3%.",
+      "overrule": "Switches driveThrough and firstHandBy; T3R5_PLACE for sizes."
+    },
+    {
+      "kind": "scope",
+      "what": "The story's stale line was not edited, and one ask was filed to the harness (T3-wave-leaf).",
+      "alternative": "Correct the story's file; work round the leaf by hand only.",
+      "evidence": "The story document is the story stage's. The stall comes from the chassis's leaf, which every game uses.",
+      "overrule": "The story stage corrects its line; decline the ask."
+    },
+    {
+      "kind": "scope",
+      "what": "I held the revise's result against LN73 to LN91, which were added three minutes after the revise ended and while I worked, with LN84 as the round's fence in place of LN72.",
+      "alternative": "Hold it against LN72 alone and leave the new rows to the next round.",
+      "evidence": "Late notes outrank the brief; LN84 says round 6 works to it; T4 builds from this document next. The report keeps a separate table for LN72 as the revise worked to it.",
+      "overrule": "Read the section 'LN72, as the revise worked to it' as the verdict."
+    },
+    {
+      "kind": "measure",
+      "what": "I ran 55 whole-run arms of my own in a scratch copy: 16 on unseen confirm seeds, 21 for LN84's test, 8 for where a Cairn is laid, 8 for the planning term's size, one for Temper without its wait, one reproduction.",
+      "alternative": "Read the revise's outputs only.",
+      "evidence": "LN84's new test, LN89's play and LN74's cost had no reading at all; four of the revise's arms reproduced to the digit.",
+      "overrule": "Ignore my tables; the scripts are probe/ref1.sh to ref5.sh in my scratch folder."
+    },
+    {
+      "kind": "reading",
+      "what": "'Cards other than copies' in LN84 are read as cards that are not the road's own kind (no Cairn or Drive Home for the cairn road, no wall or Fold for the mason, any card for the smith).",
+      "alternative": "Only exact copies of the first-morning card count as copies.",
+      "evidence": "LN75 speaks of drafting more of a road's own cards. On this reading the mason passes only by taking a Cairn.",
+      "overrule": "Say which cards count; reading 1 of the report."
+    },
+    {
+      "kind": "measure",
+      "what": "The take lists for LN84's test are mine: three a road, and 'every first offer'.",
+      "alternative": "A drafter that searches lists.",
+      "evidence": "None exists; the lists tested two theories (a guard, the row's movers).",
+      "overrule": "Read finding 1 as a first reading only and have the fixer search more lists."
+    },
+    {
+      "kind": "ranking",
+      "what": "Finding 1 (almost no card is worth taking) has worst 8 and stands first.",
+      "alternative": "The two withdrawn cards first, as the plainest contradiction of an owner's row.",
+      "evidence": "It is LN84's one new measure, and its cause reaches the starter (LN77).",
+      "overrule": "Take finding 2 first."
+    },
+    {
+      "kind": "reading",
+      "what": "The Great Tor falling on a first Work to the cairn road in 9% to 14% of runs is a reading for the owner, not a finding.",
+      "alternative": "A finding, as the revise had it open under LN72.",
+      "evidence": "LN74 allows a first-Work kill and gives no number for rare.",
+      "overrule": "Say one run in seven is not rare; the ways open are in the document's 19, item 1."
+    },
+    {
+      "kind": "path",
+      "what": "I filed no ask and changed no document; I added a record of where a Cairn is laid to a copy of the driver in my scratch folder.",
+      "alternative": "File asks for the Cairn's play and the leaf; read placement from traces by hand.",
+      "evidence": "The brief gives me my report and my notes; LN89-holder and LN90-holder are open already.",
+      "overrule": "The fixer files what it needs."
+    },
+    {
+      "kind": "scale",
+      "what": "worst runs from 1 to 10, as earlier rounds used it.",
+      "alternative": "Another scale.",
+      "evidence": "The brief gives none.",
+      "overrule": "Rescale."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
