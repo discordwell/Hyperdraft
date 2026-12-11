@@ -19,17 +19,17 @@ check fails the build on either of two readings. Each catches a case the other m
   fails when what it adds over the median card is at least 1.6 times what the next strongest card adds, beyond the
   noise, and at least 5% of the starting health a fight. This catches a reward card far stronger than the rest, and a
   card whose strength is what it blocks or draws rather than damage. It does not catch your Drive Home: the starter's
-  two walls keep you alive, so in health each is worth almost as much (Drive Home is 1.3 times Cairn).
+  Cairn and Drystone Wall keep you alive, so in health each is worth almost as much (Drive Home is 1.3 times Cairn).
 
 At T5 it reads the starter and the draft pack, on the fights the slice has; the measure runs in T5's own job, so the
-stage sees a fault before its gate. Your build's cards at T5's last round are those of the build you played (only the last boss's self-mend differs), so it
-would have failed Drive Home there, two stages before you first played. At A3, A6 and F3 it reads the whole pool; a
+stage sees a fault before its gate. Your build's cards at T5's last round are those of the build you played (only the
+last boss's self-mend differs), so it would have failed Drive Home there, two stages before you first played. At A3, A6 and F3 it reads the whole pool; a
 gate whose result is missing, or was read on other content or another engine, makes it again first.
 
 A fault names the card, its number, the next strongest card and the fix in your terms: make the card need arranging,
 or raise two rivals to its height; never a cap. A card that is the height of a deck built round it reads near the
-median here, however strong it is with its partners, and passes. Every number is proposed (you gave none), and every
-stop page lists them so you can move them.
+median here, however strong it is with its partners, and passes. Every number of the line is proposed (you gave
+none), and every stop page lists them so you can move them.
 
 ## What it reads today
 
@@ -96,8 +96,8 @@ second game now, the first game, and planted cards. Judged on those cases, not b
 ## `bold.one-route`, beside it
 
 It reads which route the strongest player's winning decks ride, and says "undecided" when that player took no card:
-every deck it read is the starter. That is exactly a starter that carries the game, as yours did (the strongest player
-won no run and took no card). The rule is right for its own question, which needs decks that differ, so it stays;
+every deck it read is the starter. That is exactly a starter that carries the game, as yours did (the strongest
+player won none of 200 runs and took no card). The rule is right for its own question, which needs decks that differ, so it stays;
 the starter is now read directly by this check, which fails Drive Home whether or not a card is ever taken.
 
 ## Not built, and open
@@ -109,7 +109,48 @@ the starter is now read directly by this check, which fails Drive Home whether o
   slot's to find, and a case won by placing symbols credits no card.
 - A fight is entered at full health and read alone: what a card costs over a run (health carried, ore) is not seen.
 
-TBD
+## What was built, where
+
+| Part | Files |
+|---|---|
+| The measure and its pure judgement | `yard/packages/discover/src/strength.ts`, `strength-report.ts`, `bin/strength.ts` (`pnpm discover:strength`, in `yard/package.json`) |
+| The check, its result reader, the gate's maker | `yard/harness/checks/bold/far-stronger.check.ts`, `strength-result.ts`, `strength-make.ts` |
+| Its plants | `yard/harness/plants/bold/far-stronger-card.plant.ts`, `far-stronger-starter.plant.ts`, `strength-base.ts` |
+| The lines | `yard/harness/targets.ts`: target `strength.far-stronger` (band, controls); LIMITS `strength.times` 1.6, `strength.bound` 1.2, `strength.share` 5%, `strength.group` 1, `strength.work` 18 points (proposed), `strength.unnamed` 10%, `strength.shape` |
+| The ledger | `yard/harness/ledger/rows.json`: LN70 bound to `bold.far-stronger` (it waited on `content.one-ability-far-stronger-census`) |
+| The stages | `yard/harness/jobs/T5.job.ts` (the measure beside the forks); `stages/T5.md`, `stages/A3.revise.md` (one line each where a seat acts on a fault); the brief prints the check's `needs` |
+| Every stop page | `yard/harness/stop/read.ts`: proposed limits a registered check decides by are listed among the proposed numbers |
+| The design | `docs/yard/harness/DESIGN.md` 5.5, "One card far stronger", and a row in the bold table |
+| Tests | `yard/packages/discover/test/strength.test.ts` (the judgement), `strength.soak.test.ts` (the plants by play, `pnpm game:soak --lab`), `fixtures/strength.ts`; `yard/harness/test/bold-far-stronger.test.ts`; `yard/harness/stop/test/strength-numbers.test.ts` |
+
+## Verification
+
+At the merged head (the trunk merged in last at 28e5cf211):
+
+| What | Result |
+|---|---|
+| `pnpm typecheck` | clean but `games/delve/client` and its test: 8 errors, its T7 table naming Drive Home's old operation `follow`; the same errors stand in a copy of the trunk taken before this unit (delve's own lane) |
+| `vitest --config harness/test/vitest.config.ts` | 49 files, 387 tests passed |
+| `--config harness/brief/test/vitest.config.ts` | 7 files, 84 passed |
+| `--config harness/checks/story/test/vitest.config.ts` | 2 files, 50 passed, 1 skipped |
+| `--config harness/test/dryrun/vitest.config.ts` | 3 files, 33 passed |
+| `--config harness/intake/test/vitest.config.ts` (the stop page's tests) | 17 files, 119 passed |
+| The measure's own tests | `strength.test.ts` 7 passed; the soak 3 passed on each seed pool |
+| `pnpm yard ledger check` | ok |
+| The first game's text digest (`--sample --against`) | the same text |
+| The trace gate (`trace.ts --workers 2 --game four-dollars`) | 101 items, 0 differ, identical (662 s on 2 workers) |
+| `pnpm game` for the first game and the stub, 2 workers | ok, 325 s and 276 s at load 40 to 150 |
+| The check end to end on scratch copies | the second game as played and now: fail, `bold.does-the-work` on Drive Home; the first game: pass, 108 cards examined |
+
+## Decided in my seat
+
+| Choice | The other way | Why | To overrule |
+|---|---|---|---|
+| Two readings, either fails | One reading | Each catches a case the other misses (above) | Drop one from `far-stronger.check.ts` |
+| The lab's own player (the search at its default width) | A search six times as wide | The lines were set on it; it costs about a third as much; the wider search fails Drive Home on both readings | `--beam 60` on the measure, and set the lines again |
+| The verdict reads the starter as dealt; drafts are printed | Judge the drafts too | They move with the draw and flag Raise the Fold, which loses runs | Judge `drafts` in `judgeStrength` |
+| One card at a time | Two together | At two, a plain pool failed its two guards | `strength.group` 2 |
+| Relics left out | Judge them among relics | A relic has no slot; its comparison is another measure | |
 
 ## Commands
 
