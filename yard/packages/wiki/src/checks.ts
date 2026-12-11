@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, enemiesOfCase, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
@@ -329,6 +329,42 @@ export function checkTextCollisions(model: Model): CheckResult {
 }
 
 /** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
+/** Every flag a condition reads anywhere in the content: `{ cond: "flag" }` and a swap `{ swap: "flag" }`, by id. */
+function flagsReadIn(content: Content): ReadonlySet<string> {
+  const out = new Set<string>();
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (typeof v === "object" && v !== null) {
+      const o = v as Readonly<Record<string, unknown>>;
+      if ((o["cond"] === "flag" || o["swap"] === "flag") && typeof o["flag"] === "string") out.add(o["flag"]);
+      Object.values(o).forEach(walk);
+    }
+  };
+  walk(content);
+  return out;
+}
+
+/**
+ * Every flag a condition reads has a meaning that stands as a clause after "if" or "unless" (Her Mark 4c's notes: the
+ * first game's wiki printed "If Mr. Ashworth's letter when the fight starts", from a meaning that names a thing). The
+ * builder writes no sentence from such a meaning, and this check fails the build, so no game ships one.
+ */
+export function checkFlagClauses(model: Model): CheckResult {
+  const flags = model.game.content.flags as Readonly<Record<string, { readonly meaning: string } | undefined>>;
+  const read = [...flagsReadIn(model.game.content)].sort();
+  const details = read.flatMap((id) => {
+    const meaning = flags[id]?.meaning;
+    return meaning === undefined || standsAsClause(meaning) ? [] : [`${id}: its meaning "${meaning}" names a thing, and a condition reads it as "if ${meaning}"; give it a sentence ("You have ${meaning}."), and the thing's name in its \`name\``];
+  });
+  return {
+    id: "flag-clauses",
+    title: "Every flag a condition reads means a sentence",
+    ok: details.length === 0,
+    summary: `${read.length} flags read in conditions; ${details.length} whose meaning is no clause`,
+    details,
+  };
+}
+
 export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
   const details: string[] = [];
   let n = 0;

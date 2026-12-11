@@ -100,6 +100,8 @@ export const ATTR = {
   saysOf: "data-says-of",
   saysN: "data-says-n",
   saysOn: "data-says-on",
+  /** What the effects overlay draws in motion (a card in flight, a stamp, a pop): not at rest, so no words of the screen. */
+  fx: "data-fx",
 } as const;
 
 /**
