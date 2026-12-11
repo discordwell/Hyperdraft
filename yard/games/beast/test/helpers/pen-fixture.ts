@@ -100,6 +100,8 @@ const FIGHTS: readonly CaseDef[] = [
   fight("porter_alone", ["porter"]),
   fight("monitor", ["monitor", "moth"]),
   fight("guard", ["guard", "moth"]),
+  // Four moths and the eyes: a pen of more heads than kinds, and more heads than Head Count's cap.
+  fight("crowd", ["moth", "moth", "moth", "moth", "eyes"]),
   // A room that a wave of three moths walks into as it is cleared (LN38's room).
   fight("wave", ["moth"], [["moth", "moth", "moth"]]),
 ];

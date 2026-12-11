@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
 import { cardTextAt, topTier } from "../../../packages/core/src/index.ts";
-import { moduleData } from "../../../packages/discover/src/scalers.ts";
+import { moduleData, moduleScalesOf } from "../../../packages/discover/src/scalers.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import check from "../../../harness/checks/mechanic/scales-said.check.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
@@ -178,6 +178,16 @@ describe("on the probe pack, with the real dare (the gate's reading)", () => {
     expect(disagreements(pack)).toEqual([]);
     const v = await check.run(pack, ctx);
     expect([v.state, v.examined, v.faults ?? []]).toEqual(["pass", 32, []]);
+  });
+
+  it("the dare states what its part of a card grows with (LN38): nothing, so the measure reads the pen's statement for every card", () => {
+    const risk = pack.rules.mechanics.risk!;
+    expect(risk.scales).toBeDefined();
+    const merged = moduleScalesOf(pack)!;
+    for (const c of Object.values(pack.content.cards)) {
+      expect([c.name, risk.scales!(pack, c)]).toEqual([c.name, []]);
+      expect([c.name, merged(pack, c)]).toEqual([c.name, penScales(pack, c)]);
+    }
   });
 
   it("break: a scaler's statement dropped on the pack, caught by mechanic.scales-said", async () => {

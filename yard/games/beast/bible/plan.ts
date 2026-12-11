@@ -74,10 +74,11 @@ export const plan: Plan = {
     promises: PROMISES.length,
     forks: 7,
     // The probe pack (section 19.1, 4): the starter's five kinds and section 3's 27 pool cards; the simulation's eight
-    // kinds of thing and its eight fights (5 plain, 2 hard, 1 boss); the ten trophies of 7.3 and 5 as relics.
+    // kinds of thing; Act 1's pieces on the Site's plan (content/fights.ts: 21 plain, 3 hard, 1 boss), the
+    // simulation's eight fights among them; the ten trophies of 7.3 and 5 as relics.
     cards: 32,
     enemies: 8,
-    encounters: 8,
+    encounters: 25,
     relics: 10,
   },
   mechanics: { defining: "pen", risk: "dare" },

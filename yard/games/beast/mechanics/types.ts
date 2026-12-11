@@ -220,10 +220,12 @@ export type PressResult = {
  * The One with the High Ceiling (the pen never bursts; what the bars cannot hold rattles twice as hard, a short pen
  * cannot be shut, and when the rattle has taken the last bar everything in it walks out at its nerve); The Old Padlock
  * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
- * door by its class, `PenTuning.tallyStick`).
+ * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
+ * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on
+ * a turn he played no card).
  */
-export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean };
-export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false };
+export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number };
+export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0 };
 
 /** The press (2.4): the run, the hundred days, hold or burst, shut or held. Mutates `pen`; writes the fight only through `port`. */
 export type PressFn = (pen: PenState, door: Door, port: PressPort, t: PenTuning, r: PressRules) => PressResult;
@@ -292,6 +294,8 @@ export type PenTuning = {
   readonly firstHandBlock: boolean;
   /** The Tally Stick (7.3): days a thing shut in leaves on the next door, by its class. */
   readonly tallyStick: Readonly<Record<ThingClass, number>>;
+  /** Indoor Voice's price (7.3): his first card each turn is quiet, and his last is this much louder. */
+  readonly indoorLast: number;
 };
 
 /** The dare's numbers (5; fork `dare`). */

@@ -203,6 +203,12 @@ export type PenView = {
   /** At the press, held: the pen bursts; the door locks by itself. */
   readonly bursts: boolean;
   readonly locks: boolean;
+  /** A thing has shut the door for this press (the Hall Monitor): it shuts whatever the player sets. */
+  readonly forcedShut: boolean;
+  /** The things the press catches with the door held: by the lock, or by a door a thing has shut. */
+  readonly caughtAtPress: number;
+  /** Indoor Voice's price: the Fright every loose thing takes as the press begins (0 for none). */
+  readonly louder: number;
   readonly days: number;
   /** The hundred (as given), or null under the variant, where nothing happens at any number. */
   readonly lockAt: number | null;
@@ -287,6 +293,9 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
     pushAtPress: sum(lines.filter((x) => x.inside || x.runs !== null)),
     bursts: at.burst.length > 0,
     locks: at.locked,
+    forcedShut: s.forcedShut,
+    caughtAtPress: at.cell.length,
+    louder: r.louder,
     days: s.days,
     lockAt: t.hundredDays === "as-given" ? t.hundred : null,
     pot: s.pot,
@@ -339,7 +348,9 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
   const lines = [`Pen: ${v.bars} ${bars(v.bars)}${fixed}; ${inside === 0 ? "nothing in it" : `${numberWord(inside)} in it, pushing ${v.push}`}.`];
   const coming = v.things.filter((x) => !x.inside && x.runs !== null).length;
   if (inside + coming > 0) {
-    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : "it holds";
+    // A door a thing has shut catches what a holding pen holds, whatever the player sets (the Hall Monitor).
+    const forced = v.forcedShut && v.caughtAtPress > 0 ? `, and the door is shut on ${numberWord(v.caughtAtPress)} whatever you choose` : "";
+    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : `it holds${forced}`;
     const runs = coming === 0 ? "nothing more runs in" : `${numberWord(coming)} ${coming === 1 ? "runs" : "run"} in`;
     lines.push(`  At the press: ${runs}; the push will be ${v.pushAtPress} against ${v.holds} ${bars(v.holds)}: ${outcome}.`);
   }
@@ -349,6 +360,7 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
     v.megaphone ? "each card you aim at a thing also frightens it by your Hype" : null,
     v.chain > 0 ? `each thing that runs in frightens every loose thing ${v.chain} for each thing in the pen` : null,
     v.still ? "nothing rattles this turn" : null,
+    v.louder > 0 ? `your last card is ${numberWord(v.louder)} louder, so as the turn ends every loose thing takes ${v.louder} more Fright` : null,
   ].filter((x): x is string => x !== null);
   if (down.length > 0) lines.push(`  For now: ${down.join("; ")}.`);
   if (v.cells > 0) lines.push(`  Shut this fight: ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}, ${v.caught} caught.`);

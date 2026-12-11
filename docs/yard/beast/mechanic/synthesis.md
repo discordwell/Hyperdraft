@@ -506,6 +506,10 @@ multiplier that is not an act's content.
 
 ### 7.3 Trophies (L21, B1.4, L28)
 
+> **As built (T4).** Indoor Voice's price is the press's first step: as a turn in which he played a card ends, every
+> loose thing takes one Fright (`PenTuning.indoorLast`), his last card's extra noise, before anything runs. A turn of
+> one card is quiet, then one louder. The screen's forecast runs the same step (`PressRules.louder`).
+
 **Trophies that lift a limit of the pen, each keeping a price** (L21), so a player can go all in:
 
 - *The One with the High Ceiling* ("I brought the one with the high ceiling", story 5.5): the pen never bursts; what
@@ -843,7 +847,11 @@ doubler then doubles (6). Nan's hatch spends the block's prize money. The pen ad
 >   `run.close`.
 > - **Never Seen Anything Like It** reads `frightByStatuses`: n on its target for each different status on it.
 > - **The Hall Monitor shuts and the guard cuts.** The Hall Monitor's heaviest move also shuts the door (`enemyOp`
->   `shut`), and the night guard's second move cuts 2 bars (`cut`).
+>   `shut`), and the night guard's second move cuts 2 bars (`cut`). While the door is shut for the press and anyone
+>   would be caught, the play control offers the shut alone (`endTurn.menu`), and the pen's line says the door shuts
+>   on them whatever he chooses (`observe`'s `forcedShut` and `caughtAtPress`).
+> - **The dare states `scales` too** (LN38): nothing, for every card. A bet is its own head count; what a dare card's
+>   pen operations grow with is the pen's to state.
 > - **Smaller.** `power` is two words, `megaphone` and `chain`. The press's events are `ran`, `lured`, `locked`,
 >   `burst`, `shut`, `held`, `rattled`, `chalked` and `walked` (the High Ceiling's walk-out). `writes` also names the
 >   hand. `endTurn.name` says "End turn: hold the door" and "End turn: shut the door": it is given no fight to count

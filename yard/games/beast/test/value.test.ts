@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { actionId, observe } from "../../../packages/core/src/index.ts";
 import { evaluate, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { pen } from "../mechanics/pen/index.ts";
 import { FOE_HP, FOE_STANDS, penValue } from "../mechanics/pen/value.ts";
@@ -93,6 +93,23 @@ describe("the pen's value: its state in health at a search's leaf", () => {
     // The moth's hit next turn, and the bars at 0.5 a bar up to its push and 6 over (sim.py's leaf).
     expect(value(alone)).toBeLessThanOrEqual(Math.max(...THING.moth.hits) + 0.5 * (THING.moth.strain + 6));
     expect(value(mothAndEyes(STARTER_DECK))).toBeGreaterThan(value(alone) + FOE_HP * (THING.moth.nerve + THING.moth.strain));
+  });
+
+  it("a pen that will burst is priced by the hits it lets out: the same burst with a moth showing its harder move is worth less", () => {
+    // A moth held and the other at its nerve, running in: a push of 12 against 2 bars, short by more than the
+    // starter's bars a turn, so the press bursts the pen and lets both out riled.
+    const bursting = (move: "flutter" | "dive"): GameState =>
+      emptyHand(edit(fightOf("moths", STARTER_DECK), (es, p) => {
+        holdIn(es, p, es.enc.enemies[0]!.uid);
+        es.enc.enemies[1]!.hp = 0;
+        es.enc.enemies[1]!.intent = { action: actionId(move), hesitate: false };
+        p.bars = 2;
+      }));
+    const soft = bursting("flutter");
+    const hard = bursting("dive");
+    expect(penIn(soft).inside).toHaveLength(1);
+    // Flutter hits 5 and Dive 7: the riled hit it lets out is half again as hard.
+    expect(value(soft) - value(hard)).toBeCloseTo(1.5 * (THING.moth.hits[1] - THING.moth.hits[0]), 9);
   });
 
   it("the counts are worth what the deck reads them into: days with a reader, the pot with a reader, Hype with a reader", () => {

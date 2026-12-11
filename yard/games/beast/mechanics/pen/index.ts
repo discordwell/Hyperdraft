@@ -30,9 +30,13 @@ export const blockOf = (r: Json): PenRun => r as unknown as PenRun;
 /** Whether the run holds a trophy (7.3): the pack's relic of that key. */
 export const hasTrophy = (es: Pick<EncSim, "run">, k: TrophyKey): boolean => es.run.relics.includes(trophyId(k));
 
-/** What the run's trophies change in the press and the rattle (types.ts `PressRules`), read at each call. */
-export function pressRules(es: Pick<EncSim, "run">): PressRules {
-  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick") };
+/**
+ * What the run's trophies change in the press and the rattle (types.ts `PressRules`), read at each call. Indoor Voice's
+ * price is read from the cards played this turn: his last card is louder only on a turn he played one.
+ */
+export function pressRules(es: Pick<EncSim, "run" | "enc" | "game">): PressRules {
+  const louder = hasTrophy(es, "indoor") && es.enc.turnState.played > 0 ? penTuning(es.game).indoorLast : 0;
+  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick"), louder };
 }
 
 /** The things the fight writes as it starts: those on the board and every written wave's (progress's denominator). */
@@ -123,7 +127,7 @@ function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: 
       if (target !== null) scare(target, n);
       return;
     case "loud":
-      // Indoor Voice (7.3): his first card each turn is quiet.
+      // Indoor Voice (7.3): his first card each turn is quiet (its price, his last one louder, is the press's: press.ts).
       scareAll(hasTrophy(es, "indoor") && es.enc.turnState.played === 0 ? 0 : n);
       return;
     case "bars":
@@ -288,10 +292,13 @@ export const pen: Mechanic = {
   },
   endTurn: {
     none: () => "hold",
-    // 2.4: held always; shut while anyone is in the pen or will run in at this press.
+    // 2.4: held always; shut while anyone is in the pen or will run in at this press. When a thing has shut the door
+    // for this press (the Hall Monitor), holding it is no choice: the control offers the shut alone, so it says what the
+    // press does (LN24).
     menu: (es) => {
       const p = penOf(es.enc.mech?.[PEN] ?? null);
-      return p !== null && (p.inside.length > 0 || runners(p, penPort(es, p).things(), penTuning(es.game)).length > 0) ? ["hold", "shut"] : ["hold"];
+      if (p === null || (p.inside.length === 0 && runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0)) return ["hold"];
+      return p.forcedShut ? ["shut"] : ["hold", "shut"];
     },
     problem: (_es, payload) => (payload === "hold" || payload === "shut" ? null : `the door is held or shut, not "${payload}"`),
     // The name has no fight to read a head count from (ask T4-door-heads): the door alone.

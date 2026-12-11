@@ -5,12 +5,13 @@
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { createLog, endTurnPlan, intentHidden, legalActions, observe } from "../../../packages/core/src/index.ts";
-import { pen } from "../mechanics/pen/index.ts";
+import { pen, pressRules } from "../mechanics/pen/index.ts";
 import { penCheck } from "../mechanics/pen/data.ts";
 import { penPort } from "../mechanics/pen/port.ts";
 import { press as thePress } from "../mechanics/pen/press.ts";
 import { penTuning } from "../mechanics/pen/tuning.ts";
-import type { PenRun, PenState } from "../mechanics/types.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import type { PenRun, PenState, TrophyKey } from "../mechanics/types.ts";
 import { PEN } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/pen-fixture.ts";
 import { STARTER_DECK, THING, act, deckOf, edit, fightOf, fixture, flat, frightOf, handKinds, holdIn, inHand, penEvents, penIn, play, press, read, thingAt, toHand, withPen, withTuning } from "./helpers/pen-fixture.ts";
@@ -120,11 +121,107 @@ function promise9Cards(game: Game): void {
   expect(penIn(s, game).days).toBe(7);
 }
 
+/**
+ * Jump Cut, the day card that doubles: a moth shut in with 7 days on the door leaves the next pen empty at 7; Jump Cut
+ * played on it doubles nothing, and played again with the other moth behind the door it makes 14 (4.1 names Jump Cut
+ * among the day cards).
+ */
+function promise9Doubler(game: Game): void {
+  const deck: readonly Entry[] = ["jump_cut", "jump_cut", "duck", "duck", "duck"];
+  const cuts = deckOf(fightOf("moths", deck, { game }), "jump_cut");
+  const shut = press(edit(fightOf("moths", deck, { game }), (es, p) => {
+    holdIn(es, p, es.enc.enemies[0]!.uid);
+    p.bars = 20;
+    p.days = 7;
+  }, game), "shut", game).state;
+  expect([penIn(shut, game).days, penIn(shut, game).inside, penIn(shut, game).cells.length]).toEqual([7, [], 1]);
+  let s = edit(shut, (es) => {
+    for (const u of cuts) toHand(es, u);
+  }, game);
+  s = play(s, cuts[0]!, null, game).state;
+  expect(penIn(s, game).days).toBe(7);
+  s = edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid), game);
+  s = play(s, cuts[1]!, null, game).state;
+  expect(penIn(s, game).days).toBe(14);
+}
+
 describe("promise 9: a day card chalks only while someone is behind the door", () => {
   it("promise 9: A Week Goes By on an empty pen chalks nothing, and 7 with a moth behind the door", () => promise9Cards(fixture));
 
+  it("promise 9: Jump Cut doubles nothing on an empty pen after a shut door, and doubles the days with a moth behind the door", () => promise9Doubler(fixture));
+
   it("break: a day chalked by a day card on an empty pen (round 1's rule), caught by promise 9", () => {
     expect(() => promise9Cards(withTuning({ days: "any-pen" }))).toThrow();
+    expect(() => promise9Doubler(withTuning({ days: "any-pen" }))).toThrow();
+  });
+});
+
+// ---- the press's promises through the engine's port ------------------------------------------------------------------
+
+const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
+
+/**
+ * A moth 6 past its nerve of 8 (Fright 14) held behind 5 bars, against its push of 12: the pen bursts, and through the
+ * real port it falls to half its nerve, its panic gone, so the next press does not take it straight back in (19.3's "a
+ * burst that leaves things at their nerve", on a thing whose panic is half its nerve or more).
+ */
+function promise4Panic(game: Game): void {
+  const s = edit(fightOf("moths", DUCKS, { game }), (es, p) => {
+    const uid = es.enc.enemies[0]!.uid;
+    holdIn(es, p, uid);
+    p.past[String(uid)] = 6;
+    p.bars = 5;
+  }, game);
+  const moth = thingAt(s, 0, game);
+  expect(frightOf(s, moth, game)).toBe(14);
+  const r = press(s, "hold", game);
+  expect(penEvents(r.events)).toContain("burst:1");
+  expect(frightOf(r.state, moth, game)).toBe(THING.moth.nerve / 2);
+  expect(penIn(r.state, game).past).toEqual({});
+  const next = press(edit(r.state, (_es, p) => void (p.bars = 99), game), "hold", game).state;
+  expect(penIn(next, game).inside).not.toContain(moth);
+}
+
+describe("promise 4 through the engine: a burst calms a panicked thing to half its nerve", () => {
+  it("promise 4: a moth panicked 6 past its nerve of 8 bursts out at Fright 4, its panic gone, and does not run straight back in", () => promise4Panic(fixture));
+
+  it("break: a burst that leaves things at their nerve, caught by promise 4", () => {
+    expect(() => promise4Panic(withTuning({ burst: "stays" }))).toThrow();
+  });
+});
+
+describe("promise 3 through the engine: what the pot brings in", () => {
+  it("promise 3: a thing the pot brings in gives up its last nerve as the chassis's health, so it stands at its nerve in the pen, and the pot is spent", () => {
+    // The eyes at Fright 17 of 29, with a pot of 12: 12 short, covered.
+    const s = edit(fightOf("eyes_alone", DUCKS), (es, p) => {
+      es.enc.enemies[0]!.hp = 12;
+      p.pot = 12;
+      p.bars = 20;
+    });
+    const eyes = thingAt(s, 0);
+    const r = press(s, "hold");
+    expect([penIn(r.state).inside, penIn(r.state).pot, frightOf(r.state, eyes)]).toEqual([[eyes], 0, THING.eyes.nerve]);
+    // Read as health lost (X4-contract HR-A: a lure's last nerve through `loseHp`), so the routes measure sees the pot's work.
+    const lost = flat(r.events).flatMap((e) => (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === eyes ? [e.delta] : []));
+    expect(lost).toEqual([-12]);
+  });
+});
+
+describe("promise 7 through the engine: the turn's start in its order", () => {
+  it("promise 7: the rattle runs before the scarecrow, so under the High Ceiling a moth that walked out of the pen is not counted in it", () => {
+    const s = edit(fightOf("moths", DUCKS, { trophies: ["ceiling"] }), (es, p) => {
+      holdIn(es, p, es.enc.enemies[0]!.uid);
+      p.bars = 1;
+    });
+    const loose = thingAt(s, 1);
+    const r = press(s, "hold");
+    expect(penEvents(r.events)).toContain("walked:1");
+    expect(penIn(r.state).inside).toEqual([]);
+    expect(frightOf(r.state, loose)).toBe(frightOf(s, loose));
+    // With bars to spare the moth stays in, and the scarecrow counts it.
+    const kept = press(edit(s, (_es, p) => void (p.bars = 20)), "hold").state;
+    expect(penIn(kept).inside).toHaveLength(1);
+    expect(frightOf(kept, loose) - frightOf(s, loose)).toBe(1);
   });
 });
 
@@ -172,16 +269,18 @@ const PLAN_EVS = new Set(["ran", "lured", "locked", "burst", "shut", "held"]);
  */
 function promise11(game: Game): number {
   let compared = 0;
-  const walks: readonly [string, readonly Entry[]][] = [
-    ["three", [...STARTER_DECK, "steel_bars", "found_you"]],
-    ["eyes", [...STARTER_DECK, "prize", "raise_stakes", "heard_prize"]],
-    ["porter", STARTER_DECK],
-    ["monitor", [...STARTER_DECK, "week", "tally", "jump_cut", "day_hundred"]],
-    ["guard", [...STARTER_DECK, "pile_in", "squeeze_in"]],
+  const walks: readonly [string, readonly Entry[], readonly TrophyKey[]][] = [
+    ["three", [...STARTER_DECK, "steel_bars", "found_you"], []],
+    ["eyes", [...STARTER_DECK, "prize", "raise_stakes", "heard_prize"], []],
+    ["porter", STARTER_DECK, []],
+    ["monitor", [...STARTER_DECK, "week", "tally", "jump_cut", "day_hundred"], []],
+    ["guard", [...STARTER_DECK, "pile_in", "squeeze_in"], []],
+    // Indoor Voice's price lands at the press: the plan before it reads the same Fright.
+    ["three", [...STARTER_DECK, "hello"], ["indoor"]],
   ];
-  walks.forEach(([key, deck], w) => {
+  walks.forEach(([key, deck, trophies], w) => {
     const r = rng(w + 1);
-    let s = fightOf(key, deck, { game, seed: w + 1 });
+    let s = fightOf(key, deck, { game, seed: w + 1, trophies });
     for (let turn = 0; turn < 8 && !won(s) && s.screen.screen === "encounter"; turn++) {
       // Play a random share of the hand, each card on a random thing where it is aimed.
       for (;;) {
@@ -205,9 +304,34 @@ function promise11(game: Game): number {
   return compared;
 }
 
+/** The Hall Monitor's Lock Up has shut the door for the next press: a moth held behind 39 bars, the monitor loose. */
+function monitorShut(game: Game): GameState {
+  const bars = (x: GameState): GameState => edit(x, (_es, p) => void (p.bars = 39), game);
+  let x = edit(fightOf("monitor", DUCKS, { game }), (es, p) => {
+    holdIn(es, p, es.enc.enemies[1]!.uid);
+    es.enc.enemies[0]!.hp = 20;
+  }, game);
+  // The monitor's third move shuts the door: holds bring it round.
+  for (let i = 0; i < 3 && !penIn(x, game).forcedShut; i++) x = press(bars(x), "hold", game).state;
+  return bars(x);
+}
+
 describe("promise 11: what the screen shows before the press is what the press does", () => {
-  it("promise 11: over walks in five fights, each payload's plan before the press names the same runners, bursts, locks and catches as the press", () => {
+  it("promise 11: over walks in six fights, each payload's plan before the press names the same runners, bursts, locks and catches as the press", () => {
     expect(promise11(fixture)).toBeGreaterThan(20);
+  });
+
+  it("promise 11: a door the Hall Monitor has shut is on the screen: the control offers the shut alone, and the pen's line says the door is shut on the moth whatever he chooses", () => {
+    const x = monitorShut(fixture);
+    expect(penIn(x).forcedShut).toBe(true);
+    const obs = observe(fixture, x);
+    expect(obs.legal.filter((l) => l.action.t === "endTurn").map((l) => l.key)).toEqual(["endTurn:shut"]);
+    const text = renderObservation(obs);
+    expect(text).toContain("At the press: nothing more runs in; the push will be 6 against 39 bars: it holds, and the door is shut on one whatever you choose.");
+    expect(text).toContain("End turn: shut the door");
+    expect(text).not.toContain("End turn: hold the door");
+    // And it is what the press does, whichever door is typed.
+    for (const door of ["hold", "shut"] as const) expect(penEvents(press(x, door).events)).toContain("shut:1");
   });
 
   it("break: a plan before the press that leaves out a runner, caught by promise 11", () => {
@@ -222,7 +346,7 @@ describe("promise 11: what the screen shows before the press is what the press d
           const p = s as unknown as PenState;
           const port = penPort(es, p);
           const quiet = calls % 2 === 1 ? { ...port, emit: (ev: Parameters<typeof port.emit>[0], n: number, foe?: number) => (ev === "ran" || ev === "lured" ? undefined : port.emit(ev, n, foe)) } : port;
-          thePress(p, end.payload === "shut" ? "shut" : "hold", quiet, penTuning(es.game), { ceiling: false, padlock: false, tallyStick: false });
+          thePress(p, end.payload === "shut" ? "shut" : "hold", quiet, penTuning(es.game), pressRules(es));
         },
       },
     };

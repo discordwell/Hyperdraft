@@ -41,6 +41,8 @@ function promise3(p: PressFn): void {
   expect(rb.lured).toEqual([{ uid: 2, took: 5 }]);
   expect(b.pen.pot).toBe(0);
   expect(sorted(b.pen.inside)).toEqual([1, 2, 3]);
+  // It gives up its last nerve as it goes in (11.1): it stands at its nerve in the pen.
+  expect(b.fright(2)).toBe(10);
   // A pot of 5 with two things each 3 short brings in one, and reads 2.
   const c = fakeRoom(penWith({ bars: ROOMY, pot: 5 }), [{ nerve: 10, strain: 4, fright: 7 }, { nerve: 10, strain: 4, fright: 7 }]);
   const rc = p(c.pen, "hold", c.port, T, NO_TROPHIES);
@@ -220,6 +222,7 @@ function promise25(p: PressFn): void {
   expect(ra.lured).toEqual([{ uid: 1, took: 12 }]);
   expect(a.pen.pot).toBe(0);
   expect(ra.held).toEqual([1]);
+  expect(a.fright(1)).toBe(29);
   // The same thing frightened to 29 with no pot needs 18.
   const b = fakeRoom(penWith({ bars: 17 }), eyes(29));
   expect(p(b.pen, "hold", b.port, T, NO_TROPHIES).burst).toEqual([1]);
@@ -502,5 +505,16 @@ describe("the trophies that change the press (synthesis 7.3)", () => {
     expect(room.pen.cells).toEqual([{ heads: 2, kinds: ["thing1", "thing2"], days: 2 }]);
     expect(room.pen.days).toBe(2 + T.tallyStick.safe + T.tallyStick.euclid);
     expect(room.said("chalked")).toEqual([{ ev: "chalked", n: room.pen.days }]);
+  });
+
+  it("Indoor Voice's price: his last card's extra noise lands on every loose thing before the run, so a moth one short runs in; a held thing and the Porter take none", () => {
+    const r = rules({ louder: T.indoorLast });
+    const room = fakeRoom(penWith({ bars: ROOMY }), [{ nerve: 8, strain: 6, fright: 7 }, { nerve: 8, strain: 6, fright: 8 }, { nerve: 30, strain: 0, porter: true }], [2]);
+    const done = press(room.pen, "hold", room.port, T, r);
+    expect(done.ran).toEqual([1]);
+    expect([room.fright(1), room.fright(2), room.fright(3)]).toEqual([8, 8, 0]);
+    // Without it the moth stays loose.
+    const quiet = fakeRoom(penWith({ bars: ROOMY }), [{ nerve: 8, strain: 6, fright: 7 }]);
+    expect(press(quiet.pen, "hold", quiet.port, T, NO_TROPHIES).ran).toEqual([]);
   });
 });

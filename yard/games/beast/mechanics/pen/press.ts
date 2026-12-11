@@ -109,7 +109,8 @@ function runIn(pen: PenState, port: PressPort, t: PenTuning, g: Runner, ran: num
  * days and what is left of the pot stay; held: each thing in it loses its next move (`held`). Under `t.hundredDays`
  * "count-up" there is no lock, and every `t.countUpEvery` days are a bar the push meets and the rattle cannot take.
  * A forced shut (`pen.forcedShut`, the Hall Monitor) shuts whatever the payload. A Porter is never frightened and runs
- * in only into an empty pen held open with nothing else loose. `r` holds the run's trophies (types.ts `PressRules`).
+ * in only into an empty pen held open with nothing else loose. `r` holds the run's trophies (types.ts `PressRules`):
+ * under Indoor Voice every loose thing first takes `r.louder` Fright, his last card's extra noise.
  *
  * With the chain down (the power card of 7.4), each thing that goes in frightens every loose thing by the chain for each
  * thing in the pen, and the run is read again after each one (sim.py `endTurn` step 1). Shaken is set again last, so
@@ -120,6 +121,9 @@ export const press: PressFn = (pen, door, port, t, r) => {
   pen.forcedShut = false;
   const ran: number[] = [];
   const lured: { uid: number; took: number }[] = [];
+
+  // Indoor Voice's price: his last card's extra noise lands on every loose thing as the turn ends, before the run.
+  if (r.louder > 0) for (const x of port.things()) frighten(pen, port, x.uid, r.louder, t);
 
   // (1) The run.
   for (;;) {

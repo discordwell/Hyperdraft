@@ -242,6 +242,29 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     ]);
   });
 
+  it("a door a thing has shut for the press is shown with who it catches, and the text game says it shuts whatever he chooses", () => {
+    const forced = room({ bars: 30, forcedShut: true });
+    const v = penView(forced.things, forced.names, forced.pen, PEN_TUNING, NO_TROPHIES);
+    expect([v.forcedShut, v.caughtAtPress, v.bursts, v.locks]).toEqual([true, 3, false, false]);
+    expect(penNarrate(v as never, CHASSIS_WORDS)[1]).toBe("  At the press: two run in; the push will be 18 against 30 bars: it holds, and the door is shut on three whatever you choose.");
+    // Held by the player alone, nothing is caught; a pen that bursts catches nothing, forced or not.
+    const held = room({ bars: 30 });
+    expect(penView(held.things, held.names, held.pen, PEN_TUNING, NO_TROPHIES).caughtAtPress).toBe(0);
+    const short = room({ bars: 12, forcedShut: true });
+    const sv = penView(short.things, short.names, short.pen, PEN_TUNING, NO_TROPHIES);
+    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts."]);
+  });
+
+  it("Indoor Voice's price is in the view: every loose thing takes one more Fright before the run, and the text game says so", () => {
+    const r = room();
+    const v = penView(r.things, r.names, r.pen, PEN_TUNING, { ...NO_TROPHIES, louder: 1 });
+    // The guard, one nearer its nerve, takes 3 of the pot where it took 4.
+    expect(v.things.find((x) => x.uid === 3)?.took).toBe(3);
+    expect(v.louder).toBe(1);
+    expect(penNarrate(v as never, CHASSIS_WORDS)).toContain("  For now: your last card is one louder, so as the turn ends every loose thing takes 1 more Fright.");
+    expect(penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, CHASSIS_WORDS).join("\n")).not.toContain("louder");
+  });
+
   it("an empty pen with nothing to run says so, and the variant's bars are said", () => {
     const empty: PenView = penView([thing(1, 8, 6, 0)], new Map([[1, "Hall Moth 1"]]), penWith({ days: 25 }), { ...PEN_TUNING, hundredDays: "count-up" }, NO_TROPHIES);
     expect(penNarrate(empty as never, CHASSIS_WORDS)).toEqual([

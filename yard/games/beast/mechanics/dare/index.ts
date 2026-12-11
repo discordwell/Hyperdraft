@@ -347,6 +347,9 @@ export const dare: Mechanic = {
     text: betText,
   },
   value: (es, s) => dareValue(es, fightOf(s)),
+  // What a dare's part of a card grows with (LN38: `scales` on both modules): nothing. A bet is its own head count and a
+  // won dare pays by the bet alone; what a dare card's pen operations grow with is the pen's to state.
+  scales: () => [],
   observe: (es, s) => {
     const d = fightOf(s);
     const view: DareView = {

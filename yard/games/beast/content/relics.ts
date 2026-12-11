@@ -29,7 +29,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
     says: "The pen never bursts: what the bars cannot hold rattles twice as hard instead. A pen short of what it holds cannot be shut, and when the rattle takes the last bar, everything in it walks out at its nerve.",
     rarity: "rare",
   },
-  indoor: { name: "Indoor Voice", says: "Your first card each turn is quiet.", rarity: "uncommon" },
+  indoor: { name: "Indoor Voice", says: `Your first card each turn is quiet, and your last is ${PEN_TUNING.indoorLast === 1 ? "one" : PEN_TUNING.indoorLast} louder.`, rarity: "uncommon" },
   padlock: { name: "The Old Padlock", says: "The first door you shut each fight leaves its bars standing.", rarity: "uncommon" },
   // 7.3: feed a route's count and never hand it over (Nan's three things, one a route).
   tally_stick: { name: "The Tally Stick", says: `Each thing you shut in chalks days on the door by its class: ${tally}.`, rarity: "common" },
