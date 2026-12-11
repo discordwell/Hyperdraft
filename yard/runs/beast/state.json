@@ -235,17 +235,16 @@
     },
     "T5": {
       "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "8 defects still open: Routes do not beat the plain deck of their size (LN32, LN37 (4)): at Act 2's size the plain deck loses 1 of 160 fights a route deck wins and the Hype deck reads 0.81 of plain; the reading beside each route's own deck with its scalers swapped is for A3/A6.; Nan's opening choice (story 9, synthesis 7.3) has no stop or core run-start offer that pays it (A4).; The dare's risk is thin: dares won 0.94 for the reference player; Last to Leave's bet on one is met by most shuts.; LN37 (1): a deck of only quiet bars and Block is read, not settled; more than one answer is for the next T5 round.; The half hand makes a card's place cost nothing, so the dud and place measures (LN79, LN88) cannot fail a card (A6).; The hidden fork's measure is blind to its arm (0.488 in both) and nothing a hider hides is worth finding at Act 1 (A2, A4).; Unspent prize money: seats ended runs with 45 to 121 gold that bought nothing (LN81; A6).; Smaller content from the triage: The Tenant's scene, Squeeze In and Mixed Company on the turn things run in, Room for One More's bars, Day One Hundred at 0 days.",
       "work": [
-        "job",
-        "play"
+        "look-fix"
       ],
-      "run": "wf_5b239ded-bfa",
-      "started": "2026-12-11T05:01:08.538Z",
-      "progress": "2026-12-11T05:12:19.050Z",
+      "run": "wf_82224104-f4e",
+      "started": "2026-12-11T07:09:00.476Z",
+      "progress": "2026-12-11T07:09:00.476Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -255,19 +254,22 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-11T05:01:08.538Z",
         "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Relics show no words on any screen. (waits on ask T4-relic-words)",
+          "Wording asks already open: Fright told as Bleeding, gold words, the Beast's health as nerve, the play control's head count. (waits on ask T4-fright-say, T4-money-words, T4-hero-health, T4-door-heads)"
+        ],
         "pictures": [],
         "advisories": []
       }

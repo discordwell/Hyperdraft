@@ -210,6 +210,20 @@ describe("T3-played-out: a card played this turn stays out of a shuffle until th
     expect(read(after).enc.piles.hand.map((h) => h.uid).concat(read(after).enc.piles.unseen, read(after).enc.piles.discard)).toContain(played);
   });
 
+  // Regression (the third game's first play round, 2026-12-10, ask T5-out-shared): the clone of a turn's state did not
+  // copy the list of cards played this turn, so a step's result and its input shared it. From the second card of a
+  // turn a step changed the state it was given: every session's log broke its chain there and no run could be replayed.
+  it("a step leaves the state it was given as it was, from the second card of a turn on", () => {
+    const s0 = withHand(fight("first", [LASSO, LASSO, LASSO, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE]), [LASSO, LASSO, LASSO]);
+    const s1 = act(s0, `play:${handOf(s0, LASSO)}`).state;
+    const before = JSON.stringify(s1);
+    const s2 = act(s1, `play:${handOf(s1, LASSO)}`).state;
+    expect(JSON.stringify(s1)).toBe(before);
+    const mid = JSON.stringify(s2);
+    act(s2, `play:${handOf(s2, LASSO)}`);
+    expect(JSON.stringify(s2)).toBe(mid);
+  });
+
   it("a game that states nothing shuffles them back, as before", () => {
     const g: Game = { ...herdGame, content: { ...herdGame.content, tuning: { ...herdGame.content.tuning, playedStaysOut: false } } };
     const s0 = edit(fight("first", [LASSO, RUMMAGE, LASSO, LASSO, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE], [], g), (es) => {

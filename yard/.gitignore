@@ -4,3 +4,6 @@ verify-drunk/
 packages/wiki/report/
 # A job's chunks are sim output: `yard reap output` keeps the last two rounds; the job's result in results/ is tracked.
 runs/*/jobs/
+# A lab measure's cache of fights (`discover:strength`, `discover:routes`) beside its result in a run folder: megabytes a
+# game, which the run's record (`advance`, `git add -A` on the folder) would commit. The result itself is kept.
+runs/*/lab/*-cache/

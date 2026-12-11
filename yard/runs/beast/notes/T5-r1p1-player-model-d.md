@@ -1,0 +1,30 @@
+# T5 r1 p1 player-model-d: notes
+
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness (branch yard/beast/T5).
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T5/r1/p1/player-model-d
+- Late notes read at start: LN6 to LN40.
+- Next: read forks.json, job chunks, brief.md, plan, play.
+- Job read (jobs/T5/r1/p0): all 19 arms done. Key: burst stays => days deck burstTwice 5.6% (>1/20); strain as-decided kept 74%, greedy clears 0.51; strain-lower greedy 0.86, everything 0.06; megaphone nearest guts Hype (won 41%, growth 0.18); hidden: found-before-acting 35% both arms (hidden arm changes nothing measured); dare as-decided darePlayed 48%, won 95%, hp -0.8; two-for-cards hp -17.7.
+- run1 (seed 1030803 hard, dev idx 4400): fight 1 Hall Moths won T4 with a 3-cell (+9 gold), HP 70->61. Held moth 1 at T3 so pen fright brought moths 2,3 to nerve at T4 start; bars 25 vs push 24.
+  - wording: Loud logged as "loses 1 to Bleeding"; Lean on It / Put Up Bars log lines omit bars; enemy line shows "nerve 0/8" while pen line shows "Fright 12 of nerve 8, 4 past it"; "The last of them are in" at fight start; "+0 gold" line after the fight.
+  - pick: Last to Leave (quiet bars 10 + dare) over Megaphone, Turn It Up.
+- DEFECT (harness, ask T5-out-shared filed): core step() mutates its input once a turn has 2 plays (encounter.ts:323 pushes turnState.out in place; clone.ts:89 does not copy out). Every beast session log breaks its hash chain; play:session replay/summary/turns/check fail at line 2. Probe scripts in scratch tools/mut*.ts.
+- Fight 2 Coat Rack won T2 3-cell (chair found by Surprise, held; Hello brought moths to 8; Last to Leave bars + dare won 5). Fight 3 Two Chairs won T2 3-cell (+dare 5). HP 59, gold 57.
+  - (checked: shut WAS offered at line 35; my head -50 cut the list. Not a defect.)
+- Shop 4c: bought Squeeze In, Found You!, Take Cover (57->22). Fight 5d Laundry (3 moths) won T2 3-cell: T1 Hello+PUB+Squeeze(empty pen, used for its Loud)+Lean+Take Cover => 6,6,6 bars 8; T2 LtL+Lean+PUB+Squeeze => 8,8,8 exactly, bars 26 vs 18. Took 3rd Squeeze In over Hype Man / Crowd Barrier.
+- 6a Lockers won T1 3-cell (chair/hands/moth; push 24 vs bars 27). Took Mixed Company. 7c Stores: Double or Nothing (relic words blank on screen: known ask T4-relic-words). 8c Hard: Hall Monitor (38/21 keter) + guard won T2, 0 damage: T1 guard penned (push 10 vs 13), Monitor to 34; T2 Monitor exactly 38 with LtL+Lean+Squeeze x2+Mixed Company, push 31 vs 39. Dare 10 (doubled). Relic Biscuit Tin; card Everybody Back In. HP 59, gold 64.
+  - finding: Last to Leave's bet is met by every winning line (played 4/4 in hand, won 4/4): quiet 10 bars + gold at no risk.
+- 9d shop: LtL, Hold the Door, Lights Out, Tally. 10a Cell Nine (rats/hands/moth) won T2 3-cell, 2 dares won (20). Head Count taken. 11b Read: Squeeze In+. Boss Counting Man (75/38 keter) + 2 moths won T3: T1 all Loud (x=12) pens both moths (push 20 vs 21) boss 22; T2 boss 57, bars 46; T3 boss exactly 75 (Room, Squeeze, PUB, Lights Out, Hello), push 58 vs 85. Lost the T1 LtL dare by choice (7 forfeit). 3 dares won at the shut (30).
+- RUN 1 WON (one act): HP 52/70, gold 92, 8 cells, 8 fights all won in <=4 turns, 0 attack damage after fight 1 except guard 2. Damage taken 18 (7 of it my forfeit).
+  - action counts: Surprise 17, Lean 16, PUB 15, LtL 11 (won 10, lost 1 by choice), Squeeze 12, hold 10, shut 8, Hello 7, Duck 7, Room 5. Held at 7 of 15 presses with something in the pen (47%); the bot holds 10.7%.
+  - turns with a playable card kept: 15/18 (83%) (tools/turns.ts).
+  - surprise: at boss T3 the whole deck (25) reshuffled; I had assumed T1's cards would come back as T3's hand. Not a defect: the pile ran out at the draw.
+  - boss threatened nothing: One, Two 8, Seek 7, Peek 4x2 all blocked; Ready or Not 24 never came (caged T3).
+  - days route (Jump Cut, Day One Hundred, A Week Goes By) never offered in 9 rewards + 2 shops; Megaphone offered 4 times.
+- run2 (seed 1030810 hard, dev idx 4401), committing to Hype to read the megaphone fork. F1 Two Guards won T3 (2-cell), took Turn It Up over LtL / Day One Hundred. F2 Laundry won T4 (3-cell) HP 51: T3 hand had no unaimed Loud-1, waited a turn. Took Crowd Barrier. F3 The Barricade (3 guards 14/8, Baton 8 / Cut the Bars 8): won T4 as 2-cell + 1-cell, HP 33. Without LtL the starter's bars (PUB 6, Lean 2) cannot hold two guards at once. Took Room for One More.
+  - wording: The Barricade's line says "Four night guards" with three in the room. Cut the Bars takes 2 bars with no log line.
+- 4a Two Chairs won T2 3-cell. 5a shop: LtL, The Unboxing, Hold the Door. 6a Lockers won T2 3-cell. 7a Crates (hider chair, never aimed at, caged T1 before acting) won T1 3-cell. 8c Rest +21 (53). 9b Hard Side by Side (2 rat swarms 19/11) won T2, 0 damage (rat 1 exactly 19 by TIU+Unboxing+S). Relic Double or Nothing. 10a Cell Nine won T2 3-cell. 11b Read: Unboxing+. Boss won T3, 0 damage: T1 moths exactly 8 (push 12 vs 12), boss 30; T2 Read Me the Rules drew Hello + Unboxing+, boss 74 (one short of a T2 kill), bars 48; T3 pen fright put it at 76, quiet LtL x2 + HtD + AWGB, push 51 vs 73.
+- RUN 2 WON: HP 53/70, gold 92, 10 cells. Damage 17 (all in fights 1-3 before LtL). Kept-in-hand 15/23. Held 8 of 18 presses with something in the pen.
+- Combined: kept 30/41 (73%); held 15/33 (45%); bursts 0; dares in hand played 16/18 (89%), won 15 (1 lost by choice), forfeit 7 HP in 16 fights; days max on a door 9 (never near 100); Megaphone never taken (offered 4x run 1, 0x run 2); hiders 2/2 never acted.
+- burst arms (press.ts burstPen): half = to half nerve, panic gone; braver = to a quarter; stays = keeps Fright and panic.
+- Report written: run/results/T5/r1/p1/player-model-d.md. Late notes at last read: LN6 to LN40 (35 rows). Leans: hundred-days open (owner); burst stays; strain as decided (size unsettleable as written); rattle, dare, megaphone, hidden as decided.

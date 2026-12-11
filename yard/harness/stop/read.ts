@@ -39,7 +39,8 @@ import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
 import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
-import type { Target } from "../targets.ts";
+import type { Limit, Target } from "../targets.ts";
+import { LIMITS } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
 import { ownerBacks } from "../brief/back.ts";
@@ -355,12 +356,20 @@ function daggersOf(targets: Readonly<Record<string, Target>> | null, registry: R
   if (targets === null) return [];
   const checkOf = new Map<string, string>();
   if (registry !== null) for (const c of registry.checks.values()) if (c.target) checkOf.set(c.target, c.id);
-  return Object.entries(targets)
+  const daggers = Object.entries(targets)
     .filter(([, t]) => t.source === "ledger†" || t.source === "invented")
     .map(([id, t]) => {
       const check = checkOf.get(id);
       return { id, what: t.what, line: t.line, source: t.source, measured: check === undefined ? "no check reads it" : values.get(check) ?? "not measured in this run" };
     });
+  // A proposed limit a registered check decides by (its `heldBy` names the check): a line the owner gave no number
+  // for, printed on every page so he can move it (the strength check's, ledger LN70, harness unit HQ).
+  const checks = [...(registry?.checks.keys() ?? [])];
+  const held = Object.entries(LIMITS as Readonly<Record<string, Limit>>).flatMap(([id, l]) => {
+    const check = l.proposed ? checks.find((c) => l.heldBy.includes(`\`${c}\``)) : undefined;
+    return check === undefined ? [] : [{ id, what: l.what, line: `${Array.isArray(l.value) ? l.value.join(", ") : String(l.value)} ${l.unit}`, source: "proposed", measured: values.get(check) ?? "not measured in this run" }];
+  });
+  return [...daggers, ...held];
 }
 
 // ---- the whole page -------------------------------------------------------------------------------------------------
