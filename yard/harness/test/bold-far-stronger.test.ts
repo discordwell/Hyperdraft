@@ -98,6 +98,10 @@ describe("bold.far-stronger", () => {
     expect(codes(v)).toEqual([]);
     expect(v.state).toBe("untrusted");
     expect(v.evidence).toMatch(/the starter's work is untrusted: 75% of the health it takes off foes is put on no card of the starter \(0% in events that name no card/);
+    // The third game's pen, as its T4 wires it, puts every point there: no card is credited with any.
+    const blind = await farStronger.run(game, plantStrength(ctx, "blind", { ...sound.result, work: { fights: 40, dealt: dealt.map(() => ({ Bleeding: 40 })), effort, cards: ids } }));
+    expect(blind.state).toBe("untrusted");
+    expect(blind.evidence).toContain("no card of the starter is credited with any damage");
   });
 
   it("names its result from the yard folder, never by an absolute path: a verdict file is in the run's committed record", async () => {
