@@ -240,8 +240,8 @@ export function owedText(r: DareRun): string | null {
 }
 
 /**
- * A bet's clause on a card (11.2): "a dare: shut the door on two by next turn's end for 10 gold, or lose 7 health, and 3
- * more for each dare open", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next
+ * A bet's clause on a card (11.2): "dare: shut the door on two this turn or next for 10 gold, or lose 7 health, 3 more
+ * per dare open", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next
  * turn"). Its stakes are on the card before it is played (T5 r4, M10: they showed only once it
  * was), at the dare's decided numbers (`DARE_TUNING`), as its rules say them: a card's words are given no game.
  */
@@ -250,9 +250,9 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
   if (ev !== "bet") return `say "${ev}" to the dare`;
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
   const pays = typeof n === "number" ? `${DARE_TUNING.paysPerHead * n} gold` : `${DARE_TUNING.paysPerHead} gold a head`;
-  // Said in fewer words than the rules' (the integrator, 2026-12-11): the stakes cut the end of Last to Leave's text at
-  // 1280 by 720 (screen.clipping).
-  return `a dare: shut the door on ${heads} by next turn's end for ${pays}, or lose ${DARE_TUNING.forfeit} health, and ${DARE_TUNING.step} more for each dare open`;
+  // Said in fewer words than the rules' (the integrator, 2026-12-11): the stakes cut the end of Last to Leave's text in
+  // the hand at every size (screen.clipping); "this turn or next" is the rules' "by the end of your next turn".
+  return `dare: shut the door on ${heads} this turn or next for ${pays}, or lose ${DARE_TUNING.forfeit} health, ${DARE_TUNING.step} more per dare open`;
 }
 
 // ---- the module ------------------------------------------------------------------------------------------------------
