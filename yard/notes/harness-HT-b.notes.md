@@ -125,3 +125,10 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   +0.08, +0.06, +0.05 at 100). So the census read none in a grown deck.
 - Theory before reading the three in the grown deck directly (tools/fd-grown.ts: the census's table from this
   result, 40 runs an arm): each pays more in the grown deck than in the bare starter (more to find there).
+- READ the three in the grown deck (tools/fd-grown.ts, the table from the 40-run census: every card pays above zero
+  there, so the drafter takes the best offered card each time; 40 dev runs an arm, 2 workers, 46 min): the grown dead
+  arm wins 3 of 40 (the bare starter 0). Night Shift +1.39 [-0.99, +3.76], Stack the Deck +1.41 [-0.62, +3.44],
+  Follow the Trail -0.99 [-2.46, +0.48]. Theory (each pays more grown than bare): right for Night Shift and Stack
+  the Deck by their means, wrong for Follow the Trail; none beyond the noise. By the census's rule, at HS's 100-run
+  bare reading (all three under the line), Night Shift and Stack the Deck would pass as "grown" and Follow the Trail
+  would fail.
