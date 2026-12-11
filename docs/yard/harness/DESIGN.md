@@ -1666,6 +1666,7 @@ turn 8, so that figure would have failed the owner's own example.
 |---|---|
 | **A spike in every deck, proved with its partners** (L124; BRIEF 5.24) | Every scaler that clears the growth line (`routes.line`) clears it only beside the partners the routes measure names; none clears it alone or among filler. `bold.spike-proved`, band, owner. Each archetype's route is named at A3. |
 | **More than one way** (L122; BRIEF 5.24) | Separate arranged routes that clear the line: more than one (`routes.count`; the reference game carries about three a character, `routes.count-reference`). Two routes that need the same partners, or where one feeds the other, are one. `bold.routes`, band, owner. |
+| **No card carries a deck** (ledger LN70) | No card a player can hold, the starter's included, is far stronger than the rest with nothing arranged, and no starter card does the starter's work. `bold.far-stronger`, band, controls; "One card far stronger" below. |
 | **Not solved** (BRIEF 5.24) | No route rides every one of the strongest player's winning decks over whole runs (`routes.one-route`), read on at least `routes.least-decks` decks; the reference game's most-held scaling card sits in up to about three quarters of a character's wins (`routes.share-reference`). `bold.one-route`, band, owner. |
 | **Something goes off** (L114, L133) | The share of the reference's wins on Hard that went off. Its line comes from the same controls. Band, control, and a core band of the grade. |
 | **Systems that multiply** (L122) | A system is a damage channel in the damage function: hits scaled by a stat, damage over time, retaliation, the mechanic's own payoff. The lab finds at least two winning builds whose largest channel differs. Pairs are taken from effect tags, a few hundred, at 100 fights or more, on damage dealt a turn where a product shows. |
@@ -1728,6 +1729,76 @@ above read and judge at the line.
   Form at its published value, planted, and with the first game's own Demon
   Form shape pass. The fix for a self-starting scaler is a count the player has
   to arrange, never a cap (L125).
+
+**One card far stronger** (ledger LN70, 2026-12-10, the owner: "do we not have
+a harness check that would detect for something like drive home that's just
+much more powerful than the other abilities?"). The routes measure reads only
+scalers, gates at A3 and later, and `bold.one-route` is undecided when the
+strongest player takes no card, which is a starter that carries the game. So
+`pnpm discover:strength --game <id>` (packages/discover/src/strength.ts)
+writes `<runs>/<game>/lab/strength.json`, which `bold.far-stronger` reads at
+T5, A3, A6 and F3. T5's job runs it beside the forks; a gate whose result is
+missing or stale makes it first. It reads every card a player can hold, the
+starter's and the reward pool's, none excused for being in the starter, on
+every case of every act entered at full health on Hard, by the lab's pilot.
+Cards are played as the game deals them, and the stand-in for a card is the
+game's own dead card, so the slot sees whatever a module does with a card. The
+starter's work sees only what the log credits. Past `strength.unnamed`, a hit
+a module tells with no card fails as hidden, and health it takes as lost
+health (which the log names Bleeding, whatever card its event names) leaves
+the verdict untrusted. A hit it tells as another card's reads as that card's:
+the slot alone sees it.
+
+- **The slot.** A card's worth in a deck is the deck with it against the same
+  deck with the game's junk in that slot, paired fight by fight; its excess is
+  that less the median card's. In the starter as dealt, a card fails when its
+  excess is at least `strength.times` the next strongest card's (the resampled
+  bound at least `strength.bound`) and at least `strength.share` of the
+  starting health a fight, one card at a time (`strength.group`): two cards
+  that far above the rest together hide each other here. Random drafts are
+  read and printed beside it and decide nothing: which drafts are drawn moves
+  them, and a fight entered at full health does not see what a card costs a
+  run.
+- **The starter's work.** The starter's fights are played again step by step,
+  each hit on a foe credited as the balance read credits a person's run (a
+  hit inside a card's play, or after a module's event naming a card, is that
+  card's). A starter card fails when its share of the damage exceeds its share
+  of the effort of the starter's cards that deal any (the steps it acts in,
+  weighted by cost) by `strength.work`, beyond the noise.
+- **Why two.** Each catches what the other misses. The owner's Drive Home
+  (b357c55c0) reads only 1.3 times the starter's Cairn in the slot at the
+  lab's pilot (1.9 times with a search six times as wide): the starter's walls
+  keep the hero alive, so each is worth nearly as much health. Only the work
+  sees that it takes 58% of the damage for 28% of the effort. A pool card far
+  stronger than the rest, or one whose strength is what it keeps or draws, is
+  in no starter's damage; only the slot sees it.
+- **Set aside, and why.** The share of all work over whole runs (probe
+  "share") fails the owner's case loudest, but needs a recorder in core and a
+  run player that wins, which no game has before its first play (the second
+  game's search rung lost 20 runs of 20), and it credits a feeder nothing. The
+  plain card built from the pool's medians (probe "lift") reads the owner's
+  card at 2.5 times the next, but its plain card for a module's card is that
+  module's own code. A thinner deck as the stand-in, tried first here, draws
+  the strongest card more often whenever another is out, so every card's
+  reading carries part of the strongest's (the median card read -2.4 health a
+  fight on the owner's build). What a card asks of the player (probe "choice") fails three of the
+  first game's accepted cards in its tenfold nine-turn fights and moved Drive
+  Home from 8.8 to 3.1 between seed pools. The research's own split is the
+  same: a card worth much in every deck with nothing arranged is an auto-pick,
+  one whose worth swings with the deck around it is synergy
+  (docs/yard/research/card-craft.md R8.2).
+- **The lines** (`strength.*`) are proposed, the owner having given no number,
+  and every stop page lists them. Each sits between the first game as he played
+  it (must pass) and the second game as he played it or a planted card far too
+  strong (must fail), measured on a dev pool and confirmed on another.
+- **The fix** a fault prints is his: make the card need arranging (what it
+  counts or needs is something the player builds or chooses, not what every
+  deck or the starter deals), or raise two rivals to its height; never a cap.
+- **`bold.one-route` beside it.** It reads a route's share of the strongest
+  player's winning decks, and is undecided when that player took no card: every
+  deck it read is the starter. That is right for its own question, which needs
+  decks that differ, and it stays; a starter that carries the game is
+  `bold.far-stronger`'s, which reads the starter itself.
 
 ### 5.6 Tunings as named override sets
 

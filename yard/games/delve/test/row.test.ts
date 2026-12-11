@@ -2,7 +2,7 @@
 // turn search grows it, and its name. Promise 2's width part and promise 19's laying part.
 
 import { describe, expect, it } from "vitest";
-import { grown, payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
+import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { faceOf, freeBlocks, work } from "../mechanics/course/work.ts";
 import type { Laid } from "../mechanics/types.ts";
 import { BLUESILVER, courseOf, fakeFight, inHand, lay, rulesOf, viewOf } from "./helpers/fake-port.ts";
@@ -117,6 +117,19 @@ describe("how the turn search grows a row (X4 ask 2)", () => {
   it("a row that is not legal grows nothing", () => {
     const v = viewOf(FREE4, 3, [inHand(1, "pick"), inHand(2, "pick")]);
     expect(grown(v, [{ uid: 9, at: 0 }])).toEqual([]);
+    expect(grownInto(v, [{ uid: 9, at: 0 }])).toEqual([]);
+  });
+
+  // LN100 (2026-12-11, the maintainer): the turn search grows a row by insertion, so a card that changes the cards to its
+  // right (a Cairn, Read the Grain, Swing Through) is not pruned before the cards it lifts are laid.
+  it("LN100: the search grows by laying one more card on any free block, before, between or after the cards laid, every row legal", () => {
+    const v = viewOf(FREE4, 3, [inHand(1, "pick"), inHand(2, "mattock"), inHand(3, "chisel")]);
+    const next = grownInto(v, [{ uid: 3, at: 1 }]);
+    expect(next.map(payloadOf)).toEqual(["1@0,3@1", "3@1,1@2", "3@1,1@3", "3@1,2@2"]);
+    for (const r of next) expect(rowProblem(v, r)).toBeNull();
+    // Two copies of one card at one tier at one block grow one row.
+    const twins = viewOf(FREE4, 3, [inHand(1, "pick"), inHand(2, "pick"), inHand(3, "chisel")]);
+    expect(grownInto(twins, [{ uid: 3, at: 2 }]).map(payloadOf)).toEqual(["1@0,3@2", "1@1,3@2", "3@2,1@3"]);
   });
 });
 

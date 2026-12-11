@@ -112,10 +112,10 @@ describe("looker-screen S27; looker-first-timer F9 (c): a Work says what does no
     const s = fightOf("tor", ["grain", "brace", "brace", "brace", "brace", "brace"]);
     const { state, events } = work(s, `${inHand(s, "grain")[0]}@3`);
     expect(narrate(events, observe(fixture, s), observe(fixture, state))).toContain("Read the Grain on block 4: nothing is to its right for it to change.");
+    // Temper is set on its block for one Work (round 5): laid on the last block, it has no edge to its right to lift.
     const t = fightOf("tor", ["temper", "brace", "brace", "brace", "brace", "brace", "brace"]);
-    const tempered = edit(t, (es, c) => raise(es, c, deckOf(t, "temper")[0]!, 3, { n: 1 }));
-    const w = work(tempered, "");
-    expect(narrate(w.events, observe(fixture, tempered), observe(fixture, w.state))).toContain("Temper on block 4: nothing is to its right for it to change.");
+    const w = work(t, `${inHand(t, "temper")[0]}@3`);
+    expect(narrate(w.events, observe(fixture, t), observe(fixture, w.state))).toContain("Temper on block 4: nothing is to its right for it to change.");
   });
 
   // Regression (F9 (c)): a Pick right of the killing blow never fired, and neither the Work nor the forecast said so.
@@ -193,8 +193,8 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises, Drive Home no longer among them", () => {
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|\bedge\b|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
-    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/every Pick, Mattock, Sledge or Chisel to its right fires that many tiers higher/);
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("Width 1. Stays on its block as a wall with 10 health. At each later Work it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
+    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/every Pick, Mattock, Sledge or Chisel you lay fires 3 tiers up when one of them is bluesilver or better/);
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("Width 1. Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".

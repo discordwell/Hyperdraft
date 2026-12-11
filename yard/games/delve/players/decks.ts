@@ -7,20 +7,28 @@
 // A deck is a list in a fixed order: a card's place in it is its uid's place in the run, so two decks that differ in
 // one card at one place (a Brace in the Lampstone's place; the starter plus a spike against the starter plus a Pick)
 // shuffle alike on one seed. The forks' controls rely on that ("the same deck and draws").
+//
+// A road's deck for a whole run (T4 round 4; the forks mason-blow, temper-step and light-room) is the starter and its
+// road's first-morning seed (content/seeds.ts), each at the starter's tier: `seedDeck`. The run adds the rest as it
+// goes (players/runs.ts).
 
-import type { DelveArchetype, Place, Tier } from "../mechanics/types.ts";
+import type { DelveArchetype, Place, Road, Tier } from "../mechanics/types.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER } from "../mechanics/course/kinds.ts";
+import { SEEDS } from "../content/seeds.ts";
 
 export type DeckCard = { readonly key: KindKey; readonly tier: Tier };
 
 /** [kind, tier, copies]: sim.ts's `Spec` in the kinds' words. */
 type Spec = readonly (readonly [KindKey, Tier, number?])[];
 
-export const ARCHETYPES: readonly DelveArchetype[] = ["edge", "mason", "lamplight", "lode"];
+/** The archetypes with a deck by place, which the settled forks play fight by fight (sim.ts). The cairn road has none: it is played in whole runs from its seed. */
+export type PlaceArchetype = Exclude<DelveArchetype, "cairn">;
+
+export const ARCHETYPES: readonly PlaceArchetype[] = ["edge", "mason", "lamplight", "lode"];
 
 /** Each archetype's spike (sim.ts `SPIKE_OF`). */
-export const SPIKE_OF: Readonly<Record<DelveArchetype, KindKey>> = { edge: "temper", mason: "fold", lamplight: "lightroom", lode: "lode" };
+export const SPIKE_OF: Readonly<Record<PlaceArchetype, KindKey>> = { edge: "temper", mason: "fold", lamplight: "lightroom", lode: "lode" };
 
 /** The four spikes, in the archetypes' order. */
 export const SPIKES: readonly KindKey[] = ARCHETYPES.map((a) => SPIKE_OF[a]);
@@ -38,7 +46,7 @@ const BASE: Readonly<Record<Exclude<Place, "fell">, Spec>> = {
 };
 
 /** What each archetype has taken by each place (sim.ts `ADDS`). The Fell's decks hold no spike; the later ones do. */
-const ADDS: Readonly<Record<DelveArchetype, Readonly<Record<Place, Spec>>>> = {
+const ADDS: Readonly<Record<PlaceArchetype, Readonly<Record<Place, Spec>>>> = {
   edge: {
     fell: [["hone", 1], ["pick", 2, 2], ["swing", 1]],
     salt: [["grain", 1], ["mattock", 2], ["pick", 2], ["temper", 1], ["chisel", 2]],
@@ -94,6 +102,16 @@ export function deckFor(name: string, place: Place, starterTier: Tier): DeckCard
   const a = ARCHETYPES.find((x) => x === name);
   if (a === undefined) throw new Error(`no deck "${name}": a deck is "starter", "starter+<kind>" or one of ${ARCHETYPES.join(", ")}`);
   return [...(place === "fell" ? starter : expand(baseOf(place))), ...expand(ADDS[a][place])];
+}
+
+/**
+ * A road's deck as a run starts it (content/seeds.ts; synthesis 4.3, promise 31): the starter, then the road's seed, each
+ * card at the starter's tier. The seed comes last, so the starter's cards keep their places in every road's deck.
+ */
+export function seedDeck(road: Road, starterTier: Tier): DeckCard[] {
+  const seed = SEEDS.find((s) => s.road === road);
+  if (seed === undefined) throw new Error(`no first-morning seed for the road "${road}" (content/seeds.ts)`);
+  return [...starterDeck(starterTier), ...seed.cards.map((key) => ({ key, tier: starterTier }))];
 }
 
 /** The deck with every `from` swapped for a `to` of the same tier, each in its place (fork fell-light's Brace control). */

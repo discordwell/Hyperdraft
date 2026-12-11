@@ -324,3 +324,26 @@
 {"at":"2026-12-11T03:15:53.033Z","key":"note|LN40","event":"note","row":"LN40","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-11T03:16:01.983Z","key":"trunk|T4|r1|p0|launch","event":"trunk","stage":"T4","round":1,"part":0,"when":"launch","from":"ad4099f204dd99ab3fcb1dd9c68c71445b545363","to":"a6e4a37e28b1ffbbd627578054ff37ad437360f6"}
 {"at":"2026-12-11T03:16:13.980Z","key":"started|T4|r1|p0|wf_d8a25220-761","event":"started","stage":"T4","round":1,"part":0,"work":"build","run":"wf_d8a25220-761"}
+{"at":"2026-12-11T04:59:30.960Z","key":"result|T4|r1|p0","event":"result","stage":"T4","round":1,"part":0,"work":"build","result":"results/T4/r1/p0.json"}
+{"at":"2026-12-11T04:59:30.960Z","key":"hours|T4|r1|p0","event":"agent-hours","stage":"T4","round":1,"hours":1.721316111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-11T04:59:30.960Z","key":"trunk|T4|r1|gate","event":"trunk","stage":"T4","round":1,"when":"gate","from":"a50a861bc41f4096a63bd3ed2b099da7a5b907ad","to":"760c3c57170d47f0f5b45057bca8087109e56e19"}
+{"at":"2026-12-11T04:59:30.960Z","key":"load|T4|r1","event":"load","stage":"T4","round":1,"load":10.92}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|content.map-made","event":"cell","stage":"T4","round":1,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|engine.promise-examples","event":"cell","stage":"T4","round":1,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|mechanic.contract","event":"cell","stage":"T4","round":1,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|mechanic.scales","event":"cell","stage":"T4","round":1,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|mechanic.scales-said","event":"cell","stage":"T4","round":1,"check":"mechanic.scales-said","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|research.entries-list","event":"cell","stage":"T4","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-11T04:59:30.960Z","key":"cell|T4|r1|research.names-list","event":"cell","stage":"T4","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-11T04:59:30.960Z","key":"gate|T4|r1","event":"gate","stage":"T4","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-11T04:59:30.960Z","key":"merge|T4|r1","event":"merge","stage":"T4","round":1,"commit":"760c3c57170d47f0f5b45057bca8087109e56e19","outcome":"passed"}
+{"at":"2026-12-11T04:59:30.960Z","key":"note-taken|LN36","event":"note","row":"LN36","state":"taken","by":["T4 r1 p0"]}
+{"at":"2026-12-11T04:59:30.960Z","key":"note-taken|LN38","event":"note","row":"LN38","state":"taken","by":["T4 r1 p0"]}
+{"at":"2026-12-11T04:59:30.960Z","key":"note-taken|LN39","event":"note","row":"LN39","state":"taken","by":["T4 r1 p0"]}
+{"at":"2026-12-11T04:59:30.960Z","key":"ready|T5|r1|p0","event":"ready","stage":"T5","round":1,"part":0,"work":"job","role":"first"}
+{"at":"2026-12-11T05:01:08.538Z","key":"started|T5|r1|p0|job","event":"started","stage":"T5","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-11T05:12:05.368Z","key":"result|T5|r1|p0","event":"result","stage":"T5","round":1,"part":0,"work":"job","result":"results/T5/r1/p0.json"}
+{"at":"2026-12-11T05:12:05.368Z","key":"hours|T5|r1|p0","event":"agent-hours","stage":"T5","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-11T05:12:05.368Z","key":"ready|T5|r1|p1","event":"ready","stage":"T5","round":1,"part":1,"work":"play","role":"first"}
+{"at":"2026-12-11T05:12:05.368Z","key":"trunk|T5|r1|p1|launch","event":"trunk","stage":"T5","round":1,"part":1,"when":"launch","from":"760c3c57170d47f0f5b45057bca8087109e56e19","to":"ba83dd7f340b5160454d7fcccac4f47283588ce2"}
+{"at":"2026-12-11T05:12:19.050Z","key":"started|T5|r1|p1|wf_5b239ded-bfa","event":"started","stage":"T5","round":1,"part":1,"work":"play","run":"wf_5b239ded-bfa"}

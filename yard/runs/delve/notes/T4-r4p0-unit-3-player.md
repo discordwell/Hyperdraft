@@ -1,0 +1,22 @@
+# T4 r4 p0 unit-3-player (unit `player`): notes
+
+- Lane: yard-trunk-lanes/gameplay. Paths: mechanics/course/value.ts, row.ts; test/value.test.ts, test/row.test.ts.
+- Scratch: yard-trunk-lanes/delve/scratch/T4/r4/p0/unit-3-player
+- Late notes read at start: LN1 to LN93 (93 rows).
+- 21:15 value.ts rewritten to the contract: Leaf fields standCap, driveTerm, foldTerm, temperTerm, waveTerm, roadBonus (per road), cairnPlace. tsc clean on value.ts.
+- LN89 probe (scratch ln89.ts): the stated position (C, C, D, three free) is laid right by every leaf. The miss shows with two Cairns standing and D + C in hand where D fells the front foe either way: the leaf without a place term lays D then C (tie under the cap). Place term (one Work's tier reach, outside the cap, reads no foe health) mends it: C then D.
+- Late notes re-read: LN1..LN93, none new.
+- 21:40 Probes (scratch fold.ts, lamp*.ts, temper.ts, wave.ts, f7.ts, term.ts, final.ts), all on work.ts as unit work wrote it at 21:13:
+  - wave: Out of the Lake, bluesilver starter, Hard, last eel 6 hp behind a 60 wall, Pick + Grain: leaf fells it; waveTerm 0 lays nothing.
+  - Fold (a): fixture Tor, Fold in deck, wall standing, wall+pick+chisel: leaf lays the wall; blind (foldTerm 0 + mason bonus 0) does not. Bonus alone decides there; term alone does not.
+  - Lamp-eaters first Work, hand fold,wall,wall,cairn,mattock,pick,drive,swing: leaf lays Cairn, Fold, wall, wall; round 5's player and the blind leaf lay no Fold.
+  - finding 7: Lamp-eaters, starter+wall, no Fold, hand wall,wall,pick,chisel at stone: leaf lays no wall; the probe's unconditional road term lays two.
+  - Temper (c) Tor no worked edge: not set; planted "paid whatever the deck holds" sets it. (c') worked edges in deck, none in hand: set; blind (temperTerm 0 + edge bonus 0) not.
+  - Drive term: term alone at 0.25 never tips the second/third Cairn on the Tor positions; the road bonus does. Parts examples move to value level.
+- LN89: stated example passes on every leaf (no beam cut, row.ts unchanged). Second case catches the place break.
+- Late notes re-read: 93 rows, none new.
+- 22:00 value.test.ts rewritten: 41 tests pass (tsc clean on my files). Fast suite: 490 passed, 1 failed (course unit's LN94 promise 27, in flight). row.ts and row.test.ts unchanged (12 pass).
+- Stall sanity (scratch stall.ts, dev seeds 1000101-2, 4 road decks x 20 pack fights, single process): every fight ends; no fight over 25 Works.
+- LN94 added at 03:15Z (placed T4: firstMoveShown in content/index.ts, course.test's unlit case, plan's scalesSaid): not my paths.
+- Writing report.
+- 22:10 final: value 41 + row 12 pass; late notes 94 rows; report written.

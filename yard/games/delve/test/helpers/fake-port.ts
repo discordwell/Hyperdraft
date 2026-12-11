@@ -4,7 +4,7 @@
 
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
-import type { CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, RowView, WorkPort, WorkRules } from "../../mechanics/types.ts";
+import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, RowView, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";
 
 /** One call the Work made on the port. */
@@ -15,7 +15,7 @@ export type Call =
   | { readonly k: "built"; readonly card: number }
   | { readonly k: "usedUp"; readonly card: number }
   | { readonly k: "toppled"; readonly card: number }
-  | { readonly k: "emit"; readonly ev: CourseEvent; readonly n: number }
+  | { readonly k: "emit"; readonly ev: CourseEvent; readonly n: number; readonly about?: About }
   | { readonly k: "fired"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number }
   | { readonly k: "snap"; readonly foe: FoeRef; readonly amount: number };
 
@@ -57,7 +57,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       built: (card) => void f.calls.push({ k: "built", card }),
       usedUp: (card) => void f.calls.push({ k: "usedUp", card }),
       toppled: (card) => void f.calls.push({ k: "toppled", card }),
-      emit: (ev, n) => void f.calls.push({ k: "emit", ev, n }),
+      emit: (ev, n, about) => void f.calls.push(about === undefined ? { k: "emit", ev, n } : { k: "emit", ev, n, about }),
       fired: (at, card, tier, times) => void f.calls.push({ k: "fired", at, card, tier, times }),
       over: () => f.foes.every((x) => x.hp <= 0),
     },
@@ -86,8 +86,11 @@ export function dataOf(card: string): CourseCardData {
   return KINDS[key].course;
 }
 
-/** The Work's rules on `place` at the draft tuning, with `t` over it. */
-export const rulesOf = (place: Place, t: Partial<CourseTuning> = {}): WorkRules => ({ place, t: { ...COURSE_TUNING, ...t }, data: dataOf });
+/** The starter's tier: stone, the pack's `starterTier` (content/index.ts). An edge above it is worked (Temper's count). */
+export const STARTER_TIER: Tier = 1;
+
+/** The Work's rules on `place` at the draft tuning, with `t` over it, and the pack's starter tier. */
+export const rulesOf = (place: Place, t: Partial<CourseTuning> = {}): WorkRules => ({ place, t: { ...COURSE_TUNING, ...t }, data: dataOf, starterTier: STARTER_TIER });
 
 /** A fight's course at its start on `place`, at the draft tuning: its length, its plain seam, nothing built. */
 export function courseOf(place: Place, over: Partial<CourseState> = {}): CourseState {

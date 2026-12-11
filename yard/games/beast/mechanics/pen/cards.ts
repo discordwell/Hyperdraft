@@ -1,0 +1,140 @@
+// The probe pack's cards (synthesis section 3, round 3's numbers): the starter's five kinds and the 27 pool cards, each
+// as its faces' operations. Every number is a draft's; A3 writes the game's pool. Owned by the T4 architect: a unit
+// that needs a change says so in its result, and the integrator makes it.
+//
+// A card's act is its operations, in order: `aimed` first on a card aimed at a thing (11.1), then what it does, then
+// its Loud number as the `loud` operation, last. Core's `block` and `draw` are the chassis's; everything else is the
+// pen's (`{ op: "mech", id: "pen", ev, n }`) or the dare's (`{ op: "mech", id: "dare", ev: "bet", n }`). The card's
+// words are the modules' (`cardOp.text`, `pen/words.ts`), never written here.
+//
+// The better face (Ruth's page, the chassis's tier 1) raises a card's numbers by about two fifths, at least one; a
+// doubler's or a power's better face is quiet. The Loud number of every other card stays.
+//
+// Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`.
+
+import type { ActionCardDef, CardFace, CardId, Op } from "../../../../packages/core/src/index.ts";
+import { cardId } from "../../../../packages/core/src/index.ts";
+import type { CardData, CardGroup, PenCardEv, Route } from "../types.ts";
+import { DARE, PEN } from "../types.ts";
+
+/** Every key of the pack's content tables starts with this. */
+export const PREFIX = "beast_";
+
+/** One operation of a kind's face, before it is made a core operation. */
+export type KindOp =
+  | { readonly pen: PenCardEv; readonly n: number }
+  | { readonly block: number }
+  | { readonly draw: number }
+  | { readonly bet: number };
+
+/** One face: what it does, and its Loud number (0: quiet). */
+export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number };
+
+/** A card kind of section 3. `aimed`: the card is aimed at a thing (its first operation is `aimed`). */
+export type Kind = {
+  readonly name: string;
+  readonly group: CardGroup;
+  readonly route?: Route;
+  readonly aimed: boolean;
+  readonly usedUp?: boolean;
+  readonly rarity: "starter" | "common" | "uncommon" | "rare";
+  readonly base: KindFace;
+  readonly upgraded: KindFace;
+};
+
+const pen = (ev: PenCardEv, n = 0): KindOp => ({ pen: ev, n });
+const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
+
+export const KINDS = {
+  // ---- the starter (10 cards) ----
+  surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, pen("scare", 5)), upgraded: face(1, pen("scare", 7)) },
+  put_up_bars: { name: "Put Up Bars", group: "starter", aimed: false, rarity: "starter", base: face(1, pen("bars", 6)), upgraded: face(1, pen("bars", 9)) },
+  lean: { name: "Lean on It", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 5 }, pen("bars", 2)), upgraded: face(0, { block: 7 }, pen("bars", 3)) },
+  duck: { name: "Duck", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 6 }), upgraded: face(0, { block: 9 }) },
+  hello: { name: "Hello, Everybody!", group: "starter", aimed: false, rarity: "starter", base: face(4), upgraded: face(6) },
+
+  // ---- plain finds ----
+  found_you: { name: "Found You!", group: "plain", aimed: true, rarity: "common", base: face(2, pen("scare", 9)), upgraded: face(2, pen("scare", 13)) },
+  steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(2, pen("bars", 10)), upgraded: face(2, pen("bars", 14)) },
+  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, { block: 9 }), upgraded: face(0, { block: 13 }) },
+  read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, { draw: 2 }), upgraded: face(0, { draw: 3 }) },
+  lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7) },
+  hold_door: { name: "Hold the Door", group: "plain", aimed: false, rarity: "common", base: face(0, pen("bars", 5), pen("still")), upgraded: face(0, pen("bars", 7), pen("still")) },
+
+  // ---- the pot ----
+  prize: { name: "A Prize Nobody Asked For", group: "pot", route: "pot", aimed: false, rarity: "common", base: face(1, pen("pot", 5)), upgraded: face(1, pen("pot", 7)) },
+  raise_stakes: { name: "Raise the Stakes", group: "pot", route: "pot", aimed: false, rarity: "uncommon", base: face(1, pen("potDouble")), upgraded: face(0, pen("potDouble")) },
+  heard_prize: { name: "You Haven't Heard the Prize!", group: "pot", route: "pot", aimed: true, rarity: "uncommon", base: face(1, pen("frightByPot", 2)), upgraded: face(1, pen("frightByPot", 3)) },
+
+  // ---- the hundred days ----
+  week: { name: "A Week Goes By", group: "days", route: "days", aimed: false, rarity: "common", base: face(0, pen("bars", 2), { block: 4 }, pen("days", 7)), upgraded: face(0, pen("bars", 3), { block: 6 }, pen("days", 10)) },
+  tally: { name: "Tally", group: "days", route: "days", aimed: false, rarity: "common", base: face(0, { draw: 1 }, pen("days", 2)), upgraded: face(0, { draw: 1 }, pen("days", 3)) },
+  jump_cut: { name: "Jump Cut", group: "days", route: "days", aimed: false, rarity: "uncommon", base: face(1, pen("daysDouble")), upgraded: face(0, pen("daysDouble")) },
+  day_hundred: { name: "Day One Hundred", group: "days", route: "days", aimed: false, rarity: "uncommon", base: face(0, pen("frightByDays", 0)), upgraded: face(0, pen("frightByDays", 4)) },
+
+  // ---- Hype ----
+  turn_up: { name: "Turn It Up", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(1, pen("hype", 3)), upgraded: face(1, pen("hype", 5)) },
+  hype_man: { name: "Hype Man", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(3, pen("hype", 5)), upgraded: face(3, pen("hype", 7)) },
+  wait_for_it: { name: "Wait For It", group: "hype", route: "hype", aimed: false, rarity: "common", base: face(0, pen("hype", 2), { block: 4 }), upgraded: face(0, pen("hype", 3), { block: 6 }) },
+  megaphone: { name: "Megaphone", group: "hype", route: "hype", aimed: false, usedUp: true, rarity: "rare", base: face(1, pen("megaphone")), upgraded: face(0, pen("megaphone")) },
+  unboxing: { name: "The Unboxing", group: "hype", route: "hype", aimed: true, rarity: "uncommon", base: face(1, pen("frightByHype", 3)), upgraded: face(1, pen("frightByHype", 4)) },
+  crowd_barrier: { name: "Crowd Barrier", group: "hype", route: "hype", aimed: false, rarity: "uncommon", base: face(1, pen("barsByHype", 2)), upgraded: face(1, pen("barsByHype", 3)) },
+
+  // ---- a held door (no route, 7.4) ----
+  pile_in: { name: "Everybody Back In", group: "held", aimed: false, usedUp: true, rarity: "rare", base: face(1, pen("chain", 2)), upgraded: face(1, pen("chain", 3)) },
+  squeeze_in: { name: "Squeeze In", group: "held", aimed: false, rarity: "uncommon", base: face(1, pen("barsByHeld", 5)), upgraded: face(1, pen("barsByHeld", 7)) },
+  head_count: { name: "Head Count", group: "held", aimed: false, rarity: "uncommon", base: face(0, pen("drawByHeld", 3)), upgraded: face(0, pen("drawByHeld", 4)) },
+  room_for_one: { name: "Room for One More", group: "held", aimed: true, rarity: "common", base: face(1, pen("bars", 5), pen("scare", 4)), upgraded: face(1, pen("bars", 7), pen("scare", 6)) },
+
+  // ---- variety ----
+  mixed_company: { name: "Mixed Company", group: "variety", aimed: false, rarity: "uncommon", base: face(1, pen("barsByKinds", 6)), upgraded: face(1, pen("barsByKinds", 8)) },
+  never_seen: { name: "Never Seen Anything Like It", group: "variety", aimed: true, rarity: "uncommon", base: face(1, pen("frightByStatuses", 4)), upgraded: face(1, pen("frightByStatuses", 6)) },
+
+  // ---- dares (5): the pen fires the bars, the dare the bet ----
+  last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, rarity: "common", base: face(0, pen("bars", 10), { bet: 1 }), upgraded: face(0, pen("bars", 14), { bet: 1 }) },
+  bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, rarity: "common", base: face(6, { bet: 2 }), upgraded: face(6, { bet: 2 }) },
+} as const satisfies Record<string, Kind>;
+
+export type KindKey = keyof typeof KINDS;
+
+/** The starter (3): four Surprise!, two Put Up Bars, two Lean on It, a Duck and Hello, Everybody!. */
+export const STARTER: readonly KindKey[] = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "lean", "lean", "duck", "hello"];
+
+/** A kind's card id in the pack. */
+export const kindId = (k: KindKey): CardId => cardId(`${PREFIX}${k}`);
+
+const chosen = { sel: "chosen" } as const;
+
+/** One kind operation as a core operation: a pen word aimed at the card's target where it needs one. */
+function opOf(o: KindOp, aimed: boolean): Op {
+  if ("block" in o) return { op: "block", amount: o.block } as Op;
+  if ("draw" in o) return { op: "draw", n: o.draw } as Op;
+  if ("bet" in o) return { op: "mech", id: DARE, ev: "bet", n: o.bet } as Op;
+  const needsTarget = aimed && (o.pen === "scare" || o.pen === "frightByPot" || o.pen === "frightByHype" || o.pen === "frightByStatuses");
+  return { op: "mech", id: PEN, ev: o.pen, n: o.n, ...(needsTarget ? { target: chosen } : {}) } as Op;
+}
+
+/** A face as core reads it: `aimed` first on an aimed card, its operations, then its Loud number. Every card is free. */
+function faceOf(k: Kind, f: KindFace): CardFace {
+  const lead: Op[] = k.aimed ? [{ op: "mech", id: PEN, ev: "aimed", n: 0, target: chosen } as Op] : [];
+  const loud: Op[] = f.loud > 0 ? [{ op: "mech", id: PEN, ev: "loud", n: f.loud } as Op] : [];
+  return { cost: 0, keywords: k.usedUp === true ? ["exhaust"] : [], effect: [...lead, ...f.ops.map((o) => opOf(o, k.aimed)), ...loud] };
+}
+
+/** The card definition a kind makes: `beast_<key>`, both faces free, `mech.pen` its group, route and Loud numbers. */
+export function cardDefOf(key: KindKey): ActionCardDef {
+  const k: Kind = KINDS[key];
+  const data: CardData = { group: k.group, ...(k.route === undefined ? {} : { route: k.route }), loud: { base: k.base.loud, upgraded: k.upgraded.loud } };
+  const scares = [k.base, k.upgraded].some((f) => f.ops.some((o) => "pen" in o && (o.pen === "scare" || o.pen.startsWith("fright"))));
+  return {
+    id: kindId(key),
+    name: k.name,
+    rarity: k.rarity,
+    archetype: "neutral",
+    type: scares ? "attack" : "skill",
+    symbols: [],
+    base: faceOf(k, k.base),
+    upgraded: faceOf(k, k.upgraded),
+    mech: { [PEN]: data },
+  } as ActionCardDef;
+}

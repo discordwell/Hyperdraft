@@ -90,6 +90,10 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 
 ### 2.1 A thing: its nerve and its class
 
+> **As built (T4).** No card can be aimed at a thing at its nerve (core's `aimable`), so after the card that brings
+> it there, only noise, the scarecrow, Day One Hundred and Everybody Back In drive it further past its nerve; the
+> simulation let a card aim at it.
+
 - **Nerve** is how much Fright a thing takes before it runs. It is drawn as a bar that Fright fills, where another
   game shows health emptying (`Words.health`: "nerve"). Fright does not fall in a fight, but for a thing a burst lets
   out (2.4).
@@ -502,6 +506,10 @@ multiplier that is not an act's content.
 
 ### 7.3 Trophies (L21, B1.4, L28)
 
+> **As built (T4).** Indoor Voice's price is the press's first step: as a turn in which he played a card ends, every
+> loose thing takes one Fright (`PenTuning.indoorLast`), his last card's extra noise, before anything runs. A turn of
+> one card is quiet, then one louder. The screen's forecast runs the same step (`PressRules.louder`).
+
 **Trophies that lift a limit of the pen, each keeping a price** (L21), so a player can go all in:
 
 - *The One with the High Ceiling* ("I brought the one with the high ceiling", story 5.5): the pen never bursts; what
@@ -819,6 +827,38 @@ doubler then doubles (6). Nan's hatch spends the block's prize money. The pen ad
 
 ## 11. The contract with the engine (DESIGN 6.1; `docs/yard/harness/X4-contract.md`)
 
+> **As built (T4).** The shapes are in `yard/games/beast/mechanics/types.ts` and the card kinds in
+> `yard/games/beast/mechanics/pen/cards.ts`. Where this section and they differ, they hold:
+>
+> - **A scare and a Loud number are the pen's own events** (`{ op: "mech", id: "pen", ev: "scare" | "loud", n }`),
+>   not `damage` operations (LN36). Core's damage stops at 0. The pen lowers a thing's nerve itself through core's
+>   `loseHp`, so the routes measure still reads each point as health lost, and keeps what runs past the nerve as panic
+>   (`PenState.past`). `pen.check` refuses a core `damage` on a card.
+> - **`aimed` leads** every card aimed at a thing. The operations that need the target (`scare`, `frightByPot`,
+>   `frightByHype`, `frightByStatuses`) carry `target: chosen` too, so they share the card's one target. `loud` is
+>   always a card's last operation. Block and draw are core's.
+> - **Hype and Hiding are pen state** (`PenState.hype`; a thing's `hides` or its case's list of hiders, and the pen's
+>   `found`), not statuses. The probe's statuses are Shaken (`dealsLess`, core's `shakenBps` 7500) and Riled
+>   (`hitBonus`, for one turn). The pack also states Grit, Exposed and Bleeding, which nothing applies, because the
+>   search's leaf reads them (ask `T4-leaf-statuses`). `pen.check` refuses an over-time status that a card or a thing
+>   puts on a thing.
+> - **The trophies that change the press** (The One with the High Ceiling, The Old Padlock, the Tally Stick) reach it
+>   as `PressRules`. Indoor Voice, the Biscuit Tin and the Bullhorn are read in the card words, and Mixed Bag at
+>   `run.close`.
+> - **Never Seen Anything Like It** reads `frightByStatuses`: n on its target for each different status on it.
+> - **The Hall Monitor shuts and the guard cuts.** The Hall Monitor's heaviest move also shuts the door (`enemyOp`
+>   `shut`), and the night guard's second move cuts 2 bars (`cut`). While the door is shut for the press and anyone
+>   would be caught, the play control offers the shut alone (`endTurn.menu`), and the pen's line says the door shuts
+>   on them whatever he chooses (`observe`'s `forcedShut` and `caughtAtPress`).
+> - **The dare states `scales` too** (LN38): nothing, for every card. A bet is its own head count; what a dare card's
+>   pen operations grow with is the pen's to state.
+> - **Smaller.** `power` is two words, `megaphone` and `chain`. The press's events are `ran`, `lured`, `locked`,
+>   `burst`, `shut`, `held`, `rattled`, `chalked` and `walked` (the High Ceiling's walk-out). `writes` also names the
+>   hand. `endTurn.name` says "End turn: hold the door" and "End turn: shut the door": it is given no fight to count
+>   heads from (ask `T4-door-heads`). `endTurnPlan` keeps `about`.
+> - **11.4's asks.** The harness closed every one but `T3-map-rules`; core's answers are X4-contract's "What HR-A
+>   added". Graphics' `T3-pen-screen`, `T3-pen-cage` and `T3-pen-push` are open, for T7.
+
 Two modules, apart. `pen` has the role defining. `dare` has the role risk and writes none of `pen`'s state.
 
 **Nerve is the chassis's health, under the game's word.** A thing's nerve left is its `hp`; a scare and a card's
@@ -900,6 +940,9 @@ section 3).
 | `T3-pen-screen` | graphics | The fight's screen draws the pen (bars over strain, the days on its door, the pot), the door's setting by the play triangle, each thing's nerve filling, a card's Loud number, and the forecast. The style's tin of chalk sticks was drawn for energy and this game has none (`unusedParts` names it): the tin holds the tally, the days on the door, or goes | M, T7's |
 
 ## 12. What it costs to build
+
+> **As built (T4).** Fright and noise are the pen's own events through core's `loseHp`, not `damage` (section 11's
+> note). Core still gains nothing for them.
 
 | Part | `engine-costs.md` row | Size | What core gains |
 |---|---|---|---|
@@ -1448,6 +1491,14 @@ payoff in Block that cages nothing; the shop refusing a card; the run layer, whi
 
 ### 19.1 What T4 builds, in order
 
+> **As built (T4).** The asks are answered (X4-contract, "What HR-A added"), so no stand-in is needed for core's
+> verbs: the pen's port (`yard/games/beast/mechanics/pen/port.ts`) is built on core's own (`loseHp`, `healEnemy`,
+> `hesitate`, `defeatEnemies` with "caged"). The pure press stays. `PressFn` reads and writes the fight only through
+> `PressPort`, so the press's promises are proved on a fake room and the module runs the same function on the real
+> port. The plan, the forks, the shared types, both tunings and the 32 card kinds were written first, as the contract
+> the units build to. The probe's statuses are Shaken and Riled, and its Hall Monitor shuts and its night guard cuts
+> (section 11's note).
+
 1. **The three asks** `T3-caged`, `T3-zero-say` and `T3-card-mech`, already filed. Until core answers, the pen's
    press runs behind a port, as delve's Work did, with a stand-in for each verb.
 2. **The press**, one pure function of the pen's state, the things, the door's setting and a port: section 2.4's four
@@ -1520,6 +1571,13 @@ T4 makes each break and shows the check that catches it.
 | A dare card with no bet | `dare.check` |
 
 ## 20. The plan
+
+> **As built (T4).** The plan is `yard/games/beast/bible/plan.ts`; where this table and the file differ, the file
+> holds. It adds `scalesSaid`: for each count the pen's `scales` names, the words a card's text says it grows with,
+> which `mechanic.scales-said` reads at every tier. For the statuses row: the probe pack's status table is Shaken and
+> Riled (with Grit, Exposed and Bleeding stated for the search's leaf, ask `T4-leaf-statuses`), Hype and Hiding are
+> the pen's own counts, and a held thing loses its move by core's `hesitate`. Jumpy, Jitters and Netted come with A3's
+> cards that apply them.
 
 What the next stage writes as data in `yard/games/beast/bible/plan.ts` (export `plan`, a `Plan` of
 `yard/harness/checks/types.ts`), where the checks read it. No identifier carries the title or the hook: the modules
