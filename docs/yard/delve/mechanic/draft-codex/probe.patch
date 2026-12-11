@@ -1,0 +1,351 @@
+--- yard/games/delve/mechanics/course/kinds.ts
++++ yard/games/delve/mechanics/course/kinds.ts
+@@ -31,9 +31,8 @@
+   mattock: { name: "Mattock", width: 2, type: "attack", rarity: "common", course: { kind: "edge", digs: 2, ops: [{ op: "hit", who: "front", size: s(2, 2) }] } },
+   sledge: { name: "Sledge", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "every", size: s(2, 2) }] } },
+   chisel: { name: "Chisel", width: 1, type: "attack", rarity: "common", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
+-  // T3 round 4 (LN44, LN62; synthesis 2.4, 6.1, promise 25): its count is the things standing on the course, n of them
+-  // making n(n+1)/2 sizes, never under one; it is a move, not an edge, so Temper does not raise it.
+-  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitStanding", who: "front", size: s(1) }] } },
++  // Each standing Hone to its left adds two more sizes than the previous Hone.
++  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitStanding", who: "front", size: s(1, 5) }] } },
+   brace: { name: "Brace", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
+   swing: { name: "Swing Through", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "twice", at: "next" }] } },
+   grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
+@@ -47,7 +46,7 @@
+   pail: { name: "False Dawn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", usedUp: true, ops: [{ op: "stone", who: "night", size: s(0, 10) }] } },
+   muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "muffle", at: "right" }] } },
+   burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreDug", per: 1 }] } },
+-  temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", at: "right", per: 1 }], spike: { grows: 1, ring: "ring" } } },
++  temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", at: "right", per: 3 }], spike: { grows: 1, ring: "ring" } } },
+   fold: {
+     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
+     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", per: 4, who: "front" }], wall: { health: s(2), mend: s(1) }, spike: { grows: 1, ring: "ring" } },
+--- yard/games/delve/mechanics/course/port.ts
++++ yard/games/delve/mechanics/course/port.ts
+@@ -58,8 +58,9 @@
+       emitAbout(es, "snapped", amount, { foe });
+       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
+     },
+-    hit: (card, foe, amount) => {
++    hit: (card, foe, amount, tempered) => {
+       if (amount <= 0) return;
++      es.log.emit({ e: "mech", by: COURSE, ev: tempered ? "measureTemper" : "measureHit", n: card });
+       dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+     },
+     guard: (amount) => addBlock(es, { unit: "player" }, amount),
+--- yard/games/delve/mechanics/course/scales.ts
++++ yard/games/delve/mechanics/course/scales.ts
+@@ -13,13 +13,16 @@
+ /** The counts a course card grows with, in the module's words (`course:`) or core's (`turns`). */
+ export const SCALES = {
+   /** Drive Home: the things standing on the course as it fires (course/standing.ts `standingCount`). */
+-  standing: "course:things standing on the course",
++  standing: "course:Hones standing to the left",
+   /** Burst the Vein: the ore dug this fight, the seam's and the loose (`hitPer` with the count `oreDug`). */
+   oreDug: "course:ore dug this fight",
+   /** Topple: the health of the drystone walls to its left, which it throws down (LN57: the measure's stand-in missed it). */
+   walls: "course:health of the walls to its left",
+   /** Every spike: its own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
+   turns: "turns",
++  fold: "course:Fold growth when Topple throws down a wall to its right",
++  temper: "course:Temper growth with a Sledge to its right",
++  lit: "course:lit foes",
+ } as const;
+ export type ScaleWord = (typeof SCALES)[keyof typeof SCALES];
+ 
+@@ -36,6 +39,9 @@
+     if (op.op === "hitStanding") out.push(SCALES.standing);
+     else if (op.op === "hitPer" && op.count === "oreDug") out.push(SCALES.oreDug);
+     else if (op.op === "topple") out.push(SCALES.walls);
++    else if (op.op === "foldMend") out.push(SCALES.fold);
++    else if (op.op === "edgeTier") out.push(SCALES.temper);
++    else if (op.op === "hit" && op.who === "lit") out.push(SCALES.lit);
+   }
+   // A spike's own number, which its ops read as the count `own`, rises at every Work by itself.
+   if (data.spike !== undefined && data.spike.grows > 0) out.push(SCALES.turns);
+--- yard/games/delve/mechanics/course/standing.ts
++++ yard/games/delve/mechanics/course/standing.ts
+@@ -1,25 +1,10 @@
+-// Drive Home's count (docs/yard/delve/mechanic/synthesis.md 2.4, 6.1, promise 25; T3 round 4, LN44, LN62), in one
+-// place: the Work fires it (work.ts, the op `hitStanding`), the leaf prices what one more thing standing adds to it
+-// (value.ts), and its words and the forecast say it. The T4 architect wrote it (round 3, 2026-12-10); a unit that needs
+-// it changed says so to the integrator.
+-
+ import type { CourseState } from "../types.ts";
+ 
+-/**
+- * The things standing on the course now, as Drive Home counts them when it fires: built, on a block (`at` >= 0), not
+- * lying flat. A thing built to its left in the same Work counts (the Work built it before it fires); one laid to its
+- * right in the same Work does not yet. A Lampstone beside the course (`at` -1) holds no block and does not count; nor
+- * does a Raise the Fold lying flat. A drystone wall at no health has left the course, so it is not in `c.built`. A
+- * spike standing counts, as any thing does (round 4, `driveSpikes`).
+- */
+-export function standingCount(c: CourseState): number {
+-  return c.built.filter((b) => b.at >= 0 && !b.flat).length;
++/** Only a standing Hone to the left of the blow feeds it. */
++export function standingCount(c: CourseState, before = c.len): number {
++  return c.built.filter((b) => b.at >= 0 && b.at + b.width <= before && !b.flat && b.card === "delve_hone").length;
+ }
+ 
+-/**
+- * Drive Home's hits, in sizes, for `n` things standing: n(n+1)/2, never under once (n = 0..4: 1, 1, 3, 6, 10). What `n`
+- * things add over Drive Home alone, `risingTimes(n) - risingTimes(0)`, is the leaf's term for the count (value.ts).
+- */
+ export function risingTimes(n: number): number {
+-  return Math.max(1, (n * (n + 1)) / 2);
++  return 1 + n * (n + 1);
+ }
+--- yard/games/delve/mechanics/course/value.ts
++++ yard/games/delve/mechanics/course/value.ts
+@@ -96,6 +96,7 @@
+   readonly m: number;
+   readonly step: number;
+   readonly ore: number;
++  readonly canTopple: boolean;
+ };
+ 
+ const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
+@@ -123,9 +124,9 @@
+     case "twice":
+       return FOE_HP * b.m * reached(op.at);
+     case "edgeTier":
+-      return FOE_HP * op.per * n * b.step;
++      return c.len - at - width >= 3 ? FOE_HP * op.per * n * b.step : 0;
+     case "foldMend":
+-      return FOE_HP * op.per * n * targets(op.who, b) + Math.min(op.per * n, b.threat);
++      return b.canTopple && c.len - at - width >= 2 ? 0.25 * FOE_HP * op.per * n * b.m : 0;
+     case "loose":
+       return op.n * b.ore;
+     case "light":
+@@ -194,6 +195,8 @@
+     m,
+     step: magnitudeAt(t, placeTier(c.place) + 1) - m,
+     ore: oreShare * ore,
++    canTopple: Object.values(es.run.deck).some((card) => card.card === "delve_topple") &&
++      Object.values(es.run.deck).some((card) => card.card === "delve_wall"),
+   };
+   // The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the place's cards).
+   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+@@ -213,7 +216,9 @@
+   }
+   // The term: what the things standing add to a Drive Home's hits over Drive Home alone, each turn the fight has left
+   // that the deck draws one.
+-  const adds = risingTimes(standingCount(c)) - risingTimes(0);
++  const lastFree = Array.from({ length: c.len }, (_, at) => at).findLast((at) =>
++    !c.built.some((b) => b.at <= at && at < b.at + b.width));
++  const adds = lastFree === undefined ? 0 : risingTimes(standingCount(c, lastFree)) - risingTimes(0);
+   if (leaf.driveTerm > 0 && adds > 0) stands += horizon * leaf.driveTerm * driveShare(es, c, t) * FOE_HP * adds * m;
+   // The mend: what stands is worth at most a share of the foes' health.
+   return paid + Math.min(stands, leaf.standCap * FOE_HP * foeHp);
+--- yard/games/delve/mechanics/course/words.ts
++++ yard/games/delve/mechanics/course/words.ts
+@@ -31,10 +31,8 @@
+     case "hit":
+       return `hit ${whoFor(op.who)}${n(op.size)}`;
+     case "hitStanding": {
+-      // T3 round 4 (promise 25; synthesis 2.4, section 3): its count is the things standing on the course as it fires,
+-      // said at the card's tier as the sizes they make (1, 3, 6, 10 times), so the card shows what each thing adds.
+-      const at = (k: number) => risingTimes(k) * n(op.size);
+-      return `hit ${whoFor(op.who)}${at(1)}, or ${at(2)} with two things standing on the course, ${at(3)} with three, ${at(4)} with four, and so on`;
++      const at = (k: number) => risingTimes(k) * n({ ...op.size, plus: 0 }) + op.size.plus;
++      return `hit ${whoFor(op.who)}${at(0)}, or ${at(1)} with one Hone standing to its left, ${at(2)} with two, ${at(3)} with three, and so on`;
+     }
+     case "hitPer":
+       return op.count === "oreDug"
+@@ -62,9 +60,9 @@
+       return t.fellShy ? "every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it" : "every foe is lit";
+     case "edgeTier":
+       // The edges by name: no card is called an edge on any screen (T5 r4 looker-screen S31).
+-      return `every ${edges} to its right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
++      return `with a Sledge laid to its right, every ${edges} to its right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
+     case "foldMend":
+-      return `each time a wall gains health, it gains ${op.per} more for each point of this number and hits ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for all it gained`;
++      return `when Topple throws down a Drystone Wall to its right, add ${op.per} times that wall’s health for each point of this number to the hit`;
+     case "loose":
+       return `it shakes ${op.n} ore loose, yours when the fight is won`;
+     case "oreHits":
+--- yard/games/delve/mechanics/course/work.ts
++++ yard/games/delve/mechanics/course/work.ts
+@@ -136,12 +136,12 @@
+    * the spikes that strike every foe at every Work (Light the Room, Struck Lode) drew a snap from each foe at each Work,
+    * whatever the row (T5 r3, the spikes' acts in order).
+    */
+-  const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned = false): void => {
++  const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned = false, tempered = false): void => {
+     for (const f of foes) {
+       if (!port.foes().includes(f)) continue;
+       const n = amount(f);
+       if (n <= 0) continue;
+-      port.hit(card, f, n);
++      port.hit(card, f, n, tempered);
+       // A foe turned to stone by the hit's own card does not snap.
+       const back = stoned || !laidNow.has(card) ? 0 : port.snaps(f);
+       if (back > 0 && !port.over() && port.foes().includes(f) && !wallStands()) port.snap(f, back);
+@@ -158,7 +158,7 @@
+   const edgeTiers = (b: number): number => {
+     let n = 0;
+     for (const s of c.built) {
+-      if (s.at < 0) continue;
++      if (s.at < 0 || !slots.some((slot, at) => at >= s.at + s.width && slot?.card === "delve_sledge")) continue;
+       for (const op of r.data(s.card).ops) if (op.op === "edgeTier" && reach(op.at, s.at + s.width - 1, len).includes(b)) n += op.per * s.n;
+     }
+     return n;
+@@ -196,21 +196,12 @@
+       w.health = sizeAt(t, wall.health, tier);
+       return;
+     }
+-    let fold = 0;
+-    let foldWho: Who | null = null;
+-    for (const s of c.built)
+-      for (const op of r.data(s.card).ops)
+-        if (op.op === "foldMend" && s.n > 0) {
+-          fold += op.per * s.n;
+-          foldWho ??= op.who;
+-        }
+-    const mend = sizeAt(t, wall.mend, tier) + fold;
++    const mend = sizeAt(t, wall.mend, tier);
+     w.health += mend;
+     if (w.flat) {
+       w.flat = false;
+       port.emit("stood", w.health, { card: w.uid, block: w.at });
+     } else port.emit("mended", mend, { card: w.uid, block: w.at });
+-    if (foldWho !== null) strike(w.uid, foesOf(foldWho), () => mend);
+   };
+ 
+   /** Topple (2.4): every drystone wall to the card's left is thrown down to the discard pile, and `who` is hit for their health. */
+@@ -219,7 +210,10 @@
+     if (walls.length === 0) return;
+     let sum = 0;
+     for (const w of walls) {
+-      sum += w.health;
++      const fold = c.built.filter((s) => s.at >= 0 && s.at + s.width <= w.at && !s.flat)
++        .reduce((n, s) => n + r.data(s.card).ops.reduce((bonus, op) =>
++          bonus + (op.op === "foldMend" ? op.per * s.n : 0), 0), 0);
++      sum += w.health * (1 + fold);
+       c.built.splice(c.built.indexOf(w), 1);
+       port.toppled(w.uid);
+     }
+@@ -237,7 +231,7 @@
+     // (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no line said so).
+     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
+     const rightOps = s.data.ops.filter((op) => (op.op === "tier" || op.op === "twice" || op.op === "muffle" || op.op === "edgeTier") && op.at === "right");
+-    if (rightOps.length > 0 && rightOps.every((op) => (op.op === "edgeTier" ? !right.some((x) => x.data.kind === "edge") : right.length === 0))) port.emit("alone", 1, { card: s.uid, block: b });
++    if (rightOps.length > 0 && rightOps.every((op) => (op.op === "edgeTier" ? !right.some((x) => x.card === "delve_sledge") : right.length === 0))) port.emit("alone", 1, { card: s.uid, block: b });
+   };
+ 
+   /** One fire of the slot in block `b` at `tier`. */
+@@ -260,14 +254,12 @@
+       if (port.over()) return;
+       switch (op.op) {
+         case "hit":
+-          strike(s.uid, foesOf(op.who), sized(tier, op.size));
++          strike(s.uid, foesOf(op.who), sized(tier, op.size), false, s.data.kind === "edge" && edgeTiers(b) > 0);
+           break;
+         case "hitStanding": {
+-          // Drive Home (promise 25; T3 round 4): the things standing as it fires, read now, so a thing built to its
+-          // left this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count.
+-          const each = sized(tier, op.size);
+-          const times = risingTimes(standingCount(c));
+-          strike(s.uid, foesOf(op.who), (f) => times * each(f));
++          const each = sized(tier, { ...op.size, plus: 0 });
++          const times = risingTimes(standingCount(c, b));
++          strike(s.uid, foesOf(op.who), (f) => times * each(f) + op.size.plus);
+           break;
+         }
+         case "hitPer": {
+--- yard/games/delve/mechanics/types.ts
++++ yard/games/delve/mechanics/types.ts
+@@ -261,7 +261,7 @@
+   /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
+   readonly snap: (foe: FoeRef, amount: number) => void;
+   /** A card's hit on a foe (core `dealHit`, an attack). */
+-  readonly hit: (card: number, foe: FoeRef, amount: number) => void;
++  readonly hit: (card: number, foe: FoeRef, amount: number, tempered?: boolean) => void;
+   /** Wren gains Guard (core `addBlock`). */
+   readonly guard: (amount: number) => void;
+   /**
+--- yard/notes/delve-balance/drive.ts
++++ yard/notes/delve-balance/drive.ts
+@@ -55,6 +55,7 @@
+   readonly oreShare?: number;
+   /** Hard without its Rubble (the starting deck given whole, rule 135's card left out). */
+   readonly noRubble?: boolean;
++  readonly omit?: readonly string[];
+   /** Cards added to the starting deck, kind@tier. */
+   readonly start?: readonly string[];
+   /**
+@@ -86,6 +87,7 @@
+   readonly raises: readonly string[];
+   /** Raises made in each gap between two fights (one visit to the forge), in order. */
+   readonly visits: readonly number[];
++  readonly damage: Record<string, [number, number]>;
+   /** The kinds a random-want run wanted. */
+   readonly wants?: readonly string[];
+ };
+@@ -159,18 +161,19 @@
+   const game = withSets(base, p.sets);
+   const bot = makeBot(oreAt(game, p.oreShare ?? 1), { bot: "t2", ...(p.beam === undefined ? {} : { t2: { beam: p.beam } }) } as never);
+   bot.reset();
+-  const starter = game.content.starterDeck.map((card) => ({ card, upgraded: false, tier: game.content.tuning.starterTier ?? 0 }));
++  const starter = game.content.starterDeck.filter((card) => !p.omit?.includes(kindOf(card))).map((card) => ({ card, upgraded: false, tier: game.content.tuning.starterTier ?? 0 }));
+   const extra = (p.start ?? []).map((x) => {
+     const [k, t] = x.split("@");
+     return { card: `delve_${k}`, upgraded: false, tier: Number(t ?? 1) };
+   });
+   const junk = p.difficulty === "hard" && p.noRubble !== true ? [{ card: game.content.hardJunk, upgraded: false }] : [];
+-  const deck = p.noRubble === true || extra.length > 0 ? [...starter, ...extra, ...junk] : undefined;
++  const deck = p.noRubble === true || extra.length > 0 || (p.omit?.length ?? 0) > 0 ? [...starter, ...extra, ...junk] : undefined;
+   let state = newRun(game, { seed: seed(runSeed), difficulty: p.difficulty, ...(deck === undefined ? {} : { deck }) } as never);
+   const fights: FightRow[] = [];
+   const taken: string[] = [];
+   const raises: string[] = [];
+   const visits: number[] = [];
++  const damage: Record<string, [number, number]> = {};
+   let visit = 0;
+   let cur: { c: string; hp0: number; works: number; arr: Set<number>; hand: string[]; deck: string[]; dug: number } | null = null;
+   const open = (s: GameState) => {
+@@ -230,6 +233,18 @@
+       for (const uid of arrivalsIn(r.events)) c.arr.add(uid);
+       const ev = flat(r.events);
+       for (const e of ev) if (e.e === "mech" && (e as { by?: string }).by === "course" && (e as { ev?: string }).ev === "dug") c.dug += (e as { n: number }).n;
++      let credit = "other";
++      for (const e of ev) {
++        if (e.e === "mech" && e.by === "course" && (e.ev === "measureHit" || e.ev === "measureTemper")) {
++          const inst = before.run.deck[e.n as never];
++          credit = inst === undefined ? "other" : kindOf(inst.card);
++          if (e.ev === "measureTemper") credit += "+temper";
++        } else if (e.e === "hit" && e.target.unit === "enemy") {
++          (damage[credit] ??= [0, 0])[0] += e.amount;
++        } else if (e.e === "hp" && e.unit.unit === "enemy" && e.cause !== "heal") {
++          (damage[e.cause === "damage" ? credit : "other"] ??= [0, 0])[1] -= e.delta;
++        } else if (e.e === "enemyActs" || e.e === "turnStart" || e.e === "intent") credit = "other";
++      }
+       const ended = ev.find((e) => e.e === "encounterEnded") as { result?: string } | undefined;
+       if (ended !== undefined) {
+         const won = ended.result === "victory";
+@@ -248,7 +263,7 @@
+   }
+   const result = stalled ? "stalled" : state.screen.screen === "over" ? (state.screen as { result: string }).result : "capped";
+   const wants = typeof p.take === "object" && "random" in p.take ? randomWants(runSeed, p.take.random).map((w) => w.kind) : undefined;
+-  return { seed: runSeed, result, fights, taken, raises, visits, ...(wants === undefined ? {} : { wants }) };
++  return { seed: runSeed, result, fights, taken, raises, visits, damage, ...(wants === undefined ? {} : { wants }) };
+ }
+ 
+ // ---- the command --------------------------------------------------------------------------------------------------
+@@ -293,6 +308,7 @@
+       "ore-share": { type: "string", default: "1" },
+       "found-tier": { type: "string", default: "" },
+       start: { type: "string", default: "" },
++      omit: { type: "string", default: "" },
+       out: { type: "string", default: "notes/delve-balance/runs" },
+     },
+   });
+@@ -313,6 +329,7 @@
+     oreShare: Number(values["ore-share"]),
+     ...(values["found-tier"] === "" ? {} : { foundTier: values["found-tier"]!.split(",").map(Number) }),
+     start: values.start!.split(",").filter(Boolean),
++    omit: values.omit!.split(",").filter(Boolean),
+   };
+   const seeds = seedsOf(values.seeds as never, Number(values.runs), Number(values.from));
+   const workers = Math.min(2, Math.max(1, Number(values.workers)));

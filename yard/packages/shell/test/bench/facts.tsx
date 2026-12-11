@@ -5,6 +5,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { FactsTable, FrameSource } from "../../../../packages/shell/src/game.ts";
 import { facts as template, frames as templateFrames } from "../../../../harness/scaffold/client/facts.tsx";
+import { MOMENT_TAG } from "../../src/page.ts";
 import { game } from "../../../../harness/scaffold/content/index.ts";
 import type { Shape } from "./engine.tsx";
 import { EMPTY, widthOf } from "./engine.tsx";
@@ -20,7 +21,12 @@ export const facts: FactsTable<Shape> = {
 };
 
 function scripted() {
-  const out = templateFrames.scripted().map((f) => (f.save === null ? f : { ...f, save: { inner: f.save, bench: EMPTY } }));
+  // The template's frames on an empty bench; not its frames held at a moment of action, whose keys are the template's
+  // plays, which the bench makes by laying cards and firing (they failed to load, older than HR-B).
+  const out = templateFrames
+    .scripted()
+    .filter((f) => !f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`)))
+    .map((f) => (f.save === null ? f : { ...f, save: { inner: f.save, bench: EMPTY } }));
   // A fight with a card on the bench, and a wide one beside it: a card of the hand made the content's first of cost 2
   // when the hand holds none (the starter deck has none, so the frame stood no wide card until HL, 2026-12-10).
   const first = templateFrames.scripted().find((f) => f.id === "fight");

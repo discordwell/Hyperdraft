@@ -61,8 +61,8 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
       break;
     }
     if (piles.window.length === 0 && piles.unseen.length === 0) {
-      if (piles.discard.length === 0) break; // rule 20
       shuffleDiscardIntoDraw(es); // rule 19
+      if (piles.unseen.length === 0) break; // rule 20: nothing to shuffle (ask T3-played-out: or only cards played this turn)
     }
     const fromWindow = piles.window.length > 0; // rule 88
     const uid = fromWindow ? piles.window.shift() : piles.unseen.shift();
@@ -87,15 +87,21 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
  * Rules 19 and 90: the discard pile becomes the unseen draw pile in rolled
  * order, below the window. A draw (rule 19) shuffles only an empty draw pile; a
  * scry (rule 90) shuffles once it has revealed every unseen card, so the window
- * and the cards it revealed stay on top.
+ * and the cards it revealed stay on top. Under `playedStaysOut` (ask
+ * T3-played-out) the cards played this turn stay in the discard pile, and a
+ * pile that holds only those shuffles nothing.
  */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
   const piles = es.enc.piles;
   if (piles.unseen.length > 0) throw new Error("shuffleDiscardIntoDraw: unseen cards are left (rules 19 and 90 shuffle only below the last of them)");
+  const out = es.enc.turnState.out ?? [];
+  const kept = piles.discard.filter((uid) => out.includes(uid));
+  const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
+  if (taken.length === 0) return;
   const n = es.enc.shuffles + 1;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), piles.discard);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
   es.enc.shuffles = n;
-  piles.discard = [];
+  piles.discard = kept;
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
 }

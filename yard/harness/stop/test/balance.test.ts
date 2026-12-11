@@ -140,7 +140,7 @@ describe("the balance read of a scratch game", () => {
     for (const r of read.runs) expect("reach" in r.reference).toBe(true);
     expect(read.reference).not.toBeNull();
     const text = balanceParts(read, { ids: false }).find((p) => p.title === "Against the reference player, on your own starts")!;
-    expect(text.lines[0]).toMatch(/^On the starts of your two runs, the harness's reference player won (none|one|two);/);
+    expect(text.lines[0]).toMatch(/^On the starts of your two runs, the reference player won (none|one|two);/);
   });
 
   it("counts the turns ended with a foe's move hidden, and says when nothing lifted one", async () => {
@@ -152,7 +152,7 @@ describe("the balance read of a scratch game", () => {
     expect(fights.reduce((a, f) => a + f.lifted, 0)).toBe(0);
     const hidden = balanceParts(b, { ids: false }).find((p) => p.title === "Moves hidden from you")!;
     expect(hidden.lines[0]).toMatch(/^A foe's move was hidden when you ended \d+% of your turns/);
-    expect(hidden.lines[1]).toBe("You never lifted a hidden move: no step of yours showed one that was hidden before it.");
+    expect(hidden.lines[1]).toBe("You never brought a hidden move into view.");
     // The plain game hides nothing.
     const plain = balanceParts(read, { ids: false }).find((p) => p.title === "Moves hidden from you")!;
     expect(plain.lines).toEqual(["Every foe's move was shown each time you ended your turn."]);
@@ -164,7 +164,9 @@ describe("the balance read of a scratch game", () => {
       const { file } = await writeStopPage({ dir: f.dir, n: 2, now: "2026-12-10T13:00:00.000Z", harness: HARNESS, manifest: manifestOf("plain"), runs: [dir] });
       const html = readFileSync(file, "utf8");
       const part = (id: string) => html.slice(html.indexOf(`<section id="${id}">`), html.indexOf("</section>", html.indexOf(`<section id="${id}">`)));
-      expect(part("your-play")).toContain("<h3>How far each run got</h3>");
+      // The first screen shows; the rest is folded behind it.
+      expect(part("your-play")).toMatch(/^<section id="your-play"><h2>Your play<\/h2><p>Two runs on Hard: /);
+      expect(part("your-play")).toContain("<details><summary>The rest, run by run</summary><h3>How far each run got</h3>");
       expect(part("your-play")).toContain("<h3>Where your damage came from</h3>");
       expect(part("your-play")).not.toContain("r-balance-");
       expect(part("your-play")).not.toContain("hard.beatable");
@@ -235,7 +237,7 @@ describe("the words for a lifted move", () => {
   const run = (lifts: RunRead["lifts"]): RunRead => ({ run: "r", file: "f", startedAt: null, build: null, difficulty: "hard", variant: null, seed: 1, reach: { result: "lost", act: 1, fight: "X", won: 0 }, fights: [{ name: "X", tier: "normal", act: 1, result: "lost", turns: 4, maxHp: 50, hpIn: 50, hpOut: 0, firstFoeTurn: 5, ends: 10, blind: 6, lifted: lifts.steps }], picks: [], choices: [], damage: [], lifts, reference: { why: "not played" }, readOn: null });
   const words = (r: RunRead): string => balanceParts({ game: "g", title: "G", runs: [r], refused: [], reference: null, departures: [], folders: [] }, { ids: false }).find((p) => p.title === "Moves hidden from you")!.lines[1]!;
   it("names a card tied to the lifts where no foe fell, never one in every turn", () => {
-    expect(words(run({ steps: 4, fell: 1, ends: 10, cards: [{ name: "Lantern", lifts: 3, ends: 3 }, { name: "Strike", lifts: 3, ends: 10 }] }))).toBe("A step of yours showed a move hidden before it 4 times: 1 of them as a foe fell (the order of play), and 3 of the others with Lantern in play, which was in play at 30% of all your turn ends.");
-    expect(words(run({ steps: 3, fell: 3, ends: 10, cards: [] }))).toBe("A step of yours showed a move hidden before it 3 times: each time as a foe fell (the order of play).");
+    expect(words(run({ steps: 4, fell: 1, ends: 10, cards: [{ name: "Lantern", lifts: 3, ends: 3 }, { name: "Strike", lifts: 3, ends: 10 }] }))).toBe("A hidden move came into view 4 times: 1 of them as a foe fell, and 3 of the others while Lantern was in play (it was in play at 30% of all your turn ends).");
+    expect(words(run({ steps: 3, fell: 3, ends: 10, cards: [] }))).toBe("A hidden move came into view 3 times: each time as a foe fell.");
   });
 });

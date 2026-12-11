@@ -15,7 +15,7 @@ import { newStats } from "./metrics.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { publicModel } from "./model.ts";
 import type { SkillName } from "./cli.ts";
-import { SKILLS, parseFlags, splitFlags } from "./cli.ts";
+import { SKILLS, benchLacks, parseFlags, splitFlags } from "./cli.ts";
 import type { GameRef } from "./task.ts";
 import { loadGame, makeBot } from "./task.ts";
 
@@ -34,6 +34,16 @@ export const TRACE_SKILLS = Object.keys(SKILLS) as SkillName[];
  * (dev[9000..)), and 12 sampled encounters (random decks, relics and flags over every case, as the fire census
  * draws them); and the bench for the first expert run's build, played by G1 as the refit's labels play it.
  */
+/**
+ * The gate's items for `game`: `traceItems`, less the bench where the game lacks the stand-in bench's cases (as the text
+ * digest leaves it out), so a game other than the first can keep a trace (HR check: the bench threw "unknown case
+ * wine_cellar" on any other game).
+ */
+export function traceItemsFor(game: Game): TraceItem[] {
+  const lacks = benchLacks(game).length > 0;
+  return traceItems().filter((it) => it.kind !== "bench" || !lacks);
+}
+
 export function traceItems(): TraceItem[] {
   const items: TraceItem[] = [];
   const dev = (i: number) => 1_000_000 + (9000 + i) * 7 + 3;

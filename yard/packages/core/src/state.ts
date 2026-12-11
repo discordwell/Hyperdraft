@@ -401,6 +401,11 @@ export type TurnState = {
   drunkRead: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
   margin?: readonly Sym[];
+  /**
+   * Ask T3-played-out (Tuning.playedStaysOut): the cards whose play has finished this turn, which a shuffle leaves in the
+   * discard pile until the turn ends. Absent while the tuning is off.
+   */
+  out?: CardUid[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
@@ -492,7 +497,7 @@ export type EncounterState = {
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-11T02:07:27.546Z",
+  "at": "2026-12-11T02:07:41.704Z",
   "machine": {
     "mechanicsHash": "7d1ae292035022e0",
     "contentHash": "1d26f8d31dd0692f",
     "commit": "8b5be7e35cf7",
-    "load": 32.03
+    "load": 29.93
   },
   "plan": {
     "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
@@ -24,8 +24,27 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "7d1ae292035022e0",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "8b5be7e35cf7",
+        "load": 29.93
+      },
+      "evidence": "judged by the session, by hand: By the gate's own words: the contract fits as round 2's did, with panic's path given by the pen's own event on the asks T3-card-mech and T3-card-aim (LN36, T4's); four growth systems are named; the risk module writes none of the pen's state. Findings 1, 2, 4 and 5 are not the gate's words and go to the slice as tuning data with their causes (LN37), under LN85: the round is kept. Judged again after the regate withdrew this same pass by a fault of the regate's (mended on the trunk)."
+    }
+  ],
   "refused": [],
   "blocking": []
 }

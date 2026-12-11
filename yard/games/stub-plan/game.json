@@ -1,0 +1,10 @@
+{
+  "id": "stub-plan",
+  "title": "Stub on a planned map",
+  "hook": "A planned map, with scenes on the way.",
+  "pack": {
+    "module": "yard/games/stub-map/content/plan.ts",
+    "export": "game"
+  },
+  "client": "yard/harness/scaffold/client/index.tsx"
+}

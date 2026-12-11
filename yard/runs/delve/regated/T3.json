@@ -28,5 +28,11 @@
     "why": "The fourth read ran past its budget for the machine's sharing alone: the lock's patience started the loop's tests on two workers where they asked for six, after 725 s of waiting. A loop's budget is now stretched by the workers a step asked for and was not given (52e4feca).",
     "at": "2026-12-09T02:25:11.939Z",
     "trunk": "52e4feca47b56c62fb8833cbcf283a07fa4fe895"
+  },
+  {
+    "round": 6,
+    "why": "the stage's end was refused by a harness test of its own: the bind tests used note ids LN90 to LN92, which the live ledger they copy now holds; mended on the trunk (the commit after 5e1f5c55f)",
+    "at": "2026-12-11T02:45:29.804Z",
+    "trunk": "60fdbd276b19f16a091445262cb549d82c918c26"
   }
 ]

@@ -5,8 +5,11 @@
 // The shell's build reaches this module as `virtual:yard-game`. Its id, title and hook are the manifest's, which the
 // build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
 
+import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
+import type { Dress } from "./dress.tsx";
+import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
 import type { Shape } from "./engine.tsx";
 import { engine } from "./engine.tsx";
@@ -16,13 +19,24 @@ import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { views } from "./views.tsx";
+import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
 const id = env["VITE_YARD_GAME"] ?? "scaffold";
 
-export default defineGame<Shape>({
+/**
+ * The client with its pages dressed as `dress` says (dress.tsx): the views drawn in its window and under its bar, and the
+ * window handed to the shell (`GameClient.frame`), which draws the page round it, clips the stage to it and stands the
+ * run's introduction in it. A game fills `DRESS` in its copy of dress.tsx and gets both; with none, no frame.
+ */
+export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
+  ...client,
+  views: viewsOf(dress),
+  ...(dress === null ? {} : { frame: dress.frame }),
+});
+
+const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
   words: {
@@ -37,7 +51,6 @@ export default defineGame<Shape>({
   skin: skins,
   art,
   glyphs,
-  views,
   slice,
   cues,
   stage,
@@ -52,4 +65,6 @@ export default defineGame<Shape>({
   facts,
   audio: null,
   hooks: null,
-});
+};
+
+export default defineGame<Shape>(clientWith(DRESS));

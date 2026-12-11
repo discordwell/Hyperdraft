@@ -38,7 +38,8 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | It prints | You do |
 |---|---|
 | `launch <stage> ... {"workflow": {"scriptPath": ..., "args": ...}}` | Start that script with the Workflow tool, `args` exactly as given. Then `pnpm yard advance --game <id> --launched <stage>=<run id>`. |
-| `launch <stage> ... pnpm yard advance --game <id> --launched <stage>=job` | Run it as printed, in the foreground: it starts the job in the stage's lane, records it and returns at once. Never run a job's own command yourself; advance reads the job's result once its process has exited. |
+| `launch <stage> ... pnpm yard advance --game <id> --launched <stage>=job` | Run it as printed, in the foreground: it starts the job in the stage's lane, records it and returns at once. Then run `pnpm yard wait --game <id>` in the background: you are told when it exits, which is when the job's process has, and it prints the job's last lines and what to run next. Never run a job's own command yourself. |
+| `<stage>'s job runs (process N ...)` | Unless a `pnpm yard wait --game <id>` of yours is running in the background, start one. |
 | `launch <stage> ... the session: ...` | Do that work yourself and write the result file it names. |
 | `judge <stage> rN: ...` | No check is registered for that gate. Read the stage's result against the gate's words it quotes, then `--judged <stage>=pass --why "<what you read>"`, or `=fail` for a fix round. Judge honestly: a pass is a `by hand` row on every page. |
 | `revive <stage> ...` | Confirm the daemon and the network answer, then follow the `revive-workflow-agents` skill. Never start it fresh. |
@@ -64,7 +65,7 @@ a restart. Then, by what he said:
 | Anything about the game | Intake, as above. A stage still to run carries it in its brief; a running stage reads it. |
 | "This is wrong, go back" (after playing: the theme, the look or a stage's result is wrong) | Intake first. A done stage reads no new note, so intake prints the done stages his words bear on and one `pnpm yard back` line. Read it with him: `--to` the stages he faults, `--keep` each stage he says stands, `--stands "<what he did not fault>"`. Run it with `--dry`, check it, run it without, then `pnpm yard advance`. Tell him what goes round again and what is kept. |
 | He answers a stop's questions, or says go | `pnpm yard go --game <id>`, with `--answer Q<n>="<his answer>"` for each he answered. |
-| He says he played | Run `pnpm yard balance --game <id>` at once and give him what it says, in its words: how far each run got, what he took and never took, the line of play that did most of his damage and its share, the moves hidden from him, the reference player on his own starts, what departs from the targets. It is a reading, never a gate; the next stop page draws it under "Your play". |
+| He says he played | Run `pnpm yard balance --game <id>` at once and give him its first screen, the lines above `---- The rest, run by run ----`, in its words: how far his runs got, what did most of his damage and its share, what he never took, what was hidden from him, where it departs from the targets. Give him the rest only when he asks. It is a reading, never a gate; the next stop page draws it under "Your play", the rest folded. |
 
 ## Never asked, always confirmed
 

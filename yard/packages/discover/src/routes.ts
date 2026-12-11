@@ -20,6 +20,8 @@ import type { Difficulty, Game } from "@yard/core";
 import type { ArmOptions, Lab } from "./arms.ts";
 import { add } from "./arms.ts";
 import type { RunRecord } from "./harvest.ts";
+import { startOf } from "./harvest.ts";
+import { fightStart } from "./lab.ts";
 import type { CountName, Scaler, ScalerCensus } from "./scalers.ts";
 import type { Est } from "./stats.ts";
 import { estimate, rng } from "./stats.ts";
@@ -168,6 +170,14 @@ export type RoutesMeasured = {
   readonly base: Reading;
   readonly reads: readonly ScalerRead[];
   readonly runs: RunsRead | null;
+  /**
+   * How the measure made its fights last (shape.ts `shaped`): "health", every foe's health times the stress; "refill",
+   * for a game whose foes stay at 0 until its module takes them, each foe's own health and the room filled again as it
+   * is cleared. Absent: "health" (a result written before the other way was). With `sized`, each deck was read
+   * against a base of its own size (its hand grows with it, ask T3-routes-size).
+   */
+  readonly stressBy?: "health" | "refill";
+  readonly sized?: true;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -455,7 +465,37 @@ export type MeasureInput = {
   readonly startsShare: number;
   readonly seed: number;
   readonly log: (line: string) => void;
+  /**
+   * The game's hand grows with its deck (`drawGrowsWithDeck`; ask T3-routes-size: the third game draws half its deck):
+   * each deck's growth is read against a base of its own size, the starter's plain cards in the added cards' slots.
+   */
+  readonly drawGrows: boolean;
 };
+
+/**
+ * Whether the game's hand grows with its deck (ask T3-routes-size): the first hand of a fight with the starter, and with
+ * six more of the starter's first card. The third game draws half its deck, so every card found makes a hand larger, and
+ * a larger deck read against the starter's early turns reads its size as growth.
+ */
+export function drawGrowsWithDeck(game: Game, difficulty: Difficulty): boolean {
+  const start = startOf(game, difficulty);
+  const kase = Object.values(game.content.cases).filter((c) => c.enemies.length > 0).sort((a, b) => a.id.localeCompare(b.id))[0];
+  const first = start.build.deck[0];
+  if (kase === undefined || first === undefined) return false;
+  const hand = (deck: Build["deck"]): number => {
+    const s = fightStart(game, { deck, relics: [] }, { case: kase.id, difficulty, hp: start.hp }, 1);
+    return s.screen.screen === "encounter" ? s.screen.enc.piles.hand.length : 0;
+  };
+  return hand([...start.build.deck, ...Array.from({ length: 6 }, () => first)]) > hand(start.build.deck);
+}
+
+/**
+ * How far apart the seeds of the fights of two reads are kept: a filler hand's own quick fights (each hand on fights of
+ * its own, so the share of hands counts every fight's luck once: the quick fights shared by every hand moved one
+ * scaler's share from 63% to 24% between two seeds, HP's check), and the fights a partner's gain is held on again.
+ */
+const HAND_FIGHTS = 100_000;
+const CONFIRM_FIGHTS = 50_000;
 
 /** Removes one copy of each scaler the starter holds: the base every scaler is read on. */
 export function baseOf(starter: Build, scalers: ReadonlySet<string>): Build {
@@ -487,12 +527,22 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const base = baseOf(x.starter, ids);
   const baseOuts = await x.stressed.outs(base);
   const baseEarly = windowMean(curveOf(baseOuts), x.shape.early);
+  // Ask T3-routes-size: where the hand grows with the deck, a deck's base is the base with as many of its plain card
+  // added as the deck holds cards beyond it, read on the base's own fights.
+  const plainCard = base.deck[0] ?? null;
+  const sized = new Map<number, Promise<number>>([[0, Promise.resolve(baseEarly)]]);
+  const earlyFor = (b: Build): Promise<number> => {
+    const k = x.drawGrows && plainCard !== null ? Math.max(0, b.deck.length - base.deck.length) : 0;
+    let e = sized.get(k);
+    if (e === undefined) sized.set(k, (e = x.stressed.outs({ ...base, deck: [...base.deck, ...Array.from({ length: k }, () => plainCard!)] }).then((o) => windowMean(curveOf(o), x.shape.early))));
+    return e;
+  };
   /** The starter as dealt, less every copy of `drop`, with `cards` and `relics` added. */
   const build = (cards: readonly string[], relics: readonly string[] = [], drop: string | null = null): Build => {
     const from = drop === null ? x.starter : { ...x.starter, deck: x.starter.deck.filter(([c]) => c !== drop) };
     return { ...deckOf(from, cards, x.tier), relics: [...x.starter.relics, ...relics.filter((r) => r !== drop)] };
   };
-  const read = async (b: Build): Promise<Reading> => readingOf(cardsOf(b), await x.stressed.outs(b), baseEarly, x.shape, x.seed);
+  const read = async (b: Build): Promise<Reading> => readingOf(cardsOf(b), await x.stressed.outs(b), await earlyFor(b), x.shape, x.seed);
   const lates = async (b: Build, g?: Gauntlet): Promise<number[]> => lateByFight(await x.stressed.outs(b, g === undefined ? {} : { gauntlet: g }), x.shape.late);
   const baseReading = readingOf(cardsOf(base), baseOuts, baseEarly, x.shape, x.seed);
   const filler = x.pool.filter((c) => !ids.has(c));
@@ -511,28 +561,32 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     without: build(extra, extraRelics, s.id),
   });
 
-  // First: each scaler alone and among filler. Each hand is read on the quick fights; its growth says whether it takes
-  // the scaler over the line by itself, and the hands pooled, fight by fight, are its reading among filler. Hands are
-  // added while the share that clear the line is not shown on one side of the share line.
-  const handOuts = (s: Scaler, d: readonly string[], withIt: boolean, o: ArmOptions = {}): Promise<FightOut[]> => x.stressed.outs(withIt ? decks(s, d).with : decks(s, d).without, { ...o, gauntlet: x.quick });
+  // First: each scaler alone and among filler. Each hand is read on quick fights of its own (the same for it with the
+  // scaler and without it); its growth says whether it takes the scaler over the line by itself, and the hands pooled,
+  // fight by fight, are its reading among filler. Hands are added while the share that clear the line is not shown on
+  // one side of the share line.
+  const handFights = (i: number): Gauntlet => ({ ...x.quick, seedBase: x.quick.seedBase + HAND_FIGHTS * (i + 1) });
+  const handOuts = (s: Scaler, d: readonly string[], i: number, withIt: boolean, o: ArmOptions = {}): Promise<FightOut[]> => x.stressed.outs(withIt ? decks(s, d).with : decks(s, d).without, { ...o, gauntlet: handFights(i) });
   const fillerOf = async (s: Scaler): Promise<{ readonly hands: readonly (readonly string[])[]; readonly growths: readonly HandRead[] }> => {
     let n = Math.min(x.shape.hands, x.shape.handsMost);
     const growths: HandRead[] = [];
-    const growth = (b: Build, outs: readonly FightOut[]): number => readingOf(cardsOf(b), outs, baseEarly, x.shape, x.seed).growth;
+    const growth = async (b: Build, outs: readonly FightOut[]): Promise<number> => readingOf(cardsOf(b), outs, await earlyFor(b), x.shape, x.seed).growth;
     for (;;) {
       const hands = handsTo(n);
       // A batch of hands at once, so its fights spread over the workers; each with the scaler and without it.
-      const fresh = hands.slice(growths.length);
-      const outs = await Promise.all(fresh.flatMap((d) => [handOuts(s, d, true), handOuts(s, d, false)]));
-      fresh.forEach((d, i) => growths.push({ with: growth(decks(s, d).with, outs[2 * i]!), without: growth(decks(s, d).without, outs[2 * i + 1]!) }));
+      const from = growths.length;
+      const fresh = hands.slice(from);
+      const outs = await Promise.all(fresh.flatMap((d, i) => [handOuts(s, d, from + i, true), handOuts(s, d, from + i, false)]));
+      for (const [i, d] of fresh.entries()) growths.push({ with: await growth(decks(s, d).with, outs[2 * i]!), without: await growth(decks(s, d).without, outs[2 * i + 1]!) });
       const h = handShare(growths, x.line);
       if (n >= x.shape.handsMost || shownUnder(h, x.startsShare) || h.lo >= x.startsShare) return { hands, growths };
       n = Math.min(x.shape.handsMost, n + x.shape.hands);
     }
   };
   const pooled = async (s: Scaler, hands: readonly (readonly string[])[], withIt: boolean, o: ArmOptions = {}): Promise<Reading> => {
-    const outs = (await Promise.all(hands.map((d) => handOuts(s, d, withIt, o)))).flat();
-    return readingOf(cardsOf(decks(s, []).with), outs, baseEarly, x.shape, x.seed);
+    const outs = (await Promise.all(hands.map((d, i) => handOuts(s, d, i, withIt, o)))).flat();
+    const sample = hands[0] === undefined ? decks(s, []).with : withIt ? decks(s, hands[0]).with : decks(s, hands[0]).without;
+    return readingOf(cardsOf(decks(s, []).with), outs, await earlyFor(sample), x.shape, x.seed);
   };
   /** The scaler's card with every count it reads held at nothing (shape.ts `flat`): what its height owes to its size. */
   const held = (s: Scaler): ArmOptions => ({ masks: [{ card: s.id, mode: "flat" }] });
@@ -558,7 +612,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     // module's), and keeps its reading.
     if (s.kind === "card" && s.by === "ops" && (f.alone.growth >= x.line || f.filler.growth >= x.line)) {
       const deck = decks(s, Array.from({ length: a.copies - 1 }, () => s.id)).with;
-      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), baseEarly, x.shape, x.seed), filler: await pooled(s, fh.hands, true, held(s)) };
+      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), await earlyFor(deck), x.shape, x.seed), filler: await pooled(s, fh.hands, true, held(s)) };
     }
     first.set(s.id, f);
   }
@@ -580,14 +634,19 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     };
     const quick = await Promise.all(cands.map(async (c) => ({ c, gain: (await gain([], c, x.quick)).mean })));
     const shortlist = quick.filter((q) => q.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, x.shape.shortlist).map((q) => q.c);
+    // A partner is taken only once its gain holds on fights it was not picked on: the best of several noisy gains,
+    // picked and judged on the same fights, padded a route with a partner that adds nothing at about half of seeds
+    // (HP's check). Each is taken once.
+    const again: Gauntlet = { ...x.stressed.gauntlet, seedBase: x.stressed.gauntlet.seedBase + CONFIRM_FIGHTS };
     let chosen: string[] = [];
     for (let step = 0; step < x.shape.partners; step++) {
       let best: { c: string; gain: Est } | null = null;
       for (const c of shortlist) {
+        if (chosen.includes(c)) continue;
         const g = await gain(chosen, c);
         if (g.lo > 0 && (best === null || g.mean > best.gain.mean)) best = { c, gain: g };
       }
-      if (best === null) break;
+      if (best === null || (await gain(chosen, best.c, again)).lo <= 0) break;
       chosen = [...chosen, best.c];
     }
     const pd = decks(s, chosen);

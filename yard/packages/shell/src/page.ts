@@ -74,6 +74,13 @@ export const ATTR = {
   /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
   path: "data-path",
   /**
+   * A mark drawn on a stop of the run's map (`MapStopFacts.left`, `.waits`), by what it marks (`left`, `waits`), on the
+   * element that draws it; `ATTR.markOf` names the stop, and `ATTR.markN` the count a `waits` mark shows.
+   */
+  stopMark: "data-stop-mark",
+  markOf: "data-mark-of",
+  markN: "data-mark-n",
+  /**
    * A part of the frame's dress (game.ts `BarDress`), by its part (`DRESS_PARTS`): neither a resource nor a control, and
    * never drawn as one. `screen.dress` fails one that is or holds a control, or looks pressable, and a word in it the
    * counter does not count at rest.
@@ -183,7 +190,22 @@ export type GamePageFacts = {
   readonly figures?: readonly FigureFacts[];
   /** On the run page of a game whose run is travelled on a map of branching paths: the act's map (`MapFacts`). */
   readonly map?: MapFacts;
+  /** The scenes the run plays now, as the state holds them (game.ts `FactsTable.scenes`); absent when none plays. */
+  readonly scenes?: readonly SceneFacts[];
 };
+
+/**
+ * A scene the run plays as it comes to a row of its map (core content `MapRules.scenes`), whatever page the step left:
+ * its id and every line said in it, in order. The page draws it over itself in a scene panel (`SCENE_OVER`), its
+ * pictures and its lines, until the player goes on; `screen.scene-shown` holds that it does.
+ */
+export type SceneFacts = { readonly id: string; readonly lines: readonly string[] };
+
+/**
+ * The name of the panel a scene is drawn in over the page (game.ts `Views.over`), then `:<n>`, its picture drawn now
+ * from 1: the body's `data-page-over` says it, so each picture of a scene is a page of its own.
+ */
+export const SCENE_OVER = "scene";
 
 /**
  * The act's map, where a run is travelled on a map of branching paths, as the game's run layer holds it (game.ts
@@ -230,6 +252,17 @@ export type MapStopFacts = {
   readonly says?: string;
   /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */
   readonly pays?: { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly unknown[] };
+  /**
+   * Walked past, it left something a later fight reads (core content `MapRules.passed`: the flag its case sets when its
+   * stop is walked past, which a later fight's enemies wait on): what, in the game's words. The map marks the stop as
+   * such (`ATTR.stopMark` `left`), so a route is planned knowing what it leaves behind (BRIEF 5.27).
+   */
+  readonly left?: { readonly says: string };
+  /**
+   * A later fight here holds what the stops walked past left: how many more there are, and who, in the game's words. The
+   * map marks the stop with the count (`ATTR.stopMark` `waits`).
+   */
+  readonly waits?: { readonly n: number; readonly says: string };
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
