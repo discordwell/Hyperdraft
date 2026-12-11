@@ -202,8 +202,8 @@ export type PressPort = {
 };
 
 /** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
-export type PenEvent = "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "rattled" | "chalked" | "walked";
-export const PEN_EVENTS: readonly PenEvent[] = ["ran", "lured", "locked", "burst", "shut", "held", "rattled", "chalked", "walked"];
+export type PenEvent = "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "rattled" | "chalked" | "walked" | "cut";
+export const PEN_EVENTS: readonly PenEvent[] = ["ran", "lured", "locked", "burst", "shut", "held", "rattled", "chalked", "walked", "cut"];
 
 /** What one press did, for tests and the forecast: the runners, a lock, a burst's let-out, a cell, the held. */
 export type PressResult = {

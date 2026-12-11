@@ -10,21 +10,25 @@
 import type { CardFace, EncSim, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { caseDef, enemyDef } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import type { PenCardEv, PenState, PenTuning } from "../types.ts";
-import { penOps, thingOf } from "./data.ts";
+import type { PenCardEv, PenState, PenTuning, ThingView } from "../types.ts";
+import { loudOf, penOps, thingOf } from "./data.ts";
 import { pushOf } from "./fright.ts";
 import { shownHit, viewOf } from "./port.ts";
+import { pressRules } from "./index.ts";
 import { holdsOf, runners } from "./press.ts";
 import { penTuning } from "./tuning.ts";
+import { penView } from "./words.ts";
 
 /** The leaf's price of a point of a thing's health, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
 export const FOE_STANDS = 4;
 
 /**
- * The share of a catch a held thing is worth while it has a reason to be held: something loose for it to frighten
- * (sim.py: a thing in the pen at 0.7 of a caught one, plus what the deck's held-door cards make of it). With nothing
- * loose a held door holds for nothing, and a held thing is worth only the hit it loses.
+ * The share of a catch a held thing is worth while it has a reason to be held (something loose for it to frighten) and
+ * the pen is not sure to hold it to the next press (sim.py: a thing in the pen at 0.7 of a caught one). A pen whose bars,
+ * after the next turn's rattle, still meet everything that will push at the next press holds a catch the player can
+ * take then: it is worth the whole catch (T5 r1, F2). With nothing loose a held door holds for nothing, and a held
+ * thing is worth only the hit it loses (LN38).
  */
 export const HELD_SHARE = 0.8;
 
@@ -56,8 +60,11 @@ function defPrice(es: EncSim, def: EnemyDef, t: PenTuning): number {
   return ownPrice(def.hp, ((d?.strain ?? 0) * t.strainBps) / 10000);
 }
 
-/** What the deck turns a count into (sim.py `priceOf`): its readers of each count, its day cards, its held-door cards, its bars a turn. */
-type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly heldCards: number; readonly barsTurn: number };
+/**
+ * What the deck turns a count into (sim.py `priceOf`): its readers of each count, its day cards, its held-door cards, its
+ * bars a turn, and its noise a turn (the Loud numbers of half the deck, the hand a turn draws: promise 22).
+ */
+type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly heldCards: number; readonly barsTurn: number; readonly loudTurn: number };
 
 const READS: Readonly<Record<"day" | "pot" | "hype" | "held", readonly PenCardEv[]>> = {
   day: ["daysDouble", "frightByDays"],
@@ -73,6 +80,7 @@ function deckOf(es: EncSim): Deck {
   let hypeRead = 0;
   let heldCards = 0;
   let bars = 0;
+  let loud = 0;
   for (const inst of Object.values(es.run.deck)) {
     const def = es.game.content.cards[inst.card];
     if (def === undefined || def.type === "junk") continue;
@@ -85,8 +93,9 @@ function deckOf(es: EncSim): Deck {
     if (has(READS.hype)) hypeRead++;
     if (has(READS.held)) heldCards++;
     for (const o of penOps(face)) if (o.ev === "bars" && typeof o.n === "number") bars += o.n;
+    loud += loudOf(face);
   }
-  return { dayRead, dayAdd, potRead, hypeRead, heldCards, barsTurn: bars / 2 };
+  return { dayRead, dayAdd, potRead, hypeRead, heldCards, barsTurn: bars / 2, loudTurn: loud / 2 };
 }
 
 /**
@@ -127,12 +136,29 @@ export function penValue(es: EncSim, s: PenState): number {
     return e === undefined ? 0 : shownHit(es, e);
   };
 
+  // What the next turn's start does before he plays (2.5, 2.6; T5 r1, F2): each held thing rattles its class's bars off
+  // (none under Hold the Door's still), and the scarecrow frightens each loose thing by one for each thing held, so any
+  // it puts at its nerve runs in at the next press. A door held over bars that still meet all of that, and that with a
+  // turn of the deck's bars could take the biggest thing still loose beside it (any loose thing may be the next one in:
+  // every loud card and the scarecrow push them all), is a catch the next press can take, and the bars a shut would
+  // throw away stay up for the next thing in. A door held beside a thing it could not take is a burst put off.
+  const rattleNext = s.still || inside.length === 0 ? 0 : Math.min(s.bars, inside.reduce((n, x) => n + t.rattle[x.cls], 0));
+  const scared = t.scarecrow * inside.length;
+  const atNerve = (x: ThingView): number => pushOf(s, { ...x, fright: Math.max(x.fright, x.nerve) }, t);
+  const coming = (x: ThingView): boolean => running.some((r) => r.uid === x.uid) || (scared > 0 && x.nerve - x.fright <= scared);
+  const needNext = need + loose.filter((x) => !running.some((r) => r.uid === x.uid) && coming(x)).reduce((n, x) => n + atNerve(x), 0);
+  const biggest = Math.max(0, ...loose.filter((x) => !x.porter && !coming(x)).map(atNerve));
+  const kept = have - rattleNext;
+  const safe = locked || (kept >= needNext && kept + deck.barsTurn >= needNext + biggest);
+
   // A held door: while the bars hold and something loose is left for it to frighten (the scarecrow) or to wait for,
-  // each thing behind it is most of a catch. With nothing loose, a held door holds out only the room still to come, which
-  // is no reason (LN38): a held thing is then worth the hit it loses. The first is worth the days a deck of day cards chalks.
+  // each thing behind it is a catch, a whole one while the pen is safe to the next press and most of one while it is
+  // not. With nothing loose, a held door holds out only the room still to come, which is no reason (LN38): a held thing
+  // is then worth the hit it loses. The first is worth the days a deck of day cards chalks.
   const reason = loose.length > 0;
   if (holds) {
-    for (const x of inside) v += (reason ? HELD_SHARE * (room + ownPrice(x.nerve, (x.strain * t.strainBps) / 10000)) : hitOf(x.uid)) + HELD_CARD * deck.heldCards;
+    const share = safe ? 1 : HELD_SHARE;
+    for (const x of inside) v += (reason ? share * (room + ownPrice(x.nerve, (x.strain * t.strainBps) / 10000)) : hitOf(x.uid)) + HELD_CARD * deck.heldCards;
     if (inside.length > 0 && deck.dayRead > 0 && deck.dayAdd > 0 && s.days < t.hundred) v += HOLD_PRICE * deck.dayAdd;
   }
 
@@ -147,7 +173,29 @@ export function penValue(es: EncSim, s: PenState): number {
   const soon = loose
     .filter((x) => !running.some((r) => r.uid === x.uid))
     .reduce((n, x) => n + pushOf(s, x, t) * Math.min(1, (x.fright + (share.get(x.uid) ?? 0)) / Math.max(1, x.nerve)) ** 2, 0);
-  v += BAR_HELD * Math.min(have, need + BAR_SLACK) + BAR_SOON * Math.min(Math.max(0, have - need - BAR_SLACK), soon + BAR_SLACK);
+  // The bars the next rattle takes are not there for the next press.
+  v += BAR_HELD * Math.min(kept, need + BAR_SLACK) + BAR_SOON * Math.min(Math.max(0, kept - need - BAR_SLACK), soon + BAR_SLACK);
+
+  // A thing frightened before the pen can take it (T5 r1; LN37 (2), LN90: Found You! played on the Counting Man before
+  // the bars could hold him lost the act it should have won). Fright never comes off, and every loud card frightens
+  // every loose thing, the deck's bars cards among them: the turns he needs to put up the bars it pushes with beside
+  // what is coming already, a turn of the deck's bars at a time, each make a turn of the deck's noise. A thing that noise
+  // brings to its nerve before the bars are up runs in short and bursts the pen, or he waits under the room's hits,
+  // quiet. The worst such thing costs those turns' hits, never more than its burst.
+  const roomFor = kept - needNext + deck.barsTurn;
+  const looseHits = loose.reduce((n, x) => n + hitOf(x.uid), 0);
+  const insideHits = inside.reduce((n, x) => n + hitOf(x.uid), 0);
+  let worst = 0;
+  for (const x of loose) {
+    if (x.porter || coming(x)) continue;
+    const short = atNerve(x) - roomFor;
+    if (short <= 0) continue;
+    const turns = Math.ceil(short / Math.max(1, deck.barsTurn));
+    if (x.nerve - x.fright > deck.loudTurn * turns) continue;
+    const burst = 8 + BAR_HELD * have + RILED * (insideHits + hitOf(x.uid));
+    worst = Math.max(worst, Math.min(burst, turns * looseHits));
+  }
+  v -= worst;
 
   // A shortfall: more running in than a turn's bars can meet bursts the pen, its bars lost and everything in it out and
   // riled; a smaller one costs the turn's bars to mend.
@@ -162,6 +210,30 @@ export function penValue(es: EncSim, s: PenState): number {
   v += (DAY + DAY_READ * (deck.dayRead > 0 && deck.dayAdd > 0 ? deck.dayRead : 0)) * Math.min(s.days, t.hundred);
   v += (POT + POT_READ * deck.potRead) * Math.min(s.pot, top);
   v += HYPE_READ * deck.hypeRead * Math.min(s.hype, HYPE_TOP);
-  v += (s.megaphone ? POWER : 0) + (s.chain > 0 ? POWER : 0);
+  v += s.megaphone ? POWER : 0;
+  if (s.chain > 0) v += chainPrice(es, s, t, standing, have, deck.barsTurn, hitOf);
   return v;
+}
+
+/**
+ * Everybody Back In down (7.4; T5 r1, F12; LN37 (2), LN90): each thing that runs in frightens every loose thing for each
+ * thing in the pen, and Fright never comes off, so as a fight goes on the room comes in at one press, past its nerve.
+ * Read by running the press itself, held, on a copy of the board with every loose thing at its nerve. When the pen and a
+ * turn of the deck's bars hold all of that, the chain catches the room in one press and is worth a power. When they do
+ * not, every loud card brings the burst nearer, and the player can only wait under the room's hits while he puts up
+ * bars a turn at a time: then the chain costs those turns' hits, never more than the burst they put off. Played with
+ * the bars to hold the room it pays; played before, it is the card's own trap (first-timer-a played it first and called
+ * it strong; the reference player played it into a room near its nerve and lost the act).
+ */
+function chainPrice(es: EncSim, s: PenState, t: PenTuning, standing: readonly ThingView[], have: number, barsTurn: number, hitOf: (uid: number) => number): number {
+  const loose = standing.filter((x) => !x.porter && !s.inside.includes(x.uid));
+  if (loose.length === 0) return POWER;
+  const board = standing.map((x) => (loose.includes(x) ? { ...x, fright: Math.max(x.fright, x.nerve) } : x));
+  const view = penView(board, new Map(), s, t, pressRules(es));
+  const short = view.pushAtPress - view.holds - barsTurn;
+  if (short <= 0) return POWER;
+  const comes = view.things.filter((x) => x.inside || x.runs !== null);
+  const burst = 8 + BAR_HELD * have + comes.reduce((n, x) => n + RILED * hitOf(x.uid), 0);
+  const waiting = Math.ceil(short / Math.max(1, barsTurn)) * loose.reduce((n, x) => n + hitOf(x.uid), 0);
+  return -Math.min(burst, waiting);
 }

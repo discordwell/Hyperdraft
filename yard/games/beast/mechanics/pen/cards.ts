@@ -8,7 +8,8 @@
 // words are the modules' (`cardOp.text`, `pen/words.ts`), never written here.
 //
 // The better face (Ruth's page, the chassis's tier 1) raises a card's numbers by about two fifths, at least one; a
-// doubler's or a power's better face is quiet. The Loud number of every other card stays.
+// doubler's or a power's better face is quiet. A card that is noise (Hello, Everybody!, Lights Out, I Bet I Can) is
+// louder by 2. The Loud number of every other card stays.
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`.
 
@@ -54,9 +55,11 @@ export const KINDS = {
   hello: { name: "Hello, Everybody!", group: "starter", aimed: false, rarity: "starter", base: face(4), upgraded: face(6) },
 
   // ---- plain finds ----
-  found_you: { name: "Found You!", group: "plain", aimed: true, rarity: "common", base: face(2, pen("scare", 9)), upgraded: face(2, pen("scare", 13)) },
-  steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(2, pen("bars", 10)), upgraded: face(2, pen("bars", 14)) },
-  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, { block: 9 }), upgraded: face(0, { block: 13 }) },
+  // Round 2's numbers given back (T5 r1, F10; LN37): T3 r3 cut these three by a quarter for Hype's margin over plain at
+  // Act 3's size, and no reading shows the cut bought it (the Hype deck read 0.77 of plain at Act 2's size with them cut).
+  found_you: { name: "Found You!", group: "plain", aimed: true, rarity: "common", base: face(2, pen("scare", 12)), upgraded: face(2, pen("scare", 17)) },
+  steel_bars: { name: "Steel Bars", group: "plain", aimed: false, rarity: "common", base: face(2, pen("bars", 13)), upgraded: face(2, pen("bars", 18)) },
+  take_cover: { name: "Take Cover", group: "plain", aimed: false, rarity: "common", base: face(0, { block: 12 }), upgraded: face(0, { block: 17 }) },
   read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, { draw: 2 }), upgraded: face(0, { draw: 3 }) },
   lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7) },
   hold_door: { name: "Hold the Door", group: "plain", aimed: false, rarity: "common", base: face(0, pen("bars", 5), pen("still")), upgraded: face(0, pen("bars", 7), pen("still")) },
@@ -88,11 +91,14 @@ export const KINDS = {
 
   // ---- variety ----
   mixed_company: { name: "Mixed Company", group: "variety", aimed: false, rarity: "uncommon", base: face(1, pen("barsByKinds", 6)), upgraded: face(1, pen("barsByKinds", 8)) },
-  never_seen: { name: "Never Seen Anything Like It", group: "variety", aimed: true, rarity: "uncommon", base: face(1, pen("frightByStatuses", 4)), upgraded: face(1, pen("frightByStatuses", 6)) },
+  // 6 a status (T5 r1, F11; LN79): only Shaken is on a thing as a strong player meets it, and at 4 it frightened a
+  // Shaken thing less than Surprise! does for the same Loud 1.
+  never_seen: { name: "Never Seen Anything Like It", group: "variety", aimed: true, rarity: "uncommon", base: face(1, pen("frightByStatuses", 6)), upgraded: face(1, pen("frightByStatuses", 8)) },
 
   // ---- dares (5): the pen fires the bars, the dare the bet ----
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, rarity: "common", base: face(0, pen("bars", 10), { bet: 1 }), upgraded: face(0, pen("bars", 14), { bet: 1 }) },
-  bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, rarity: "common", base: face(6, { bet: 2 }), upgraded: face(6, { bet: 2 }) },
+  // Its better face is louder by 2, as the other cards that are noise (T5 r1, F5: its page changed nothing).
+  bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, rarity: "common", base: face(6, { bet: 2 }), upgraded: face(8, { bet: 2 }) },
 } as const satisfies Record<string, Kind>;
 
 export type KindKey = keyof typeof KINDS;

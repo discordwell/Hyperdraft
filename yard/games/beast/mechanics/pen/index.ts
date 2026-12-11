@@ -20,7 +20,7 @@ import { penPort, stacksOf } from "./port.ts";
 import { penScales } from "./scales.ts";
 import { PEN_TUNING, penTuning } from "./tuning.ts";
 import { penValue } from "./value.ts";
-import { doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell } from "./words.ts";
+import { doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell, shortAtPress } from "./words.ts";
 
 /** The pen's fight state, as the contract hands it over. */
 export const penOf = (s: Json): PenState => s as unknown as PenState;
@@ -206,7 +206,7 @@ const RULES: readonly MechRule[] = [
   { id: "pen", text: "One pen stands open in the room. Its bars hold while they are at least what everything in it pushes with: its strain and its panic, less what it took of the prize." },
   { id: "run", text: "At the press every loose thing at its nerve runs into the pen. Then the pot is offered to the rest, nearest its nerve first: a thing it covers runs in and takes what it was short by." },
   { id: "hundred", text: "A door with a hundred days on it locks by itself and catches everything in the pen, whatever the bars." },
-  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out, falls to half its nerve and acts that turn half again as hard." },
+  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out and acts that turn half again as hard. It keeps its Fright and its panic, so it runs straight back in at the next press." },
   { id: "door", text: "A shut door catches everything in a pen that holds as one cell, and a new pen stands with no bars; the days and the pot stay. A held door costs everything in it its next move." },
   { id: "rattle", text: "As the things' turn ends each held thing rattles the bars by its class, and a day is chalked on the door for each bar it takes. Days rise only by a held door." },
   { id: "scarecrow", text: "At each turn's start every loose thing takes one Fright for each thing in the pen." },
@@ -278,13 +278,18 @@ export const pen: Mechanic = {
     text: penCardOpText,
   },
   enemyOp: {
-    apply: (es, s, ev, n) => {
+    apply: (es, s, ev, n, by) => {
       const p = penOf(s);
       // After You opens the pen: a burst of what is in it. An empty pen lets no one out, and its bars stand.
       if (ev === "open") {
         if (p.inside.length > 0) burstPen(p, penPort(es, p), penTuning(es.game));
       }
-      else if (ev === "cut") p.bars = Math.max(0, p.bars - n);
+      // Cut the Bars is told as the bars come down (T5 r1, F9: "the pen went from 16 to 12 bars" with no line for 2).
+      else if (ev === "cut") {
+        const took = Math.min(p.bars, Math.max(0, n));
+        p.bars -= took;
+        if (took > 0) penPort(es, p).emit("cut", took, by ?? undefined);
+      }
       else if (ev === "shut") p.forcedShut = true;
       else throw new Error(`a thing says ${ev} to the pen, which knows open, cut and shut`);
     },
@@ -294,10 +299,12 @@ export const pen: Mechanic = {
     none: () => "hold",
     // 2.4: held always; shut while anyone is in the pen or will run in at this press. When a thing has shut the door
     // for this press (the Hall Monitor), holding it is no choice: the control offers the shut alone, so it says what the
-    // press does (LN24).
+    // press does (LN24). Under The One with the High Ceiling a pen short at the press cannot be shut, so only the hold
+    // is offered (T5 r1, F4: the shut was offered and the press made it a hold).
     menu: (es) => {
       const p = penOf(es.enc.mech?.[PEN] ?? null);
       if (p === null || (p.inside.length === 0 && runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0)) return ["hold"];
+      if (shortAtPress(es, p)) return ["hold"];
       return p.forcedShut ? ["shut"] : ["hold", "shut"];
     },
     problem: (_es, payload) => (payload === "hold" || payload === "shut" ? null : `the door is held or shut, not "${payload}"`),

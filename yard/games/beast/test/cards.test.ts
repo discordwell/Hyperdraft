@@ -128,8 +128,9 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
     }
   });
 
-  it("Never Seen Anything Like It frightens its target 4 for each different status on it, and 6 on its raised face", () => {
-    for (const [tier, n] of [[0, 4], [1, 6]] as const) {
+  // 6 and 8 since T5 r1's F11 (4 and 6 frightened a Shaken thing less than Surprise!).
+  it("Never Seen Anything Like It frightens its target 6 for each different status on it, and 8 on its raised face", () => {
+    for (const [tier, n] of [[0, 6], [1, 8]] as const) {
       const { s, uid } = one("eyes", "never_seen", tier, (es) => {
         const st = es.enc.enemies[0]!.statuses as unknown as StatusStacks;
         st[SHAKEN] = 1;

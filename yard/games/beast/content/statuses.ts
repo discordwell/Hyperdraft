@@ -17,12 +17,14 @@
 
 import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
 import { CLASSIC_STATUSES } from "../../../packages/core/src/index.ts";
-import { RILED, SHAKEN } from "./keys.ts";
+import { COUNTED, RILED, SHAKEN } from "./keys.ts";
 
 const OWN: readonly StatusDef[] = [
   // Each note opens with its status's name, so two notes under one thing can be told apart.
   { id: SHAKEN, behaviour: "dealsLess", ticks: "never", name: "Shaken", note: "Shaken: at half its nerve or more, it hits a quarter softer" },
   { id: RILED, behaviour: "hitBonus", ticks: "sideEnd", name: "Riled", note: "Riled: the pen burst, and it hits half again as hard this turn" },
+  // The Counting Man's count (T5 r1, F3; LN74: the last boss threatens on his own turns and ramps, never idles).
+  { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: "Counted: it has counted this far, and every hit lands that much harder" },
 ];
 
 /** The game's status table: the pen's two, then the classic keys the search's leaf reads. */

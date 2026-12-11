@@ -509,7 +509,7 @@ export type MapView = {
   readonly next: readonly StopId[];
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** Stops hidden on purpose, still unknown. */
+  /** Stops hidden on purpose, still unknown and still ahead: a hidden stop walked past is not counted (beast T5 r1, F8). */
   readonly hidden: number;
   /**
    * The scenes played as the run came to its row (content `MapRules.scenes`), each with its pictures, on whatever
@@ -569,7 +569,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const kind = secret ? UNKNOWN_STOP : s.kind;
     kinds[kind] = kind === LAST_STOP ? rules.last.word : kind === UNKNOWN_STOP ? (rules.unknown ?? "Unknown") : d!.word;
     if (secret) {
-      hidden += 1;
+      if (been === undefined) hidden += 1;
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);

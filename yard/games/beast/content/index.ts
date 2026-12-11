@@ -21,6 +21,7 @@ import { PEOPLE, PLAN } from "./map.ts";
 import { RELICS } from "./relics.ts";
 import { STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
+import { beastTunings } from "../variants/index.ts";
 
 export { PREFIX };
 
@@ -175,5 +176,8 @@ const words: Partial<Words> = {
   leaveShop: "leave the hatch",
 };
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, and the pen and the dare. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, statuses: STATUSES, words };
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the pen and the
+ * dare, and the variant of the fork T5 r1 kept open (variants/: as decided, count-up).
+ */
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };

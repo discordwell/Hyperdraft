@@ -11,7 +11,7 @@
 import type { Amount, EncSim, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import type { Door, PenCardEv, PenEvent, PenState, PenTuning, PressPort, PressRules, ThingClass, ThingView } from "../types.ts";
 import { PEN, key } from "../types.ts";
-import { pushOf } from "./fright.ts";
+import { pushInside, pushOf } from "./fright.ts";
 import { pressRules } from "./index.ts";
 import { penPort } from "./port.ts";
 import { holdsOf, press } from "./press.ts";
@@ -105,7 +105,7 @@ export function penCardOpText(ev: string, n: Amount, said: (noun: (n: number) =>
  * `ran` (about a thing) what it pushes with as it goes in, `lured` (about a thing) what it took of the prize, `locked`
  * and `shut` the head count, `burst` the things let out, `held` (about a thing) 1, `rattled` (about a thing) the bars it
  * took, `chalked` the days on the door after the chalk ("Day forty."), `walked` the things that walk out of a pen with no
- * bars. Null for an event the pen does not have.
+ * bars, `cut` (about a thing) the bars it took down. Null for an event the pen does not have.
  */
 export function penSay(ev: string, n: number, names: readonly string[] = []): string | null {
   const who = names.length > 0 ? nameList(names) : null;
@@ -132,6 +132,8 @@ export function penSay(ev: string, n: number, names: readonly string[] = []): st
     case "walked":
       if (who !== null) return `The last bar is gone, and ${who} ${verb("walks", "walk")} out.`;
       return `The last bar is gone, and ${n === 1 ? "the thing in it walks" : `the ${numberWord(n)} in it walk`} out.`;
+    case "cut":
+      return `${who ?? "A thing"} ${verb("takes", "take")} ${n} ${bars(n)} off the pen.`;
     default:
       return null;
   }
@@ -203,6 +205,11 @@ export type PenView = {
   /** At the press, held: the pen bursts; the door locks by itself. */
   readonly bursts: boolean;
   readonly locks: boolean;
+  /**
+   * At the press, the pen is short of its push and does not burst (The One with the High Ceiling): it cannot be shut,
+   * so it is held whatever the door is set to, and rattles twice as hard (T5 r1, F4).
+   */
+  readonly short: boolean;
   /** A thing has shut the door for this press (the Hall Monitor): it shuts whatever the player sets. */
   readonly forcedShut: boolean;
   /** The things the press catches with the door held: by the lock, or by a door a thing has shut. */
@@ -261,7 +268,8 @@ function dryPort(things: readonly ThingView[], pen: PenState, ranWith: Map<numbe
 export function penView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: PenState, t: PenTuning, r: PressRules): PenView {
   const copy = JSON.parse(JSON.stringify(s)) as PenState;
   const ranWith = new Map<number, number>();
-  const at = press(copy, "hold", dryPort(things, copy, ranWith), t, r);
+  const dry = dryPort(things, copy, ranWith);
+  const at = press(copy, "hold", dry, t, r);
   const lured = new Map(at.lured.map((l) => [l.uid, l.took]));
   const lines = things.map((x): ThingLine => {
     const prize = lured.get(x.uid);
@@ -293,6 +301,7 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
     pushAtPress: sum(lines.filter((x) => x.inside || x.runs !== null)),
     bursts: at.burst.length > 0,
     locks: at.locked,
+    short: at.held.length > 0 && holdsOf(copy, t) < pushInside(copy, dry.things(), t),
     forcedShut: s.forcedShut,
     caughtAtPress: at.cell.length,
     louder: r.louder,
@@ -313,6 +322,11 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
 export function penObserve(es: EncSim, s: PenState): Json {
   const names = new Map(es.enc.enemies.map((e) => [Number(e.uid), thingName(es, e.uid)]));
   return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es)) as unknown as Json;
+}
+
+/** Whether the coming press finds the pen short and holds it, unburst (The One with the High Ceiling): no shut is offered then. */
+export function shortAtPress(es: EncSim, s: PenState): boolean {
+  return pressRules(es).ceiling && (penObserve(es, s) as unknown as PenView).short;
 }
 
 // ---- the text game's lines ---------------------------------------------------------------------------------------
@@ -350,7 +364,7 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
   if (inside + coming > 0) {
     // A door a thing has shut catches what a holding pen holds, whatever the player sets (the Hall Monitor).
     const forced = v.forcedShut && v.caughtAtPress > 0 ? `, and the door is shut on ${numberWord(v.caughtAtPress)} whatever you choose` : "";
-    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : `it holds${forced}`;
+    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : v.short ? "it is short, so the door cannot be shut, and it rattles twice as hard" : `it holds${forced}`;
     const runs = coming === 0 ? "nothing more runs in" : `${numberWord(coming)} ${coming === 1 ? "runs" : "run"} in`;
     lines.push(`  At the press: ${runs}; the push will be ${v.pushAtPress} against ${v.holds} ${bars(v.holds)}: ${outcome}.`);
   }
