@@ -133,7 +133,8 @@ const statuses: StatusTable = CLASSIC_STATUSES;
 // chassis's defaults are the first game's ways, so its text never moves. A game whose story speaks says when in
 // `storyStarts`; one whose money is not gold names it in `money`, and one whose foes are not killed says why a move the
 // coming blow stops does nothing in `outFirst`.
-const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached" };
+// A game that opens the run on a choice of its own (content `firstChoice`) titles it in `opening`.
+const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Before you set out, take one:" };
 
 /** The game, as the manifest's `pack.export` names it. */
 export const game: Game = { content, rules, statuses, words };

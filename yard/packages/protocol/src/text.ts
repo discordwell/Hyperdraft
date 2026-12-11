@@ -543,6 +543,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map), ...hubLines(s.hub, "Before the next stop")]));
       break;
     case "reward":
+      // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
+      if (s.opening === true && w.opening !== undefined) lines.push(w.opening);
       lines.push(...reward(s));
       break;
     case "fence":

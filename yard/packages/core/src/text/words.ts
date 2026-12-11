@@ -160,6 +160,11 @@ export type Words = {
   readonly outFirst?: string;
   /** A relic, as a noun: what a fight's pay names it by where a page draws it ("a trophy"). Absent: "relic". */
   readonly relic?: string;
+  /**
+   * The line over the run's own first choice (content `firstChoice`; RewardView `opening`), so it does not read as a
+   * fight's reward: "Before you go down, take one:". Absent: no line (the first game makes no such choice).
+   */
+  readonly opening?: string;
 };
 
 /** A relic by the game's word for one (Words.relic). */

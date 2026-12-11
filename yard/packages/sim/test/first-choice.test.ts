@@ -60,6 +60,14 @@ describe("a run's first choice before its first fight", () => {
     for (const c of [HEAVY, LOOK, BRACE]) expect(text).toContain(atStart.content.cards[c]!.name);
   });
 
+  it("the text game titles it in the game's words, and a game that gives none prints the choice alone", () => {
+    const opening = "Before you go down, take one:";
+    const titled: Game = { ...atStart, words: { ...atStart.words, opening } };
+    const lines = renderObservation(observe(titled, s0)).split("\n");
+    expect(lines[lines.indexOf(opening) + 1]).toBe("Choose a card:");
+    expect(renderObservation(observe(atStart, s0))).not.toContain(opening);
+  });
+
   it("the players take it by their policy: the search's run policy, and a drafter", () => {
     const t2 = makeBot(atStart, { bot: "t2" });
     t2.reset();
