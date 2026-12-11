@@ -279,7 +279,7 @@ export const engine: Engine<Shape> = {
   },
   closesChunk: (log) => walk(blocksOf(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
   marks: (log, before) => marksOf(log, before),
-  // A run that opens on a fight (every run of delve opens on Wolves at the Fold): no step opens it, so the first
+  // A run that opens on a fight (every run of delve opens on Wolves at the Door): no step opens it, so the first
   // observation says it.
   opening: (first) => coreOpening(first.inner),
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),

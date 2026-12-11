@@ -19,11 +19,12 @@ const KINDS: ReadonlySet<string> = new Set<CellKind>(["fight", "elite", "on"]);
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
 
 /**
- * The opening a step brings to a fight's stage: an act it began, by its number and its place ("Act two", "The Salt"),
- * or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09, looker-rules 4,
- * looker-first-timer F10: after the Great Tor the Salt's first fight opened with nothing on the screen to say Act 1 was
- * over or where Wren was, and the Tor's own fight opened straight after a reward with no name). The engine's log has
- * the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen (LN34).
+ * The opening a step brings to a fight's stage: an act it began, by its number and its place ("Act two", "The King's
+ * Stair"), or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09,
+ * looker-rules 4, looker-first-timer F10: after the Great Tor the next act's first fight opened with nothing on the
+ * screen to say Act 1 was over or where Wren was, and the Tor's own fight opened straight after a reward with no name).
+ * The engine's log has the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen
+ * (LN34).
  */
 export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">): Omit<Opening, "n"> | null {
   const after = step.after.inner.screen;
