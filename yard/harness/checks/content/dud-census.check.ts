@@ -32,7 +32,7 @@ const check: Check = {
   least: () => 1,
   needs: "The dud census's result for the content, engine and players the gate reads (`pnpm discover:census --game <game>`, every card a player can be offered, in whole runs on Hard); the gate makes it when it is missing or stale.",
   async run(game, ctx): Promise<Verdict> {
-    const { judgeCensus, whyOf, est } = await import("../../../packages/discover/src/census-read.ts");
+    const { causeOf, judgeCensus, whyOf, est } = await import("../../../packages/discover/src/census-read.ts");
     const { rewardPool } = await import("../../../packages/discover/src/index.ts");
     type M = import("../../../packages/discover/src/census-read.ts").CensusMeasured;
     const offered = rewardPool(game);
@@ -51,7 +51,7 @@ const check: Check = {
           path: c.card,
           message: `${c.name} takes a place and pays nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
           row: ROW,
-          fix: `retune ${c.name} from that cause (LN85): if a rule deals it first, the rule leaves it out; if it pays after the fights are over, it pays sooner; if it feeds the run, what it gives is spent and lifts the deck by the act's end (LN81). Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
+          fix: `retune ${c.name} from its cause (LN85): ${causeOf(c)}. Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
         });
       }
       for (const rule of j.rules.filter((x) => x.lowers))

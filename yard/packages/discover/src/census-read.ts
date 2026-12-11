@@ -303,6 +303,17 @@ export function whyOf(c: CardRead): string {
   return out.join("; ");
 }
 
+/** What to retune in a card that fails, from the part of its pay the census found: the first hand, the turn, the act. */
+export function causeOf(c: CardRead): string {
+  const p = c.parts;
+  if (p === null) return `make ${c.name} pay for its place`;
+  if (p.first?.asAny != null && p.first.asAny.mean > 0 && p.first.asAny.mean > c.pay.mean)
+    return `the first hand is what it costs: dealt as any other card it pays ${est(p.first.asAny)}, so the rule that deals it first leaves it out, or ${c.name} is made to pay from the first hand`;
+  if (p.byTurn.early <= 0 && p.byTurn.late > 0) return `it pays only after turn ${p.byTurn.half}, when half the fights are over, so ${c.name} is made to pay sooner`;
+  const lost = p.lostIn === null ? "" : `, and its runs are lost in act ${p.lostIn.act}, so give it what saves those runs`;
+  return `over a card never played it adds ${p.byTurn.early >= 0 ? "+" : ""}${p.byTurn.early.toFixed(1)} damage a turn early and ${p.byTurn.late >= 0 ? "+" : ""}${p.byTurn.late.toFixed(1)} late and still costs the run, so what it does is not worth the play it takes${lost}`;
+}
+
 /** The census as a page: the line, the players, the price of a place, every card, the flips, the rules. */
 export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLine): string {
   const L: string[] = [];

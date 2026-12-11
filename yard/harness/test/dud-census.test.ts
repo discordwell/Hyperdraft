@@ -53,6 +53,7 @@ describe("content.dud-census", () => {
     const rule = v.faults!.find((f) => f.code === "content.first-hand-rule")!;
     expect(rule.message).toMatch(/dealt first against dealt as any other card -1\.10 \[-1\.10, -1\.10\]/);
     expect(rule.fix).toMatch(/the rule names the cards it deals first and leaves .* out/);
+    expect(dud.fix).toMatch(/retune .* from its cause \(LN85\): the first hand is what it costs: dealt as any other card it pays \+1\.00 .*, so the rule that deals it first leaves it out/);
   });
 
   it("passes a card weak in a fight that feeds the run (LN81): more raises by the act's end, its gold spent", async () => {
