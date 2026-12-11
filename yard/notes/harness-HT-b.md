@@ -17,8 +17,8 @@ What the harness now catches, in every game, before you play:
   repeats must cost more each time it repeats. A turn limit or a skip button is never allowed. A fight only the
   weaker player gets stuck in is listed as that player's fault.
 - **A card that breaks the game once raised.** Each card is read again at every tier a run raises cards to by the
-  second act, so a card that is ordinary as found and far too strong a tier up now fails. Temper did that on your
-  second game.
+  second act, so a card that is ordinary as found and far too strong a tier up now fails. On your second game it now
+  fails Temper: with the starter raised one tier, Temper adds three and a half times what the next best card adds.
 - **A card judged in the wrong deck.** A card that draws or finds cards is judged again in a deck that has grown.
   It is called a dud only if it is weak in the bare starter and in the grown deck too.
 
@@ -33,8 +33,6 @@ Branch `yard-ht-b` (pushed). Builder A's commits are merged in as they landed (`
 and their neighbours), so the checker sees what this branch was tested against. Notes:
 `yard/notes/harness-HT-b.notes.md` (each theory before its run). Scratch: `yard-ht-scratch/b/` (the owner's build
 `own/`, tools `tools/`, readings `read/`).
-
-(The rest of this report is filled in below.)
 
 ### Built, item by item
 
@@ -99,3 +97,18 @@ Asks of both games that are not this builder's: the words and screen asks (build
 5. **`sim:growth` as a check** (HS not-built 3): still a command.
 6. **The fight-ends reading of the first game at the census's 200 runs**: read below at fewer runs; at 200, the
    reference rung's runs cost hours there.
+
+### What each reading reads today (read only; each theory written in the notes before its run)
+
+The players: "t2" is the ladder's strongest rung each game names (the one-turn search; on the first game with its own
+leaf), as the checks read it. The owner's build is 2e351b611 (content bcb6d3d98d2a7de2), replayed with its own engine
+from scratch copies.
+
+| Game | Reading | My theory before | What it read |
+|---|---|---|---|
+| Second, the owner's build | Aldous Stowe as the owner played him (his runs r-23b58354 and r-dec59f9b; every state hash of the five runs matched) | idle | **fails**: 1 of 1 turns after the set-up did nothing (his walls took the household's hit whole; he won the next turn at 40 of 40) |
+| Second, the owner's build | Aldous Stowe on the owner's boards, played 3 times each by t2 | most turns idle | **20%** (2 of 10), under the line: t2 is weaker than the owner, and Stowe's Great Blow (40) kills it in 2 of 6 fights, so the raise before it comes due. Wrong |
+| Second, the owner's build | the rest on his boards (t2) | not written | Great Tor 10%, Ice Cave 11% pass; Sea Serpent 51%, Maren 77%, Two Cage-Tenders 89% fail: from turn 4 or 5, t2's walls take every hit whole for 10 to 25 turns and never break |
+| Second, the trunk (T5 r10 content) | every boss and elite (24 runs x 3, 17 s) | Great Tor passes, Maren and the Serpent fail, the act-3 bosses fail in the lab | **all pass**: Ice Cave 1%, Great Tor 0%, Thing in the Lake 0%, the Mason 0%, the Shield-bearer 0% and the King 14% (the last three in the lab: no run reached them). Wrong: the trunk's bosses are others than the owner's build's, and their hits reach the player |
+| Third, the trunk | every boss and elite (156 s) | pass, under 15% | **all pass**: the Counting Man 0%; A Thousand Eyes, the Hall Monitor, Side by Side 0% (in the lab). Right |
+| Second, the trunk | each card at the tiers a run reaches (`discover:tiers`, 351 s; no run of 24 reached act 2's boss, so tiers 2 to 4) | Temper carries at 2 to 4 | **Temper fails at tier 2**: +25.5 a fight, 3.4 times Cairn (+7.5), bound 2.5. At tier 3, Temper +14.6 and Cairn +11.4 (none carries). At tier 4 every fight is won at full health and no card shows. Right at 2, wrong at 3 and 4 |
