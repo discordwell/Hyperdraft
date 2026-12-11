@@ -2,18 +2,19 @@
 // Unit: case track (U3).
 
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid, progressSteps, rewrittenTo, stepSize } from "@yard/core";
+import { enemyByUid, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
 import { settle } from "./steps.ts";
 
-/** The case's beats (rule 183), each step with rule 141's start progress per set flag (capped at the step's size); the optional step; the rival meter. */
+/**
+ * The case's beats (rule 183), each step with rules 141 and 193's start (core run/kit.ts stepStart: per set flag, a
+ * group's flags up to its cap, a piece the kit holds; capped at the step's size); the optional step; the rival meter.
+ */
 export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
   const stepState = (s: CaseStepDef): StepState => {
     const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress };
-    let start = 0;
-    for (const sp of s.startProgress) if (run.flags.includes(sp.flag)) start += sp.amount;
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
-    const placed = Math.min(start, stepSize(stepDef) ?? 0);
-    return { key: s.key, def: stepDef, placed, filled: false };
+    const { placed, startedBy } = stepStart(s, run, stepSize(stepDef) ?? 0);
+    return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
   };
   return {
     beats: def.beats.map((b) => ({ steps: b.steps.map(stepState) })),

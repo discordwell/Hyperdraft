@@ -25,6 +25,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
+import { dealOnClose } from "./kit.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -230,6 +231,8 @@ export function closeCase(es: EncSim): void {
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
+  // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
+  dealOnClose(es, def, gainGold);
   gainGold(es, eco.gold[def.tier]);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];

@@ -4,11 +4,13 @@
 
 import type { PersonId, StepKey } from "../ids.ts";
 import type { CaseDef, EnemySlot, Line } from "../content.ts";
+import type { Effect } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { caseDef } from "./lookup.ts";
 import { openBeatIndex, openSteps, progressSteps } from "../query.ts";
 import { beatLine, beatStart, peopleIn, stepLine } from "../stage.ts";
+import { runEffect } from "./interpreter.ts";
 
 /** Augie goes to work a main step (he puts symbols on it, or it is what the beat has left): to its spot and pose, if he is not there already. */
 export function workStep(es: EncSim, key: StepKey): void {
@@ -58,9 +60,22 @@ export function openNextBeat(es: EncSim, was: number): void {
   const beat = def.beats[open];
   if (beat === undefined) return;
   enc.stage.augie = beatStart(def, open);
+  // Rule 183: what the beat does as it opens (summon, flee, swap an action), run to its end now, before its line is
+  // chosen, so a speaker it brings in is in the room to say it (rule 175). Its events come before `beatOpened`.
+  if (beat.onOpen !== undefined) runOnOpen(es, beat.onOpen);
+  if (enc.outcome !== null) return;
   const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
   es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
+}
+
+/** A beat's onOpen, as the case's own effect, on a stack of its own so an effect it interrupts resumes after it. */
+function runOnOpen(es: EncSim, effect: Effect): void {
+  if (effect.length === 0) return;
+  const saved = es.stack.splice(0, es.stack.length);
+  runEffect(es, effect, { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+  es.stack.length = 0;
+  es.stack.push(...saved);
 }
 
 /**

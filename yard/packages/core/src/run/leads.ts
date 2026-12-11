@@ -208,7 +208,10 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
   for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
-  for (const s of caseSteps(def)) for (const sp of s.startProgress) out.add(sp.flag);
+  for (const s of caseSteps(def)) {
+    for (const sp of s.startProgress) out.add(sp.flag);
+    for (const from of s.startFrom ?? []) if ("flags" in from) for (const f of from.flags) out.add(f);
+  }
   const conditions = [
     ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>
       opsIn(e).flatMap((op) => (op.op === "if" ? [op.cond] : [])),

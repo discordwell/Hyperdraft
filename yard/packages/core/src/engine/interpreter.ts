@@ -30,6 +30,7 @@ import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { progressSteps } from "../query.ts";
+import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -198,6 +199,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
       // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
       // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.
       return progressSteps(es.enc.progress).some((s) => !s.filled);
+    case "piece":
+      return kitHolds(es.run.kit, cond.kind) === cond.held;
   }
 }
 
