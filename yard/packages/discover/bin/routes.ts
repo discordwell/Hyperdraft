@@ -20,7 +20,7 @@ import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import type { Fight, Gauntlet, Guide, ModuleScales, Pilot, RoutesMeasured, RunRecord } from "../src/index.ts";
-import { DiskCache, Lab, Pool, ROUTE_SHAPE, add, bossesOf, describeCards, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
+import { DiskCache, Lab, Pool, ROUTE_SHAPE, add, bossesOf, describeCards, drawGrowsWithDeck, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
 import { renderRoutes } from "../src/routes-report.ts";
 
 const argv = process.argv.slice(2);
@@ -79,6 +79,7 @@ const log = (l: string): void => console.log(l);
 log(`routes: ${ref.export} on ${difficulty}; ${census.scalers.length} scalers (${census.scalers.map((s) => s.id).join(", ")}); ${census.unread.length} module cards unread; fights ${fightIds.join(" ")}; the line ${line}`);
 if (census.unread.length > 0) log(`routes: no module statement reaches ${census.unread.join(", ")}: their effects are the module's data, which the lab cannot read (the contract member \`scales\`)`);
 
+const drawGrows = drawGrowsWithDeck(game, difficulty);
 const measured = await measureScalers({
   game,
   gameId: gameArg,
@@ -99,6 +100,8 @@ const measured = await measureScalers({
   startsShare,
   seed,
   log,
+  // Ask T3-routes-size: a game whose hand grows with its deck reads each deck against a base of its own size.
+  drawGrows,
 });
 
 // Whole runs: the reference, and a line drafted by the lab's card values in the starter, on fresh seeds; the stronger reads.
@@ -136,6 +139,8 @@ const result: RoutesMeasured = {
   base: measured.base,
   reads: measured.reads,
   runs,
+  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : "health",
+  ...(drawGrows ? { sized: true as const } : {}),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result, null, 1)}\n`);

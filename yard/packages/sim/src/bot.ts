@@ -70,7 +70,9 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
       l.action.t !== "play" || screen.enc.player.drunk < 2 || !faceOf(game, state.run, l.action.card)?.effect.some((op) => op.op === "drink");
     const plays = screen.enc.turnState.played < GREEDY_PLAY_CAP && screen.enc.piles.hand.length > 2 ? of("play").filter(sober) : [];
     if (plays.length > 0) {
-      const weakest = [...screen.enc.enemies].sort((a, b) => a.hp - b.hp)[0];
+      // The weakest a play can aim at: a game that keeps a foe at 0 (core atZero) lets nothing aim at it.
+      const aimable = new Set(plays.flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [l.action.target] : [])));
+      const weakest = [...screen.enc.enemies].filter((e) => aimable.has(e.uid)).sort((a, b) => a.hp - b.hp)[0];
       const aimed = plays.filter((l) => l.action.t === "play" && weakest !== undefined && l.action.target === weakest.uid);
       return any(aimed.length > 0 ? aimed : plays);
     }

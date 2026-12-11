@@ -14,7 +14,11 @@ import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
+import { behindCount } from "./behind.ts";
 import { HERO, enemyId } from "./table.tsx";
+
+/** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
+const SCENE_TAG = "scene";
 
 /** An intent's part as the state holds it, by the glyph the screen draws it with (table.tsx chipOf). */
 function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
@@ -43,6 +47,8 @@ export const facts: FactsTable<Shape> = {
   budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    const behind = behindCount(game, o);
+    if (behind !== null) t["left-behind"] = behind;
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
@@ -69,6 +75,8 @@ export const facts: FactsTable<Shape> = {
     ];
   },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
+  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
+  scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
   // The step's cast (L78): on the player's turn the hero acts, on the enemies of the room; the pack's cases declare no
   // bystander. A game's names are those its screen draws: the hero, and each enemy by its kind's name.
   staging: (o) =>
@@ -105,6 +113,38 @@ function withEncounter(s: GameState, change: (enc: EncounterState) => void): Gam
   return out;
 }
 
+/**
+ * A state as it stands once the player has gone on from the scenes it plays: the page under them. The core keeps a scene
+ * until the next action; a frame of the page itself is drawn without it, and the scene has frames of its own.
+ */
+function pastScenes(s: GameState): GameState {
+  if (s.run.map?.scenes === undefined) return s;
+  const out = structuredClone(s);
+  delete out.run.map!.scenes;
+  return out;
+}
+
+/**
+ * A state whose fight's hand holds `n` cards: the deck's, then copies of them past its size, every other pile empty. A
+ * frame of a hand larger than the pack deals (the fan of a game whose hand is half its deck).
+ */
+function withHand(s: GameState, n: number): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen !== "encounter") return out;
+  const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
+  const all = Object.values(deck);
+  const top = Math.max(...all.map((c) => c.uid));
+  for (let i = 1; all.length + i <= n; i++) deck[top + i] = { ...all[i % all.length]!, uid: top + i };
+  const piles = out.screen.enc.piles;
+  piles.hand = Object.values(deck)
+    .slice(0, n)
+    .map((c) => ({ uid: c.uid as never, paired: false }));
+  piles.unseen = [];
+  piles.window = [];
+  piles.discard = [];
+  return out;
+}
+
 /** A tag for every frame of a page reached by an action of the run layer (`run:<kind>`), so a reader can find them. */
 const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "page:fight" : `page:${o.screen.view}`);
 
@@ -113,7 +153,7 @@ const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "enco
 
 /** The first turn of an encounter, entered from a new run's first day as the run layer enters it; null when it ends as it starts. */
 function atEncounter(variant: string | null, c: CaseDef): GameState | null {
-  const state = structuredClone(firstState(variant));
+  const state = structuredClone(pastScenes(firstState(variant)));
   startEncounter({ game: under(variant), state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: state.run.act, day: 2 } : null });
   return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
 }
@@ -140,7 +180,27 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
   const seen = new Set<string>();
+  // A relic offered (a harder fight's, a boss's, a prize's), once, and the page the run goes on to once it is taken.
+  const relicFrames = (at: GameState) => {
+    const o = observe(g, at);
+    if (seen.has("reward-relic") || o.screen.view !== "reward" || o.screen.choice.choice === "card") return;
+    seen.add("reward-relic");
+    push("reward-relic", at);
+    const take = o.legal.find((l) => l.action.t === "takeRelic");
+    const t = take === undefined ? null : after(g, at, take.action);
+    if (t !== null) push("relic-taken", pastScenes(t));
+  };
   for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
+    // A scene the run plays as it comes to a row of its map, over the page the step left: a frame of each of its
+    // pictures (`scene:<n>`, the pictures gone on from), the first time it plays; the page's own frames are past it.
+    const scenes = observe(g, s).run.map?.scenes ?? [];
+    const sceneId = scenes.map((x) => x.id).join("+");
+    if (scenes.length > 0 && !seen.has(`scene:${sceneId}`)) {
+      seen.add(`scene:${sceneId}`);
+      const pictures = scenes.reduce((n, x) => n + x.panels.length, 0);
+      for (let k = 0; k < pictures; k++) push(`scene-${sceneId}${k === 0 ? "" : `-${k + 1}`}`, s, [`${SCENE_TAG}:${k}`]);
+    }
+    s = pastScenes(s);
     const o = observe(g, s);
     const v = o.screen.view;
     if (o.screen.view === "encounter") {
@@ -152,6 +212,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
         // The act's map opened over a fight, as it opens from any page of a run on a map.
         if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
+        // A hand of fifteen, fanned (ask T3-hand-fan: a hand of half the deck); its cards shown whole when pointed at,
+        // focused or touched are the input specs' (packages/shell/gfx/input/hand.spec.ts).
+        if (enemies === 1) push("fight-hand-15", withHand(s, 15));
         if (enemies === 2) {
           // Statuses under the figures: the classic four, on the hero and on each enemy.
           push("fight-statuses", withEncounter(s, (enc) => {
@@ -168,6 +231,11 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     } else if (v === "board" && o.run.map !== undefined) {
       // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
       push(`run-map-${o.run.act}-${o.run.day}`, s);
+      // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
+      const kinds = game.content.map?.kinds ?? {};
+      const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
+      const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
+      if (at !== null) relicFrames(pastScenes(at));
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
@@ -183,6 +251,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           else push(what, t);
         }
       }
+    } else if (v === "reward" && o.screen.view === "reward" && o.screen.choice.choice !== "card") {
+      relicFrames(s);
     } else if (!seen.has(v)) {
       seen.add(v);
       push(v, s);
@@ -212,9 +282,11 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
-  // page a rest of n opens.
+  // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays.
   place: (tags, send) => {
     const rest = tags.find((t) => t.startsWith("rest:"));
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(5)) } });
+    const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
+    for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
   },
 };

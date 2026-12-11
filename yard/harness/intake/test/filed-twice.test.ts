@@ -87,7 +87,7 @@ describe("the same remark filed twice", () => {
   it("as a late note with no row is one note, and the second writes nothing; to another stage it is its own", async () => {
     const c = copies("late");
     const LINE = "Before T7, record the kept style's scenes into the references.";
-    const note = (placed: string, at: string) => noteMain(["--game", "alpha", "--placed", placed, "--runs", runs, "--ledger", c.ledger, "--carry-file", c.carry, "--now", at, LINE]);
+    const note = (placed: string, at: string) => noteMain(["--game", "alpha", "--by", "maintainer", "--placed", placed, "--runs", runs, "--ledger", c.ledger, "--carry-file", c.carry, "--now", at, LINE]);
     const before = readLateNotes(join(runs, "alpha")).length;
     expect(await note("T7", "2026-12-10T15:00:00.000Z")).toBe(0);
     expect(await note("T7", "2026-12-10T15:01:00.000Z")).toBe(0);

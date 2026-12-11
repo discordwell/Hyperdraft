@@ -42,7 +42,10 @@ function motif(key: string): Drawn {
   };
 }
 
-/** A screen's picture (`panel/<id>`: a cutscene, an intro's screen): the backdrop with a figure in it, by the key's hash. */
+/**
+ * A screen's picture (`panel/<id>`: a cutscene, an intro's screen; `scene/<id>`: a scene the run plays on its map): the
+ * backdrop with a figure in it, by the key's hash.
+ */
 function panel(key: string): Drawn {
   const who = figure(key, DRAW.hero);
   return (size) => {
@@ -52,6 +55,12 @@ function panel(key: string): Drawn {
     const inner = who({ w: fh / 2, h: fh }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
     return svg(w, h, `${backdrop(size).replace(/^<svg[^>]*>|<\/svg>$/g, "")}<g transform="translate(${fx - fh / 4} ${h * 0.78 - fh}) scale(${fh / 200})">${inner}</g>`);
   };
+}
+
+/** A relic's picture (`relic/<id>`): a medallion with a star in it, turned by the key's hash. */
+function medal(key: string): Drawn {
+  const turn = pick(hashId(key), 1, 0, 72);
+  return (size) => svg(size.w, size.h, `<circle cx="50" cy="50" r="44" fill="${DRAW.ground}" stroke="${DRAW.light}" stroke-width="4"/><path d="M50 18l9 19 21 3-15 14 4 21-19-10-19 10 4-21-15-14 21-3Z" fill="${DRAW.paper}" transform="rotate(${turn} 50 50)"/>`, "0 0 100 100");
 }
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
@@ -74,7 +83,7 @@ export const art: ArtTable = {
     return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
   },
   ...(HERO_ART === null ? {} : { hero: HERO_ART }),
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") ? panel(key) : box),
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
 /**

@@ -7,9 +7,9 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe } from "./page.ts";
 
-export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, Size, StageProbe };
+export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
 import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
@@ -829,6 +829,12 @@ export type FactsTable<G extends GameShape> = {
   staging?(obs: ObsOf<G>): Staging | null;
   /** On a fight, each figure as the state holds it (page.ts `FigureFacts`), from the observation and never from the views. */
   figures?(obs: ObsOf<G>): readonly FigureFacts[];
+  /**
+   * The scenes the run plays now (page.ts `SceneFacts`), from the observation and never from the views: a game whose
+   * run plays scenes as it comes to a row of its map states them, and `screen.scene-shown` holds that the page draws
+   * each one. Empty or absent: none plays.
+   */
+  scenes?(obs: ObsOf<G>): readonly SceneFacts[];
 };
 
 /** A fight's cast as the step declares it, by display name. */

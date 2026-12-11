@@ -38,6 +38,12 @@ export type CardProps = {
   readonly faceDown?: boolean | undefined;
   readonly selected?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
+  /**
+   * The face drawn as its spine (a hand fanned past what stands side by side, ui/hand.ts): its cost and its glyph down its
+   * left edge, the only part of it a fan leaves in sight, and no word of its name or text, which a fan would cut. The
+   * whole face is shown when it is pointed at, focused or picked (the hand's peek).
+   */
+  readonly spine?: boolean | undefined;
   /** The press that picks it up or drags it (ui/drag.ts). */
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly onClick?: (() => void) | undefined;
@@ -280,7 +286,7 @@ export function Card(props: CardProps) {
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
         <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: 4 + rarityCornerRoom(f.rarity, w), borderRadius: Math.max(2, radius - 4) }}>
           {cost}
-          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1 }}>
+          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep, now.name === names.length - 1)}>
               {f.title}
             </span>
@@ -291,7 +297,7 @@ export function Card(props: CardProps) {
             )}
           </span>
         </div>
-        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: 6, overflow: "hidden", borderRadius: 2 }}>
+        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: 6, overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.max(16, Math.min(artH - 6, 48))} />}
           {props.kindWord !== false && (
             <span {...kindTip} className="display card-kind">
@@ -301,16 +307,22 @@ export function Card(props: CardProps) {
         </div>
         {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
             above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center" }}>
+        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           <div>
             <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
           </div>
         </div>
       </div>
       {slots?.band !== undefined && (
-        <div className="card-band" style={{ height: band }}>
+        <div className="card-band" style={{ height: band, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {slots.band(f)}
         </div>
+      )}
+      {/* A spine: under the cost, the card's glyph, on the card's own ink, where the fan leaves it in sight. */}
+      {props.spine === true && f.glyph !== null && (
+        <span data-card-spine="" style={{ position: "absolute", left: pad, top: pad + disc + 10, width: disc, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
+          <Glyph name={f.glyph} size={disc} />
+        </span>
       )}
     </div>
   );

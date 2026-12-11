@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { defaultTuning } from "@yard/core";
 import { gameArg, needPart, pathIn } from "../../core/node/manifest.ts";
-import { defaultWorkers, gameRefOf, loadGame, manifestOf, runJobs, traceItems, traceLabel, traceLines, tuningFromEnv } from "../src/index.ts";
+import { defaultWorkers, gameRefOf, loadGame, manifestOf, runJobs, traceItemsFor, traceLabel, traceLines, tuningFromEnv } from "../src/index.ts";
 
 const args = process.argv.slice(2);
 const write = args.includes("--write");
@@ -26,7 +26,7 @@ const own = pathIn(manifest, needPart(manifest, "trace", "the trace gate"));
 const file = named === undefined ? own : own.replace(/\.txt$/, `.${named}.txt`);
 
 const t0 = performance.now();
-const items = traceItems();
+const items = traceItemsFor(base);
 const got = (await runJobs("trace", items.map((it) => ({ game: named === undefined ? ref : { ...ref, tuning: named }, items: [it] })), workers)).flatMap((r) => r ?? []);
 const secs = ((performance.now() - t0) / 1000).toFixed(1);
 if (write) {

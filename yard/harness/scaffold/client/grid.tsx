@@ -12,8 +12,10 @@ import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { behindCount, mapWithBehind } from "./behind.ts";
 import type { Cell, CellKind, Dug, Model, Shape } from "./engine.tsx";
 
 /** The grid's width in cells, at least: a row with more cells than this is as wide as its cells. */
@@ -65,15 +67,27 @@ const GLYPH_OF: Readonly<Record<CellKind, string>> = { fight: "hit", find: "gold
 /** A row dug, as a cell: hollow, with what it held. */
 const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH_OF[d.what], n: null, tip: { title: "Dug", line: d.what === "fight" ? "A fight was here." : d.what === "rest" ? "You rested here." : d.what === "find" ? "Something was found here." : "The way down." }, col: d.col });
 
+/** The glyphs the map draws its marks with: a stop walked past that left something, and the count where it waits. */
+export const MARKS = { left: "left", waits: "waits" } as const;
+
+/** The count of what the route left behind (behind.ts), in the run bar, with what it means when pointed at. */
+export function BehindItem(props: { readonly o: Observation | null }) {
+  const n = behindCount(game, props.o);
+  if (n === null) return null;
+  const last = props.o?.run.map?.kinds[LAST_STOP] ?? "last fight";
+  return <BarItem glyph={MARKS.left} n={n} valueOf="left-behind" label={`Left behind ${n}`} tip={{ title: `${n} left behind`, line: `Walked past on the way. They wait at the ${last}.` }} />;
+}
+
 /**
  * The run layer's state (game.ts `Views.layer`): a row passed for each day gone, each the cell this player dug (kept by
  * the slice), else a tunnel down the middle; the row being dug from the legal actions.
  */
 export function layerOf(m: Model): RunLayer<Cell> {
   const o = m.shown ?? m.obs;
-  // A run travelled on a map (core run/map.ts): the run's map as the engine shows it is the layer's map, as it is.
+  // A run travelled on a map (core run/map.ts): the run's map as the engine shows it is the layer's map, with what its
+  // route left behind said on its stops.
   const map = o?.run.map;
-  if (map !== undefined) return { passed: [], open: [], map };
+  if (map !== undefined) return { passed: [], open: [], map: mapWithBehind(game, map, o ?? null) };
   const rows = Math.max(0, (o?.run.day ?? 1) - 1);
   const passed = Array.from({ length: rows }, (_, i) => dugCell(m.dug[m.dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" }));
   return { passed, open: cellsOf(o, m.legal) };
@@ -86,11 +100,11 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 
 /**
  * Each kind of the game's map drawn by a glyph of the template's, by what the chassis does there: a fight, a harder
- * fight, a rest, a study, the shop; the act's last fight and a stop hidden on purpose have their own.
+ * fight, a rest, a study, the shop, a prize; the act's last fight and a stop hidden on purpose have their own.
  */
 export function mapGlyphs(): Readonly<Record<string, string>> {
   const kinds = game.content.map?.kinds ?? {};
-  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : "rest"] as const);
+  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : "rest"] as const);
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
 }
 

@@ -1,4 +1,4 @@
-# The mechanic contract (X4, X4b, X4c, HG)
+# The mechanic contract (X4, X4b, X4c, HG, HR-A)
 
 `yard/packages/core/src/mechanic.ts`. It replaces the first game's two engine slots (`CaseTrack`, `DrinkRules`) and
 answers ask `T3-contract`. A game's `Rules` is `{ ops, goals, mechanics: { defining, risk? } }`: the operations, the
@@ -300,10 +300,90 @@ grows is the measure's.
 - Absent on a defining module whose game's cards carry module data: `mechanic.scales` (T4's gate,
   `yard/harness/checks/mechanic/scales.check.ts`) fails, naming the cards, and at the pool stage the bold checks fail by
   `bold.unread`. A statement that throws, or gives a card anything but a list of words, fails the same gate.
+- `mechanic.scales-said` (T4's gate, harness unit HR-C) reads each card's statement against its own words at every
+  tier, by the words the game's plan gives each count (`Plan.scalesSaid`): a card whose words say a count states it,
+  and states no other.
+- Both gates read a module's card as the measure does: a card with a `mech` table or a `mech` operation on a face, by
+  the statement of either module (`moduleData`, `moduleScalesOf` in `scalers.ts`).
 - Given and not a function: `mechanic.contract` fails it as a type.
 - The first game's modules state none; its cards carry no module data, so the gate passes it and nothing it plays reads
   the member. The second game's course states none yet (22 cards unread); the measure's stand-in for it is
   `yard/notes/harness-HJ-a/delve-scales.ts`, which the gate's test passes.
+
+## What HR-A added (the third game's T3 asks: a game not won by killing)
+
+The third game's fights are won by caging, and nothing in them is killed. Each member below is generic: a game states
+it, and a game that states nothing plays as before (the first two games' traces and text do not move). The worked
+example of all of them is the herd fixture, `yard/packages/sim/test/contract/herd.ts` (its proof is `herd.test.ts`
+beside it): foes that stay at 0, a fold the turn's end closes on every foe at 0 as one batch, cards that speak to the
+module with a count core keeps and with their target, a risk module that hears a wager, and a played card kept out of a
+shuffle.
+
+### A foe at 0 that stays (`atZero: "stays"`; ask T3-zero-say)
+
+On the defining module. Absent, the chassis's `settle` removes every enemy at 0 health as killed (rule 58). With
+`"stays"`, an enemy at 0 stays on the board, its health held at 0, showing its intent and acting, until the module
+removes it; no card can aim at it (`aimable`: the legal targets and `cannotPlay` read it). What else read a foe at 0
+as gone now reads the statement: the observation's "if cleared" probe (it removes every foe with `defeatEnemies`), the
+simple bot's weakest target, the turn search's `killCanWin`, the fight log's lethal reading, and the routes measure's
+stress (below). The search's leaf counts a foe at 0 as standing until it is removed; the module's `value` prices the
+removal (the herd fixture's: a caged foe is worth its health, else a searching player never closes the fold).
+
+### A third way off the board, and a batch (`defeatEnemies(es, uids, "caged")`; ask T3-caged)
+
+`defeatEnemy(es, uid, how)` and `defeatEnemies(es, uids, how)` take `"killed"`, `"fled"` or `"caged"`. A batch removes
+each foe of `uids` still on the board, then settles once: a room it clears brings its next wave in after the whole
+batch (never into it), victory is checked once (the last cage wins the fight at every tier when `secondWay` is false),
+and `enemyDefeated` fires once for each, on your turn. The `defeated` event of a cage is `{ how: "killed", caged: true
+}`: drawn as a foe down where it stood (the shell's `fall`, T6-cage-stays's look), told apart by the field, `defeatHow`
+reads the three ways back. A field and not a third `how`: the first game's client names the two ways in its tables.
+The narration says the game's word (`Words.caged`, after a foe's name: "is caged"; absent "is caught"), and the room's
+line says what the player does to the last standing (`Words.beat`: "cage the 1 standing"; absent "beat"); the
+observation lists the caged of the fight (`EncounterView.caged`: uid, enemy, name, cast) and the text game prints them,
+so a screen drawn from a save draws their cages; the view's fold keeps them (`View.encounter.caged`).
+
+### A card's word to a module (`cardOp`; asks T3-card-mech, T3-card-aim)
+
+The card slot allows `{ op: "mech", id, ev, n, target? }`. `n` is an amount: a number, or `{ base, per, of: <a core
+count> }`, read as the card plays. The module it names (defining or risk) does it in `cardOp.apply(es, s, ev, n, {
+card, target })`: `target` is the enemy the card was aimed at while it stands on the board (null for a card aimed at
+no one, or once its target is gone). `target: { sel: "chosen" }` on the operation makes the card aimed (rule 71) when
+nothing else on it names a target, and the operation does nothing once its target is gone (rule 70). A risk module's
+`cardOp` runs under the L62 comparison; one card may carry both modules' operations, each firing its own part.
+`cardOp.text(ev, n, said)` words it as a clause on the card ("throw 1 rope, plus 1 for each card you played this
+turn": `said(noun)` gives the amount as core words every amount), so the card's text is rendered from its data; a
+module that words the whole card keeps `cardText`. The scaling measure reads such a card as module data
+(`moduleData`): an amount `per` a core count is a scaler by core's reading, anything else through `scales` (the
+defining and the risk module's statements both). An enemy's `mech` operation keeps `enemyOp` and a whole number.
+
+### A played card kept out of a shuffle (`Tuning.playedStaysOut`; ask T3-played-out)
+
+In the content's tuning. A card whose play has finished this turn stays in the discard pile when the draw pile is
+shuffled again in the turn (rule 19, a scry's rule 90 too), so no card is played twice in a turn where every card is
+free; after the turn's end a later shuffle takes it. A pile of only such cards shuffles nothing.
+
+### The plan's events say what they are about (ask T3-plan-about)
+
+`endTurnPlan(game, state, payload).mech` keeps each event's `about`, as the log's events do: a screen draws who runs
+into the pen and who is caught before the press.
+
+### What the routes measure needs of such a game (asks T3-routes-shape, T3-routes-size)
+
+- **`atZero: "stays"`**: the measure's stress then keeps each foe's own health and fills the room again with each
+  case's own foes as it is cleared (30 times), so what the module does with a foe at 0 happens inside the windows it
+  reads; any other game's foes take ten times their health. The result says which (`stressBy`).
+- **Health lowered through the chassis**: Fright, a scare, a lure's last nerve are `damage` operations or core's
+  `loseHp`/`dealHit`, so each is an `hp` event the lab counts as damage dealt. A module that writes `hp` directly is
+  not read.
+- **`value`**: what the module's state and its removals are worth at the leaf, so the lab's pilot plays the press.
+  Price a removal above the room it brings in: the stress fills a room again only once it is cleared, and a pilot that
+  sees a full room walk in leaves the last foe at 0 rather than clear it. On the HR check's scratch game, a cage worth
+  its foe's health left the boss's room stalled from turn 5 (the base's damage a turn late fell from 8.2 to 1.0, and a
+  scaler's partner went unread); worth ten times it, the room kept clearing. Price what the module keeps too (a
+  growing count, a store of power): a card whose payoff is only module state is never played otherwise.
+- **`scales`** for every card carrying the module's data, as before.
+- A game whose hand grows with its deck needs no statement: the measure reads a fight's first hand with the starter
+  and with six cards more (`drawGrowsWithDeck`), and then reads each deck against a base of its own size (`sized`).
 
 ## The order of play
 
@@ -311,13 +391,14 @@ grows is the measure's.
 |---|---|
 | Fight start | the case's goals; the first shuffle; each module's `init` (defining, then risk), reading its run state |
 | Turn start | Block goes; Bleeding; **risk `turnStart`, then defining `turnStart`**; the draw, sized by each `draw` |
-| A play | the chassis's checks; each module's `canPlay` |
 | Turn end | **defining `turnEnd(payload)`, then risk `turnEnd(heard)`**, the risk module's also on a turn end that won the fight; the hand discarded; statuses drop |
 | A hit on you | its number; **each `beforeBlock`, defining first**; Block, unless one said `block: false`; HP |
 | Intents shown | hidden where `hideIntents` stands or any module's `intentHidden` says so, enemy by enemy |
 | Room cleared | the next wave; with none left, each module's `cleared.say` (defining, then risk) while it has held the room fewer than its `most` times, and the room goes on while anyone it brought stands (X4c); then the fight won, or the last wave again only when the defining module has a `secondWay` |
 | Fight won | each module's `run.close`, then the case closes and pays |
+| A play | the chassis's checks; each module's `canPlay`; the card's operations in order, a `mech` one its module's `cardOp.apply` with the card and its target (HR-A) |
 | An enemy acts | its intent's operations in order; a `mech` one is its module's `enemyOp.apply` (X4b); a `mend` heals it or an enemy of a type (X4c) |
+| A settle | the player at 0 loses; an enemy at 0 is removed as killed, unless the defining module keeps it (`atZero: "stays"`), which removes it itself (`defeatEnemies`, one settle a batch) (HR-A) |
 | A board day | the day's actions, then the modules' acts between fights, defining first; taking one keeps the day (X4b) |
 | A search's leaf | the chassis's terms, then each module's `value`, defining then risk (X4b) |
 

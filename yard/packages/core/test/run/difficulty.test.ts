@@ -102,6 +102,21 @@ describe("souring (rule 148)", () => {
     expect(sizes(def)).toEqual([2, 5, 3, 1]);
   });
 
+  // Regression (HR check, 2026-12-10): a case with no step (X4b, won by clearing the room: the second game's fights, the
+  // contract's fixtures) came back soured, or on Hard in Acts 2 and 3, holding one beat that was not there, and the
+  // fight's start threw on it ("Cannot read properties of undefined (reading 'steps')"): every soured random encounter of
+  // the fire census and the trace on such a game.
+  it("rules 136 and 148 leave a case with no step as it is but for its waves", () => {
+    const clear: CaseDef = { ...mkCase("clear", { waves: [3] }), beats: [] };
+    const g = world({ cases: [...cases, clear], acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
+    const run = sim(g, { difficulty: "hard" }).state.run;
+    run.act = 2;
+    for (const def of [effectiveCase(g, run, C("clear"), true), effectiveCase(g, runAt("regular"), C("clear"), true)]) {
+      expect(def.beats).toEqual([]);
+      expect(def.waves.map((w) => w.turn)).not.toEqual([3]);
+    }
+  });
+
   it("a case on Regular and not soured is the content's own", () => {
     expect(effectiveCase(game, runAt("regular", 1), C("sal"), false)).toBe(game.content.cases[C("sal")]);
   });

@@ -204,3 +204,15 @@ describe("the readings", () => {
     expect(g.lo).toBeGreaterThan(0);
   });
 });
+
+describe("a card's word to a module, read as the module's data (ask T3-card-mech)", () => {
+  it("a mech operation sized by a core count is a scaler by core's reading; one the module words is unread until the module states it", async () => {
+    const { herdGame, LASSO, CALLOUT, WAGER } = await import("../../sim/test/contract/herd.ts");
+    const census = scalersOf(herdGame, [LASSO, CALLOUT, WAGER]);
+    expect(census.scalers.map((s) => [s.id, s.by, s.reads])).toEqual([[LASSO, "ops", ["playedThisTurn"]]]);
+    expect(census.unread).toEqual([CALLOUT, WAGER].sort());
+    const said = scalersOf(herdGame, [LASSO, CALLOUT, WAGER], (_g, c) => (c.id === WAGER ? ["wagers"] : []));
+    expect(said.unread).toEqual([]);
+    expect(said.scalers.map((s) => [s.id, s.by])).toEqual([[LASSO, "ops"], [WAGER, "module"]]);
+  });
+});

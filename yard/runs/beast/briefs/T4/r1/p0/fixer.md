@@ -68,29 +68,32 @@ Its pack (`yard/games/beast/content/index.ts`) is still the scaffold's stand-in:
 
 - `L9` (instruction, kept; held by the check `mechanic.contract`): A game gives several complementary ways to grow in power, such as the deck, card upgrades and relics.
 - `L17` (instruction, kept; held by the edge `T3` to `T4`): Each game has one defining mechanic, made straight after the theme and before any content that depends on it.
-- `L26` (instruction, kept; held by the check `engine.promise-examples`): Using deck manipulation twice is better than using it once.
 - `L62` (instruction, kept; read by this stage's checks): A drawback is paid on a later turn and never takes progress already made on the defining mechanic.
 - `B5.24-routes` (philosophy, kept; read by this stage's checks): A player breaks the game in more than one way, and each way is arranged: a scaler that reaches its height with any cards beside it is a fault, and its fix is a count the player arranges, never a cap.
 - `B5.27-map-made` (philosophy, kept; held by the check `content.map-made`): A map of branching paths is made from the game's own rules on every seed and act: no fault of its own, every stop on a way to the last fight, a real choice on every route, and every kind the game names on the maps of most runs.
+- `B5.24-scales-said` (philosophy, kept; held by the check `mechanic.scales-said`): What a card grows with, as its module states it for the scaling measure, is what the card's own words say it grows with, at every tier: a count its words name is stated, and no count is stated that its words do not name.
+- `L52-examples` (instruction, kept; held by the check `engine.promise-examples`): Every promise a game's plan makes has an example among its tests that plays it and names it.
 
 ## Lines this stage carries
 
 - `L2` (instruction, kept): Write for the codebase as it should be: nothing in the old engine binds, and a core change is allowed when a stage shows the need.
+- `L26` (instruction, kept; told until the check `stack.second-use` is built): Using deck manipulation twice is better than using it once. The owner: "promoting stacking of deck manipulation"
 - `P17` (instruction, kept): A report ends with what was done and what is open, and offers no follow-up automation.
 - `LN12-cage` (instruction, kept): The mechanic starts from caging: a fight is won by putting a foe in a cage, never by killing it.
 - `LN21` (instruction, kept): The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the hard rooms walked past as flags, the scenes by row, the Stores room as a prize with no fight, Fight and Unknown dealt as the player enters with each piece's row and its follow-ups); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`: `scenes`, `does: "prize"`, `dealt`, `caseRows`, `follows`; the worked example of the whole plan is yard/games/stub-map/content/plan.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`) and each row's scene in the frame's window.
 
 ## The gate
 
-`pnpm yard check --stage T4 --game beast` runs this stage's registered checks: `content.map-made` (gate), `engine.promise-examples` (gate), `mechanic.contract` (gate), `mechanic.scales` (gate), `research.entries-list` (advisory), `research.names-list` (advisory). Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are `run/verdicts/T4.json`.
+`pnpm yard check --stage T4 --game beast` runs this stage's registered checks: `content.map-made` (gate), `engine.promise-examples` (gate), `mechanic.contract` (gate), `mechanic.scales` (gate), `mechanic.scales-said` (gate), `research.entries-list` (advisory), `research.names-list` (advisory). Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are `run/verdicts/T4.json`.
 
 What those checks read that the game's work makes:
 - `content.map-made`: Where the run is travelled on a map: the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked examples are yard/games/stub-map/content/index.ts and plan.ts), made on many seeds with no fault of its own.
-- `engine.promise-examples`: the plan's promises in order, `promises` in `yard/games/beast/bible/plan.ts`, and a test in `yard/games/beast/test/` that shows each and names it in its title by the word promise and its place in that list; a promise of stacking is shown used twice
+- `engine.promise-examples`: the plan's promises in order, `promises` in `yard/games/beast/bible/plan.ts`, and a test in `yard/games/beast/test/` that shows each and names it in its title by the word promise and its place in that list
+- `mechanic.scales-said`: the plan's `scalesSaid` in `yard/games/beast/bible/plan.ts`: for each count a module's `scales` names (the defining or the risk one), the words a card's text says the card grows with it, a phrase or a pattern
 
 ## Late notes at launch
 
-`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35`, `LN36`, `LN37` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35`, `LN36`, `LN37`, `LN38`, `LN39`, `LN40` are in `run/late-notes.md` now. Read them, and every row added while you work.
 
 ## Inputs
 
@@ -106,7 +109,7 @@ What those checks read that the game's work makes:
 
 Build what the mechanic stage's plan settled, behind the mechanic contract, in the text game: the game's two modules, a probe pack at draft numbers, and an example for every promise the plan makes (the stage's row in the stage graph of `docs/yard/harness/DESIGN.md`, its section on the mechanic contract, and `docs/yard/harness/X4-contract.md`; the steps are in `yard/notes/harness-X4.md`, "A game's T4"). Make each deliberate break the plan names, and show the check that catches it.
 
-First write the plan as data in `yard/games/<game>/bible/plan.ts`, from the plan section of the mechanic's synthesis: its export `plan` is a `Plan` (`yard/harness/checks/types.ts`) that names the defining module and the risk module by id (`mechanics`) and the growth systems (`growth`, three or more), whose `counts` are what a check's least reads (how many enemies, cards and encounters the plan promises), with the promises, the archetypes and the hub's places beside them. It is the one place the checks read a game's plan (`planPath` in `yard/harness/cmd/check.ts`); this stage writes it, and the gate's check `mechanic.contract` reads it beside the modules.
+First write the plan as data in `yard/games/<game>/bible/plan.ts`, from the plan section of the mechanic's synthesis: its export `plan` is a `Plan` (`yard/harness/checks/types.ts`) that names the defining module and the risk module by id (`mechanics`) and the growth systems (`growth`, three or more), whose `counts` are what a check's least reads (how many enemies, cards and encounters the plan promises), with the promises, the archetypes and the hub's places beside them. It is the one place the checks read a game's plan (`planPath` in `yard/harness/cmd/check.ts`); this stage writes it, and the gate's check `mechanic.contract` reads it beside the modules. Where the game's cards carry a module's data, the plan's `scalesSaid` gives, for each count a module's `scales` names, the words a card's text says the card grows with it; `mechanic.scales-said` reads every such card's words, at every tier, against what `scales` states for it.
 
 If `yard/games/<game>/bible/screens.json` is missing (a story stage that ended before the screen list was data), write it from the story synthesis's screen list, each line marked as the synthesis marks it, in the shape `yard/harness/reference/parity.ts` reads (`ScreenMarks`): each entry's `table` is its table's path, `yard/harness/reference/parity.json` or `docs/yard/<game>/research/parity.json`, and its `screen` the line as that table spells it.
 

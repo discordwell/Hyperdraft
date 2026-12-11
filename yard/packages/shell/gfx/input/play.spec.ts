@@ -80,6 +80,8 @@ async function open(page: Page, url: string): Promise<void> {
 /** Picks a setting in the shell's settings drawer by its control (`data-setting`), and closes it; the page still first. */
 async function setting(page: Page, name: string): Promise<void> {
   await still(page);
+  // The settings are the page's: a panel over it (a scene a reload opens on again) is gone on from first.
+  await pastPanels(page);
   await page.locator('[data-control="settings"]').first().click();
   await page.locator(`[data-setting="${name}"]`).click();
   await page.locator('[data-control="drawer-close"]').click();
