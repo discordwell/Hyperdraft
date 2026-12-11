@@ -88,7 +88,7 @@ describe("the reading on an arm of fights, as the strength and routes measures' 
 });
 
 describe("the judgement", () => {
-  const turns = (read: number, beaten: number): TurnsRead => ({ read, beaten, share: read === 0 ? 0 : beaten / read, meanGain: 3, worst: [] });
+  const turns = (read: number, beaten: number): TurnsRead => ({ read, beaten, share: read === 0 ? 0 : beaten / read, meanGain: 3, chance: 0, worst: [] });
   const flat: HeadlineRead = pairedHeadline("runs won", [0, 1, 0, 1], [0, 1, 0, 1]);
 
   it("trusted: no more than the line's share of turns beaten, and the headline still", () => {

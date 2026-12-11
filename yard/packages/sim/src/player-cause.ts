@@ -5,7 +5,8 @@
 // - Turn by turn, on the arm's own play: at each turn the arm's player searched, the wider player searches the same
 //   public sample, scored by the same leaf. A turn is beaten when the wider search's best is more than `margin` above
 //   the play made. A player that misses a play a wider search finds on that leaf misses it for want of width, not for a
-//   wrong leaf.
+//   wrong leaf. A turn whose wider best stops at a draw is not judged: it is valued on a few samples, and the best of
+//   more such plans is the luckiest (the first game: such turns were most of the worst).
 // - The headline: the arm's own number (runs won, a fight's value) played by both, paired by seed, with its interval.
 //
 // The reading fails ("player") when more than `turnShare` of the turns read are beaten, or when the headline moves
@@ -60,6 +61,8 @@ export type TurnsRead = {
   readonly share: number;
   /** The mean gain over the beaten turns, in HP. */
   readonly meanGain: number;
+  /** Turns not judged: the wider search's best stops at a draw, valued on samples (WatchRead.chance). */
+  readonly chance: number;
   /** The largest gains, at most ten, largest first. */
   readonly worst: readonly TurnGap[];
 };
@@ -117,8 +120,12 @@ export function widerSpec(spec: BotSpec, width: number): BotSpec {
 /** A beaten turn as the watching bot keeps it; the runner adds the run's seed. */
 export type WatchedGap = Omit<TurnGap, "seed">;
 
-/** What a watched player's run read: turns searched and read again, and the beaten ones. */
-export type WatchRead = { readonly read: number; readonly beaten: readonly WatchedGap[] };
+/**
+ * What a watched player's run read: turns searched and read again, the beaten ones, and the turns not judged because the
+ * wider search's best stops at a draw (`chance`): a plan cut at a chance play is valued on a few samples, and the best
+ * of many such plans is the luckiest, so the wider search would beat the play made by its sampling alone.
+ */
+export type WatchRead = { readonly read: number; readonly beaten: readonly WatchedGap[]; readonly chance?: number };
 
 /** How a plan is named in a reading: its plays by card, then the turn's end as the screen names it. */
 function planWords(game: Game, sample: GameState, plan: Plan): string {
@@ -135,6 +142,7 @@ function planWords(game: Game, sample: GameState, plan: Plan): string {
 export class WatchedBot implements Bot {
   readonly name: string;
   private read = 0;
+  private chance = 0;
   private beaten: WatchedGap[] = [];
   private fight = -1;
   private last: { readonly caseId: string; readonly turn: number } | null = null;
@@ -155,6 +163,7 @@ export class WatchedBot implements Bot {
   reset(): void {
     this.inner.reset();
     this.read = 0;
+    this.chance = 0;
     this.beaten = [];
     this.fight = -1;
     this.last = null;
@@ -162,7 +171,7 @@ export class WatchedBot implements Bot {
 
   /** What the run so far read. */
   watch(): WatchRead {
-    return { read: this.read, beaten: [...this.beaten] };
+    return { read: this.read, beaten: [...this.beaten], chance: this.chance };
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
@@ -180,6 +189,10 @@ export class WatchedBot implements Bot {
     if (d.search === null || !d.search.turnStart || made === null) return d;
     if (this.every > 1 && mix(model.key, 0x5eed) % this.every !== 0) return d;
     const best = searchTurn(this.game, sample, this.wider, { steps: 0 }).plans[0]!;
+    if (best.chance) {
+      this.chance++;
+      return d;
+    }
     this.read++;
     const gain = best.value - made.plan.value;
     if (gain > this.margin) this.beaten.push({ fight: this.fight, turn: enc.turn, gain: Math.round(gain * 100) / 100, made: planWords(this.game, made.sample, made.plan), wider: planWords(this.game, sample, best) });
@@ -205,15 +218,17 @@ export function pairedHeadline(name: string, base: readonly number[], wider: rea
 /** The turn-by-turn reading from each run's watch, the worst ten kept. */
 export function turnsRead(runs: readonly { readonly seed: number; readonly watch?: WatchRead | undefined }[]): TurnsRead {
   let read = 0;
+  let chance = 0;
   const all: TurnGap[] = [];
   for (const r of runs) {
     if (r.watch === undefined) continue;
     read += r.watch.read;
+    chance += r.watch.chance ?? 0;
     for (const g of r.watch.beaten) all.push({ seed: r.seed, ...g });
   }
   all.sort((a, b) => b.gain - a.gain || a.seed - b.seed);
   const meanGain = all.length === 0 ? 0 : all.reduce((a, g) => a + g.gain, 0) / all.length;
-  return { read, beaten: all.length, share: read === 0 ? 0 : all.length / read, meanGain: Math.round(meanGain * 100) / 100, worst: all.slice(0, 10) };
+  return { read, beaten: all.length, share: read === 0 ? 0 : all.length / read, meanGain: Math.round(meanGain * 100) / 100, chance, worst: all.slice(0, 10) };
 }
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
