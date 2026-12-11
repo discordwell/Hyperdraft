@@ -111,3 +111,11 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
 - READ discover:tiers beast (0 to 1, 1 worker, 87 s, 3300 fights): no card carries the starter raised to tier 1 (the
   strongest, A Prize Nobody Asked For, +1.5 against a median +1.0). Theory: right.
 - Text digest sample (packages/sim/test/text-digest.test.ts) at 241be20ba's parent with A's merges: 2 of 2.
+- READ discover:boss four-dollars (the reference rung, 24 confirm runs x 3, 513 fights, 9509 s wall: the reference
+  rung's whole runs and the lab's long fights; the harvest ran outside the lock on the code before 8e02fa5d6):
+  Hale's Sluice Gate Nine (act 2 boss) 11%: passes. Act 1 bosses 2 to 9%, elites 5 to 20%: pass. Fail: Ashworth's
+  Mirrors (Graves, act 3 elite) 62% of 797 turns ("nothing" 490: his Block turns take nothing and would take nothing
+  bare); the Athenaeum Choir 53%, Pour Night 33%, Benny's Envelope 31%, Every Death in Harrow 29%; the Ashworth House
+  (the last boss) 38 to 63% in the three of its ten variants runs reached (the rest, read in the lab from the starter
+  at ten times its health, 0%: there its hits land on a deck that cannot block them). Theory (Hale passes, the last
+  boss fails far over the line): right; the elites of acts 2 and 3 failing was not foreseen.
