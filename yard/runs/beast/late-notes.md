@@ -291,3 +291,10 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: The client template now draws a row's scene, the marks of a room walked past, a relic offered and a fanned hand (yard/notes/harness-X5.md step 6): keep each when you replace its part, give the marks your own glyphs (MARKS in grid.tsx), and draw the caged from observation.screen.caged so a save shows the cages.
 - placed: T7
+
+## LN41
+
+- at: 2026-12-11T08:33:47.597Z
+- by: maintainer
+- rule: Round 3's fixer leaves no item open that another round of this stage cannot mend: a line the chassis prints for every game (the way-in line's lower case, 'Clear the room' beside 'The last of them are in', 'counts its Shaken 1 by then', a Hard fight's trophy offer with no leave, the Fright told as Bleeding) is filed as an ask to the harness and named in the item's ask field so it waits; what belongs to a later stage's content (Nan's opening choice, a walked-past Hard room's consequence, the Barricade's close, Gus named before he is met) is filed as an ask to gameplay assigned to that stage and named the same way; and what is this stage's own (each route read beside the strongest plain decks of its size and beside its own deck with the scalers swapped, Tally's reading in the starter and in its days deck, the words left from S13) is done in this round, each finding with its cause tested (LN37, LN85, LN86).
+- placed: T5

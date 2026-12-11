@@ -882,3 +882,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: A built Light the Room is drawn as a light that keeps its block, not as the crystal Temper and Struck Lode wear, and the laid lamp glyph is no longer shared by the light that stays and the light that leaves, so a player tells the two apart at a glance (LN87).
 - placed: T7
+
+## LN109
+
+- at: 2026-12-11T06:31:58.553Z
+- by: maintainer
+- rule: The slice's rounds meet bold.far-stronger, which on the game as built fails Drive Home at 55% of the health the starter takes off foes for 29% of the effort, because the starter itself holds the scaler and the Cairn it counts; this is one cause with LN93's and LN96's finding that no reward is worth taking, so the first arm tried is a starter of plain hits and guards with Drive Home, the Cairn, Read the Grain and Swing Through moved to the rewards and the first morning's choice, read with the insertion search (LN100) for both the check's reading and whether a deck that takes rewards then beats one that takes none; Drive Home's height is not cut (LN44, LN70, LN77).
+- mark: instruction, kept
+- placed: T5

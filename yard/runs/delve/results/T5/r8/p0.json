@@ -1,0 +1,606 @@
+{
+  "job": {
+    "stage": "T5",
+    "round": 8,
+    "game": "delve",
+    "what": "delve's forks on the real module, each arm on its population for the reference player (players/forks.ts; whole runs by players/runs.ts): fell-turn, fell-light, spike-bill, walls, won-fight, seam-pay, course-length, draw, dig-price, mason-blow, temper-step, light-room",
+    "complete": true,
+    "chunks": 146,
+    "bill": {
+      "arms": 38,
+      "seeds": 20,
+      "interval": "about 7 points either way on a share near one half, read over 700 to 2,800 fights' turns an arm (the populations in each fork); 40 seeds for fell-light; the three whole-run forks (mason-blow, temper-step, light-room) play 200 dev seeds an arm in ten chunks of 20, about 7 points either way on a share near one half",
+      "estimateThreadHours": 1.2166666666666666,
+      "measuredThreadHours": 1.6175744444444442,
+      "wallHours": 1.6175744444444442
+    }
+  },
+  "chunks": [
+    {
+      "id": "fell-turn-as-decided",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-as-decided.json"
+    },
+    {
+      "id": "fell-turn-fell-five-blocks",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-fell-five-blocks.json"
+    },
+    {
+      "id": "fell-turn-first-hand-one",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-first-hand-one.json"
+    },
+    {
+      "id": "fell-turn-first-hand-none",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-first-hand-none.json"
+    },
+    {
+      "id": "fell-turn-flat-wall-keeps",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-flat-wall-keeps.json"
+    },
+    {
+      "id": "fell-turn-flat-wall-open",
+      "file": "../../../jobs/T5/r8/p0/fell-turn-flat-wall-open.json"
+    },
+    {
+      "id": "fell-light-as-decided",
+      "file": "../../../jobs/T5/r8/p0/fell-light-as-decided.json"
+    },
+    {
+      "id": "fell-light-lamp-keeps-its-block",
+      "file": "../../../jobs/T5/r8/p0/fell-light-lamp-keeps-its-block.json"
+    },
+    {
+      "id": "fell-light-lit-takes-a-tier",
+      "file": "../../../jobs/T5/r8/p0/fell-light-lit-takes-a-tier.json"
+    },
+    {
+      "id": "spike-bill-as-decided",
+      "file": "../../../jobs/T5/r8/p0/spike-bill-as-decided.json"
+    },
+    {
+      "id": "spike-bill-ring-and-a-half",
+      "file": "../../../jobs/T5/r8/p0/spike-bill-ring-and-a-half.json"
+    },
+    {
+      "id": "spike-bill-spike-two-blocks",
+      "file": "../../../jobs/T5/r8/p0/spike-bill-spike-two-blocks.json"
+    },
+    {
+      "id": "walls-as-decided",
+      "file": "../../../jobs/T5/r8/p0/walls-as-decided.json"
+    },
+    {
+      "id": "walls-walls-first",
+      "file": "../../../jobs/T5/r8/p0/walls-walls-first.json"
+    },
+    {
+      "id": "won-fight-as-decided",
+      "file": "../../../jobs/T5/r8/p0/won-fight-as-decided.json"
+    },
+    {
+      "id": "seam-pay-as-decided",
+      "file": "../../../jobs/T5/r8/p0/seam-pay-as-decided.json"
+    },
+    {
+      "id": "seam-pay-pays-whole",
+      "file": "../../../jobs/T5/r8/p0/seam-pay-pays-whole.json"
+    },
+    {
+      "id": "course-length-as-decided",
+      "file": "../../../jobs/T5/r8/p0/course-length-as-decided.json"
+    },
+    {
+      "id": "course-length-four-four-five",
+      "file": "../../../jobs/T5/r8/p0/course-length-four-four-five.json"
+    },
+    {
+      "id": "draw-as-decided",
+      "file": "../../../jobs/T5/r8/p0/draw-as-decided.json"
+    },
+    {
+      "id": "draw-fixed-five",
+      "file": "../../../jobs/T5/r8/p0/draw-fixed-five.json"
+    },
+    {
+      "id": "dig-price-as-decided",
+      "file": "../../../jobs/T5/r8/p0/dig-price-as-decided.json"
+    },
+    {
+      "id": "dig-price-forge-dearer",
+      "file": "../../../jobs/T5/r8/p0/dig-price-forge-dearer.json"
+    },
+    {
+      "id": "dig-price-forge-at-a-seam",
+      "file": "../../../jobs/T5/r8/p0/dig-price-forge-at-a-seam.json"
+    },
+    {
+      "id": "dig-price-act-step-eight",
+      "file": "../../../jobs/T5/r8/p0/dig-price-act-step-eight.json"
+    },
+    {
+      "id": "dig-price-act-step-sixteen",
+      "file": "../../../jobs/T5/r8/p0/dig-price-act-step-sixteen.json"
+    },
+    {
+      "id": "mason-blow-as-decided-0",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-0.json"
+    },
+    {
+      "id": "mason-blow-as-decided-1",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-1.json"
+    },
+    {
+      "id": "mason-blow-as-decided-2",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-2.json"
+    },
+    {
+      "id": "mason-blow-as-decided-3",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-3.json"
+    },
+    {
+      "id": "mason-blow-as-decided-4",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-4.json"
+    },
+    {
+      "id": "mason-blow-as-decided-5",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-5.json"
+    },
+    {
+      "id": "mason-blow-as-decided-6",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-6.json"
+    },
+    {
+      "id": "mason-blow-as-decided-7",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-7.json"
+    },
+    {
+      "id": "mason-blow-as-decided-8",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-8.json"
+    },
+    {
+      "id": "mason-blow-as-decided-9",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-as-decided-9.json"
+    },
+    {
+      "id": "mason-blow-strike-base-0",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-0.json"
+    },
+    {
+      "id": "mason-blow-strike-base-1",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-1.json"
+    },
+    {
+      "id": "mason-blow-strike-base-2",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-2.json"
+    },
+    {
+      "id": "mason-blow-strike-base-3",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-3.json"
+    },
+    {
+      "id": "mason-blow-strike-base-4",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-4.json"
+    },
+    {
+      "id": "mason-blow-strike-base-5",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-5.json"
+    },
+    {
+      "id": "mason-blow-strike-base-6",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-6.json"
+    },
+    {
+      "id": "mason-blow-strike-base-7",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-7.json"
+    },
+    {
+      "id": "mason-blow-strike-base-8",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-8.json"
+    },
+    {
+      "id": "mason-blow-strike-base-9",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-base-9.json"
+    },
+    {
+      "id": "mason-blow-strike-none-0",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-0.json"
+    },
+    {
+      "id": "mason-blow-strike-none-1",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-1.json"
+    },
+    {
+      "id": "mason-blow-strike-none-2",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-2.json"
+    },
+    {
+      "id": "mason-blow-strike-none-3",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-3.json"
+    },
+    {
+      "id": "mason-blow-strike-none-4",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-4.json"
+    },
+    {
+      "id": "mason-blow-strike-none-5",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-5.json"
+    },
+    {
+      "id": "mason-blow-strike-none-6",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-6.json"
+    },
+    {
+      "id": "mason-blow-strike-none-7",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-7.json"
+    },
+    {
+      "id": "mason-blow-strike-none-8",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-8.json"
+    },
+    {
+      "id": "mason-blow-strike-none-9",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-strike-none-9.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-0",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-0.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-1",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-1.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-2",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-2.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-3",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-3.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-4",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-4.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-5",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-5.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-6",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-6.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-7",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-7.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-8",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-8.json"
+    },
+    {
+      "id": "mason-blow-fold-squares-9",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-fold-squares-9.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-0",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-0.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-1",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-1.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-2",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-2.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-3",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-3.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-4",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-4.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-5",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-5.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-6",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-6.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-7",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-7.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-8",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-8.json"
+    },
+    {
+      "id": "mason-blow-topple-fold-9",
+      "file": "../../../jobs/T5/r8/p0/mason-blow-topple-fold-9.json"
+    },
+    {
+      "id": "temper-step-as-decided-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-0.json"
+    },
+    {
+      "id": "temper-step-as-decided-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-1.json"
+    },
+    {
+      "id": "temper-step-as-decided-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-2.json"
+    },
+    {
+      "id": "temper-step-as-decided-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-3.json"
+    },
+    {
+      "id": "temper-step-as-decided-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-4.json"
+    },
+    {
+      "id": "temper-step-as-decided-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-5.json"
+    },
+    {
+      "id": "temper-step-as-decided-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-6.json"
+    },
+    {
+      "id": "temper-step-as-decided-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-7.json"
+    },
+    {
+      "id": "temper-step-as-decided-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-8.json"
+    },
+    {
+      "id": "temper-step-as-decided-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-as-decided-9.json"
+    },
+    {
+      "id": "temper-step-waits-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-0.json"
+    },
+    {
+      "id": "temper-step-waits-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-1.json"
+    },
+    {
+      "id": "temper-step-waits-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-2.json"
+    },
+    {
+      "id": "temper-step-waits-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-3.json"
+    },
+    {
+      "id": "temper-step-waits-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-4.json"
+    },
+    {
+      "id": "temper-step-waits-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-5.json"
+    },
+    {
+      "id": "temper-step-waits-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-6.json"
+    },
+    {
+      "id": "temper-step-waits-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-7.json"
+    },
+    {
+      "id": "temper-step-waits-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-8.json"
+    },
+    {
+      "id": "temper-step-waits-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-waits-9.json"
+    },
+    {
+      "id": "temper-step-whole-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-0.json"
+    },
+    {
+      "id": "temper-step-whole-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-1.json"
+    },
+    {
+      "id": "temper-step-whole-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-2.json"
+    },
+    {
+      "id": "temper-step-whole-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-3.json"
+    },
+    {
+      "id": "temper-step-whole-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-4.json"
+    },
+    {
+      "id": "temper-step-whole-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-5.json"
+    },
+    {
+      "id": "temper-step-whole-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-6.json"
+    },
+    {
+      "id": "temper-step-whole-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-7.json"
+    },
+    {
+      "id": "temper-step-whole-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-8.json"
+    },
+    {
+      "id": "temper-step-whole-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-whole-9.json"
+    },
+    {
+      "id": "temper-step-two-a-step-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-0.json"
+    },
+    {
+      "id": "temper-step-two-a-step-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-1.json"
+    },
+    {
+      "id": "temper-step-two-a-step-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-2.json"
+    },
+    {
+      "id": "temper-step-two-a-step-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-3.json"
+    },
+    {
+      "id": "temper-step-two-a-step-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-4.json"
+    },
+    {
+      "id": "temper-step-two-a-step-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-5.json"
+    },
+    {
+      "id": "temper-step-two-a-step-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-6.json"
+    },
+    {
+      "id": "temper-step-two-a-step-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-7.json"
+    },
+    {
+      "id": "temper-step-two-a-step-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-8.json"
+    },
+    {
+      "id": "temper-step-two-a-step-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-two-a-step-9.json"
+    },
+    {
+      "id": "temper-step-quiet-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-0.json"
+    },
+    {
+      "id": "temper-step-quiet-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-1.json"
+    },
+    {
+      "id": "temper-step-quiet-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-2.json"
+    },
+    {
+      "id": "temper-step-quiet-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-3.json"
+    },
+    {
+      "id": "temper-step-quiet-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-4.json"
+    },
+    {
+      "id": "temper-step-quiet-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-5.json"
+    },
+    {
+      "id": "temper-step-quiet-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-6.json"
+    },
+    {
+      "id": "temper-step-quiet-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-7.json"
+    },
+    {
+      "id": "temper-step-quiet-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-8.json"
+    },
+    {
+      "id": "temper-step-quiet-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-quiet-9.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-0",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-0.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-1",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-1.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-2",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-2.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-3",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-3.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-4",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-4.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-5",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-5.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-6",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-6.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-7",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-7.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-8",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-8.json"
+    },
+    {
+      "id": "temper-step-bar-by-place-9",
+      "file": "../../../jobs/T5/r8/p0/temper-step-bar-by-place-9.json"
+    },
+    {
+      "id": "light-room-as-decided-0",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-0.json"
+    },
+    {
+      "id": "light-room-as-decided-1",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-1.json"
+    },
+    {
+      "id": "light-room-as-decided-2",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-2.json"
+    },
+    {
+      "id": "light-room-as-decided-3",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-3.json"
+    },
+    {
+      "id": "light-room-as-decided-4",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-4.json"
+    },
+    {
+      "id": "light-room-as-decided-5",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-5.json"
+    },
+    {
+      "id": "light-room-as-decided-6",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-6.json"
+    },
+    {
+      "id": "light-room-as-decided-7",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-7.json"
+    },
+    {
+      "id": "light-room-as-decided-8",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-8.json"
+    },
+    {
+      "id": "light-room-as-decided-9",
+      "file": "../../../jobs/T5/r8/p0/light-room-as-decided-9.json"
+    }
+  ],
+  "decisions": [],
+  "sig": "76a7904c66f7a9e59d87aec09e6f88d98e528dcbe2465dd17fee1ece25c7d095"
+}

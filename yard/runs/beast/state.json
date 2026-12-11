@@ -235,16 +235,16 @@
     },
     "T5": {
       "status": "running",
-      "round": 2,
+      "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "8 defects still open: Routes do not beat the plain deck of their size (LN32, LN37 (4)): at Act 2's size the plain deck loses 1 of 160 fights a route deck wins and the Hype deck reads 0.81 of plain; the reading beside each route's own deck with its scalers swapped is for A3/A6.; Nan's opening choice (story 9, synthesis 7.3) has no stop or core run-start offer that pays it (A4).; The dare's risk is thin: dares won 0.94 for the reference player; Last to Leave's bet on one is met by most shuts.; LN37 (1): a deck of only quiet bars and Block is read, not settled; more than one answer is for the next T5 round.; The half hand makes a card's place cost nothing, so the dud and place measures (LN79, LN88) cannot fail a card (A6).; The hidden fork's measure is blind to its arm (0.488 in both) and nothing a hider hides is worth finding at Act 1 (A2, A4).; Unspent prize money: seats ended runs with 45 to 121 gold that bought nothing (LN81; A6).; Smaller content from the triage: The Tenant's scene, Squeeze In and Mixed Company on the turn things run in, Room for One More's bars, Day One Hundred at 0 days.",
+      "why": "7 defects still open: LN37 (4) / r1 O1: each route deck was not read again this round beside the strongest plain decks of its size or beside its own deck with the scalers swapped for plain cards.; Tally reads -6.5 in the starter. Theory to test: an eleventh card that draws brings more of the starter's noise into the half hand. Its days deck was not read.; The room's way-in line starts in lower case ('the Beast: “...”', the rest of S8). The same printer prints the first game's case lines, which the first game's text digest holds byte-equal (BUILD X3).; Chassis lines on every fight (S14, L20): 'Clear the room...' beside 'The last of them are in', which shows by tier; 'counts its Shaken 1 by then'; a Hard fight's trophy offer has no leave. These are core and protocol lines that the first game's pinned text shares.; L8: a walked-past Hard room names a room the map never named and promises a gate this pack never reaches. Its consequence on the map is A4's.; L15: The Barricade's close contradicts a three-head cell, and Gus is named before he is met. The story lines are placed by A4.; S13 leftovers: 'Shaken 1' counts a status that has no count; 'You draw ..., Hello, Everybody!, Surprise!.'; the dare cards say 'my next turn' while the screen says 'next turn'.",
       "work": [
         "look-fix"
       ],
-      "run": "wf_82224104-f4e",
-      "started": "2026-12-11T07:09:00.476Z",
-      "progress": "2026-12-11T07:09:00.476Z",
+      "run": "wf_efc0e874-632",
+      "started": "2026-12-11T08:33:58.810Z",
+      "progress": "2026-12-11T08:33:58.810Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -254,7 +254,7 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -267,8 +267,8 @@
       "listed": {
         "bands": [],
         "defects": [
-          "Relics show no words on any screen. (waits on ask T4-relic-words)",
-          "Wording asks already open: Fright told as Bleeding, gold words, the Beast's health as nerve, the play control's head count. (waits on ask T4-fright-say, T4-money-words, T4-hero-health, T4-door-heads)"
+          "bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (waits on ask T5-credit-fright)",
+          "The narration still words the Fright down to a nerve as 'loses N to Bleeding'. (waits on ask T4-fright-say)"
         ],
         "pictures": [],
         "advisories": []

@@ -336,7 +336,11 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     const last = gates[gates.length - 1];
     if (last === undefined) throw new Error(`--regate ${id}: ${id} has not been gated`);
     round = Number(last.round);
-    if (!Array.isArray(last["blocking"]) || last["blocking"].length === 0) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
+    // A round also fails with every check green, when an open item's fields name what is not there (state.ts
+    // placeOpen): that reading is the harness's too, and is read again once the harness is fixed (the third game's
+    // slice, 2026-12-11: a regate was refused as "did not fail" while a fix round stood open on such an item).
+    const misnamed = journal.some((x) => x.key === `round|${id}|r${round + 1}` && typeof x["why"] === "string" && x["why"].startsWith("open items name what is not there"));
+    if ((!Array.isArray(last["blocking"]) || last["blocking"].length === 0) && !misnamed) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
     if (st.round !== round + 1 || !(st.status === "pending" || st.status === "ready") || st.run !== null)
       throw new Error(`--regate ${id}: ${id} is ${st.status} at round ${st.round}; a regate reads again the round a failed gate closed (round ${round}), before the fix round it opened is launched`);
     if (!(L.fix > 0 && g.fix[L.fix - 1] === st.role)) throw new Error(`--regate ${id}: round ${round}'s gate opened a ${st.role} round, not a fix round; only a fix round is given back`);
