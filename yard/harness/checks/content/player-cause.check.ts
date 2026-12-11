@@ -29,10 +29,10 @@ const check: Check = {
       state: "pass",
       examined: (t === null ? 0 : 1) + (ends === null ? 0 : 1),
       stamp: labStamp(ctx, null),
-      entries: [...(t?.verdict === "player" ? [{ path: t.arm === "" ? t.shown : t.arm }] : []), ...(stalls?.entries ?? [])],
+      entries: [...(t?.verdict === "player" ? [{ path: t.arm === "" ? t.shown : t.arm }] : []), ...(ends?.long.filter((f) => f.fault === "player").map((f) => ({ path: f.case })) ?? [])],
       evidence: [
         t === null ? "no reading of whether the measuring player is the cause: the census, the growth measure and the boss reading are read as they stand" : t.verdict === "player" ? `the measuring player is the cause on ${t.arm}: ${t.reasons.join("; ")} (${t.shown}); the measures it plays are untrusted until it is mended` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} on ${t.arm} (${t.shown})${t.reasons.length > 0 && t.verdict === "blind" ? `: ${t.reasons.join("; ")}` : ""}`,
-        ...(stalls === null ? [] : stalls.lines.length === 0 ? ["no fight the strongest player stalls in that a wider player ends"] : stalls.lines.map((l) => `a fight the strongest player stalls in: ${l}`)),
+        ...(stalls === null ? [] : stalls.lines.filter((l) => l.startsWith("the player's")).length === 0 ? ["no fight the strongest player stalls in that a wider player ends"] : stalls.lines.filter((l) => l.startsWith("the player's")).map((l) => `a fight the strongest player stalls in: ${l}`)),
       ].join("; "),
     };
   },

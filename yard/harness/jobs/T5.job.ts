@@ -59,8 +59,9 @@ export function job(ctx: JobCtx): Record<string, unknown> {
 export function endsChunk(game: string, runs: string | null, flags: readonly string[], root: string): { readonly id: string; readonly cmd: readonly string[] } | null {
   const bin = endsScript(root);
   if (bin === null) return null;
-  const out = join(runs ?? "runs", game, "lab", "fight-ends.json");
-  return { id: "fight-ends", cmd: [process.execPath, bin, ...endsArgv(game, flags, "{workers}", out), "--summary", "{out}"] };
+  const file = join(runs ?? "runs", game, "lab", "fight-ends.json");
+  const argv = endsArgv(game, flags, "{workers}", file);
+  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))] };
 }
 
 /**

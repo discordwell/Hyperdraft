@@ -6,8 +6,9 @@
 // The reading is the sim's (`FightEnds`, harness unit HT-A; `pnpm sim:ends`, kept at `<runs>/<game>/lab/fight-ends.json`):
 // the strongest player's whole runs, every fight cut off at the cap or run far past the game's own ordinary fights played
 // again from the same start by a player five times as wide. A fight the wider player cannot end either is the game's:
-// its rules keep the fight going, and the stage fails, naming the seed, the board and why it does not end. A fight only
-// the strongest player stalls in is the player's: listed here, and read by `content.player-cause`, never failed.
+// its rules keep the fight going, and the stage fails, naming the seed, the board and why it does not end. One both end
+// far past the game's ordinary fights is the game's and slow: listed. A fight only the strongest player stalls in is
+// the player's: listed here, and read by `content.player-cause`, never failed.
 //
 // The mend is the game's rules: what repeats costs more each time it repeats. Never a turn limit, a cap on turns, or a
 // control that skips or ends the fight: those hide the loop and leave the fight unwinnable.
@@ -101,18 +102,28 @@ export function judgeEnds(r: FightEnds): { readonly faults: Fault[]; readonly en
   const faults: Fault[] = [];
   const entries: { path: string }[] = [];
   const lines: string[] = [];
+  // One fault a fight that cannot end, however many runs met it: its first reading (the longest) names the seed.
+  const told = new Set<string>();
   for (const f of r.long) {
     const why = f.why.length === 0 ? "nothing in its log says why" : f.why.map(whySaid).join("; ");
     const said = `${f.name} (act ${f.act}, ${f.tier}), run seed ${f.seed}, its fight ${f.fight + 1}: the strongest player played ${playSaid(f.player)}; a player ${r.width} times as wide played ${playSaid(f.wider)}`;
-    if (f.fault === "game")
+    if (f.fault === "game") {
+      if (told.has(f.case)) continue;
+      told.add(f.case);
+      const runs = r.long.filter((x) => x.fault === "game" && x.case === f.case).length;
       faults.push({
         code: "fights.never-ends",
         path: f.case,
-        message: `${said}. Neither side can finish it: ${why}. The board where it stopped: ${f.board}`,
+        message: `${said}. Neither side can finish it${runs > 1 ? ` (nor in ${runs - 1} more runs that met it)` : ""}: ${why}. The board where it stopped: ${f.board}`,
         row: ROW,
         fix: FIX,
       });
-    else {
+    } else if (f.fault === "slow") {
+      // It ends, far past the game's ordinary fights for the wider player too: the game's, listed (the first game's last
+      // boss, 20 to 79 turns), for the tuning stages to shorten by the same mend.
+      entries.push({ path: f.case });
+      lines.push(`the game's, and it ends, slowly: ${said}; ${why}`);
+    } else {
       entries.push({ path: f.case });
       lines.push(`the player's, not the game's: ${said}; ${why}`);
     }
@@ -167,7 +178,7 @@ const check: Check = {
       entries: j.entries,
       evidence: [
         `the reading ${shownPath(ctx)}: ${e.arm}; ${e.fights} fights; a long fight is past ${e.fence.far} turns (the far fence over ${e.fence.fights} ${e.fence.from} fights: median ${e.fence.median}, quartiles ${e.fence.q1} and ${e.fence.q3}) or cut off at ${e.fence.cap}`,
-        e.long.length === 0 ? "every fight ended" : `${j.faults.length} the game's, ${j.entries.length} the player's`,
+        e.long.length === 0 ? "every fight ended" : `${j.faults.length} the game's that cannot end, ${e.long.filter((f) => f.fault === "slow").length} the game's that end slowly, ${e.long.filter((f) => f.fault === "player").length} the player's`,
         ...e.reasons,
         ...j.lines,
       ].join("; "),

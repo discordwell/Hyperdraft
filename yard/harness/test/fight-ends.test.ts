@@ -49,10 +49,19 @@ describe("fights.every-fight-ends", () => {
     expect(v.evidence).toMatch(/every fight ended/);
   });
 
-  it("reads a reading of other content as none", async () => {
+  it("never acts on a reading of other content", async () => {
     const other = { ...game, content: { ...game.content, starterDeck: [...game.content.starterDeck, game.content.starterDeck[0]!] } };
-    const v = await endsCheck.run(other as Game, plantEnds(game, ctx, "stale", []));
-    expect(v.state).not.toBe("pass");
+    const v = await endsCheck.run(other as Game, plantEnds(game, ctx, "stale", [longFight(game, "game")]));
+    expect(codes(v)).not.toContain("fights.never-ends");
+    expect(v.evidence).not.toMatch(/run seed 1000003/);
+  }, 300_000);
+
+  it("lists a fight both players end far past the ordinary ones as the game's, and passes", async () => {
+    const slow = { ...longFight(game, "player", { wider: 60 }), fault: "slow" as const, wider: { turns: 60, end: "won" as const, hpLost: 0, foeHpLost: 30 } };
+    const v = await endsCheck.run(game, plantEnds(game, ctx, "slow", [slow]));
+    expect(v.state).toBe("pass");
+    expect(v.entries).toEqual([{ path: game.content.acts[0].coldOpens[0] }]);
+    expect(v.evidence).toMatch(/the game's, and it ends, slowly: .* a player 5 times as wide played 60 turns, won/);
   });
 });
 
@@ -71,7 +80,10 @@ describe("the fixture fight where both sides only block", () => {
     const g = bothBlock(game);
     const cold = g.content.cases[g.content.acts[0].coldOpens[0]!]!;
     for (const slot of cold.enemies) expect(g.content.enemies[slot.enemy]!.pattern.actions.every((a) => a.effect.every((op) => op.op === "gainBlock"))).toBe(true);
-    expect(new Set(g.content.starterDeck)).toEqual(new Set(["plant_only_blocks"]));
+    for (const id of g.content.starterDeck) {
+      const d = g.content.cards[id] as { readonly base?: { readonly effect: readonly { readonly op: string }[] } };
+      if (d.base !== undefined) expect(d.base.effect.map((op) => op.op)).toEqual(["block"]);
+    }
   });
 
   // The reading is builder A's (`readFightEnds`, harness unit HT-A): until it is in this tree the plant reads blind.

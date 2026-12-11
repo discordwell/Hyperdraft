@@ -1,9 +1,9 @@
 // A fight neither side can finish (ledger B5.29-fights-end; the third game's Cell Nine, the first game's Graves): the
-// first act's cold open has foes that only raise their own Block, and the starter deck is cards that only block. Nobody
+// first act's cold open has foes that only raise their own Block, and every card of the starter only blocks. Nobody
 // can hurt anybody, so the fight never ends under any player; `fights.every-fight-ends` must fail it as the game's.
 
-import type { ActionCardDef, ActionDef, CardId, EnemyDef, Game } from "../../../packages/core/src/index.ts";
-import { actionId, cardId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, ActionDef, EnemyDef, Game } from "../../../packages/core/src/index.ts";
+import { actionId } from "../../../packages/core/src/index.ts";
 import type { Plant } from "../../checks/types.ts";
 
 export function bothBlock(game: Game): Game {
@@ -16,16 +16,20 @@ export function bothBlock(game: Game): Game {
       const hold: ActionDef = { id: actionId(`${slot.enemy}_holds`), name: "Holds", effect: [{ op: "gainBlock", amount: 5, target: { sel: "self" } }] };
       enemies[slot.enemy] = { ...e, pattern: { actions: [hold], opener: [], then: { kind: "cycle", order: [hold.id] }, swaps: [] }, triggers: [] };
     }
-  const guard = cardId("plant_only_blocks");
-  const only: ActionCardDef = { id: guard, name: "Only Blocks", rarity: "starter", archetype: "starter", type: "skill", symbols: [], base: { cost: 1, keywords: [], effect: [{ op: "block", amount: 5 }] }, upgraded: { cost: 1, keywords: [], effect: [{ op: "block", amount: 8 }] } };
-  const starterDeck: CardId[] = Array.from({ length: c.starterDeck.length }, () => guard);
-  return { ...game, content: { ...c, cards: { ...c.cards, [guard]: only } as Game["content"]["cards"], enemies: enemies as Game["content"]["enemies"], starterDeck } };
+  // Every card of the starter's own only blocks (each kept under its id, so the sim's workers take the change whole).
+  const cards: Record<string, unknown> = { ...c.cards };
+  for (const id of new Set(c.starterDeck)) {
+    const d = c.cards[id] as ActionCardDef | undefined;
+    if (d === undefined || !("base" in d)) continue;
+    cards[id] = { ...d, type: "skill", base: { ...d.base, effect: [{ op: "block", amount: 5 }] }, upgraded: { ...d.upgraded, effect: [{ op: "block", amount: 8 }] } };
+  }
+  return { ...game, content: { ...c, cards: cards as Game["content"]["cards"], enemies: enemies as Game["content"]["enemies"] } };
 }
 
 const plant: Plant = {
   id: "fights.both-block",
   rows: ["B5.29-fights-end"],
-  what: "the first act's cold open: foes that only raise their Block, and a starter deck of cards that only block",
+  what: "the first act's cold open: foes that only raise their Block, and a starter whose every card only blocks",
   async make(game, ctx) {
     return { game: bothBlock(game), ctx: { ...ctx, plant: plant.id } };
   },
