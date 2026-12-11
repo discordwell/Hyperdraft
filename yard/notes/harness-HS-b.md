@@ -21,7 +21,30 @@ should figure out why it's bad." And of a boss: "It means that he has to do thin
   it. Two turns of set-up are allowed. A boss felled on your first turn fails nothing; how often it happens is printed for
   each route, and listed when it is common.
 
-TABLE
+**What it reads on your second and third games today**, read only on copies of the games as their lanes hold them
+(the second game's T5 at db7939643, the third game's T5 at 653c1d7a4), on Hard, by the harness's players as they are
+now. On the second game neither player wins a run (0 of 200), so pay there is in fights a run, not runs won. My guess
+before each run is beside what it read.
+
+| Game | Measure | My guess before | What it read |
+|---|---|---|---|
+| Second | A place in the deck | about half a fight a run | **1.4 fights a run** (both players), three times my guess |
+| Second | Cards that pay little or nothing for their place | about half the pool | **8 of 22**: Raise the Fold, Lampstone, Hone, Pick, Topple, Mattock, Sledge, Burst the Vein |
+| Second | Light the Room | passes now (it is no longer dealt first) | **passes**, +0.74 fights a run |
+| Second | Struck Lode | passes, its ore | **passes**, +1.80 (the old expert +1.99) |
+| Second | The rule that deals the first hand | finds Cairn, Wall, Lampstone; lowers nothing | finds them, and Temper, Raise the Fold, Hone. **Raise the Fold is the new Light the Room**: dealt first in every fight it costs 0.78 a run; dealt like any other card it pays +0.45. The rule also lowers the deck for the starter's own Cairn and Lampstone, which I read as this player not using a first Cairn |
+| Second | The players disagree on a card | few | **none** |
+| Second, as you played it (the old rule) | Light the Room, Struck Lode | Light the Room fails, the rule costs it about a quarter fight | Light the Room **pays** (+0.23) for today's player, but the rule that dealt it first **costs it 0.32** and Struck Lode **0.62**, beyond the noise: the cause WHY found by hand, found by the harness. WHY's 14 points were runs won by a mended player this one is not |
+| Second | Taking cards pays | only the census's table beats taking none, by a little | the table beats taking none by **1.3 fights** by act 2's end (30% beat the Mason, against 0%); every first offer and taking at random lose about a fight |
+| Second | The next card costs | half a fight dead, two for five | **1.5** dead, **4.8** for five; one live card 1.1, five live about nothing |
+| Second | Bosses | all under the line; the King unread | all under the line; the King and the Shield-bearer, which no run reaches, read in the lab at 4% and 5% |
+| Third | A place in the deck | about nothing | **+0.13 [-0.05, +0.31]**, about nothing |
+| Third | Cards that pay little or nothing | some; I could not say which | **5 of 27**: I Bet I Can (13 fewer runs won in 100), Everybody Back In, Found You!, Head Count, Day One Hundred |
+| Third | Cards that play alike | not asked | **Raise the Stakes, Turn It Up, The Unboxing and Crowd Barrier play the same in every run**: what sets them apart does nothing from the starter (a count nothing feeds, or an effect that does nothing) |
+| Third | Taking cards pays | the table beats taking none | **every way of taking does**: first offer +1.6, random +1.3, the table +2.5 by act 1's boss (95% beat the Counting Man, against 57%) |
+| Third | Bosses | under the line | under it: the Counting Man 0% once the turns he stands at zero, held, are left out (53% before) |
+| Control | Aldous Stowe, the boss you called idle | fails | **passes** (5%): his moves still hit and break walls by this reading. The older check that reads a careless player (63%) still fails him |
+
 
 ---
 
@@ -49,7 +72,26 @@ at T3 for each new card; T3 holds only the mechanic document for a new game). Th
 the acts (A4, the boss), and the tuning stages (A6, F1, F3). A T3 round that reworks a built game can run the commands
 by hand, and its referee's text now asks for each card finding's cause and the test of it.
 
-RESULTS
+### The readings, for the maintainer
+
+Copies, read only, under `yard-hs-scratch/b/` (`y/` the lanes' games, `y2/` the build WHY read, `y3/` the build with
+Aldous Stowe), packages linked to this branch; results in `read/<game>/`. Each theory was written in the notes before
+its run (`harness-HS-b.notes.md`, "Readings on the live games").
+
+- Second game census: 200 runs an arm, 11,400 runs, 0.41 thread-hours, 745 s on two slots. Third game: 100 runs an arm
+  (the machine's load made 200 cost over an hour), 5,800 runs, 0.30 thread-hours, 550 s. The WHY build: two cards,
+  2,600 runs, 88 s. Growth: 100 runs an arm; the second game's table arm stalled once at 200 (a run that never ends),
+  which is what put the stall cap in (f5e8d4a77).
+- The first second-game reading showed five faults of the census itself, each fixed before the reading above: the
+  starter's cards read 0% in the first hand; the even deal's chance was capped, not exact; a card's own raises counted as
+  feeding the run; Lampstone "fed the run" while more of its runs died by act 1's end; act 3's bosses passed unread.
+  The third game showed three more: Tally won 8 more runs in 100 with a flat score (now a pass); Day One Hundred passed a
+  line of zero by a fiftieth of a fight (`census.pay-line` is now a tenth, proposed); the Counting Man read idle on turns
+  he stood at zero, held (now nobody's turn).
+- Where I was wrong: a place's price (three times my guess, both games' scale differs), Raise the Fold (not predicted),
+  Light the Room on the old rule (it pays a little for today's player), the third game's drafters (all beat taking
+  none), the meet (Drive Home in 60 to 73% of turns, not 45%), and the Aldous control (my reading passes him).
+
 
 ### What the checker must merge
 
@@ -76,6 +118,50 @@ RESULTS
 - The census avoids WHY ask 11 (`--card` deals the starter a tier down) by building its own deck at the starter's tier
   (a regression test in `packages/discover/test/census.test.ts`); the sim's own fix is A's item 6.
 
-NOTBUILT
+### Not built
 
-LIVE
+Worst first.
+
+1. **Every number waits on A's player.** The strongest player here is the ladder's top rung as built (the one-turn
+   search on the prior run policy). On the second game it wins no run, prices ore at 1 and takes no card, so its census
+   reads fights, not runs won, and its first-hand readings for the starter's own Cairn and Lampstone are more likely the
+   player than the game (LN90). WHY's fourteen points are runs won by the mended player; they read once A's player is
+   `censusPlayers`'s strongest (`packages/discover/bin/players.ts`).
+2. **The boss reading passes Aldous Stowe**, the boss the owner called idle: his moves hit, break walls and rime blocks
+   by this reading, as dealt and holding every flag. `fights.boss-acts` (the careless player) fails him. Until a reading
+   fails him, LN74 is held by the two checks together, and `boss.idle-line` has only its plants as failing controls.
+3. **A turn a boss spends raising its own strength** reads as doing nothing unless its shown move carries the status:
+   the sim's `FoeTurn` books no status a foe puts on itself (A's file).
+4. **The starter's engine** is what the modules state (`scales`): the second game's states only Drive Home, so the
+   meet reads Drive Home alone, not WHY's four cards. A module member stating what a card lifts would let it read them.
+5. **The parts "beside its block" and "silent"** need the game to state them (`CensusParts`); no live game does.
+6. **A failing card in its route's deck** is read only when the routes measure's result is beside the census (no live
+   run has one in its lab folder today).
+7. **The table drafter is the census's pay**, not A's selective drafter (`lift`, which reads `lift.json`).
+8. **A first-hand rule in a hook other than a module's `init`** is not seen. **Whether a card is laid in a set-up
+   card's place** (WHY ask 3's last print) is not read.
+9. **The third game's census ran at 100 runs an arm**, not `census.runs`; its intervals are about half again as wide.
+
+
+### What each live game must change
+
+- **The second game** (its next stage reads `run/lab/census.md` from T5's job): deal Raise the Fold, and every spike
+  that pays late, as any other card, as LN98 did for Light the Room and Struck Lode (dealt first it costs 0.78 fights a
+  run, dealt normally it pays +0.45); and it may state `censusParts` in `games/delve/players/census.ts` for the census
+  to read a failing card beside its block and silent.
+- **The third game** (its next stage reads the same): find why Raise the Stakes, Turn It Up, The Unboxing and Crowd
+  Barrier play the same in every run from the starter, and retune I Bet I Can (13 fewer runs won in 100) from its cause.
+- **Her Mark**: nothing; its census has not been read (about the strength measure's cost, twenty minutes and more).
+
+### The commands, after the merge, from `yard/`
+
+Each is safe to run twice: the census and the growth measure read their caches, keyed by content, engine and players.
+
+- `node_modules/.bin/vitest run packages/discover/test/census.test.ts packages/discover/test/growth.test.ts packages/discover/test/boss.test.ts`
+- `node_modules/.bin/vitest run --config harness/test/vitest.config.ts dud-census growth-pays boss-threatens strength-run`
+- `pnpm yard ledger check`
+- `pnpm discover:census --game delve --workers 2`, then `pnpm discover:growth --game delve --workers 2`, then
+  `pnpm discover:boss --game delve --workers 2` (the same for `beast`); or let T5's job write them into the run folder.
+- `pnpm yard check --check content.dud-census --game delve --workers 2` (and `balance.growth-pays`,
+  `content.boss-threatens`, `content.player-cause`).
+- A's reading, for `content.player-cause`, once A's branch is merged: `pnpm sim:cause --game delve --bot t2 --policy prior --hard --runs 200 --workers 2 --out runs/delve/lab/player-cause.json` (the census's strongest player).
