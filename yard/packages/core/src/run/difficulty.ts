@@ -61,7 +61,8 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
   const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
-  if (extra === 0) return moved;
+  // A case with no step (X4b) has no step to grow.
+  if (extra === 0 || moved.beats.length === 0) return moved;
   const largest = caseSteps(moved)[largestSymbolStep(caseSteps(moved))]?.key;
   const grown = (step: CaseStepDef): CaseStepDef => (step.key === largest ? withExtraSymbols(step, extra) : step);
   const [first, ...rest] = moved.beats.map((b) => ({ ...b, steps: [grown(b.steps[0]), ...b.steps.slice(1).map(grown)] as const }));
