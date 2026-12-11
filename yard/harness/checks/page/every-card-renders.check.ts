@@ -15,6 +15,8 @@ const ROW = "B5.29-renders";
 const check: Check = {
   id: "page.every-card-renders",
   rows: [ROW],
+  // A game's own row of the same fault (the second game's LN106, LN107) binds to it by `yard note --bind`.
+  gameRows: true,
   level: "engine",
   cls: "gate",
   stages: ["T7", "A1", "A3", "G2", "G4", "J1", "F1", "F6"],

@@ -23,6 +23,8 @@ const FIX = "draw what the engine's own step does: read the number or the place 
 const check: Check = {
   id: "page.says-true",
   rows: [ROW],
+  // A game's own row of the same fault (the second game's LN106, LN107) binds to it by `yard note --bind`.
+  gameRows: true,
   level: "engine",
   cls: "gate",
   stages: ["T7", "A1", "A3", "G2", "G4", "J1", "F1", "F6"],

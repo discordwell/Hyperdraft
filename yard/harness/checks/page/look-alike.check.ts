@@ -112,6 +112,8 @@ export function pageAlike(seen: readonly { readonly name: string; readonly openi
 const check: Check = {
   id: "page.look-alike",
   rows: [ROW],
+  // A game's own row of the same fault (the second game's LN106, LN107) binds to it by `yard note --bind`.
+  gameRows: true,
   level: "engine",
   cls: "advisory",
   stages: ["T4", "T7", "A3", "F1"],
