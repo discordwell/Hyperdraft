@@ -2,7 +2,7 @@
 // card only when a measured table says the card lifts the deck it has; the random drafter takes or skips at random.
 // With take-none and take-the-first-offer they answer "does taking cards pay".
 //
-// The table is written by the census (the dud census, WHY.md ask 3, builder B's), read here. Its shape is below.
+// The table is written by the dud census (WHY.md ask 3) and read here. Its shape is below.
 
 import { readFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, Observation } from "@yard/core";
