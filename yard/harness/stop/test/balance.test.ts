@@ -231,6 +231,25 @@ describe("damage credited by the log", () => {
     ]);
     expect(r.endsTurn).toBe(true);
   });
+
+  it("credits a loss whose event names its card to that card, before what came before it or a status's tick", () => {
+    const got = new Map<string, number>();
+    const log = [
+      {
+        block: "endTurn",
+        children: [
+          { e: "mech", by: "course", ev: "fired", n: 1, told: "Block 1: Pick fires." },
+          { e: "hp", unit: { unit: "enemy", uid: 1 }, delta: -3, after: 10, cause: "bleeding", by: { src: "card", card: 7, attack: false } },
+          { e: "hp", unit: { unit: "enemy", uid: 1 }, delta: -2, after: 8, cause: "bleeding" },
+        ],
+      },
+    ];
+    walkStep(game, before, log, ["Drive Home", "Pick"], (s, n) => got.set(s, (got.get(s) ?? 0) + n));
+    expect([...got]).toEqual([
+      ["Drive Home", 3],
+      ["Bleeding", 2],
+    ]);
+  });
 });
 
 describe("the words for a lifted move", () => {

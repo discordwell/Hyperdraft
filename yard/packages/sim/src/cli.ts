@@ -44,6 +44,8 @@ import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
 import { BENCH } from "./bench.ts";
+import { resolve } from "node:path";
+import type { DraftSpec } from "./drafter.ts";
 
 export type Config = {
   readonly spec: BotSpec;
@@ -152,6 +154,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let runTemp: number | undefined;
   let route: "random" | undefined;
   let salt = 17;
+  let draft: DraftSpec | undefined;
   const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
@@ -252,6 +255,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       case "--salt":
         salt = int(flag, next());
         break;
+      case "--draft":
+        draft = parseDraft(next());
+        break;
       case "--beam":
         t2.beam = int(flag, next());
         break;
@@ -347,9 +353,26 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
+    ...(draft === undefined ? {} : { draft: draft.kind === "random" ? { ...draft, salt } : draft }),
   };
   const game = manifestOf(gameId ?? DEFAULT_GAME);
   return { game: gameRefOf(game), gameId: game.id, spec, overrides: { ...(named === undefined ? {} : { named }), tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, runlog, skill };
+}
+
+/**
+ * `--draft`: who takes a card at a reward (drafter.ts). "none", "first", "random" (one in two) or "random:P" (P from 0
+ * to 1), and "lift:PATH" (a census's lift table; "lift-any:PATH" reads one made on other content).
+ */
+export function parseDraft(v: string): DraftSpec {
+  if (v === "none" || v === "first") return { kind: v };
+  if (v === "random" || v.startsWith("random:")) {
+    const take = v === "random" ? 0.5 : Number(v.slice("random:".length));
+    if (!Number.isFinite(take) || take < 0 || take > 1) throw new Error(`--draft random:P needs P from 0 to 1, got ${v}`);
+    return { kind: "random", take, salt: 17 };
+  }
+  if (v.startsWith("lift:")) return { kind: "lift", table: resolve(v.slice("lift:".length)) };
+  if (v.startsWith("lift-any:")) return { kind: "lift", table: resolve(v.slice("lift-any:".length)), anyContent: true };
+  throw new Error("--draft takes none, first, random, random:P, lift:PATH or lift-any:PATH");
 }
 
 /**
@@ -395,6 +418,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
   if (s.route !== undefined) parts.push("route=random");
+  if (s.draft !== undefined) parts.push(`draft=${s.draft.kind === "random" ? `random:${s.draft.take}` : s.draft.kind}`);
   const salt = s.fallible?.salt ?? s.spread?.salt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));

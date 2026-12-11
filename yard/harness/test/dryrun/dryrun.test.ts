@@ -364,7 +364,7 @@ describe("what fails a gate besides its checks", () => {
       expect(merged()).toBe(false);
       expect(run.state().stages["T1"]!.hold).toMatch(/the session's judgment/);
       // Judged to fail: a fix round, as a failed gate sends one.
-      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "two claims carry no tag" }] });
+      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "two claims carry no tag", unmet: [1] }] });
       expect(run.state().stages["T1"]!.round).toBe(2);
       expect(merged()).toBe(false);
       await drive(run, check(fails), (o) => judgeOf(o, 2));
@@ -389,7 +389,7 @@ describe("what fails a gate besides its checks", () => {
     const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T1" && j.round === round);
     try {
       await drive(run, check(fails), (o) => judgeOf(o, 1));
-      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "read more strictly than the gate's words" }] });
+      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "read more strictly than the gate's words", unmet: [1] }] });
       const failed = run.state().stages["T1"]!;
       expect([failed.round, failed.status, failed.loop.fix]).toEqual([2, "ready", 1]);
       const out = await run.advance({ regate: { stage: "T1", why: "the judgment misread the gate" } });
@@ -411,6 +411,152 @@ describe("what fails a gate besides its checks", () => {
       run.remove();
     }
   });
+
+  // Regression (BRIEF 5.29, LN85, 2026-12-10): the session failed the third game's mechanic twice on findings its own
+  // referee said were not the gate's words, and the fix ladder's third rung then threw the round out for five new drafts.
+  // A fail names which of the gate's own words is not met and is refused with none; a pass carries each finding of
+  // tuning forward as a late note placed at the stage that does it; the judge line numbers the gate's words.
+  it("a judgment of fail names the gate's words it finds unmet, and a pass carries findings forward as late notes", async () => {
+    const run = new DryRun({ ...CLEAN, name: "a judgment that carries tuning forward" }, ["T1"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T1" && j.round === round);
+    try {
+      const waits = await drive(run, check(fails), (o) => judgeOf(o, 1));
+      expect(waits.judge[0]!.line).toContain("(1) research.tags: every claim tagged read, counted, inferred or judged");
+      expect(waits.judge[0]!.line).toContain("--unmet <n>");
+      await expect(run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "a card is weak in play" }] })).rejects.toThrow(/a fail names which of the gate's own words is not met, with --unmet <n>\[,<n>\]: \(1\) research\.tags/);
+      await expect(run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "a card is weak in play", unmet: [9] }] })).rejects.toThrow(/--unmet 9 names no part of the gate's words/);
+      expect(run.state().stages["T1"]!.round).toBe(1);
+      expect(existsSync(join(run.dir, "judged", "T1.r1.json"))).toBe(false);
+      const finding = "Light the Room is weak in play: find why before it is retuned, and keep the round that found it.";
+      const pass = { judged: [{ stage: "T1", verdict: "pass" as const, why: "the gate's own words are met", carry: [{ stage: "T5", finding }] }] };
+      await run.advance(pass);
+      await run.advance(pass);
+      const notes = maybe(join(run.dir, "late-notes.md"));
+      expect(notes.split(finding).length - 1).toBe(1);
+      expect(notes).toMatch(/- by: maintainer\n- rule: Light the Room is weak in play[^\n]*\n(- [^\n]*\n)*- placed: T5/);
+      expect(ofKind(run.journal(), "merge").filter((r) => r.stage === "T1")).toMatchObject([{ round: 1 }]);
+      const said = ofKind(run.journal(), "by hand").find((r) => r.key === "by-hand|judged|T1|r1");
+      expect(String(said?.["what"])).toMatch(/carried forward as late notes: LN\d+ at T5/);
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  });
+
+  // The same regression, its ladder: the rung that starts fresh drafts (T3's third, `new-drafts`) is reached only when the
+  // gate failed on its own words twice running. A round whose failure was recorded before judgments named the gate's
+  // words (here written as an older advance wrote it) is not one: the round after it revises the work instead.
+  it("fresh drafts follow only two failures of the gate's own words in a row", async () => {
+    const run = new DryRun({ ...CLEAN, name: "the ladder keeps a round" }, ["T3"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
+    const roleAt = (round: number) => {
+      const st = run.state().stages["T3"]!;
+      expect(st.round).toBe(round);
+      return st.role;
+    };
+    try {
+      await drive(run, check(fails), (o) => judgeOf(o, 1));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
+      expect(roleAt(2)).toBe("revise");
+      await drive(run, check(fails), (o) => judgeOf(o, 2));
+      // Round 2 judged as an advance before this change judged it: a fail that names none of the gate's words.
+      writeFileSync(join(run.dir, "judged", "T3.r2.json"), `${JSON.stringify({ stage: "T3", verdict: "fail", why: "a card is weak in play", at: run.now() }, null, 2)}\n`);
+      await run.advance();
+      expect(roleAt(3)).toBe("revise");
+      await drive(run, check(fails), (o) => judgeOf(o, 3));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1] }] });
+      // Round 3 failed on the gate's words, round 2 not: the third rung waits, and round 4 revises.
+      expect(roleAt(4)).toBe("revise");
+      expect(ofKind(run.journal(), "listed").some((r) => r.key === "kept|T3|r3")).toBe(true);
+      await drive(run, check(fails), (o) => judgeOf(o, 4));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1, 2] }] });
+      // Twice running now: past the ladder's ceiling, the premise attack follows as before.
+      expect(roleAt(5)).toBe("premise");
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  }, 600_000);
+
+  // The independent check of the same unit (HS check, 2026-12-11): three findings carried at once each reach their own
+  // stage, and two failures that name none of the gate's words in a row never throw a round out.
+  it("a pass that carries three findings files three late notes, each at its stage, with ids of their own, once", async () => {
+    const run = new DryRun({ ...CLEAN, name: "three findings carried" }, ["T1"]);
+    const fails: string[] = [];
+    try {
+      await drive(run, check(fails), (o) => o.judge.some((j) => j.stage === "T1" && j.round === 1));
+      const carry = [
+        { stage: "T3", finding: "The pick reads weak in play: find its cause in the mechanic before a number moves." },
+        { stage: "T5", finding: "The lamp costs a place in the first hand: read it dealt as any other card." },
+        { stage: "A3", finding: "Two lights open with the same words: give each words of its own." },
+      ];
+      const pass = { judged: [{ stage: "T1", verdict: "pass" as const, why: "the gate's own words are met", carry }] };
+      await run.advance(pass);
+      await run.advance(pass);
+      const notes = maybe(join(run.dir, "late-notes.md"));
+      const ids: string[] = [];
+      for (const c of carry) {
+        expect(notes.split(c.finding).length - 1, c.stage).toBe(1);
+        const at = notes.match(new RegExp(`## (LN\\d+)\\n\\n(- [^\\n]*\\n)*- rule: ${c.finding.slice(0, 20)}[^\\n]*\\n(- [^\\n]*\\n)*- placed: ${c.stage}\\n`));
+        expect(at, c.stage).not.toBeNull();
+        ids.push(at![1]!);
+      }
+      expect(new Set(ids).size).toBe(3);
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  });
+
+  it("two failures in a row that name none of the gate's words keep the round: no fresh drafts", async () => {
+    const run = new DryRun({ ...CLEAN, name: "two tuning fails" }, ["T3"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
+    const roleAt = (round: number) => {
+      const st = run.state().stages["T3"]!;
+      expect(st.round).toBe(round);
+      return st.role;
+    };
+    try {
+      await drive(run, check(fails), (o) => judgeOf(o, 1));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
+      expect(roleAt(2)).toBe("revise");
+      for (const round of [2, 3]) {
+        await drive(run, check(fails), (o) => judgeOf(o, round));
+        // A fail on a finding of tuning, as an advance wrote it before a fail had to name the gate's words.
+        writeFileSync(join(run.dir, "judged", `T3.r${round}.json`), `${JSON.stringify({ stage: "T3", verdict: "fail", why: "a card is weak in play", at: run.now() }, null, 2)}\n`);
+        await run.advance();
+      }
+      expect(roleAt(4)).toBe("revise");
+      expect(ofKind(run.journal(), "listed").some((r) => r.key === "kept|T3|r3")).toBe(true);
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  }, 600_000);
+
+  it("fresh drafts start once the gate failed on its own words twice running", async () => {
+    const run = new DryRun({ ...CLEAN, name: "the ladder's fresh drafts" }, ["T3"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T3" && j.round === round);
+    try {
+      await drive(run, check(fails), (o) => judgeOf(o, 1));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit", unmet: [1] }] });
+      await drive(run, check(fails), (o) => judgeOf(o, 2));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract still does not fit", unmet: [1] }] });
+      const st = run.state().stages["T3"]!;
+      expect([st.round, st.role]).toEqual([3, "revise"]);
+      await drive(run, check(fails), (o) => judgeOf(o, 3));
+      await run.advance({ judged: [{ stage: "T3", verdict: "fail", why: "the contract does not fit a third time", unmet: [1] }] });
+      const third = run.state().stages["T3"]!;
+      expect([third.round, third.role]).toEqual([4, "new-drafts"]);
+      expect(fails).toEqual([]);
+    } finally {
+      run.remove();
+    }
+  }, 600_000);
 
   // Regression (the same day): the first cut of that regate withdrew a judgment of pass too, when the stage's end was
   // refused after it (a process left in the lane), so a gate the session had passed waited to be judged a second time.

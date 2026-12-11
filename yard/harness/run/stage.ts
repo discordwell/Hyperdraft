@@ -39,6 +39,7 @@ import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
+import { carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
 
@@ -684,6 +685,21 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     }
     if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
+  }
+  // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts).
+  const trunkAt = L.sha(a.repo, c.trunk);
+  if (!L.isHarnessStage(a.stage) && trunkAt !== null) {
+    const began = Date.now();
+    const gfx = loopsOf(c, lanes).some((l) => l.cmd.join(" ") === "pnpm gfx");
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: LIMITS["loop.game"].value * 1000 });
+    if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
+    lines.push(...cl.lines);
+    if (cl.fault !== null) return cl.fault;
+    if (cl.carried !== undefined && runs !== null) {
+      const carried = carryClientRed(join(runs, a.game), a.game, a.stage, cl.carried, new Date().toISOString());
+      if (carried === null) return { code: "client.red", path: a.game, message: `the ${a.game} client is red where the trunk's rules leave it green (${cl.carried.length} lines), and no later stage draws the game to mend it` };
+      lines.push(`the client's red is carried as ${carried.note.id}, placed at ${carried.stage}`);
+    }
   }
   if (L.isHarnessStage(a.stage)) {
     for (const cmd of ["selftest", "backtest"]) {

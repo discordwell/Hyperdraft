@@ -1,6 +1,13 @@
 // pnpm discover:strength --game <id>|<module>#<export> [--regular] [--out FILE] [--workers N] [--seed N]
 //                        [--fights N] [--drafts N] [--draft-size N] [--keep N] [--beam N] [--cards a,b] [--cache DIR] [--no-cache]
-//                        [--summary FILE]
+//                        [--summary FILE] [--cause FILE] [--cause-fights N] [--reward-fights N] [--no-reward-work]
+//
+// Each reward card is also read in the starter with one copy added, on the gauntlet's first --reward-fights fights (30
+// by default), its work judged as a starter card's (HQ's not-built 1); --no-reward-work skips it.
+//
+// --cause FILE: whether the pilot is the cause of what the measure read (LN86, LN90; sim player-cause.ts): the starter's
+// first N fights of the gauntlet (--cause-fights, 24 by default) played by the pilot, each turn it searched read again by
+// a search five times as wide, and played again by that wider pilot, paired fight by fight. Written to FILE as JSON.
 //
 // The strength measure (BRIEF 5.24, ledger LN70; src/strength.ts): every card a player can hold, the starter's
 // included, read for what it is worth with nothing arranged, in the starter as dealt and in random drafts, on every
@@ -18,11 +25,12 @@ import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import type { Fight, Gauntlet, Pilot } from "../src/index.ts";
 import { DiskCache, Lab, Pool, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
-import { makeBot } from "@yard/sim";
+import { makeBot, readFightsCause } from "@yard/sim";
+import { fightSeed, fightStart } from "../src/lab.ts";
 import { withSlots } from "../../lock/src/index.ts";
 import { walkStep } from "../../../harness/stop/balance.ts";
 import type { StrengthMeasured } from "../src/strength.ts";
-import { STRENGTH_SHAPE, engineHash, judgeStrength, measureStrength, starterWork, strengthSalt, strengthSeedBase } from "../src/strength.ts";
+import { STRENGTH_SHAPE, engineHash, judgeStrength, measureStrength, rewardWorkOf, starterWork, strengthSalt, strengthSeedBase } from "../src/strength.ts";
 import { renderStrength } from "../src/strength-report.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -88,9 +96,26 @@ const measured = await measureStrength({
   log,
 });
 
+// Whether the pilot is the cause (sim player-cause-fights.ts): the starter's first fights, on one slot of the worker lock.
+const causeOut = flag("--cause");
+if (causeOut !== undefined) {
+  const n = Number(flag("--cause-fights") ?? 24);
+  const starts = gauntlet.fights.flatMap((f, i) => Array.from({ length: gauntlet.shuffles }, (_, k) => fightStart(game, { deck: start.build.deck, relics: [] }, f, fightSeed(gauntlet, i, k)))).slice(0, n);
+  const cause = await withSlots(1, () => readFightsCause({ game, gameId: isId ? gameArg : ref.export, arm: `the starter's first ${starts.length} fights of the strength gauntlet, ${difficulty}`, starts, spec: pilot.bot, death }), { what: "strength cause" });
+  mkdirSync(dirname(resolve(causeOut)), { recursive: true });
+  writeFileSync(resolve(causeOut), `${JSON.stringify(cause, null, 1)}\n`);
+  log(`strength: the pilot as the cause: ${cause.verdict}; ${cause.turns.beaten} of ${cause.turns.read} turns beaten; ${cause.headline.name} ${cause.headline.diff.toFixed(2)} [${cause.headline.lo.toFixed(2)}, ${cause.headline.hi.toFixed(2)}] wider${cause.reasons.map((r) => `\n  ${r}`).join("")}`);
+}
+
 // The starter's own work, its fights played here on one slot of the worker lock: who took the health off foes.
 const work = await withSlots(1, () => starterWork({ game, bot: makeBot(game, pilot.bot), starter: { deck: start.build.deck, relics: [] }, gauntlet, credit: walkStep as never }), { what: "strength work" });
 log(`strength: the starter's work read over ${work.fights} fights`);
+// Each reward card's work in the starter it joins (HQ's not-built 1), on the first fights of the gauntlet.
+const rewardFights = Number(flag("--reward-fights") ?? 30);
+const rewardWork = has("--no-reward-work")
+  ? undefined
+  : await withSlots(1, () => rewardWorkOf({ game, bot: makeBot(game, pilot.bot), starter: { deck: start.build.deck, relics: [] }, gauntlet, credit: walkStep as never, cards: pool, fights: rewardFights }), { what: "strength reward work" });
+if (rewardWork !== undefined) log(`strength: ${rewardWork.length} reward cards' work read in the starter, ${rewardWork[0]?.work.fights ?? 0} fights each`);
 
 const result: StrengthMeasured = {
   tool: "discover:strength",
@@ -108,6 +133,7 @@ const result: StrengthMeasured = {
   drafts: measured.drafts,
   cards: measured.cards,
   work,
+  ...(rewardWork === undefined ? {} : { rewardWork }),
   spent: { fights: runPool.fights, threadHours: Math.round((runPool.threadSeconds() / 3600) * 1000) / 1000 },
 };
 mkdirSync(dirname(out), { recursive: true });

@@ -7,6 +7,8 @@ import type { Action, ActionKey, Game, GameState, LegalAction, Observation } fro
 import { actionKey } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
+import type { Drafter } from "./drafter.ts";
+import { draftKey } from "./drafter.ts";
 import type { RunPolicy } from "./policy.ts";
 import type { RunVariant, Scored } from "./run-policy.ts";
 import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
@@ -65,9 +67,11 @@ export type BotOptions = {
   readonly variant: RunVariant;
   readonly fallible: Fallible | null;
   readonly spread: RunSpread | null;
+  /** Who takes a card at a reward in the run policy's place (drafter.ts), or null for the run policy's own pick. */
+  readonly draft: Drafter | null;
 };
 
-export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null };
+export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null, draft: null };
 
 /** The legal action a bot's choice is, or a throw: one the observation lists, or any answer to its pending scry. */
 export function legalFor(obs: Observation, action: Action): LegalAction {
@@ -92,6 +96,8 @@ export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fal
 /** The run policy's decision: the best-scored action, or with a spread a card reward's or board day's option drawn by its score; `key` is the public state's (model.ts). */
 export function runDecision(game: Game, obs: Observation, o: BotOptions, key: number): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
+  const drafted = o.draft === null ? null : draftKey(o.draft, obs, ranked[0]!.legal.key, key);
+  if (drafted !== null) return { key: drafted, steps: 0, search: null };
   const d = o.spread;
   const spread = obs.screen.view === "board" || (obs.screen.view === "reward" && obs.screen.choice.choice === "card");
   if (d === null || d.temp <= 0 || !spread) return { key: ranked[0]!.legal.key, steps: 0, search: null };
@@ -169,6 +175,8 @@ export function followPlan(rest: PlanStep[], game: Game, sample: GameState): Act
  */
 export class SearchBot implements Bot {
   readonly name: string;
+  /** The plan its last search chose and the sample it searched (player-cause.ts names it beside a wider search's). */
+  last: { readonly plan: Plan; readonly sample: GameState } | null = null;
   private rest: PlanStep[] = [];
   private readonly params: T2Params;
   private readonly game: Game;
@@ -179,11 +187,14 @@ export class SearchBot implements Bot {
     this.o = o;
     this.greedy = greedy;
     this.name = greedy ? "greedy" : "t2";
-    this.params = greedy ? { ...o.t2, maxNodes: 1, chanceSamples: 0 } : o.t2;
+    // G1 grows the turn's end one card at a time too (a beam of 1): on a game whose whole turn is the end-turn payload
+    // (delve's row) it played the searching player's rows exactly (ask T3-greedy-turn).
+    this.params = greedy ? { ...o.t2, maxNodes: 1, chanceSamples: 0, beam: 1 } : o.t2;
   }
 
   reset(): void {
     this.rest = [];
+    this.last = null;
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
@@ -199,6 +210,7 @@ export class SearchBot implements Bot {
     const counter: SearchCounter = { steps: 0 };
     const result = searchTurn(this.game, sample, this.params, counter);
     const chosen = pickNear(result.plans, (p) => p.value, this.o.fallible, model.key);
+    this.last = { plan: chosen, sample };
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
     if (!this.greedy) this.rest = planRest(this.game, sample, actions, counter);

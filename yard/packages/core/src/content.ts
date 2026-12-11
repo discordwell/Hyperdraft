@@ -694,6 +694,14 @@ export type Tuning = {
   readonly topTier?: number;
   /** The tier the starter deck's cards start at (X4b; delve's slate), and a found card too (rewards.ts `foundTier`). Absent: 0. */
   readonly starterTier?: number;
+  /**
+   * What the players price a fight's carry into the run at (HS-a; WHY.md ask 2): the run's resource a module keeps (delve's
+   * ore, which the forge turns into raises), as a multiple of the module's own leaf price of it (`Mechanic.value`'s
+   * `runWorth`). Absent: 1. A leaf prices the resource by what it buys next; a raise pays on every later fight, so a
+   * player at 1 can skip the run's growth. Set it where the growth-use reading (sim growth.ts) fails the measuring player
+   * for using less of the run's growth than a person: delve's strong player raised 16.55 times a run at 3 and 4.74 at 1.
+   */
+  readonly runWorth?: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**

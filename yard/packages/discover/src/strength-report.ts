@@ -14,7 +14,7 @@ export function renderStrength(m: StrengthMeasured, j: StrengthJudged): string {
     "",
     `The line: a card carries a deck when its excess is at least ${j.line.times} times the next strongest card's, with the resampled bound at least ${j.line.bound}, and at least ${Math.round(j.line.share * 100)}% of the starting health a fight (${(j.line.share * m.hp).toFixed(1)}); at most ${j.line.group} cards carry one together.`,
     "",
-    j.workFails.length === 0 ? "**No starter card does the starter's work.**" : `**Does the starter's work: ${j.workFails.map((x) => `${x.name}, ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort (${f1(100 * x.excess)} points)`).join("; ")}.**`,
+    j.workFails.length === 0 ? "**No card does the starter's work.**" : `**Does the starter's work: ${j.workFails.map((x) => `${x.name}${x.reward === true ? " (a reward card, added to the starter)" : ""}, ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort (${f1(100 * x.excess)} points)`).join("; ")}.**`,
     "",
     j.fails.length === 0 ? "**No card carries a deck with nothing arranged.**" : `**Carries a deck with nothing arranged: ${j.fails.map((x) => `${x.name}${x.inStarter ? " (the starter's)" : ""} in the ${x.context}, ${f1(x.excess)} against ${x.next}'s ${f1(x.nextExcess)}: ${t1(x.times)} (bound ${x.timesLo})`).join("; ")}.**`,
   ];
@@ -25,6 +25,12 @@ export function renderStrength(m: StrengthMeasured, j: StrengthJudged): string {
     lines.push(`${w.fights} fights of the starter as dealt. A card's share of the health the starter took off foes, against its share of the effort (the steps it acted in, weighted by its cost) of the starter's cards that took any. ${Math.round(100 * w.uncredited)}% of the health was taken by no card of the starter (a status's ticks, a relic), ${Math.round(100 * w.unnamed)}% of it in events that name no card at all. The line: a card whose share of the damage exceeds its share of the effort by ${Math.round(100 * j.line.work)} points or more, beyond the noise.`, "");
     lines.push("| Card | Damage | Effort | Excess [90%] |", "|---|---|---|---|");
     for (const x of w.cards) lines.push(`| ${x.name}${w.carries.includes(x.card) ? " **does the work**" : ""} | ${Math.round(100 * x.dealt)}% | ${Math.round(100 * x.effort)}% | ${f1(100 * x.excess)} [${f1(100 * x.lo)}, ${f1(100 * x.hi)}] pts |`);
+  }
+  if (j.rewardWork.length > 0) {
+    lines.push("", "## Each reward card in the starter", "");
+    lines.push(`Each reward card the starter does not hold, one copy added to it, its work read as a starter card's on the same line.`, "");
+    lines.push("| Card | Damage | Effort | Excess [90%] |", "|---|---|---|---|");
+    for (const x of j.rewardWork) lines.push(`| ${x.name}${j.workFails.includes(x) ? " **does the work**" : ""} | ${Math.round(100 * x.dealt)}% | ${Math.round(100 * x.effort)}% | ${f1(100 * x.excess)} [${f1(100 * x.lo)}, ${f1(100 * x.hi)}] pts |`);
   }
   for (const c of j.contexts) {
     lines.push("", c.context === "starter" ? "## In the starter as dealt" : "## In random drafts (printed beside the verdict; they decide nothing)", "");

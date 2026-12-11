@@ -1,0 +1,250 @@
+// Whether a measure's player is the cause of what the measure read (ledger LN86, LN90; yard/notes/delve-why/WHY.md ask
+// 1's check). A measure's arm is played again by a wider player, the same player searching wider (several times the
+// beam and the node cap), paired by seed. Two readings come of it:
+//
+// - Turn by turn, on the arm's own play: at each turn the arm's player searched, the wider player searches the same
+//   public sample, scored by the same leaf. A turn is beaten when the wider search's best is more than `margin` above
+//   the play made. A player that misses a play a wider search finds on that leaf misses it for want of width, not for a
+//   wrong leaf. A turn whose wider best stops at a draw is not judged: it is valued on a few samples, and the best of
+//   more such plans is the luckiest (the first game: such turns were most of the worst).
+// - The headline: the arm's own number (runs won, a fight's value) played by both, paired by seed, with its interval.
+//
+// The reading fails ("player") when more than `turnShare` of the turns read are beaten, or when the headline moves
+// with an interval that excludes 0. Either way the arm's number is the player's as much as the game's, and is not
+// trusted until the player is mended (LN90).
+
+import type { CardUid, Game, GameState, Observation } from "@yard/core";
+import { defOf, payloadsOf } from "@yard/core";
+import type { Bot, Decision, SearchBot } from "./bots.ts";
+import type { PublicModel } from "./model.ts";
+import { mix } from "./model.ts";
+import type { BotSpec } from "./task.ts";
+import type { Plan, T2Params } from "./turn-search.ts";
+import { T2_DEFAULTS, searchTurn } from "./turn-search.ts";
+
+/** The lines a reading is judged by. */
+export type PlayerCauseLimits = {
+  /** HP by which the wider search's best must beat the play made for the turn to count as beaten. */
+  readonly margin: number;
+  /** The share of turns read that may be beaten. */
+  readonly turnShare: number;
+  /** How many times the arm's player's beam and node cap the wider player searches. */
+  readonly width: number;
+  /** One turn in this many is read again (1: every turn), chosen by the public state. */
+  readonly every?: number;
+};
+
+/** WHY.md ask 1: more than 1 HP in more than 2% of turns, at five times the beam. */
+export const PLAYER_CAUSE_LIMITS: PlayerCauseLimits = { margin: 1, turnShare: 0.02, width: 5 };
+
+/** One beaten turn: where it was, what the arm's player ended the turn on, and what the wider search found. */
+export type TurnGap = {
+  /** The run's seed; in an arm of fights, the fight's place in the arm. */
+  readonly seed: number;
+  /** The fight in the run (or the lab's fight), from 0. */
+  readonly fight: number;
+  readonly turn: number;
+  /** The wider search's best less the play made, in HP at the leaf. */
+  readonly gain: number;
+  /** The plan each made, as the screen names it: its plays, then how it ended the turn. */
+  readonly made: string;
+  readonly wider: string;
+};
+
+/** The turn-by-turn reading. */
+export type TurnsRead = {
+  /** Turns the arm's player searched, each read again by the wider player. */
+  readonly read: number;
+  /** Turns the wider search beat by more than the margin. */
+  readonly beaten: number;
+  /** beaten / read; 0 when none were read. */
+  readonly share: number;
+  /** The mean gain over the beaten turns, in HP. */
+  readonly meanGain: number;
+  /** Turns not judged: the wider search's best stops at a draw, valued on samples (WatchRead.chance). */
+  readonly chance: number;
+  /** The largest gains, at most ten, largest first. */
+  readonly worst: readonly TurnGap[];
+};
+
+/** The headline, both ways, paired by seed. */
+export type HeadlineRead = {
+  /** What the number is, in words: "runs won", "a fight's value". */
+  readonly name: string;
+  /** Pairs read. */
+  readonly n: number;
+  readonly base: number;
+  readonly wider: number;
+  /** wider less base, its 95% interval. */
+  readonly diff: number;
+  readonly lo: number;
+  readonly hi: number;
+  /** Pairs the wider player did better in, and worse in. */
+  readonly gained: number;
+  readonly lost: number;
+  /** Runs each arm stalled (sim harness.ts endAtCap), counted apart from wins and losses; absent for fights. */
+  readonly stalled?: { readonly base: number; readonly wider: number };
+};
+
+/**
+ * "trusted": neither reading fails. "player": a reading fails, and `reasons` says which in words. "blind": the arm's
+ * player does not search a turn (a random player, a run policy alone), so no turn could be read.
+ */
+export type PlayerCauseVerdict = "trusted" | "player" | "blind";
+
+/** The reading's result: what a check binds and a measure prints beside its own number. */
+export type PlayerCause = {
+  readonly tool: "player-cause";
+  readonly game: string;
+  /** The arm read, in words: "the starter on Hard, dev seeds 0 to 199". */
+  readonly arm: string;
+  readonly player: BotSpec;
+  readonly wider: BotSpec;
+  readonly limits: PlayerCauseLimits;
+  readonly turns: TurnsRead;
+  readonly headline: HeadlineRead;
+  readonly verdict: PlayerCauseVerdict;
+  readonly reasons: readonly string[];
+};
+
+// ---------------------------------------------------------------------------
+// The wider player, and the arm's player watched by it
+
+/** The player searching `width` times as wide: its beam and node cap, in the play tree and in the payload growth. */
+export function widerSpec(spec: BotSpec, width: number): BotSpec {
+  const t2 = { ...T2_DEFAULTS, ...spec.t2 };
+  const { watch: _, ...own } = spec;
+  return { ...own, t2: { ...spec.t2, beam: t2.beam * width, maxNodes: t2.maxNodes * width } };
+}
+
+/** A beaten turn as the watching bot keeps it; the runner adds the run's seed. */
+export type WatchedGap = Omit<TurnGap, "seed">;
+
+/**
+ * What a watched player's run read: turns searched and read again, the beaten ones, and the turns not judged because the
+ * wider search's best stops at a draw (`chance`): a plan cut at a chance play is valued on a few samples, and the best
+ * of many such plans is the luckiest, so the wider search would beat the play made by its sampling alone.
+ */
+export type WatchRead = { readonly read: number; readonly beaten: readonly WatchedGap[]; readonly chance?: number };
+
+/** How a plan is named in a reading: its plays by card, then the turn's end as the screen names it. */
+function planWords(game: Game, sample: GameState, plan: Plan): string {
+  const card = (uid: CardUid) => sample.run.deck[uid] === undefined ? `#${uid}` : defOf(game, sample.run, uid).name;
+  const plays = plan.plays.map((a) => (a.t === "play" ? card(a.card) : a.t));
+  const end = plan.end === null ? (plan.chance ? "a draw" : "the fight's end") : payloadsOf(game).name(plan.end, card);
+  return [...plays, end].join(", then ");
+}
+
+/**
+ * The arm's player, with each turn it searched read again by the wider search on the same public sample (model.ts
+ * `sample(0)`, the one it searched). Its decisions are the arm's player's own: the watch changes no play.
+ */
+export class WatchedBot implements Bot {
+  readonly name: string;
+  private read = 0;
+  private chance = 0;
+  private beaten: WatchedGap[] = [];
+  private fight = -1;
+  private last: { readonly caseId: string; readonly turn: number } | null = null;
+  private readonly game: Game;
+  private readonly inner: SearchBot;
+  private readonly wider: T2Params;
+  private readonly margin: number;
+  private readonly every: number;
+  constructor(game: Game, inner: SearchBot, wider: T2Params, margin: number, every = 1) {
+    this.game = game;
+    this.inner = inner;
+    this.wider = wider;
+    this.margin = margin;
+    this.every = Math.max(1, Math.floor(every));
+    this.name = inner.name;
+  }
+
+  reset(): void {
+    this.inner.reset();
+    this.read = 0;
+    this.chance = 0;
+    this.beaten = [];
+    this.fight = -1;
+    this.last = null;
+  }
+
+  /** What the run so far read. */
+  watch(): WatchRead {
+    return { read: this.read, beaten: [...this.beaten], chance: this.chance };
+  }
+
+  decide(obs: Observation, model: PublicModel): Decision {
+    const d = this.inner.decide(obs, model);
+    if (obs.screen.view !== "encounter") {
+      this.last = null;
+      return d;
+    }
+    const sample = model.sample(0);
+    if (sample.screen.screen !== "encounter") return d;
+    const enc = sample.screen.enc;
+    if (this.last === null || this.last.caseId !== enc.caseId || enc.turn < this.last.turn) this.fight++;
+    this.last = { caseId: enc.caseId, turn: enc.turn };
+    const made = this.inner.last;
+    if (d.search === null || !d.search.turnStart || made === null) return d;
+    if (this.every > 1 && mix(model.key, 0x5eed) % this.every !== 0) return d;
+    const best = searchTurn(this.game, sample, this.wider, { steps: 0 }).plans[0]!;
+    if (best.chance) {
+      this.chance++;
+      return d;
+    }
+    this.read++;
+    const gain = best.value - made.plan.value;
+    if (gain > this.margin) this.beaten.push({ fight: this.fight, turn: enc.turn, gain: Math.round(gain * 100) / 100, made: planWords(this.game, made.sample, made.plan), wider: planWords(this.game, sample, best) });
+    return d;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The judgement, a pure function of the readings
+
+/** The paired headline: wider less base, seed by seed, with a 95% interval (normal, as the routes measure's). */
+export function pairedHeadline(name: string, base: readonly number[], wider: readonly number[]): HeadlineRead {
+  if (base.length !== wider.length) throw new Error(`the headline's arms differ in length: ${base.length} and ${wider.length}`);
+  const n = base.length;
+  const d = base.map((b, i) => wider[i]! - b);
+  const mean = (xs: readonly number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+  const diff = mean(d);
+  const sd = n < 2 ? 0 : Math.sqrt(d.reduce((a, x) => a + (x - diff) ** 2, 0) / (n - 1));
+  const half = n < 2 ? 0 : (1.96 * sd) / Math.sqrt(n);
+  return { name, n, base: mean(base), wider: mean(wider), diff, lo: diff - half, hi: diff + half, gained: d.filter((x) => x > 0).length, lost: d.filter((x) => x < 0).length };
+}
+
+/** The turn-by-turn reading from each run's watch, the worst ten kept. */
+export function turnsRead(runs: readonly { readonly seed: number; readonly watch?: WatchRead | undefined }[]): TurnsRead {
+  let read = 0;
+  let chance = 0;
+  const all: TurnGap[] = [];
+  for (const r of runs) {
+    if (r.watch === undefined) continue;
+    read += r.watch.read;
+    chance += r.watch.chance ?? 0;
+    for (const g of r.watch.beaten) all.push({ seed: r.seed, ...g });
+  }
+  all.sort((a, b) => b.gain - a.gain || a.seed - b.seed);
+  const meanGain = all.length === 0 ? 0 : all.reduce((a, g) => a + g.gain, 0) / all.length;
+  return { read, beaten: all.length, share: read === 0 ? 0 : all.length / read, meanGain: Math.round(meanGain * 100) / 100, chance, worst: all.slice(0, 10) };
+}
+
+const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
+const signed = (x: number, digits = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
+
+/** The verdict and its reasons, from the two readings and the lines. */
+export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS): { verdict: PlayerCauseVerdict; reasons: string[] } {
+  if (turns.read === 0) return { verdict: "blind", reasons: ["the arm's player searched no turn, so no turn could be read again by a wider search"] };
+  const reasons: string[] = [];
+  if (turns.share > limits.turnShare)
+    reasons.push(
+      `a search ${limits.width} times as wide, scored by the same leaf, beat the play made by more than ${limits.margin} HP in ${turns.beaten} of ${turns.read} turns (${pct(turns.share)}, over the line of ${pct(limits.turnShare)}), by ${turns.meanGain} HP on average`,
+    );
+  if (headline.n > 1 && (headline.lo > 0 || headline.hi < 0))
+    reasons.push(
+      `${headline.name} moves from ${headline.base.toFixed(3)} to ${headline.wider.toFixed(3)} with the wider player, ${signed(headline.diff)} [${signed(headline.lo)}, ${signed(headline.hi)}] (${headline.gained} pairs gained, ${headline.lost} lost)`,
+    );
+  return { verdict: reasons.length === 0 ? "trusted" : "player", reasons };
+}
