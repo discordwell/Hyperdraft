@@ -122,7 +122,9 @@ describe("content names no character the catalog lacks", () => {
 describe("the drawn stand-ins", () => {
   it("draws every kind of character differently, and every pose differently from its idle", () => {
     const seen = new Map<number, string>();
-    for (const id of DRAWN_CHARACTERS) {
+    // A kind drawn as another's art (Her Mark 4b: Act 2's Mayor Hale and Pale Crawler) is drawn as that kind is.
+    for (const [id, art] of Object.entries(ART_OF)) expect(figureSvg(id, "minion", "idle", 1), id).toBe(figureSvg(art, "minion", "idle", 1));
+    for (const id of DRAWN_CHARACTERS.filter((x) => !(x in ART_OF))) {
       const idle = figureSvg(id, "minion", "idle", 1);
       const h = hashId(idle);
       expect(seen.get(h), `${id} draws like ${seen.get(h)}`).toBeUndefined();

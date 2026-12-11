@@ -9,7 +9,8 @@
 // list below, runs' states before sampled encounters' and the first skill's (the expert's) on a tie, and beside them
 // every state of one whole fight of the first case, the wine cellar and Big Sal's office; the report lists
 // what each item got and fails (exit 1) when a tag value the vocabulary names is missing, or an Act 1 case's beat has
-// no frame. Items real play never showed (a later turn of a beat that always fills on its first) are listed apart.
+// no frame. Items real play never showed (a later turn of a beat that always fills on its first) are listed apart. The
+// flood at Sluice Gate Nine (Her Mark 4b, K5) gets sampled encounters of its own while one of its states has none.
 //
 // The result is cached under loops/.cache, keyed by a hash of the engine, the content, the bots and this file, so an
 // unchanged game costs nothing; loops/frames.jsonl is the cached file's copy (both ignored by git). Each round of play is
@@ -181,6 +182,18 @@ for (const x of ["office", "study", "shop", "reward", "rest", "relic", "lost"])
   for (const when of ["early", "middle", "late"] as const) targets.push({ name: `screen:${x} ${when}`, need: false, test: (t) => has(t, `screen:${x}`) && third(dayOf(t)) === when });
 // The boss's relic comes on the act's last day only.
 for (const when of ["early", "middle", "late"] as const) targets.push({ name: `choice:eliteRelic ${when}`, need: false, test: (t) => has(t, "choice:eliteRelic") && third(dayOf(t)) === when });
+// Her Mark 4b (K5): the flood at Sluice Gate Nine, where real play shows it: the water at each level as it rises, and at
+// 2 and 1 as it falls after Close the gate; the strikers in the water and gone once Get the men out fills; Hale's status
+// row on his first turn (his trait from turn 1). And Act 2's day 5 in the office, Doc's toe tag on the mat (W11).
+const FLOOD = "case:sluice_gate_nine";
+const flooded = later.some((c) => `case:${c.id}` === FLOOD);
+if (flooded) {
+  for (let n = 0; n <= 3; n++) targets.push({ name: `${FLOOD} meter:${n}`, need: false, test: (t) => has(t, FLOOD, `meter:${n}`) && !t.tags.includes("meter-down") });
+  for (const n of [2, 1]) targets.push({ name: `${FLOOD} meter-down meter:${n}`, need: false, test: (t) => has(t, FLOOD, "meter-down", `meter:${n}`) });
+  for (const n of [1, 0]) targets.push({ name: `${FLOOD} people:${n}`, need: false, test: (t) => has(t, FLOOD, `people:${n}`) });
+  targets.push({ name: `${FLOOD} first turn`, need: false, test: (t) => t.first && has(t, FLOOD, "beat:1", "turn-start") });
+}
+targets.push({ name: "screen:office act:2 day:5", need: false, test: (t) => has(t, "screen:office", "act:2", "day:5") });
 
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
@@ -212,6 +225,10 @@ for (let r = resumed.length; r < ROUNDS && !(r > 0 && needed.every((t) => states
   }
   // 120 a round (was 50): the sampled encounters draw any of the three acts' cases, about 70 of them.
   for (let i = 0; i < 120; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 120 + i, difficulty: "regular", at: 0 });
+  // The flood (K5): 12 sampled encounters of Sluice Gate Nine a round, while one of its states has no frame; whole runs
+  // reach the act's boss seldom, and its fall after Close the gate more seldom.
+  if (flooded && targets.some((t) => t.name.startsWith(FLOOD) && !states.some(t.test)))
+    for (let i = 0; i < 12; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_800_001 + r * 100 + i, difficulty: "regular", at: 0, case: FLOOD.slice("case:".length) });
   // An Act 1 case's beat still without a frame after a round: 40 sampled encounters of that case alone the next round.
   // Drawn from all three acts, a case came up about eight times in 600, and the Roofs' last beat is reached about one
   // fight in fourteen (the trunk, 2026-12-07: five rounds without it).
@@ -305,6 +322,8 @@ function placeFrames(from: readonly Frame[]): Frame[] {
       // The case file lists the cutscenes the run has seen: two a seam crossed (K1).
       const scenes = content.acts.slice(0, content.acts.findIndex((x) => x.act === a.act)).reduce((n, x, i) => n + (x.closing === undefined ? 0 : 1) + (content.acts[i + 1]?.opening === undefined ? 0 : 1), 0);
       out.push(derive(best, "map", ["screen:map"]), derive(best, "close", ["screen:close"]), derive(best, "file", ["screen:file", `leads:${best.save.run.leads.length}`, `scenes:${scenes}`]));
+      // The calendar opened large (Her Mark 4b, W13): its strip of twelve, and in an act with a late case its day 11.
+      out.push(derive(best, "calendar", ["screen:calendar"]));
       const cases = best.save.run.leads.flatMap((l) => {
         const t = content.leads[l.lead]?.target;
         return t === undefined ? [] : t.kind === "case" ? [t.case] : t.routes.map((r) => r.case);

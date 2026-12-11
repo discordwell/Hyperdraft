@@ -414,7 +414,10 @@ const ARRIVALS: readonly { readonly act: ActNo; readonly lead: string; readonly 
   { act: 1, lead: "a1_10_twelve_dollars_and_a_watch", drawn: "[data-glass='office/glass/cobbler']" },
   { act: 1, lead: "a1_11_the_school_on_cable_street", drawn: "[data-glass='office/glass/kowalczyk']" },
   { act: 1, lead: "street_ragmans_cart_act1", drawn: "[data-prop=tag]" },
-  { act: 2, lead: "a2_midpoint_union_hall_thursday_night", drawn: "[data-prop=handbill]" },
+  // Her Mark 4b (C4, C6): Nell at the door's glass for the midpoint (a stand-in until office/glass/nell is painted), and
+  // Pour Night's note under the door.
+  { act: 2, lead: "a2_midpoint_down_number_nine", drawn: "[data-glass='office/glass/nell']" },
+  { act: 2, lead: "a2_6_pour_night", drawn: "[data-prop=note]" },
   { act: 3, lead: "a3_4_ashworths_mirrors", drawn: "[data-prop=pawn_ticket]" },
   { act: 3, lead: "street_coal_cellar_act3", drawn: "[data-glass='office/glass/super']" },
   { act: 3, lead: "street_last_car_act3", drawn: "[data-glass='office/glass/motorman']" },
@@ -466,13 +469,13 @@ test("an arrival in the office names its lead under the pointer and, pressed, tu
   expect(errors).toEqual([]);
 });
 
-test("the act's days are pictures in the office: Act 2's glove from day 7, Act 3's lamps on days 2, 5 and 9 (W4)", async ({ page }) => {
+test("the act's days are pictures in the office: Act 2's toe tag on day 5, glove from day 7 and handbill on day 10, Act 3's lamps on days 2, 5 and 9 (W4)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  for (const [act, day, drawn] of [[2, 7, "[data-prop=glove]"], [2, 10, "[data-prop=glove]"], [3, 2, "[data-window-view='office/window.3']"], [3, 5, "[data-window-view='office/window.3.lamps']"], [3, 9, "[data-landing-lamp]"]] as const) {
+  for (const [act, day, drawn] of [[2, 5, "[data-prop=tag]"], [2, 7, "[data-prop=glove]"], [2, 10, "[data-prop=glove]"], [2, 10, "[data-prop=handbill]"], [3, 2, "[data-window-view='office/window.3']"], [3, 5, "[data-window-view='office/window.3.lamps']"], [3, 9, "[data-landing-lamp]"]] as const) {
     await loadState(page, officeOnDay(act, day, []));
     await expect(page.locator(drawn), `Act ${act} day ${day}`).toHaveCount(1);
     if (act === 3) await expect(page.locator("[data-thing=blotter]")).toHaveCount(0);
@@ -486,6 +489,43 @@ test("the act's days are pictures in the office: Act 2's glove from day 7, Act 3
       await expect(tip).toHaveText("A gray glove");
       await page.mouse.move(2, 2);
     }
+    if (act === 2 && day === 5) {
+      // Her Mark 4b (W11): Doc's toe tag, pointed at, opens large with its words set on it, in pencil, and no title.
+      await page.locator("[data-opens=tag]").hover();
+      const large = page.locator("[role=tooltip][data-tip-open] [data-prop-large=tag]");
+      await expect(large).toHaveCount(1);
+      await expect(large.locator("[data-set-words='office/prop/tag@act2-day5']")).toHaveCount(1);
+      await expect(large.locator("[data-set-word]").first()).toHaveAttribute("data-ink", "pencil");
+      await hooks(page, (y) => y.settled());
+      await shot(page, "hub-days-a2-d5-tag-open");
+      await page.mouse.move(2, 2);
+    }
   }
+  // Day 6's toe tag, a street lead's (the tag channel's: Doc's Rye Under the Bread), is blank and opens nothing.
+  await loadState(page, officeOnDay(2, 6, ["street_rye_under_the_bread_act2"]));
+  await expect(page.locator("[data-prop=tag]")).toHaveCount(1);
+  await expect(page.locator("[data-opens=tag]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// Her Mark 4b (W11): Pour Night's note, in its lead card's corner and, the day it comes, opened large under the pointer
+// in the office: a miner's block capitals, legible (act2.pictures.md line 10).
+test("Pour Night's note opens large in the office with its words, and stands in its card's corner", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await loadState(page, officeOnDay(2, 5, ["a2_6_pour_night"]));
+  await page.locator("[data-opens=note]").hover();
+  const large = page.locator("[role=tooltip][data-tip-open] [data-prop-large=note]");
+  await expect(large.locator("[data-set-words='office/prop/note.pour_night@a2_6_pour_night']")).toHaveCount(1);
+  await hooks(page, (y) => y.settled());
+  await shot(page, "hub-pour-night-note-open");
+  await page.mouse.move(2, 2);
+  await page.evaluate(() => (window as unknown as { __yard: { place(t: readonly string[]): Promise<void> } }).__yard.place(["screen:file"]));
+  await expect(page.locator("[data-lead-id=a2_6_pour_night] [data-corner='office/prop/note.pour_night'] [data-set-words]")).toHaveCount(1);
+  await hooks(page, (y) => y.settled());
+  await shot(page, "hub-pour-night-card");
   expect(errors).toEqual([]);
 });

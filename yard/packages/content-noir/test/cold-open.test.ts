@@ -36,3 +36,17 @@ describe("Act 1's cold open", () => {
     expect(state.screen.screen === "encounter" && state.screen.enc.caseId).toBe(opens[1]);
   });
 });
+
+// Story v2 C3 (Her Mark 4b): Act 2 opens on Section Four, a rescue with nobody to fight, straight after its opening
+// cutscene; Last Call at the Gilded Bell, the cold open before, is a pool lead (acts-2-3.test.ts).
+describe("Act 2's cold open", () => {
+  it("is Section Four, with no enemies and no waves: the Roof hurts, and Strand and the company guard watch from the gate", () => {
+    const act2 = noir.content.acts[1]!;
+    expect(act2.coldOpens).toEqual(["section_four"]);
+    const c = noir.content.cases[act2.coldOpens[0]]!;
+    expect([c.enemies, c.waves, c.scene.name]).toEqual([[], [], "The Roof"]);
+    expect(c.people.map((p) => p.who)).toEqual(["company_guard", "strand", "trapped_sandhog"]);
+    expect(c.opening?.who).toEqual({ by: "person", person: "strand" });
+    expect(c.beats[1]!.line).toEqual({ who: { by: "person", person: "shift_boss" }, says: "That's five of them tapping. There's only four men down there." });
+  });
+});

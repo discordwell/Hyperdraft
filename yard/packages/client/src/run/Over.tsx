@@ -29,7 +29,7 @@ import { OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 import { SetWords } from "./SetWords.tsx";
-import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
+import { LedgerType } from "./Ledger.tsx";
 
 /**
  * Strand closing the statement on a won run (run-whole R9; the words table, 2026-12-09): shown only on a profile that
@@ -74,7 +74,7 @@ function EndingPanels(props: { readonly panels: readonly EndingPanel[]; readonly
       <div data-ending-panel={p.panel} onClick={() => store.nextEnding()} style={{ position: "absolute", inset: 0, background: "var(--ink)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, cursor: "pointer" }}>
         <div style={{ position: "relative", width: "min(88%, calc((100vh - 160px) * 16 / 9))", aspectRatio: "16 / 9", border: "var(--stroke) solid var(--paper)" }}>
           <Art assetKey={p.panel.replace(".", "/")} act={props.act} fit="fill" />
-          {p.panel === "panel.ledger" && <LedgerType page={LEDGER_PAGES.ending} />}
+          {p.panel === "panel.ledger" && <LedgerType page="ending" />}
           <SetWords picture={p.panel.replace(".", "/")} fit="fill" />
         </div>
         {/* Up to two speakers on one picture, in order: the doorstep's Ida asks and Dot answers (story v3 7.4). Augie's

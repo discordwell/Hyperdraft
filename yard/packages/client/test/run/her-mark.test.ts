@@ -24,8 +24,10 @@ import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { CASE_NAME_MS } from "../../src/shared/timeline/durations.ts";
-import { hotRect, propRect } from "../../src/run/hub/Office.tsx";
+import { floorLaid, glassFigure, hotRect, propRect } from "../../src/run/hub/Office.tsx";
 import { officeLayout } from "../../src/run/hub/city.ts";
+import { containIn } from "../../src/run/hub/places.ts";
+import { HUB_SPOTS } from "../../../../games/four-dollars/art/hubspots.ts";
 import { noirCity } from "@yard/content-noir";
 
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
@@ -161,6 +163,35 @@ describe("Her Mark on the client", () => {
       expect(prop.y + prop.h, "the painting reaches below the measured box").toBeGreaterThan(0.728 * pic.h);
       expect(hot.x <= prop.x && hot.y <= prop.y && hot.x + hot.w >= prop.x + prop.w && hot.y + hot.h >= prop.y + prop.h).toBe(true);
     }
+  });
+
+  // Regression (the Her Mark 4b look, finding 8): Pour Night's note and Doc's toe tag came under the door on one day and
+  // lay half on each other (the note's press at x 68 to 106 and the tag's at 90 to 146 at 1024), the note half under the
+  // tag. The office as the painting measures it (the finals' hub, tools/art/hubspots.ts): every two papers of a day lie
+  // apart and none leaves the picture; one paper alone lies at its spot.
+  it("lays the papers under the door side by side, none on another, and one alone at its own spot", () => {
+    const office = HUB_SPOTS["B"]!["office/base"]!;
+    const layout = officeLayout(noirCity, { hotspots: office.hotspots, window: office.window, doorGlass: office.doorGlass, wallMap: office.wallMap, props: office.props } as never);
+    const pic = containIn({ w: 1024, h: 768 }, 1440, 900);
+    const rects = (ids: readonly string[]) => ids.map((id) => propRect(floorLaid(layout, ids), pic, id)!);
+    const apart = (a: { x: number; w: number }, b: { x: number; w: number }) => a.x + a.w <= b.x || b.x + b.w <= a.x;
+    for (const day of [["tag", "note"], ["handbill", "note"], ["handbill", "tag", "note"], ["paper", "tag"], ["pawn_ticket", "note", "tag"], ["handbill", "glove", "tag"]]) {
+      const laid = rects(day).filter((_, i) => day[i] !== "glove");
+      laid.forEach((a, i) => laid.slice(i + 1).forEach((b) => expect(apart(a, b), `${day.join(", ")} at 1024`).toBe(true)));
+      for (const r of laid) expect(r.x >= 0 && r.x + r.w <= pic.w).toBe(true);
+    }
+    expect(propRect(floorLaid(layout, ["tag", "glove"]), pic, "tag")).toEqual(propRect(layout, pic, "tag"));
+  });
+
+  // Regression (the Her Mark 4b look, finding 7): Nell at the door's glass was a grey person anyone could be, since her
+  // glass face is not painted; her own figure, frosted, stands there until it is (office/glass/nell, for the art run).
+  it("frosts a person's own figure behind the glass while their glass face is unpainted, and keeps a painted face", () => {
+    const real = (painted: readonly string[]) => (key: string) => painted.includes(key);
+    expect(glassFigure("office/glass/nell", real(["person/nell"]))).toBe("person/nell");
+    expect(glassFigure("office/glass/nell", real(["office/glass/nell", "person/nell"]))).toBeNull();
+    expect(glassFigure("office/glass/ida", real(["office/glass/ida"]))).toBeNull();
+    // With no figure either, the drawn stand-in stays.
+    expect(glassFigure("office/glass/nell", real([]))).toBeNull();
   });
 
   // Story v3 7.4: the court's line is Augie's narration, read plain as the intro's panels read (Her Mark stage 1's look,

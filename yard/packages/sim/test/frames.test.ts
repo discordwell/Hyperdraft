@@ -13,8 +13,8 @@ import { everyFrames, frameTags, framesOf, scanRuns, seedsOf } from "../src/inde
 // notes/one-tuning-lab lists seeds 30 to 35).
 const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 31)[0]!, difficulty: "regular", at: 0 };
 /** Tags a state's own observation gives, without those only the step into it shows. */
-const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null });
-const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:office" : t));
+const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false });
+const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && t !== "meter-down" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:office" : t));
 
 describe("frames", () => {
   it("tags a run's cold open as its case's first turn: beat 1, its tier, the hand, the enemies, Drunk 0, day 1", () => {
@@ -44,6 +44,27 @@ describe("frames", () => {
     const taken = framesOf(noir, wanted);
     expect(taken.map((f) => f.id)).toEqual(wanted.map((x) => `encounter/greedy/the_roofs/7600001/${x.at}`));
     expect(taken.map((f) => f.tags)).toEqual(scanned.filter((_, i) => i % 5 === 2).map((t) => t.tags));
+  }, 60_000);
+
+  // Her Mark 4b (K5): the flood's frames. At Sluice Gate Nine a state carries its water's level (`meter:<n>`, the rival's
+  // boxes filled), `meter-down` where the step into it took boxes off (rule 60's drain), and `people:<n>`, who still
+  // stands in the picture (rule 184: the strikers leave as Get the men out fills).
+  it("tags the flood's states with the meter, its fall and the people standing", () => {
+    const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_101, difficulty: "regular", at: 0, case: "sluice_gate_nine" };
+    const scanned = scanRuns(noir, [w]);
+    expect(scanned.length).toBeGreaterThan(5);
+    const taken = framesOf(noir, scanned.map((t) => t.where));
+    let before: number | null = null;
+    for (const f of taken) {
+      if (f.save.screen.screen !== "encounter") continue;
+      const o = observe(noir, f.save);
+      if (o.screen.view !== "encounter") continue;
+      const filled = o.screen.meter?.filled ?? null;
+      expect(f.tags, f.id).toContain(`meter:${filled}`);
+      expect(f.tags, f.id).toContain(`people:${o.screen.stage.people.length}`);
+      if (f.tags.includes("meter-down")) expect(before === null ? null : filled! < before, f.id).toBe(true);
+      before = filled;
+    }
   }, 60_000);
 
   it("takes the very states a scan tagged", () => {
