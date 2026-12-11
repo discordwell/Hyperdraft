@@ -163,3 +163,16 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   (1.1%), mean gain 37 HP (61 before 57f6c41cf), runs won 0.475 both ways, +0.000 [-0.020, +0.020]: TRUSTED; the
   "laying no card" turns are gone from the worst five. sim:growth: trusted (47.5% against 40%; 15.5 acts against 24).
   Theory (about 1%, 88 to 92, trusted): right; it won a little more.
+- Scratch games removed from the worktree after the readings. To rebuild zdelve4: `git archive 0ef57c4f9
+  yard/games/delve/{bible,content,mechanics,players,variants,readers,style}` into yard/games/zdelve4, a game.json with id
+  zdelve4 and its pack module, and two lines: mechanics/course/index.ts `value: (es, s, runWorth) => courseValue(es,
+  st(s), runWorth ?? 1)`, content/index.ts `runWorth: 3` after `starterTier: 1`.
+- Trace gate (node packages/sim/bin/trace.ts --workers 2 --game four-dollars, 1620 s): 101 items, 1 differs: "run expert
+  regular 1063003" recorded "won act 3 day 12 actions 1144", now "stalled act 3 day 12 actions 1099". The same item at
+  the trunk's head (tools/trace-one.ts, read only) reads the same moved line: the record was made on the Act 3 wave's
+  branch (34fc09d2e) before HS's stall cap (3fbbf26fd) met it. Not this unit's; the first game's trace does not move
+  from any change here. Re-recording is the checker's.
+- pnpm game --game four-dollars --workers 2: 37 of 38 steps; the fast tests' one fail is loops/client.test.ts
+  (harness/scaffold/client/test, HS-C's cddf84a1d): red at the trunk's head. Two steps timed out under load and passed
+  alone. The first run also read delve's probes-r9 break red (the kill probe): de3f08e0e puts the probes behind
+  --probes, off by default; the rerun is green there.

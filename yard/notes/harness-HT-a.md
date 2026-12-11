@@ -95,7 +95,7 @@ On delve that rung is t2 at beam 10 on the prior run policy. It forges in the mo
 of turns beaten). What it should be:
 
 - **The run-search rung, for a game whose module lists acts between fights:** `--bot p4 --la-kinds hub --la-beam 4
-  --la-samples 2 --la-horizon 0`, at the beam its `pnpm sim:cause` reads trusted (60 on delve). On `zdelve4` it wins 88
+  --la-samples 2 --la-horizon 0 --probes 1`, at the beam its `pnpm sim:cause` reads trusted (60 on delve). On `zdelve4` it wins 88
   of 200 before `57f6c41cf` and 95 at the head (the driver's 91: +2.0 [-3.4, +7.4], within), and `pnpm sim:cause` reads
   it **trusted** at the head (1.1% of turns, runs won +0.000 [-0.020, +0.020]). It costs 2.8 s a run a
   thread on bare runs against the full P4's 5.3 (rollouts at beam 10, 3 samples, the day before the boss) and t2 at
@@ -108,6 +108,12 @@ of turns beaten). What it should be:
 - **For a game whose module lists no act between fights** (the first game, the third), P4's hub kind does nothing, so
   the rung is the reference as today, at the beam its `pnpm sim:cause` reads trusted. The kill probe and the loss
   plateau's ranking change nothing there, since no module grows its rows.
+- **The two search probes are the rung's, not the chassis's default (`de3f08e0e`).** `pnpm game` read delve's own test
+  of its T5 r9 fix red: `probes-r9.test.ts` "break: the search that grows by insertion alone" plants the course's older
+  growth and expects the strong player to lay the wall before the Fold again. With the kill probe, the chassis's search
+  found the Fold first even so. The probes are `T2Params.probes` (`--probes 1`), off when absent. A game's own players
+  and its tests that plant an older search play as they did, and the measuring rungs set it. Every reading of this
+  unit was made with them on.
 - **The beam is the game's own, read, not given:** at beam 10 the mended search still leaves 8.1% of turns to a search
   five times as wide on delve, and at beam 60 1.2%. The rung's beam should be the narrowest that `pnpm sim:cause`
   reads trusted, found once at T5 (60 on delve).
@@ -246,7 +252,7 @@ the best it offers. The text game lists "rest" and "train". Test: `map-either.te
 ## What the checker must merge or change in another builder's files
 
 - **B, `harness/jobs/ladder.ts` and `packages/discover/bin/players.ts`:** the run-search rung above (`--bot p4 --la-kinds
-  hub --la-beam 4 --la-samples 2 --la-horizon 0` at the beam `pnpm sim:cause` reads trusted) where a game's module lists
+  hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1` at the beam `pnpm sim:cause` reads trusted) where a game's module lists
   acts between fights, and the census's, growth's, boss's and fight-ends' strongest player taken from it. With it, B's
   boss reading meets Aldous Stowe with a player nearer the owner (B's not-built 1).
 - **B, `harness/checks/fights/every-fight-ends.check.ts`:** the reading's fault has three values (`game`, `slow`,
@@ -263,7 +269,12 @@ the best it offers. The text game lists "rest" and "train". Test: `map-either.te
 
 ## What moved for the first game
 
-TRACE-RESULT
+**The first game's trace does not move from this unit.** The trace gate at the head (1,620 s on two workers) reads
+101 items, and 1 differs: "run expert regular 1063003" was recorded "won act 3 day 12 actions 1144" and now reads
+"stalled act 3 day 12 actions 1099". The same item read at the trunk's head with the trunk's own code (read only,
+`tools/trace-one.ts`) gives the same moved line. The record was made on the Act 3 wave's branch (`34fc09d2e`) before
+HS's stall cap (`3fbbf26fd`, a fight past 100 turns ends the run) met that content, so the trunk's head already
+differs. Re-recording is the checker's. The text digest's sample passes (in `pnpm game`'s fast tests).
 
 Each change on its path leaves its play the same: the reward screen's module act (it has no module act), P4's hub
 kind (no trace skill is P4), the kill probe and the loss plateau (its module grows no row), the first choice (it
@@ -292,3 +303,31 @@ once Act 3 landed.
   play every arm with `session new --arm FORK:ARM` (T5-armplay).
 - **Both, at T7/A1 (the client):** draw a reward view's `opening` as the run's own first choice, and a map stop of one
   thing or another as a choice on the board with no path on until it is made.
+
+## The suites at the head
+
+SUITES-RESULT
+
+## Each ask, in one sentence
+
+- **delve T5-first-morning:** `Content.firstChoice` at "start" offers cards from the game's data before the run's first
+  fight, as a reward screen marked `opening` that every player, sim and the text game take as any reward (`9310b95c1`).
+- **delve T5-strength-tier:** the lab deals a slot at its tier where the slot names one (`9091b5579`); the check at the
+  tiers a run reaches is B's (`0143948f2`).
+- **delve T3-routes-tier:** B's (the routes measure's partner search over raises); the lab's part, a slot at its tier,
+  is built (`9091b5579`).
+- **delve T3-wave-leaf:** not built: the chassis leaf's price of a wave with no turn moves the first game's leaf (18 such
+  waves), and delve prices its own in its module (T3 r6's WAVE_TERM).
+- **delve T3-rides-by-damage, T4-routes-copies, T5-census-smith:** B's.
+- **delve T5-unless-held, T5-take-partial, T5-status-zero, T5-hidden-incoming:** C's (the chassis's words, in
+  `core/src/text` and `protocol`).
+- **beast T3-map-rules:** all four parts built; (2), a stop of rest or study one or the other, is `StopDoes` either
+  (`c0fa01840`).
+- **beast T5-armplay:** `session new --arm FORK:ARM` plays a fork's arm and names it in the run's folder (`cab7ea4ce`).
+- **beast T5-unknown-passed:** the map's hidden count is the hidden stops still reachable from where the player stands
+  (`ebffafeaf`).
+- **beast T5-relic-value:** P4's relic and Fence kinds weigh a trophy by rollouts of the state after it, so a game whose
+  relics are a module's is measured with P4 (`--la-kinds relic,fence`); the cheap scorer still prices passives only.
+- **beast T5-search-order:** not built: the kill probe and the loss plateau's ranking mend a module's row growth, and
+  beast's turn is a play tree.
+- **beast T4-probe-held, T4-probe-dares:** C's (the probe's walks are in `harness/checks/mechanic/contract.check.ts`).
