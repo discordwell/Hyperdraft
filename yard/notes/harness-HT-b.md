@@ -68,7 +68,7 @@ Asks of both games that are not this builder's: the words and screen asks (build
 
 ### What the checker must merge
 
-- **Builder A's commits** are merged into this branch as they landed (up to `9091b5579`); merge A's branch on top and
+- **Builder A's commits** are merged into this branch as they landed (up to `6e7eaf167`); merge A's branch on top and
   take A's side in `packages/sim`, `packages/core`, `packages/discover/src/{lab,harvest,strength*}.ts`.
 - **`package.json`**: one script, `"discover:tiers": "node packages/discover/bin/tiers.ts"`, beside A's `sim:ends`.
 - **`harness/ledger/rows.json`**: one new row, `B5.29-fights-end` (held by `fights.every-fight-ends`), and the holders
@@ -80,8 +80,9 @@ Asks of both games that are not this builder's: the words and screen asks (build
   `endsArgv` in `harness/checks/fights/every-fight-ends.check.ts` follow it.
 - **`packages/discover/src/types.ts`**: `Slot` has an optional third member, the tier (A's `fightStart` reads it).
 - **`harness/test/stage/game-lanes.test.ts`**: one test (a measure the gate makes stays outside a lane's tree).
-- A's merged `packages/sim/test/hub-on-reward.test.ts` fails `pnpm typecheck` (`Property 'state' does not exist on
-  type 'StepResult'`, line 25): A's file, left as it is.
+- `pnpm typecheck` on this branch is red only in `games/delve/client` (the trunk's own) and in A's merged
+  `packages/core/test/run/map-either.test.ts` (`Property 'stop' does not exist on type 'Action'`, line 29): A's file,
+  left as it is.
 
 ### Not built
 
@@ -95,8 +96,10 @@ Asks of both games that are not this builder's: the words and screen asks (build
 4. **A grown deck frozen at the first act's end.** The census's grown deck is the table drafter's through the whole
    run. Each route's deck is read only where a routes result is passed to the census (as before).
 5. **`sim:growth` as a check** (HS not-built 3): still a command.
-6. **The fight-ends reading of the first game at the census's 200 runs**: read below at fewer runs; at 200, the
-   reference rung's runs cost hours there.
+6. **The fight-ends and tier readings of the first game**: not read. Its reference rung's whole runs took about an
+   hour for 24 (the boss reading's harvest), so `sim:ends` at the census's 200 runs costs hours there.
+7. **A tier where every fight is won at full health shows no card**: the second game's tier 4 reads every card near
+   zero. Reading the lab at a higher stress there would show it.
 
 ### What each reading reads today (read only; each theory written in the notes before its run)
 
@@ -106,12 +109,17 @@ from scratch copies.
 
 | Game | Reading | My theory before | What it read |
 |---|---|---|---|
+| First, the trunk | every boss and elite (the reference rung, 24 runs x 3, 513 fights, about 2.6 hours on a loaded machine) | Hale passes; the last boss fails far over the line | **Hale's Sluice Gate Nine passes (11%)**; act 1's bosses (2 to 9%) and elites (5 to 20%) pass. **Fail**: Ashworth's Mirrors, Graves's fight, 62% of 797 turns (his Block turns take nothing and would take nothing bare: "his Block and Guest hold a deck that cannot break him"); the Ashworth House, the last boss, 38 to 63% in the three of its ten forms the runs reached (0% in the lab, from the starter, whose deck cannot block his hits); the Athenaeum Choir 53%, Pour Night 33%, Benny's Envelope 31%, Every Death in Harrow 29%. Right on Hale and the last boss; the act 2 and 3 elites were not foreseen |
+| First, the trunk | the dud census, the strongest player, 40 dev runs an arm (4,080 runs, 1.7 thread-hours) | not written before it ran (it was run to reach the three cards below) | the starter wins 0 of 40; a place costs +0.45 [+0.12, +0.78] fights a run; **no card fails**: Stack the Deck +0.15 [-0.11, +0.41], Follow the Trail +0.17 [-0.11, +0.46], Night Shift +0.28 [+0.01, +0.54] (HS read them +0.08, +0.06 and +0.05 at 100 runs: the margin is inside the noise either way), so the census reads none of them in a grown deck |
 | Second, the owner's build | Aldous Stowe as the owner played him (his runs r-23b58354 and r-dec59f9b; every state hash of the five runs matched) | idle | **fails**: 1 of 1 turns after the set-up did nothing (his walls took the household's hit whole; he won the next turn at 40 of 40) |
 | Second, the owner's build | Aldous Stowe on the owner's boards, played 3 times each by t2 | most turns idle | **20%** (2 of 10), under the line: t2 is weaker than the owner, and Stowe's Great Blow (40) kills it in 2 of 6 fights, so the raise before it comes due. Wrong |
 | Second, the owner's build | the rest on his boards (t2) | not written | Great Tor 10%, Ice Cave 11% pass; Sea Serpent 51%, Maren 77%, Two Cage-Tenders 89% fail: from turn 4 or 5, t2's walls take every hit whole for 10 to 25 turns and never break |
 | Second, the trunk (T5 r10 content) | every boss and elite (24 runs x 3, 17 s) | Great Tor passes, Maren and the Serpent fail, the act-3 bosses fail in the lab | **all pass**: Ice Cave 1%, Great Tor 0%, Thing in the Lake 0%, the Mason 0%, the Shield-bearer 0% and the King 14% (the last three in the lab: no run reached them). Wrong: the trunk's bosses are others than the owner's build's, and their hits reach the player |
-| Third, the trunk | every boss and elite (156 s) | pass, under 15% | **all pass**: the Counting Man 0%; A Thousand Eyes, the Hall Monitor, Side by Side 0% (in the lab). Right |
 | Second, the trunk | each card at the tiers a run reaches (`discover:tiers`, 351 s; no run of 24 reached act 2's boss, so tiers 2 to 4) | Temper carries at 2 to 4 | **Temper fails at tier 2**: +25.5 a fight, 3.4 times Cairn (+7.5), bound 2.5, where at the starter's tier the trunk's strength measure reads it 2.2 under the median card. At tier 3, Temper +14.6 and Cairn +11.4 (none carries). At tier 4 every fight is won at full health and no card shows. Right at 2, wrong at 3 and 4 |
+| Second, the trunk | whether every fight ends (`sim:ends`, 40 dev runs, 7 s) | every fight ends | **passes**: 263 fights, the ordinary ones over by turn 5 (far fence 12); none cannot end; the Great Tor runs 13 to 14 turns for both players in 6 fights, listed as slow. Right |
+| Third, the trunk | every boss and elite (156 s) | pass, under 15% | **all pass**: the Counting Man 0%; A Thousand Eyes, the Hall Monitor, Side by Side 0% (in the lab). Right |
+| Third, the trunk | whether every fight ends (`sim:ends`, 40 dev runs) | fails as the game's: Cell Nine's loop (S21) | **passes**: 290 fights, ordinary ones over by turn 3 (fence 10); none cannot end; six slow (the Barricade 12 and 19 turns, Cell Nine 19, the Hall Monitor 14, the Counting Man 12 and 13), listed. Wrong: S21 was found on the T5 r4 lane's content by a looker's walk, and 40 runs of the trunk's content do not meet a loop |
+| Third, the trunk | each card a tier up (`discover:tiers`, 87 s) | no card carries | **passes**: the strongest, A Prize Nobody Asked For, adds +1.5 a fight against a median card's +1.0. Right |
 
 ### What each live game must change for its next stage (one sentence each)
 
@@ -120,16 +128,15 @@ from scratch copies.
   3.4 times Cairn) and asks the stage to make what Temper lifts need arranging or raise two rivals to it, never to cap
   it or its tiers.
 - **The third game, T7 and its next gameplay stage**: nothing to use this work; its seats' `yard check` in a lane now
-  leaves the lane clean, and its next stage that changes rules meets `fights.every-fight-ends`, which fails a fight like
-  Cell Nine (S21) and asks for a rule that makes what repeats cost more, never a control that ends the fight.
+  leaves the lane clean, and its next stage that changes rules meets `fights.every-fight-ends`, which would fail a
+  fight like S21's Cell Nine (40 runs of the trunk's content meet none) and asks for a rule that makes what repeats
+  cost more, never a control that ends the fight.
 - **The first game**: nothing; its records do not move (its module has no growth past tier 1 that this reads
   differently, and no check here writes to its content or its text).
-| Second, the trunk | whether every fight ends (`sim:ends`, 40 dev runs, 7 s) | every fight ends | **passes**: 263 fights, the ordinary ones over by turn 5 (far fence 12); none cannot end; the Great Tor runs 13 to 14 turns for both players in 6 fights, listed as slow. Right |
-| Third, the trunk | whether every fight ends (`sim:ends`, 40 dev runs) | fails as the game's: Cell Nine's loop (S21) | **passes**: 290 fights, ordinary ones over by turn 3 (fence 10); none cannot end; six slow (the Barricade 12 and 19 turns, Cell Nine 19, the Hall Monitor 14, the Counting Man 12 and 13), listed. Wrong: S21 was found on the T5 r4 lane's content by a looker's walk, and 40 runs of the trunk's content do not meet a loop |
 
 ### The commands, from `yard/` on the trunk after the merge
 
-- `node_modules/.bin/vitest run --config harness/test/vitest.config.ts --maxWorkers=2` (474 of 474 on this branch,
+- `node_modules/.bin/vitest run --config harness/test/vitest.config.ts --maxWorkers=2` (475 of 475 on this branch,
   one worker), `harness/brief/test` (90), `harness/checks/story/test` (50, 1 skipped), `harness/test/dryrun` (38),
   `harness/test/stage` (69).
 - `node_modules/.bin/vitest run packages/discover/test/boss.test.ts packages/discover/test/census.test.ts packages/discover/test/tiers.test.ts packages/discover/test/routes.test.ts packages/discover/test/routes-seed.test.ts packages/discover/test/no-ids.test.ts`
@@ -137,5 +144,3 @@ from scratch copies.
 - The answers, each with the sentence above: `pnpm yard ask --game delve --answer T5-strength-tier --by "harness HT"
   --how "..."`, and the same for delve's T3-rides-by-damage, T4-routes-copies, LN73-holder, LN76-holder, LN78-holder,
   LN80-holder, LN89-holder, and beast's T5-strength-out.
-| Third, the trunk | each card a tier up (`discover:tiers`, 87 s) | no card carries | **passes**: the strongest, A Prize Nobody Asked For, adds +1.5 a fight against a median card's +1.0. Right |
-| First, the trunk | every boss and elite (the reference rung, 24 runs x 3, 513 fights, about 2.6 hours on a loaded machine) | Hale passes; the last boss fails far over the line | **Hale's Sluice Gate Nine passes (11%)**; act 1's bosses (2 to 9%) and elites (5 to 20%) pass. **Fail**: Ashworth's Mirrors, Graves's fight, 62% of 797 turns (his Block turns take nothing and would take nothing bare: "his Block and Guest hold a deck that cannot break him"); the Ashworth House, the last boss, 38 to 63% in the three of its ten forms the runs reached (0% in the lab, from the starter, whose deck cannot block his hits); the Athenaeum Choir 53%, Pour Night 33%, Benny's Envelope 31%, Every Death in Harrow 29%. Right on Hale and the last boss; the act 2 and 3 elites were not foreseen |
