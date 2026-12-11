@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
 import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { noir } from "@yard/content-noir";
+import { dayWayOn } from "../../src/run/hub/way-on.ts";
 import { frameObs, loadFrame, loadState, officeWithDaysOff } from "./frames.ts";
 
 const note = "[data-region=margin-note]";
@@ -113,7 +115,8 @@ async function fresh(page: Page, size: { readonly width: number; readonly height
 
 for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
   test(`the office's and the map's notes stand over none of their screen's things at ${size.width} by ${size.height}`, async ({ page }) => {
-    const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0);
+    // A day the map goes out: on a day with one way on the office's door takes it, and its note waits (way-on.ts).
+    const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && dayWayOn(o, noir.content) === null);
     const errors = await fresh(page, size, office.id);
     await page.keyboard.press("Escape");
     expect(await eachNoteClear(page, "the office", `office-${size.width}`)).toBeGreaterThan(0);
@@ -131,3 +134,18 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, 
     expect(errors).toEqual([]);
   });
 }
+
+// The Her Mark 4c look, finding 6: on a fresh profile the office's first note, "Press the map to go out.", pointed at the
+// map on a forced day, when the map takes nobody out and the lit door does. It waits for a day the map goes out.
+test("on a day with one way on, no note points at the map; the door is lit with the case's name", async ({ page }) => {
+  const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && dayWayOn(o, noir.content)?.to === "case");
+  const errors = await fresh(page, { width: 1440, height: 900 }, office.id);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-region=office][data-way-on-day=case]")).toBeVisible();
+  await expect(page.locator("button.hot-lit [data-way-on]")).toHaveCount(1);
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator(`${note}[data-note=office]`)).toHaveCount(0);
+    await hooks(page, (y) => y.clock.advance(6100));
+  }
+  expect(errors).toEqual([]);
+});
