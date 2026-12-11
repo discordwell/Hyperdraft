@@ -20,7 +20,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { CardDef, Difficulty, Game, GameState } from "@yard/core";
+import type { CardDef, CardUid, Difficulty, Game, GameState } from "@yard/core";
 import { legalAction, observe, step } from "@yard/core";
 import type { Bot } from "@yard/sim";
 import { publicModel } from "@yard/sim";
@@ -430,6 +430,36 @@ export type Credit = (game: Game, before: GameState, log: readonly never[], name
 /** Actions before a fight is given up as stalled. */
 const WORK_CAP = 4000;
 
+type LogNode = { readonly e?: string; readonly block?: string; readonly children?: readonly LogNode[]; readonly [k: string]: unknown };
+
+/**
+ * A step's losses that name their source (core loseHp's `by`, on the `hp` event), credited to the card or relic they
+ * name, and the step's log without them for the crediting that follows, so none is credited twice. A module's loss with
+ * no hit (the third game's press takes a foe's nerve) reads as Bleeding to the balance read's crediting unless its card
+ * is named here (HQ's not-built 3).
+ */
+export function creditNamedLoss(game: Game, before: GameState, log: readonly LogNode[], onDamage: (source: string, n: number) => void): LogNode[] {
+  const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
+  const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
+  const nameOf = (by: { readonly src: string; readonly card?: number; readonly relic?: string }): string | null => {
+    if ((by.src === "card" || by.src === "habit") && by.card !== undefined) return cards[before.run.deck[by.card as CardUid]?.card ?? ""]?.name ?? null;
+    if (by.src === "relic") return relics[by.relic ?? ""]?.name ?? null;
+    return null;
+  };
+  const walk = (entries: readonly LogNode[]): LogNode[] =>
+    entries.flatMap((x): LogNode[] => {
+      if (x.children !== undefined) return [{ ...x, children: walk(x.children) }];
+      if (x.e !== "hp" || x["by"] === undefined) return [x];
+      const unit = x["unit"] as { readonly unit: string };
+      const delta = x["delta"] as number;
+      const name = nameOf(x["by"] as { readonly src: string });
+      if (unit.unit !== "enemy" || delta >= 0 || name === null) return [x];
+      onDamage(name, -delta);
+      return [];
+    });
+  return walk(log);
+}
+
 export function starterWork(x: { readonly game: Game; readonly bot: Bot; readonly starter: Build; readonly gauntlet: Gauntlet; readonly credit: Credit }): StarterWork {
   const defs = x.game.content.cards as Readonly<Record<string, CardDef>>;
   const names = Object.values(defs).map((c) => c.name).sort((a, b) => b.length - a.length);
@@ -448,7 +478,9 @@ export function starterWork(x: { readonly game: Game; readonly bot: Bot; readonl
         if (legal === null) throw new Error(`strength: ${x.bot.name} chose ${key}, which is not legal`);
         const r = step(x.game, state, legal.action, { events: true });
         if (!r.ok) throw new Error("strength: a legal action was rejected");
-        const { sources } = x.credit(x.game, state, r.events as never, names, (src, n) => void (d[src] = (d[src] ?? 0) + n));
+        const onDamage = (src: string, n: number): void => void (d[src] = (d[src] ?? 0) + n);
+        const rest = creditNamedLoss(x.game, state, r.events as never, onDamage);
+        const { sources } = x.credit(x.game, state, rest as never, names, onDamage);
         for (const src of sources) if (costOf.has(src)) e[src] = (e[src] ?? 0) + costOf.get(src)!;
         state = r.state;
       }

@@ -80,8 +80,8 @@ function statusesOfUnit(es: EncSim, unit: UnitRef): StatusStacks {
   return e === null ? es.enc.player.statuses : e.statuses;
 }
 
-/** Takes up to `n` HP from a unit, never below 0, and emits `hp`. Returns the HP lost. */
-function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding"): number {
+/** Takes up to `n` HP from a unit, never below 0, and emits `hp` (with `by` where the loss names its source). Returns the HP lost. */
+function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding", by?: EffectSource): number {
   if (n <= 0) return 0;
   const e = enemyOrNull(es, unit);
   const before = e === null ? es.run.hp : e.hp;
@@ -89,7 +89,7 @@ function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleedin
   if (e === null) es.run.hp = after;
   else e.hp = after;
   const lost = before - after;
-  if (lost > 0) es.log.emit({ e: "hp", unit, delta: -lost, after, cause });
+  if (lost > 0) es.log.emit(by === undefined ? { e: "hp", unit, delta: -lost, after, cause } : { e: "hp", unit, delta: -lost, after, cause, by });
   return lost;
 }
 
@@ -122,10 +122,14 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   return lost;
 }
 
-/** HP loss that Block does not stop (rule 77's Bleeding). Settles afterwards. */
-export function loseHp(es: EncSim, unit: UnitRef, n: number): void {
+/**
+ * HP loss that Block does not stop (rule 77's Bleeding; a module's loss that is no hit). Settles afterwards. `by` names
+ * what made it, a module's card above all, so the log credits the loss to it (the `hp` event's `by`): a module's loss
+ * named by nothing reads as Bleeding to every reader that credits damage.
+ */
+export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
   if (es.enc.outcome !== null || isGone(es, unit)) return;
-  takeHp(es, unit, n, "bleeding");
+  takeHp(es, unit, n, "bleeding", by);
   settle(es);
 }
 

@@ -28,7 +28,7 @@ export function difference(a: Count, b: Count): Interval {
 }
 
 /** One whole run as the sim's RunRow gives it: the act it ended in (a won run ends in the last act). */
-export type Run = { readonly seed: number; readonly result: "won" | "lost" | "capped"; readonly act: number };
+export type Run = { readonly seed: number; readonly result: "won" | "lost" | "capped" | "stalled"; readonly act: number };
 
 export type Reading = {
   readonly runs: number;
@@ -49,7 +49,8 @@ export function tally(runs: readonly Run[]): Reading {
     if (r.act < 1 || r.act > 3) throw new Error(`run ${r.seed} ended in act ${r.act}`);
     endedIn[r.act - 1]!++;
     if (r.result === "won") won++;
-    if (r.result === "capped") capped++;
+    // A run cut off at a cap, stalled or not, is neither won nor lost (sim harness.ts endAtCap).
+    if (r.result === "capped" || r.result === "stalled") capped++;
   }
   return { runs: runs.length, won, throughAct1: endedIn[1] + endedIn[2], reachedAct3: endedIn[2], endedIn, capped };
 }
