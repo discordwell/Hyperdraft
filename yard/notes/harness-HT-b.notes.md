@@ -119,3 +119,9 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   (the last boss) 38 to 63% in the three of its ten variants runs reached (the rest, read in the lab from the starter
   at ten times its health, 0%: there its hits land on a deck that cannot block them). Theory (Hale passes, the last
   boss fails far over the line): right; the elites of acts 2 and 3 failing was not foreseen.
+- READ discover:census four-dollars (strongest only, 40 dev runs an arm, 1 worker, 4080 runs, 1.72 thread-hours):
+  the starter wins 0 of 40; a place costs +0.45 [+0.12, +0.78] fights a run; **no card fails at 40 runs**: Stack the
+  Deck +0.15 [-0.11, +0.41], Follow the Trail +0.17 [-0.11, +0.46], Night Shift +0.28 [+0.01, +0.54] (HS read them
+  +0.08, +0.06, +0.05 at 100). So the census read none in a grown deck.
+- Theory before reading the three in the grown deck directly (tools/fd-grown.ts: the census's table from this
+  result, 40 runs an arm): each pays more in the grown deck than in the bare starter (more to find there).
