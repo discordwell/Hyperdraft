@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 57.2 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T4 8.4 of 8.9, T5 7 of 8.9, T6 5.5 of 8.9
+Bill: 59.5 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T5 9.3 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 109 rows; 89 taken, 20 placed, 0 open, 0 red.
+Late notes: 110 rows; 99 taken, 11 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
-| T5 | running | 8 | again | 1.6 h |  | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
+| T5 | running | 9 | look-fix |  |  | - Report written (results/T5/r8/p1/triage.md). Late notes re-read before finishing: LN1..LN109, none |
 | T7 | pending | 9 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 20 to the harness, 6 a stage must close, 10 with no stage named, 0 to the owner
+## Open asks: 23 to the harness, 6 a stage must close, 11 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-greedy-turn (to harness, about yard/packages/sim/src/task.ts): The sim's greedy bot (makeBot bot 'greedy', packages/sim/src/task.ts: SearchBot with its greedy flag) plays exactly the rows its searc
@@ -67,6 +67,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN89-holder (to harness, about yard/harness/ledger/rows.json): Row LN89 ("The harness's players lay a Cairn in the first place of the row.") waits on advisory check content.cairn-first-census, which n
 - LN90-holder (to harness, about yard/harness/ledger/rows.json): Row LN90 ("The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure ta
 - T4-routes-copies (to harness, about yard/packages/discover/src/routes.ts): Since d6967fb5f (HP's check) the routes measure takes each partner card once (packages/discover/src/routes.ts measureScalers:
+- T5-unless-held (to harness, about yard/packages/core/src/text/render.ts): A move one held piece only partly stops still prints its whole condition clause, so it reads as if the piece stops the whole m
+- T5-take-partial (to harness, about yard/packages/protocol/src/narrate.ts): A hit that walls or Guard partly stop opens with the whole hit as if it were taken: delve on Hard, the Great Tor's Batter (ru
+- T5-strength-tier (to harness, about yard/packages/discover/bin/strength.ts): bold.far-stronger reads every card at the starter's tier (pnpm discover:strength: 'in the starter as dealt and in random dr
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
@@ -87,3 +90,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T4-road-ops (to graphics, about yard/games/delve/client/table.tsx): The three roads' scalers change shape in T4 round 4 (synthesis 6.1, round 5 and 6 tables; mechanics/types.ts CourseOp): Drive Home's
 - T4-beside (to graphics, about yard/games/delve/client/course.tsx): From T4 round 4 Temper and Light the Room, like the Lampstone, keep their block only for the Work they are set and then stand beside 
 - T4-lr-keeps (to graphics, about yard/games/delve/client/table.tsx): Light the Room keeps its block for the fight again (LN99, 2026-12-11; kinds.ts has no `beside` on it, promise 33): only the Lampston
+- T5-lightroom-leaves (to graphics, about yard/games/delve/client/course.tsx): Since T5 r8 (results/T5/r8/p1/fixer.md, finding F2; LN88, LN102) Light the Room holds its block only for the Work it is set

@@ -234,17 +234,17 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
-      "role": "fix",
-      "why": "open items name what is not there: bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (names both asks and a band: one defect an item)",
+      "role": "look-fix",
+      "why": "7 defects still open: LN37 (4) / r1 O1: each route deck was not read again this round beside the strongest plain decks of its size or beside its own deck with the scalers swapped for plain cards.; Tally reads -6.5 in the starter. Theory to test: an eleventh card that draws brings more of the starter's noise into the half hand. Its days deck was not read.; The room's way-in line starts in lower case ('the Beast: “...”', the rest of S8). The same printer prints the first game's case lines, which the first game's text digest holds byte-equal (BUILD X3).; Chassis lines on every fight (S14, L20): 'Clear the room...' beside 'The last of them are in', which shows by tier; 'counts its Shaken 1 by then'; a Hard fight's trophy offer has no leave. These are core and protocol lines that the first game's pinned text shares.; L8: a walked-past Hard room names a room the map never named and promises a gate this pack never reaches. Its consequence on the map is A4's.; L15: The Barricade's close contradicts a three-head cell, and Gus is named before he is met. The story lines are placed by A4.; S13 leftovers: 'Shaken 1' counts a status that has no count; 'You draw ..., Hello, Everybody!, Surprise!.'; the dare cards say 'my next turn' while the screen says 'next turn'.",
       "work": [
-        "play"
+        "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-11T08:23:54.008Z",
+      "run": "wf_efc0e874-632",
+      "started": "2026-12-11T08:33:58.810Z",
+      "progress": "2026-12-11T08:33:58.810Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -252,9 +252,9 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -267,8 +267,8 @@
       "listed": {
         "bands": [],
         "defects": [
-          "Relics show no words on any screen. (waits on ask T4-relic-words)",
-          "Wording asks already open: Fright told as Bleeding, gold words, the Beast's health as nerve, the play control's head count. (waits on ask T4-fright-say, T4-money-words, T4-hero-health, T4-door-heads)"
+          "bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (waits on ask T5-credit-fright)",
+          "The narration still words the Fright down to a nerve as 'loses N to Bleeding'. (waits on ask T4-fright-say)"
         ],
         "pictures": [],
         "advisories": []
