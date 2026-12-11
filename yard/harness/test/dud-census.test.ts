@@ -135,6 +135,40 @@ describe("a measure by a player that is the cause", () => {
     expect(listed.entries).toEqual([{ path: "the starter on Hard, dev seeds 0 to 199" }]);
   });
 
+  // Regression (HS check, 2026-12-11): nothing made the reading at a stage, so the second game's census was acted on
+  // though its player won no run of 200 (and a wider search beat 12.5% of its turns). A gate that reads the game makes it
+  // when it is missing or of other content, and reads a fresh one as it stands.
+  it("makes the reading at the gate when it is missing or stale, and never when it is fresh or planted", async () => {
+    const { readOrMakeTrust, playerCausePath } = await import("../checks/content/lab-result.ts");
+    const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
+    const { readFileSync, writeFileSync, rmSync: rm } = await import("node:fs");
+    const { contentHash } = await import("../../packages/core/src/index.ts");
+    const live: Ctx = { ...ctx, plant: null, root: mkdtempSync(join(tmpdir(), "yard-trust-")) };
+    const other = mkdtempSync(join(tmpdir(), "yard-trust-"));
+    const made: string[] = [];
+    const make = async (c: Ctx) => {
+      made.push(c.gameId);
+      plantCause(c);
+      const file = playerCausePath(c);
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), contentHash: contentHash(game.content) }));
+    };
+    try {
+      expect((await readOrMakeTrust(live, game, make))?.verdict).toBe("player");
+      expect(made).toEqual(["stub"]);
+      expect((await readOrMakeTrust(live, game, make))?.verdict).toBe("player");
+      expect(made).toEqual(["stub"]);
+      const file = playerCausePath(live);
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), contentHash: "0000000000000000" }));
+      expect((await readOrMakeTrust(live, game, make))?.stale).toBeUndefined();
+      expect(made).toEqual(["stub", "stub"]);
+      expect(await readOrMakeTrust({ ...live, plant: "test", root: other }, game, make)).toBeNull();
+      expect(made).toEqual(["stub", "stub"]);
+    } finally {
+      rm(live.root, { recursive: true, force: true });
+      rm(other, { recursive: true, force: true });
+    }
+  });
+
   // Regression (HS check, 2026-12-11): the reading was taken whatever content it was read on, so one kept after the game
   // changed held every measure untrusted (or trusted) for good. A reading stamped with other content is set aside.
   it("sets aside a reading of other content: the census is judged on its own, and the listing says the reading is stale", async () => {

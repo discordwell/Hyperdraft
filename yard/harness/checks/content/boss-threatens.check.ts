@@ -15,7 +15,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, playerTrust, readOrMake, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN74";
 
@@ -49,7 +49,7 @@ const check: Check = {
       });
     const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
     const lines = reads.map((b) => `${b.name} (${b.tier}${b.lab ? ", read in the lab: no run reached it" : ""}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
-    const trust = playerTrust(ctx, game);
+    const trust = await readOrMakeTrust(ctx, game);
     // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
     const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");
     const state = trustedState(r.faults.length, faults.length, reads.length >= 1, trust);

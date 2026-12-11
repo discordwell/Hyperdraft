@@ -99,7 +99,38 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
 /** Where the reading of whether a measure's player is the cause (the sim's `PlayerCause`, builder A's) is kept. */
 export const playerCausePath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "player-cause.json");
 
-export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string };
+export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string; /** Read on other content than the game's. */ readonly stale?: true };
+
+/**
+ * Makes the reading of whether the census's strongest player is the cause, where the checks read it (`pnpm sim:cause`
+ * with the ladder's top rung as the census plays it, on Hard, over the census's runs), its log beside it. About a minute
+ * on the second game (200 runs, two workers, 2026-12-11).
+ */
+export async function makePlayerCause(ctx: Ctx): Promise<void> {
+  const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+  const { rungsOf } = await import("../../jobs/ladder.ts");
+  const { LIMITS } = await import("../../targets.ts");
+  const rungs = rungsOf(readManifest(ctx.gameId)).rungs;
+  const rung = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
+  if (rung === undefined) return;
+  const out = playerCausePath(ctx);
+  mkdirSync(dirname(out), { recursive: true });
+  const argv = [join(ctx.root, "packages", "sim", "bin", "cause.ts"), "--game", ctx.gameId, ...rung.flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", String(Math.max(1, ctx.workers)), "--out", out];
+  const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
+}
+
+/**
+ * The reading of whether the measuring player is the cause, made first when the gate reads the game itself and the
+ * reading is missing or of other content, as a gate makes the census it reads (WHY.md ask 1's check: the HS check,
+ * 2026-12-11, found that no stage made it, so the second game's census was acted on though its player won no run).
+ */
+export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => Promise<void> = makePlayerCause): Promise<Trust | null> {
+  const t = playerTrust(ctx, game);
+  if (ctx.plant !== null || (t !== null && t.stale !== true)) return t;
+  await make(ctx);
+  return playerTrust(ctx, game);
+}
 
 /**
  * The reading of whether the measuring player is the cause (ledger LN90: "a measure taken by a player who misses such a
@@ -116,7 +147,7 @@ export function playerTrust(ctx: Ctx, game: Game): Trust | null {
     // A reading of other content says nothing of the player on this game: it is set aside, never held or trusted (the
     // HS check, 2026-12-11: a reading kept after the game changed held every measure untrusted, or trusted, for good).
     const now = contentHash(game.content);
-    if (r.contentHash !== undefined && r.contentHash !== now) return { verdict: "blind", reasons: [`it was read on content ${r.contentHash}, and the game's is ${now}: read it again`], arm: r.arm ?? "", shown };
+    if (r.contentHash !== undefined && r.contentHash !== now) return { verdict: "blind", reasons: [`it was read on content ${r.contentHash}, and the game's is ${now}: read it again`], arm: r.arm ?? "", shown, stale: true };
     return { verdict: r.verdict, reasons: r.reasons ?? [], arm: r.arm ?? "", shown };
   } catch {
     return null;

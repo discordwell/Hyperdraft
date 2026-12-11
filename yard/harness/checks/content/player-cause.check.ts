@@ -8,7 +8,7 @@
 // play is untrusted there, held and never acted on, until the player is mended.
 
 import type { Check, Verdict } from "../types.ts";
-import { labStamp, playerTrust } from "./lab-result.ts";
+import { labStamp, readOrMakeTrust } from "./lab-result.ts";
 
 const check: Check = {
   id: "content.player-cause",
@@ -18,7 +18,7 @@ const check: Check = {
   stages: ["T5", "A2", "A3", "A6", "F3"],
   plants: ["content.player-is-cause"],
   async run(game, ctx): Promise<Verdict> {
-    const t = playerTrust(ctx, game);
+    const t = await readOrMakeTrust(ctx, game);
     return {
       check: check.id,
       state: "pass",

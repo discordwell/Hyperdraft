@@ -17,7 +17,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, playerTrust, readOrMake, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN79";
 
@@ -65,7 +65,7 @@ const check: Check = {
         });
     }
     const examined = m?.cards.length ?? 0;
-    const trust = playerTrust(ctx, game);
+    const trust = await readOrMakeTrust(ctx, game);
     const lines =
       j === null
         ? []
