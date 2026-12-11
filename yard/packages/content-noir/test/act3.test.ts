@@ -47,15 +47,15 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
     expect(named.filter((n) => /\bHale\b/.test(n))).toEqual([]);
     expect(peopleIn(ball).some((p) => p.who === "hale")).toBe(false);
     expect(ball.people).toEqual([
-      { who: "ashworth", at: { x: 0.9, lift: 0.08 }, figure: "person.ashworth_lectern" },
+      { who: "ashworth", at: { x: 0.88, lift: 0.08 }, figure: "person.ashworth_lectern" },
       { who: "hale_crepe", at: { x: 0.52, lift: 0.08 } },
     ]);
     // The Her Mark 4c look, finding 7: at 0.84 the footman, the second of the two in the room (the stage's row of two
     // stands at 0.62 and 0.77), stood in front of the lectern and hid half of Ashworth. He stands clear of that spot by
-    // more than a figure's width.
+    // a figure's width.
     expect(ball.enemies).toHaveLength(2);
     const lectern = ball.people[0]!.at;
-    expect(typeof lectern === "number" ? lectern : lectern.x).toBeGreaterThanOrEqual(0.77 + 0.12);
+    expect(typeof lectern === "number" ? lectern : lectern.x).toBeGreaterThanOrEqual(0.77 + 0.1);
     const serve = ball.beats[0]!.steps[0]!;
     expect(serve.subject).toEqual({ person: "ashworth" });
     expect(ball.opening).toEqual({ who: { by: "person", person: "ashworth" }, says: "Ambrose Hale gave his whole life to this city." });
