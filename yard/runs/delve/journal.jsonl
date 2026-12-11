@@ -793,3 +793,45 @@
 {"at":"2026-12-11T00:36:44.873Z","key":"round|T3|r6","event":"round","stage":"T3","round":6,"role":"revise","why":"the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.)"}
 {"at":"2026-12-11T00:36:44.873Z","key":"ready|T3|r6|p0","event":"ready","stage":"T3","round":6,"part":0,"work":"several","role":"revise"}
 {"at":"2026-12-11T00:37:01.001Z","key":"started|T3|r6|p0|wf_f1943843-4fe","event":"started","stage":"T3","round":6,"part":0,"work":"several","run":"wf_f1943843-4fe"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN73","event":"note","row":"LN73","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN74","event":"note","row":"LN74","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN75","event":"note","row":"LN75","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN76","event":"note","row":"LN76","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN77","event":"note","row":"LN77","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN78","event":"note","row":"LN78","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN82","event":"note","row":"LN82","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN79","event":"note","row":"LN79","by":"owner","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN83","event":"note","row":"LN83","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN80","event":"note","row":"LN80","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:34.329Z","key":"note|LN81","event":"note","row":"LN81","by":"owner","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T01:50:34.329Z","key":"intake|2026-12-11T01:50:34.329Z","event":"note","what":"intake","rows":["LN73","LN74","LN75","LN76","LN77","LN78","LN79","LN80","LN81"],"fixes":["LN82","LN83"]}
+{"at":"2026-12-11T01:50:50.416Z","key":"note|LN84","event":"note","row":"LN84","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:50:50.416Z","key":"bind|LN84|2026-12-11T01:50:50.416Z","event":"note","what":"bound in the ledger","row":"LN84","holder":"a judge, no check: session"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN85","event":"note","row":"LN85","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN86","event":"note","row":"LN86","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN87","event":"note","row":"LN87","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN91","event":"note","row":"LN91","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN88","event":"note","row":"LN88","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN89","event":"note","row":"LN89","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"note|LN90","event":"note","row":"LN90","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-11T01:52:13.535Z","key":"intake|2026-12-11T01:52:13.535Z","event":"note","what":"intake","rows":["LN85","LN86","LN87","LN88","LN89","LN90"],"fixes":["LN91"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"result|T3|r6|p0","event":"result","stage":"T3","round":6,"part":0,"work":"several","result":"results/T3/r6/p0.json"}
+{"at":"2026-12-11T02:35:30.533Z","key":"hours|T3|r6|p0","event":"agent-hours","stage":"T3","round":6,"hours":1.9754641666666666,"from":"the workflow's wall time"}
+{"at":"2026-12-11T02:35:30.533Z","key":"trunk|T3|r6|gate","event":"trunk","stage":"T3","round":6,"when":"gate","from":"3bc8a8a37b14e2c942dd929f4f54bf104227bba5","to":"90431e5aaa8b269ea47f45d0a11da4dffc30972f"}
+{"at":"2026-12-11T02:35:30.533Z","key":"judge|T3|r6","event":"gate","stage":"T3","round":6,"waits":"the session's judgment","gate":"the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them"}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN72","event":"note","row":"LN72","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN73","event":"note","row":"LN73","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN74","event":"note","row":"LN74","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN75","event":"note","row":"LN75","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN77","event":"note","row":"LN77","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN78","event":"note","row":"LN78","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN82","event":"note","row":"LN82","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN80","event":"note","row":"LN80","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN84","event":"note","row":"LN84","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN85","event":"note","row":"LN85","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN86","event":"note","row":"LN86","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN87","event":"note","row":"LN87","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN91","event":"note","row":"LN91","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN88","event":"note","row":"LN88","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN89","event":"note","row":"LN89","state":"taken","by":["T3 r6 p0"]}
+{"at":"2026-12-11T02:35:30.533Z","key":"note-taken|LN90","event":"note","row":"LN90","state":"taken","by":["T3 r6 p0"]}

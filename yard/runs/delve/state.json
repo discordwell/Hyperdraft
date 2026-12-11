@@ -157,7 +157,7 @@
       }
     },
     "T3": {
-      "status": "running",
+      "status": "gating",
       "round": 6,
       "part": 0,
       "role": "revise",
@@ -167,13 +167,13 @@
       ],
       "run": "wf_f1943843-4fe",
       "started": "2026-12-11T00:37:01.001Z",
-      "progress": "2026-12-11T00:37:01.001Z",
+      "progress": "2026-12-11T02:35:30.533Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 1,
         "premise": false,

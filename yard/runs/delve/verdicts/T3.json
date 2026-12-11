@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-11T00:36:46.943Z",
+  "at": "2026-12-11T02:35:35.417Z",
   "machine": {
     "mechanicsHash": "7d1ae292035022e0",
     "contentHash": "84636afeef3892df",
-    "commit": "a5716021c319",
-    "load": 23
+    "commit": "90431e5aaa8b",
+    "load": 44.29
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -75,38 +75,8 @@
       "The dark hides a foe's next move and never the order of its moves."
     ]
   },
-  "classes": {
-    "session.judged": "gate"
-  },
-  "verdicts": [
-    {
-      "check": "session.judged",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "the session",
-        "difficulty": "-",
-        "acts": "-",
-        "seeds": "-",
-        "mechanicsHash": "7d1ae292035022e0",
-        "contentHash": "84636afeef3892df",
-        "commit": "a5716021c319",
-        "load": 23
-      },
-      "evidence": "judged by the session, by hand: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.",
-      "faults": [
-        {
-          "code": "session.judged",
-          "path": "judged/T3.r5.json",
-          "message": "the session judged the gate failed: The gate's three parts are met and LN71's tests are answered in whole runs (two rival roads win on Hard, a run is won with Drive Home never laid, shares printed, reproduced by the referee to the digit), but the referee's own arms show each road is won from its first-morning seed alone (cairn 53.8%, mason 67.5%, smith 56 to 64% against the bare starter's 14%) and more of a road's own kind adds nothing or costs, so the count LN44 asks the player to arrange is never climbed; Light the Room and Struck Lode lose every run and lower Act 1; the smith fells bosses on its first Work in 21 to 32% of runs; LN72 holds round 6 to these.",
-          "row": null,
-          "fix": null
-        }
-      ]
-    }
-  ],
+  "classes": {},
+  "verdicts": [],
   "refused": [],
-  "blocking": [
-    "session.judged"
-  ]
+  "blocking": []
 }
