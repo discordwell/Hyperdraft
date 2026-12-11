@@ -36,7 +36,8 @@ Each has a test that failed before the fix and passes after (the seventh is a te
    1440 by 900: when no Unknown room was still ahead, the key took the glyph of the Unknown room the player had
    entered, which shows as the fight it turned out to be. The key then showed the same arrow for "Fight" and
    "Unknown", while the Unknown rooms walked past still showed "?". Now the key takes its glyph from a stop ahead
-   first, then a stop walked past, and only then a stop taken. Drawn again after the fix, the same frame's key reads "? Unknown". Test: `packages/shell/test/run-map.test.tsx`.
+   first, then a stop walked past, and only then a stop taken. Drawn again after the fix, the same frame's key reads
+   "? Unknown". Test: `packages/shell/test/run-map.test.tsx`.
 3. **A fight with no step crashed when it started soured** (339c4a7fe). This also happened on Hard in Acts 2 and 3.
    The cause is in `effectiveCase`: a case with no step (X4b, won by clearing the room) came back holding one beat
    that does not exist, and the fight's start threw "Cannot read properties of undefined (reading 'steps')". Every
@@ -53,7 +54,6 @@ Each has a test that failed before the fix and passes after (the seventh is a te
    second job said to start the wait again. A wait started before `advance` has read the job that ended reports that
    job again and exits at once. The line now says to start it once `advance` has read the first job. Test:
    `harness/test/job-wait.test.ts`.
-
 7. **The intake suite failed two tests at the trunk.** `bind.test.ts` gave its probe note the id LN90 and read every
    LN90 row and carry entry in copies of the real ledger and carry map. On 2026-12-11 the trunk wrote a real LN90
    (the second game's), so both tests read four rows and five stages where they expect three and one. I confirmed
@@ -88,8 +88,9 @@ The checks run on it:
 - **Saves**: on 60 seeds, a save taken mid-fight after a cage, with a thing at 0 still standing, was resumed through
   `migrateSave` (`check/pen/save.ts`). All 60 showed the same screen on resume, cages included, and all 60 reached
   the same end. 102 presses caged two or more things.
-- **Players**: expert, mid, newcomer, careless and greedy each played 30 runs. Every run ended, none capped. The
-  random runs showed 0 problems.
+- **Players**: expert, mid, newcomer, careless and greedy each played 30 runs. Every run ended, none capped; they won
+  0 or 1 of 30, as the scratch game's fights are harder than its cards (the expert won 3 of 30 with a cage priced at
+  three times its foe's health, section 2). The random runs showed 0 problems.
 - **Fire census**: every card was played, `content.fire-census` passed, 0 problems. Before defect 3 it crashed.
 - **Scales statement**: `mechanic.scales`, `mechanic.scales-said` and `mechanic.contract` pass, 7 cards read. Before
   defect 1 both scales gates read 0 cards. My own breaks of a scaling card's statement:
@@ -243,4 +244,25 @@ I made the briefs at the base (a base worktree) and at the head, from a copy of 
 
 ## Runs at the end
 
-RUNS-TABLE
+From `yard/`, one run at a time at 2 workers, `TMPDIR` in the scratch. The machine's load stood between 15 and 290
+(other sessions' labs and stages held the worker lock). The suites ran at f4e6f8953, the first trunk merge. The last
+merge, 30dc2b03d, brought the trunk's own fix of the bind test and two rows; typecheck, the intake suite and the
+ledger check were run again there, and the first game's loop after it. Logs: `yard-hr-scratch/check/logs/final/`.
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | clean but `games/delve/client` and its test (the trunk's own `table.tsx`), at both heads |
+| `pnpm yard ledger check` | ok, at both heads (293 rows) |
+| `vitest --config harness/test/vitest.config.ts` | 399 passed |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` | 127 passed at 30dc2b03d (two failed at f4e6f8953 and at the trunk: defect 7) |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 33 passed (474 s) |
+| `vitest --config harness/checks/screen/test/vitest.config.ts` | 229 passed |
+| `vitest --config packages/shell/vitest.config.ts` | 325 passed |
+| `vitest --root packages/core`, `--root packages/protocol` | 428 and 239 passed; 3 timed out under load (`manifest.test.ts`, `run/map.test.ts`, `truth/properties.test.ts`), each passed run alone (51 and 2) |
+| `vitest --root packages/sim test/contract test/trace-items.test.ts` | 110 passed |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `pnpm game --workers 2 --game stub-map` | ok in 331 s |
+| `pnpm game --workers 2 --game four-dollars` | GAME-FOUR-DOLLARS |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | TRACE-RESULT |
