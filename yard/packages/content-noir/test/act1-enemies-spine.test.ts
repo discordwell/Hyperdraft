@@ -746,6 +746,13 @@ describe("the Ragman's three forms (story v2 C1): the witness line, and Dot step
       const lift = typeof at === "number" ? 0 : at.lift;
       const behind = spots.every((x) => xOf(at) < x) || (lift >= 0.1 && spots.every((x) => xOf(at) > x));
       expect(behind, `beat ${b}: Dot at ${JSON.stringify(at)}, Augie at ${spots.join(", ")}`).toBe(true);
+      // Nor between him and the thing he goes for: at 0.04 in the Roofs' last beat she stood between him and the fire
+      // escape, under his lunge, and "left of every spot" still held (the integrator's plant, Her Mark 4d).
+      for (const s of def.beats[b]!.steps) {
+        if (s.subject === undefined || !("thing" in s.subject)) continue;
+        const [lo, hi] = [xOf(s.at), xOf(s.subject.at)].sort((p, q) => p - q) as [number, number];
+        expect(xOf(at) > lo && xOf(at) < hi, `beat ${b}: Dot at ${xOf(at)} between Augie at ${xOf(s.at)} and ${s.subject.thing}`).toBe(false);
+      }
     }
   });
 });
