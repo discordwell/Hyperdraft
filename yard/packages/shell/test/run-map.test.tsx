@@ -108,6 +108,19 @@ describe("the map of branching paths", () => {
     expect(k2).toContain('data-glyph="unknown"');
   });
 
+  // Regression (HR check, 2026-12-10, the map fixture's settled plan at 1440 by 900, `run-map-1-11`): with no stop
+  // hidden on purpose ahead, the key drew "Unknown" by the Unknown room the player took, shown as the fight it was, so
+  // the key read the fight's glyph twice, for "Fight" and for "Unknown", while the Unknown rooms walked past still showed
+  // their own. A stop walked past keeps the look it had ahead; the one taken shows what it turned out to be.
+  it("draws a shared word by a stop as it looked ahead, before one shown as it turned out", () => {
+    const { store } = opened();
+    const behind: MapFacts = { ...MAP, stops: [{ id: "o", kind: "odd", been: "taken" }, { id: "u", kind: "unknown", been: "passed" }, ...MAP.stops], kinds: { ...MAP.kinds, odd: "Unknown", unknown: "Unknown" } };
+    const keyed = render(store, createElement(RunMap, { map: behind, open: {}, w: 800, h: 600, glyphs: { odd: "hit", unknown: "unknown" } }));
+    const key = keyed.slice(keyed.indexOf('data-region="map-key"'));
+    expect(key.match(/>Unknown</g)).toHaveLength(1);
+    expect(key).toContain('data-glyph="unknown"');
+  });
+
   it("lays the act out from its first stops at the foot to its last at the head, by the rows the game gives", () => {
     const at = mapLayout(MAP);
     expect(["a", "b", "c", "d", "boss"].map((id) => at.get(id)!.row)).toEqual([0, 0, 1, 1, 2]);
