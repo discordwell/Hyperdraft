@@ -229,7 +229,11 @@ Both are in T5 (delve round 9, beast round 3). What their next stages meet once 
   - the gate: `content.dud-census`, `balance.growth-pays`, `content.boss-threatens` (bands), `content.player-cause`
     (advisory). Each is made at the gate when missing or stale. On delve the player-cause reading names the player
     (12.5% of turns beaten), so the three bands read untrusted, and the stage lists them as "no change may be made from
-    its reading": no card is retuned from them, as delve's LN105 says. Beast's reading I have not run.
+    its reading": no card is retuned from them, as delve's LN105 says. Beast, on 10 runs (115 s on two workers):
+    verdict player, 7 of 200 judged turns beaten (3.5%, line 2%; 114 more stop at a draw and are not judged), mean
+    gain 46 HP, runs won 0.80 both ways. If its 200-run reading agrees, beast's bands read untrusted too, though its
+    player wins 80% and the wider one no more. The line (2% of turns, by more than 1 HP) is WHY ask 1's, built by A;
+    it is the one number to review here. The 200-run reading costs about 38 minutes on beast, beside its census.
   - the end: delve's slice lane at `c50265e35` turns 42 client tests red that the trunk's rules leave green. The end
     merges and writes a late note placed at T7 naming them (`97111132f`); before the fix it would have been refused,
     and T5 could not have mended the client.

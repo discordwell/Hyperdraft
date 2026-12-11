@@ -106,8 +106,10 @@ A4; 6 B4; 7 C1; 8 C2; 9 C3; 10 A5; 11 A6.
 - **The second game, T7** (pending): `page.says-true` and `page.every-card-renders` gate it. It changes: claim
   attributes, `pack.enter`, `facts.where`, the template's page test, the 44 red tests and the carried 42, and the two
   lights' looks.
-- **The third game, T5** (running, round 3): the same readings at its gate. It changes: the pen's press names its card
-  in `loseHp`; the census's cause is found for I Bet I Can and for the four cards that play alike (B's reading).
+- **The third game, T5** (running, round 3): the same readings at its gate. Its player-cause reading on 10 runs names
+  the player (3.5% of turns beaten, line 2%, runs won 0.80 both ways), so its bands may read untrusted too; the
+  200-run reading costs about 38 minutes there. It changes: the pen's press names its card in `loseHp`; the census's
+  cause is found for I Bet I Can and for the four cards that play alike (B's reading).
 - **The third game, T7** (pending): it copies the client template again, which declares a cost claim on every hand
   card and carries the page test, and gives its facts a `where` for a cage.
 
