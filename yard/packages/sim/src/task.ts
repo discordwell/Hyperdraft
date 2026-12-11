@@ -22,6 +22,8 @@ import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
+import type { DraftSpec } from "./drafter.ts";
+import { makeDrafter } from "./drafter.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
@@ -58,6 +60,8 @@ export type BotSpec = {
    * plays: the first game's at five times the beam took minutes a run).
    */
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
+  /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a census's lift table. */
+  readonly draft?: DraftSpec;
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -113,7 +117,7 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     const { route, ...own } = spec;
     return new RandomRoute(makeBot(game, own), route.salt);
   }
-  const o = botOptions(spec);
+  const o: BotOptions = { ...botOptions(spec), draft: spec.draft === undefined ? null : makeDrafter(game, spec.draft) };
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy")) {
     const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
     return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0 } : wider, spec.watch.margin, spec.watch.every ?? 1);
