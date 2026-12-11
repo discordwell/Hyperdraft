@@ -36,7 +36,7 @@ Each has a test that failed before the fix and passes after.
    1440 by 900: when no Unknown room was still ahead, the key took the glyph of the Unknown room the player had
    entered, which shows as the fight it turned out to be. The key then showed the same arrow for "Fight" and
    "Unknown", while the Unknown rooms walked past still showed "?". Now the key takes its glyph from a stop ahead
-   first, then a stop walked past, and only then a stop taken. Test: `packages/shell/test/run-map.test.tsx`.
+   first, then a stop walked past, and only then a stop taken. Drawn again after the fix, the same frame's key reads "? Unknown". Test: `packages/shell/test/run-map.test.tsx`.
 3. **A fight with no step crashed when it started soured** (339c4a7fe). This also happened on Hard in Acts 2 and 3.
    The cause is in `effectiveCase`: a case with no step (X4b, won by clearing the room) came back holding one beat
    that does not exist, and the fight's start threw "Cannot read properties of undefined (reading 'steps')". Every
