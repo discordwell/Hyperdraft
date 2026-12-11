@@ -52,7 +52,7 @@ const cards = rewardPool(game).filter((c) => only === null || only.includes(c));
 const players: CensusPlayer[] = (await censusPlayers(isId ? gameArg : null)).filter((p) => flag("--players") === undefined || flag("--players")!.split(",").includes(p.name));
 const hash = contentHash(game.content);
 const engine = engineHash(YARD, isId ? join(YARD, "games", gameArg) : null);
-const players_ = playerHash(YARD);
+const players_ = playerHash(YARD, isId ? join(YARD, "games", gameArg) : null);
 const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `census|${hash}|${engine}|${players_}`);
 const log = (l: string): void => console.log(l);
 const t0 = performance.now();

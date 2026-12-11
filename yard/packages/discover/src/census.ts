@@ -17,7 +17,7 @@
 // every run is won or nearly every run lost would not show a card's pay. Runs won are kept beside it.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
@@ -366,19 +366,26 @@ export function lostByAct(runs: readonly CensusRun[]): Record<number, number> {
 
 // ---- the stamp ----------------------------------------------------------------------------------------------------------
 
-/** A hash of every source file under `dirs` (tests left out), named from the yard folder. */
-export function sourceHash(yardRoot: string, dirs: readonly string[]): string {
+/** A hash of every source file under `paths` (a folder, or a file; tests left out), each named from the yard folder. */
+export function sourceHash(yardRoot: string, paths: readonly string[], ends: readonly string[] = [".ts"]): string {
   const h = createHash("sha256");
-  for (const dir of dirs) {
-    if (!existsSync(dir)) continue;
-    const files = readdirSync(dir, { withFileTypes: true, recursive: true })
-      .filter((e) => e.isFile() && e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"))
-      .map((e) => join(e.parentPath, e.name))
-      .sort();
+  for (const p of paths) {
+    if (!existsSync(p)) continue;
+    const files = statSync(p).isFile()
+      ? [p]
+      : readdirSync(p, { withFileTypes: true, recursive: true })
+          .filter((e) => e.isFile() && ends.some((x) => e.name.endsWith(x)) && !e.name.endsWith(".test.ts"))
+          .map((e) => join(e.parentPath, e.name))
+          .sort();
     for (const f of files) h.update(relative(yardRoot, f)).update("\0").update(readFileSync(f)).update("\0");
   }
   return h.digest("hex").slice(0, 16);
 }
 
-/** The players' code and the census's own: a result read by other players is stale. */
-export const playerHash = (yardRoot: string): string => sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/discover/src")]);
+/**
+ * Who played the runs: the sim's players, the census's own run (this file, and what it reads of a game and of an
+ * action), and a game's own players (its fitted run policy, `games/<id>/players/`). A result read by other players is
+ * stale; a change to how a result is judged is not, since a check judges the runs again.
+ */
+export const playerHash = (yardRoot: string, gameDir: string | null): string =>
+  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"]);

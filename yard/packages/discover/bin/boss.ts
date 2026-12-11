@@ -49,7 +49,7 @@ const result: BossMeasured = {
   game: isId ? gameArg : `${ref.module}#${ref.export}`,
   contentHash: contentHash(game.content),
   engineHash: engineHash(YARD, isId ? join(YARD, "games", gameArg) : null),
-  playerHash: playerHash(YARD),
+  playerHash: playerHash(YARD, isId ? join(YARD, "games", gameArg) : null),
   difficulty,
   players: [{ name: strongest!.name, what: strongest!.what }],
   seeds: { pool: "confirm", from: 0, runs },

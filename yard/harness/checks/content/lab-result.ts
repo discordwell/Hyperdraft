@@ -58,8 +58,9 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
   else if (ctx.plant === null) {
     const { engineHash } = await import("../../../packages/discover/src/strength.ts");
     const { playerHash } = await import("../../../packages/discover/src/census.ts");
-    const engine = engineHash(ctx.root, join(ctx.root, "games", ctx.gameId));
-    const players = playerHash(ctx.root);
+    const gameDir = join(ctx.root, "games", ctx.gameId);
+    const engine = engineHash(ctx.root, gameDir);
+    const players = playerHash(ctx.root, gameDir);
     if (r.engineHash !== engine) fault(`content.stale-${tool}`, `the ${tool} measure read the engine ${r.engineHash}; the engine is ${engine} now`, `run it again: ${cmd}`);
     else if (r.playerHash !== players) fault(`content.stale-${tool}`, `the ${tool} measure was read by players ${r.playerHash}; the players' code is ${players} now`, `run it again: ${cmd}`);
   }

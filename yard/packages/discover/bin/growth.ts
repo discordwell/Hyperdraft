@@ -58,7 +58,7 @@ if (existsSync(censusFile)) {
   } else tableSaid = `none: the census at ${relative(YARD, censusFile)} read other content`;
 }
 const engine = engineHash(YARD, isId ? join(YARD, "games", gameArg) : null);
-const players_ = playerHash(YARD);
+const players_ = playerHash(YARD, isId ? join(YARD, "games", gameArg) : null);
 const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `growth|${hash}|${engine}|${players_}`);
 const live = liveCards(rewardPool(game), 17, Math.max(...GROWTH_SIZES));
 const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
