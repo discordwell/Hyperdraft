@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, CaseStepDef, Content, FindDef, FlagId, Game, GameState, StepView } from "../../src/index.ts";
-import { buildExampleState, cardId, caseId, flagId, indexById, observe, stepKey, stepStart } from "../../src/index.ts";
+import { buildExampleState, cardId, caseId, flagId, flagReaders, flagStillRead, indexById, observe, stepKey, stepStart } from "../../src/index.ts";
 import { rules } from "../../../mechanics/src/index.ts";
 import { economy } from "../run/world.ts";
 
@@ -123,5 +123,14 @@ describe("rule 141: a step's start from flags, a capped group and a held piece",
     expect(stepOf(start([], [CHALK]), GLASS).startedBy).toEqual(["Yellow chalk"]);
     // The lamp and the first exhibit are each named once, though both lists name them.
     expect(stepOf(start([EXHIBITS[0]!, LAMP], [CHALK]), TIGHT).startedBy).toEqual(["You took the lapel lamp.", "The letter", "Yellow chalk"]);
+  });
+
+  // Her Mark 4c's plants: a case whose step starts from a group reads each of the group's flags (rules 105 and 118's
+  // readers: a consequence setting one changes something), which no test held; the last exhibit is in the group only.
+  it("a case reads every flag of its steps' groups, as rule 118 reads a case still to come", () => {
+    const run = start([]).run;
+    expect(flagReaders(game, run, EXHIBITS[7]!, 1).map((c) => c.id)).toContain(CASE);
+    expect(flagStillRead(game, run, EXHIBITS[7]!, 1)).toBe(true);
+    expect(flagStillRead(game, run, flagId("unread"), 1)).toBe(false);
   });
 });
