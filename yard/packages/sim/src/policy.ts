@@ -853,11 +853,13 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       return obs.legal.map((legal, i) => ({ legal, x: xs[i]! }));
     }
     case "reward": {
+      // A module's act between fights is listed on a reward too, and scored by run-policy.ts (HUB_FIRST): dropped here,
+      // the player skipped the reward with the act unbought (HT-a item 1).
       if (screen.choice.choice === "card") {
         const choice = screen.choice;
         return obs.legal.flatMap((legal) => {
           const a = legal.action;
-          if (a.t === "skipCard") return [{ legal, x: {} }];
+          if (a.t === "skipCard" || a.t === "mech") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const view = choice.options.find((o) => o.card === a.card);
           return [{ legal, x: takeFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares) }];
@@ -865,6 +867,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       }
       return obs.legal.flatMap((legal) => {
         const a = legal.action;
+        if (a.t === "mech") return [{ legal, x: {} }];
         if (a.t !== "takeRelic") return [];
         const def = game.content.relics[a.relic];
         return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates) }];
