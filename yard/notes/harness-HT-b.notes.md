@@ -95,3 +95,16 @@ Scratch: `yard-ht-scratch/b/` (outside every checkout).
   carries the starter raised to tier 2 (+25.5 a fight, 3.4 times Cairn's +7.5, bound 2.5): fails bold.far-stronger
   there. At tier 3 Temper +14.6 and Cairn +11.4 (no card carries); at tier 4 every fight is won at full health and no
   card shows (saturated). Theory (carries at 2 to 4): right at 2, wrong at 3 and 4.
+- 09:30: four-dollars boss reading still harvesting its 24 reference runs on one thread (started 08:28, ~65 CPU
+  minutes): the reference rung's whole runs of the first game take minutes each (it drafts and lives to act 3), where
+  the census's bare-starter runs take about a second. beast sim:ends 40 runs running on one worker.
+- Plan after: delve sim:ends 40 runs; four-dollars census at 40 runs an arm, strongest only (theory: of the three
+  card-finding cards that failed by hundredths, two or three pay in the grown deck; ~40 min on two workers).
+- READ sim:ends delve (t2 prior, Hard, dev 0-39, 1 worker, 7 s): 263 fights, fence 12 turns (median 5); 0 cannot end,
+  6 slow (the Great Tor at 13 to 14 turns, both players), 0 the player's: the gate passes and lists the Tor. Theory
+  (delve ends): right.
+- READ sim:ends beast (t2 prior, Hard, dev 0-39, 1 worker): 290 fights, fence 10 (median 3); 0 cannot end, 6 slow
+  (the Barricade 12 and 19 turns, Cell Nine 19, the Hall Monitor 14, the Counting Man 12 and 13), 0 the player's:
+  passes, lists them. Theory (fails as the game's, Cell Nine's loop): wrong on the trunk's content at 40 dev runs; S21
+  was found on the T5 r4 lane's content (run seed 1001515, a looker's walk). Dev index 1515 read alone: 8 fights,
+  the Counting Man slow at 7 turns.
