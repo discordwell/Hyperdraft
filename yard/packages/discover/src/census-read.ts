@@ -3,8 +3,9 @@
 // runs are census.ts's; this file makes the arms, judges them at the line targets.ts gives, and words the result.
 //
 // - **Pay** is the deck with the card less the deck with a card that is never played, paired by seed; **the price of a
-//   place** is the deck less the deck with the dead card. A card fails when its pay is not above the line, unless it
-//   feeds the run (LN81: it ends an act with more raises than the dead card beside it, and its gold is spent).
+//   place** is the deck less the deck with the dead card. A card fails when its pay is not above the line and it wins
+//   no more runs beyond the noise, unless it feeds the run (LN81: it ends an act with more raises than the dead card
+//   beside it, its gold spent, standing no weaker) or pays in the deck of a route that holds it (LN79).
 // - **Two players**: every card is read by each; a card whose pay has one sign for one and the other for the other,
 //   beyond the noise of one, is flagged, and the stage explains it before any number moves.
 // - **Why**, for a card that fails: how often a first-hand rule dealt it against an even deal, and its pay dealt as any
@@ -267,14 +268,16 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
         const without = byId.get(armId(p.name, `route:${at[1]}:${card}:dead`));
         return without === undefined ? [] : [{ route: at[1]!, pay: pairBy(a, without, scoreOf) }];
       });
-      const verdict: CardRead["verdict"] = pay.mean > line.pay ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : "dud";
+      // Runs won are what the owner reads: a card that wins more runs beyond the noise pays, whatever its score.
+      const payWins = pairBy(arm, dead, wonOf);
+      const verdict: CardRead["verdict"] = pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : "dud";
       const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
       const stated: Partial<Record<CensusPart, ArmResult>> = {};
       for (const part of ["beside", "silent"] as const) {
         const a = byId.get(armId(p.name, `card:${card}:${part}`));
         if (a !== undefined) stated[part] = a;
       }
-      cards.push({ card, name, player: p.name, pay, payWins: pairBy(arm, dead, wonOf), feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated), routes });
+      cards.push({ card, name, player: p.name, pay, payWins, feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated), routes });
     }
   }
   const first = m.players[0]?.name;

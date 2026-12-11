@@ -79,6 +79,19 @@ describe("content.dud-census", () => {
     expect(v.evidence).toMatch(/pays only beside its partners \(LN79\): -0\.30 .* in the starter, \+1\.20 .* in the deck of its route pair/);
   });
 
+  it("passes a card whose score is flat but that wins more runs beyond the noise: runs won are what the owner reads", async () => {
+    const c = await first();
+    const base = await soundCensus(game, "stub");
+    const arms = base.arms.map((a) => {
+      if (a.arm.id !== `strongest:card:${c}`) return a;
+      const dead = base.arms.find((x) => x.arm.id === "strongest:dead")!;
+      // The dead card's scores, each run won.
+      return { ...a, runs: dead.runs.map((r) => ({ ...r, result: "won" as const })) };
+    });
+    const v = await census.run(game, plantLab(ctx, "wins", "census", { ...base, arms }));
+    expect(codes(v)).toEqual([]);
+  });
+
   it("names cards that play the same in every run, score for score", async () => {
     const r = await soundCensus(game, "stub", (_x, _p, i) => (i < 2 ? { pay: 0.7 } : null));
     const v = await census.run(game, plantLab(ctx, "alike", "census", r));
