@@ -5,9 +5,12 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Shape, STAGES, type Stage } from "../../graph.ts";
 import { TARGETS } from "../../targets.ts";
+
+const HARNESS_DIR = fileURLToPath(new URL("../..", import.meta.url));
 import { DEFAULT_PLAN } from "../../run/bill.ts";
 import { initState, nextRound, Tx } from "../../run/state.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
@@ -258,6 +261,17 @@ describe("writing a round's briefs", () => {
     expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
     expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
     expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
+  });
+
+  it("asks the referee to mark each finding of the gate's words or of tuning, which the judge line prints apart, and no other seat", () => {
+    // Regression (HS check, 2026-12-11): the judge line read `of` on a referee's findings, and neither its brief nor the
+    // shapes' result schema let it write one, so the two lists were never apart.
+    const a = writeBriefs({ game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several" as const, index, worker });
+    const text = (n: string) => readFileSync(join(dir, `briefs/T2/r1/p0/${n}.md`), "utf8");
+    expect(text("referee")).toContain('and `of`: "gate" when it fails the gate\'s own words, "tuning" when it is data for a later stage');
+    expect(text("judge-rows")).not.toContain("`of`");
+    expect(a.files.length).toBeGreaterThan(0);
+    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }");
   });
 
   it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {
