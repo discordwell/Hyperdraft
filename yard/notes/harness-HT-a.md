@@ -33,6 +33,7 @@ Each cause was found by a probe that changes one thing, on `zdelve4`, bare start
 | P4 with the run search over the module's acts, fights at beam 60 | cause 2's mend | 88 | 15.6 |
 | The same with the kill probe (cause 3's first mend): **the strongest player** | | **94** | 15.5 |
 | The same with rollouts at beam 4, 2 samples, no day before the boss: **the census's player** | | 88 | 15.5 |
+| The census's player at the head, with the loss plateau's two mends | | **95** | 15.5 |
 
 - **Cause 1, a defect (`bbdfe6dc3`).** `tools/diverge.ts` plays the driver's loop and the harness's run side by side
   and prints the first action where they part. On every seed it read, they part at the first reward: the driver forges
@@ -47,8 +48,8 @@ Each cause was found by a probe that changes one thing, on `zdelve4`, bare start
   gets a decision kind of its own, `hub`, wherever a module lists an act. Each act listed is taken on the same three
   resampled futures and played on: the next day, then the act's boss. The best mean is taken, and the module's order
   breaks ties. A death is worth `-death` times the share of the foes' health still standing, so a deck that nearly
-  fells the boss outranks one that does nothing to it. With a flat `-death` a player that dies in every probe sees
-  every option alike. No game hands the harness a plan: the order comes from the game's own fights. Read on the same
+  fells the boss outranks one that does nothing to it (reasoned, not measured: with a flat `-death` a player that dies
+  in every probe sees every option alike). No game hands the harness a plan: the order comes from the game's own fights. Read on the same
   seeds, it wins 88 of 200 with 15.6 raises a run against the driver's 91 and 15.6. Paired by seed: both win 84,
   only the driver wins 7, only P4 wins 4. The difference is -1.5 points [-4.8, +1.8], **within the interval**. A drafter
   given takes the cards in P4's place, and `--la-kinds` chooses its decisions. Test: `lookahead-hub.test.ts` (the fixture's
@@ -56,8 +57,8 @@ Each cause was found by a probe that changes one thing, on `zdelve4`, bare start
 - **Cause 3, the beam (`d629587ea`).** `tools/plateau.ts` searches each beam-10 turn again at five times the beam.
   On `zdelve4` at ore 3, 9.2% of 426 turns are beaten. None of them is a loss plateau, and none lays nothing. The large
   gains are rows the wider search finds that **end the fight** (leaf 194 to 281 against about 100). A felling row pays
-  only once it is whole, and its first cards rank below a guard's, so the beam drops it. On these builds the plateau
-  the brief names is a plateau under the win, not an empty row. The mend is the kill probe: where the defining module
+  only once it is whole, and its first cards rank below a guard's, so the beam drops it. At a beam of 10 the plateau is
+  one under the win, not an empty row. At 60, `sim:cause` later found the empty row too (3b). The mend is the kill probe: where the defining module
   grows its payloads, the leaf grows them again at the same beam, ranked by what the row leaves of the foes (a felled
   room first), and judges those rows by the leaf as every row is. At beam 10 it brings 9.2% of turns beaten (4.07 HP a
   turn) down to 5.6% (1.81 HP a turn) (`tools/killprobe.ts`). Keeping one arrangement per set of cards laid was worse
@@ -84,8 +85,9 @@ Each cause was found by a probe that changes one thing, on `zdelve4`, bare start
   this player:** within the driver's interval, trusted by `sim:cause`, passed by `sim:growth`.
 
 The theories, each written in the notes before its run: the driver's 91 reproduces (right); P4's run search, 70 to 95
-(right, 88); the plateau is the narrow beam laying nothing (wrong: none of the beaten turns is a loss or an empty row;
-they are felling rows); the kill probe takes most of the gap (half right: the HP gap halves, the share stays over 2%).
+(right, 88); the plateau is the narrow beam laying nothing (wrong at a beam of 10: none of its beaten turns is a loss or
+an empty row, they are felling rows; right at 60, where `sim:cause` found it); the kill probe takes most of the gap
+(half right: the HP gap halves, the share stays over 2%); the strongest player's `sim:cause` trusted at about 1% (right).
 
 ### What the census's player and the reference rung should be
 
@@ -112,8 +114,8 @@ of turns beaten). What it should be:
   of its T5 r9 fix red: `probes-r9.test.ts` "break: the search that grows by insertion alone" plants the course's older
   growth and expects the strong player to lay the wall before the Fold again. With the kill probe, the chassis's search
   found the Fold first even so. The probes are `T2Params.probes` (`--probes 1`), off when absent. A game's own players
-  and its tests that plant an older search play as they did, and the measuring rungs set it. Every reading of this
-  unit was made with them on.
+  and its tests that plant an older search play as they did, and the measuring rungs set it. Every reading made
+  after the probes landed was made with them on.
 - **The beam is the game's own, read, not given:** at beam 10 the mended search still leaves 8.1% of turns to a search
   five times as wide on delve, and at beam 60 1.2%. The rung's beam should be the narrowest that `pnpm sim:cause`
   reads trusted, found once at T5 (60 on delve).
@@ -306,7 +308,22 @@ once Act 3 landed.
 
 ## The suites at the head
 
-SUITES-RESULT
+Each was run at the head, or before the trunk's last merge (`bdbff2b25`, which brought `9e543a8a3`: a module's own pay
+in `core/mechanic.ts` and `sim/fight-pay.ts`, and the live runs' records). After that merge, the typecheck, this unit's
+tests and the trunk's new `fight-pay-own.test.ts` were run again.
+
+- `pnpm typecheck`: clean except `games/delve/client` and its test project (the trunk's own red, `table.tsx`).
+- This unit's packages, the `game` project (sim, core, players, mechanics, lock, and discover's lab, harvest, strength
+  and stall files): 841 tests, every one green at the head. Two fails on the way were fixed with tests: the drafter's
+  offer count and the damage census's cut fight (`a6934e09e`).
+- `harness/test`: 462 of 462 after the merge (458 of 458 before). `harness/test/dryrun`: 38 of 38. One test timed out under load at 300 s and passed
+  alone.
+- `pnpm game --game four-dollars --workers 2`: 37 of 38 steps. The failing step's one fail is `loops/client.test.ts`
+  ("finds the projects of a folder at any depth"), which expects `harness/scaffold` to hold one project. HS-C's
+  `cddf84a1d` added the scaffold client's test project, so it is red at the trunk's head too. Two steps timed out
+  under load and passed alone.
+- `pnpm game` for the fixtures: stub 33 of 34, stub-map 34 of 35, stub-frame 33 of 34. Each has the same one fail.
+- The trace gate: see "What moved for the first game".
 
 ## Each ask, in one sentence
 

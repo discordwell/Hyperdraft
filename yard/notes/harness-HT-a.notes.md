@@ -176,3 +176,6 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   (harness/scaffold/client/test, HS-C's cddf84a1d): red at the trunk's head. Two steps timed out under load and passed
   alone. The first run also read delve's probes-r9 break red (the kill probe): de3f08e0e puts the probes behind
   --probes, off by default; the rerun is green there.
+- Merged origin/yard-trunk at bdbff2b25 (9e543a8a3: a module's own pay; the live runs' records). After it: typecheck
+  clean but games/delve/client; this unit's tests and fight-pay-own.test.ts green; harness/test 462 of 462.
+- Report written: yard/notes/harness-HT-a.md.
