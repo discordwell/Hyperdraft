@@ -280,3 +280,15 @@ describe("the water's chips", () => {
     expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now." });
   });
 });
+
+// Her Mark 4d (the split's ruling 10): the Diver's Stand Between gives Mayor Hale its Block wherever the Diver stands, and
+// its chip says so. Before, every Block given away read "the enemy on its left", the second Diver's shielding the first.
+describe("a Block given to someone by name", () => {
+  it("names who gains it, and wears his face", () => {
+    const ctx = { actor: null, you: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, meter: null, steps: [] };
+    const standBetween = { action: "stand_between" as never, name: "Stand Between", text: "Stand Between", hesitate: false, nothing: null, parts: [{ part: "block", amount: 12, to: "named", enemy: "mayor_hale", name: "Mayor Hale" }] as never };
+    const chips = intentChips(standBetween, ctx);
+    expect(chips.map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
+    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block." });
+  });
+});

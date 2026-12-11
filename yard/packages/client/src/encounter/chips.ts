@@ -176,7 +176,9 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       }
       case "block":
-        out.push(plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : `Gives the enemy on its left ${p.amount} Block.` }));
+        // A named target (the Diver's Stand Between gives Mayor Hale the Block wherever the Diver stands: ruling 10) wears
+        // that one's face, so the chip says whose Block it is.
+        out.push({ ...plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
         break;
       case "status": {
         const name = STATUS_NAME[p.status];
