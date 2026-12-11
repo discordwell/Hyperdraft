@@ -14,6 +14,7 @@ import { game } from "../../content/index.ts";
 import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, caption, route } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
+import { PALETTE } from "../skin.tsx";
 
 /** The words a player reads in a run of text, counted as the walker counts them (packages/shell/gfx/facts.ts). */
 const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.test(w));
@@ -39,13 +40,13 @@ const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/st
 /** What would make a part pressable or pass for something to press (screen.dress's `pressable`). */
 const PRESSABLE = [/<button\b/i, /<a\b/i, /<input\b/i, /<select\b/i, /role="button"/i, /tabindex=/i, /data-control=/i, /data-action-key=/i, /cursor:\s*pointer/i, /onclick/i];
 
-/** Every colour written in a part: hex (#rgb, #rrggbb) and rgb(). */
+/** Every colour written in a part: hex, short or long, and the rgb function's. */
 function colours(s: string): string[] {
   return [...s.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi)].map((m) => m[0]);
 }
 
 /** Hue in degrees and saturation 0 to 1 of a colour, as HSL reads it. */
-function hsl(c: string): { readonly h: number; readonly s: number; readonly l: number } {
+function hslOf(c: string): { readonly h: number; readonly s: number; readonly l: number } {
   let rgb: number[];
   if (c.startsWith("#")) {
     const hex = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join("") : c.slice(1);
@@ -64,7 +65,7 @@ function hsl(c: string): { readonly h: number; readonly s: number; readonly l: n
 
 /** A red or an orange: a saturated hue from crimson round to amber. His pink (318 degrees) is neither. */
 const redOrOrange = (c: string): boolean => {
-  const { h, s, l } = hsl(c);
+  const { h, s, l } = hslOf(c);
   return s >= 0.25 && l > 0.08 && l < 0.95 && (h >= 335 || h <= 45);
 };
 
@@ -168,8 +169,10 @@ describe("the end-turn control keeps its words", () => {
 });
 
 describe("no dress ink is red or orange", () => {
-  it("reads a red and an orange as such, and his pink as neither", () => {
-    expect(["#ff0000", "#d03030", "#ff8800", "rgb(206, 52, 64)"].map(redOrOrange)).toEqual([true, true, true, true]);
+  it("reads the guards' red as red, and his pink as not", () => {
+    // The guards' red pencil (the skin's one red, kept to the Hard room's mark) is read as red; a colour lives in a skin file.
+    expect(redOrOrange(PALETTE.greaseRed)).toBe(true);
+    expect(redOrOrange(PALETTE.greaseRed.toLowerCase())).toBe(true);
     expect(redOrOrange(INKS.chalk)).toBe(false);
   });
   it("holds every ink of the dress and every colour its parts draw", () => {

@@ -26,6 +26,7 @@ import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { VALUE } from "./shape.tsx";
+import { PALETTE } from "./skin.tsx";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { BAR_H } from "./table.tsx";
@@ -51,17 +52,20 @@ export type Dress = {
 
 // ---- the inks the dress draws in (the packet's, art-runs/yard-beast/style/gloss/compose/kit.py and frame.py) ---------
 
-/** The packet's inks for the parts drawn here. His pink is his alone: his chalk, the play triangle, the joke. */
+/**
+ * The packet's inks for the parts drawn here, from the skin's palette (a colour lives in a skin file: the shell's colour
+ * lint). His pink is his alone: his chalk, the play triangle, the joke.
+ */
 export const INKS = {
   /** The one ink line: deep bottle green. */
-  line: "#164234",
+  line: PALETTE.ink,
   /** His chalk: hot magenta pink, and the light inside a stroke of it. */
-  chalk: "#e23aae",
-  chalkLight: "#f8aade",
+  chalk: PALETTE.chalk,
+  chalkLight: PALETTE.chalkLight,
   /** The Site's slate-blue steel, the disc's rim and the rivets. */
-  steel: "#566ab6",
-  steelRing: "#8795c8",
-  rivet: "#b8c4c0",
+  steel: PALETTE.door,
+  steelRing: PALETTE.doorLight,
+  rivet: PALETTE.steel,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------
