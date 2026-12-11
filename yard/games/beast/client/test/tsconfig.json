@@ -1,0 +1,10 @@
+{
+  "//": "Beast's client tests (T7 architect, 2026-12-11), as delve's: the client's project with Node's types, since the tests replay runs through the sim and the loops' player. The client's own project (../tsconfig.json) keeps no Node types and leaves this folder out.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../../../packages/shell/node_modules/@types", "../../../../node_modules/@types"]
+  },
+  "include": ["**/*.tsx", "../**/*.tsx"],
+  "exclude": ["../node_modules"]
+}

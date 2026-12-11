@@ -13,6 +13,7 @@
     "references": "docs/yard/beast/style/references.json",
     "table": "content"
   },
+  "client": "yard/games/beast/client/index.tsx",
   "lanes": {
     "gameplay": [
       "yard/games/beast/test/**",
@@ -20,7 +21,11 @@
       "yard/games/beast/game.json"
     ],
     "graphics": [
-      "yard/games/beast/game.json"
+      "yard/games/beast/game.json",
+      "yard/games/beast/mechanics/**",
+      "yard/games/beast/content/statuses.ts",
+      "yard/games/beast/content/relics.ts",
+      "yard/games/beast/test/**"
     ],
     "words": [
       "yard/games/beast/game.json"
