@@ -200,7 +200,11 @@ export const voxel: Skin = {
     card: { fill: INK.paper, text: INK.text, frame: INK.key, back: { fill: INK.unread, text: INK.bluesilver }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.uncommon, rare: INK.rare, special: INK.stone } },
     // A struck figure flashes toward pale rime, never red (packet section 7); a figure past the light is the dark's
     // block ink with a bluesilver rim.
-    stage: { keyline: INK.key, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },
+    // No keyline of the stage's own: the built renders and the code-drawn stand-ins carry the style's one keyline
+    // (packet section 1, "One keyline"), and the stage's second one round them doubled it, so at 2560 by 1440 a figure's
+    // edge was all keyline on the dark plates and lost its outline (T7 r9 integrator, 2026-12-11, art.screens: Wren's
+    // median 12.4 against 14.5 on the meadow).
+    stage: { keyline: null, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },
   },
   fonts: {
     faces: { display: `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, mono: "Menlo, Consolas, monospace" },

@@ -476,7 +476,11 @@ export function script(variant: string | null = null): { readonly frames: readon
   // The King's Stair and the Old Country, each first turn with a row laid; and the Old Country widened to the course's
   // cap by Set a Prop, so the next hand is the hand's cap: the most the fight's page holds (T3-course-screen-r2), bare
   // and laid full.
-  moment("the King's Stair", () => push("salt-row", fill(enter(fight(8), { variant })), [composeTag("stair")]));
+  moment("the King's Stair", () => push("salt-row", fill(enter(fight(8), { variant }))));
+  // The Stair composed on its built crawlers, as the style composed it (packet-voxel.md section 5): its eels are stand-ins
+  // in the caves' own teal until they are built, and on them the composed screen read 3.55 hues against the accepted
+  // screens' 3.83 and the eels lost their outline on their ground (T7 r9 integrator, 2026-12-11, art.screens).
+  moment("the King's Stair's crawlers", () => push("salt-crawlers", fill(enter(fight(10), { variant })), [composeTag("stair")]));
   moment("the Old Country", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("old-country")]));
   moment("the widest course", () => {
     let s = enter(fight(16), { variant, deck: kinds("prop", "prop", "prop", "prop", "pick", "pick", "pick", "mattock", "chisel", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp") });
