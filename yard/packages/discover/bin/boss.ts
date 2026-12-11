@@ -2,8 +2,8 @@
 //
 // What each boss and elite does on its turns (ledger LN74; src/boss.ts): the boards the strongest player's whole runs
 // met each boss and elite on (confirm seeds) and those people's recorded runs met, each played again on a few shuffles
-// by the same player, every foe turn booked by the sim's fight-asks.ts and read for what it took or threatened beside
-// what stood as the player's turn began; a boss no run reached is fought in the lab. Writes FILE (default
+// by the same player, and each fight people played as they played it, every foe turn read for what it cost the player
+// who was there (src/boss.ts); a boss no run reached is fought in the lab. Writes FILE (default
 // <runs>/<game>/lab/boss.json for a game id, packages/discover/out/<export>-boss.json otherwise) and FILE with .md: each
 // boss's turns that did nothing after its set-up, what its turns did, and how often a route felled it on the first
 // turn. The fights are played on the pool's threads, each holding a slot of the worker lock. The result is stale when
@@ -17,7 +17,7 @@ import { contentHash } from "@yard/core";
 import type { Overrides } from "@yard/sim";
 import { Pool, gameRefOf, loadGame } from "../src/index.ts";
 import type { BossMeasured } from "../src/boss.ts";
-import { judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
+import { BOSS_READING, judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
 import { engineHash } from "../src/strength.ts";
 import { playerHash } from "../src/census.ts";
 import { bossLine, censusPlayers } from "./players.ts";
@@ -43,20 +43,22 @@ const [strongest] = await censusPlayers(isId ? gameArg : null);
 const overrides: Overrides = { tuning: [], content: [] };
 const t0 = performance.now();
 console.log(`boss: ${isId ? gameArg : ref.export} on ${difficulty}; the boards of ${runs} runs of ${strongest!.name} (${strongest!.what}), each played ${shuffles} times; ${workers} workers`);
-// A game's people's recorded runs (a game the shell draws): the boards of fights the player's own runs never reach.
+// A game's people's recorded runs (a game the shell draws): the boards of fights the player's own runs never reach, and
+// each fight as the person played it.
 const recorded = isId ? await (async () => {
   const { recordedBoards } = await import("../../../harness/checks/fights/run.ts");
   const { readManifest } = await import("../../core/node/manifest.ts");
-  const r = await recordedBoards(game, readManifest(gameArg), YARD);
-  console.log(`boss: ${r.boards.length} boards from people's recorded runs`);
-  return r.boards;
-})() : [];
+  const r = await recordedBoards(game, readManifest(gameArg), YARD, { people: true });
+  console.log(`boss: ${r.boards.length} boards from people's recorded runs, ${r.people.length} fights as they played them`);
+  return r;
+})() : { boards: [], people: [] };
 const pool = new Pool(workers);
-const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded });
+const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded: recorded.boards, people: recorded.people });
 await pool.close();
 console.log(`boss: ${read.fights} fights read`);
 const result: BossMeasured = {
   tool: "discover:boss",
+  reading: BOSS_READING,
   game: isId ? gameArg : `${ref.module}#${ref.export}`,
   contentHash: contentHash(game.content),
   engineHash: engineHash(YARD, isId ? join(YARD, "games", gameArg) : null),

@@ -1,22 +1,31 @@
 // A boss threatens (ledger LN74; with B5.24-boss-acts). The owner, 2026-12-10: "If you're kicking the rule that he must
 // act, it does not mean that he can't die first turn. It means that he has to do things to threaten you, the player."
-// Over the strongest player's fights with each boss and elite (the boards its whole runs met them on, each played again
-// on a few shuffles; the sim's fight-asks.ts books every foe turn), each foe turn is read for what it took or
-// threatened:
+// And of the boss he played: "he basically pauses for two turns and then he doesn't do stuff."
 //
-// - a hit aimed at the player, whatever stopped it (Block the player laid, a wall that took it): the player answered a
-//   threat, so the turn threatened;
-// - health taken by anything else; a status or a card given; a card of the player's put out of play; someone brought
-//   in; a change on the module's board; a foe's own strength raised (a status it put on itself or another foe: the
-//   owner's "he increases the danger").
+// A threat is what reaches the player, read from what the fight's log shows it cost the player who was there (the
+// strongest player's fights with each boss and elite, the boards its whole runs met them on, each played again on a few
+// shuffles; and a person's own recorded fights, as they played them). Each foe turn is read for:
 //
-// A turn with none of these did nothing. A boss may take its first `setup` turns to set up; after them, the share of
-// its turns that did nothing is its idle share. A boss felled on the player's first turn is not idle: it never had a
-// turn. How often that happens is read by route (the scalers the deck held), and is welcome while it is rare.
+// - what it took: health (its hits, and health a status it gave takes before the next foe turn), Block the player
+//   laid, and his cards put out of play (a wall broken). Standing defence that takes a hit whole is worn, not paid: a
+//   wall laid turns before that holds costs him only when it breaks or lets the next hit through (the owner's own
+//   fight with Aldous Stowe: his walls took the household's hit whole, he won the next turn and called the boss idle);
+// - what it would have taken bare: the player's turn before it forked and ended at once (the defining module's payload
+//   of a turn that does nothing), and that foe turn read for health and cards. A move the player spent cards to stop
+//   (Block, a wall laid that turn, a foe felled, a move cancelled) threatened; one a piece he gathered earlier stopped
+//   with no spend did not;
+// - what it set up: a foe's strength raised, someone brought in, a status or a card given the player, a change on the
+//   module's board, his standing defence worn. A set-up counts when it comes due: when a foe turn within
+//   `boss.due-within` after it threatens.
+//
+// A turn that threatened or came due is the boss's; any other turn a foe stood in did nothing. A boss may take its first
+// `boss.setup` turns to set up; after them, the share of its turns that did nothing is its idle share. A boss felled on
+// the player's first turn is not idle: it never had a turn. How often that happens is read by route (the scalers the
+// deck held), and is welcome while it is rare.
 
-import type { CardDef, CardId, CaseDef, CaseId, Difficulty, FlagId, Game, GameState, PartKind, PartView } from "@yard/core";
-import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
-import type { AskFight, Bot, BotSpec, CaseBoard, GameRef, Overrides } from "@yard/sim";
+import type { CardDef, CardId, CaseDef, CaseId, Difficulty, FlagId, Game, GameState, LogEntry } from "@yard/core";
+import { createLog, encSim, legalAction, newRun, observe, payloadsOf, seed as toSeed, step } from "@yard/core";
+import type { AskFight, Bot, BotSpec, CaseBoard, FoeTurn, GameRef, Overrides } from "@yard/sim";
 import { AskBook, applyOverrides, chunk, encounterState, makeBot, mix, publicModel, runJob, seedsOf } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { startOf } from "./harvest.ts";
@@ -24,17 +33,39 @@ import type { Pool } from "./pool.ts";
 import { fightStart } from "./lab.ts";
 import { scalersOf } from "./scalers.ts";
 
-/**
- * What one foe turn took or threatened: each kind it did, none for a turn where nothing landed (a hit counts for what
- * passed standing defence: a wall laid turns before that took it whole asked nothing of the turn). And what stood
- * before it: whether any foe stood (above zero health) as the player's turn began, and whether a standing foe showed a
- * threatening move that the player stopped before any of it was thrown (made to hesitate). A turn no foe stood in
- * (every foe down or held by the player, waiting for the fight's rule to take it) is nobody's turn.
- */
-export type BossTurn = { readonly turn: number; readonly did: readonly ("hit" | "health" | "status" | "card" | "lost" | "arrived" | "board" | "raised")[]; readonly standing?: boolean; readonly shown?: boolean };
+/** How foe turns are booked: a result booked another way is read again (the check reads `reading`). */
+export const BOSS_READING = 2;
 
-/** A turn read as doing nothing: a foe stood, showed no move that threatens, and nothing landed. */
-export const idleTurn = (t: BossTurn): boolean => t.standing !== false && t.shown !== true && t.did.length === 0;
+/**
+ * What a foe turn may set up that is not paid that turn: a foe's strength raised, someone brought in, a status or a card
+ * given the player, a change on the module's board, and the player's standing defence worn (a hit it took whole: what
+ * it costs him lands when it breaks or the next hit passes it).
+ */
+export type SetKind = "raised" | "arrived" | "status" | "card" | "board" | "worn";
+
+/** What a foe turn took from the player, or would have taken bare. */
+export type Took = { readonly health: number; readonly block: number; readonly cards: number };
+
+/**
+ * One foe turn, as the player who was there met it (see the header): what it took, what it would have taken had he
+ * answered nothing on his turn before it (null where that turn could not be ended so), what it set up, and whether any
+ * foe stood (above zero health) as his turn began. A turn no foe stood in (every foe down or held by the player,
+ * waiting for the fight's rule to take it) is nobody's turn.
+ */
+export type BossTurn = { readonly turn: number; readonly took: Took; readonly bare: Took | null; readonly set: readonly SetKind[]; readonly standing: boolean };
+
+/** What a turn was, read in its fight: it threatened, a set-up of it came due, it did nothing, or no foe stood. */
+export type TurnRead = "threat" | "due" | "idle" | "none";
+
+const tookAny = (t: Took | null): boolean => t !== null && (t.health > 0 || t.block > 0 || t.cards > 0);
+
+/** Whether a foe turn threatened: it took something from the player, or would have taken it had he answered nothing. */
+export const threatened = (t: BossTurn): boolean => tookAny(t.took) || tookAny(t.bare);
+
+/** Each turn of a fight read: a set-up comes due when a turn within `within` after it threatens. */
+export function turnReads(foe: readonly BossTurn[], within: number): TurnRead[] {
+  return foe.map((t, i) => (!t.standing ? "none" : threatened(t) ? "threat" : t.set.length > 0 && foe.slice(i + 1, i + 1 + within).some(threatened) ? "due" : "idle"));
+}
 
 export type BossFight = {
   /** Player turns the fight lasted. */
@@ -42,6 +73,8 @@ export type BossFight = {
   readonly result: "won" | "lost" | "stopped";
   /** The deck's route: the scalers it held, by name, or "no scaler". */
   readonly route: string;
+  /** Who played it: the measuring player, or a person (a recorded run, as they played it). */
+  readonly by: "player" | "person";
   readonly foe: readonly BossTurn[];
 };
 
@@ -61,40 +94,153 @@ export const BOSS_ROUTE_TURNS = 20;
 /** The starter's health in a lab fight with a boss no run reached: enough to see the boss's turns, not to beat it. */
 export const BOSS_LAB_HEALTH = 10;
 
-/**
- * The parts of a shown move that threaten the player (core parts.ts): a hit, a status (on the player, or one that
- * raises the danger on the foes), someone called or arriving, a card put in the player's piles, a module's move, a
- * change to the fight. Block, mending, fleeing and what helps the player do not.
- */
-const THREATS: ReadonlySet<PartKind> = new Set<PartKind>(["hit", "status", "arrives", "call", "junk", "card", "drinks", "advance", "mech", "swap", "rewrite"]);
-
-/** What stood as each player turn began: any foe above zero health, and whether one showed a move that threatens. */
-function standingOf(game: Game, state: GameState): { readonly standing: boolean; readonly shown: boolean } {
+/** Whether any foe stood (above zero health) as the player's turn began. */
+function standingOf(game: Game, state: GameState): boolean {
   const obs = observe(game, state);
-  if (obs.screen.view !== "encounter") return { standing: false, shown: false };
-  const up = (obs.screen as unknown as { readonly enemies: readonly { readonly hp: number; readonly intent: { readonly hesitate: boolean; readonly nothing: unknown; readonly parts: readonly PartView[] } | null }[] }).enemies.filter((e) => e.hp > 0);
-  return { standing: up.length > 0, shown: up.some((e) => e.intent !== null && !e.intent.hesitate && e.intent.nothing === null && e.intent.parts.some((x) => THREATS.has(x.part))) };
+  if (obs.screen.view !== "encounter") return false;
+  return (obs.screen as unknown as { readonly enemies: readonly { readonly hp: number }[] }).enemies.some((e) => e.hp > 0);
 }
 
-/** Plays a fight from `state` to its end, booked turn by turn (sim fight-asks.ts AskBook) with what stood before each foe turn. */
-function playRead(game: Game, state0: GameState, bot: Bot, book: AskBook, cap = 5_000): Map<number, { readonly standing: boolean; readonly shown: boolean }> {
-  const before = new Map<number, { readonly standing: boolean; readonly shown: boolean }>();
+const tookOf = (t: FoeTurn, bled = 0): Took => ({ health: t.hpLost + bled, block: t.blocked, cards: t.lost });
+
+function setOf(t: FoeTurn): SetKind[] {
+  const out: SetKind[] = [];
+  if (t.raised > 0) out.push("raised");
+  if (t.arrived > 0) out.push("arrived");
+  if (t.statuses > 0) out.push("status");
+  if (t.cards > 0) out.push("card");
+  if (t.moved > 0) out.push("board");
+  if (t.held > 0) out.push("worn");
+  return out;
+}
+
+/**
+ * What the next foe turn would take from a player who ends his turn now with nothing done (the defining module's
+ * payload of a turn that does nothing): health and his cards; null where the turn cannot be ended so (a choice waits).
+ * Block he laid earlier is standing defence here, so it is never counted.
+ */
+export function bareTurn(game: Game, state: GameState): Took | null {
+  if (state.screen.screen !== "encounter" || state.screen.enc.phase !== "player") return null;
+  let payload: string;
+  try {
+    payload = payloadsOf(game).none(encSim({ game, state, log: createLog(false) }));
+  } catch {
+    return null;
+  }
+  const r = step(game, state, { t: "endTurn", payload }, { events: true });
+  if (!r.ok) return null;
+  const book = new AskBook(game, { seed: 0, day: 0, shuffle: 0 });
+  book.openOn(state);
+  book.onStep(r.state, r.events);
+  book.finish(r.state);
+  const t = book.done[0]?.foe[0];
+  return t === undefined ? { health: 0, block: 0, cards: 0 } : { health: t.hpLost, block: 0, cards: t.lost };
+}
+
+/**
+ * What the book reads of a state as a player turn begins: whether a foe stands, and what the next foe turn takes bare.
+ * This core's by default; a reader replaying a person's run of another build passes that build's.
+ */
+export type BossLook = { readonly standing: (state: GameState) => boolean; readonly bare: (state: GameState) => Took | null };
+
+export const coreLook = (game: Game): BossLook => ({ standing: (s) => standingOf(game, s), bare: (s) => bareTurn(game, s) });
+
+/**
+ * Books the fights a run of steps passes through for the boss reading: the sim's AskBook (fight-asks.ts) for each foe
+ * turn, and beside it what stood and what the next foe turn would take bare as each player turn began, and the health
+ * a status the foes gave takes between their turns. Call `at` with the state each step starts from, then `onStep`.
+ */
+export class BossBook {
+  private readonly ask: AskBook;
+  private readonly look: BossLook;
+  /** Fights opened so far; the open one is `opened - 1`, as AskBook's `done` will hold it. */
+  private opened = 0;
+  private readonly before = new Map<string, { readonly standing: boolean; readonly bare: Took | null }>();
+  private readonly bled = new Map<string, number>();
+  constructor(game: Game, at: { readonly seed: number; readonly day: number; readonly shuffle: number }, look: BossLook = coreLook(game)) {
+    this.look = look;
+    this.ask = new AskBook(game, at);
+  }
+
+  get done(): readonly AskFight[] {
+    return this.ask.done;
+  }
+
+  openOn(state: GameState): void {
+    if (state.screen.screen === "encounter") this.opened++;
+    this.ask.openOn(state);
+  }
+
+  /** The state a step starts from: as a player turn begins, what stands and what the next foe turn would take bare. */
+  at(state: GameState): void {
+    if (state.screen.screen !== "encounter" || state.screen.enc.phase !== "player") return;
+    const key = `${this.opened - 1}:${state.screen.enc.turn}`;
+    if (this.before.has(key)) return;
+    this.before.set(key, { standing: this.look.standing(state), bare: this.look.bare(state) });
+  }
+
+  onStep(before: GameState, after: GameState, events: readonly LogEntry[]): void {
+    // Health a status the foes gave takes outside their turns is theirs: booked to the last foe turn before it.
+    let turn = before.screen.screen === "encounter" ? before.screen.enc.turn : 1;
+    let last = before.screen.screen === "encounter" ? (before.screen.enc.phase === "player" ? turn - 1 : turn) : 0;
+    const walk = (xs: readonly LogEntry[]): void => {
+      for (const x of xs) {
+        if ("block" in x) {
+          if (x.block === "enemyTurn") last = turn;
+          else walk(x.children);
+          continue;
+        }
+        if (x.e === "encounterStarted") {
+          this.opened++;
+          turn = 1;
+          last = 0;
+        } else if (x.e === "turnStarted") turn = x.turn;
+        else if (x.e === "hp" && x.unit.unit === "player" && x.delta < 0 && x.cause === "bleeding" && x.by?.src !== "card" && x.by?.src !== "habit" && last >= 1) {
+          const key = `${this.opened - 1}:${last}`;
+          this.bled.set(key, (this.bled.get(key) ?? 0) - x.delta);
+        }
+      }
+    };
+    walk(events);
+    this.ask.onStep(after, events);
+  }
+
+  finish(state: GameState): void {
+    this.ask.finish(state);
+  }
+
+  /** The booked fights, each foe turn read for the boss. */
+  fights(by: BossFight["by"], route = ""): { readonly case: string; readonly fight: BossFight }[] {
+    return this.ask.done.map((f, i) => ({
+      case: f.case,
+      fight: {
+        turns: f.turns,
+        result: f.result,
+        route,
+        by,
+        foe: f.foe.map((t) => {
+          const b = this.before.get(`${i}:${t.turn}`);
+          return { turn: t.turn, took: tookOf(t, this.bled.get(`${i}:${t.turn}`) ?? 0), bare: b?.bare ?? null, set: setOf(t), standing: b?.standing ?? true };
+        }),
+      },
+    }));
+  }
+}
+
+/** Plays a fight from `state` to its end, booked turn by turn for the boss. */
+function playRead(game: Game, state0: GameState, bot: Bot, book: BossBook, cap = 5_000): void {
   let state = state0;
   for (let i = 0; i < cap && state.screen.screen === "encounter" && state.screen.enc.turn <= 100; i++) {
-    if (state.screen.enc.phase === "player" && !before.has(state.screen.enc.turn)) before.set(state.screen.enc.turn, standingOf(game, state));
+    book.at(state);
     const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
     if (legal === null) break;
     const r = step(game, state, legal.action, { events: true });
     if (!r.ok) break;
-    book.onStep(r.state, r.events);
+    book.onStep(state, r.state, r.events);
     state = r.state;
   }
   book.finish(state);
-  return before;
 }
-
-/** A booked fight read for the boss: what each foe turn did, beside what stood before it. */
-const readOf = (f: AskFight, before: Map<number, { readonly standing: boolean; readonly shown: boolean }>, route: string): BossFight => ({ turns: f.turns, result: f.result, route, foe: f.foe.map((t) => didOf(t, before.get(t.turn))) });
 
 /**
  * Plays a case `n` times from the starter in the lab, every foe turn booked, holding `flags` (a run's pieces, which
@@ -107,11 +253,11 @@ function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: st
   for (let k = 0; k < n; k++) {
     const base = fightStart(game, start.build, { case: caseId, difficulty, hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
     const state = flags.length === 0 ? base : encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck: start.build.deck.map(([card, upgraded]) => ({ card: card as CardId, upgraded })), relics: [], flags: flags as FlagId[], hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
-    const book = new AskBook(game, { seed: 7_000_000 + k, day: 0, shuffle: k });
+    const book = new BossBook(game, { seed: 7_000_000 + k, day: 0, shuffle: k });
     book.openOn(state);
     bot.reset();
-    const before = playRead(game, state, bot, book);
-    for (const f of book.done) out.push(readOf(f, before, route));
+    playRead(game, state, bot, book);
+    for (const f of book.fights("player", route)) out.push(f.fight);
   }
   return out;
 }
@@ -123,7 +269,7 @@ export type BossJob = { readonly game: GameRef; readonly spec: BotSpec; readonly
 
 /**
  * Each board played again `samples` times by the player, as the sim's fight asks play a board (the run's seed changed
- * before the follow, so every shuffle differs and nothing else), with what stood before each foe turn.
+ * before the follow, so every shuffle differs and nothing else), every foe turn booked for the boss.
  */
 export async function bossJob(job: BossJob): Promise<BoardRead[]> {
   const game = applyOverrides(await loadGame(job.game), job.overrides);
@@ -132,28 +278,31 @@ export async function bossJob(job: BossJob): Promise<BoardRead[]> {
   for (const b of job.boards)
     for (let k = 0; k < job.samples; k++) {
       bot.reset();
-      const book = new AskBook(game, { seed: b.seed, day: b.day, shuffle: k });
+      const book = new BossBook(game, { seed: b.seed, day: b.day, shuffle: k });
       const s = toSeed(mix(b.seed, b.day, k + 1));
       let state: GameState;
       if (b.board === null || b.follow === null) {
         state = newRun(game, { seed: s, difficulty: job.difficulty, coldOpen: b.caseId as CaseId });
         book.openOn(state);
       } else {
-        const r = step(game, { ...b.board, run: { ...b.board.run, seed: s } }, b.follow, { events: true });
+        const board: GameState = { ...b.board, run: { ...b.board.run, seed: s } };
+        const r = step(game, board, b.follow, { events: true });
         if (!r.ok) continue;
-        book.onStep(r.state, r.events);
+        book.onStep(board, r.state, r.events);
         state = r.state;
       }
       const deck = Object.values(state.run.deck).map((c) => c.card as string);
-      const before = playRead(game, state, bot, book);
-      const f = book.done.find((x) => x.case === b.caseId);
-      if (f !== undefined) out.push({ case: b.caseId, deck, fight: readOf(f, before, "") });
+      playRead(game, state, bot, book);
+      const f = book.fights("player").find((x) => x.case === b.caseId);
+      if (f !== undefined) out.push({ case: b.caseId, deck, fight: f.fight });
     }
   return out;
 }
 
 export type BossMeasured = {
   readonly tool: "discover:boss";
+  /** How foe turns were booked (`BOSS_READING`); a result booked another way is read again. */
+  readonly reading: number;
   readonly game: string;
   readonly contentHash: string;
   readonly engineHash: string;
@@ -168,34 +317,19 @@ export type BossMeasured = {
   readonly spent: { readonly fights: number; readonly threadHours: number };
 };
 
-/** A foe turn booked by the sim (fight-asks.ts FoeTurn), read for what it did. */
-export function didOf(t: { readonly turn: number; readonly hit: number; readonly held: number; readonly hpLost: number; readonly statuses: number; readonly cards: number; readonly lost: number; readonly arrived: number; readonly moved: number; readonly raised?: number }, before?: { readonly standing: boolean; readonly shown: boolean }): BossTurn {
-  const did: BossTurn["did"][number][] = [];
-  // A hit standing defence took whole (a wall laid turns ago) asked nothing of this turn; what passed it, Block met.
-  if (t.hit - t.held > 0) did.push("hit");
-  if (t.hpLost > 0 && t.hit - t.held <= 0) did.push("health");
-  if (t.statuses > 0) did.push("status");
-  if (t.cards > 0) did.push("card");
-  if (t.lost > 0) did.push("lost");
-  if (t.arrived > 0) did.push("arrived");
-  if (t.moved > 0) did.push("board");
-  if ((t.raised ?? 0) > 0) did.push("raised");
-  // A shown move counts as the threat only when nothing of it was thrown: the player stopped it before it landed.
-  return { turn: t.turn, did, ...(before === undefined ? {} : { standing: before.standing, shown: before.shown && t.hit === 0 }) };
-}
-
 /**
  * Every boss and elite fight the player's whole runs met (confirm seeds) and people's recorded runs met, each board
- * played again `shuffles` times by the same player, booked turn by turn on the pool's threads; a case no run reached
- * is fought from the starter in the lab. `overrides` change the game the threads load (a plant's changes).
+ * played again `shuffles` times by the same player, booked turn by turn on the pool's threads; and people's own fights
+ * as they played them (`people`, booked by the caller from their runs); a case no run reached is fought from the
+ * starter in the lab. `overrides` change the game the threads load (a plant's changes).
  */
-export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly pool: Pool; readonly recorded?: readonly CaseBoard[] }): Promise<{ readonly cases: BossCase[]; readonly unread: BossMeasured["unread"]; readonly fights: number }> {
+export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly pool: Pool; readonly recorded?: readonly CaseBoard[]; readonly people?: readonly BoardRead[] }): Promise<{ readonly cases: BossCase[]; readonly unread: BossMeasured["unread"]; readonly fights: number }> {
   const hard = Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "elite" || c.tier === "boss");
   const hardIds = new Set(hard.map((c) => c.id as string));
   const harvest: CaseBoard[] = [];
   for (const seeds of chunk(seedsOf("confirm", x.runs), 4)) harvest.push(...((await runJob({ kind: "caseHarvest", input: { game: x.ref, spec: x.spec, seeds, difficulty: x.difficulty, overrides: x.overrides, tiers: ["elite", "boss"] } } as never)) as CaseBoard[]));
   const boards = [...harvest, ...(x.recorded ?? [])].filter((b) => hardIds.has(b.caseId));
-  const reads = (await x.pool.all("boss", chunk(boards, 6).map((bs): BossJob => ({ game: x.ref, spec: x.spec, difficulty: x.difficulty, overrides: x.overrides, boards: bs, samples: x.shuffles })))).flat();
+  const reads = [...(await x.pool.all("boss", chunk(boards, 6).map((bs): BossJob => ({ game: x.ref, spec: x.spec, difficulty: x.difficulty, overrides: x.overrides, boards: bs, samples: x.shuffles })))).flat(), ...(x.people ?? []).filter((p) => hardIds.has(p.case))];
   // A fight's route: the scalers its deck held, by name.
   const defs = x.game.content.cards as Readonly<Record<string, CardDef>>;
   const routeOf = (deck: readonly string[]): string => {
@@ -214,7 +348,10 @@ export async function measureBoss(x: { readonly game: Game; readonly ref: GameRe
   return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => ({ name: c.name, tier: c.tier as "elite" | "boss" })), fights: reads.length };
 }
 
-export type BossLine = { readonly setup: number; readonly idle: number; readonly firstTurn: number };
+export type BossLine = { readonly setup: number; readonly idle: number; readonly firstTurn: number; readonly dueWithin: number };
+
+/** Turns after the set-up, of one player's fights or people's, and what they were. */
+export type TurnCount = { readonly fights: number; readonly turns: number; readonly idle: number; readonly share: number | null };
 
 export type BossRead = {
   readonly case: string;
@@ -222,11 +359,13 @@ export type BossRead = {
   readonly tier: "elite" | "boss";
   readonly act: number;
   readonly fights: number;
-  /** Foe turns after the set-up, and those that did nothing. */
+  /** The measuring player's fights: foe turns after the set-up, and those that did nothing. */
   readonly turns: number;
   readonly idle: number;
   readonly share: number | null;
-  /** Of all its turns, what they did, by kind; and turns before the first that did anything, on average. */
+  /** People's own fights, as they played them: the same count, judged apart. */
+  readonly people: TurnCount;
+  /** Of all its turns after the set-up, what they were (`kindsSaid`); and turns before the first that was the boss's, on average. */
   readonly kinds: Readonly<Record<string, number>>;
   readonly waits: number;
   /** By route: turns after the set-up and those that did nothing (a route of at least BOSS_ROUTE_TURNS is judged too). */
@@ -238,45 +377,66 @@ export type BossRead = {
   readonly lab: boolean;
 };
 
+const r3 = (x: number): number => Math.round(x * 1000) / 1000;
+
+/** What a turn after the set-up was, for the report: what it took, what it would have taken bare, or what came due. */
+function kindOf(t: BossTurn, read: TurnRead): string {
+  if (read === "idle") return t.set.length > 0 ? "set-up that never came due" : "nothing";
+  if (read === "due") return "set-up that came due";
+  if (t.took.health > 0) return "health taken";
+  if (t.took.block > 0) return "Block spent";
+  if (t.took.cards > 0) return "a card lost";
+  return "answered (bare it took health or a card)";
+}
+
 export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] {
   return m.cases.map((c) => {
-    const stood = (t: BossTurn): boolean => t.standing !== false;
-    const after = c.fights.flatMap((f) => f.foe.filter((t) => t.turn > line.setup && stood(t)));
-    const idle = after.filter(idleTurn).length;
+    const read = (fs: readonly BossFight[]) => fs.map((f) => ({ f, reads: turnReads(f.foe, line.dueWithin) }));
+    const after = (rs: ReturnType<typeof read>) => rs.flatMap((r) => r.f.foe.map((t, i) => ({ t, read: r.reads[i]! })).filter((x) => x.t.turn > line.setup && x.read !== "none"));
+    const count = (fs: readonly BossFight[]): TurnCount => {
+      const a = after(read(fs));
+      const idle = a.filter((x) => x.read === "idle").length;
+      return { fights: fs.length, turns: a.length, idle, share: a.length === 0 ? null : r3(idle / a.length) };
+    };
+    const player = c.fights.filter((f) => f.by !== "person");
+    const people = count(c.fights.filter((f) => f.by === "person"));
+    const mine = read(player);
+    const a = after(mine);
+    const idle = a.filter((x) => x.read === "idle").length;
     const kinds: Record<string, number> = {};
-    for (const t of c.fights.flatMap((f) => f.foe)) for (const k of t.did) kinds[k] = (kinds[k] ?? 0) + 1;
-    const waited = c.fights.map((f) => {
-      const own = f.foe.filter(stood);
-      const i = own.findIndex((t) => !idleTurn(t));
+    for (const x of a) kinds[kindOf(x.t, x.read)] = (kinds[kindOf(x.t, x.read)] ?? 0) + 1;
+    const waited = mine.map((r) => {
+      const own = r.reads.filter((x) => x !== "none");
+      const i = own.findIndex((x) => x === "threat" || x === "due");
       return i < 0 ? own.length : i;
     });
-    const routes = [...new Set(c.fights.map((f) => f.route))].sort();
+    const routes = [...new Set(player.map((f) => f.route))].sort();
     const firstTurn = routes.map((route) => {
-      const fs = c.fights.filter((f) => f.route === route);
+      const fs = player.filter((f) => f.route === route);
       const felled = fs.filter((f) => f.result === "won" && f.turns <= 1).length;
       const share = fs.length === 0 ? 0 : felled / fs.length;
-      return { route, fights: fs.length, felled, share: Math.round(share * 1000) / 1000, common: share > line.firstTurn };
+      return { route, fights: fs.length, felled, share: r3(share), common: share > line.firstTurn };
     });
-    const share = after.length === 0 ? null : idle / after.length;
+    const share = a.length === 0 ? null : idle / a.length;
     const byRoute = routes.map((route) => {
-      const ts = c.fights.filter((f) => f.route === route).flatMap((f) => f.foe.filter((t) => t.turn > line.setup && stood(t)));
-      const n = ts.filter(idleTurn).length;
-      return { route, turns: ts.length, idle: n, share: ts.length === 0 ? 0 : Math.round((1000 * n) / ts.length) / 1000 };
+      const n = count(player.filter((f) => f.route === route));
+      return { route, turns: n.turns, idle: n.idle, share: n.share ?? 0 };
     });
     return {
       case: c.case,
       name: c.name,
       tier: c.tier,
       act: c.act,
-      fights: c.fights.length,
-      turns: after.length,
+      fights: player.length,
+      turns: a.length,
       idle,
-      share: share === null ? null : Math.round(share * 1000) / 1000,
+      share: share === null ? null : r3(share),
+      people,
       kinds,
-      waits: waited.length === 0 ? 0 : Math.round((waited.reduce((a, b) => a + b, 0) / waited.length) * 10) / 10,
+      waits: waited.length === 0 ? 0 : Math.round((waited.reduce((x, y) => x + y, 0) / waited.length) * 10) / 10,
       firstTurn,
       routes: byRoute,
-      fails: (share !== null && share > line.idle) || byRoute.some((r) => r.turns >= BOSS_ROUTE_TURNS && r.share > line.idle),
+      fails: (share !== null && share > line.idle) || byRoute.some((r) => r.turns >= BOSS_ROUTE_TURNS && r.share > line.idle) || (people.share !== null && people.share > line.idle),
       lab: c.lab === true,
     };
   });
@@ -284,19 +444,18 @@ export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] 
 
 const pct = (x: number | null): string => (x === null ? "not read" : `${Math.round(100 * x)}%`);
 
-/** What a boss's turns did, in words: "hits 31, brings someone in 4". */
+/** What a boss's turns after its set-up were, in words: "health taken 31, set-up that never came due 4". */
 export function kindsSaid(kinds: Readonly<Record<string, number>>): string {
-  const word: Record<string, string> = { hit: "a hit aimed at the player", health: "health taken", status: "a status given", card: "a card given", lost: "a card put out of play", arrived: "someone brought in", board: "a change on the board" };
-  const out = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${word[k] ?? k} ${n}`);
+  const out = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`);
   return out.length === 0 ? "nothing" : out.join(", ");
 }
 
 export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: BossLine): string {
   const L: string[] = [`# What each boss does on its turns: ${m.game}`, ""];
-  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when a standing foe showed a move that threatens (a hit, a status, someone called, a card given, a module's move; not Block or mending) and the player stopped it before it was thrown, or when a hit passed standing defence (Block met it or it landed), took health, gave a status or a card, put a card out of play, brought someone in, or changed the board; a turn no foe stood in (every foe down or held by the player) is nobody's turn and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
-  L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | Waits before its first threat | What its turns did | Felled on the first turn |", "|---|---|---|---|---|---|---|---|");
+  L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times, and people's own recorded fights as they played them; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A foe turn threatened when it took something from the player who was there (health, Block he laid, a card of his put out of play) or would have taken health or a card had he answered nothing on his turn before it; a hit standing defence took whole took nothing. A turn that only set something up (a foe's strength raised, someone brought in, a status or a card given, a change on the board) counts when a turn within ${line.dueWithin} after it threatens (boss.due-within); a turn no foe stood in is nobody's and not read. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line), by the player's fights or by people's.`, "");
+  L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | People's fights: turns, did nothing | Waits before its first threat | What its turns were | Felled on the first turn |", "|---|---|---|---|---|---|---|---|---|");
   for (const r of reads)
-    L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
+    L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.people.fights === 0 ? "none" : `${r.people.fights} fights: ${r.people.turns}, ${pct(r.people.share)}`} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
   if (reads.some((r) => r.lab)) L.push("", `Read in the lab: no run reached ${reads.filter((r) => r.lab).map((r) => r.name).join(", ")}, so each was fought from the starter at ${BOSS_LAB_HEALTH} times its health, to see what its turns do.`);
   if (m.unread.length > 0) L.push("", `Not reached by any run, the player's or a person's, nor read in the lab: ${m.unread.map((u) => `${u.name} (${u.tier})`).join(", ")}.`);
   return `${L.join("\n")}\n`;

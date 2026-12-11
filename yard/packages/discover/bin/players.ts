@@ -24,4 +24,4 @@ export async function censusPlayers(gameId: string | null): Promise<CensusPlayer
 
 export const censusLine = (): CensusLine => ({ pay: LIMITS["census.pay-line"].value, flips: true });
 
-export const bossLine = (): BossLine => ({ setup: LIMITS["boss.setup"].value, idle: LIMITS["boss.idle-line"].value, firstTurn: LIMITS["boss.first-turn-line"].value });
+export const bossLine = (): BossLine => ({ setup: LIMITS["boss.setup"].value, idle: LIMITS["boss.idle-line"].value, firstTurn: LIMITS["boss.first-turn-line"].value, dueWithin: LIMITS["boss.due-within"].value });

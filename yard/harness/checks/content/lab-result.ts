@@ -37,7 +37,7 @@ export type LabRead<T> = { readonly result: T | null; readonly faults: Fault[]; 
  * Reads the result, or says why it cannot be read: missing, unparsed, of another tool, of other content, another
  * engine or other players. `unread` names what the result should hold and does not.
  */
-export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread: (r: T) => readonly string[] = () => []): Promise<LabRead<T>> {
+export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread: (r: T) => readonly string[] = () => [], stale: (r: T) => string | null = () => null): Promise<LabRead<T>> {
   const file = labPath(ctx, tool);
   const shown = labShown(ctx, tool);
   const faults: Fault[] = [];
@@ -71,17 +71,20 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
     if (r.engineHash !== engine) fault(`content.stale-${tool}`, `the ${tool} measure read the engine ${r.engineHash}; the engine is ${engine} now`, `run it again: ${cmd}`);
     else if (r.playerHash !== players) fault(`content.stale-${tool}`, `the ${tool} measure was read by players ${r.playerHash}; the players' code is ${players} now`, `run it again: ${cmd}`);
   }
+  // A result read another way than the measure reads now (its own version) is read again.
+  const old = faults.length === 0 ? stale(r) : null;
+  if (old !== null) fault(`content.stale-${tool}`, old, `run it again: ${cmd}`);
   const missing = faults.length === 0 ? unread(r) : [];
   if (missing.length > 0) fault(`content.${tool}-unread`, `${missing.length} cards a player can be offered were not read (${missing.join(", ")})`, `run it again over every card: ${cmd}`);
   return { result: faults.length === 0 ? r : null, faults, shown };
 }
 
 /** Reads, and makes the result first when the gate reads the game itself and the result is not the tree's. */
-export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[]): Promise<LabRead<T>> {
-  let r = await readLab<T>(game, ctx, tool, row, unread);
+export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[], stale?: (r: T) => string | null): Promise<LabRead<T>> {
+  let r = await readLab<T>(game, ctx, tool, row, unread, stale);
   if (ctx.plant === null && r.result === null) {
     makeLab(ctx, tool);
-    r = await readLab<T>(game, ctx, tool, row, unread);
+    r = await readLab<T>(game, ctx, tool, row, unread, stale);
   }
   return r;
 }
