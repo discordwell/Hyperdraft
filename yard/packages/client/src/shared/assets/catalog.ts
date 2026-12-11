@@ -10,7 +10,7 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./draw/hub.ts";
@@ -196,7 +196,6 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   driver: "left",
   dot: "right",
   rosa: "right",
-  chairman: "left",
   inspector: "right",
   men_in_the_forms: "right",
   hale: "left",
@@ -215,8 +214,9 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   chairman_seated: "right",
   dot_clerk: "right",
   old_miner: "left",
+  // The old miner's own figure is the old miner's painting (cast.ts FIGURE_FILE; Her Mark 4d), and faces as it does.
+  old_sandhog: "left",
   // Act 3's people and figures (Her Mark 4c, W13), as the finals' manifest paints them.
-  ashworth: "left",
   hale_crepe: "left",
   laundry_driver: "left",
   marked_man: "left",
@@ -249,7 +249,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${FIGURE_FILE[p as (typeof FIGURES)[number]] ?? p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
   // A cast enemy's figure while its wave waits (cast.ts WAITING_FIGURES: the Forty-First), drawn only where painted.
   for (const { figure, facing } of Object.values(WAITING_FIGURES)) rows.push(row({ key: `person/${figure}`, kind: "person", contentId: figure, file: `person.${figure}`, standin: null, facing, poseScale: 1, role: null, act: 3 }));
   for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));

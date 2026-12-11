@@ -519,7 +519,8 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
 describe("bystanders (encounter v2 §2.6, §7: people a step names, in the picture and plainly not in the fight)", () => {
   it("draws each from its portrait bust, full length on a clear ground, facing as its case stands it, as no fighter", () => {
     const people = cat.jobs.filter((j) => j.kind === "person");
-    expect(people.map((j) => j.key).sort()).toEqual(Object.keys(PEOPLE).map((id) => `person/${id}`).sort());
+    // Every person the art paints, but a figure retired as one person's second look (rows.ts RETIRED; Her Mark 4d).
+    expect(people.map((j) => j.key).sort()).toEqual(Object.keys(PEOPLE).map((id) => `person/${id}`).filter((k) => RETIRED[k] === undefined).sort());
     for (const j of people) {
       const id = j.key.slice("person/".length);
       const p = PEOPLE[id]!;
@@ -617,7 +618,8 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
         expect(job(`person/${id}`).refs ?? [], id).toEqual([]);
       } else {
         expect(b.refs ?? [], id).toEqual([]);
-        expect(job(`person/${id}`).refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${id}\\.png$`))]);
+        // Matt Gorski's own figure is retired (Her Mark 4d): his bust stays his face, his seat the figure he stands as.
+        if (RETIRED[`person/${id}`] === undefined) expect(job(`person/${id}`).refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${id}\\.png$`))]);
       }
     }
   });
@@ -809,15 +811,18 @@ describe("story v3 (Her Mark, 2026-12-08): the four dollars leave every picture,
     expect(subject("panel/a1.pages")).toMatch(/an empty space of clean paper to its right beside every row/);
   });
 
-  it("retires the old hook's pictures with why and renames the office's spot, keeping the files", () => {
+  it("retires the old hook's pictures and one person's second look with why and renames the office's spot, keeping the files", () => {
     const keys = new Set(cat.jobs.map((j) => j.key));
-    expect(Object.keys(RETIRED).sort()).toEqual(["office/prop/dollars", "panel/intro/four_dollars", "panel/intro/stairs", "relic/four_dollars"]);
+    expect(Object.keys(RETIRED).sort()).toEqual(["office/prop/dollars", "panel/intro/four_dollars", "panel/intro/stairs", "person/ashworth", "person/chairman", "person/old_sandhog", "relic/four_dollars"]);
     for (const [key, r] of Object.entries(RETIRED)) {
       expect(keys.has(key), key).toBe(false);
       expect(keys.has(r.by), r.by).toBe(true);
       // Painted no more, and named among the skipped with why, so its file in the finals is accounted for.
-      expect(cat.skipped.find((x) => x.key === key)?.why, key).toMatch(new RegExp(`^retired with the old hook .*: ${escape(r.by)} took its place; painted no more, its files kept$`));
+      const why = key.startsWith("person/") ? "as one person's second look" : "with the old hook";
+      expect(cat.skipped.find((x) => x.key === key)?.why, key).toMatch(new RegExp(`^retired ${escape(why)} .*: ${escape(r.by)} took its place; painted no more, its files kept$`));
     }
+    // Her Mark 4d (story v2 C12): the art paints no figure of its own for a person who stands only on a pose of it.
+    for (const key of ["person/ashworth", "person/chairman", "person/old_sandhog"]) expect(artRows(rows, () => false).some((r) => r.key === key), key).toBe(false);
     // A client that still lists a retired row is not asked to paint it.
     expect(artRows([...rows, { ...rows.find((r) => r.kind === "relic")!, key: "relic/four_dollars", contentId: "four_dollars", file: "relic.four_dollars" }], () => false).some((r) => RETIRED[r.key] !== undefined)).toBe(false);
     expect(briefs.relic["float"]).toBeDefined();
@@ -1372,7 +1377,7 @@ describe("Acts 2 and 3 (art-acts, 2026-12-05: painted ahead of content from the 
     expect(league.refs, "dot_league").toEqual([expect.stringMatching(/\/bust\.dot\.png$/)]);
     expect(league.prompt).toContain("dressed as described below, not as in the portrait");
     expect(job("person/dot_league").prompt).toMatch(/pallid lilac.*much too big for her.*cigarette tin of lockpicks.*not bound/);
-    for (const [id, p] of Object.entries(PEOPLE)) if (p.act !== undefined) expect(job(`person/${id}`).prompt, id).toContain(core(p.act));
+    for (const [id, p] of Object.entries(PEOPLE)) if (p.act !== undefined && RETIRED[`person/${id}`] === undefined) expect(job(`person/${id}`).prompt, id).toContain(core(p.act));
     expect(job("person/inspector").refs).toEqual([expect.stringMatching(/\/bust\.ostrow\.png$/)]);
   });
 
@@ -1587,7 +1592,10 @@ describe("the art's rows over a client that lags the art", () => {
     }
     expect(cat.sheets.some((s) => s.key === "sheet/benny_lusk")).toBe(false);
     expect(cat.skipped.find((s) => s.key === "char/benny_lusk/idle")?.why).toBe("shows char/benny/idle's art (story §10, §13)");
-    for (const id of ["old_sandhog", "trapped_sandhog"]) expect(job(`person/${id}`).prompt, id).toContain(PEOPLE[id]!.look);
+    // The trapped sandhog as himself; the old sandhog's painting is the reference the old miner was painted from, and the
+    // old miner's own figure since Her Mark 4d (rows.ts RETIRED).
+    expect(job("person/trapped_sandhog").prompt).toContain(PEOPLE["trapped_sandhog"]!.look);
+    expect(job("person/old_miner").refs).toEqual([expect.stringMatching(/\/person\.old_sandhog\.png$/)]);
     for (const [key, h] of Object.entries(HUB)) expect(job(key).kind, key).toBe(h.kind);
   });
 });

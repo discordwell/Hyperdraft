@@ -592,9 +592,10 @@ export function noirTables(o: {
     }
   }
 
-  // Story v3 (2026-12-08): the old hook's pictures (rows.ts RETIRED), named with why; their files stay where they are.
+  // Story v3 (2026-12-08) and Her Mark 4d: the pictures painted no more (rows.ts RETIRED), named with why; their files
+  // stay where they are.
   for (const [key, r] of Object.entries(RETIRED))
-    pictures.push({ key, kind: r.kind, need: "other", file: hubFile(key), skip: `retired with the old hook (story v3, Her Mark, 2026-12-08): ${r.by} took its place; painted no more, its files kept`, as: "none" });
+    pictures.push({ key, kind: r.kind, need: "other", file: hubFile(key), skip: `retired ${r.why}: ${r.by} took its place; painted no more, its files kept`, as: "none" });
 
   // The hub's composites' parts (hub.ts HUB_PARTS), after every row, since each is painted from its whole.
   if (recipe.cleared !== null)
