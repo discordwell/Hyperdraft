@@ -463,9 +463,9 @@ type LogNode = { readonly e?: string; readonly block?: string; readonly children
 
 /**
  * A step's losses that name their source (core loseHp's `by`, on the `hp` event), credited to the card or relic they
- * name, and the step's log without them for the crediting that follows, so none is credited twice. A module's loss with
- * no hit (the third game's press takes a foe's nerve) reads as Bleeding to the balance read's crediting unless its card
- * is named here (HQ's not-built 3).
+ * name, and the step's log without them for the crediting that follows, so none is credited twice. A module's loss
+ * with no hit (the third game's press takes a foe's nerve) reads as a status's tick to the balance read's crediting
+ * unless its card is named here (HQ's not-built 3).
  */
 export function creditNamedLoss(game: Game, before: GameState, log: readonly LogNode[], onDamage: (source: string, n: number) => void): LogNode[] {
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;

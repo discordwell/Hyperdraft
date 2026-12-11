@@ -14,7 +14,7 @@
 // game's cards are; a card draws three, so a turn can run its draw pile out.
 
 import type { CaseDef, EnemyUid, Json, Mechanic, RelicDef, Words } from "@yard/core";
-import { CHASSIS_WORDS, cardId, caseId, defeatEnemies, emitMech, indexById, loseHp, relicId } from "@yard/core";
+import { CHASSIS_WORDS, cardId, caseId, defeatEnemies, emitMech, indexById, relicId } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
@@ -51,14 +51,12 @@ export const herd: Mechanic = {
     },
   },
   cardOp: {
-    apply: (es, s, ev, n, at) => {
+    apply: (_es, s, ev, n, at) => {
       const h = herdOf(s);
       h.heard.push({ ev, n, card: at.card, target: at.target });
       if (ev === "rope") h.ropes += n;
-      // A prod takes the foe's health by the module, no hit (core loseHp), and names the card that made the loss (HS-a).
-      if (ev === "prod" && at.target !== null) loseHp(es, { unit: "enemy", uid: at.target }, n, { src: "card", card: at.card, attack: false });
     },
-    text: (ev, n, said) => (ev === "rope" ? `throw ${said((k) => (k === 1 ? "rope" : "ropes"))}` : ev === "aimed" ? "single it out" : ev === "prod" ? `it loses ${n}` : ev),
+    text: (ev, _n, said) => (ev === "rope" ? `throw ${said((k) => (k === 1 ? "rope" : "ropes"))}` : ev === "aimed" ? "single it out" : ev),
   },
   endTurn: {
     none: () => "wait",
@@ -111,7 +109,6 @@ export const HOLLER = id("holler");
 export const WAGER = id("wager");
 export const RUMMAGE = id("rummage");
 export const BELL = id("bell");
-export const PROD = id("prod");
 
 const CARDS = [
   // A rope, one more for each card played before it this turn: a core count sizes the module's number.
@@ -123,8 +120,6 @@ const CARDS = [
   // Both modules' operations on one card, each firing its own part.
   card("wager", "Wager", [{ op: "mech", id: "herd", ev: "rope", n: 1 }, { op: "mech", id: "bet", ev: "wager", n: 2 }]),
   card("rummage", "Rummage", [{ op: "draw", n: 3 }]),
-  // The module takes the foe's health itself (core loseHp), as the third game's press takes a foe's nerve.
-  card("prod", "Prod", [{ op: "mech", id: "herd", ev: "prod", n: 5, target: chosen }]),
 ];
 
 /** A relic that fires once for each foe defeated on your turn: the batch's uids reach it. */
