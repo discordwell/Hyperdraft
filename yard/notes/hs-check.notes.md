@@ -142,3 +142,9 @@ Also 8f165722c: a player-cause reading carries its content hash; a stale one is 
   fails; "--HHHHA" with one first-turn kill passes; "HSHSHH" passes. The line holds his words; the reading of Aldous
   does not produce them.
 - Text digest sample (packages/sim/test/text-digest.test.ts): 2 of 2, Her Mark's text unchanged.
+
+## Item 3, the first game (census running since 04:18, strongest only, 100 runs an arm; theory written before any output was read)
+Theory: the starter wins about 40% of Hard runs for the census's strongest; a place costs about nothing (its hand
+draws through a deck); 10 to 20 of 100 cards fail, mostly cards that pay inside a route (the drink and step cards)
+and late-paying powers; no first-hand rule is found (Her Mark deals none first). Cost about 1.5 thread-hours at 100
+runs; the full census (both players, 200 runs) about four times that.
