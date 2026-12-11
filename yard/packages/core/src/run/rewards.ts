@@ -19,7 +19,7 @@ import { economyMods, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
-import { endDay } from "./days.ts";
+import { endDay, startDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
@@ -254,6 +254,7 @@ export function closeCase(es: EncSim): void {
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
   });
+  const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
@@ -263,6 +264,8 @@ export function closeCase(es: EncSim): void {
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
   choices.push(...bonus);
+  // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
+  if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));
   es.log.close();
   const screen = { screen: "reward" as const, queue: [], later: choices, followUps: def.followUps, bossClosed: def.tier === "boss" };
   es.state.screen = screen;
@@ -271,8 +274,36 @@ export function closeCase(es: EncSim): void {
 
 type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
 
+/** The run's own first choice as rolls: its cards, then its relics, each a choice where the content lists any. */
+export function openingRolls(game: Game): RewardRoll[] {
+  const rs = game.content.firstChoice;
+  if (rs === undefined) return [];
+  return [...((rs.cards ?? []).length > 0 ? [{ choice: "opening", of: "cards" } as const] : []), ...((rs.relics ?? []).length > 0 ? [{ choice: "opening", of: "relics" } as const] : [])];
+}
+
+/** The run opens on its first choice (content `FirstChoice` at "start"); once it is made, day 1 starts (finishRewards). */
+export function openFirstChoice(sim: Sim): void {
+  const screen = { screen: "reward" as const, queue: [], later: openingRolls(sim.game), followUps: [], bossClosed: false, opening: true as const };
+  sim.state.screen = screen;
+  nextChoice(sim, screen);
+}
+
+/** The run's first choice, as its data lists it: the cards at the starter's tier, or the relics the run does not hold. */
+function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): RewardChoice {
+  const rs = game.content.firstChoice;
+  if (of === "cards") {
+    const cards = rs?.cards ?? [];
+    for (const c of cards) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
+    return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
+  }
+  const relics = rs?.relics ?? [];
+  for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
+  return { choice: "prizeRelic", options: relics.filter((r) => !run.relics.includes(r)), opening: true };
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
+  if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
@@ -309,6 +340,8 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
 function finishRewards(sim: Sim): void {
   const screen = sim.state.screen;
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
+  // The run's first choice made: day 1 starts, as a run with none starts in newRun.
+  if (screen.opening === true) return startDay(sim);
   // A run on a map has no board of leads for a follow-up to join (run/map.ts).
   if (sim.state.run.map === undefined) {
     addFollowUps(sim, screen.followUps);

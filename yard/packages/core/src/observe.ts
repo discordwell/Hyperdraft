@@ -552,6 +552,11 @@ export type RewardView = {
    * choice. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /**
+   * The choice is the run's own first choice (content `FirstChoice`), not a fight's reward: a client titles it so, before
+   * the first fight or after the first fight's rewards. Absent for every other choice.
+   */
+  readonly opening?: true;
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
@@ -1282,9 +1287,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       if (choice === undefined || choice.choice === "card") {
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
-        return { view: "reward", choice: { choice: "card", options, take }, ...hubView(game, run) };
+        const opening = choice?.opening === true ? { opening: true as const } : {};
+        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run) };
       }
-      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
+      return { view: "reward", ...(choice.choice === "prizeRelic" && choice.opening === true ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
     }
     case "fence":
       return {
