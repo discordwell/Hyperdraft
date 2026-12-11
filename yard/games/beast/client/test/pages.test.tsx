@@ -18,7 +18,7 @@ import { GLYPHS } from "../shape.tsx";
 import { endingLines, fitCards, rewardParts, route, shopParts, studyParts, viewsOf } from "../views.tsx";
 
 /** The pack's observation as the client's engine gives it off a fight: the door held, no turn. */
-const obsOf = (s: GameState): BeastObs => ({ ...observe(gameForRun(game, s.run), s), door: "hold", turn: null });
+const obsOf = (s: GameState): BeastObs => ({ ...observe(gameForRun(game, s.run), s), door: "hold", turn: null, inCells: 0 });
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
 const modelOf = (o: BeastObs): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState });
 const keysOf = (xs: readonly (ActionKey | null)[]): string[] => xs.map((k) => k as string).sort();

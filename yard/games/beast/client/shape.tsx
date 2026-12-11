@@ -24,7 +24,8 @@ export type { DareView, Door, PenView, ThingClass, ThingLine };
 /**
  * The whole state: the pack's (core's `GameState`) and the door as the player has set it for the coming press. The door
  * is the client's staging, not the pack's state: the pack takes it only as the end-turn payload (`endTurn:<door>`).
- * After every step that is not a door step it is the pen's own, "hold" (pen `endTurn.none`).
+ * A play keeps the player's setting while the pen offers it. A setting the pen stops offering, the press, and any step
+ * that leaves the turn set it back to "hold", the pen's own (pen `endTurn.none`; the engine unit's defect 1).
  */
 export type BeastState = { readonly inner: GameState; readonly door: Door };
 
@@ -76,16 +77,18 @@ export type DoorPlan = {
   readonly locks: boolean;
   /** The last of them caught: the press wins the fight. */
   readonly clears: boolean;
-  /** The things' hits on him after the press: all of it, what gets past his Block, and whether a hidden intent hides part. */
+  /**
+   * The things' hits on him after the press: all of it, what gets past his Block, and whether any part cannot be known
+   * (core `PlanUnknown`: a hidden intent, or a card not yet seen), as core's `incoming.unknown` says.
+   */
   readonly hits: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
 };
 
 /**
- * The pen as the screen shows it: the pen's own view (`observation.screen.mech.pen`), and what the module unit adds for
- * S21 (LN43): the bursts this fight so far, which make the next cost more. Optional until the module unit lands it; the
- * fight draws it when present.
+ * The pen as the screen shows it: the pen's own view (`observation.screen.mech.pen`), which holds what the module unit
+ * added for LN43 (`burstsSoFar`, the forecast of the next turn) and the cells shut in order (`cellsShut`).
  */
-export type PenShown = PenView & { readonly burstsSoFar?: number };
+export type PenShown = PenView;
 
 /**
  * What one card would do to the pen if played now (M1, LN43: the push a thing will have is on the screen before the play
@@ -115,6 +118,12 @@ export type PenTurn = {
   readonly plans: Readonly<Partial<Record<Door, DoorPlan>>>;
   /** Each legal play's preview, by its key. */
   readonly previews: Readonly<Record<string, PlayPreview>>;
+  /**
+   * The cards played this turn, by uid, in the order played: out, face up, until the turn ends (2.2; core
+   * `turnState.out`). The observation keeps them in the discard pile; the page draws them in `played` and the discard
+   * pile without them, and they fly from `played` to the discard as the turn ends.
+   */
+  readonly played: readonly number[];
 };
 
 /**
@@ -126,6 +135,12 @@ export type BeastObs = Observation & {
   readonly door: Door;
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: PenTurn | null;
+  /**
+   * What is in his cells this run: every head of the cells shut in the fights he has won (the pen's block, `run.mech`),
+   * and this fight's caught. The dress's bell counts it as the subscribed (packet section 2); the observation carries
+   * the block only as words (`run.carried`).
+   */
+  readonly inCells: number;
 };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
@@ -237,6 +252,8 @@ export const VALUE = {
   /** The coming hits after the press with the door as set: all of it, and what gets past his Block. */
   hits: "hits",
   hitsPast: "hits-past",
+  /** What is in his cells this run (`BeastObs.inCells`): the dress's bell, the subscribed. */
+  inCells: "in-cells",
 } as const;
 
 /**

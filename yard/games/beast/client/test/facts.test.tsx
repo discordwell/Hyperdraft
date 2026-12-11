@@ -216,7 +216,7 @@ describe("the facts", () => {
       const o = engine.observe(f.save as BeastState);
       const t = facts.truth(o);
       const e = o.screen as Fight;
-      const want: string[] = [valueField.hp(HERO), valueField.maxHp(HERO), valueField.block(HERO), VALUE.prize, VALUE.trophies, VALUE.deck, VALUE.draw, VALUE.discard];
+      const want: string[] = [valueField.hp(HERO), valueField.maxHp(HERO), valueField.block(HERO), VALUE.prize, VALUE.trophies, VALUE.deck, VALUE.draw, VALUE.discard, VALUE.played, VALUE.inCells];
       for (const x of e.enemies) want.push(valueField.hp(thingFigure(x.uid)), valueField.maxHp(thingFigure(x.uid)), valueField.block(thingFigure(x.uid)));
       const turn = o.turn;
       if (turn !== null) {
@@ -226,8 +226,29 @@ describe("the facts", () => {
       }
       expect(want.filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plate's).
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|bars|holds|push|push-at-press|days|pot|hype|cells|caught|hits|hits-past)|(fright|nerve|panic|push|rattle):e\d+|dare-(bet|forfeit|pays):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|in-cells|bars|holds|push|push-at-press|days|pot|hype|cells|caught|hits|hits-past)|(fright|nerve|panic|push|rattle):e\d+|dare-(bet|forfeit|pays):\d+)$/);
     }
+  });
+
+  it("give the cards played this turn in played, and the discard pile without them", () => {
+    // Turn 1 of the worked example after the three scares and Last to Leave: four cards out until the turn ends.
+    const o = obsOf("example-1-scared");
+    const e = fightOf("example-1-scared");
+    const t = facts.truth(o);
+    const out = o.turn!.played;
+    expect(out.length).toBeGreaterThan(0);
+    for (const uid of out) expect(e.discard.map((c) => c.uid as unknown as number)).toContain(uid);
+    expect([t[VALUE.played], t[VALUE.discard]]).toEqual([out.length, e.discard.length - out.length]);
+    // The turn ends: what was out goes to the discard pile, and nothing is out on the next turn's first frame.
+    expect(obsOf("example-2").turn!.played).toEqual([]);
+  });
+
+  it("count what is in his cells this run: this fight's caught, then the block's once the fight is won", () => {
+    // Turn 3: the moth caged in a cell of one. The reward: the eyes caught too, and the fight's cells in the block.
+    expect(obsOf("example-1").inCells).toBe(0);
+    expect(obsOf("example-3").inCells).toBe(1);
+    expect(obsOf("example-reward").inCells).toBe(2);
+    expect(facts.truth(obsOf("example-reward"))[VALUE.inCells]).toBe(2);
   });
 
   it("give the pen's numbers and the hits as the turn holds them", () => {

@@ -11,7 +11,8 @@
     "run": "art-runs/yard-beast",
     "style": "gloss",
     "references": "docs/yard/beast/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/beast/art/screens.ts"
   },
   "client": "yard/games/beast/client/index.tsx",
   "lanes": {

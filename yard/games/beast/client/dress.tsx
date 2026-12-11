@@ -25,6 +25,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { VALUE } from "./shape.tsx";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { BAR_H } from "./table.tsx";
@@ -95,7 +96,7 @@ export const LIKES = 1;
  * The field of the engine's count of what is in his cells this run (the subscribed), as the bar's `data-value-of`
  * names it: every head of the cells shut in the fights he has won, and this fight's caught.
  */
-export const IN_CELLS_FIELD = "in-cells";
+export const IN_CELLS_FIELD = VALUE.inCells;
 
 /**
  * What is in his cells this run, when the observation gives it (`inCells`, beside the door and the turn). The core's

@@ -21,7 +21,7 @@ const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.te
 /** A new run's first page: the cold open's fight (two Night Guards on seed 7). */
 function opening(): BeastObs {
   const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
-  return { ...observe(game, s), door: "hold", turn: null };
+  return { ...observe(game, s), door: "hold", turn: null, inCells: 0 };
 }
 
 /** The same page, standing in another room's fight. */
@@ -81,12 +81,15 @@ describe("beast's dress is never a control", () => {
     expect(bar.items.map((it) => [it.glyph, it.n])).toEqual([
       ["watching", WATCHING],
       ["liked", LIKES],
+      ["subscribed", 0],
     ]);
   });
   it("counts the subscribed only from the engine's count of what is in his cells", () => {
     const counted = { ...o, inCells: 3 } as Observation;
     expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "subscribed", field: IN_CELLS_FIELD });
-    expect(DRESS.bar(o).items.some((it) => it.glyph === "subscribed")).toBe(false);
+    // An observation that holds no count (not the engine's) draws no bell: a count the engine does not hold is never shown.
+    const { inCells: _, ...bare } = o;
+    expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
   });
   it("draws the chapter, the play disc and the joke with nothing to press, and marks the dress it draws outside the bar's items", () => {
     const parts = { chapter: markup(DRESS.middle!(o)), disc: markup(DRESS.endTurn), joke: markup(DRESS.byEndTurn) };

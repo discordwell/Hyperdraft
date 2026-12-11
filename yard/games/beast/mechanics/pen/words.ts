@@ -337,6 +337,11 @@ export type PenView = {
   /** The cells shut this fight, and the things caught in them. */
   readonly cells: number;
   readonly caught: number;
+  /**
+   * The cells shut this fight, in the order shut: each one's head count and the days on the door as it shut, which the
+   * screen draws as one chalk mark on each cage of the cell (synthesis 2.8; ask T3-pen-cage).
+   */
+  readonly cellsShut: readonly { readonly heads: number; readonly days: number }[];
   /** This fight's bursts so far: the next lets what it holds out riled by one half more than the last did (S21, LN43). */
   readonly burstsSoFar: number;
   /** Every thing on the board, in board order. */
@@ -455,6 +460,7 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
     still: s.still,
     cells: s.cells.length,
     caught: s.cells.reduce((a, c) => a + c.heads, 0),
+    cellsShut: s.cells.map((c) => ({ heads: c.heads, days: c.days })),
     burstsSoFar: s.bursts ?? 0,
     things: lines,
   };

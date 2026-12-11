@@ -100,11 +100,15 @@ export const facts: FactsTable<Shape> = {
     };
     const behind = behindCount(game, o);
     if (behind !== null) t[VALUE.left] = behind;
+    // What is in his cells this run: the dress's bell, on every dressed page.
+    t[VALUE.inCells] = o.inCells;
     const e = o.screen;
     if (e.view !== "encounter") return t;
-    // The draw pile and the discard pile as the observation holds them. The cards played this turn are in the discard
-    // pile (core `turnState.out`), which the observation does not mark, so `VALUE.played` has no number here.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
+    // The draw pile, the cards played this turn (out until it ends: `PenTurn.played`, which the observation keeps in the
+    // discard pile) and the discard pile without them.
+    const out = new Set(o.turn?.played ?? []);
+    const played = e.discard.filter((c) => out.has(c.uid as unknown as number)).length;
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length - played, [VALUE.played]: played });
     for (const x of e.enemies) {
       const fig = thingFigure(x.uid);
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });

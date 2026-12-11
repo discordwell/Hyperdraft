@@ -106,12 +106,16 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-/** Where a card played this turn goes (2.2: it stays out, face up, until the turn ends), with its words behind a hover. */
-function PlayedSpot() {
+/**
+ * Where a card played this turn goes (2.2: it stays out, face up, until the turn ends), with its count and its words
+ * behind a hover. A count not known yet (the fight's first turn has not begun) is left blank.
+ */
+function PlayedSpot(props: { readonly n: number | null }) {
   const tip = useTip({ title: "Played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." });
   return (
-    <span {...tip} data-zone={ZONE.played} role="img" aria-label="Played this turn" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85 }}>
+    <span {...tip} data-zone={ZONE.played} role="img" aria-label={props.n === null ? "Played this turn" : `Played this turn ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85, fontSize: "var(--fs-lg)" }}>
       <Glyph name="played" size={24} />
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.played}>{props.n}</span>}
     </span>
   );
 }
@@ -283,14 +287,11 @@ function HeldDoor(props: { readonly f: Placed }) {
 }
 
 /**
- * The cells shut this fight, each with its head count and the days on its door as it shut (the pen's `Cell`), when the
- * pen's view gives them (`cellsShut`, in the order shut): asked of the module unit in the fight unit's report, since
- * synthesis 2.8 draws "one chalk mark, the cell's days, repeated on each cage of the cell".
+ * The days on each caged thing's cell, by uid: the caged in the order caged, cut into cells by their head counts (the
+ * pen's `cellsShut`, in the order shut). Synthesis 2.8 draws "one chalk mark, the cell's days, repeated on each cage of
+ * the cell".
  */
-export type CellsShut = { readonly cellsShut?: readonly { readonly heads: number; readonly days: number }[] };
-
-/** The days on each caged thing's cell, by uid: the caged in the order caged, cut into cells by their head counts. */
-export function cageDays(pen: (PenShown & CellsShut) | null, caged: readonly { readonly uid: number }[]): ReadonlyMap<number, number> {
+export function cageDays(pen: Pick<PenShown, "cellsShut"> | null, caged: readonly { readonly uid: number }[]): ReadonlyMap<number, number> {
   const out = new Map<number, number>();
   let at = 0;
   for (const cell of pen?.cellsShut ?? []) {
@@ -462,9 +463,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       >
         <div className="col" style={{ ...at(l.piles), gap: 10 }}>
           <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw. Each turn you draw half your deck." field={VALUE.draw} zone={ZONE.draw} />
-          <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and kept cards. It is shuffled into a new draw pile when that runs out." field={VALUE.discard} zone={ZONE.discard} />
+          <Pile glyph="discard" n={held.discard} title="Discard pile" line="Cards from earlier turns. It is shuffled into a new draw pile when that runs out." field={VALUE.discard} zone={ZONE.discard} />
           {/* Where a card played this turn goes: it stays out, face up, until the turn ends (2.2). */}
-          <PlayedSpot />
+          <PlayedSpot n={held.played} />
         </div>
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>

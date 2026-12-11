@@ -120,6 +120,7 @@ export function turnFrom(game: Game, inner: GameState, door: Door, o: Observatio
     door: inForce(menu, door),
     plans,
     previews: previewsOf(game, inner, o.legal),
+    played: inner.screen.screen === "encounter" ? (inner.screen.enc.turnState.out ?? []).map((u) => u as unknown as number) : [],
   };
 }
 

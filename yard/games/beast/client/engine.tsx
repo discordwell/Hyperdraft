@@ -10,7 +10,9 @@ import { NEW_PROFILE, SCHEMA, cloneState, contentHash, foldEvents, gameForRun, l
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { DOORS } from "../mechanics/types.ts";
+import { blockOf } from "../mechanics/pen/index.ts";
+import type { PenView } from "../mechanics/pen/words.ts";
+import { DOORS, PEN } from "../mechanics/types.ts";
 import { DOOR_BLOCK, KEY } from "./shape.tsx";
 import type { BeastEvent, BeastObs, BeastState, Door, DoorEvent, Shape } from "./shape.tsx";
 import { inForce, menuOf, turnFrom, waits } from "./turn.tsx";
@@ -149,6 +151,17 @@ const doorLine = (e: DoorEvent): string => (e.door === "shut" ? "You'll shut the
 const shownOf = (log: Log<BeastEvent>, before: BeastObs, after: BeastObs): Log<BeastEvent> =>
   [...(playerEvents(packBlocks(log), before, after) as readonly EventBlock[]), ...blocksOf(log).filter(isDoor)] as unknown as Log<BeastEvent>;
 
+/**
+ * What is in his cells this run (`BeastObs.inCells`): the heads of every cell in the pen's block (the fights won), and
+ * this fight's caught, which the block takes as the fight closes.
+ */
+function inCellsOf(inner: GameState, o: { readonly screen: { readonly view: string; readonly mech?: Readonly<Record<string, unknown>> } }): number {
+  const block = inner.run.mech?.[PEN];
+  const kept = block === undefined ? 0 : blockOf(block).cells.reduce((a, c) => a + c.heads, 0);
+  const pen = o.screen.view === "encounter" ? (o.screen.mech?.[PEN] as PenView | undefined) : undefined;
+  return kept + (pen?.caught ?? 0);
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 export const engine: Engine<Shape> = {
@@ -161,7 +174,7 @@ export const engine: Engine<Shape> = {
   observe: (s) => {
     const g = played(s.inner);
     const o = observe(g, s.inner);
-    return { ...o, door: s.door, turn: turnFrom(g, s.inner, s.door, o) };
+    return { ...o, door: s.door, turn: turnFrom(g, s.inner, s.door, o), inCells: inCellsOf(s.inner, o) };
   },
   legal: legalOf,
   step: stepOf,

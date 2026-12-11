@@ -341,10 +341,14 @@ describe("the fight page", () => {
     expect(caged).toHaveLength(1);
     const uid = caged[0]!.uid as unknown as number;
     // A save loaded cold (as a reload, or a frame) draws the cage from the first frame.
-    const { model, box } = render(JSON.parse(JSON.stringify(s)) as BeastState, 1024, 768);
+    const { markup, model, box } = render(JSON.parse(JSON.stringify(s)) as BeastState, 1024, 768);
     const scene = sceneOf(model, box)!;
     const fig = scene.figures.find((f) => f.id === thingFigure(uid));
     expect(fig?.kind).toBe("down");
+    // Its cage carries its cell's days as one chalk tally (2.8, ask T3-pen-cage): the pen's view gives each cell shut.
+    const cells = o.turn!.pen.cellsShut;
+    expect(cells.map((c) => c.heads)).toEqual([1]);
+    expect(onPage(markup, `[data-cage-of="${thingFigure(uid)}"][data-cage-days="${cells[0]!.days}"]`)).toBe(true);
     // It stands where it stood: the moth's place, right of the eyes', as the fight began.
     const eyesFig = scene.figures.find((f) => f.id === thingFigure(eyes))!;
     expect(fig!.feet.x).toBeGreaterThan(eyesFig.feet.x);

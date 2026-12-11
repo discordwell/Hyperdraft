@@ -429,15 +429,8 @@ function cardBeats(e: Of<"cardMoved">): readonly Beat[] {
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
-/**
- * The cards played this turn, out face up until it ends (core `turnState.out`), as the step's first observation has
- * them. The contract's `PenTurn` does not carry them yet: this unit's report asks the integrator for
- * `PenTurn.played`, and until it lands no card flies from `played` at the turn's end.
- */
-function playedOf(at: At): readonly number[] {
-  const turn: (PenTurn & { readonly played?: readonly number[] }) | null | undefined = at.before?.turn;
-  return turn?.played ?? [];
-}
+/** The cards played this turn, out face up until it ends (`PenTurn.played`), as the step's first observation has them. */
+const playedOf = (at: At): readonly number[] => at.before?.turn?.played ?? [];
 
 /** As the turn ends, each card played flies from `played` to the discard pile, where it went (not one used up). */
 function turnEndBeats(at: At): readonly Beat[] {

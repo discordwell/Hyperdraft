@@ -22,7 +22,7 @@ function fold(v: View, e: BeastEvent): View {
   return e.e === "door" ? v : foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
 }
 
-const beastObs = (o: Observation, turn: PenTurn | null = null): BeastObs => ({ ...o, door: "hold", turn });
+const beastObs = (o: Observation, turn: PenTurn | null = null): BeastObs => ({ ...o, door: "hold", turn, inCells: 0 });
 
 /** Lays a step's shown log out as the replay does, at Normal speed, with figures that reach each other where they stand. */
 function layOut(from: View, shown: Log<BeastEvent>, after: BeastObs, before: BeastObs, level: MotionLevel = "light"): readonly Laid<Shape>[] {

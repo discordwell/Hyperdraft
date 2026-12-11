@@ -315,7 +315,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly played: number | null } | null {
   const page = encounterOf((m.shown ?? m.obs) as BeastObs | null);
   if (page === null) return null;
   const newest = encounterOf(m.obs as BeastObs | null);
@@ -333,8 +333,13 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [{ ...f, uid, playable: p?.ok ?? false, why: p?.why ?? null }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
-  return { hand, draw: v.unseen.length, discard: v.discard.length };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null };
+  // The cards played this turn lie in the discard pile until the turn ends (core `turnState.out`); the page draws them
+  // in `played`. Both turns are read, the page's and the newest, so a card played or a press being replayed keeps each
+  // card in one pile only (shape.tsx `PenTurn.played`).
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const played = v.discard.filter((u) => out.has(u as unknown as number)).length;
+  return { hand, draw: v.unseen.length, discard: v.discard.length - played, played };
 }
 
 /** A card's definition in the run's game, or null (a card the pack no longer has). */
