@@ -139,6 +139,9 @@ The three-copy card is the open miss: every card is read at two copies, and the 
 | `src/regret.ts` | The regret judge. |
 | `src/discover.ts`, `report.ts` | The loop and its report. |
 | `src/plant.ts`, `probe.ts` | A report read against a planted game's answers, and against the probe game's. |
+| `src/census.ts`, `census-read.ts` | Whole runs by arm, paired by seed: the dud census (`pnpm discover:census`), its parts and the first-hand rule. |
+| `src/growth.ts` | Whether taking cards pays (`pnpm discover:growth`): four drafters, the next cards' cost, where the engine meets. |
+| `src/boss.ts` | What each boss and elite does on its turns (`pnpm discover:boss`). |
 
 ## Limits
 

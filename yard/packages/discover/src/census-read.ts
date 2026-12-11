@@ -1,0 +1,405 @@
+// The dud census (ledger LN79, LN81, LN85, LN86, LN88; the second game's WHY ask 3, ask 4 and ask 6): every card a
+// player can be offered read in whole runs by each player, and why a card that does not pay its place does not. Its
+// runs are census.ts's; this file makes the arms, judges them at the line targets.ts gives, and words the result.
+//
+// - **Pay** is the deck with the card less the deck with a card that is never played, paired by seed; **the price of a
+//   place** is the deck less the deck with the dead card. A card fails when its pay is not above the line and it wins
+//   no more runs beyond the noise, unless it feeds the run (LN81: it ends an act with more raises than the dead card
+//   beside it, its gold spent, standing no weaker) or pays in the deck of a route that holds it (LN79).
+// - **Two players**: every card is read by each; a card whose pay has one sign for one and the other for the other,
+//   beyond the noise of one, is flagged, and the stage explains it before any number moves.
+// - **Why**, for a card that fails: how often a first-hand rule dealt it against an even deal, and its pay dealt as any
+//   other card; its damage by turn early and late against how long fights last; the act where its extra runs are lost.
+// - **A rule that deals cards first** names its cards by what it moved: each card it reached is read dealt first and
+//   dealt as any other; a card the rule lowers the deck by is the rule's fault.
+
+import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
+import { chunk, seedsOf } from "@yard/sim";
+import type { Difficulty, Game } from "@yard/core";
+import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
+import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
+import type { Pool } from "./pool.ts";
+import type { Est } from "./stats.ts";
+import { moduleScalesOf, scalersOf, touching } from "./scalers.ts";
+
+export type CensusPlayer = { readonly name: string; readonly what: string; readonly spec: BotSpec };
+
+export type CensusMeasured = {
+  readonly tool: "discover:census";
+  readonly game: string;
+  readonly contentHash: string;
+  readonly engineHash: string;
+  readonly playerHash: string;
+  readonly difficulty: Difficulty;
+  readonly players: readonly CensusPlayer[];
+  readonly seeds: { readonly pool: "dev" | "confirm"; readonly from: number; readonly runs: number };
+  readonly starter: readonly string[];
+  /** The starting deck the arms add to, one entry a copy (Hard's junk included). */
+  readonly deck: readonly string[];
+  /** Every card a player can be offered, read. */
+  readonly cards: readonly { readonly card: string; readonly name: string }[];
+  /** Every card's name in the game, by id (a rule's reading names the starter's cards too). */
+  readonly names?: Readonly<Record<string, string>>;
+  /** The starter's cards that count or lift others, as the modules state them. */
+  readonly engine: readonly string[];
+  readonly arms: readonly ArmResult[];
+  readonly spent: { readonly runs: number; readonly threadHours: number };
+};
+
+/** The starter's engine: its scalers by the modules' statement and the starter's cards that touch what they count. */
+export function engineOf(game: Game, starter: readonly string[]): string[] {
+  const scales = moduleScalesOf(game);
+  const sc = scalersOf(game, starter, scales).scalers.filter((s) => s.kind === "card");
+  const counts = [...new Set(sc.flatMap((s) => s.reads))];
+  return [...new Set([...sc.map((s) => s.id), ...touching(game, starter, counts, scales)])].sort();
+}
+
+/** An arm's id: the player, and what it is. */
+export const armId = (player: string, what: string): string => `${player}:${what}`;
+
+export type CensusInput = {
+  readonly pool: Pool;
+  readonly ref: GameRef;
+  readonly game: Game;
+  readonly difficulty: Difficulty;
+  readonly players: readonly CensusPlayer[];
+  /** The cards to read (every card a player can be offered, unless fewer are asked for). */
+  readonly cards: readonly string[];
+  readonly runs: number;
+  readonly seedPool: "dev" | "confirm";
+  readonly from: number;
+  /** Runs a job. */
+  readonly per: number;
+  readonly engine: readonly string[];
+  /** A card whose pay is not above this is read for its parts. */
+  readonly payLine: number;
+  /** The game's stated parts (census.ts CensusParts): its file and the parts it states. */
+  readonly parts?: { readonly file: string; readonly names: readonly CensusPart[] };
+  /** The game's routes (the routes measure's: each scaler with the partners it names), the decks a card is meant for. */
+  readonly routes?: readonly CensusRoute[];
+  readonly log: (line: string) => void;
+};
+
+/** A route as the census reads it: its name and its cards, the scalers and the partners that feed them. */
+export type CensusRoute = { readonly id: string; readonly cards: readonly string[] };
+
+/** Plays the arms through the pool (each chunk kept in its cache): their runs in seed order, their readings summed. */
+export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec }[]): Promise<ArmResult[]> {
+  const seeds = seedsOf(x.seedPool, x.runs, x.from);
+  const blocks = chunk(seeds, Math.max(1, x.per));
+  const jobs = arms.flatMap((a) => blocks.map((s): CensusJob => ({ game: x.ref, bot: a.bot, difficulty: x.difficulty, arm: a.arm, seeds: s, engine: x.engine, ...(a.arm.part === undefined || x.parts === undefined ? {} : { parts: x.parts.file }) })));
+  const out: CensusChunk[] = await x.pool.all("census", jobs);
+  return arms.map((a, i) => {
+    const mine = out.slice(i * blocks.length, (i + 1) * blocks.length);
+    return { arm: a.arm, runs: mine.flatMap((c) => c.runs), agg: mine.reduce((s: ArmAgg, c) => mergeAgg(s, c.agg), emptyAgg()) };
+  });
+}
+
+const plain = (player: string, what: string, added: readonly string[]): CensusArm => ({ id: armId(player, what), player, added, draft: "none", dealAny: [] });
+
+/** The census: base, dead and every card for each player; then each card a first-hand rule reached, dealt as any other, for the first player. */
+export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
+  const first = x.players[0]!;
+  const want = x.players.flatMap((p) => [
+    { arm: plain(p.name, "base", []), bot: p.spec },
+    { arm: plain(p.name, "dead", [CENSUS_DEAD]), bot: p.spec },
+    ...x.cards.map((c) => ({ arm: plain(p.name, `card:${c}`, [c]), bot: p.spec })),
+  ]);
+  x.log(`census: ${want.length} arms of ${x.runs} runs (${x.players.map((p) => p.name).join(", ")}; ${x.cards.length} cards)`);
+  const arms = await playArms(x, want);
+  const byId = new Map(arms.map((a) => [a.arm.id, a] as const));
+  // Each card a first-hand rule moved up: the starter's in the base arm, each read card in its own arm.
+  const base = byId.get(armId(first.name, "base"))!;
+  const reachedStarter = Object.keys(base.agg.movedUp).sort();
+  const reachedCards = x.cards.filter((c) => (byId.get(armId(first.name, `card:${c}`))?.agg.movedUp[c] ?? 0) > 0);
+  const again = [
+    ...reachedStarter.map((c) => ({ arm: { ...plain(first.name, `base:dealt-any:${c}`, []), dealAny: [c] }, bot: first.spec })),
+    ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: first.spec })),
+  ];
+  if (again.length > 0) x.log(`census: a rule deals cards first; ${again.length} arms read each card it reached dealt as any other (${[...reachedStarter, ...reachedCards].join(", ")})`);
+  // Each card that does not pay, read again in each part the game states.
+  const dead = byId.get(armId(first.name, "dead"))!;
+  const failing = x.cards.filter((c) => pairBy(byId.get(armId(first.name, `card:${c}`))!, dead, scoreOf).mean <= x.payLine);
+  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec })));
+  if (parts.length > 0) x.log(`census: ${failing.length} cards do not pay; ${parts.length} arms read each in the parts the game states (${x.parts!.names.join(", ")})`);
+  // LN79: a card is a dud only when it lowers every deck it is meant for. Each failing card a route holds is read in
+  // that route's deck too: the starter and the route's cards, against the same with a dead card in the card's place.
+  const meant = failing.flatMap((c) =>
+    (x.routes ?? [])
+      .filter((r) => r.cards.includes(c))
+      .flatMap((r) => [
+        { arm: plain(first.name, `route:${r.id}:${c}:with`, r.cards), bot: first.spec },
+        { arm: plain(first.name, `route:${r.id}:${c}:dead`, r.cards.map((y) => (y === c ? CENSUS_DEAD : y))), bot: first.spec },
+      ]),
+  );
+  if (meant.length > 0) x.log(`census: ${meant.length / 2} reads of a failing card in a route's deck it is meant for`);
+  const more = [...again, ...parts, ...meant];
+  return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
+}
+
+// ---- the judgement ----------------------------------------------------------------------------------------------------
+
+export type CensusLine = {
+  /** A card fails when its pay's mean (fights a run) is not above this. */
+  readonly pay: number;
+  /** Players flagged when one pay's interval is on one side of zero and the other's mean on the other. */
+  readonly flips: boolean;
+};
+
+export type Parts = {
+  /** Fights whose first hand held it, against an even deal's share, and its pay dealt as any other card (null: no rule dealt it). */
+  readonly first: { readonly share: number; readonly even: number; readonly asAny: Est | null } | null;
+  /** Its damage a turn over the dead card's, on turns up to half the fights' length and after, and that length. */
+  readonly byTurn: { readonly early: number; readonly late: number; readonly half: number };
+  /** The act its extra runs are lost in, and how many more than the dead card's. */
+  readonly lostIn: { readonly act: number; readonly extra: number } | null;
+  /** Its pay in each part its game states: holding no place on the board, silent to the risk module. */
+  readonly stated: Readonly<Partial<Record<CensusPart, Est>>>;
+};
+
+export type CardRead = {
+  readonly card: string;
+  readonly name: string;
+  readonly player: string;
+  readonly pay: Est;
+  readonly payWins: Est;
+  /** LN81: the act it feeds the run in (raises over the dead card at that act's end), or null. */
+  readonly feeds: { readonly act: number; readonly raises: Est; readonly gold: Est } | null;
+  /** "partners": it pays nothing in the starter, and pays in a route's deck it is meant for (LN79). */
+  readonly verdict: "pays" | "dud" | "feeds" | "partners";
+  readonly parts: Parts | null;
+  /** Its pay in each route's deck that holds it: the route's cards with it against them with a dead card in its place. */
+  readonly routes: readonly { readonly route: string; readonly pay: Est }[];
+};
+
+export type RuleRead = { readonly card: string; readonly name: string; readonly inStarter: boolean; /** Read on the starter as dealt, or with the card added to it. */ readonly deck: "starter" | "added"; readonly first: number; readonly even: number; readonly effect: Est; readonly lowers: boolean };
+
+export type CensusJudged = {
+  readonly players: readonly { readonly name: string; readonly what: string; readonly won: number; readonly runs: number; readonly price: Est; readonly priceWins: Est; readonly capped: number }[];
+  readonly cards: readonly CardRead[];
+  /** The first player's cards that fail. */
+  readonly duds: readonly CardRead[];
+  readonly flips: readonly { readonly card: string; readonly name: string; readonly a: Est; readonly b: Est }[];
+  readonly rules: readonly RuleRead[];
+  /** The first player's cards that play the same in every run, card for card: what sets them apart does nothing the runs see. */
+  readonly alike: readonly (readonly string[])[];
+};
+
+const meanBy = (agg: ArmAgg, from: number, to: number): number => {
+  let s = 0;
+  let n = 0;
+  for (let t = from; t < Math.min(to, agg.dealt.length); t++) {
+    if ((agg.reach[t] ?? 0) === 0) continue;
+    s += agg.dealt[t]! / agg.reach[t]!;
+    n++;
+  }
+  return n === 0 ? 0 : s / n;
+};
+
+/** Half the fights are over by this many turns. */
+export function halfLength(agg: ArmAgg): number {
+  const total = agg.lengths.reduce((a, b) => a + b, 0);
+  let seen = 0;
+  for (let i = 0; i < agg.lengths.length; i++) {
+    seen += agg.lengths[i]!;
+    if (seen * 2 >= total) return i + 1;
+  }
+  return agg.lengths.length;
+}
+
+/** Why a card pays what it pays (Parts). */
+export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | null, stated: Readonly<Partial<Record<CensusPart, ArmResult>>> = {}): Parts {
+  const id = card.arm.added[0] ?? "";
+  const reached = (card.agg.movedUp[id] ?? 0) > 0;
+  const f = card.agg.first[id];
+  const half = halfLength(dead.agg);
+  const lostC = lostByAct(card.runs);
+  const lostD = lostByAct(dead.runs);
+  const extra = Object.keys({ ...lostC, ...lostD })
+    .map((a) => ({ act: Number(a), extra: (lostC[Number(a)] ?? 0) - (lostD[Number(a)] ?? 0) }))
+    .sort((a, b) => b.extra - a.extra)[0];
+  const r2 = (x: number): number => Math.round(x * 100) / 100;
+  return {
+    first: card.agg.fights === 0 || f === undefined ? null : { share: r2(f.with / card.agg.fights), even: r2(f.even / card.agg.fights), asAny: reached && asAny !== null ? pairBy(asAny, dead, scoreOf) : null },
+    byTurn: { early: r2(meanBy(card.agg, 0, half) - meanBy(dead.agg, 0, half)), late: r2(meanBy(card.agg, half, 99) - meanBy(dead.agg, half, 99)), half },
+    lostIn: extra === undefined || extra.extra <= 0 ? null : extra,
+    stated: Object.fromEntries(Object.entries(stated).map(([k, a]) => [k, pairBy(a, dead, scoreOf)] as const)),
+  };
+}
+
+/**
+ * LN81: the first act at whose end the card's runs hold more raises than the dead card's (the resource it gave, spent),
+ * with no more gold left, and stand no weaker by then (fights won and health). A card whose runs end the act with more
+ * raises and fewer fights won did not leave the deck stronger: more of its runs died before the raises could tell.
+ */
+export function feedsOf(card: ArmResult, dead: ArmResult): CardRead["feeds"] {
+  const acts = [...new Set(card.runs.flatMap((r) => r.acts.map((a) => a.act)))].sort((a, b) => a - b);
+  for (const a of acts) {
+    const raises = pairBy(card, dead, raisesBy(a));
+    const gold = pairBy(card, dead, goldBy(a));
+    const standing = pairBy(card, dead, scoreBy(a));
+    if (raises.n >= 2 && raises.lo > 0 && gold.lo <= 0 && standing.hi >= 0) return { act: a, raises, gold };
+  }
+  return null;
+}
+
+export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
+  const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
+  const nameOf = new Map([...Object.entries(m.names ?? {}), ...m.cards.map((c) => [c.card, c.name] as const)]);
+  const players = m.players.flatMap((p) => {
+    const base = byId.get(armId(p.name, "base"));
+    const dead = byId.get(armId(p.name, "dead"));
+    if (base === undefined || dead === undefined) return [];
+    const capped = m.arms.filter((a) => a.arm.player === p.name).reduce((n, a) => n + a.runs.filter((r) => r.result === "capped").length, 0);
+    return [{ name: p.name, what: p.what, won: base.runs.filter((r) => r.result === "won").length, runs: base.runs.length, price: pairBy(base, dead, scoreOf), priceWins: pairBy(base, dead, wonOf), capped }];
+  });
+  const cards: CardRead[] = [];
+  for (const p of m.players) {
+    const dead = byId.get(armId(p.name, "dead"));
+    if (dead === undefined) continue;
+    for (const { card, name } of m.cards) {
+      const arm = byId.get(armId(p.name, `card:${card}`));
+      if (arm === undefined) continue;
+      const pay = pairBy(arm, dead, scoreOf);
+      const feeds = feedsOf(arm, dead);
+      const routes = m.arms.flatMap((a) => {
+        const at = a.arm.id.match(/^[^:]+:route:(.+):([^:]+):with$/);
+        if (a.arm.player !== p.name || at === null || at[2] !== card) return [];
+        const without = byId.get(armId(p.name, `route:${at[1]}:${card}:dead`));
+        return without === undefined ? [] : [{ route: at[1]!, pay: pairBy(a, without, scoreOf) }];
+      });
+      // Runs won are what the owner reads: a card that wins more runs beyond the noise pays, whatever its score.
+      const payWins = pairBy(arm, dead, wonOf);
+      const verdict: CardRead["verdict"] = pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : "dud";
+      const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
+      const stated: Partial<Record<CensusPart, ArmResult>> = {};
+      for (const part of ["beside", "silent"] as const) {
+        const a = byId.get(armId(p.name, `card:${card}:${part}`));
+        if (a !== undefined) stated[part] = a;
+      }
+      cards.push({ card, name, player: p.name, pay, payWins, feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated), routes });
+    }
+  }
+  const first = m.players[0]?.name;
+  const duds = cards.filter((c) => c.player === first && c.verdict === "dud");
+  const flips: CensusJudged["flips"][number][] = [];
+  if (line.flips && m.players.length > 1) {
+    const second = m.players[1]!.name;
+    for (const { card, name } of m.cards) {
+      const a = cards.find((c) => c.card === card && c.player === first)?.pay;
+      const b = cards.find((c) => c.card === card && c.player === second)?.pay;
+      if (a === undefined || b === undefined) continue;
+      const shown = (x: Est, y: Est): boolean => (x.lo > 0 && y.mean < 0) || (x.hi < 0 && y.mean > 0);
+      if (shown(a, b) || shown(b, a)) flips.push({ card, name, a, b });
+    }
+  }
+  const rules: RuleRead[] = [];
+  if (first !== undefined) {
+    const base = byId.get(armId(first, "base"));
+    for (const a of m.arms) {
+      if (a.arm.player !== first || a.arm.dealAny.length !== 1) continue;
+      const card = a.arm.dealAny[0]!;
+      const deck = a.arm.id === armId(first, `base:dealt-any:${card}`) ? "starter" : "added";
+      const built = deck === "starter" ? base : byId.get(armId(first, `card:${card}`));
+      if (built === undefined) continue;
+      const effect = pairBy(built, a, scoreOf);
+      const fights = Math.max(1, built.agg.fights);
+      const f = built.agg.first[card] ?? { with: 0, even: 0 };
+      rules.push({ card, name: nameOf.get(card) ?? card, inStarter: m.starter.includes(card), deck, first: Math.round((100 * f.with) / fights) / 100, even: Math.round((100 * f.even) / fights) / 100, effect, lowers: effect.n >= 2 && effect.hi < 0 });
+    }
+  }
+  // Cards whose arms play the same runs, score for score: their own parts change nothing a run sees.
+  const same = new Map<string, string[]>();
+  for (const a of m.arms) {
+    const at = first === undefined ? null : a.arm.id.match(new RegExp(`^${first}:card:([^:]+)$`));
+    if (at === null || at === undefined || a.runs.length === 0) continue;
+    const k = a.runs.map((r) => `${r.seed}:${r.score}:${r.result}`).join("|");
+    same.set(k, [...(same.get(k) ?? []), nameOf.get(at[1]!) ?? at[1]!]);
+  }
+  const alike = [...same.values()].filter((g) => g.length > 1);
+  return { players, cards, duds, flips, rules, alike };
+}
+
+// ---- words --------------------------------------------------------------------------------------------------------------
+
+const f2 = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}`;
+const f1 = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(1)}`;
+export const est = (e: Est, f: (x: number) => string = f2): string => `${f(e.mean)} [${f(e.lo)}, ${f(e.hi)}]`;
+const pct = (x: number): string => `${Math.round(100 * x)}%`;
+
+/** Why a card fails, in a sentence of its measured parts. */
+export function whyOf(c: CardRead): string {
+  const p = c.parts;
+  if (p === null) return "";
+  const out: string[] = [];
+  if (p.first !== null && p.first.asAny !== null)
+    out.push(`a rule deals it into the first hand in ${pct(p.first.share)} of fights where an even deal gives ${pct(p.first.even)}; dealt as any other card it pays ${est(p.first.asAny)}`);
+  else if (p.first !== null) out.push(`it is in the first hand in ${pct(p.first.share)} of fights, about what an even deal gives (${pct(p.first.even)})`);
+  out.push(`it adds ${f1(p.byTurn.early)} damage a turn up to turn ${p.byTurn.half} and ${f1(p.byTurn.late)} after, and half the fights are over by turn ${p.byTurn.half}`);
+  if (p.lostIn !== null) out.push(`its extra lost runs fall in act ${p.lostIn.act} (${p.lostIn.extra} more than with the dead card)`);
+  if (p.stated.beside !== undefined) out.push(`holding no place on the board it pays ${est(p.stated.beside)}`);
+  if (p.stated.silent !== undefined) out.push(`silent to the risk module it pays ${est(p.stated.silent)}`);
+  for (const r of c.routes) out.push(`in the deck of its route ${r.route} it pays ${est(r.pay)}`);
+  return out.join("; ");
+}
+
+/** What to retune in a card that fails, from the part of its pay the census found: the first hand, the turn, the act. */
+export function causeOf(c: CardRead): string {
+  const p = c.parts;
+  if (p === null) return `make ${c.name} pay for its place`;
+  if (p.first?.asAny != null && p.first.asAny.mean > 0 && p.first.asAny.mean > c.pay.mean)
+    return `the first hand is what it costs: dealt as any other card it pays ${est(p.first.asAny)}, so the rule that deals it first leaves it out, or ${c.name} is made to pay from the first hand`;
+  if (p.byTurn.early <= 0 && p.byTurn.late > 0) return `it pays only after turn ${p.byTurn.half}, when half the fights are over, so ${c.name} is made to pay sooner`;
+  const lost = p.lostIn === null ? "" : `, and its runs are lost in act ${p.lostIn.act}, so give it what saves those runs`;
+  return `over a card never played it adds ${p.byTurn.early >= 0 ? "+" : ""}${p.byTurn.early.toFixed(1)} damage a turn early and ${p.byTurn.late >= 0 ? "+" : ""}${p.byTurn.late.toFixed(1)} late and still costs the run, so what it does is not worth the play it takes${lost}`;
+}
+
+/** The census as a page: the line, the players, the price of a place, every card, the flips, the rules. */
+export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLine): string {
+  const L: string[] = [];
+  L.push(`# The dud census: ${m.game}`, "");
+  L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above ${line.pay} (census.pay-line), unless it feeds the run (LN81).`, "");
+  L.push("## The players and the price of a place", "");
+  for (const p of j.players) L.push(`- ${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run, ${est(p.priceWins, f1)} points of runs won; ${p.capped} runs of all its arms stalled (scored as they stood)`);
+  L.push("", `The starter's engine as the modules state it: ${m.engine.length === 0 ? "none" : m.engine.join(", ")}.`, "");
+  for (const p of m.players) {
+    L.push(`## ${p.name}`, "", "| Card | Pay | Runs won | Verdict | Why |", "|---|---|---|---|---|");
+    for (const c of j.cards.filter((x) => x.player === p.name).sort((a, b) => a.pay.mean - b.pay.mean))
+      L.push(`| ${c.name} | ${est(c.pay)} | ${est(c.payWins, f1)} | ${c.verdict}${c.feeds === null ? "" : ` (act ${c.feeds.act}: raises ${est(c.feeds.raises)})`} | ${whyOf(c)} |`);
+    L.push("");
+  }
+  L.push("## A card whose pay changes sign between the players", "");
+  L.push(j.flips.length === 0 ? "None." : j.flips.map((f) => `- ${f.name}: ${est(f.a)} and ${est(f.b)}`).join("\n"), "");
+  L.push("## Cards that play the same in every run", "");
+  L.push(j.alike.length === 0 ? "None." : j.alike.map((g) => `- ${g.join(", ")}: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)`).join("\n"), "");
+  L.push("## Rules that deal cards first", "");
+  L.push(j.rules.length === 0 ? "No module reordered the draw pile before a first hand." : j.rules.map((r) => `- ${r.name} (${r.deck === "starter" ? "the starter's own" : "one more added"}): in the first hand in ${pct(r.first)} of fights, an even deal ${pct(r.even)}; dealt first against dealt as any other card ${est(r.effect)}${r.lowers ? ": the rule lowers the deck" : ""}`).join("\n"), "");
+  return `${L.join("\n")}\n`;
+}
+
+/**
+ * The census as the selective drafter reads it (the sim's `LiftTable`): for the starter as dealt, each offered card's
+ * lift (the starter with it less the starter) and pay (less the starter with a card never played), by the first player.
+ */
+export function liftTable(m: CensusMeasured): LiftTable {
+  const first = m.players[0]!.name;
+  const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
+  const base = byId.get(armId(first, "base"))!;
+  const dead = byId.get(armId(first, "dead"))!;
+  const cards: Record<string, LiftTable["contexts"][number]["cards"][string]> = {};
+  for (const { card } of m.cards) {
+    const arm = byId.get(armId(first, `card:${card}`));
+    if (arm === undefined) continue;
+    const lift = pairBy(arm, base, scoreOf);
+    cards[card] = { lift: lift.mean, lo: lift.lo, hi: lift.hi, pay: pairBy(arm, dead, scoreOf).mean, n: lift.n };
+  }
+  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", contexts: [{ deck: m.deck, cards }] };
+}
+
+/** Runs of an arm lost, won and capped. */
+export const tally = (runs: readonly CensusRun[]): { won: number; lost: number; capped: number } => ({
+  won: runs.filter((r) => r.result === "won").length,
+  lost: runs.filter((r) => r.result === "lost").length,
+  capped: runs.filter((r) => r.result === "capped").length,
+});
+

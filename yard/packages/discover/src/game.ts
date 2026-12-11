@@ -22,6 +22,11 @@ export async function loadGame(ref: GameRef): Promise<Game> {
   return game;
 }
 
+/** Makes `ref` name `game` on this thread: a test's or a plant's changed game, played with no workers. */
+export function knownGame(ref: GameRef, game: Game): void {
+  games.set(`${ref.module}#${ref.export}`, game);
+}
+
 /** `--game`'s value as a reference: `<module>#<export>`, or a game's id, whose manifest names its pack. */
 export function gameRefOf(value: string): GameRef {
   const at = value.indexOf("#");
