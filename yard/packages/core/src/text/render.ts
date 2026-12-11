@@ -167,17 +167,21 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
  * and a leading article, "Nobody" or "You" in lower case (Her Mark's words table, 2026-12-09, words its meanings to you:
  * "if you took a cufflink", never "if You took").
  */
-/** A word that makes a sentence of a flag's meaning: a form of be or have, a past in -ed, or a common verb a meaning says. */
-const VERB = /\b(?:is|are|was|were|be|been|has|have|had|will|can|could|would|must|knows?|joins?|shows?|takes?|took|puts?|taught|lit|gave|gives|saw|sees|found|finds|holds?|held|keeps?|kept|owes?|left|leaves|went|goes|came|comes|made|makes|said|says|told|tells|wants?|waits?|lies|lay|stands?|stood|runs?|ran)\b|\b\w{2,}ed\b/i;
+/** Words that make a sentence of a flag's meaning: forms of be and have, and the common verbs a meaning says. */
+const VERBS: ReadonlySet<string> = new Set(
+  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
+);
 
 /**
  * Whether a flag's meaning can stand as a clause after "if" or "unless" (`conditionText`): a sentence with a verb, "You
  * have Mr. Ashworth's letter.", where a name of a thing, "Mr. Ashworth's letter", read "If Mr. Ashworth's letter when the
- * fight starts" on the first game's wiki (Her Mark 4c's notes). A heuristic of words: a meaning it refuses is given a
- * verb, and the thing's name goes in the flag's `name`.
+ * fight starts" on the first game's wiki (Her Mark 4c's notes). A heuristic of words: a form of be or have, a common
+ * verb, or a past in -ed. A meaning it refuses is given a verb, and the thing's name goes in the flag's `name`.
  */
 export function standsAsClause(meaning: string): boolean {
-  return VERB.test(meaning);
+  const letters = (w: string): string => [...w].filter((c) => (c >= "a" && c <= "z") || c === "'").join("");
+  const words = meaning.toLowerCase().split(" ").map(letters);
+  return words.some((w) => VERBS.has(w) || (w.length > 3 && w.endsWith("ed")));
 }
 
 /** A sentence as a clause inside another: no full stop, and a leading "The", "You" and the like in lower case. */
