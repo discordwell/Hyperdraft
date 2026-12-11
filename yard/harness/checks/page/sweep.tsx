@@ -10,20 +10,21 @@
 //
 // What it reads of the client: its engine (with `pack.enter` when its state is not the pack's), its views through the
 // shell's Page, `facts.truth` for the numbers a claim names and `facts.where` for the things. It runs in a test (vitest
-// transforms the client) and in a check (node/load.ts loads it through vite's module runner, as the build would).
+// transforms the client) and in a check (pages.ts loads it through vite's module runner, as the build would). It lives
+// with the page checks, not in the shell: it builds the pack's states with the chassis, which the shell never imports.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { CardDef, CaseDef, Game, GameState } from "../../core/src/index.ts";
-import { encounterState } from "../../sim/src/bot.ts";
-import type { ActionKey, Clock, GameClient, GameShape, ObsOf, StateOf } from "../src/game.ts";
-import type { Says, SaysVerb } from "../src/page.ts";
-import { ATTR, SAYS, saysOnKeys } from "../src/page.ts";
-import { Page } from "../src/app/App.tsx";
-import { StoreContext } from "../src/app/context.tsx";
-import { Store } from "../src/app/store.ts";
-import { boxFor } from "../src/layout/screens.ts";
-import { createReplayer } from "../src/stage/timeline.ts";
+import type { CardDef, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/bot.ts";
+import type { ActionKey, Clock, GameClient, GameShape, ObsOf, StateOf } from "../../../packages/shell/src/game.ts";
+import type { Says, SaysVerb } from "../../../packages/shell/src/page.ts";
+import { ATTR, SAYS, saysOnKeys } from "../../../packages/shell/src/page.ts";
+import { Page } from "../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../packages/shell/src/stage/timeline.ts";
 import type { RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut } from "./sweep-types.ts";
 
 export type { KindSeen, RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut } from "./sweep-types.ts";

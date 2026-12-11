@@ -8,7 +8,6 @@ import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
 import type { GameClient } from "../src/game.ts";
-import type { SweepFn } from "./sweep-types.ts";
 import { yardPack } from "./pack.ts";
 
 /** What a reader takes of a shell game's client module: its id, the namespace its keys live under, and its engine. */
@@ -48,24 +47,32 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   return client;
 }
 
-/** What the generated sweep needs of a game in Node: its client, and the sweep (node/sweep.tsx) in the same module graph. */
-export type LoadedSweep = { readonly client: GameClient<GameShape>; readonly sweep: SweepFn };
+
+/** The id a client and a module of the caller's are loaded under together (`loadClientWith`). */
+const WITH = "virtual:yard-client-with";
 
 /**
- * The game's client and the generated sweep (node/sweep.tsx), loaded through vite's module runner as the build would: the
- * client as `virtual:yard-game`, its pack the manifest's, one React for both. `plant`: what the page is opened as, as
- * the build hands it (`import.meta.env.VITE_YARD_PLANT`), for a fixture that draws a planted page (null: as it is).
+ * The game's client module and another module (`other`, an absolute path), loaded through vite's module runner in one
+ * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
+ * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
+ * client and its own module from here, so the two share one React.
  */
-export async function loadSweep(m: Manifest): Promise<LoadedSweep> {
+export async function loadClientWith<T>(m: Manifest, other: string): Promise<{ readonly client: GameClient<GameShape>; readonly other: T }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
   const module = join(m.root, c.module);
-  const r = await runnerImport<{ readonly client: GameClient<GameShape>; readonly sweep: SweepFn }>(join(SHELL, "node", "sweep-entry.tsx"), {
+  const entry = {
+    name: "yard-client-with",
+    enforce: "pre" as const,
+    resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `export { default as client } from ${JSON.stringify(module)};\nexport * as other from ${JSON.stringify(other)};\n` : null),
+  };
+  const r = await runnerImport<{ readonly client: GameClient<GameShape>; readonly other: T }>(WITH, {
     root: SHELL,
     configFile: false,
     logLevel: "error",
-    plugins: [{ name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) }, yardPack(module, m)],
+    plugins: [entry, yardPack(module, m)],
     resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
     define: {
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
@@ -75,5 +82,5 @@ export async function loadSweep(m: Manifest): Promise<LoadedSweep> {
     server: { fs: { allow: [YARD] } },
   });
   if (r.module.client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${r.module.client.id}`);
-  return { client: r.module.client, sweep: r.module.sweep };
+  return { client: r.module.client, other: r.module.other };
 }

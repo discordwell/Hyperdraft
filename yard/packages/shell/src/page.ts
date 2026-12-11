@@ -94,7 +94,7 @@ export const ATTR = {
    * What the page says an action will do (`Says`), on the element that shows it: a cost mark, a forecast's words, a
    * tooltip's claim of what stays or leaves. `ATTR.says` is the verb (`SAYS`), `ATTR.saysOf` what it is said of,
    * `ATTR.saysN` its number and `ATTR.saysOn` the action keys it is said of (`saysOnValue`). The generated sweep
-   * (node/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
+   * (harness/checks/page/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
    */
   says: "data-says",
   saysOf: "data-says-of",

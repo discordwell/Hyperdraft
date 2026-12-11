@@ -1,4 +1,4 @@
-// The generated sweep of this client's pages (packages/shell/node/sweep.tsx; WHY.md asks 7 and 8), with no code of the
+// The generated sweep of this client's pages (harness/checks/page/sweep.tsx; WHY.md asks 7 and 8), with no code of the
 // game's own: every card kind of the pack, in every place it names, drawn in hand, laid or played, and offered.
 //
 // - Every card renders: no page throws, draws nothing or leaves the card out.
@@ -9,7 +9,7 @@
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/pages.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
+import { atLine, sweep } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

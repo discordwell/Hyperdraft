@@ -1,8 +1,8 @@
-// The generated sweep's types (node/sweep.tsx), apart so a Node project with no JSX (the harness's) reads them.
+// The generated sweep's types (sweep.tsx), apart so a Node project with no JSX (the harness's) reads them.
 
-import type { Game } from "../../core/src/index.ts";
-import type { GameClient, GameShape } from "../src/game.ts";
-import type { Says } from "../src/page.ts";
+import type { Game } from "../../../packages/core/src/index.ts";
+import type { GameClient, GameShape } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
 
 /** Where a page was drawn: the place (the pack's case), the card kind, how it stood, and the window's size. */
 export type SweepAt = { readonly place: string; readonly kind: string; readonly how: "in hand" | "laid" | "offered"; readonly size: string; readonly step: string | null };
@@ -43,5 +43,5 @@ export type SweepOpts = {
   readonly places?: readonly string[];
 };
 
-/** The sweep itself (node/sweep.tsx `sweep`). */
+/** The sweep itself (sweep.tsx `sweep`). */
 export type SweepFn = <G extends GameShape>(client: GameClient<G>, game: Game, opts?: SweepOpts) => SweepOut;

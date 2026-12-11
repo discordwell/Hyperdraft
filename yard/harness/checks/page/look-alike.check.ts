@@ -8,7 +8,7 @@
 //   chassis's own play, or, where the engine lays cards by a module's own way, in what their words say stays or leaves.
 // - From the drawn page, from the slice (T7) on, where the game has a client: two cards whose picture window wears the
 //   same glyph once laid or played on the board, or whose drawn words open alike, and whose places once the turn has
-//   ended differ (the facts' `where`), as the generated sweep draws them (packages/shell/node/sweep.tsx).
+//   ended differ (the facts' `where`), as the generated sweep draws them (harness/checks/page/sweep.tsx).
 //
 // An advisory: a list, flagged on the stop page. What it lists is a pair to tell apart, by a glyph or words of its own.
 

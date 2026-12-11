@@ -1,7 +1,7 @@
 // Every card renders (WHY.md ask 8; the second game's fight page went blank whenever its starter's scaler was in hand,
 // after an engine operation was renamed, and the client that drew it reached the trunk with 44 red tests). Each card
 // kind of the pack, in every place it names, is drawn in hand, laid or played, and offered, at the narrow and the wide
-// end of the window's sizes (packages/shell/node/sweep.tsx). A page that throws, draws nothing, or leaves the card in
+// end of the window's sizes (harness/checks/page/sweep.tsx). A page that throws, draws nothing, or leaves the card in
 // hand or on offer out, fails, with the line of the game's own code that threw.
 //
 // The stage's end holds the other half of the ask: a stage whose merge changes a game's rules runs that game's client

@@ -138,7 +138,7 @@ export type PackBridge<G extends GameShape> = {
   route(s: StateOf<G>, keys: readonly string[]): readonly ActionKey[];
   /**
    * A state of the pack's (core's GameState: a fight as the sim deals it, a reward offered) as this engine holds it: what
-   * the generated sweep (node/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
+   * the generated sweep (harness/checks/page/sweep.tsx) starts each page from, so every card kind is drawn in hand, laid and offered.
    * Absent: the sweep cannot reach this engine's pages from the pack, and says so.
    */
   enter?(pack: unknown): StateOf<G>;

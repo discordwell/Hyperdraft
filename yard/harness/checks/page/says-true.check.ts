@@ -2,7 +2,7 @@
 // would leave it open, by a rule the page kept of its own, and the engine kept the light there for the fight). Every
 // claim a game's page draws of what an action will do (page.ts `Says`: a cost mark, a forecast's words, a word on what
 // stays or leaves) is held to what the engine's own step does when that action is taken, on every card kind in every
-// place, in hand and laid (packages/shell/node/sweep.tsx).
+// place, in hand and laid (harness/checks/page/sweep.tsx).
 //
 // It fails a claim the step does not bear out, a claim that does not read, a claim the facts cannot read (no `where` for
 // what stays or leaves, a field `truth` does not give), and a page that declares no claim at all: a page whose
