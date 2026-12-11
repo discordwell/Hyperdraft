@@ -1,7 +1,8 @@
 // The course's value: its fight state in Wren's health at a search's leaf (the contract's `value`, X4b;
-// docs/yard/delve/mechanic/synthesis.md 6.1), sized from the rules and checked by behaviour, never by a win rate. T4 round
-// 3 moved these examples here from course.test.ts unchanged, so the unit that owns mechanics/course/value.ts owns them;
-// round 3's mend and round 4's term for Drive Home's count (16.1 item 5; the breaks in 16.3; LN64) are written here.
+// docs/yard/delve/mechanic/synthesis.md 6.1), sized from the rules and checked by behaviour, never by a win rate. The
+// unit that owns mechanics/course/value.ts owns these examples: round 3's mend and round 4's term (16.1 item 5; LN64),
+// and from T4 round 4 the leaf's terms for the three roads and the wave, each on a position (16.0 item 8; LN89, LN90,
+// LN92 (5)). A break is a leaf planted with one term off (a `Leaf`) or one line changed (a planted copy of value.ts).
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -18,7 +19,7 @@ import type { Leaf } from "../mechanics/course/value.ts";
 import { LEAF, courseValue, orePrice } from "../mechanics/course/value.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
-import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, withCourse, withTuning } from "./helpers/course-fixture.ts";
+import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 import { plantedCopy } from "./helpers/planted.ts";
 
 const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
@@ -27,7 +28,7 @@ describe("the course's value: its state in HP at a search's leaf", () => {
   const value = (s: GameState, game: Game = fixture) => courseValue(read(s, game), courseIn(s, game));
 
   it("it reads and writes nothing, and is a finite number", () => {
-    const s = edit(fightOf("pack", ["temper", ...BRACES]), (es, c) => raise(es, c, deckOf(fightOf("pack", ["temper", ...BRACES]), "temper")[0]!, 0, { n: 2 }));
+    const s = edit(fightOf("pack", ["lode", ...BRACES]), (es, c) => raise(es, c, deckOf(fightOf("pack", ["lode", ...BRACES]), "lode")[0]!, 0, { n: 2 }));
     const before = JSON.stringify(s);
     const v = value(s);
     expect(Number.isFinite(v)).toBe(true);
@@ -44,10 +45,12 @@ describe("the course's value: its state in HP at a search's leaf", () => {
     expect(value(dug, whole)).toBeLessThan(value(dug));
   });
 
-  it("what stands is worth what it yields past the leaf: a spike more in a long fight; nothing once the fight is won", () => {
+  // Struck Lode grows by one a Work (round 5: Temper and the Fold grow by nothing, so the growing spikes are Struck Lode
+  // and Light the Room).
+  it("what stands is worth what it yields past the leaf: a growing spike more in a long fight; nothing once the fight is won", () => {
     const up = (key: string) => {
-      const s = fightOf(key, ["temper", ...BRACES]);
-      return edit(s, (es, c) => raise(es, c, deckOf(s, "temper")[0]!, 0, { n: 1 }));
+      const s = fightOf(key, ["lode", ...BRACES]);
+      return edit(s, (es, c) => raise(es, c, deckOf(s, "lode")[0]!, 0, { n: 1 }));
     };
     expect(value(up("tor"))).toBeGreaterThan(value(up("wolf")));
     const won = edit(up("tor"), (es) => void ((es.enc.outcome = "victory"), (es.enc.enemies = [])));
@@ -83,8 +86,8 @@ describe("the course's value: its state in HP at a search's leaf", () => {
   });
 
   it("what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health", () => {
-    const s = fightOf("tor", ["temper", ...BRACES]);
-    const up = edit(s, (es, c) => raise(es, c, deckOf(s, "temper")[0]!, 0, { n: 1 }));
+    const s = fightOf("tor", ["lode", ...BRACES]);
+    const up = edit(s, (es, c) => raise(es, c, deckOf(s, "lode")[0]!, 0, { n: 1 }));
     const tougher = edit(up, (es) => void (es.enc.enemies[0]!.hp *= 10));
     expect(value(tougher)).toBeCloseTo(value(up), 9);
   });
@@ -118,7 +121,7 @@ describe("the course's value: its state in HP at a search's leaf", () => {
   }, 120_000);
 });
 
-// ---- round 3's mend and round 4's term (synthesis 6.1, 16.1 item 5, 16.3; LN64) ----------------------------------------
+// ---- positions, leaves and the player --------------------------------------------------------------------------------
 
 /** The game with the course's value at a planted leaf: a break's copy. The noise, where the game has it, stays. */
 const leafed = (leaf: Leaf, game: Game): Game =>
@@ -126,16 +129,21 @@ const leafed = (leaf: Leaf, game: Game): Game =>
 
 const VALUE_TS = new URL("../mechanics/course/value.ts", import.meta.url);
 
-/** The game with a planted copy of value.ts as the course's value (helpers/planted.ts): a break's copy. */
-async function plantedLeaf(game: Game, ...edits: readonly (readonly [find: string, replace: string])[]): Promise<Game> {
-  const m = await plantedCopy<{ readonly courseValue: typeof courseValue }>(VALUE_TS, ...edits);
-  return withCourse({ ...course, value: (es, s) => m.courseValue(es, s as unknown as CourseState) }, game, game.rules.mechanics.risk);
+type ValueFn = typeof courseValue;
+
+/** A planted copy of value.ts (helpers/planted.ts): its `courseValue`. */
+async function plantedValue(...edits: readonly (readonly [find: string, replace: string])[]): Promise<ValueFn> {
+  return (await plantedCopy<{ readonly courseValue: ValueFn }>(VALUE_TS, ...edits)).courseValue;
 }
 
-/** The leaf as round 2 built it, with round 4's term: no cap on what stands. */
+/** The game with a planted copy of value.ts as the course's value: a break's copy. */
+async function plantedLeaf(game: Game, ...edits: readonly (readonly [find: string, replace: string])[]): Promise<Game> {
+  const v = await plantedValue(...edits);
+  return withCourse({ ...course, value: (es, s) => v(es, s as unknown as CourseState) }, game, game.rules.mechanics.risk);
+}
+
+/** The leaf as round 2 built it, with every term: no cap on what stands. */
 const NO_CAP: Leaf = { ...LEAF, standCap: Infinity };
-/** The leaf with no term for Drive Home's count. */
-const NO_TERM: Leaf = { ...LEAF, driveTerm: 0 };
 
 /** The searching player's row on a position: its payload. */
 function chosen(game: Game, s: GameState): string {
@@ -149,12 +157,13 @@ function laid(game: Game, s: GameState): string[] {
   return chosen(game, s).split(",").filter((p) => p !== "").map((p) => s.run.deck[Number(p.split("@")[0]) as CardUid]!.card.replace(/^delve_/, ""));
 }
 
-/** A thing set standing for a position: its kind, a wall's health, a spike's number, or beside the course (a Lampstone). */
+/** A thing set standing for a position: its kind, a wall's health, a spike's number, or beside the course (a Lampstone, a Temper). */
 type Stand = { readonly k: KindKey; readonly health?: number; readonly n?: number; readonly beside?: boolean };
 
 /**
  * Sets `stands` on the course in order from block 0 (one beside the course holds no block), as the Work leaves them:
- * each card leaves its pile for the exhausted pile. The hand becomes `hand` and every other card goes to `rest`.
+ * each card leaves its pile for the exhausted pile. The hand becomes `hand` and every other card goes to `rest`. A kind
+ * is taken from the deck in uid order, so a deck lists first the copies a position stands or holds.
  */
 function position(s: GameState, game: Game, stands: readonly Stand[], hand: readonly KindKey[], rest: "discard" | "unseen"): GameState {
   return edit(
@@ -189,6 +198,20 @@ function position(s: GameState, game: Game, stands: readonly Stand[], hand: read
     game,
   );
 }
+
+/** The fixture's Great Tor (999 health, so six Works are left) on a deck, with things standing and a hand; `tor` its health. */
+function atTheTor(deck: readonly Entry[], stands: readonly Stand[], hand: readonly KindKey[], tor: number | null = null, game: Game = fixture): GameState {
+  const s = position(fightOf("tor", deck, { game }), game, stands, hand, "unseen");
+  return tor === null ? s : edit(s, (es) => void (es.enc.enemies[0]!.hp = tor), game);
+}
+
+/** A fight of the pack on Hard, its deck at one tier with Hard's Rubble, as the run would open it. */
+function packFight(n: number, deck: readonly KindKey[], tier: number, hp = 70, seed = 1000017): GameState {
+  const cards = [...deck.map((k) => ({ card: kindId(k), upgraded: tier > 0, tier })), { card: pack.content.hardJunk, upgraded: false, tier: 0 }];
+  return cloneState(encounterState(pack, { caseId: fightId(n), difficulty: "hard", soured: false, deck: cards, relics: [], flags: [], hp }, seed));
+}
+
+// ---- round 3's mend (synthesis 6.1, 16.1 item 5, 16.3; LN64) ---------------------------------------------------------
 
 /**
  * The balance read's stall (yard/notes/delve-balance/solved.md finding 9; synthesis 16.3): Hard, run seed 1000024, the
@@ -297,32 +320,6 @@ function hitsTheValuePaysLessFor(value: (es: EncSim, c: CourseState) => number):
   return bad;
 }
 
-/** The term's position's deck: nine cards, one Drive Home. */
-const TERM_DECK: readonly KindKey[] = ["drive", "wall", "wall", "cairn", "chisel", "chisel", "brace", "brace", "brace"];
-
-/**
- * The term's position (16.1 item 5): the course's fixture, the Great Tor on the meadow (at `tor` health, or whole), two
- * drystone walls standing on the first two blocks, `third` (a Cairn), two Chisels and three Braces in hand, and the
- * deck's Drive Home in the draw pile. With two free blocks the row is `third` built and a hit, or two hits. Two Chisels
- * deal 13; a Chisel after a Cairn deals 8.
- */
-function theTermsPosition(game: Game, tor: number | null, deck: readonly KindKey[] = TERM_DECK, third: KindKey = "cairn"): GameState {
-  const s = position(fightOf("tor", deck, { game }), game, [{ k: "wall", health: 10 }, { k: "wall", health: 10 }], [third, "chisel", "chisel", "brace", "brace", "brace"], "unseen");
-  return tor === null ? s : edit(s, (es) => void (es.enc.enemies[0]!.hp = tor), game);
-}
-
-// The term's four parts, each an example on the term's position that a break of that part changes (T4 r3 verifier,
-// breaks V01, V02, V03, V06 and V07: each passed every test). Each returns the row the searching player lays.
-
-/** The count: a Lampstone in hand where the Cairn was. It stands beside the course after its Work, so it adds nothing. */
-const termsCount = (g: Game): string[] => laid(g, theTermsPosition(g, null, TERM_DECK.map((k) => (k === "cairn" ? "lamp" : k)), "lamp"));
-/** The share: the deck holds nine Braces more, so it draws its one Drive Home less than half as often. */
-const termsShare = (g: Game): string[] => laid(g, theTermsPosition(g, null, [...TERM_DECK, ...Array.from({ length: 9 }, () => "brace" as const)]));
-/** The horizon: the Great Tor at 40 health, so the leaf prices the term over fewer than three Works (the cap is six). */
-const termsHorizon = (g: Game): string[] => laid(g, theTermsPosition(g, 40));
-/** The weight: the Great Tor at 28 health, where a term at a half or at the whole pays for the Cairn and a quarter does not. */
-const termsWeight = (g: Game): string[] => laid(g, theTermsPosition(g, 28));
-
 describe("the leaf's mend: a row that hits harder is never worth less (round 3; the balance read's finding 9)", () => {
   it("on the read's trace, behind a wall that holds, the searching player lays a row that hits", () => {
     const s = worn(theReadsTrace(), pack);
@@ -347,66 +344,270 @@ describe("the leaf's mend: a row that hits harder is never worth less (round 3; 
   }, 60_000);
 });
 
-describe("the leaf's term for Drive Home's count: a thing built is worth what a later Drive Home gets from it (round 4)", () => {
-  it("with a Drive Home in the deck and two things standing, the player builds a third in a fight with turns left", () => {
-    expect(laid(fixture, theTermsPosition(fixture, null))).toEqual(["cairn", "chisel"]);
+// ---- the cairn road: Drive Home's count (round 4's term on round 5's count; round 6's road term; LN89, LN90) ----------
+
+/** The cairn term's deck: ten cards, one Drive Home, two Cairns. */
+const CAIRN_DECK: readonly KindKey[] = ["drive", "wall", "wall", "cairn", "cairn", "chisel", "chisel", "brace", "brace", "brace"];
+
+/**
+ * The cairn term's position: the Great Tor on the meadow, a Cairn and a drystone wall standing on the first two blocks,
+ * `second` (a Cairn), two Chisels and three Braces in hand, and the deck's Drive Home in the draw pile. With two free
+ * blocks the row is `second` built and a hit, or two hits.
+ */
+const cairnsPosition = (deck: readonly KindKey[] = CAIRN_DECK, second: KindKey = "cairn", tor: number | null = null, game: Game = fixture): GameState =>
+  atTheTor(deck, [{ k: "cairn" }, { k: "wall", health: 10 }], [second, "chisel", "chisel", "brace", "brace", "brace"], tor, game);
+
+/** The leaf blind to Drive Home's count: no term for it and no road term for a Cairn standing. */
+const BLIND_TO_DRIVE: Leaf = { ...LEAF, driveTerm: 0, roadBonus: { ...LEAF.roadBonus, cairn: 0 } };
+
+/** What the term for Drive Home's count adds to the course's value on a position, with no cap holding it back. */
+function driveTermOn(s: GameState, value: ValueFn = courseValue): number {
+  const es = read(s);
+  const c = courseIn(s);
+  return value(es, c, 1, NO_CAP) - value(es, c, 1, { ...NO_CAP, driveTerm: 0 });
+}
+
+/** The term's three parts, each a reading of `driveTermOn` that a break of that part changes (T4 r3 verifier, V01 to V07). */
+const TERM_DECK: readonly KindKey[] = ["drive", "wall", "cairn", "cairn", "lamp", "chisel", "chisel", "brace", "brace", "brace"];
+/** A deck small enough that a hand always holds its Drive Home, so the count is read at the same share whatever stands. */
+const SMALL_DECK: readonly KindKey[] = ["drive", "wall", "cairn", "cairn", "lamp", "chisel", "brace"];
+/** The count: what the term reads with one Cairn standing, two, and one with a wall and a Lampstone beside the course. */
+function termsCount(value?: ValueFn): { readonly one: number; readonly two: number; readonly oneAndMore: number } {
+  const on = (stands: readonly Stand[]) => driveTermOn(atTheTor(SMALL_DECK, stands, ["chisel"]), value);
+  return { one: on([{ k: "cairn" }]), two: on([{ k: "cairn" }, { k: "cairn" }]), oneAndMore: on([{ k: "cairn" }, { k: "wall", health: 10 }, { k: "lamp", beside: true }]) };
+}
+/** The share: what the term reads with one Cairn standing in the deck, and in the deck with nine Braces more. */
+function termsShare(value?: ValueFn): { readonly base: number; readonly bigger: number } {
+  const on = (deck: readonly KindKey[]) => driveTermOn(atTheTor(deck, [{ k: "cairn" }], ["chisel"]), value);
+  return { base: on(TERM_DECK), bigger: on([...TERM_DECK, ...Array.from({ length: 9 }, () => "brace" as const)]) };
+}
+/** The horizon: what the term reads with one Cairn standing against the Great Tor whole and at 40 health. */
+function termsHorizon(value?: ValueFn): { readonly whole: number; readonly worn: number } {
+  const on = (tor: number | null) => driveTermOn(atTheTor(TERM_DECK, [{ k: "cairn" }], ["chisel"], tor), value);
+  return { whole: on(null), worn: on(40) };
+}
+
+describe("the cairn road at the leaf: a Cairn standing is worth what a later Drive Home gets from it (rounds 4 to 6)", () => {
+  it("with a Drive Home in the deck and a Cairn standing, the player builds a second Cairn in a fight with turns left", () => {
+    expect(laid(fixture, cairnsPosition())).toEqual(["cairn", "chisel"]);
   }, 60_000);
 
-  it("and does not in a fight its row ends this Work: the Great Tor at 10 health falls to two Chisels", () => {
-    const s = theTermsPosition(fixture, 10);
-    expect(laid(fixture, s)).toEqual(["chisel", "chisel"]);
+  it("and does not in a fight its row ends this Work: the Great Tor at 20 health falls to two Chisels", () => {
+    expect(laid(fixture, cairnsPosition(CAIRN_DECK, "cairn", 20))).toEqual(["chisel", "chisel"]);
   }, 60_000);
 
-  it("the term reads the deck: with a Brace where the Drive Home was, the player lays two hits", () => {
-    const deck: KindKey[] = ["brace", "wall", "wall", "cairn", "chisel", "chisel", "brace", "brace", "brace"];
-    expect(laid(fixture, theTermsPosition(fixture, null, deck))).toEqual(["chisel", "chisel"]);
+  it("the leaf reads the deck: with a Brace where the Drive Home was, the player lays two hits", () => {
+    expect(laid(fixture, cairnsPosition(CAIRN_DECK.map((k) => (k === "drive" ? "brace" : k))))).toEqual(["chisel", "chisel"]);
   }, 60_000);
 
-  it("break: the leaf with the term at 0, caught by the third thing not built in the fight with turns left", () => {
-    const planted = leafed(NO_TERM, fixture);
-    expect(laid(planted, theTermsPosition(planted, null))).toEqual(["chisel", "chisel"]);
+  it("the leaf counts only Cairns: with a Lampstone in hand where the second Cairn was, the player lays two hits", () => {
+    const deck = CAIRN_DECK.map((k, i) => (k === "cairn" && i === CAIRN_DECK.lastIndexOf("cairn") ? "lamp" : k));
+    expect(laid(fixture, cairnsPosition(deck, "lamp"))).toEqual(["chisel", "chisel"]);
   }, 60_000);
 
-  it("the term counts only what stands on the course: with a Lampstone in hand where the Cairn was, the player lays two hits", () => {
-    expect(termsCount(fixture)).toEqual(["chisel", "chisel"]);
+  it("break: the leaf blind to Drive Home's count, caught by the second Cairn not built in the fight with turns left", () => {
+    expect(laid(leafed(BLIND_TO_DRIVE, fixture), cairnsPosition())).toEqual(["chisel", "chisel"]);
   }, 60_000);
 
-  it("the term reads how often the deck draws a Drive Home: in a deck of eighteen, the player lays two hits", () => {
-    expect(termsShare(fixture)).toEqual(["chisel", "chisel"]);
-  }, 60_000);
+  it("the term counts the Cairns standing on the course by their rise: two pay three times one, and a wall or a Lampstone beside adds nothing", () => {
+    const n = termsCount();
+    expect(n.one).toBeGreaterThan(0);
+    expect(n.two).toBeCloseTo(3 * n.one, 9);
+    expect(n.oneAndMore).toBeCloseTo(n.one, 9);
+  });
 
-  it("the term reads the Works the fight has left: with the Great Tor at 40 health, the player lays two hits", () => {
-    expect(termsHorizon(fixture)).toEqual(["chisel", "chisel"]);
-  }, 60_000);
+  it("the term reads how often the deck draws a Drive Home: nine Braces more pay less for the same Cairn", () => {
+    const n = termsShare();
+    expect(n.bigger).toBeGreaterThan(0);
+    expect(n.bigger).toBeLessThan(n.base);
+  });
 
-  it("the term is paid at a quarter weight: with the Great Tor at 28 health, the player lays two hits", () => {
-    expect(termsWeight(fixture)).toEqual(["chisel", "chisel"]);
-  }, 60_000);
+  it("the term reads the Works the fight has left: the same Cairn is worth less against the Great Tor at 40 health", () => {
+    const n = termsHorizon();
+    expect(n.worn).toBeGreaterThan(0);
+    expect(n.worn).toBeLessThan(n.whole);
+  });
 
-  const ADDS = "const adds = risingTimes(standingCount(c)) - risingTimes(0);";
+  const COUNT = 'const cairns = rise(fedCount(c, data, "cairn"));';
 
   it("break: the term counting every thing built, a Lampstone beside the course included, caught by the count's example", async () => {
-    const planted = await plantedLeaf(fixture, [ADDS, "const adds = risingTimes(c.built.length) - risingTimes(0);"]);
-    expect(termsCount(planted)).toEqual(["lamp", "chisel"]);
+    const n = termsCount(await plantedValue([COUNT, "const cairns = rise(c.built.length);"]));
+    expect(n.oneAndMore).toBeGreaterThan(n.one + 1e-9);
   }, 60_000);
 
   it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
-    const planted = await plantedLeaf(fixture, ["  return Math.min(1, (drives * hand) / cycle);", "  return 1;"]);
-    expect(termsShare(planted)).toEqual(["cairn", "chisel"]);
+    const n = termsShare(await plantedValue(["  return Math.min(1, (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length));", "  return 1;"]));
+    expect(n.bigger).toBeCloseTo(n.base, 9);
   }, 60_000);
 
   it("break: the term paid over six Works whatever the fight has left, caught by the horizon's example", async () => {
-    const planted = await plantedLeaf(fixture, ["stands += horizon * leaf.driveTerm", "stands += HORIZON * leaf.driveTerm"]);
-    expect(termsHorizon(planted)).toEqual(["cairn", "chisel"]);
-  }, 60_000);
-
-  it("break: the term at a half, and at the whole, each caught by the weight's example", () => {
-    for (const driveTerm of [0.5, 1]) expect([driveTerm, termsWeight(leafed({ ...LEAF, driveTerm }, fixture))]).toEqual([driveTerm, ["cairn", "chisel"]]);
+    const n = termsHorizon(await plantedValue(["stands += horizon * leaf.driveTerm", "stands += HORIZON * leaf.driveTerm"]));
+    expect(n.worn).toBeCloseTo(n.whole, 9);
   }, 60_000);
 
   it("each planted copy of value.ts is the real leaf with its one line put back: every example of the term passes on an unchanged copy", async () => {
-    const copy = await plantedLeaf(fixture, [ADDS, ADDS]);
-    expect(laid(copy, theTermsPosition(copy, null))).toEqual(["cairn", "chisel"]);
-    for (const example of [termsCount, termsShare, termsHorizon, termsWeight]) expect(example(copy)).toEqual(["chisel", "chisel"]);
+    const copy = await plantedValue([COUNT, COUNT]);
+    const n = termsCount(copy);
+    expect(n.two).toBeCloseTo(3 * n.one, 9);
+    expect(n.oneAndMore).toBeCloseTo(n.one, 9);
+    expect(termsShare(copy).bigger).toBeLessThan(termsShare(copy).base);
+    expect(termsHorizon(copy).worn).toBeLessThan(termsHorizon(copy).whole);
+  }, 60_000);
+
+  // LN89 and LN92 (5): the owner, on the Cairn, "that had better be in the very first position". LN90: a measure of a
+  // player that misses such a play is not trusted until it is mended.
+  it("LN89: with two Cairns and a Drive Home in hand and three blocks free, the row is Cairn, Cairn, Drive Home", () => {
+    const s = atTheTor(["drive", "cairn", "cairn", "wall", "pick", "chisel", "brace", "brace"], [{ k: "wall", health: 10 }], ["drive", "cairn", "cairn"]);
+    expect(laid(fixture, s)).toEqual(["cairn", "cairn", "drive"]);
+  }, 60_000);
+
+  /**
+   * LN89's second case (the T3 r6 referee's finding 4: "Work 2 lays Drive Home on the fourth block and a Cairn on the
+   * fifth"): two Cairns standing, Drive Home and a Cairn in hand, two blocks free, two wolves. Drive Home fells the
+   * front wolf from either block, so this Work's hits are the same; the Cairn laid first stands where it lifts a block.
+   */
+  const secondCase = (game: Game): GameState =>
+    position(fightOf("pack", ["drive", "cairn", "cairn", "cairn", "pick", "chisel", "brace", "brace", "wall"], { game }), game, [{ k: "cairn" }, { k: "cairn" }], ["drive", "cairn"], "unseen");
+
+  it("LN89: with two Cairns standing and Drive Home felling the front foe from either block, the Cairn still goes first", () => {
+    expect(laid(fixture, secondCase(fixture))).toEqual(["cairn", "drive"]);
+  }, 60_000);
+
+  it("break: the leaf blind to where a Cairn stands, caught by Drive Home laid before the Cairn in LN89's second case", () => {
+    const blind = leafed({ ...LEAF, cairnPlace: 0 }, fixture);
+    expect(laid(blind, secondCase(blind))).toEqual(["drive", "cairn"]);
+  }, 60_000);
+});
+
+// ---- the mason's road: the Fold's count (round 5's term; round 6's road term; finding 7) ------------------------------
+
+/** The leaf blind to the Fold's count: no term for walls before a Fold stands and no road term for the mason. */
+const BLIND_TO_FOLD: Leaf = { ...LEAF, foldTerm: 0, roadBonus: { ...LEAF.roadBonus, mason: 0 } };
+
+/** 16.0 item 8's first: the Great Tor, a Fold in the draw pile, one drystone wall standing, a wall, a Pick and a Chisel in hand. */
+const secondWall = (tor: number | null = null, game: Game = fixture): GameState =>
+  atTheTor(["fold", "wall", "wall", "pick", "chisel", "chisel", "mattock", "brace", "brace", "brace"], [{ k: "wall", health: 10 }], ["wall", "pick", "chisel"], tor, game);
+
+/**
+ * Round 6's: the Lamp-eaters (fight 17, the Old Country, whose hits pass walls) on Hard, on the first Work, the mason's
+ * deck (the starter, the Fold and two walls more) at lake-iron, on the README's seed. In hand: the Fold, two walls, a
+ * Cairn, a Mattock, a Pick, Drive Home and Swing Through. Round 5's player dug and hit, and left the Fold and its walls
+ * in hand (synthesis 13.15; dev seed 1000017).
+ */
+const lampEaters = (game: Game = pack): GameState =>
+  position(packFight(17, [...STARTER, "fold", "wall", "wall"], 3), game, [], ["fold", "wall", "wall", "cairn", "mattock", "pick", "drive", "swing"], "discard");
+
+/** Whether a row lays the Fold and a wall on a block to its right. */
+const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") && row.indexOf("wall", row.indexOf("fold")) > row.indexOf("fold");
+
+/**
+ * Finding 7's (the T3 r6 referee: "the term pays the pilot to lay walls that no Fold reads"): the Lamp-eaters on Hard,
+ * the starter and a second wall at stone, no Fold in the deck; two walls, a Pick and a Chisel in hand.
+ */
+const noFold = (game: Game = pack): GameState => position(packFight(17, [...STARTER, "wall"], 1), game, [], ["wall", "wall", "pick", "chisel"], "discard");
+
+describe("the mason's road at the leaf: a wall standing is worth what a Fold will add to it (rounds 5 and 6)", () => {
+  it("16.0 item 8: with a Fold in the deck and one wall standing, the player builds a second wall in a fight with turns left", () => {
+    expect(laid(fixture, secondWall())).toContain("wall");
+  }, 60_000);
+
+  it("and does not in a fight its row ends this Work: the Great Tor at 13 health falls to the Chisel and the Pick", () => {
+    expect(laid(fixture, secondWall(13))).toEqual(["chisel", "pick"]);
+  }, 60_000);
+
+  it("round 6: at the Lamp-eaters on the first Work, with the Fold and two walls in hand, the player lays the Fold and a wall to its right", () => {
+    expect(foldThenWall(laid(pack, lampEaters()))).toBe(true);
+  }, 60_000);
+
+  it("finding 7: at the Lamp-eaters with no Fold in the deck, the player lays no wall for the road", () => {
+    expect(laid(pack, noFold())).not.toContain("wall");
+  }, 60_000);
+
+  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by the Fold left in hand at the Lamp-eaters", () => {
+    const fx = leafed(BLIND_TO_FOLD, fixture);
+    expect(laid(fx, secondWall(null, fx))).not.toContain("wall");
+    const p = leafed(BLIND_TO_FOLD, pack);
+    expect(laid(p, lampEaters(p))).not.toContain("fold");
+  }, 60_000);
+
+  it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
+    const planted = await plantedLeaf(pack, ["if (kind !== undefined && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (kind !== undefined && onCourse(thing)) road +="]);
+    expect(laid(planted, noFold(planted))).toContain("wall");
+  }, 60_000);
+});
+
+// ---- the smith's road: Temper beside the course (round 5's term; round 6's road term) ---------------------------------
+
+/** An edge at bluesilver: above the starter's stone, so a worked edge (standing.ts `isWorked`). */
+const worked = (k: KindKey): Entry => [k, 2];
+
+/** The leaf blind to Temper beside the course: no term for it and no road term for the smith. */
+const BLIND_TO_TEMPER: Leaf = { ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } };
+
+/** 16.0 item 8's third: the Great Tor, Temper in hand, no worked edge in the deck. */
+const noWorked = (game: Game = fixture): GameState =>
+  atTheTor(["temper", "pick", "chisel", "wall", "brace", "brace", "mattock", "pick", "swing"], [], ["temper", "pick", "chisel", "brace", "swing", "mattock"], null, game);
+
+/** Its pair: the Great Tor, Temper, a stone Pick and two Braces in hand, and three worked edges in the draw pile. */
+const workedInDeck = (game: Game = fixture): GameState =>
+  atTheTor(["temper", "pick", "chisel", "brace", "brace", "swing", "wall", worked("pick"), worked("chisel"), worked("mattock")], [], ["temper", "pick", "brace", "brace"], null, game);
+
+describe("the smith's road at the leaf: a Temper standing is worth the worked edges the deck will lay (rounds 5 and 6)", () => {
+  it("16.0 item 8: with Temper beside the course, two worked edges and a wall in hand on two free blocks, the player lays the two edges", () => {
+    const s = atTheTor(["temper", worked("pick"), worked("chisel"), "wall", "wall", "wall", "brace", "brace", "mattock", "pick"], [{ k: "temper", beside: true }, { k: "wall", health: 10 }, { k: "wall", health: 10 }], ["pick", "chisel", "wall"]);
+    expect(laid(fixture, s).sort()).toEqual(["chisel", "pick"]);
+  }, 60_000);
+
+  it("16.0 item 8: with Temper in hand and no worked edge in the deck, the player does not set it", () => {
+    expect(laid(fixture, noWorked())).not.toContain("temper");
+  }, 60_000);
+
+  it("with Temper in hand and worked edges in the deck, none in hand, the player sets it for the Works to come", () => {
+    expect(laid(fixture, workedInDeck())[0]).toBe("temper");
+  }, 60_000);
+
+  it("break: the leaf blind to Temper beside the course, caught by Temper left in hand with worked edges in the deck", () => {
+    const blind = leafed(BLIND_TO_TEMPER, fixture);
+    expect(laid(blind, workedInDeck(blind))).not.toContain("temper");
+  }, 60_000);
+
+  it("break: Temper paid for whatever the deck holds, caught by Temper set with no worked edge in the deck", async () => {
+    const planted = await plantedLeaf(
+      fixture,
+      ["const draws = drawShare(es, c, t, worked);", "const draws = 1;"],
+      ['if (d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (d.ops.some((o) => o.op === "edgeTier"))'],
+    );
+    expect(laid(planted, noWorked(planted))).toContain("temper");
+  }, 60_000);
+});
+
+// ---- the wave: a written wave still to come is priced as foes in the room (round 6) -----------------------------------
+
+/**
+ * Out of the Lake (fight 8, the caves), whose third eel comes in when the room is cleared (rule 180), on Hard with the
+ * starter at bluesilver: the last eel at 6 health, a wall of 60 that holds, a Pick and Read the Grain in hand. Without
+ * the term the player, safe behind the wall, laid nothing for sixty Works (synthesis 13.15).
+ */
+const lastEel = (game: Game = pack): GameState =>
+  position(
+    edit(packFight(8, STARTER, 2, 50), (es) => void ((es.enc.enemies = es.enc.enemies.slice(0, 1)), (es.enc.enemies[0]!.hp = 6), (es.enc.enemies[0]!.block = 0)), game),
+    game,
+    [{ k: "wall", health: 60 }],
+    ["pick", "grain"],
+    "discard",
+  );
+
+describe("the wave at the leaf: a written wave still to come is priced as its foes in the room (round 6)", () => {
+  it("with a written wave still to come and the last foe of the room in reach, the player fells it and the wave comes in", () => {
+    const s = lastEel();
+    const row = chosen(pack, s);
+    expect(row).not.toBe("");
+    const after = read(work(s, row, pack).state, pack);
+    expect(after.enc.waves[0]!.came).toBe(1);
+  }, 60_000);
+
+  it("break: the leaf blind to the wave, caught by the last eel left standing behind the wall", () => {
+    const blind = leafed({ ...LEAF, waveTerm: 0 }, pack);
+    expect(chosen(blind, lastEel(blind))).toBe("");
   }, 60_000);
 });
