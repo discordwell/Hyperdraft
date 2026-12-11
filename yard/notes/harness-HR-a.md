@@ -222,9 +222,10 @@ From the trunk checkout's `yard/` folder. Each is safe to run twice.
 
 ## Runs at the end
 
-From `yard/`, at the head with the trunk merged (nothing new on it at 950a0204b), one at a time at 2 workers, `TMPDIR`
-in the unit's scratch. The machine's load stood between 18 and 44 (other sessions). Logs:
-`yard-hr-scratch/a/logs/`.
+From `yard/`, at the head with the trunk merged (9d1be62f7: its 33 commits since the base, Her Mark's Act 2 wave b among
+them; one conflict, `observe.ts`'s enemy view, kept both sides: the trunk's traits and this unit's first move), one at a
+time at 2 workers, `TMPDIR` in the unit's scratch. Every gate below ran before the merge too, with the same results. The
+machine's load stood between 18 and 44 (other sessions). Logs: `yard-hr-scratch/a/logs/`.
 
 | Command | Result |
 |---|---|
@@ -232,12 +233,12 @@ in the unit's scratch. The machine's load stood between 18 and 44 (other session
 | `vitest --config harness/test/vitest.config.ts` | 380 passed |
 | `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
-| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed (545 s) |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed (465 s) |
 | `pnpm yard ledger check` | ok (no row added or changed: no new check) |
-| `pnpm game --workers 2 --game four-dollars` | ok in 395 s (fast tests 4,292 passed, 22 skipped; wiki check 360 pages) |
-| `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 344 s and 366 s |
+| `pnpm game --workers 2 --game four-dollars` | ok in 380 s (fast tests 4,341 passed, 22 skipped) |
+| `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 307 s and 279 s |
 | `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
-| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (864 s) |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (1,241 s) |
 | The fast suites of the packages touched (core, protocol, sim, discover, players, lock, stub-map), run once beside another run | 1,302 passed; 5 timed out under load (two protocol truth files, sim bench and game-arg), each passed run alone (30 of 30) |
 | `games/stub-map/test/route-gain.soak.test.ts` | passed (the swing-9 row) |
 | `packages/discover/test/routes.soak.test.ts` (lab-soak) | 2 passed: the planted Demon Form still reads self-starting |
