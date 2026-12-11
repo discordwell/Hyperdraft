@@ -29,7 +29,7 @@ import { story } from "./story.ts";
  * fixer (2026-12-11) rewrote 5 and 33 by LN99 (Light the Room keeps its block, measured against LN88) and 20 by LN98
  * (Light the Room and Struck Lode are not dealt first). T5 r8's fixer (2026-12-11; the run's results/T5/r8/p1/fixer.md)
  * rewrote 5 and 33 again (Light the Room leaves its block after the Work it is set, its retune on LN109's starter, LN88,
- * LN102), 28 and 29 by forks mason-blow (strike-base) and temper-step (two-a-step), and
+ * LN102), 28 and 29 by forks mason-blow (strike-base; T5 r9 wrote back strike-whole) and temper-step (two-a-step), and
  * 34 with its reading.
  */
 export const PROMISES = [
@@ -52,7 +52,9 @@ export const PROMISES = [
   "Each keeper's thing takes one thing off the King's side.",
   "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
   "A thing built on the last block covers the face.",
-  "A fight's first hand holds up to two built things: a spike that counts first, then the shuffle's order; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+  // T5 r9 (2026-12-11; looker-rules R2, looker-first-timer F3; LN88, LN90): a spike first only where the deck holds what
+  // it counts, the Fold with a wall, no second of its kind and no light that lights nothing.
+  "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
@@ -60,7 +62,7 @@ export const PROMISES = [
   "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
-  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for its own mend alone; two Folds do not add up.",
+  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up.",
   "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",

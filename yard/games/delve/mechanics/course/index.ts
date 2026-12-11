@@ -7,20 +7,20 @@
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { cardOnScreen, changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
+import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import type { Built, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { forge, forgePrice, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
-import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
+import { grown, grownInto, liftedFirst, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { temperTiers } from "./standing.ts";
+import { isWorked, temperTiers } from "./standing.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, fixedNumbers, oreText, tell, tierName } from "./words.ts";
+import { cardText, courseLines, fixedNumbers, oreText, tell, tierName, tiered } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -142,6 +142,37 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   return { pass: guarded + past, block: !unseen };
 }
 
+/**
+ * Whether the card `a`, laid left of the card `b`, changes it in this Work (row.ts `liftedFirst`): a card that raises a
+ * tier, one whose numbers grow with it; Swing Through, one that does something; Raise the Fold, a wall of the kind it
+ * counts (built under it, it strikes at once); Temper as it is set, an edge.
+ */
+function liftsOf(es: EncSim): (a: number, b: number) => boolean {
+  const t = courseTuning(es.game);
+  const memo = new Map<string, boolean>();
+  const card = (uid: number) => es.run.deck[uid as CardUid]?.card ?? "";
+  const grows = (k: string): boolean => {
+    const known = memo.get(k);
+    if (known !== undefined) return known;
+    const d = cardData(es.game, k);
+    const v = d !== null && tiered(d, t);
+    memo.set(k, v);
+    return v;
+  };
+  return (a, b) => {
+    const da = cardData(es.game, card(a));
+    const db = cardData(es.game, card(b));
+    if (da === null || db === null) return false;
+    return da.ops.some((o) => {
+      if (o.op === "tier") return grows(card(b));
+      if (o.op === "twice") return db.ops.length > 0 || db.wall !== undefined;
+      if (o.op === "foldMend") return db.feeds === o.count;
+      if (o.op === "edgeTier") return db.kind === "edge";
+      return false;
+    });
+  };
+}
+
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
 function init(es: EncSim): Json {
   const t = courseTuning(es.game);
@@ -150,19 +181,54 @@ function init(es: EncSim): Json {
   const data = caseData(es.game, es.enc.caseId);
   const ore = data?.seam?.ore ?? t.seamOre[pi]!;
   // The first hand (2.12; round 6, promise 20): up to `firstHand` of the cards that stand go to the top of the pile, a
-  // spike first (the first the shuffle gave) and then the rest in the shuffle's order: a road's scaler must stand before
+  // spike first and then the rest in the shuffle's order: a road's scaler must stand before
   // its kind pays. The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps
   // its order. LN98 (2026-12-11, the maintainer): the spikes that grow (Light the Room, Struck Lode) are dealt as any
   // other card, since dealt first they took the starter's built things' place (14.5 and 18.0 points of Hard runs won).
+  //
+  // T5 r9 (looker-rules R2, looker-first-timer F3; LN79, LN88, LN90): a spike first only where it has its kind to
+  // count, and never in place of that kind; one of each road's; and no light that has nothing to light. A second Raise
+  // the Fold dealt beside the first left the mason no wall to count (80% of Hard runs to 3%), Temper dealt in a mason's
+  // place of the Fold took the Fold out of 451 of 1,444 first hands (the mason fell 23 points), and the Lampstone held a
+  // place in every one-foe meadow fight, where the front foe stands in Wren's lamp.
   const pile = es.enc.piles.unseen;
   const dataOf = (u: CardUid) => cardData(es.game, es.run.deck[u]?.card ?? "");
   const kind = (u: CardUid) => {
     const d = dataOf(u);
     return d?.kind === "spike" && (d.spike?.grows ?? 0) > 0 ? "grows" : d?.kind;
   };
-  const built = pile.filter((u) => kind(u) === "stands" || kind(u) === "spike");
-  const spike = built.find((u) => kind(u) === "spike");
-  const first = (spike === undefined ? built : [spike, ...built.filter((u) => u !== spike)]).slice(0, Math.max(0, t.firstHand));
+  const fedBy = (u: CardUid): FeedKind | "worked" | null => {
+    const op = dataOf(u)?.ops.find((o) => o.op === "foldMend" || o.op === "edgeTier");
+    return op === undefined ? null : op.count;
+  };
+  const deck = Object.values(es.run.deck);
+  const starter = starterTier(es.game);
+  // How many cards of the deck a counting spike counts: the Fold's drystone walls, Temper's worked edges.
+  const feeding = (u: CardUid): number => {
+    const count = fedBy(u);
+    if (count === null) return 0;
+    return deck.filter((d) => {
+      const cd = cardData(es.game, d.card);
+      return cd !== null && (count === "worked" ? isWorked({ kind: cd.kind, tier: d.tier }, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
+    }).length;
+  };
+  const fed = (u: CardUid): boolean => feeding(u) > 0;
+  const lightsNothing = (u: CardUid): boolean => {
+    if (dataOf(u)?.ops.some((o) => o.op === "light") !== true) return false;
+    if (data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never)) return true;
+    const foes = es.enc.enemies;
+    return place === "fell" ? foes.length < 2 : place === "salt" ? !foes.some((e) => isNight(es.game, e.enemy)) : false;
+  };
+  // A counting spike with nothing of its kind in the deck counts nothing: a Fold then stands as a wall, in the shuffle's
+  // order with the other built things, and a Temper is dealt as any other card.
+  const built = pile.filter((u) => (kind(u) === "stands" || (kind(u) === "spike" && (fedBy(u) === null || fed(u) || dataOf(u)?.wall !== undefined))) && !lightsNothing(u));
+  // Of two roads' spikes, the one whose kind the deck holds more of (a mason's Fold before a Temper it took), then the
+  // shuffle's first.
+  const spike = built.filter((u) => kind(u) === "spike" && fed(u)).reduce<CardUid | undefined>((best, u) => (best === undefined || feeding(u) > feeding(best) ? u : best), undefined);
+  const counts = spike === undefined ? null : fedBy(spike);
+  const partner = counts === null || counts === "worked" ? undefined : built.find((u) => dataOf(u)?.feeds === counts);
+  const rest = built.filter((u) => u !== spike && u !== partner && !(counts !== null && fedBy(u) === counts));
+  const first = [...(spike === undefined ? [] : [spike]), ...(partner === undefined ? [] : [partner]), ...rest].slice(0, Math.max(0, t.firstHand));
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
   const c: CourseState = {
     place,
@@ -326,8 +392,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
-  // Round 6 (2.12, promise 20): a spike first.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, Raise the Fold or Temper first, then in the shuffle's order. Light the Room and Struck Lode come as any other card." },
+  // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
+  // it counts something, never in place of its kind, and no light that lights nothing.
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold or Temper comes first where the deck holds what it counts (a drystone wall; an edge above the starter's tier), the one whose kind the deck holds more of, and the Fold with a wall; then the rest in the shuffle's order, with no second of the first's kind and no light where it would light nothing (on the meadow with one foe, in the caves with no night thing, in a fight already lit). Light the Room and Struck Lode come as any other card." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
@@ -409,9 +476,13 @@ export const course: Mechanic = {
     cards: (payload) => (rowOf(payload) ?? []).map((l) => l.uid as CardUid),
     search: {
       seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
+      // By insertion (LN100), and each card that changes the cards to its right swapped before one it changes (T5 r9
+      // looker-rules R1; LN90).
       grow: (es, payload) => {
         const row = rowOf(payload);
-        return row === null || row.length === 0 ? [] : grownInto(rowView(es, courseOf(es)), row).map(payloadOf);
+        if (row === null || row.length === 0) return [];
+        const v = rowView(es, courseOf(es));
+        return [...grownInto(v, row), ...liftedFirst(v, row, liftsOf(es))].map(payloadOf);
       },
     },
   },

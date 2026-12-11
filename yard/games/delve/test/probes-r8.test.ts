@@ -126,11 +126,13 @@ describe("F7: a row laid over a thing that stands while a block is free says why
   };
 
   it("F7's guard: the refusal names the thing on the block", () => {
-    expect(why()).toMatch(/cannot be done now: Cairn stands on block 2/);
+    // A guard: it holds before and after T5 r9's words (looker-screen V7: "stands on" became "is on").
+    expect(why()).toMatch(/cannot be done now: Cairn (stands|is) on block 2/);
   });
 
   it("F7: the refusal says a card goes over a thing that stands only when no block is free", () => {
-    expect(why()).toMatch(/no block is free|course is full|blocks? (1|3|4)[^.]* free/);
+    // T5 r9 looker-screen V7: the rule's clause became the way to lay it.
+    expect(why()).toMatch(/Lay Drive Home on free blocks \(1, 3 and 4\)/);
   });
 });
 
@@ -153,7 +155,7 @@ describe("F8: a Work that passes two marks says that one thing wakes, heavier", 
   });
 });
 
-// The triage reads forks mason-blow on strike-base, temper-step on two-a-step and light-room on its one arm, each by its
+// The triage reads forks mason-blow on strike-base (T5 r9 wrote back strike-whole: bible/forks.json), temper-step on two-a-step and light-room on its one arm, each by its
 // direction (results/T5/r8/p1/triage.md; its settled text is in the triage's scratch, forks.r8-settled.json). A closed
 // fork's picked arm is the pack's own: as T5 round 1 wrote its picks back, the tuning takes the arm's values, the arm
 // that sets the old value back takes the picked arm's place among the arms, and `settled.arm` keeps the picked arm's

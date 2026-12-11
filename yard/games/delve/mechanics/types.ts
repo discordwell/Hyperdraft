@@ -496,7 +496,8 @@ export type CourseTuning = {
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
   /**
    * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step
-   * ("whole", as decided), for its own base mend ("base", arm strike-base), or not at all ("none", round 6's reading).
+   * ("whole", as decided since T5 r9), for its own base mend ("base", arm strike-base, decided in T5 r8), or not at all
+   * ("none", round 6's reading).
    */
   readonly foldFresh: "whole" | "base" | "none";
   /** The Fold's steps for its counted walls k: "rising" k(k+1)/2 (as decided), "square" k*k (arm fold-squares). */

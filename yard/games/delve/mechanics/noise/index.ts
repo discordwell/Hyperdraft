@@ -183,7 +183,7 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
 const T = NOISE_TUNING;
 
 const RULES: readonly MechRule[] = [
-  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise at every Work it fires; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
+  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",

@@ -273,13 +273,14 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       return t.dead.includes(id) || cardData(es.game, id) === null ? `${named(uid)} is never laid` : null;
     },
     // T5 r8 F7 (player-model-a, player-first-timer-a: "Light the Room stands on block 5" with a block free): a thing that
-    // stands is laid over only on a full course (rule course.full, promise 26), so a refusal while blocks are free names them.
-    holds: (b) => {
+    // stands is laid over only on a full course (rule course.full, promise 26), so a refusal while blocks are free names
+    // them. T5 r9 looker-screen V7: as two short sentences a person would say, not one of three clauses over block 1.
+    holds: (b, uid) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       if (s === undefined) return `block ${b + 1} is frozen`;
       const open = freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((f, i) => (f ? [i + 1] : []));
-      const free = open.length === 1 ? `block ${open[0]} is free` : `blocks ${open.slice(0, -1).join(", ")} and ${open.at(-1)} are free`;
-      return open.length === 0 ? `${named(s.uid)} stands on block ${b + 1}` : `${named(s.uid)} stands on block ${b + 1}, and a card is laid over a thing that stands only when no block is free (${free})`;
+      const where = open.length === 1 ? `the free block (${open[0]})` : `free blocks (${open.slice(0, -1).join(", ")} and ${open.at(-1)})`;
+      return open.length === 0 ? `${named(s.uid)} is on block ${b + 1}` : `${named(s.uid)} is on block ${b + 1}. Lay ${named(uid)} on ${where}`;
     },
   };
 }

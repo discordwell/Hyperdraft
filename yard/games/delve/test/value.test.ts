@@ -549,11 +549,13 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
     expect(laid(pack, noFold())).not.toContain("wall");
   }, 60_000);
 
-  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by the Fold left in hand at the Lamp-eaters", () => {
+  // T5 r9 (looker-rules R1): a wall built a tier up holds health past its own tier's (value.ts WALL_HOLD), so the blind
+  // leaf may lay the Fold last, right of a Cairn, as a wall; it still builds no wall to the Fold's right.
+  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by no wall laid right of the Fold at the Lamp-eaters", () => {
     const fx = leafed(BLIND_TO_FOLD, fixture);
     expect(laid(fx, secondWall(null, fx))).not.toContain("wall");
     const p = leafed(BLIND_TO_FOLD, pack);
-    expect(laid(p, lampEaters(p))).not.toContain("fold");
+    expect(foldThenWall(laid(p, lampEaters(p)))).toBe(false);
   }, 60_000);
 
   it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
@@ -577,7 +579,7 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
   }, 60_000);
 
   it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Pick goes", async () => {
-    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && deckHolds(es, (cd) => cd.feeds === fed.count)) road +=", "if (fed !== undefined) road +="]);
+    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });
@@ -629,7 +631,7 @@ describe("the smith's road at the leaf: a Temper standing is worth the worked ed
     const planted = await plantedLeaf(
       fixture,
       ["const draws = drawShare(es, c, t, worked);", "const draws = 1;"],
-      ['if (d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (d.ops.some((o) => o.op === "edgeTier"))'],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier"))'],
     );
     expect(laid(planted, noWorked(planted))).toContain("temper");
   }, 60_000);

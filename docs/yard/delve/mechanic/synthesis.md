@@ -61,6 +61,39 @@ otherwise; the run's `results/T5/r8/p1/fixer.md` holds the tables and the scratc
   cairn road; the smith with every edge worked 97.5%, the three bosses felled on their first Work in 5.5%, 3.0% and 0%
   of runs.
 
+**T5 round 9's fixer took the lookers' findings and LN110** (2026-12-11; the run's `results/T5/r9/p0/fixer.md`).
+Numbers are whole Hard runs of the strong player, 200 dev seeds a plan, paired by seed, against the lane before the
+round.
+
+- **The first hand (promise 20, rule `course.first-hand`).** A counting spike comes first only where the deck holds
+  what it counts (a drystone wall for the Fold; an edge above the starter's tier for Temper), the one whose kind the
+  deck holds more of; the Fold comes with a wall; no second of its kind; and no light where it would light nothing (on
+  the meadow with one foe, in the caves with no night thing, in a fight already lit). A Fold with no wall to count
+  stands as a wall; a Temper with nothing to count comes as any card. Before, the shuffle's first spike was dealt
+  whatever the deck was built on: a mason that took Temper opened without its Fold in 451 of 1,444 fights, a second
+  Fold was dealt in the wall's place, and the starter's Lampstone took a place in every one-foe meadow fight.
+- **The leaf pays a road's scaler once** ("two Folds do not add up"), and prices the health a wall holds past its
+  own tier's at a hundredth of a point (`WALL_HOLD`), which orders "Read the Grain, wall" before "wall, Read the
+  Grain", the leaf otherwise blind to it under the cap.
+- **The turn search tries a card that lifts the cards to its right before one it lifts** (row.ts `liftedFirst`),
+  since growth by insertion never moves a card already laid: a Fold laid first on block 2 had kept it, and the wall
+  went to its left.
+- **Read together:** the cairn road 81.5% to 92.0% (+10.5), with Read the Grain 88.0% to 91.5%, the mason 80.0% to
+  78.0% (-2.0, inside the noise), a mason given a second Fold 6.0% to 21.5%, a mason given Temper 58.0% to 61.5%; the
+  smith 7.5% to 10.0% with two worked edges at most and 97.5% to 98.0% with every edge worked.
+- **A spike rings each time it fires** (rule `noise.heard`): a Swing Through before a standing Fold rings it twice,
+  and the card says so.
+- **Fork mason-blow is written back on strike-whole** (promise 28, rule `course.fold-strike`), read again with the
+  mended player (LN90): strike-base left the mason at 79.0%, 13 points under the cairn road's 92.0%, and strike-whole
+  holds it at 90.0%, 2 under, with 30.9% of its Works at height laying no card against 28.1%. Neither arm holds the
+  direction's clause (a); strike-whole keeps the mason a rival road that wins (LN73). Fork temper-step holds on
+  two-a-step: the smith 98.0%, the three bosses felled on their first Work in 4.5%, 2.0% and 0% of runs.
+- **LN110: the first minute is read on the deck of the second fight** (the starter with Drive Home and a Cairn, with
+  the Fold and a wall, with Temper and a Pick). On the meadow's fights, Hard, confirm seeds 100 to 299: order beats a
+  random order in 28.2% of turns and a budget turn could replace 12.8% (the cairn road's 30.3% and 0.3%, the mason's
+  29.5% and 2.0%, the smith's 25.5% and 30.7%; the bare starter 22.2% and 23.6%). The order line is not reached: ask
+  `T5-first-minute` to A3.
+
 **T4 round 4's fixer took the maintainer's LN97 to LN101** (2026-12-11), placed at T4 as it worked, from the
 maintainer's reading of why delve played as it did (`yard/notes/delve-why/WHY.md`). Each was measured with the strong
 player on Hard, paired by seed.
@@ -623,7 +656,9 @@ discard pile is shuffled in. Nothing stays in the hand between turns.
 
 **The first hand.** A fight's first hand holds Wren's built things first: up to two of the cards that stand are
 drawn before the rest, a spike first and then in the order the shuffle gave them (round 6). A spike stands, so it
-counts as one of the two (section 8). So every fight opens on the course's own question: what
+counts as one of the two (section 8). Since T5 round 9 a spike that counts comes first only where the deck holds what
+it counts, the one whose kind the deck holds more of, and the Fold with a wall; no second of its kind comes in the
+first hand, and no light where it would light nothing (promise 20's T5 r9 row). So every fight opens on the course's own question: what
 to build, and where it will stand for the fight.
 
 **Left as it is in rounds 3 and 4 (LN52).** The balance read measured the first Work: 60% of the health the owner
@@ -3433,9 +3468,10 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 32 (T4 round 4) | Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again. | Drive Home with one, two and three Cairns: 2M, 4M, 7M. The Fold's steps with one, two and three walls: 0, 1, 3. Temper with one, two and three worked edges: 3, 9, 18. Two Swing Throughs before a card: three fires. A `stacks` entry. The deck-manipulation case (two removals at Tansy's, 7.1) is an `it.todo` that waits on A1. | `work.test` |
 | 33 (LN92) | Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block only for the Work it is set, then stands beside the course, where it still lights every foe and at each later Work adds one to its number, rings and strikes every foe. | Over a thousand reward rolls on each difficulty, each is offered, and Struck Lode plays as round 5 built it. Light the Room set on Work 1 frees its block and emits `beside`, and on Work 2 fires from beside the course with number 2. In each of the three places it leaves its block, still lights every foe, and strikes from beside the course at the next Work, and the text game says where it went. | `pack.test`, the offer; `work.test`, the Work's part and the break that keeps its block (LN87); `course.test`, through the engine |
 | 34 (LN92) | A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it. | LN84's whole-run reading, for each of the three roads, with the starter's cards weak enough that a card taken is better than the cards it sits among (LN77). No unit test. | an `it.todo` in `pack.test` that waits on T5 |
+| 20 (T5 r9) | A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card. | A deck with the Fold and four other built things opens with the Fold and its wall in every one of twenty shuffles; a mason's deck that took Temper opens with its Fold and a wall; a deck with two Folds opens with one and the wall; a Temper with no worked edge comes as any card; on the meadow against one foe and in a fight the sack lights, no light is dealt first. | `course.test` |
 
 Where a row above and a row marked round 6 differ, the round 6 row holds; where either and a row marked LN92 or T4
-round 4 differ, that row holds. `bible/plan.ts` holds each promise's words as built: there 12, 20, 25, 28 and 31 are
+round 4 differ, that row holds; a row marked T5 r9 holds over all of them. `bible/plan.ts` holds each promise's words as built: there 12, 20, 25, 28 and 31 are
 the latest rows above with their rounds' marks dropped. Promise 12's row stands: the two growing spikes are cards a
 deck may hold and a reward offers (LN92).
 

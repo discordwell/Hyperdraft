@@ -73,12 +73,12 @@ describe("looker-screen S7: a status note names its status", () => {
 });
 
 describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what they do", () => {
-  // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes at
-  // every Work.
+  // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes
+  // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
-    for (const k of ["fold", "lightroom"]) expect(course.cardText!(g, g.content.cards[`delve_${k}` as never]!, 1)).toMatch(/It makes 1 noise at every Work\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise when you lay it, and at each Work it lifts a card\.$/);
+    for (const k of ["fold", "lightroom"]) expect(course.cardText!(g, g.content.cards[`delve_${k}` as never]!, 1)).toMatch(/It makes 1 noise each time it fires\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\.$/);
     expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/The ore it shakes loose makes 1 noise, as dug ore does\.$/);
   });
   it("F9: rime says which blocks and for how long", () => {
@@ -114,7 +114,8 @@ describe("looker-screen S15: a refused row gives its own reason", () => {
   it("S15: two cards on one block read as a block taken, and a card laid left of the one before as out of order", () => {
     const v = { len: 4, free: [true, true, true, true], face: 3, hand: [{ uid: 1, card: "delve_pick", width: 1, tier: 1, kind: "edge" as const, digs: 1 }, { uid: 2, card: "delve_mattock", width: 2, tier: 1, kind: "edge" as const, digs: 2 }] };
     expect(rowProblem(v, [{ uid: 1, at: 0 }, { uid: 2, at: 0 }])).toBe("card #1 is already on block 1");
-    expect(rowProblem(v, [{ uid: 2, at: 1 }, { uid: 1, at: 2 }])).toBe("card #2 is already on block 3");
+    // T5 r9 looker-first-timer F7: the wide card before it takes the block, which the player did not name for it.
+    expect(rowProblem(v, [{ uid: 2, at: 1 }, { uid: 1, at: 2 }])).toBe("card #2 on block 2 is 2 blocks wide, so it takes block 3 too");
     expect(rowProblem(v, [{ uid: 2, at: 2 }, { uid: 1, at: 0 }])).toMatch(/is left of card #2, which ends on block 4: a row is laid left to right/);
   });
 });

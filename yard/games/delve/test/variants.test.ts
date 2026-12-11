@@ -17,7 +17,7 @@ const DIR = new URL("../variants/", import.meta.url);
 
 /**
  * The forks T4 round 4 opened for T5 (T3 rounds 5 and 6, synthesis 16.4; LN92 (2) and (4)). T5 r8 settled all three
- * (mason-blow on strike-base, temper-step on two-a-step, light-room on its one arm), so every fork is settled.
+ * (mason-blow on strike-base, strike-whole again in T5 r9; temper-step on two-a-step; light-room on its one arm), so every fork is settled.
  */
 const OPENED_FOR_T5: readonly string[] = [];
 

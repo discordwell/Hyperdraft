@@ -361,9 +361,9 @@
           "sets": {}
         },
         {
-          "name": "strike-whole",
+          "name": "strike-base",
           "sets": {
-            "tuning.mech.course.foldFresh": "whole"
+            "tuning.mech.course.foldFresh": "base"
           }
         },
         {
@@ -387,10 +387,10 @@
       ],
       "settled": {
         "state": "closed",
-        "arm": "strike-base",
-        "by": "T5 r8 fixer (the triage's pick, re-read on LN109's starter)",
-        "why": "200 dev seeds a road, Hard, whole runs, the strong player (beam 60, ore at 3, the insertion search; LN105), on LN109's starter (T5 r8 fixer): as decided (foldFresh whole) the mason wins (a) 90.5%, (b) 31.24% of 4,623 Works at height lay no card, (c) +9.0 over the cairn road's 81.5% (the smith with two worked edges at most 49.0%); strike-base 83.0%, 28.98% of 5,446, +1.5; strike-none 23.0%, (a) under 81.5%; fold-squares 90.0%, (b) 35.46% above as decided's; topple-fold 93.0%, (b) 32.95% above. strike-base is the one arm that holds both clauses with a lower (c), as the triage read it on the old starter (89.0%, 48.42%, +8.0). The mason's own cards take 90.1% of its damage (walls 53.4%, the Fold 21.9%, Topple 14.8%). Written back: tuning foldFresh base, promise 28, rule course.fold-strike; arm strike-whole sets round 6's value back. Every arm leaves all three roads; strike-base asks the mason to stand its walls before they hit. Overrule: tuning.mech.course.foldFresh \"whole\".",
-        "report": "results/T5/r8/p1/fixer.md in the run"
+        "arm": "strike-whole",
+        "by": "T5 r9 fixer (re-read with the mended player, LN90; before: T5 r8 fixer, strike-base)",
+        "why": "200 dev seeds a road, Hard, whole runs, the strong player (beam 60, ore at 3, the insertion search; LN105), on LN109's starter (T5 r8 fixer): as decided (foldFresh whole) the mason wins (a) 90.5%, (b) 31.24% of 4,623 Works at height lay no card, (c) +9.0 over the cairn road's 81.5% (the smith with two worked edges at most 49.0%); strike-base 83.0%, 28.98% of 5,446, +1.5; strike-none 23.0%, (a) under 81.5%; fold-squares 90.0%, (b) 35.46% above as decided's; topple-fold 93.0%, (b) 32.95% above. strike-base is the one arm that holds both clauses with a lower (c), as the triage read it on the old starter (89.0%, 48.42%, +8.0). The mason's own cards take 90.1% of its damage (walls 53.4%, the Fold 21.9%, Topple 14.8%). Written back: tuning foldFresh base, promise 28, rule course.fold-strike; arm strike-whole sets round 6's value back. Every arm leaves all three roads; strike-base asks the mason to stand its walls before they hit. Overrule: tuning.mech.course.foldFresh \"whole\". T5 r9 fixer (looker-rules R1, LN90: a reading from a player that misses the plain play is not trusted until the play is mended): with the search trying a card that lifts the cards to its right before them, the leaf paying a road's scaler once and the first hand dealing a spike only where it counts something (the run's results/T5/r9/p0/fixer.md), 200 dev seeds a road, Hard: as decided (strike-base) the mason wins (a) 79.0%, (b) 28.07% of 5,216 Works at height lay no card, (c) -13.0 under the cairn road's 92.0% (the smith with two worked edges at most 10.0%); strike-whole 90.0%, 30.87% of 4,578, -2.0. Neither arm holds clause (a) (not below the larger of the other two roads); strike-base misses it by 13 points and strike-whole by 2, inside the noise of 200 runs, at 2.8 points more of (b). Taken: strike-whole, the arm that keeps the mason a rival road that wins beside the cairn road (LN73) and the larger swing in what a turn does where the measure does not settle. The mason's own cards take 91.0% of its damage (walls 60.3%, the Fold 18.9%, Topple 11.9%). Written back: tuning foldFresh whole, promise 28, rule course.fold-strike (read off the tuning); arm strike-base sets T5 r8's value back. Every arm leaves all three roads. Overrule: tuning.mech.course.foldFresh \"base\".",
+        "report": "results/T5/r9/p0/fixer.md in the run"
       }
     },
     {
@@ -440,7 +440,7 @@
         "state": "closed",
         "arm": "two-a-step",
         "by": "T5 r8 fixer (the triage's pick, re-read on LN109's starter)",
-        "why": "200 dev seeds a road, Hard, whole runs, the strong player, the smith with every edge it draws worked, on LN109's starter (T5 r8 fixer): as decided (3 a step) the smith wins (a) 99.5% and fells the Great Tor, the Mason and the King on their first Work in (b) 4.0%, 7.0% and 18.5% of runs; two-a-step 97.5%, 5.5%, 3.0% and 0%; waits 93.0% and never (the never end); whole 96.0%, 39.0%, 28.5%, 29.5%; quiet 100% and as decided's (b), noise an act 22.5, 24.5, 43.3 against 26.1, 27.6, 48.1, so the ring costs no runs and quiet does not lower (b); bar-by-place 0.5%, under the band. The band the other two roads span is 81.5% (the cairn road) to 89.5% (the mason with two walls). two-a-step is the arm with the lowest (b) above none whose (a) holds, as the triage read it on the old starter: a first-Work kill stays possible and rare (LN74). The smith now wins above the band: LN109's starter is five edges, the partners Temper counts once the forge works them (the fixer's open item, A2's Hard tuning). Written back: tuning temperPer 2, promise 29, rule course.temper-row; arm three-a-step sets round 6's value back. Overrule: tuning.mech.course.temperPer 3.",
+        "why": "200 dev seeds a road, Hard, whole runs, the strong player, the smith with every edge it draws worked, on LN109's starter (T5 r8 fixer): as decided (3 a step) the smith wins (a) 99.5% and fells the Great Tor, the Mason and the King on their first Work in (b) 4.0%, 7.0% and 18.5% of runs; two-a-step 97.5%, 5.5%, 3.0% and 0%; waits 93.0% and never (the never end); whole 96.0%, 39.0%, 28.5%, 29.5%; quiet 100% and as decided's (b), noise an act 22.5, 24.5, 43.3 against 26.1, 27.6, 48.1, so the ring costs no runs and quiet does not lower (b); bar-by-place 0.5%, under the band. The band the other two roads span is 81.5% (the cairn road) to 89.5% (the mason with two walls). two-a-step is the arm with the lowest (b) above none whose (a) holds, as the triage read it on the old starter: a first-Work kill stays possible and rare (LN74). The smith now wins above the band: LN109's starter is five edges, the partners Temper counts once the forge works them (the fixer's open item, A2's Hard tuning). Written back: tuning temperPer 2, promise 29, rule course.temper-row; arm three-a-step sets round 6's value back. Overrule: tuning.mech.course.temperPer 3. T5 r9 fixer, read again with the mended player (LN90; the run's results/T5/r9/p0/fixer.md): as decided (two-a-step) the smith wins (a) 98.0% and fells the Great Tor, the Mason and the King on their first Work in 4.5%, 2.0% and 0% of runs; the band the other two roads span is 78.0% (the mason on strike-base) to 92.0% (the cairn road). The pick holds.",
         "report": "results/T5/r8/p1/fixer.md in the run"
       }
     },
@@ -461,7 +461,7 @@
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r8 fixer",
-        "why": "Its one arm, 200 dev seeds a road, Hard, whole runs, the strong player. On LN109's starter (T5 r8 fixer), as T4 built the card (it kept its block for the fight), Light the Room given after the third fight won lowered every road: the cairn road 81.5% to 67.0% (gained 15, lost 44), the mason 89.5% to 80.0%, the smith with two worked edges at most 49.0% to 24.0%; after it was set a card waited in hand with no block free in 81.2%, 66.6% and 54.4% of Works. Theory, tested (LN86): its block is its cost, since every road wants each block for its own partners (Cairns, walls, worked edges laid in one Work). Moved beside the course after the Work it is set, as Temper is, it reads, on the forks as written back (strike-base, two-a-step): the cairn road 81.5% to 80.5% (gained 20, lost 22), the mason 80.0% to 83.0% (gained 25, lost 19), the smith 7.5% to 5.0% (gained 9, lost 14); (b) 70.5%, 63.9%, 42.4%; (c) 8.5%, 15.1%, 20.2%. The direction holds: (a) at or above none for the mason, and (b) lower on every road. LN102's Guard at every Work was read too: Guard 6 gave +3.5, +13.5 and +5.0 points but carried the starter with nothing arranged in bold.far-stronger (+23.6 health a fight, 2.1 times the Cairn; Guard 3 1.8 times), so it is not taken (LN44, LN70). Its block's move is written into the card (mechanics/course/kinds.ts `beside`), promises 5 and 33 and rule course.stands. Before the fixer, on the starter of T5 r8's job: the cairn road 81.0% to 68.0%, the mason 98.0% to 91.5%, the smith 47.5% to 26.0% (the triage's reading).",
+        "why": "Its one arm, 200 dev seeds a road, Hard, whole runs, the strong player. On LN109's starter (T5 r8 fixer), as T4 built the card (it kept its block for the fight), Light the Room given after the third fight won lowered every road: the cairn road 81.5% to 67.0% (gained 15, lost 44), the mason 89.5% to 80.0%, the smith with two worked edges at most 49.0% to 24.0%; after it was set a card waited in hand with no block free in 81.2%, 66.6% and 54.4% of Works. Theory, tested (LN86): its block is its cost, since every road wants each block for its own partners (Cairns, walls, worked edges laid in one Work). Moved beside the course after the Work it is set, as Temper is, it reads, on the forks as written back (strike-base, two-a-step): the cairn road 81.5% to 80.5% (gained 20, lost 22), the mason 80.0% to 83.0% (gained 25, lost 19), the smith 7.5% to 5.0% (gained 9, lost 14); (b) 70.5%, 63.9%, 42.4%; (c) 8.5%, 15.1%, 20.2%. The direction holds: (a) at or above none for the mason, and (b) lower on every road. LN102's Guard at every Work was read too: Guard 6 gave +3.5, +13.5 and +5.0 points but carried the starter with nothing arranged in bold.far-stronger (+23.6 health a fight, 2.1 times the Cairn; Guard 3 1.8 times), so it is not taken (LN44, LN70). Its block's move is written into the card (mechanics/course/kinds.ts `beside`), promises 5 and 33 and rule course.stands. Before the fixer, on the starter of T5 r8's job: the cairn road 81.0% to 68.0%, the mason 98.0% to 91.5%, the smith 47.5% to 26.0% (the triage's reading). T5 r9 fixer, read again with the mended player and mason-blow on strike-whole (LN90; the run's results/T5/r9/p0/fixer.md): the cairn road 92.0% to 87.0% (gained 10, lost 20), the mason 89.5% to 92.0% (16, 11), the smith with two worked edges at most 10.0% to 7.5% (13, 18); (b) 70.8%, 61.2%, 47.2%; (c) 7.4%, 11.9%, 20.7%. The direction holds on the mason; LN110 sends the card's retune to A3 (ask T5-lightroom-want).",
         "report": "results/T5/r8/p1/fixer.md in the run"
       }
     }
@@ -1301,14 +1301,14 @@
         "to": 200
       },
       {
-        "id": "mason-blow-strike-whole-0",
+        "id": "mason-blow-strike-base-0",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1324,14 +1324,14 @@
         "to": 20
       },
       {
-        "id": "mason-blow-strike-whole-1",
+        "id": "mason-blow-strike-base-1",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1347,14 +1347,14 @@
         "to": 40
       },
       {
-        "id": "mason-blow-strike-whole-2",
+        "id": "mason-blow-strike-base-2",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1370,14 +1370,14 @@
         "to": 60
       },
       {
-        "id": "mason-blow-strike-whole-3",
+        "id": "mason-blow-strike-base-3",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1393,14 +1393,14 @@
         "to": 80
       },
       {
-        "id": "mason-blow-strike-whole-4",
+        "id": "mason-blow-strike-base-4",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1416,14 +1416,14 @@
         "to": 100
       },
       {
-        "id": "mason-blow-strike-whole-5",
+        "id": "mason-blow-strike-base-5",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1439,14 +1439,14 @@
         "to": 120
       },
       {
-        "id": "mason-blow-strike-whole-6",
+        "id": "mason-blow-strike-base-6",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1462,14 +1462,14 @@
         "to": 140
       },
       {
-        "id": "mason-blow-strike-whole-7",
+        "id": "mason-blow-strike-base-7",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1485,14 +1485,14 @@
         "to": 160
       },
       {
-        "id": "mason-blow-strike-whole-8",
+        "id": "mason-blow-strike-base-8",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",
@@ -1508,14 +1508,14 @@
         "to": 180
       },
       {
-        "id": "mason-blow-strike-whole-9",
+        "id": "mason-blow-strike-base-9",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "mason-blow",
           "--arm",
-          "strike-whole",
+          "strike-base",
           "--pool",
           "dev",
           "--from",

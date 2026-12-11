@@ -68,12 +68,16 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
     };
     // The Old Country's dark hides an unlit foe's intent (2.11); with the sack the King's shows, and nothing was laid.
     expect([hidden([]), hidden(["colour"])]).toEqual([[true], [false]]);
-    // No block went to it: the rows the course takes are the same with colour and without.
-    const rows = (pieces: readonly Piece[]) => {
-      const s = fight(20, pieces);
-      return payloadsOf(game).menu(encSim({ game, state: s, log: createLog(false) }));
+    // No block went to it: the course's blocks are the same with colour and without. T5 r9 (looker-first-timer F3): the
+    // first hand deals no light into a fight the sack lights, so the hands, and the rows of them, may differ; the blocks
+    // were the rows' measure of a block taken.
+    const blocks = (pieces: readonly Piece[]) => {
+      const v = observe(game, fight(20, pieces)).screen;
+      if (v.view !== "encounter") throw new Error("not a fight");
+      return JSON.stringify((v.mech?.["course"] as { blocks?: unknown } | undefined)?.blocks);
     };
-    expect(rows(["colour"])).toEqual(rows([]));
+    expect(blocks(["colour"])).toEqual(blocks([]));
+    expect(blocks([])).toMatch(/"free":true/);
   });
 
   it("promise 17: the shield-bearer's shield (warmth): the King's first blow does nothing", () => {
