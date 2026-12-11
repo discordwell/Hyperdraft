@@ -2,7 +2,7 @@
 // model call runs. Each scenario walks graph.ts from T0 with `advance`, a stub session and scripted verdicts.
 
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -374,6 +374,39 @@ describe("what fails a gate besides its checks", () => {
       const byHand = ofKind(run.journal(), "by hand").filter((r) => r.stage === "T1");
       expect(byHand.map((r) => r.round)).toEqual([1, 2]);
       expect(readFileSync(join(run.dir, "decisions.tsv"), "utf8")).toContain("Judged T1's gate pass by hand");
+    } finally {
+      run.remove();
+    }
+  });
+
+  // Regression (the third game's mechanic, 2026-12-10): the session judged a round failed, found its own reading wrong
+  // by the gate's words, and had no way to take it back: a regate read the same judgment again, and the stage went on
+  // to a fix round nobody asked for (there, five new drafts). A regate of a gate whose one failure is the session's
+  // judgment withdraws that judgment, keeps it on the record, and waits for the session again with no round spent.
+  it("a regate withdraws the session's own judgment of a gate, which then waits to be judged again", async () => {
+    const run = new DryRun({ ...CLEAN, name: "a judgment taken back" }, ["T1"]);
+    const fails: string[] = [];
+    const judgeOf = (o: { readonly judge: readonly { readonly stage: string; readonly round: number }[] }, round: number) => o.judge.some((j) => j.stage === "T1" && j.round === round);
+    try {
+      await drive(run, check(fails), (o) => judgeOf(o, 1));
+      await run.advance({ judged: [{ stage: "T1", verdict: "fail", why: "read more strictly than the gate's words" }] });
+      const failed = run.state().stages["T1"]!;
+      expect([failed.round, failed.status, failed.loop.fix]).toEqual([2, "ready", 1]);
+      const out = await run.advance({ regate: { stage: "T1", why: "the judgment misread the gate" } });
+      expect(out.lines[0]).toMatch(/^regated T1: the session's judgment of round 1's gate is withdrawn \(the judgment misread the gate\); the gate waits for the session's judgment again, with no round spent$/);
+      const back = run.state().stages["T1"]!;
+      expect([back.round, back.status, back.loop.fix]).toEqual([1, "gating", 0]);
+      expect(back.hold).toMatch(/the session's judgment/);
+      expect(readdirSync(join(run.dir, "judged")).sort()).toEqual(["T1.r1.withdrawn-1.json"]);
+      expect(ofKind(run.journal(), "merge").some((r) => r.stage === "T1")).toBe(false);
+      // Judged again, to pass: the stage merges at round 1, and both judgments are on the record.
+      await run.advance({ judged: [{ stage: "T1", verdict: "pass", why: "the gate's own words are met" }] });
+      expect(fails).toEqual([]);
+      expect(ofKind(run.journal(), "merge").filter((r) => r.stage === "T1")).toMatchObject([{ round: 1 }]);
+      expect(ofKind(run.journal(), "by hand").filter((r) => r.stage === "T1" && String(r.key).startsWith("by-hand|judged|")).map((r) => r.key)).toEqual(["by-hand|judged|T1|r1", "by-hand|judged|T1|r1|again1"]);
+      const decisions = readFileSync(join(run.dir, "decisions.tsv"), "utf8");
+      expect(decisions).toContain("Judged T1's gate fail by hand");
+      expect(decisions).toContain("Judged T1's gate pass by hand");
     } finally {
       run.remove();
     }
