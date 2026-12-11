@@ -161,13 +161,13 @@ every Fuse in the hand strikes the front foe. The module tells the hit four ways
 
 At burn 8 and 11 the slot still fails it (2.3 to 2.8 times): a card that hits for free is easy for the slot. So on this
 fixture no hidden card escaped the verdict. But the starter's work, the reading that caught the owner's case, was blind
-in two of four ways with no fault, and one of them is live: the third game's module, as its T4 builds it now in the
-harness lane, takes Fright with core `loseHp` (`games/beast/mechanics/pen/port.ts`), which the log names Bleeding whatever
+in two of four ways with no fault, and one of them is live: the third game's module, as its T4 built it (now on the
+trunk), takes Fright with core `loseHp` (`games/beast/mechanics/pen/port.ts`), which the log names Bleeding whatever
 card its event names. A Drive Home there would pass the work reading unread. Fixed (defect 7): every share of the
-starter's damage put on no starter card now counts toward `strength.unnamed`, so the lost-health case is seen (it
-reads 61%). Events that name no card still fail (the module can name the card); health taken as lost health, which no
-stage can credit to a card, leaves the verdict `untrusted` when nothing else fails: for a band, shown as untrusted and
-no change made from it, never a pass and never a wasted round. Real games do not move: their uncredited share is their
+starter's damage put on no starter card now counts toward `strength.unnamed`, so the lost-health case is seen (it reads
+61%). Events that name no card still fail (the module can name the card); health taken as lost health, which no stage
+can credit to a card, leaves the verdict `untrusted` when nothing else fails: for a band, shown as untrusted and no
+change made from it, never a pass and never a wasted round. Real games do not move: their uncredited share is their
 unnamed share (the second game 0%, the first 0.7%). A module that names the wrong card is still invisible to the work
 reading; nothing a share can see catches it.
 
@@ -192,12 +192,29 @@ A stale result never passes: the gate makes it again, and fails as stale when it
 sends the stage round again and, at the round ceiling, lists the gap on the page (`run/state.ts`); it never blocks a merge.
 
 Cost beside the stage's other jobs: on the second game the measure is about 20 s on 2 slots, 0.01 thread-hours, where
-its T5 forks job measured 0.13 and 0.28 thread-hours (rounds 1 and 6): under a tenth. On the first game it is 0.6 thread-hours, 19 to 22 minutes on 2 slots.
-The bill prints the strength chunk at the forks' own chunk estimate (the second game's 15 to 30 s), not its cost.
+its T5 forks job measured 0.13 and 0.28 thread-hours (rounds 1 and 6): under a tenth. On the third game's module it is
+about 0.2 thread-hours; on the first game 0.6, 19 to 22 minutes on 2 slots. The bill prints the strength chunk at the forks' own chunk estimate (the second game's 15 to 30 s), not its cost.
 
 ## 7. The suites
 
-SUITES
+At the merged head (the trunk merged last at 7bb932b18, which holds T4 round 4's delve and T4 round 1's
+beast), 2 workers where a step takes any:
+
+| What | Result |
+|---|---|
+| `vitest --config harness/test/vitest.config.ts` | 52 files, 411 tests passed |
+| `--config harness/brief/test/vitest.config.ts` | 7 files, 84 passed |
+| `--config harness/checks/story/test/vitest.config.ts` | 2 files, 50 passed, 1 skipped |
+| `--config harness/test/dryrun/vitest.config.ts` | 3 files, 33 passed |
+| `--config harness/intake/test/vitest.config.ts` | 18 files, 128 passed |
+| The measure's own tests (`strength`, `strength-seeds`, `strength-cache`) | 3 files, 10 passed |
+| The soak, its planted games by play (`--project lab-soak`), seed 1 and seed 2 (now a pool of its own) | 3 passed on each |
+| `pnpm typecheck` | clean but `games/delve/client` and its test: 12 errors, the client's table naming Drive Home's old operation; this branch touches no file under `yard/games` |
+| `pnpm yard ledger check` | ok |
+| The first game's text digest (`--sample --against`) | the same text |
+| The trace gate (`trace.ts --workers 2 --game four-dollars`) | 101 items, 0 differ (741 s) |
+| `pnpm game --workers 2` for the first game | ok, 299 s (fast tests: 284 files, 4,730 passed) |
+| `pnpm game --workers 2 --game stub` | ok, 293 s |
 
 ## 8. The live games
 
@@ -209,7 +226,7 @@ owner plays, then A3.
 
 | The build | Seed | The starter's work: Drive Home | The slot: the top card | Verdict |
 |---|---|---|---|---|
-| The trunk (round 4) | 3, 4 | 51% for 26%, +24.3 and +25.3 | Drystone Wall, 1.1 to 1.3 times | fail, Drive Home |
+| Round 4 (the trunk's until 23:09) | 3, 4 | 51% for 26%, +24.3 and +25.3 | Drystone Wall, 1.1 to 1.3 times | fail, Drive Home |
 | The lane (round 6, its commit 6d5fb4f52 on the merged head), as T5 r8 will gate it | 1 (the gate's own) | 39% for 24%, +15.0 [13.8, 16.1] | Cairn 12.2 against Drystone Wall 7.8: 1.56 times (bound 1.2) | **pass** |
 | | 2 | 42% for 26%, +16.2 | Cairn, 1.5 times (bound 1.1) | pass |
 | | 3 | 41% for 25%, +16.2 [14.7, 17.7] | Cairn, 1.7 times (bound 1.3) | **fail, Cairn** |
@@ -241,19 +258,16 @@ trunk stands, fails Drive Home, rightly, and misses the Fold, whatever the refer
 two commits of one round its verdict moved from a pass to a fail with readings near the line. Missing the Fold is the
 reading's fault, not the stage's to mend (not held, 2).
 
-**The third game (beast).** T4 round 1 passed (its checkpoint at 22:59) and T5 round 1 is running now, on a trunk that does not hold this
-check yet: its gate meets the check only if this branch reaches the trunk before that gate runs, else at its next T5
-round or at A3. On the
-trunk the game is still the template's: it passes with nothing to read (the scaffold's Strike does all the damage, every
-card within a point of the median, seeds 3 and 4), which is right. At 22:00 the lane wired its two modules into the
-content, uncommitted; I measured that copy on the merged head (seed 3; 32 cards, 0.19 thread-hours). Every point of the
-starter's damage is the pen's Fright, taken with core `loseHp`, and the log credits all of it to Bleeding: no starter card
-is credited with any. The slot reads a smooth top (Lean on It +7.8, Put Up Bars +6.5, Steel Bars +3.9: 1.2 times). As
-built, the check **passes** it with the starter's work unread. With defect 7 fixed it reads **`untrusted`**: shown as such,
-no change made from it, until the harness credits lost health to the card a module's event names (not held, 3). A Drive
-Home in the third game's starter would be seen today only if the slot saw it. On the trunk now (T4 round 1's checkpoint), the
-gate's own seed reads the same: the slot's top Lean on It 1.4 times (bound 0.7), no starter card credited with any damage;
-as built a pass, with the fixes `untrusted`.
+**The third game (beast).** T4 round 1 passed (its checkpoint at 22:59, now on the trunk) and T5 round 1 is running,
+on a trunk that does not hold this check yet: its gate meets the check only if this branch reaches the trunk before that
+gate runs, else at its next T5 round or at A3. Before T4 the game was the template's and passed with nothing to read
+(seeds 3 and 4), which was right. I measured T4's module twice: the lane's copy at 22:00, uncommitted (seeds 3 and 4),
+and the trunk's checkpoint (seed 1, the gate's own; 32 cards, about 5 minutes on 2 slots). Every point of the starter's
+damage is the pen's Fright, taken with core `loseHp`, and the log credits all of it to Bleeding: no starter card is
+credited with any. The slot reads a smooth top (Lean on It, 1.2 to 1.7 times the next, bound 0.7 to 0.9). As built, the
+check **passes** it with the starter's work unread. With defect 7 fixed it reads **`untrusted`**: shown as such, no change
+made from it, until the harness credits lost health to the card a module's event names (not held, 3). A Drive Home in
+the third game's starter would be seen today only if the slot saw it.
 
 **The first game (four-dollars)** is finished and has no stage left to meet the check.
 
@@ -280,14 +294,17 @@ Worst first. None is fixed here: each needs a decision or another unit's files.
 
 1. **A reward card as strong as Drive Home passes.** The slot reading compares health, and in these fights a guard is worth
    nearly as much health as a big hit, so a card that scales by itself to about three Strikes reads 1.3 to 1.4 times the
-   next (plant 1; the twenty-seed rate above). The starter's work catches the same card in the starter at 58% for 32%.
+   next (plant 1: passes on all twenty-two independent seeds). The starter's work catches the same card in the starter at
+   58% for 32%.
    The next reading to build is that one for every reward card: the starter with the card added, its share of the damage
    against its share of the effort. The probe in section 1 reads Last Word +24 and an ordinary card +4 to +5 against the
    18-point line; its line still wants setting on controls, and it costs one more run of the starter's fights a card.
-2. **The second game's next gate is a coin flip, and the card the referee named is not seen.** See section 8. The lab's
-   pilot (`t2` at its default width) is the weak part: a six-times-wider search moves Drive Home's work from +16 to +21 on
-   the same seed, and neither width plays Raise the Fold to anything (LN90: a measure taken by a player who misses the play
-   is not trusted). The lines were set on the default pilot.
+2. **On the second game's round 6 the readings sit near the line, and the card the referee named is not seen.** See
+   section 8: one commit of the round passed at the gate's seed, the next failed Drive Home. The lab's pilot (`t2` at its
+   default width) is the weak part: a six-times-wider search moves Drive Home's work from +15 to +21 on the same seed, and
+   neither width plays Raise the Fold to anything (LN90: a measure taken by a player who misses the play is not trusted).
+   The lines were set on the default pilot. A pilot that plays each game's own route, or a margin below the line that
+   reads as undecided rather than pass, would make the gate a verdict.
 3. **The third game's module takes its damage as lost health**, which the balance read's crediting (`harness/stop/balance.ts`
    `walkStep`) names Bleeding whatever card the module's event names. With defect 7 fixed, its T5 verdict is `untrusted`
    (unless the slot fails a card) until `walkStep` credits lost health to the card the module's event names. The root is
