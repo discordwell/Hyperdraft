@@ -66,7 +66,7 @@ const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
 const engineCards = engineOf(game, starter);
 const t0 = performance.now();
 console.log(`growth: ${isId ? gameArg : ref.export} on ${difficulty}; ${runs} runs an arm on ${seedPool} seeds from ${from}; ${strongest!.name} (${strongest!.what}); the mark act ${act}'s boss; table: ${tableSaid}; ${workers} workers`);
-const arms = await playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec, watch: null })));
+const arms = await playArms({ pool, ref, difficulty, runs, seedPool, from, per, engine: engineCards }, growthArms(strongest!.name, table, live).map((arm) => ({ arm, bot: strongest!.spec })));
 const result: GrowthMeasured = {
   tool: "discover:growth",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,

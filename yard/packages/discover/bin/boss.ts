@@ -1,7 +1,7 @@
 // pnpm discover:boss --game <id>|<module>#<export> [--regular] [--runs N] [--shuffles N] [--workers N] [--out FILE] [--summary FILE]
 //
 // What each boss and elite does on its turns (ledger LN74; src/boss.ts): the boards the strongest player's whole runs
-// met each boss and elite on, on confirm seeds, each played again on a few shuffles by the same player, every foe turn
+// met each boss and elite on, on confirm seeds, and those people's recorded runs met, each played again on a few shuffles by the same player, every foe turn
 // booked by the sim's fight-asks.ts and read for what it took or threatened. Writes FILE (default
 // <runs>/<game>/lab/boss.json for a game id, packages/discover/out/<export>-boss.json otherwise) and FILE with .md: each
 // boss's turns that did nothing after its set-up, what its turns did, and how often a route felled it on the first
@@ -42,7 +42,15 @@ const [strongest] = await censusPlayers(isId ? gameArg : null);
 const overrides: Overrides = { tuning: [], content: [] };
 const t0 = performance.now();
 console.log(`boss: ${isId ? gameArg : ref.export} on ${difficulty}; the boards of ${runs} runs of ${strongest!.name} (${strongest!.what}), each played ${shuffles} times; ${workers} workers`);
-const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, workers });
+// A game's people's recorded runs (a game the shell draws): the boards of fights the player's own runs never reach.
+const recorded = isId ? await (async () => {
+  const { recordedBoards } = await import("../../../harness/checks/fights/run.ts");
+  const { readManifest } = await import("../../core/node/manifest.ts");
+  const r = await recordedBoards(game, readManifest(gameArg), YARD);
+  console.log(`boss: ${r.boards.length} boards from people's recorded runs`);
+  return r.boards;
+})() : [];
+const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, workers, recorded });
 console.log(`boss: ${read.fights} fights read`);
 const result: BossMeasured = {
   tool: "discover:boss",

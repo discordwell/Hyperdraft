@@ -12,7 +12,7 @@ const plant: Plant = {
   async make(game, ctx) {
     const { rewardPool } = await import("../../../packages/discover/src/index.ts");
     const dud = rewardPool(game)[0]!;
-    const r = await soundCensus(game, ctx.gameId, (c) => (c === dud ? { pay: -0.1, asAny: 1, agg: { firstWith: 540, firstExpected: 150, movedUp: { [dud]: 540 } } } : null));
+    const r = await soundCensus(game, ctx.gameId, (c) => (c === dud ? { pay: -0.1, asAny: 1, agg: { first: { [dud]: { with: 540, even: 150 } }, movedUp: { [dud]: 540 } } } : null));
     return { game, ctx: plantLab(ctx, plant.id, "census", r) };
   },
 };

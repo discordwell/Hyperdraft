@@ -45,8 +45,8 @@ export type BossMeasured = {
   readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number };
   readonly shuffles: number;
   readonly cases: readonly BossCase[];
-  /** Elite and boss cases no run of the player reached. */
-  readonly unread: readonly string[];
+  /** Elite and boss cases no run reached, the player's or a person's. */
+  readonly unread: readonly { readonly name: string; readonly tier: "elite" | "boss" }[];
   readonly spent: { readonly fights: number; readonly threadHours: number };
 };
 
@@ -77,9 +77,11 @@ async function simJobs<T>(kind: "caseHarvest" | "asks", inputs: readonly unknown
  * Every boss and elite fight the player's whole runs met (confirm seeds), each board played again `shuffles` times by the
  * same player, booked turn by turn. `overrides` change the game the sim's threads load (a plant's changes).
  */
-export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly workers: number }): Promise<{ readonly cases: BossCase[]; readonly unread: string[]; readonly fights: number }> {
+export async function measureBoss(x: { readonly game: Game; readonly ref: GameRef; readonly spec: BotSpec; readonly difficulty: Difficulty; readonly overrides: Overrides; readonly runs: number; readonly shuffles: number; readonly workers: number; readonly recorded?: readonly CaseBoard[] }): Promise<{ readonly cases: BossCase[]; readonly unread: BossMeasured["unread"]; readonly fights: number }> {
   const harvest = chunk(seedsOf("confirm", x.runs), 4).map((seeds) => ({ game: x.ref, spec: x.spec, seeds, difficulty: x.difficulty, overrides: x.overrides, tiers: ["elite", "boss"] }));
-  const boards = await simJobs<CaseBoard>("caseHarvest", harvest, x.workers);
+  // The boards a person's recorded runs met, where the player's own runs never reach a fight.
+  const hardIds = new Set(Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "elite" || c.tier === "boss").map((c) => c.id as string));
+  const boards = [...(await simJobs<CaseBoard>("caseHarvest", harvest, x.workers)), ...(x.recorded ?? []).filter((b) => hardIds.has(b.caseId))];
   const asks = await simJobs<AskFight>("asks", chunk(boards, 6).map((bs) => ({ game: x.ref, spec: x.spec, difficulty: x.difficulty, overrides: x.overrides, boards: bs, samples: x.shuffles })), x.workers);
   // A fight's route: the scalers its deck held, by name.
   const defs = x.game.content.cards as Readonly<Record<string, CardDef>>;
@@ -94,7 +96,7 @@ export async function measureBoss(x: { readonly game: Game; readonly ref: GameRe
     const fs = asks.filter((f) => f.case === c.id);
     return fs.length === 0 ? [] : [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: fs.map((f) => ({ turns: f.turns, result: f.result, route: routeOf(f), foe: f.foe.map(didOf) })) }];
   });
-  return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => c.name), fights: asks.length };
+  return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => ({ name: c.name, tier: c.tier as "elite" | "boss" })), fights: asks.length };
 }
 
 export type BossLine = { readonly setup: number; readonly idle: number; readonly firstTurn: number };
@@ -167,6 +169,6 @@ export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: Bo
   L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | Waits before its first threat | What its turns did | Felled on the first turn |", "|---|---|---|---|---|---|---|---|");
   for (const r of reads)
     L.push(`| ${r.name} (${r.tier})${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
-  if (m.unread.length > 0) L.push("", `Not reached by any run: ${m.unread.join(", ")}.`);
+  if (m.unread.length > 0) L.push("", `Not reached by any run, the player's or a person's: ${m.unread.map((u) => `${u.name} (${u.tier})`).join(", ")}.`);
   return `${L.join("\n")}\n`;
 }

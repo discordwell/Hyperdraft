@@ -55,3 +55,12 @@ describe("content.boss-threatens", () => {
     expect(v.evidence).toMatch(/common first-turn kills, rare and welcome no longer: .* by the hammer in 33%/);
   });
 });
+
+describe("a boss no run reached", () => {
+  it("leaves the reading blind, never passed", async () => {
+    const r = { ...bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("HHHH"))), unread: [{ name: "The Last One", tier: "boss" as const }] };
+    const v = await bossCheck.run(game, plantLab(ctx, "unread", "boss", r));
+    expect(v.state).toBe("blind");
+    expect(v.evidence).toMatch(/The Last One \(boss\): not reached by any run, the player's or a person's, so the reading is blind there/);
+  });
+});

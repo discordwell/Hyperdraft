@@ -76,10 +76,10 @@ export type CensusInput = {
 };
 
 /** Plays the arms through the pool (each chunk kept in its cache): their runs in seed order, their readings summed. */
-export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec; readonly watch: string | null }[]): Promise<ArmResult[]> {
+export async function playArms(x: Pick<CensusInput, "pool" | "ref" | "difficulty" | "runs" | "seedPool" | "from" | "per" | "engine" | "parts">, arms: readonly { readonly arm: CensusArm; readonly bot: BotSpec }[]): Promise<ArmResult[]> {
   const seeds = seedsOf(x.seedPool, x.runs, x.from);
   const blocks = chunk(seeds, Math.max(1, x.per));
-  const jobs = arms.flatMap((a) => blocks.map((s): CensusJob => ({ game: x.ref, bot: a.bot, difficulty: x.difficulty, arm: a.arm, seeds: s, watch: a.watch, engine: x.engine, ...(a.arm.part === undefined || x.parts === undefined ? {} : { parts: x.parts.file }) })));
+  const jobs = arms.flatMap((a) => blocks.map((s): CensusJob => ({ game: x.ref, bot: a.bot, difficulty: x.difficulty, arm: a.arm, seeds: s, engine: x.engine, ...(a.arm.part === undefined || x.parts === undefined ? {} : { parts: x.parts.file }) })));
   const out: CensusChunk[] = await x.pool.all("census", jobs);
   return arms.map((a, i) => {
     const mine = out.slice(i * blocks.length, (i + 1) * blocks.length);
@@ -93,9 +93,9 @@ const plain = (player: string, what: string, added: readonly string[]): CensusAr
 export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const first = x.players[0]!;
   const want = x.players.flatMap((p) => [
-    { arm: plain(p.name, "base", []), bot: p.spec, watch: null },
-    { arm: plain(p.name, "dead", [CENSUS_DEAD]), bot: p.spec, watch: CENSUS_DEAD },
-    ...x.cards.map((c) => ({ arm: plain(p.name, `card:${c}`, [c]), bot: p.spec, watch: c })),
+    { arm: plain(p.name, "base", []), bot: p.spec },
+    { arm: plain(p.name, "dead", [CENSUS_DEAD]), bot: p.spec },
+    ...x.cards.map((c) => ({ arm: plain(p.name, `card:${c}`, [c]), bot: p.spec })),
   ]);
   x.log(`census: ${want.length} arms of ${x.runs} runs (${x.players.map((p) => p.name).join(", ")}; ${x.cards.length} cards)`);
   const arms = await playArms(x, want);
@@ -105,14 +105,14 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
   const reachedStarter = Object.keys(base.agg.movedUp).sort();
   const reachedCards = x.cards.filter((c) => (byId.get(armId(first.name, `card:${c}`))?.agg.movedUp[c] ?? 0) > 0);
   const again = [
-    ...reachedStarter.map((c) => ({ arm: { ...plain(first.name, `base:dealt-any:${c}`, []), dealAny: [c] }, bot: first.spec, watch: c })),
-    ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: first.spec, watch: c })),
+    ...reachedStarter.map((c) => ({ arm: { ...plain(first.name, `base:dealt-any:${c}`, []), dealAny: [c] }, bot: first.spec })),
+    ...reachedCards.map((c) => ({ arm: { ...plain(first.name, `card:${c}:dealt-any`, [c]), dealAny: [c] }, bot: first.spec })),
   ];
   if (again.length > 0) x.log(`census: a rule deals cards first; ${again.length} arms read each card it reached dealt as any other (${[...reachedStarter, ...reachedCards].join(", ")})`);
   // Each card that does not pay, read again in each part the game states.
   const dead = byId.get(armId(first.name, "dead"))!;
   const failing = x.cards.filter((c) => pairBy(byId.get(armId(first.name, `card:${c}`))!, dead, scoreOf).mean <= x.payLine);
-  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec, watch: c })));
+  const parts = (x.parts?.names ?? []).flatMap((name) => failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:${name}`, [c]), part: { name, card: c } }, bot: first.spec })));
   if (parts.length > 0) x.log(`census: ${failing.length} cards do not pay; ${parts.length} arms read each in the parts the game states (${x.parts!.names.join(", ")})`);
   const more = [...again, ...parts];
   return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
@@ -185,7 +185,9 @@ export function halfLength(agg: ArmAgg): number {
 
 /** Why a card pays what it pays (Parts). */
 export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | null, stated: Readonly<Partial<Record<CensusPart, ArmResult>>> = {}): Parts {
-  const reached = (card.agg.movedUp[card.arm.added[0] ?? ""] ?? 0) > 0;
+  const id = card.arm.added[0] ?? "";
+  const reached = (card.agg.movedUp[id] ?? 0) > 0;
+  const f = card.agg.first[id];
   const half = halfLength(dead.agg);
   const lostC = lostByAct(card.runs);
   const lostD = lostByAct(dead.runs);
@@ -194,10 +196,7 @@ export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | nul
     .sort((a, b) => b.extra - a.extra)[0];
   const r2 = (x: number): number => Math.round(x * 100) / 100;
   return {
-    first:
-      card.agg.fights === 0
-        ? null
-        : { share: r2(card.agg.firstWith / card.agg.fights), even: r2(card.agg.firstExpected / card.agg.fights), asAny: reached && asAny !== null ? pairBy(asAny, dead, scoreOf) : null },
+    first: card.agg.fights === 0 || f === undefined ? null : { share: r2(f.with / card.agg.fights), even: r2(f.even / card.agg.fights), asAny: reached && asAny !== null ? pairBy(asAny, dead, scoreOf) : null },
     byTurn: { early: r2(meanBy(card.agg, 0, half) - meanBy(dead.agg, 0, half)), late: r2(meanBy(card.agg, half, 99) - meanBy(dead.agg, half, 99)), half },
     lostIn: extra === undefined || extra.extra <= 0 ? null : extra,
     stated: Object.fromEntries(Object.entries(stated).map(([k, a]) => [k, pairBy(a, dead, scoreOf)] as const)),
@@ -267,7 +266,8 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
       if (built === undefined) continue;
       const effect = pairBy(built, a, scoreOf);
       const fights = Math.max(1, built.agg.fights);
-      rules.push({ card, name: nameOf.get(card) ?? card, inStarter: m.starter.includes(card), deck, first: Math.round((100 * built.agg.firstWith) / fights) / 100, even: Math.round((100 * built.agg.firstExpected) / fights) / 100, effect, lowers: effect.n >= 2 && effect.hi < 0 });
+      const f = built.agg.first[card] ?? { with: 0, even: 0 };
+      rules.push({ card, name: nameOf.get(card) ?? card, inStarter: m.starter.includes(card), deck, first: Math.round((100 * f.with) / fights) / 100, even: Math.round((100 * f.even) / fights) / 100, effect, lowers: effect.n >= 2 && effect.hi < 0 });
     }
   }
   return { players, cards, duds, flips, rules };

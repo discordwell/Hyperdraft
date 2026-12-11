@@ -8,7 +8,7 @@ import type { CardDef, CardUid, Game, Mechanic } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { newRun, seed } from "@yard/core";
 import { join } from "node:path";
-import { Pool, censusDeck, judgeCensus, knownGame, measureCensus, packArms, unpackArms, whyOf } from "../src/index.ts";
+import { Pool, censusDeck, evenChance, judgeCensus, knownGame, measureCensus, packArms, unpackArms, whyOf } from "../src/index.ts";
 import type { CensusMeasured } from "../src/index.ts";
 
 const DUD = "scaffold_look";
@@ -60,7 +60,9 @@ describe("the dud census, played", () => {
     expect(rule.effect.mean).toBeLessThan(0);
     expect(rule.lowers).toBe(true);
     const any = m.arms.find((a) => a.arm.id === `strongest:card:${DUD}:dealt-any`)!;
-    expect(any.agg.firstWith / any.agg.fights).toBeLessThan(0.75);
+    expect(any.agg.first[DUD]!.with / any.agg.fights).toBeLessThan(0.75);
+    // An even deal of a hand of three from the scaffold's twelve cards and the read card: 3 of 13.
+    expect(any.agg.first[DUD]!.even / any.agg.fights).toBeCloseTo(3 / 13, 1);
     expect(j.duds.find((c) => c.card === DUD)!.parts!.first!.asAny).not.toBeNull();
   }, 120_000);
 
@@ -81,4 +83,11 @@ describe("the dud census, played", () => {
     expect(c.parts!.stated.silent!.mean).toBeGreaterThan(0);
     expect(whyOf(c)).toMatch(/silent to the risk module it pays \+/);
   }, 120_000);
+
+  it("reads an even deal's chance of a card in the first hand exactly, copies and all", () => {
+    expect(evenChance(12, 1, 5)).toBeCloseTo(5 / 12, 10);
+    expect(evenChance(12, 2, 5)).toBeCloseTo(1 - (7 * 6) / (12 * 11), 10);
+    expect(evenChance(4, 2, 5)).toBe(1);
+    expect(evenChance(12, 0, 5)).toBe(0);
+  });
 });

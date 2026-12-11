@@ -26,9 +26,9 @@ export function runsOf(mean: number, seed: number, raises = 2, gold = 50): Censu
   });
 }
 
-/** An arm's readings: fights of six turns at most, the card in the first hand as often as an even deal gives. */
-export function aggOf(over: Partial<ArmAgg> = {}): ArmAgg {
-  return { ...emptyAgg(), fights: 600, firstWith: 150, firstExpected: 150, dealt: [60, 60, 60, 60, 60, 60].map((x) => x * 100), reach: [100, 100, 100, 100, 100, 100], lengths: [0, 0, 300, 200, 100], ...over };
+/** An arm's readings: fights of six turns at most, `card` in the first hand as often as an even deal gives. */
+export function aggOf(over: Partial<ArmAgg> = {}, card = ""): ArmAgg {
+  return { ...emptyAgg(), fights: 600, first: { [card]: { with: 150, even: 150 } }, dealt: [60, 60, 60, 60, 60, 60].map((x) => x * 100), reach: [100, 100, 100, 100, 100, 100], lengths: [0, 0, 300, 200, 100], ...over };
 }
 
 export type CardPlant = { readonly pay?: number; readonly raises?: number; readonly agg?: Partial<ArmAgg>; readonly asAny?: number };
@@ -47,7 +47,7 @@ export async function soundCensus(game: Game, gameId: string, of: (card: string,
     offered.forEach((c, i) => {
       const pl = of(c, p, i);
       const pay = pl?.pay ?? 0.5 + (i % 5) * 0.25;
-      arms.push({ arm: arm(p, `card:${c}`, [c]), runs: runsOf(base - 0.5 + pay, 7 + pi, pl?.raises ?? 2), agg: aggOf(pl?.agg ?? {}) });
+      arms.push({ arm: arm(p, `card:${c}`, [c]), runs: runsOf(base - 0.5 + pay, 7 + pi, pl?.raises ?? 2), agg: aggOf(pl?.agg ?? {}, c) });
       if (pl?.asAny !== undefined && pi === 0) arms.push({ arm: arm(p, `card:${c}:dealt-any`, [c], [c]), runs: runsOf(base - 0.5 + pl.asAny, 7 + pi), agg: aggOf() });
     });
   });

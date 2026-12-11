@@ -8,7 +8,9 @@
 // what its turns did and how long it waits before its first threat. It never fails a boss felled on the player's first
 // turn: that fight gave it no turn. How often each route fells it so is printed, and listed where it passes
 // `boss.first-turn-line`: rare and welcome, a finding when common. `fights.boss-acts` (B5.24-boss-acts) reads the quiet
-// a careless player meets beside it.
+// a careless player meets beside it. A boss no run reached, the strongest player's or a person's recorded one, leaves
+// the reading blind: an unread boss is never passed (the second game's last boss, the one the owner called idle, was the
+// boss its players never reached).
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
@@ -47,9 +49,12 @@ const check: Check = {
     const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
     const lines = reads.map((b) => `${b.name} (${b.tier}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
     const trust = playerTrust(ctx);
+    // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
+    const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");
+    const state = trustedState(r.faults.length, faults.length, reads.length >= 1, trust);
     return {
       check: check.id,
-      state: trustedState(r.faults.length, faults.length, reads.length >= 1, trust),
+      state: state === "pass" && unreadBosses.length > 0 ? "blind" : state,
       examined: reads.length,
       stamp: labStamp(ctx, m === null ? null : { ...m, players: m.players }),
       faults,
@@ -59,7 +64,7 @@ const check: Check = {
         trustSaid(trust),
         `the line: after ${line.setup} turns of set-up (boss.setup†), at most ${pct(line.idle)} of a boss's turns do nothing (boss.idle-line†); felled on the first turn in over ${pct(line.firstTurn)} of a route's fights is listed as common (boss.first-turn-line†), never failed`,
         ...lines,
-        ...(m?.unread ?? []).map((n) => `${n}: not reached by any run`),
+        ...(m?.unread ?? []).map((u) => `${u.name} (${u.tier}): not reached by any run, the player's or a person's${u.tier === "boss" ? ", so the reading is blind there" : ""}`),
         common.length === 0 ? "no route fells a boss on the first turn often" : `common first-turn kills, rare and welcome no longer: ${common.map((c) => `${c.b.name} by ${c.x.route} in ${pct(c.x.share)}`).join("; ")}`,
       ].join("; "),
     };

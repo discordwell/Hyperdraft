@@ -71,8 +71,6 @@ export type CensusJob = {
   readonly difficulty: Difficulty;
   readonly arm: CensusArm;
   readonly seeds: readonly number[];
-  /** The card whose first hands and damage by turn are read (the card an arm is about), or null. */
-  readonly watch: string | null;
   /** The starter's engine: the cards that count or lift others; a turn whose hand and standing cards hold them all "meets". */
   readonly engine: readonly string[];
   /** The file that states the game's parts (CensusParts), for an arm that plays one. */
@@ -99,9 +97,8 @@ export type CensusRun = {
 /** An arm's readings beside its runs, summed over its fights. */
 export type ArmAgg = {
   readonly fights: number;
-  /** Fights whose first hand held the watched card, and the fights a uniform deal would give it (sum of chances). */
-  readonly firstWith: number;
-  readonly firstExpected: number;
+  /** By card id: fights whose first hand held the card, and the fights an even deal would give it (a sum of chances). */
+  readonly first: Readonly<Record<string, { readonly with: number; readonly even: number }>>;
   /** Health taken off foes on each player turn (index 0 is turn 1), summed, and the fights that reached the turn. */
   readonly dealt: readonly number[];
   readonly reach: readonly number[];
@@ -116,13 +113,15 @@ export type ArmAgg = {
 
 export type CensusChunk = { readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
 
-export const emptyAgg = (): ArmAgg => ({ fights: 0, firstWith: 0, firstExpected: 0, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [] });
+export const emptyAgg = (): ArmAgg => ({ fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [] });
 
 /** Two arms' readings summed. */
 export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
   const add = (x: readonly number[], y: readonly number[]): number[] => Array.from({ length: Math.max(x.length, y.length) }, (_, i) => (x[i] ?? 0) + (y[i] ?? 0));
   const moved: Record<string, number> = { ...a.movedUp };
   for (const [k, v] of Object.entries(b.movedUp)) moved[k] = (moved[k] ?? 0) + v;
+  const first: Record<string, { with: number; even: number }> = { ...a.first };
+  for (const [k, v] of Object.entries(b.first)) first[k] = { with: (first[k]?.with ?? 0) + v.with, even: Math.round(((first[k]?.even ?? 0) + v.even) * 1000) / 1000 };
   const meet = new Map<number, { act: number; turns: number; met: number }>();
   for (const m of [...a.meet, ...b.meet]) {
     const t = meet.get(m.act) ?? { act: m.act, turns: 0, met: 0 };
@@ -132,8 +131,7 @@ export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
   }
   return {
     fights: a.fights + b.fights,
-    firstWith: a.firstWith + b.firstWith,
-    firstExpected: a.firstExpected + b.firstExpected,
+    first,
     dealt: add(a.dealt, b.dealt),
     reach: add(a.reach, b.reach),
     lengths: add(a.lengths, b.lengths),
@@ -214,10 +212,18 @@ function drafted(game: Game, state: GameState, legal: readonly { readonly key: A
   return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
 }
 
-type Tally = { fights: number; firstWith: number; firstExpected: number; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }> };
+type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }> };
 
 /** Plays one run of an arm and adds what its fights showed to `t`. */
-export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "difficulty" | "arm" | "watch" | "engine">, s: number, t: Tally): CensusRun {
+/** The chance that a hand of `h` dealt evenly from `n` cards holds at least one of `k` copies. */
+export function evenChance(n: number, k: number, h: number): number {
+  if (k <= 0 || h <= 0 || n <= 0) return 0;
+  let none = 1;
+  for (let i = 0; i < Math.min(h, n); i++) none *= Math.max(0, n - k - i) / (n - i);
+  return 1 - none;
+}
+
+export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "difficulty" | "arm" | "engine">, s: number, t: Tally): CensusRun {
   // The run opens inside its first fight, so a first-hand rule has already dealt once by the time newRun returns.
   moves.length = 0;
   let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty, deck: censusDeck(game, job.difficulty, job.arm.added) });
@@ -231,9 +237,12 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
   let turn = 0;
   let dealt: number[] = [];
   let result: CensusRun["result"] = "capped";
+  // The cards the arm added are the deck's last uids: their own raises are not the run fed (LN81), so they are not counted.
+  const uids = Object.values(state.run.deck).map((c) => c.uid as number).sort((a, b) => a - b);
+  const added = new Set(job.arm.added.length === 0 ? [] : uids.slice(-job.arm.added.length));
   const actEnd = (st: GameState): ActEnd => ({
     act: st.run.act,
-    raises: Object.values(st.run.deck).reduce((n, c) => n + Math.max(0, c.tier - base), 0),
+    raises: Object.values(st.run.deck).reduce((n, c) => n + (added.has(c.uid as number) ? 0 : Math.max(0, c.tier - base)), 0),
     gold: st.run.gold,
     hp: st.run.hp,
     maxHp: st.run.maxHp,
@@ -253,13 +262,18 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
       t.reorders++;
       for (const c of new Set(up)) t.movedUp[c] = (t.movedUp[c] ?? 0) + 1;
     }
-    if (job.watch === null) return;
+    // Every card's place in the first hand, against an even deal of a hand that size from the cards in the piles.
     const piles = st.screen.enc.piles;
     const cardOf = (u: CardUid): string => st.run.deck[u]?.card ?? "";
     const n = piles.hand.length + piles.unseen.length + piles.window.length + piles.discard.length;
-    const copies = Object.values(st.run.deck).filter((c) => c.card === job.watch && c.lifetime === "run").length;
-    if (piles.hand.some((h) => cardOf(h.uid) === job.watch)) t.firstWith++;
-    t.firstExpected += n === 0 ? 0 : Math.min(1, (piles.hand.length * copies) / n);
+    const copies = new Map<string, number>();
+    for (const u of [...piles.hand.map((h) => h.uid), ...piles.unseen, ...piles.window, ...piles.discard]) copies.set(cardOf(u), (copies.get(cardOf(u)) ?? 0) + 1);
+    const inHand = new Set(piles.hand.map((h) => cardOf(h.uid)));
+    for (const [c, k] of copies) {
+      const f = (t.first[c] ??= { with: 0, even: 0 });
+      if (inHand.has(c)) f.with++;
+      f.even += evenChance(n, k, piles.hand.length);
+    }
   };
   const turnStart = (st: GameState): void => {
     if (st.screen.screen !== "encounter" || st.screen.enc.turn === turn) return;
@@ -341,12 +355,12 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
   if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
   if (games.size > 32) games.clear();
   if (bots.size > 32) bots.clear();
-  const t: Tally = { fights: 0, firstWith: 0, firstExpected: 0, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map() };
+  const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map() };
   const runs = job.seeds.map((s) => playCensusRun(game!, bot!, job, s, t));
   const r1 = (x: number): number => Math.round(x * 1000) / 1000;
   return {
     runs,
-    agg: { fights: t.fights, firstWith: t.firstWith, firstExpected: r1(t.firstExpected), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act) },
+    agg: { fights: t.fights, first: Object.fromEntries(Object.entries(t.first).map(([c, f]) => [c, { with: f.with, even: r1(f.even) }])), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act) },
   };
 }
 
