@@ -5,10 +5,12 @@
 // gives (a `reward` grant, a named thing it sets). A pay is **seen** when a player meets it on the reward screen or
 // spends it: a relic, a card choice, a take of rares, a named thing, gold where the run has somewhere to spend gold. A
 // rarer card offer is **odds**: three cards are offered either way, and a rare among them now and then is not
-// something a player can see a fight pay. What a module pays in its own code (a fight's ore) is not data here.
+// something a player can see a fight pay. What a module pays in its own run resource (a fight's ore) is seen where the
+// module says it as data (core mechanic.ts `Mechanic.pays`; ask T7-pay-module): a module that pays in its close and does
+// not say so is still unread.
 
-import type { ActNo, CaseDef, CaseTier, Effect, Game } from "@yard/core";
-import { wordsOf } from "@yard/core";
+import type { ActNo, CaseDef, CaseTier, Effect, Game, ModulePay } from "@yard/core";
+import { modulesOf, wordsOf } from "@yard/core";
 
 export type Pay = {
   /** Gold the fight pays, and whether the run has anywhere to spend it (a shop day). */
@@ -24,13 +26,17 @@ export type Pay = {
   readonly things: readonly string[];
   /** Rares expected among its card choices' cards, at its tier's odds: odds, not seen. */
   readonly rares: number;
+  /** What the game's modules pay for it in their own run resource, as each says it (`Mechanic.pays`). Absent: none. */
+  readonly own?: readonly ModulePay[];
 };
 
 export type FightPay = { readonly case: string; readonly name: string; readonly act: ActNo; readonly tier: CaseTier; readonly pay: Pay };
 
 /** The seen parts of a pay, each a count, by name: what a sentence compares. */
 export function seen(p: Pay): Readonly<Record<string, number>> {
-  return { "spendable gold": p.goldSpent ? p.gold : 0, "relic choices": p.relics, "card choices": p.cards, takes: p.takes, "named things": p.things.length };
+  const out: Record<string, number> = { "spendable gold": p.goldSpent ? p.gold : 0, "relic choices": p.relics, "card choices": p.cards, takes: p.takes, "named things": p.things.length };
+  for (const o of p.own ?? []) out[o.what] = (out[o.what] ?? 0) + o.n;
+  return out;
 }
 
 /** Whether the run has anywhere to spend gold: a shop day with something in its stock. */
@@ -76,7 +82,8 @@ export function payOf(game: Game, c: CaseDef): Pay {
   }
   // A boss of an act before the last also offers rares (rule 101).
   if (c.tier === "boss") rares = e.offerSize;
-  return { gold, goldSpent: goldSpendable(game), relics, cards, takes, things, rares: Math.round(rares * 100) / 100 };
+  const own = modulesOf(game).flatMap((m) => m.pays?.(game, c.id) ?? []).filter((o) => o.n > 0);
+  return { gold, goldSpent: goldSpendable(game), relics, cards, takes, things, rares: Math.round(rares * 100) / 100, ...(own.length > 0 ? { own } : {}) };
 }
 
 /** Every fight's pay, act by act. */
@@ -92,17 +99,21 @@ export type PayGap = { readonly plain: string; readonly more: readonly string[];
 export function payGap(hard: Pay, plain: FightPay): PayGap {
   const h = seen(hard);
   const p = seen(plain.pay);
-  return { plain: plain.case, more: Object.keys(h).filter((k) => h[k]! > p[k]!), less: Object.keys(h).filter((k) => h[k]! < p[k]!) };
+  // A part only one of them has (a module's own pay) counts as none on the other.
+  const parts = [...new Set([...Object.keys(h), ...Object.keys(p)])];
+  return { plain: plain.case, more: parts.filter((k) => (h[k] ?? 0) > (p[k] ?? 0)), less: parts.filter((k) => (h[k] ?? 0) < (p[k] ?? 0)) };
 }
 
 /**
  * The words a page could draw a pay's seen parts by: the spendable gold's number, each named thing's name, the game's
- * word for a power where it pays a take. A relic and a card choice have no word of the game's to look for.
+ * word for a power where it pays a take, a module's own pay by the words the module gives it. A relic and a card choice
+ * have no word of the game's to look for.
  */
 export function payWords(game: Game, p: Pay): string[] {
   const out: string[] = [];
   if (p.goldSpent && p.gold > 0) out.push(String(p.gold));
   for (const t of p.things) out.push(t.split(",")[0]!.trim());
   if (p.takes > 0) out.push(wordsOf(game).power);
+  for (const o of p.own ?? []) out.push(o.words);
   return out;
 }

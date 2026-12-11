@@ -272,6 +272,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * those cards are unread: `mechanic.scales` fails at T4 and the bold checks fail by `bold.unread`.
    */
   readonly scales?: (game: Game, card: CardDef) => readonly string[];
+  /**
+   * What winning a fight pays in this module's own run resource beyond what it pays for every fight (ask T7-pay-module,
+   * 2026-12-11; BRIEF 5.24, the owner: "does that give you any reward?"): delve's ore for a harder fight. The module's
+   * `run.close` pays it; this says the same as data, so the readings of a fight's pay (sim fight-pay.ts;
+   * `fights.harder-pays`, `screen.harder-way`) count it beside the content's rewards. Absent, or none for a fight: the
+   * module pays that fight nothing more. The game's own test holds that the close pays what this says.
+   */
+  readonly pays?: (game: Game, caseId: string) => readonly ModulePay[];
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -279,6 +287,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
   readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };
+
+/**
+ * A thing a module pays for a fight in its own run resource: the name the harness counts it under ("ore"), how much, and
+ * the words a page draws it by ("3 bluesilver ore").
+ */
+export type ModulePay = { readonly what: string; readonly n: number; readonly words: string };
 
 /** A game's modules: one defining, at most one risk. */
 export type Mechanics = { readonly defining: Mechanic; readonly risk?: Mechanic };
