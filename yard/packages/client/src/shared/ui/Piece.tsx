@@ -1,0 +1,81 @@
+// A ritual piece of the last act's kit (rules 189-193; Her Mark 4c, K4), drawn small wherever the screens show one: its
+// own picture (the find's, else its kind's `piece/<kind>`), its name under the pointer and nothing else (the name is
+// where it came from, the content's words). The run bar's four slots, the Act 3 office's blotter, a lead's find on its
+// card and pin, the receipt, a step at the mirror.
+
+import type { CSSProperties } from "react";
+import type { FindDef, KitPieceView, PieceKind } from "@yard/core";
+import { KIT_CAP } from "@yard/core";
+import { useSnap } from "../app/context.tsx";
+import { Art } from "./Art.tsx";
+import { useTip } from "./Tip.tsx";
+
+/** A piece as the screens draw it: its kind, its name and its picture (a find's resolves to `piece/<kind>`). */
+export type PieceLook = Pick<KitPieceView, "kind" | "name" | "picture">;
+
+/** A content find as a piece's look: its picture, else its kind's. */
+export const findLook = (f: FindDef): PieceLook => ({ kind: f.kind, name: f.name, picture: f.picture ?? `piece/${f.kind}` });
+
+/** How many slots the run bar draws for the kit: the book's and KIT_CAP more (rule 189: "you can carry four"). */
+export const KIT_SLOTS = KIT_CAP + 1;
+
+/**
+ * One piece, `size` px tall, its picture contained; `data` names it for the checks and the cues (`data-<k>`). `crossed`
+ * strikes it through: a piece put out of the kit, or a find the kit did not take.
+ */
+export function PieceMark(props: { readonly piece: PieceLook; readonly size: number; readonly act: number; readonly data?: Record<string, string>; readonly crossed?: boolean; readonly focusable?: boolean; readonly style?: CSSProperties }) {
+  const tip = useTip({ title: props.piece.name, line: "" }, { focusable: props.focusable ?? true });
+  const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  return (
+    <span {...tip} {...data} className="piece-mark" data-piece={props.piece.kind} data-crossed={props.crossed === true ? "true" : undefined} role="img" aria-label={props.piece.name} style={{ width: props.size, height: props.size, ...props.style }}>
+      <Art assetKey={props.piece.picture} act={props.act} fit="contain" />
+      {props.crossed === true && (
+        <svg className="piece-cross" viewBox="0 0 10 10" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M1 9 L9 1" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** The kinds of the pieces the last step put in the kit (its `piece` events): their slots land. */
+export function landedKinds(events: readonly unknown[]): ReadonlySet<PieceKind> {
+  const out = new Set<PieceKind>();
+  const walk = (xs: readonly unknown[]) => {
+    for (const x of xs) {
+      if (x === null || typeof x !== "object") continue;
+      const o = x as { readonly block?: unknown; readonly children?: readonly unknown[]; readonly e?: string; readonly piece?: { readonly kind: PieceKind } };
+      if (o.block !== undefined) walk(o.children ?? []);
+      else if (o.e === "piece" && o.piece !== undefined) out.add(o.piece.kind);
+    }
+  };
+  walk(events);
+  return out;
+}
+
+/**
+ * The kit on the run bar (rule 189; K4): four slots from the last act's day 1, the book's first, then the others in the
+ * order they went in; an empty slot a hairline frame. A piece that went in with the last step lands in its slot (the
+ * receipt's find, the carried chalk as the act opens, the top-up as the boss case opens).
+ */
+export function KitSlots(props: { readonly kit: readonly KitPieceView[]; readonly act: number; readonly size?: number }) {
+  const snap = useSnap();
+  const landed = landedKinds(snap.lastEvents);
+  const size = props.size ?? 24;
+  const book = props.kit.find((p) => p.kind === "book") ?? null;
+  const others = props.kit.filter((p) => p.kind !== "book");
+  const slots: (KitPieceView | null)[] = [book, ...others, ...Array.from({ length: Math.max(0, KIT_SLOTS - 1 - others.length) }, () => null)];
+  return (
+    <span data-region="kit" className="kit-slots" role="group" aria-label={props.kit.map((p) => p.name).join(", ")}>
+      {slots.map((p, i) =>
+        p === null ? (
+          <span key={i} className="kit-slot" data-kit-slot="empty" style={{ width: size, height: size }} aria-hidden="true" />
+        ) : (
+          <span key={i} className="kit-slot" data-kit-slot="full" data-landed={landed.has(p.kind) ? "true" : undefined} style={{ width: size, height: size, ...({ "--land-i": i } as CSSProperties) }}>
+            <PieceMark piece={p} size={size} act={props.act} data={{ "kit-piece": p.kind, "kit-from": String(p.from) }} />
+          </span>
+        ),
+      )}
+    </span>
+  );
+}

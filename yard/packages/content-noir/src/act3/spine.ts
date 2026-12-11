@@ -1,21 +1,19 @@
-// Act 3's spine (act3-staged.md sections 3.1, 3.2, 3.9 and 3.10, "The Long Night"): one cold open, the midpoint, and
-// Mayor Hale's boss case in two forms chosen by Act 2's survey_read (rule 107), with the ending as data. run-whole.md
-// section 9 (Act 2 item 1, 2026-12-06): one cold open for the later acts; Act 3 keeps its two boss forms, the tunnel's
-// payoff.
+// Act 3's spine (act3-staged.md sections 3.1, 3.2, 3.9 and 3.10, "The Long Night"): one cold open, the Ball; the
+// midpoint, Discovery in the Reading Room; and the Ashworth House, the boss case built from the kit (story v2 C8 and
+// C10, Her Mark 4c: house.ts), with the ending as data. run-whole.md section 9 (Act 2 item 1, 2026-12-06): one cold open
+// for the later acts.
 
-import type { BossDef, CaseDef, CaseStepDef, EndingSlot, EnemySlot, NonEmpty, Person, Place } from "@yard/core";
+import type { CaseDef, EndingSlot, EnemySlot, FlagId, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { DOT, HALE, IDA } from "../act2/people.ts";
-import { LAPEL_LAMP, SURVEY_READ } from "../act2/flags.ts";
-import { JOE_NAMED, MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
-import { COLUMN_PULLED, DOT_WILLING, JOE_PUT_DOWN, LEAGUE_KNOWS, MIRROR_BROKEN, RENT_ROLL_READ, TENANTS_OUT } from "./flags.ts";
-import { LAST_WAVE_TURN, action, allEnemies, apply, call, cycle, damage, defeat, later, player, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
-import { ASHWORTH, GUEST_FROM_BELOW, HALES_SHADOW, HALE_BOSS, HARROW_ENDURES, HARROW_ENDURES_ALONE, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, SMASH_THE_BLACK_LAMP, USHER } from "./enemies.ts";
+import { ASHWORTH_PERSON, DOT, HALE_CREPE, IDA } from "../act2/people.ts";
+import { COYLE_PAGES, HILL_SIGNED, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../act2/flags.ts";
+import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
+import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
+import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
+import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
 
 export const THE_CIVIC_IMPROVEMENT_BALL = caseId("the_civic_improvement_ball");
 export const THE_READING_ROOM = caseId("the_reading_room");
-export const THE_LONG_STAIR = caseId("the_long_stair");
-export const THE_SPUR = caseId("the_spur");
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemySlot["enemy"], name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -32,20 +30,37 @@ const ballroomDark: Place = { ...ballroom, dark: true, ways: [{ id: MIRROR, at: 
 const OUT_THE_SIDE_DOOR = "out_the_side_door";
 
 /**
- * Act3-staged.md section 3.1. The act's surprise is a Rewrite: serving the subpoena brings the rupture out of the mirror
- * (the call) and turns the way out into "What is that". Beat 2 opens on one wordless panel, then the same room with its
- * lights out; Hale steps back to the mirror and says the beat's line. Every line meets the rupture: the case cannot
- * close before beat 1 fills or the room is cleared, and either brings the wave. The first wave's Usher hushes the way
- * out of the ballroom. No ghost before this case (story section 6), and lapel_lamp, Act 2's pin, starts the subpoena
- * with 2: the doorman's welcome.
+ * Story v2 C8 (the split's ruling 9): the exhibits Augie has gathered by the Ball, each worth 1 on Serve the papers, at
+ * most 3 from the group (rule 141). The plan's eighth, sal_page, waits for Act 1's C1, which builds it; a flag nobody
+ * sets fails lint 6.
+ */
+export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SURVEY_READ, PLATES_READ, PAYROLL_FIGURE, HILL_SIGNED, COYLE_PAGES];
+
+/**
+ * The Ball's portrait of the late mayor in crepe (the split's ruling 5), on the open floor between Augie and the fight:
+ * the art run stood it beside the lectern at 0.72, where the second fighter's coat hides half of it.
+ */
+const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
+
+/**
+ * Story v2 C8 (Her Mark 4c). The League's memorial ball for Mayor Hale: Ashworth at the lectern before the gilt mirror,
+ * Hale's portrait in crepe beside him. Serving him his papers brings the rupture out of the mirror (the call) and turns
+ * the way out into "Back away from the mirror"; he thanks Augie as the step fills, at the lectern (rule 175; the split's
+ * ruling 7), and beat 2 opens on one wordless panel, then the same room with its lights out and nobody at the lectern.
+ * Every line meets the rupture: the case cannot close before beat 1 fills or the room is cleared, and either brings the
+ * wave. The first wave's Usher hushes the way out of the ballroom. No ghost before this case (story section 6). The
+ * exhibits start the papers (1 each, up to 3), and lapel_lamp, Act 2's pin, adds 1 more: the doorman's welcome.
  */
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
   place: ballroom,
-  // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served; neither is Augie's
-  // or the late mayor's.
-  opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "Ambrose Hale gave his whole life to this city." },
-  people: [{ who: HALE, at: { x: 0.5, lift: 0.08 } }],
+  // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
+  // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
+  opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Ambrose Hale gave his whole life to this city." },
+  // At 0.88, right of the footman's spot (0.77 in a row of two): at 0.84 the footman stood in front of the lectern and hid
+  // half of Ashworth (the Her Mark 4c look, finding 7). Still before the gilt mirror he goes into. At 0.9 his line's box
+  // crossed the mirror's arrivals whenever a spend staged Serve the papers full (pnpm gfx, staged).
+  people: [{ who: ASHWORTH_PERSON, at: { x: 0.88, lift: 0.08 }, figure: "person.ashworth_lectern" }, hisPortrait],
   enemies: [aimed(USHER, "out_of_the_ballroom"), cast(LAMPLIGHTER, "a footman")],
   waves: [
     wave([slot(GUEST_FROM_BELOW), slot(MASKED_GUEST)], null, undefined, { via: MIRROR }),
@@ -53,39 +68,43 @@ export const theCivicImprovementBall: CaseDef = {
   ],
   scene: { name: "The Band", pattern: null },
   beats: [
-    together(step("serve_the_subpoena", "Serve the papers", [symbols(4, "boot", "lips")], {
-      at: 0.34, pose: "lips", subject: { person: HALE }, startProgress: [{ flag: LAPEL_LAMP, amount: 2 }],
-      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("What is that", [symbols(4, "book")]))],
+    together(step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
+      at: 0.34, pose: "lips", subject: { person: ASHWORTH_PERSON },
+      startProgress: [{ flag: LAPEL_LAMP, amount: 1 }],
+      startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
+      onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(4, "book")]))],
+      line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Thank you, Mr. Sloane. I'll read every word." },
     })),
     {
       steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(4, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
       place: ballroomDark,
-      people: [{ who: HALE, at: { x: 0.84, lift: 0.1 } }],
-      line: { who: { by: "enemy", enemy: ASHWORTH }, says: "Thank you, Mr. Sloane. I'll read every word." },
+      people: [hisPortrait],
       panel: "panel.ball",
     },
-    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(4, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })], people: [] },
+    { steps: [step("out_of_the_ballroom", "Out of the ballroom", [symbols(4, "boot", "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the French doors", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
-// The midpoint (day 4): The Reading Room
+// The midpoint (day 4): Discovery, in The Reading Room
 
 const readingRoom: Place = { plate: "bg/case/the_reading_room", mirror: false, ways: [] };
+/** Story v2 C8 (the split's ruling 14): Dot at the long table with the Trust's ledgers, on her own figure, where the art run staged her. */
+const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as const;
 
 /**
- * Act3-staged.md section 3.2, with run-whole.md R1 and R5 (2026-12-06). A race against the reading lamps lit one at a
- * time in the picture (the rival, which only Lamplighters fill, lint 18). Dot will not let go of the book until she
- * trusts him; then reading the chalk and matching it to the missing are one job over one book, in either order. Passed
- * by fighting, it still sets rent_roll_read (rule 181's "same rewards"; R5). Its close line in the log is how Dot comes
- * to stand on the dais (R1).
+ * Act3-staged.md section 3.2, with run-whole.md R1 and R5 (2026-12-06), as story v2 C8 rebuilds it (Her Mark 4c): the
+ * court's order opens the Trust's books. A race against the reading lamps lit one at a time in the picture (the rival,
+ * which only Lamplighters fill, lint 18). Dot will not let go of the books until the porter has seen the order; then
+ * reading the chalk and matching it to the missing are one job over one book, in either order. Reading one more page
+ * names Joe and pays a second card choice (rule 41, STORY 10.3). Cracked or passed, it gives the book (rule 190).
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
   place: readingRoom,
   opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
-  people: [{ who: DOT, at: 0.08 }],
+  people: [dotAtTheTable],
   // Rule 185: from day 5 another Lamplighter in the first wave and an Usher in the last; from day 9 a Tenant on turn 2.
   enemies: [aimed(USHER, "names_for_the_missing", "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   waves: [
@@ -99,139 +118,23 @@ export const theReadingRoom: CaseDef = {
     together(step("a_reason_to_trust", "Show the porter the order", [symbols(3, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: DOT } })),
     {
       steps: [
-        step("tuesdays_marks", "Read the marks", [symbols(4, "book")], { at: 0.28, pose: "book", subject: { thing: "the reading table", at: 0.36 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
+        // Story v2 C8: the books are on Dot's table now, so the marks are read there.
+        step("tuesdays_marks", "Read the marks", [symbols(4, "book")], { at: 0.28, pose: "book", faces: "left", subject: { thing: "the Trust's books", at: 0.1 }, startProgress: [{ flag: TUESDAY_TAUGHT, amount: 1 }, { flag: MARK_COPIED, amount: 1 }] }),
         step("names_for_the_missing", "Find the missing men", [symbols(4, "lens", "book")], { at: 0.34, pose: "look" }),
       ],
-      people: [{ who: DOT, at: { x: 0.22, lift: 0.02 } }]
     },
   ],
-  optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED)] },
+  optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED), { op: "reward", grant: { grant: "card", tier: "normal" } }] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
-  onClose: [setFlag(RENT_ROLL_READ)], followUps: []
-};
-
-// ---------------------------------------------------------------------------
-// The boss (day 12): Under Crown Hill, in two forms
-
-const STAIR = wayId("stair");
-const CHAMBER_MIRROR = wayId("mirror");
-const chamber: Place = {
-  plate: "bg/case/under_crown_hill", mirror: false,
-  ways: [{ id: STAIR, at: { x: 0.2, lift: 0.4 } }, { id: CHAMBER_MIRROR, at: { x: 0.84, lift: 0.3 }, overlay: "fx.mirror_door" }],
-};
-/** Dot on the dais in a League coat too big for her, never bound (act3-staged.md section 8, `person.dot_league`). */
-const dotOnTheDais: Person = { who: DOT, at: { x: 0.5, lift: 0.1 }, figure: "person.dot_league" };
-
-/**
- * The Long Night (rule 61): Hale's Shadow stands up off the floor, and the lamp is rewritten to his Defeat or 7 of boot.
- * One Shadow is the design, so his summon is capped at 1 (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"; every arrival has a cap).
- */
-const longNight = {
-  name: "The Long Night", meter: 5, advancedBy: [HALE_BOSS] as NonEmpty<typeof HALE_BOSS>,
-  result: [summon(HALES_SHADOW, 1, 1), rewrite(SMASH_THE_BLACK_LAMP, rewritten("Smash the black lamp", [defeat(HALES_SHADOW), symbols(7, "boot")]))],
-};
-
-// 7, not section 2.4's 6: the Spur's opening under the boss band's floor of 20 once the Crawlers were eased (lint 8).
-const leansCloser = action("leans_closer", "Leans Closer", [damage(7, { target: player })], "reach");
-const aTenantStepsOut = action("a_tenant_steps_out", "A Tenant Steps Out", [summon(GUEST_FROM_BELOW, 1, 1)]);
-const theLampBurnsBlack = action("the_lamp_burns_black", "The Lamp Burns Black", [apply("grit", 1, allEnemies)]);
-/**
- * The Landlord is the room (act3-staged.md section 2.4), acting at the mirror. Once the lamp is smashed it reaches instead
- * of feeding Grit; with column_pulled the rent is eleven short and it waits instead of sending a Tenant out.
- */
-const landlord = {
-  name: "The Landlord",
-  pattern: cycle([], [leansCloser, aTenantStepsOut, theLampBurnsBlack], [
-    { when: { swap: "stepFilled", step: SMASH_THE_BLACK_LAMP }, from: theLampBurnsBlack, to: leansCloser },
-    { when: { swap: "flag", flag: COLUMN_PULLED }, from: aTenantStepsOut, to: action("it_waits", "It Waits", []) },
-  ]),
-  at: { x: 0.84, lift: 0.3 },
-};
-
-/** The Guests from Below out of the mirror: the last wave, when the room is cleared and again each time (rules 180, 182). */
-const theTenants = wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.boss, undefined, { via: CHAMBER_MIRROR });
-
-const readTheWorking = (onFill: CaseStepDef["onFill"]): CaseStepDef =>
-  step("read_the_working_backwards", "Read the chalk ring backwards", [symbols(5, "lens", "book")], { at: 0.3, pose: "book", subject: { thing: "the chalk round the dais", at: { x: 0.46, lift: 0.05 } }, startProgress: [{ flag: RENT_ROLL_READ, amount: 2 }], onFill });
-
-/** Beats 2 to 4, the same in both forms (act3-staged.md section 3.9): the working, then the lamp beside Hale, then the door. */
-function laterBeats(working: CaseStepDef, beat3Line: CaseDef["beats"][number]["line"]): CaseDef["beats"][number][] {
-  return [
-    { steps: [working] },
-    {
-      steps: [
-        step(SMASH_THE_BLACK_LAMP, "Smash the black lamp", [symbols(5, "boot")], { at: 0.36, pose: "force", subject: { thing: "the black lamp", at: { x: 0.47, lift: 0.2 } } }),
-        step("defeat_mayor_hale", "Defeat Mayor Hale", [defeat(HALE_BOSS)], { at: 0.38, pose: "boot" }),
-      ],
-      ...(beat3Line === undefined ? {} : { line: beat3Line }),
-    },
-    {
-      // The reverse shot: the plate mirrored, the mirror on Augie's side; the dais stays at the centre, so Dot stays on it.
-      steps: [step("shut_the_door", "Shut the door", [symbols(6, "key", "book")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the mirror", at: 0.14 }, startProgress: [{ flag: MIRROR_BROKEN, amount: 2 }] })],
-      place: { ...chamber, mirror: true }
-    },
-  ];
-}
-
-/** Act3-staged.md section 3.9's optional: the run's last talk, and it decides the doorstep (the ending). */
-const talkDotDown = {
-  key: stepKey("talk_dot_down"), name: "Talk Dot down", goal: symbols(3, "lips"),
-  reward: [setFlag(DOT_WILLING), { op: "swapAction" as const, actor: { actor: "enemy" as const, enemy: HALE_BOSS }, from: HARROW_ENDURES.id, to: HARROW_ENDURES_ALONE.id }],
-};
-
-/**
- * The Long Stair (default): Hale came down the League's stair from the Athenaeum and is in the fight from turn 1, his
- * meter at work at once. A meter three different things can stop: the lamp, the girl, and the elite fought last week.
- */
-export const theLongStair: CaseDef = {
-  id: THE_LONG_STAIR, name: "The Ashworth House", act: 3, tier: "boss", street: false,
-  place: chamber,
-  opening: null,
-  people: [dotOnTheDais],
-  enemies: [slot(HALE_BOSS), aimed(USHER, "shut_the_door"), aimed(USHER, "shut_the_door")],
-  waves: [theTenants],
-  scene: landlord,
-  beats: [
-    together(step("into_the_chamber", "Into the chamber", [symbols(4, "lips", "key")], { at: 0.16, pose: "key", subject: { thing: "the chancel gate", at: 0.22 } })),
-    ...laterBeats(readTheWorking([]), undefined),
-  ] as unknown as CaseDef["beats"],
-  optional: talkDotDown,
-  rival: longNight,
   onClose: [], followUps: [],
+  // Story v2 C8 and BUILD-WORDS C8: the book, its find shown as page one's picture, with no words (the split's ruling 17).
+  find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };
 
 /**
- * The Spur (survey_read, Act 2's Steward): up the tunnel that bends to no station. Two Pale Crawlers in the dark, and
- * Hale comes down the stair as a wave of his own (turn 4 or 5, the working's call, or a cleared room), so the Long Night
- * starts only when he arrives: the form where the player has the jump (Sorkin's Vault's shape).
- */
-export const theSpur: CaseDef = {
-  id: THE_SPUR, name: "Under Crown Hill", act: 3, tier: "boss", street: false,
-  place: chamber,
-  opening: null,
-  people: [dotOnTheDais],
-  enemies: [slot(PALE_CRAWLER), slot(PALE_CRAWLER)],
-  waves: [wave([slot(HALE_BOSS)], [4, 5], undefined, { via: STAIR }), theTenants],
-  scene: landlord,
-  beats: [
-    together(step("into_the_chamber", "Into the chamber", [symbols(4, "boot", "key")], { at: 0.16, pose: "force", subject: { thing: "the chancel gate", at: 0.22 } })),
-    ...laterBeats(readTheWorking([call]), { who: { by: "enemy", enemy: HALE_BOSS }, says: "You came in the back way, Mr. Sloane." }),
-  ] as unknown as CaseDef["beats"],
-  optional: talkDotDown,
-  rival: longNight,
-  onClose: [], followUps: [],
-};
-
-/** Rule 107: the Spur with Act 2's survey_read (the tunnel leads to the chamber), the Long Stair otherwise. */
-export const act3BossDef: BossDef = {
-  variants: [{ when: [{ cond: "flag", flag: SURVEY_READ, set: true }], case: THE_SPUR }],
-  fallback: THE_LONG_STAIR,
-};
-
-/**
- * Act3-staged.md section 3.10 and run-whole.md R9 (2026-12-06): after Shut the door, no rewards; the Ledger's headline,
- * Ida's doorstep, and the last image two ways by joe_put_down. The headline's words are code (the panel paints blank
- * bands). Room 9's win is the won Over screen's own.
+ * Act3-staged.md section 3.10 and run-whole.md R9 (2026-12-06): after Back through the glass, no rewards; the Ledger's
+ * headline, Ida's doorstep, and the last image two ways by joe_put_down. The headline's words are code (the panel paints
+ * blank bands). Room 9's win is the won Over screen's own.
  *
  * The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon. Story v3 7.4: the doorstep plays on every won run, Ida
  * asking what her carbon says and Dot answering; the dot_willing choice and the shut door go. The court comes just
@@ -249,4 +152,4 @@ export const act3Ending: readonly EndingSlot[] = [
 ];
 
 export const act3ColdOpens: NonEmpty<CaseDef["id"]> = [THE_CIVIC_IMPROVEMENT_BALL];
-export const act3SpineCases: readonly CaseDef[] = [theCivicImprovementBall, theReadingRoom, theLongStair, theSpur];
+export const act3SpineCases: readonly CaseDef[] = [theCivicImprovementBall, theReadingRoom];

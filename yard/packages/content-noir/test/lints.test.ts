@@ -25,7 +25,7 @@ import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
+import { beatLineFromTheFirstWave, eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -45,10 +45,13 @@ const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => inco
  * version, with the reading. The task forbids moving a number to make a story unit pass: each waits on the tuning wave
  * (story v2 BUILD section 5), whose question it answers, and must read exactly this until then, so the list only shrinks.
  */
-const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string }>> = {
+const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string; readonly average?: number }>> = {
   "Down Number Nine": { top: 45, why: "story v2 C4's first pass (two Deep Shift and a Miner, the Act 2 Crawler on turn 3): tuning question 6" },
   "Sluice Gate Nine": { top: 36, why: "story v2 C5's first pass (Hale's Gavel 16 and two Divers' Shove 7 in the water): tuning question 7" },
   "Coffee on the Picket Line": { top: 20, why: "story v2 C6 stands the special policeman on a Torpedo, where a Union Man stood (18)" },
+  // Her Mark 4c: all ten house cases read the same, the rite's beat having no enemy of its own. Turn 2 is the Ushers'
+  // Hush and the glass letting a Guest out, so the three turns also average under the band's bottom of 20 (`average`).
+  "The Ashworth House": { top: 34, average: 19.7, why: "story v2 C10's first pass (two Ushers' Show You Out 9 and 10 with the glass's Something Reaches Out 7 on turns 1 and 3, its Guest's Strikes 7 on turn 3; 25, 0 and 34): tuning question 10" },
 };
 
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
@@ -67,7 +70,8 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
     else expect(max, "top").toBeLessThanOrEqual(band.high);
     // A flag may make a case easier than its band (rule 139: cufflink's Hesitate is earned), never harder; the calendar's
     // (rule 185) make it harder by design, up to their own top.
-    if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
+    if (waiting?.average !== undefined && band.low !== null) expect([Math.round((sum / SEEDS.length) * 10) / 10, sum / SEEDS.length < band.low], `average, ${waiting.why}`).toEqual([waiting.average, true]);
+    else if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
   });
 
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
@@ -417,11 +421,12 @@ function encounterFaults(): string[] {
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
+    ...cases.flatMap((c) => beatLineFromTheFirstWave(content, c)).map((f) => `lint 26: ${f}`),
   ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH));
 }
 
-describe("encounter v2's lints 15 to 21: every case passes", () => {
-  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20 and 21 find nothing in the noir content", () => {
+describe("encounter v2's lints 15 to 21 and 26: every case passes", () => {
+  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20, 21 and 26 find nothing in the noir content", () => {
     expect(encounterFaults()).toEqual([]);
     const read = cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`);
     for (const k of Object.keys(NAMES_A_KIND_NOT_WORKED_WITH)) expect(read, k).toContain(k);
@@ -433,18 +438,12 @@ describe("encounter v2's lints 15 to 21: every case passes", () => {
 });
 
 // R7 (story v2 BUILD R7; story v3 10.3; Her Mark stage 4, wave a, 2026-12-09): optionalPays. Every optional step pays
-// something small when it fills: gold, a heal, a card grant or a hot tip. Three pay nothing yet, each until the unit
-// that rebuilds it lands, so the list only shrinks: a listed step that pays, or that no longer exists, fails here.
-const PAYS_LATER: Readonly<Record<string, string>> = {
-  // Story v3 10.3 names their cases as C4 and C8 rebuild them: the step is the same one.
-  "the_reading_room: page_nine": "C8 (Discovery, Act 3): a second card choice",
-  "the_long_stair: talk_dot_down": "C10 (the Ashworth House), which retires it",
-  "the_spur: talk_dot_down": "C10 (the Ashworth House), which retires it",
-};
-
+// something small when it fills: gold, a heal, a card grant or a hot tip. The last three that paid nothing waited on
+// Act 3's wave (Her Mark 4c): Read one more page pays a second card choice (C8), and Talk Dot down retired with both of
+// the old boss's forms (C10). None is excepted now.
 describe("optionalPays: every optional step pays gold, a heal, a card grant or a hot tip", () => {
-  it("holds for every case but the steps listed with the unit that pays them", () => {
-    expect(optionalsWithNoPay(content).sort()).toEqual(Object.keys(PAYS_LATER).sort());
+  it("holds for every case", () => {
+    expect(optionalsWithNoPay(content)).toEqual([]);
   });
 
   it("catches a copy of an optional step that only sets a flag, and passes each kind of pay", () => {
@@ -492,6 +491,20 @@ describe("encounter v2's lints catch what they are for", () => {
 
   // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
   // that person is there, or has a second way."
+  // The Her Mark 4c look, finding 2: the County Recorder said Every Death in Harrow's only line as its second beat
+  // opened, and the expert had put him down before it did. The case as it stood then, and the house, whose speaker the
+  // beat's own onOpen brings through the glass.
+  it("lint 26: a later beat's line said by an enemy who stands from turn 1", () => {
+    const death = content.cases[caseId("every_death_in_harrow")]!;
+    const before: CaseDef = { ...death, id: caseId("t_recorder_late"), opening: null, beats: [death.beats[0]!, { ...death.beats[1]!, line: death.opening! }] };
+    expect([death, before].flatMap((c) => beatLineFromTheFirstWave(content, c))).toEqual([
+      "t_recorder_late beat 2: its line is said by The County Recorder, who stands from turn 1 and can be put down before it opens",
+    ]);
+    const house = Object.values(content.cases).find((c) => c.act === 3 && c.tier === "boss")!;
+    expect(house.beats[1]!.line?.who).toEqual({ by: "enemy", enemy: "ashworth" });
+    expect(beatLineFromTheFirstWave(content, house)).toEqual([]);
+  });
+
   it("lint 21: a step that names an enemy without saying so, one with no Defeat way on them, and one worked with someone not there", () => {
     const talk = caseSteps(sal)[0]!;
     const unsaid: CaseDef = { ...sal, id: caseId("t_unsaid"), beats: [together(step("ask", "Ask Big Sal", [symbols(2, "lips")])), sal.beats[1]!] };
@@ -574,6 +587,18 @@ describe("encounter v2's lints catch what they are for", () => {
     const gone: CaseDef = { ...cellar, people: [], beats: [together(step("ask_bridget", "Ask Bridget", [symbols(1, "lips")])), ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
     expect(namedButNotDrawn(content, gone)).toEqual(["wine_cellar ask_bridget: names Bridget, who is not in the picture"]);
     expect(namedButNotDrawn(content, { ...gone, people: [{ who: BRIDGET, at: 0.07 }] })).toEqual([]);
+  });
+
+  // Her Mark 4c (story v2 C9): Act 3's truck has its own driver, "The laundry driver", and "Haul the driver out" is
+  // worked on him. The lint read the step as naming Act 1's "The driver", who is not in the picture: a step's words name
+  // its subject when the subject's name holds them. They still name Act 1's driver when the step is worked on nobody.
+  it("lint 20: a step names its subject when the subject's name holds its words, and no one else's", () => {
+    const truck = content.cases["a_truck_off_pier_nine_act3" as CaseDef["id"]]!;
+    expect([...namedButNotDrawn(content, truck), ...facingFaults(content, truck)]).toEqual([]);
+    const haul = truck.beats[1]!.steps[0]!;
+    const { subject: _, ...unworked } = haul;
+    const onNobody: CaseDef = { ...truck, beats: [truck.beats[0]!, { ...truck.beats[1]!, steps: [unworked] }, truck.beats[2]!] as unknown as CaseDef["beats"] };
+    expect(namedButNotDrawn(content, onNobody)).toEqual(["a_truck_off_pier_nine_act3 the_drivers_belt: names The driver, who is not in the picture"]);
   });
 });
 

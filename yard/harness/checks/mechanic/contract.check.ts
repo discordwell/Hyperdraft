@@ -23,7 +23,10 @@
 // the defining module's state, fails; an enemy's mend names whom it mends. HG: the members the second game's T5 added
 // (an offer's words, the run line, hit words, a typed turn read back, the elite lead's word) and the forecast hold where
 // a break would be silent; a fifth walk ends each turn on its loudest payload, and the room is felled at each leaf too,
-// so the risk module's say is heard with something told or owed.
+// so the risk module's say is heard with something told or owed. HS: a defining module whose `grow` adds a card in one
+// order only (after the cards laid, or before them) fails, read by the sim's planted pairs on the game's own first turns
+// (packages/sim/src/grow-order.ts; WHY.md ask 1, LN90): the search's beam prunes a set-up laid first or a pay-off laid
+// second, and every measure that player makes is wrong.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
 import type { Action, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
@@ -204,6 +207,16 @@ function seeded(n: number): () => number {
  * module emits what it emits in play and the risk module hears it and bills. After each step the modules' state must be
  * plain JSON.
  */
+/** The search's growth in every order (X4-contract.md "Growth in every order"): a module that grows one way fails. */
+async function growthFaults(game: Game): Promise<Fault[]> {
+  const { growthOrderFaults } = await import("../../../packages/sim/src/index.ts");
+  try {
+    return growthOrderFaults(game).map((f) => fault(f.code, f.path, f.message));
+  } catch (e) {
+    return [fault("mechanic.probe", "rules.mechanics.defining.endTurn.search", `the growth probe threw: ${e instanceof Error ? e.message : String(e)}`)];
+  }
+}
+
 async function probe(game: Game): Promise<Fault[]> {
   const core = await import("../../../packages/core/src/index.ts");
   const payloads = core.payloadsOf(game);
@@ -477,6 +490,7 @@ const check: Check = {
     const faults = contractFaults(game, ctx.plan, ctx.gameId === DEFAULT_GAME ? [] : [caseModule, drinkModule]);
     if (faults.length === 0) faults.push(...(await wordlessCards(game)), ...(await newMemberFaults(game)));
     if (faults.length === 0) faults.push(...(await probe(game)));
+    if (faults.length === 0) faults.push(...(await growthFaults(game)));
     const { defining, risk } = game.rules.mechanics;
     const examined = 2 + (ctx.plan.growth?.length ?? 0);
     const evidence = `plan ${ctx.plan.source}: defining ${defining.id}, risk ${risk?.id ?? "none"}, growth ${(ctx.plan.growth ?? []).join(", ") || "none"}; ${faults.length === 0 ? "both fit the contract and the probe ran clean" : `${faults.length} faults`}`;

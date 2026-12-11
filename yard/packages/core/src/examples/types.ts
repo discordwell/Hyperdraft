@@ -8,7 +8,7 @@
 
 import type { ActionId, CardId, CardUid, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
 import { spendPayload } from "../engine/turn.ts";
-import type { Difficulty, Rarity, RelicRarity } from "../content.ts";
+import type { ActNo, Difficulty, FindDef, Rarity, RelicRarity } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
 import type { EncounterWay } from "../events.ts";
 import type { Sym } from "../symbols.ts";
@@ -48,6 +48,8 @@ export type ExampleSetup = {
   readonly coins?: readonly StatedCoin[];
   /** Enemy label -> arrival order in the encounter (its EnemyUid). */
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
+  /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
+  readonly kit?: readonly FindDef[];
 };
 
 export type ExampleAction =
@@ -200,6 +202,10 @@ export type RunExampleSetup = {
   /** The seed for every roll the example does not state. */
   readonly seed: number;
   readonly start: RunStart;
+  /** The act the run is in (rules 106, 136). Default: the first. */
+  readonly act?: ActNo;
+  /** Rules 189-193: the kit the run holds, in the order its pieces went in, in the act that keeps one. Default: none. */
+  readonly kit?: readonly FindDef[];
   /** Rule 150: Act 1's cold-open variant as a seeded replay names it. Without it, the profile chooses, or without a profile a roll on the seed (rule 161). */
   readonly coldOpen?: CaseId;
   /** Rule 150: the player's profile: runs finished and the cold opens seen. */
@@ -309,7 +315,9 @@ export type RunCheck =
   /** Upgrades left to make on the Study screen (rule 110). */
   | { readonly check: "study"; readonly left: number }
   /** Rule 124's pity bonus, in percentage points. */
-  | { readonly check: "pity"; readonly is: number };
+  | { readonly check: "pity"; readonly is: number }
+  /** Rules 189-192: the kit's pieces by name, in the order they went in. */
+  | { readonly check: "kit"; readonly pieces: readonly string[] };
 
 export type RunExampleStep =
   | { readonly act: ExampleAction | RunAction }

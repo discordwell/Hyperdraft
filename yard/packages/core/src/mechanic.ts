@@ -82,7 +82,10 @@ export type EndTurnPayloads = {
   readonly forecast?: (es: EncSim, payload: string) => readonly PayloadFire[] | null;
   /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
-   * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
+   * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end. `grow` adds
+   * each card it can in every place that card can go, before, between and after the cards in the payload, so a card
+   * worth nothing alone (a set-up, a pay-off) can be the last one added: growth in one order loses it to the beam
+   * (X4-contract.md, "Growth in every order"; sim grow-order.ts holds it).
    */
   readonly search: {
     readonly seeds: (es: EncSim, all: boolean) => readonly string[];
@@ -243,9 +246,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * `evaluate`, at every leaf, a won fight's included), in the leaf's unit: one point of the player's health. Delve's ore
    * dug is worth what the forge turns it into; a told arrival costs what it will hit for. Sized from the game's own
    * rules, never fitted to a win rate (docs/yard/harness/X4-contract.md). It reads and writes nothing else:
-   * `mechanic.contract`'s probe fails one that changes the state it reads.
+   * `mechanic.contract`'s probe fails one that changes the state it reads. `runWorth` is the players' price of what the
+   * fight carries into the run (its resource: delve's ore), as a multiple of the module's own price of it: the module
+   * multiplies those terms by it, and no other, and reads 1 when it is not given (HS-a; the game's `Tuning.runWorth`).
    */
-  readonly value?: (es: EncSim, s: S) => number;
+  readonly value?: (es: EncSim, s: S, runWorth?: number) => number;
   /**
    * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
    * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
@@ -570,12 +575,16 @@ export function mechTierWord(game: Game, tier: number): string | null {
   return (defining.tierWord ?? risk?.tierWord)?.(tier) ?? null;
 }
 
-/** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */
+/**
+ * The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one, with what a fight carries
+ * into the run priced at the game's `Tuning.runWorth` (1 when unset) times the module's own price.
+ */
 export function mechValue(es: EncSim): number {
   const { defining, risk } = es.game.rules.mechanics;
+  const runWorth = es.game.content.tuning.runWorth ?? 1;
   let v = 0;
-  if (defining.value !== undefined) v += defining.value(es, mechState(es, defining));
-  if (risk?.value !== undefined) v += risk.value(es, mechState(es, risk));
+  if (defining.value !== undefined) v += defining.value(es, mechState(es, defining), runWorth);
+  if (risk?.value !== undefined) v += risk.value(es, mechState(es, risk), runWorth);
   return v;
 }
 

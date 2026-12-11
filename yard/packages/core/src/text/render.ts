@@ -157,6 +157,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "if this defeats the target";
     case "passed":
       return "if the case was passed by fighting";
+    case "piece":
+      return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
   }
 }
 

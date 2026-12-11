@@ -10,10 +10,10 @@
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
+import type { ActNo, ColdOutcome, FindDef, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CardLifetime } from "./state.ts";
+import type { CardLifetime, EffectSource, KitPiece } from "./state.ts";
 import type { Trigger } from "./ops.ts";
 
 /** What owns a firing trigger: a relic by id, a Habit by its card, an enemy by uid. */
@@ -71,7 +71,11 @@ export type GameEvent =
    * says (HG; ask T7-mech-about), so a screen can stamp, fly and count it on its own cue.
    */
   | { readonly e: "mech"; readonly by: MechanicId; readonly ev: string; readonly n: number; readonly told?: string; readonly about?: MechAbout }
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
+  /**
+   * `by`: what made a loss that is no hit (core `loseHp`), where its caller names it: a module's card (the third game's
+   * press takes a foe's nerve) is credited to that card, not to Bleeding (HS-a; HQ's not-built 3). Absent otherwise.
+   */
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
@@ -144,6 +148,10 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
+  /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
+  | { readonly e: "piece"; readonly piece: KitPiece; readonly replaced: KitPiece | null }
+  /** Rule 190: a case's find the kit did not take; its 15 gold follows as a `gold` event in the same block. */
+  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId }
   /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
   | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }

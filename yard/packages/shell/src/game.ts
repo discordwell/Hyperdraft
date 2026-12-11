@@ -835,6 +835,13 @@ export type FactsTable<G extends GameShape> = {
    * each one. Empty or absent: none plays.
    */
   scenes?(obs: ObsOf<G>): readonly SceneFacts[];
+  /**
+   * Where each thing a claim of the page's names (page.ts `Says`: a card by `card:<uid>`, a built thing by the game's
+   * id) is, as the state holds it: "hand", "discard", "block:5", "beside". From the observation and never from the views:
+   * a page that says a thing stays or leaves is held to it before and after the action it says it of (the generated
+   * sweep, harness/checks/page/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
+   */
+  where?(obs: ObsOf<G>): Readonly<Record<string, string>>;
 };
 
 /** A fight's cast as the step declares it, by display name. */

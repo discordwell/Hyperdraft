@@ -119,6 +119,7 @@ export const HUB_CSS = `
 @keyframes day-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 80%, transparent); } 50% { box-shadow: 0 0 10px 4px color-mix(in srgb, var(--spot) 80%, transparent); } }
 .day-strip span[data-boss="true"] { color: var(--mark); }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
 .dayoff-look { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); }

@@ -109,6 +109,10 @@ export const glossary: readonly WikiTerm[] = [
   { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, paying gold but no card.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
   { id: "consequence", name: "Consequence", kind: "term", glyph: "consequence", short: "A lead that goes cold sets a flag that changes a later case.", forms: ["consequences?"], rules: [118] },
   { id: "flag", name: "Flag", kind: "term", glyph: "clue", short: "A named fact about the run, set by what you do, that later cases read.", forms: ["flags?"], rules: [103, 104, 105] },
+  // The kit (rules 189-193; story v2 BUILD R4, Her Mark stage 4, wave c). Lower case only, so the Shoeshine Kit is no use;
+  // "the book" in the kit's rules is the piece, not the symbol, so the piece's entry takes those words whole.
+  { id: "kit", name: "Kit", kind: "term", short: "The last act's ritual pieces: the book and up to three others, one of each kind.", forms: ["(?:kits?)"], rules: [189, 190, 191, 192, 193] },
+  { id: "piece", name: "Piece", kind: "term", short: "Part of the kit: the book, a bell (boot), a candle (lens), a chant (lips) or chalk (key).", forms: ["(?:pieces?)", "(?:the book)"], rules: [189, 190, 193] },
   { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the Fence. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
   { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },

@@ -6,7 +6,8 @@ import { leadId } from "@yard/core";
 import { FIRE_UNANSWERED } from "../flags.ts";
 import { JOE_PUT_DOWN } from "../act3/flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "../act3/cases.ts";
-import { THE_CIVIC_IMPROVEMENT_BALL, THE_LONG_STAIR, THE_READING_ROOM, THE_SPUR } from "../act3/spine.ts";
+import { THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "../act3/spine.ts";
+import { houseCases } from "../act3/house.ts";
 import { COAL_CELLAR_3, DEAD_CART, JUNGLE_COFFEE_3, LAST_CAR, PADDY_WAGON_3, SHELL_GAME_3, TRUCK_3, TWO_DRUNKS_3 } from "../act3/street.ts";
 import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "../act3/leads.ts";
 import { on } from "./act1.ts";
@@ -136,9 +137,8 @@ export const act3Cases: readonly CaseStory[] = [
     hands: {},
   },
 
-  // --- The boss, Under Crown Hill in its two forms.
-  { case: THE_LONG_STAIR, ...underCrownHill },
-  { case: THE_SPUR, ...underCrownHill },
+  // --- The boss, the Ashworth House in each of its ten forms (story v2 C10): one close, his gloves and homburg in the dust.
+  ...houseCases.map((c) => ({ case: c.id, ...underCrownHill })),
 ];
 
 const street = (id: string) => leadId(id);

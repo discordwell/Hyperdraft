@@ -3,7 +3,7 @@
 // `scanRuns` plays runs and tags every state they pass through, keeping only where each is (skill, seed, action
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
-import type { Difficulty, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
+import type { CaseId, Difficulty, FindDef, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
 import { caseDef, caseId, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import type { EncounterSetup } from "./bot.ts";
@@ -20,9 +20,10 @@ export type Frame = { readonly id: string; readonly tags: readonly string[]; rea
 /** What only the step into a state shows: a turn starting, a wave coming in, a rest taken. */
 /** `actCard`: the act whose card the step into this state showed (run-whole.md R8: `actStarted`), or null. */
 /** `meterDown`: the step into this state took boxes off the rival's meter (rule 60's drain: the water falling). */
-export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null; readonly meterDown: boolean };
+/** `found`: the step into this state put a case's find in the kit (`in`) or refused it for gold (`refused`), rule 190. */
+export type Moment = { readonly turnStart: boolean; readonly waveIn: boolean; readonly rested: boolean; readonly actCard: number | null; readonly meterDown: boolean; readonly found?: "in" | "refused" | null };
 
-const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false };
+const NO_MOMENT: Moment = { turnStart: false, waveIn: false, rested: false, actCard: null, meterDown: false, found: null };
 
 /**
  * A state of real play: a whole run (skill, seed, difficulty) or a sampled encounter (any case, a random deck,
@@ -63,15 +64,20 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  *   `choice:<kind>` (a scry to place, or cards to put on top or Exhaust), `drunk:<n>`, `hand:<n>`, `enemies:<n>`,
  *   `dying` (the coming enemy turn, after Block, takes all of Augie's HP); with a rival, `meter:<n>` (its boxes filled)
  *   and `meter-down` (the step into this state took boxes off it: rule 60's drain); `people:<n>` (the bystanders
- *   standing in the picture: rule 184's leaving, the strikers out of the water);
+ *   standing in the picture: rule 184's leaving, the strikers out of the water); `foe:<id>` for each kind standing in
+ *   the fight; with the kit's pieces on a beat's steps (rule 193, the last boss's rite), `rite:<n>` (the open beat's
+ *   steps that wear a piece) and `set:<n>` (those filled, each piece set at its mark); `started-by` (a step started with
+ *   symbols from flags or a piece, named under its pointer: rules 141, 193);
  * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `tip` (the board holds the hot
- *   tip's elite, open today only: rule 187), `screen:rest` (the board as a
+ *   tip's elite, open today only: rule 187), `forced:<rule>` (a lead must be followed today: rule 120 or 132),
+ *   `find` (a lead's case would give a piece today: rule 190), `last:<case>` (the case the day's close tells), `screen:rest` (the board as a
  *   rest has just healed: the client plays its rest beat over it), `screen:study`, `screen:shop` (the Fence), `screen:reward` with `choice:card`,
  *   `screen:relic` with `choice:eliteRelic` or `choice:bossRelic`, `screen:won`, `screen:lost`;
+ *   with `found:in` or `found:refused` on the reward the step into which dealt the case's find (rule 190);
  * - always `day:<n>` and `act:<n>`; `act-card:<n>` on the first state of a later act, the step into it having shown that
- *   act's card (run-whole.md R8).
+ *   act's card (run-whole.md R8); `kit:<n>` in the act that keeps a kit (rule 189: the pieces in it, the book's too).
  */
-export function frameTags(game: Game, obs: Observation, moment: Moment): string[] {
+export function frameTags(game: Game, obs: Observation, moment: Moment, lastCase: string | null = null): string[] {
   const s = obs.screen;
   const tags: string[] = [];
   switch (s.view) {
@@ -90,15 +96,30 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
       if (s.meter !== null) tags.push(`meter:${s.meter.filled}`);
       if (moment.meterDown) tags.push("meter-down");
       tags.push(`people:${s.stage.people.length}`);
+      // Her Mark 4c (K4, W13): who stands in the fight; the rite's pieces on the open beat and how many are set.
+      for (const id of new Set(s.enemies.map((e) => e.enemy))) tags.push(`foe:${id}`);
+      // A step is the rite's when its content names the piece it is worked with (CaseStepDef.piece), the kit's or not.
+      const def = caseDef(game.content, s.case.id);
+      const worn = new Set(def.beats.flatMap((b) => b.steps).filter((x) => "piece" in x && x.piece !== undefined).map((x) => x.key as string));
+      const rite = s.beats.flatMap((b) => b.steps).filter((x) => worn.has(x.key));
+      const riteOpen = (s.beats[open < 0 ? s.beats.length - 1 : open]?.steps ?? []).filter((x) => worn.has(x.key));
+      if (riteOpen.length > 0) tags.push(`rite:${riteOpen.length}`, `set:${riteOpen.filter((x) => x.filled).length}`);
+      else if (rite.length > 0) tags.push(`set:${rite.filter((x) => x.filled).length}`);
+      if (s.beats.some((b) => b.steps.some((x) => (x.startedBy ?? []).length > 0))) tags.push("started-by");
       break;
     }
     case "board":
       // Between cases the board is the office (office-and-city.md §2); its map and districts are drawn from it (loops/frames.ts).
       tags.push(moment.rested ? "screen:rest" : "screen:office", `leads:${s.leads.length}`);
       if (s.leads.some((l) => l.tip === true)) tags.push("tip");
+      // Her Mark 4c: a forced day (item 4), a lead's find (K4), the case the day's close tells (Down Number Nine's two).
+      if (s.mustFollow !== null) tags.push(`forced:${s.mustFollow.rule}`);
+      if (s.leads.some((l) => l.find !== undefined)) tags.push("find");
+      if (lastCase !== null) tags.push(`last:${lastCase}`);
       break;
     case "reward":
       tags.push(s.choice.choice === "card" ? "screen:reward" : "screen:relic", `choice:${s.choice.choice}`);
+      if (moment.found != null) tags.push(`found:${moment.found}`);
       break;
     case "over":
       tags.push(s.result === "won" ? "screen:won" : "screen:lost");
@@ -112,6 +133,7 @@ export function frameTags(game: Game, obs: Observation, moment: Moment): string[
   }
   tags.push(`day:${obs.run.day}`, `act:${obs.run.act}`);
   if (moment.actCard !== null) tags.push(`act-card:${moment.actCard}`);
+  if (obs.run.kit !== undefined) tags.push(`kit:${obs.run.kit.length}`);
   return tags;
 }
 
@@ -128,8 +150,28 @@ function momentOf(after: GameState, log: readonly LogEntry[], rested: boolean): 
   const es = events(log);
   const inPlay = after.screen.screen === "encounter" && after.screen.enc.phase === "player" && after.screen.enc.turnState.played === 0;
   const card = es.find((e): e is Extract<GameEvent, { e: "actStarted" }> => e.e === "actStarted");
-  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act, meterDown: es.some((e) => e.e === "meter" && e.delta < 0) };
+  const found = es.some((e) => e.e === "piece" && typeof e.piece.from === "string" && e.piece.from !== "carried" && e.piece.from !== "topUp") ? "in" : es.some((e) => e.e === "pieceRefused") ? "refused" : null;
+  return { turnStart: inPlay && es.some((e) => e.e === "turnStarted"), waveIn: inPlay && es.some((e) => e.e === "waveIn"), rested, actCard: card === undefined ? null : card.act, meterDown: es.some((e) => e.e === "meter" && e.delta < 0), found };
 }
+
+/**
+ * The kit a boss form is reached by (rules 107, 193; Her Mark 4c): the book and each kind its `when` holds, named by the
+ * act's top-up, so a sampled encounter of that form wears its pieces and its answered actions as a run's does; null for
+ * a case no form names by its pieces.
+ */
+export function formKit(game: Game, id: CaseId): FindDef[] | null {
+  for (const act of game.content.acts) {
+    const form = act.boss.variants.find((v) => v.case === id);
+    const held = (form?.when ?? []).flatMap((c) => (c.cond === "piece" && c.held ? [c.kind] : []));
+    if (form === undefined || held.length === 0) continue;
+    const book = Object.values(game.content.cases).find((c) => c.find?.kind === "book")?.find ?? { kind: "book" as const, name: "book" };
+    return [book, ...held.map((kind) => ({ kind, name: act.boss.topUp?.[kind as Exclude<typeof kind, "book">] ?? kind }))];
+  }
+  return null;
+}
+
+/** The case a board's close tells: the run's last encounter's, on the board (`last:<case>`). */
+const lastOf = (state: GameState): string | null => (state.screen.screen === "board" ? (state.run.lastEncounter?.case ?? null) : null);
 
 const botOf = (game: Game, skill: SkillName): Bot => makeBot(game, parseFlags(splitFlags(SKILLS[skill].flags)).spec);
 
@@ -141,7 +183,9 @@ function playRun(game: Game, w: Where, visit: (at: number, state: GameState, obs
   const sampled = w.kind === "encounter";
   const setup = (): EncounterSetup => {
     const drawn = randomEncounterSetup(game, rand(w.seed));
-    return w.case === undefined ? drawn : { ...drawn, caseId: caseId(w.case) };
+    if (w.case === undefined) return drawn;
+    const kit = formKit(game, caseId(w.case));
+    return { ...drawn, caseId: caseId(w.case), ...(kit === null ? {} : { kit }) };
   };
   let state = sampled ? encounterState(game, setup(), w.seed) : newRun(game, { seed: seed(w.seed), difficulty: w.difficulty });
   const bot = botOf(game, w.skill);
@@ -170,7 +214,7 @@ export function scanRuns(game: Game, runs: readonly Where[]): Tagged[] {
     let fight = "";
     const seen = new Set<string>();
     playRun(game, w, (at, state, obs, m) => {
-      const tags = frameTags(game, obs, m);
+      const tags = frameTags(game, obs, m, lastOf(state));
       let first = false;
       if (state.screen.screen === "encounter" && m.turnStart) {
         if (state.screen.enc.key !== fight) {
@@ -194,7 +238,7 @@ export function framesOf(game: Game, wanted: readonly Where[]): Frame[] {
   const last = Math.max(...ats);
   const got = new Map<number, Frame>();
   playRun(game, wanted[0]!, (at, state, obs, m) => {
-    if (ats.has(at)) got.set(at, { id: frameId({ ...wanted[0]!, at }), tags: frameTags(game, obs, m), save: state });
+    if (ats.has(at)) got.set(at, { id: frameId({ ...wanted[0]!, at }), tags: frameTags(game, obs, m, lastOf(state)), save: state });
     return at >= last;
   });
   return wanted.map((w) => {
@@ -208,7 +252,7 @@ export function framesOf(game: Game, wanted: readonly Where[]): Frame[] {
 export function everyFrames(game: Game, w: Omit<Where, "at">, every: number): Frame[] {
   const out: Frame[] = [];
   playRun(game, { ...w, at: 0 }, (at, state, obs, m) => {
-    if (at % every === 0 || state.screen.screen === "over") out.push({ id: frameId({ ...w, at }), tags: frameTags(game, obs, m), save: state });
+    if (at % every === 0 || state.screen.screen === "over") out.push({ id: frameId({ ...w, at }), tags: frameTags(game, obs, m, lastOf(state)), save: state });
   });
   return out;
 }

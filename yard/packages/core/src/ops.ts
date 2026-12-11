@@ -8,7 +8,7 @@
 import type { ActionId, CardId, EnemyId, FlagId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CastRef, StepDef, StepGrowth } from "./content.ts";
+import type { CastRef, PieceKind, StepDef, StepGrowth } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -111,7 +111,9 @@ export type Condition =
    * Rule 181, read by a case's onClose effect: the case is closing passed by fighting, with a step left unfilled. The
    * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
    */
-  | { readonly cond: "passed" };
+  | { readonly cond: "passed" }
+  /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
+  | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 

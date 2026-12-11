@@ -339,6 +339,8 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
     case "meterFull":
     case "flag":
     case "relic":
+    case "piece":
+    case "pieceRefused":
     case "day":
     case "leadArrived":
     case "leadGone":

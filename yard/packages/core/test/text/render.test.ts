@@ -184,6 +184,16 @@ describe("intent text forms", () => {
   it("an enemy's arrival keeps its name, as section 6.4 prints Big Sal's (VERIFY.md section 3)", () => {
     expect(actionText(tc, action("Call the Boys", [{ op: "summon", enemy: GOON, count: 1, upTo: 2 }]), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
   });
+
+  // The Her Mark 4c look, finding 7: a one-of-a-kind summon capped at one printed "Ashworth's Reflection arrives, up to
+  // Ashworth's Reflection." on the house's wiki page. One of a kind reads by name, so its cap of one says what it means.
+  it("a one-of-a-kind arrival capped at one says its name once", () => {
+    const game = makeGame();
+    const elite = { ...game.content.enemies[GOON]!, name: "Ashworth's Reflection", role: "elite" as const };
+    const one: TextCtx = { game: { ...game, content: { ...game.content, enemies: { ...game.content.enemies, [GOON]: elite } } }, combat: null };
+    expect(actionText(one, action("Steps Out", [{ op: "summon", enemy: GOON, count: 1, upTo: 1 }]), "scene")).toBe("Ashworth's Reflection arrives, unless already in the fight");
+    expect(actionText(one, action("Steps Out", [{ op: "summon", enemy: GOON, count: 1, upTo: 2 }]), "scene")).toBe("Ashworth's Reflection arrives, up to 2 Ashworth's Reflections");
+  });
 });
 
 describe("numbers shown in combat come from the state the text is given (observe gives it rule 47's forecast)", () => {

@@ -388,7 +388,8 @@ function solve(a0: readonly (readonly number[])[], b0: readonly number[]): numbe
 
 /** A bot's fight-log row as a run of the record. */
 export function runOfRow(row: FightRunRow, label: string): PlayerRun {
-  return { run: label, seed: row.seed, counted: true, result: row.result === "won" ? "won" : "lost", fights: row.fights, offDuty: row.offDuty, follows: row.follows, bossHp: row.bossHp, picks: row.picks, fence: row.fence, board: [] };
+  // A run cut off at a cap, stalled or not, is neither won nor lost: it is kept and not counted.
+  return { run: label, seed: row.seed, counted: row.result === "won" || row.result === "lost", result: row.result === "won" ? "won" : "lost", fights: row.fights, offDuty: row.offDuty, follows: row.follows, bossHp: row.bossHp, picks: row.picks, fence: row.fence, board: [] };
 }
 
 /** One line of the match: the players' value, the candidate's on the players' seeds and on the dev pool, and z = (candidate - players) over both standard errors. */

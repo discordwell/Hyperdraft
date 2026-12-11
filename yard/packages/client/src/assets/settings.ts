@@ -6,7 +6,15 @@
 // Street were played on the Flats plate before), so `district` is left only
 // for a case this table does not know.
 
+import { noir } from "@yard/content-noir";
+
 export const DISTRICTS = ["flats", "narrows", "lantern_row", "cut", "crown_hill"] as const;
+
+/** The last act's boss cases (rules 107, 193): one for each kit, as content's boss variants name them. */
+function houseCases(): readonly string[] {
+  const boss = noir.content.acts.at(-1)!.boss;
+  return [...new Set([...boss.variants.map((v) => v.case as string), boss.fallback as string])];
+}
 export type DistrictId = (typeof DISTRICTS)[number];
 
 /** The story's name for each district, as §3 heads its paragraph. */
@@ -99,8 +107,9 @@ export const CASE_SETTINGS: Readonly<Record<string, Setting>> = {
   // Act 3, The Long Night (act3-staged.md)
   the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
   the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),
-  the_long_stair: s("crown_hill", "cellar", null, "the chamber under Crown Hill, down the long stair"),
-  the_spur: s("crown_hill", "cellar", null, "the chamber under Crown Hill, by the survey's spur"),
+  // The Ashworth House (Her Mark 4c, C10): the last boss's ten forms, one for each kit, all in the chamber under Crown
+  // Hill where the Long Stair and the Spur were played.
+  ...Object.fromEntries(houseCases().map((id) => [id, s("crown_hill", "cellar", null, "the chamber under Crown Hill, before the glass")])),
   the_man_in_the_rain: s("flats", "street", null, "under the Kessler Viaduct in the rain"),
   the_lamplighters_round: s("flats", "street", null, "the rail yards on the lamplighter's round"),
   stop_press: s("narrows", "room", "racks", "the Ledger's press room at the stop press"),

@@ -8,8 +8,9 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
+import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./draw/hub.ts";
@@ -73,11 +74,18 @@ export const OVERLAYS = [
 ] as const;
 
 /**
- * An enemy whose art is painted under another id (Her Mark 4b, the split's rulings 1 and 4): Act 2's Mayor Hale, a kind
- * of his own while Act 3 still fights the Hale its boss was, and Act 2's Pale Crawler, with its own numbers, are drawn
- * as the figures painted for them (`char.hale.*`, `char.pale_crawler.*`).
+ * An enemy whose art is painted under another id (Her Mark 4b, the split's rulings 1 and 4): Act 2's Mayor Hale and
+ * Pale Crawler, with their own numbers, are drawn as the figures painted for them (`char.hale.*`, `char.pale_crawler.*`).
+ * Act 3's (Her Mark 4c, rulings 11 and 12): Graves is Act 1's butler, the same man (`char.butler.*`), and Ashworth's
+ * Reflection is Ashworth's own poses, silvered by the stage (stage/figure-shade.ts).
  */
-export const ART_OF: Readonly<Record<string, string>> = { mayor_hale: "hale", pale_crawler_act2: "pale_crawler" };
+export const ART_OF: Readonly<Record<string, string>> = { mayor_hale: "hale", pale_crawler_act2: "pale_crawler", graves: "butler", ashworths_reflection: "ashworth" };
+
+/**
+ * A boss's pose painted under another pose's name (Her Mark 4c, C10): Ashworth was painted as an elite, his first blow
+ * `char.ashworth.attack`; as the boss (and his Reflection, drawn on him) that painting is his `attack1`.
+ */
+const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = { ashworth: { attack1: "attack" } };
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
@@ -192,7 +200,6 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   inspector: "right",
   men_in_the_forms: "right",
   hale: "left",
-  dot_league: "left",
   dot_vault: "left",
   dot_cage: "left",
   dot_loft: "left",
@@ -208,6 +215,14 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   chairman_seated: "right",
   dot_clerk: "right",
   old_miner: "left",
+  // Act 3's people and figures (Her Mark 4c, W13), as the finals' manifest paints them.
+  ashworth: "left",
+  hale_crepe: "left",
+  laundry_driver: "left",
+  marked_man: "left",
+  black_candle: "left",
+  ashworth_lectern: "left",
+  dot_ledgers: "right",
 };
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
@@ -227,7 +242,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
       const art = ART_OF[def.id];
-      const file = `char.${art ?? def.id}.${pose}`;
+      const file = `char.${art ?? def.id}.${POSE_FILE[art ?? def.id]?.[pose] ?? pose}`;
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
@@ -235,6 +250,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
     if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
   for (const p of [...FIGURES, ...ALT_FIGURES]) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  // A cast enemy's figure while its wave waits (cast.ts WAITING_FIGURES: the Forty-First), drawn only where painted.
+  for (const { figure, facing } of Object.values(WAITING_FIGURES)) rows.push(row({ key: `person/${figure}`, kind: "person", contentId: figure, file: `person.${figure}`, standin: null, facing, poseScale: 1, role: null, act: 3 }));
   for (const [p, facing] of Object.entries(HUB_FIGURES)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing, poseScale: 1, role: null, act: null }));
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
@@ -267,9 +284,22 @@ export function buildCatalog(content: Content): CatalogRow[] {
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // A beat's wordless panel content names (rule 183's `BeatDef.panel`) that the list above lacks: the Ashworth House's
+  // glass opening (`panel.mirror_open`, Her Mark 4c). Regression: with no row the beat opened on a blank screen.
+  const panels = new Set<string>(PANELS);
+  for (const c of cases) for (const b of c.beats) if (b.panel !== undefined) {
+    const p = b.panel.slice("panel.".length);
+    if (panels.has(p)) continue;
+    panels.add(p);
+    rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: c.act }));
+  }
   for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // The pictures between cases (office-and-city.md §10.1): drawn in code (draw/hub.ts) until the art run paints them.
   for (const k of HUB_ART) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // The last act's ritual pieces (rules 189-193; Her Mark 4c, K4 and W13): each kind's `piece/<kind>`, and every picture
+  // a find or a carried piece names (the book's find is page one's picture; the taper, the tallow, Tuesday's chalk and
+  // the trolley bell their own), for the run bar, the blotter, a lead's find, the receipt and the mirror's steps.
+  for (const k of pieceArt(content)) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: 3 }));
   const listed = new Set(rows.map((r) => r.key));
   for (const k of storyArt()) {
     if (listed.has(k)) continue;
@@ -277,6 +307,14 @@ export function buildCatalog(content: Content): CatalogRow[] {
     rows.push(row({ key: k, kind: bust ? "bust" : "hub", contentId: bust ? k.slice("bust/".length) : k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   }
   return rows;
+}
+
+/** Rules 189-193: every piece picture content can put in the kit, sorted: each kind's, and each find's and carried piece's own. */
+export function pieceArt(content: Content): string[] {
+  const keys = new Set<string>(["book", ...KIT_KINDS].map((k) => `piece/${k}`));
+  for (const c of Object.values(content.cases)) if (c.find !== undefined) keys.add(c.find.picture ?? `piece/${c.find.kind}`);
+  for (const a of content.acts) for (const c of a.carried ?? []) keys.add(c.find.picture ?? `piece/${c.find.kind}`);
+  return [...keys].sort();
 }
 
 /**

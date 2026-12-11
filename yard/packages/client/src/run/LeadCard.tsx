@@ -31,33 +31,24 @@ import { Fact } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
+import { PieceMark } from "../shared/ui/Piece.tsx";
 
 export type LeadCardProps = {
   readonly lead: LeadView;
   readonly obs: Observation;
   readonly content: Content;
-  /** This lead must be followed today (rules 120, 132). */
+  /** This lead must be followed today (rules 120, 132): its card is ringed. */
   readonly must: boolean;
+  /**
+   * Whether the card may carry its FOLLOW: false on a day whose one way on the office's door takes (hub/way-on.ts). A
+   * card carries a FOLLOW only where following it is legal now, never one that cannot be pressed (Her Mark 4c, item 4).
+   */
+  readonly follow: boolean;
   readonly arrived: boolean;
   readonly lifting: boolean;
   readonly onFollow: () => void;
   readonly style: CSSProperties;
-  /** The id of the line drawn beside the cards that says why FOLLOW is closed today (MustFollowLine), when one is. */
-  readonly followWhy?: string;
 };
-
-/**
- * Why FOLLOW is closed on every lead but one today (rules 120, 132), drawn at rest once beside the leads, the must lead
- * ringed (the late notes, 2026-12-07: on the case file a lead's FOLLOW was disabled with its reason only in a tooltip;
- * the owner reads by eye, and found the same class before, a disabled control with no visible cause).
- */
-export function MustFollowLine(props: { readonly id: string; readonly style?: CSSProperties }) {
-  return (
-    <span id={props.id} data-region="must-follow" className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", color: "var(--paper)", ...props.style }}>
-      You must follow the ringed lead today.
-    </span>
-  );
-}
 
 /** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
 export const PENCIL_PAD = 10;
@@ -157,7 +148,7 @@ export function takeLine(slots: readonly OfferSlot[]): string {
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
-function Facts(props: { readonly lead: LeadView; readonly day: number }) {
+function Facts(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const left = l.lastDay - props.day + 1;
   const c = l.goesCold;
@@ -195,6 +186,12 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
           </span>
         ))}
       </span>
+      {/* The piece its case would give if it closed today (rule 190; Her Mark 4c, K4), beside the pay, its name under the pointer. */}
+      {l.find !== undefined && (
+        <span className="lead-find" data-lead-find={l.find.kind}>
+          <PieceMark piece={l.find} size={24} act={props.act} />
+        </span>
+      )}
       <span style={{ flex: 1 }} />
       {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
@@ -306,6 +303,12 @@ export function LeadCard(props: LeadCardProps) {
   const cases = def === undefined ? [] : leadCases(def);
   const words = useCardWords(l.lead, act);
   const split = l.routes.length > 0;
+  // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
+  const go = !props.follow
+    ? []
+    : (split ? l.routes.map((route, i) => ({ route, i, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i) })) : [{ route: "", i: 0, key: keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null) }]).filter(
+        (g): g is { route: string; i: number; key: string } => g.key !== null,
+      );
   // A lead's own painted card where one exists (W13's `lead/<x>`), else its case's place.
   const own = leadPictures[l.lead];
   const picture = !split && own !== undefined && isReal(own) ? own : null;
@@ -348,16 +351,18 @@ export function LeadCard(props: LeadCardProps) {
             </span>
           )}
         </div>
-        <Facts lead={l} day={obs.run.day} />
-        <div className="lead-go" data-split={split ? "true" : undefined}>
-          {!split ? (
-            <ActionButton actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === null)} moveOn="follow" onPressed={props.onFollow} reason={props.must ? undefined : "Another lead must be followed today."} whyId={props.must ? undefined : props.followWhy}>
-              FOLLOW
-            </ActionButton>
-          ) : (
-            l.routes.map((r, i) => <RouteButton key={r} name={r} other={l.routes.filter((_, j) => j !== i).join(" and ")} hint={l.hints[i] ?? null} actionKey={keyOf(obs, "follow", (a) => a.lead === l.lead && a.route === i)} onPressed={props.onFollow} />)
-          )}
-        </div>
+        <Facts lead={l} day={obs.run.day} act={act} />
+        {go.length > 0 && (
+          <div className="lead-go" data-split={split ? "true" : undefined}>
+            {!split ? (
+              <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
+                FOLLOW
+              </ActionButton>
+            ) : (
+              go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

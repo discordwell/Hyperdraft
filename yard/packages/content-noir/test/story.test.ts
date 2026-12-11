@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ActNo, FlagId, GameState, Line } from "@yard/core";
+import type { ActNo, CaseDef, FlagId, GameState, Line } from "@yard/core";
 import { buildRunExampleState, observe, step } from "@yard/core";
 import { content, leadBringers, leadHooks, noir, toldFromState, toldOf } from "../src/index.ts";
 import type { StateFacts } from "../src/index.ts";
@@ -24,7 +24,7 @@ import { DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, STEWA
 import { DOWN_NUMBER_NINE, UNION_HALL_THE_LAST_RALLY } from "../src/act2/spine.ts";
 import { POLICY_WRITER, WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
-import { THE_READING_ROOM, THE_SPUR } from "../src/act3/spine.ts";
+import { THE_READING_ROOM } from "../src/act3/spine.ts";
 import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
 import { LAPEL_LAMP, WALT_HOME } from "../src/act2/flags.ts";
 import { JOE_PUT_DOWN } from "../src/act3/flags.ts";
@@ -373,7 +373,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
   // Act 3 names him from its cold open, the Ball; Big Sal names his Trust in Act 2's Numbers Man (the words table).
   const ashworth = or(inAct(1, 3), only(HILL_ACCOUNT, A2_4, POLICY_WRITER));
   const sorkin = or(inAct(1), only(A3_4));
-  const pacek = only(A2_2, STEWARD, GLASS_PLATES, THE_SPUR);
+  const pacek = only(A2_2, STEWARD, GLASS_PLATES);
   return {
     Joe: mercer, Mercer: mercer, Whistling: mercer,
     Lottie: lottie, Brandt: lottie,
@@ -474,12 +474,12 @@ describe("the speakers", () => {
   // while its fighter was cast "the special policeman", and a plant standing him on another kind passed every test. An
   // enemy who opens a case is in it from its first turn (rule 175: on the board, or waiting to come in), as the kind and
   // the cast the line names, not only from a later wave a calendar day brings.
+  // Her Mark 4c (story v2 C8): the Ball's opening, Ashworth's, was said by an enemy in no wave until he stood at the
+  // lectern as a person; no case is excepted now.
   it("give every case's opening line by an enemy to one in it from the first turn, by kind and cast", () => {
-    // The Ball's opening is Ashworth's, who is in no wave: story v3 C8 (Act 3's wave) stands him on person.ashworth.
-    const later: Readonly<Record<string, string>> = { the_civic_improvement_ball: "story v3 C8" };
     const bad = Object.values(content.cases).flatMap((c) => {
       const who = c.opening?.who;
-      if (who === undefined || who.by !== "enemy" || later[c.id] !== undefined) return [];
+      if (who === undefined || who.by !== "enemy") return [];
       const slots = [...c.enemies, ...c.waves.filter((w) => w.waits !== undefined || w.turn === 1).flatMap((w) => w.enemies)];
       const there = slots.some((e) => e.enemy === who.enemy && e.ifFlag === undefined && (who.cast === undefined || (e.cast?.cast === "fixed" && e.cast.name === who.cast)));
       return there ? [] : [`${c.id}: ${who.enemy}${who.cast === undefined ? "" : ` cast "${who.cast}"`}`];
@@ -541,6 +541,25 @@ describe("the speakers", () => {
     ]);
     // The picket line's speaker is the special policeman, on the Torpedo he stands on (story v2 C6).
     expect(who(content.cases["coffee_on_the_picket_line_act2" as never]!.opening!)).toBe("enemy torpedo (the special policeman)");
+  });
+
+  // Her Mark 4c (the split's ruling 29): Act 3's spine as Act 2's above. Ashworth says the Ball's two lines as the person
+  // at its lectern and the house's as the enemy come through the glass; Graves says the Mirrors' from his waiting wave;
+  // Dot the Reading Room's. The ten house forms say one line, so the house is read once.
+  it("give Act 3's fight lines the speakers the table's reasons name: Ashworth at the lectern twice, Dot, Graves, Ashworth behind the glass", () => {
+    const who = (l: Line) => (l.who.by === "augie" ? "augie" : l.who.by === "person" ? `person ${l.who.person}` : `enemy ${l.who.enemy}${l.who.cast === undefined ? "" : ` (${l.who.cast})`}`);
+    const said = (c: CaseDef) => [c.opening, ...c.beats.flatMap((b) => [b.line, ...b.steps.map((st) => st.line)])].flatMap((l) => (l === null || l === undefined ? [] : [`${c.id}: ${who(l)}: ${l.says}`]));
+    const spine = ["the_civic_improvement_ball", "the_reading_room", "ashworths_mirrors", "the_ashworth_house_bell_candle"].map((id) => content.cases[id as never]!);
+    expect(spine.flatMap(said)).toEqual([
+      "the_civic_improvement_ball: person ashworth: Ambrose Hale gave his whole life to this city.",
+      "the_civic_improvement_ball: person ashworth: Thank you, Mr. Sloane. I'll read every word.",
+      "the_reading_room: person dot: They've come to burn the books. Don't let them near the table.",
+      "ashworths_mirrors: enemy graves: Mr. Ashworth is not at home, sir.",
+      "the_ashworth_house_bell_candle: enemy ashworth: Come in, Mr. Sloane. One of those windows is yours.",
+    ]);
+    const houses = Object.values(content.cases).filter((c) => c.act === 3 && c.tier === "boss");
+    expect(houses).toHaveLength(10);
+    expect(new Set(houses.map((c) => JSON.stringify(said(c).map((l) => l.slice(l.indexOf(":"))))))).toEqual(new Set([JSON.stringify([": enemy ashworth: Come in, Mr. Sloane. One of those windows is yours."])]));
   });
 
   it("let Augie say no fight line, step line either, and of the seams only closing Act 1's panel 3 and the ending's court line", () => {

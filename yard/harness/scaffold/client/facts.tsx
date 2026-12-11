@@ -58,6 +58,18 @@ export const facts: FactsTable<Shape> = {
     }
     return t;
   },
+  // Where each card the page can name is (page.ts `Says`: a claim of what stays or leaves names `card:<uid>`): the
+  // engine's piles, a card a module stands on its board apart from the spent.
+  where: (o) => {
+    if (o.screen.view !== "encounter") return {};
+    const e = o.screen;
+    const standing = new Set<number>((e.standing ?? []) as readonly number[]);
+    const at: Record<string, string> = {};
+    for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.discard) at[`card:${c.uid}`] = "discard";
+    for (const c of e.exhausted) at[`card:${c.uid}`] = standing.has(c.uid as number) ? "board" : "exhausted";
+    return at;
+  },
   reach: ["hand"],
   // Each figure as the observation holds it: its statuses, and its intent's parts as the chips the screen draws them
   // with (a hit, a guard, a status by its id), or unread when hidden.

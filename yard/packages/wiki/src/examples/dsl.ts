@@ -31,6 +31,8 @@ export type InCase = {
   readonly difficulty?: Difficulty;
   /** The day the case is played on (default 3). */
   readonly day?: number;
+  /** The act the run is in (default the first; rule 136 reads it). */
+  readonly act?: 1 | 2 | 3;
   readonly soured?: boolean;
   readonly seed?: number;
 };
@@ -45,6 +47,7 @@ export function inCase(c: string, o: InCase): RunExampleSetup {
     difficulty: o.difficulty ?? "regular",
     seed: o.seed ?? 1,
     start: { at: "case", day, case: id, soured: o.soured ?? false },
+    ...(o.act === undefined ? {} : { act: o.act }),
     hp: o.hp ?? 70,
     gold: o.gold ?? 99,
     deck: o.deck,
