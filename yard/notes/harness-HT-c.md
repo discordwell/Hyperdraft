@@ -45,6 +45,9 @@ delve's 89 read as a note's excuse, every one a real excuse; the 13 that name a 
   gives both a name and a sentence meaning (yard-her-acts `packages/content-noir/src/flags.ts`: "You have Mr.
   Ashworth's letter.", "You went through Sorkin's pawn tickets."), which `standsAsClause` passes. Merge the wave before
   or with this, or `packages/wiki/test/build.test.ts` and `pnpm game`'s wiki step fail on four-dollars.
+- `packages/sim/test/contract/herd.test.ts:146` pins the caged line unnumbered beside its standing twin, the reading
+  ask T5-foe-names mends: it reads `"\n  Scaffold Dummy 1 is roped in.\n"` now (`863953d2f`), as the same test's line
+  100 already reads the narration. `pnpm game`'s fast tests fail on it until the checker moves it.
 - Lines this builder needed in files not its own, each for an ask answered only in part:
   - `packages/core/src/content.ts`: `Speaker`'s hero as `{ by: "hero" }` (T4-hero-speaker); `RelicDef.says` read by
     `relicText` where passives say nothing (T4-relic-words); `JunkCardDef.says`, or the hard junk's line, read by the
@@ -126,6 +129,20 @@ The commands, from `yard/` on the trunk after the merge:
   the gate.
 - **The first game:** nothing; its text digest holds. Its wave's sentence meanings for `letter_found` and
   `sorkin_tickets` make its wiki pass `flag-clauses`.
+
+## Suites at the head (`62f13649a`, the trunk unmoved since the cut)
+
+- `pnpm typecheck`: red only in `games/delve/client` and its test project (the trunk's own, `table.tsx`).
+- `harness/test` 464 of 464; `harness/brief/test` 91; `harness/checks/story/test` 54 and 1 skipped;
+  `harness/intake/test` 129; `harness/test/lanes-run` green; `harness/checks/screen/test` 232;
+  `harness/test/dryrun` 38 of 38 (546 s under a load near 50).
+- `packages/shell` 334; `packages/protocol` 254; `packages/lint` 12; the scaffold's (in `harness/test`); `loops`
+  `game-arg`, `client`, `typecheck` green; `pnpm yard ledger check`: ok.
+- `pnpm game --game four-dollars --workers 2` (505.6 s): the text digest holds (`packages/sim/test/text-digest.test.ts`
+  green). Red: the wiki's `flag-clauses` on the first game's two noun-phrase flags (waits on its wave, above) and
+  `herd.test.ts:146` (the checker's line, above). Two other reds that run found were mended (`62f13649a`): core's
+  determinism lint read the clause test's regex literals as division, and `loops/client.test.ts` had not followed the
+  scaffold's test project, a base failure.
 
 ## Principles that shaped it
 
