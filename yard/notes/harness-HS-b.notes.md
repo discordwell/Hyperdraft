@@ -88,3 +88,7 @@ of fights, -0.78; dealt as any other card +0.45; the rule lowers the deck by 1.2
 "lowers" the deck for the starter's own Cairn and Lampstone with this player: a player that cannot use a first Cairn
 (LN90) more likely than a game fault; waits on A's player. Struck Lode +1.80 (expert +1.99), as WHY's +1.78. No flips:
 the two players are near one. Boss reading: as predicted, act 1 and 2 read, all under the line, act 3 unread.
+- The delve growth measure stalled on its table arm (65 of 200 chunks for over 20 minutes at 200% CPU): a run that
+  never ends spends the step cap one slow search at a time. A census fight now stops at 100 player turns as stalled and
+  is scored as it stood (f5e8d4a77); the stalled runs are printed. Stopped my run (pid 81118 and its script) and ran the
+  rest again: the WHY build, beast's census and boss, then both growth measures.

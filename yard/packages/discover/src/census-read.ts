@@ -37,6 +37,8 @@ export type CensusMeasured = {
   readonly deck: readonly string[];
   /** Every card a player can be offered, read. */
   readonly cards: readonly { readonly card: string; readonly name: string }[];
+  /** Every card's name in the game, by id (a rule's reading names the starter's cards too). */
+  readonly names?: Readonly<Record<string, string>>;
   /** The starter's cards that count or lift others, as the modules state them. */
   readonly engine: readonly string[];
   readonly arms: readonly ArmResult[];
@@ -221,7 +223,7 @@ export function feedsOf(card: ArmResult, dead: ArmResult): CardRead["feeds"] {
 
 export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
   const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
-  const nameOf = new Map(m.cards.map((c) => [c.card, c.name] as const));
+  const nameOf = new Map([...Object.entries(m.names ?? {}), ...m.cards.map((c) => [c.card, c.name] as const)]);
   const players = m.players.flatMap((p) => {
     const base = byId.get(armId(p.name, "base"));
     const dead = byId.get(armId(p.name, "dead"));

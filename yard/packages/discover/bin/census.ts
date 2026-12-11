@@ -78,6 +78,7 @@ const result: CensusMeasured = {
   starter,
   deck: censusDeck(game, difficulty, []).map((c) => c.card),
   cards: cards.map((c) => ({ card: c, name: defs[c]?.name ?? c })),
+  names: Object.fromEntries(Object.values(defs).map((d) => [d.id, d.name] as const)),
   engine: engineCards,
   arms,
   spent: { runs: arms.reduce((n, a) => n + a.runs.length, 0), threadHours: Math.round((pool.threadSeconds() / 3600) * 1000) / 1000 },
