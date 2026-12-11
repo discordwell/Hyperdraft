@@ -376,6 +376,11 @@ into the pen and who is caught before the press.
   `loseHp`/`dealHit`, so each is an `hp` event the lab counts as damage dealt. A module that writes `hp` directly is
   not read.
 - **`value`**: what the module's state and its removals are worth at the leaf, so the lab's pilot plays the press.
+  Price a removal above the room it brings in: the stress fills a room again only once it is cleared, and a pilot that
+  sees a full room walk in leaves the last foe at 0 rather than clear it. On the HR check's scratch game, a cage worth
+  its foe's health left the boss's room stalled from turn 5 (the base's damage a turn late fell from 8.2 to 1.0, and a
+  scaler's partner went unread); worth ten times it, the room kept clearing. Price what the module keeps too (a
+  growing count, a store of power): a card whose payoff is only module state is never played otherwise.
 - **`scales`** for every card carrying the module's data, as before.
 - A game whose hand grows with its deck needs no statement: the measure reads a fight's first hand with the starter
   and with six cards more (`drawGrowsWithDeck`), and then reads each deck against a base of its own size (`sized`).
