@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-11T21:49:53.822Z",
+  "at": "2026-12-11T22:01:14.093Z",
   "machine": {
     "mechanicsHash": "4fdf450b51f82ac3",
     "contentHash": "f0da7b7fc78dcf01",
-    "commit": "0b58877f98b9",
-    "load": 20.93
+    "commit": "baf140db8f70",
+    "load": 9.14
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -117,8 +117,7 @@
     "screen.truth": "gate",
     "screen.words-at-rest": "advisory",
     "screen.words-at-rest-fight": "gate",
-    "words.cold-read-list": "advisory",
-    "run.stage-end": "gate"
+    "words.cold-read-list": "advisory"
   },
   "verdicts": [
     {
@@ -133,8 +132,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "delve's composed screens (final/voxel/screens)\npictures: 40 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 71.0% (the picked style's own kept screens); 0 of 25 out: pass\n  meadow-1024x768.png: 4.69 hues, figure band 8.8% at 1024 wide (line 12.1%), strong colour 81.5%\n  meadow-1280x720.png: 4.81 hues, figure band 7.8% at 1280 wide (line 11.4%), strong colour 77.6%\n  meadow-1440x900.png: 4.70 hues, figure band 7.8% at 1440 wide (line 11.2%), strong colour 84.0%\n  meadow-1920x1080.png: 4.71 hues, figure band 7.1% at 1920 wide (line 10.5%), strong colour 75.5%\n  meadow-2560x1440.png: 4.71 hues, figure band 7.1% at 2560 wide (line 10.7%), strong colour 75.5%\n  old-country-1024x768.png: 4.31 hues, figure band 8.9% at 1024 wide (line 12.1%), strong colour 77.2%\n  old-country-1280x720.png: 4.11 hues, figure band 8.5% at 1280 wide (line 11.4%), strong colour 75.1%\n  old-country-1440x900.png: 4.19 hues, figure band 8.0% at 1440 wide (line 11.2%), strong colour 80.5%\n  old-country-1920x1080.png: 4.19 hues, figure band 7.3% at 1920 wide (line 10.5%), strong colour 72.9%\n  old-country-2560x1440.png: 4.18 hues, figure band 7.3% at 2560 wide (line 10.7%), strong colour 72.9%\n  old-country-8-1024x768.png: 4.05 hues, figure band 9.8% at 1024 wide (line 12.1%), strong colour 77.8%\n  old-country-8-1280x720.png: 3.90 hues, figure band 9.6% at 1280 wide (line 11.4%), strong colour 75.9%\n  old-country-8-1440x900.png: 3.96 hues, figure band 9.0% at 1440 wide (line 11.2%), strong colour 81.3%\n  old-country-8-1920x1080.png: 3.95 hues, figure band 8.3% at 1920 wide (line 10.5%), strong colour 73.5%\n  old-country-8-2560x1440.png: 3.95 hues, figure band 8.4% at 2560 wide (line 10.7%), strong colour 73.5%\n  run-1024x768.png: 4.39 hues, figure band 10.4% at 1024 wide (line 12.1%), strong colour 82.5%\n  run-1280x720.png: 4.46 hues, figure band 8.2% at 1280 wide (line 11.4%), strong colour 74.7%\n  run-1440x900.png: 4.67 hues, figure band 8.1% at 1440 wide (line 11.2%), strong colour 81.7%\n  run-1920x1080.png: 4.66 hues, figure band 7.2% at 1920 wide (line 10.5%), strong colour 73.3%\n  run-2560x1440.png: 4.65 hues, figure band 7.2% at 2560 wide (line 10.7%), strong colour 73.3%\n  stair-1024x768.png: 4.34 hues, figure band 9.9% at 1024 wide (line 12.1%), strong colour 79.3%\n  stair-1280x720.png: 4.23 hues, figure band 9.3% at 1280 wide (line 11.4%), strong colour 76.3%\n  stair-1440x900.png: 4.31 hues, figure band 9.4% at 1440 wide (line 11.2%), strong colour 82.3%\n  stair-1920x1080.png: 4.33 hues, figure band 8.7% at 1920 wide (line 10.5%), strong colour 74.0%\n  stair-2560x1440.png: 4.33 hues, figure band 8.7% at 2560 wide (line 10.7%), strong colour 73.8%\nscenes: 15 scenes, hues at least 2.47 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 0 of 15 out: pass\n  scenes/intro-1-1024x768.png: 2.68 hues, figure band 5.7% at 1024 wide, strong colour 59.7%\n  scenes/intro-1-1280x720.png: 2.67 hues, figure band 6.2% at 1280 wide, strong colour 44.7%\n  scenes/intro-1-1440x900.png: 2.62 hues, figure band 5.9% at 1440 wide, strong colour 56.5%\n  scenes/intro-1-1920x1080.png: 2.61 hues, figure band 6.2% at 1920 wide, strong colour 51.1%\n  scenes/intro-1-2560x1440.png: 2.61 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-2-1024x768.png: 3.43 hues, figure band 6.1% at 1024 wide, strong colour 59.8%\n  scenes/intro-2-1280x720.png: 3.45 hues, figure band 6.3% at 1280 wide, strong colour 44.8%\n  scenes/intro-2-1440x900.png: 3.38 hues, figure band 6.0% at 1440 wide, strong colour 56.5%\n  scenes/intro-2-1920x1080.png: 3.36 hues, figure band 6.2% at 1920 wide, strong colour 51.0%\n  scenes/intro-2-2560x1440.png: 3.37 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-3-1024x768.png: 3.54 hues, figure band 4.9% at 1024 wide, strong colour 61.0%\n  scenes/intro-3-1280x720.png: 3.56 hues, figure band 6.0% at 1280 wide, strong colour 45.8%\n  scenes/intro-3-1440x900.png: 3.49 hues, figure band 4.7% at 1440 wide, strong colour 57.6%\n  scenes/intro-3-1920x1080.png: 3.48 hues, figure band 5.1% at 1920 wide, strong colour 52.1%\n  scenes/intro-3-2560x1440.png: 3.49 hues, figure band 5.3% at 2560 wide, strong colour 51.9%"
@@ -150,8 +149,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "9760 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -167,8 +166,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "entries": [
         {
@@ -746,8 +745,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "9760 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 108970 claims read, 108970 held to the engine's step, 0 not, 0 unread"
@@ -763,8 +762,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -779,8 +778,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
     },
@@ -795,8 +794,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; allowed on 5 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Brace # #~# (10), text:Drystone Wall # # +# (5), text:Lampstone # (5)"
@@ -812,8 +811,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "entries": [],
       "evidence": "320 pages, client build b57ee71c01db, walker fec8626f4ead; no control under another (advisory: a list, it blocks nothing)"
@@ -829,8 +828,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 320 pages drawn on the shell: 0 dress parts and 0 lines said over a stage read; 0 pages of a game's own client, which has no frame"
@@ -846,8 +845,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 220 fight pages read; the least tallest figure stands 30.3% of its screen's height (the line 20.8%)"
@@ -863,8 +862,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 515 intent chips and 90 status chips read"
@@ -880,8 +879,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 0 cards in reach read under a pending choice; 1245 cards in reach read on a play turn, the least shown 1"
@@ -897,8 +896,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 10 pages offer ways on; a harder way on 5 of them"
@@ -914,8 +913,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the intro: 3 screens; words a screen 1: 11, 2: 18, 3: 30"
@@ -931,8 +930,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; no run page declares a map of branching paths: the rule asks nothing of this run"
@@ -948,8 +947,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (250)"
@@ -965,8 +964,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "6 screens, 2681 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-11T21:29:19.145Z, client build b57ee71c01db; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
@@ -982,8 +981,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the game declares no scene by row and no page plays one: nothing to read"
@@ -999,8 +998,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the faintest text 3.75:1 (\"Hidden\", names-faces @1280x720) against a floor of 2.5:1; 670 of 11964 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
@@ -1016,8 +1015,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; the smallest text by size: 1024x768 8.06 px (floor 8), 1280x720 7.56 px (floor 7.5), 1440x900 8.93 px (floor 8), 1920x1080 10.71 px (floor 9.5), 2560x1440 14.28 px (floor 13); with Names on (30 pages): 1024x768 8.66 px, 1280x720 8.12 px, 1440x900 8.66 px, 1920x1080 10.4 px, 2560x1440 13.86 px"
@@ -1033,8 +1032,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 320 pages: 725 figures and 780 controls with an action held to the state; 0 pages whose facts say nothing of the state"
@@ -1050,8 +1049,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "entries": [],
       "evidence": "320 pages, client build b57ee71c01db, walker fec8626f4ead; 0 over their screen's budget (advisory: a list, it blocks nothing)"
@@ -1067,8 +1066,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "faults": [],
       "evidence": "320 pages (64 frames at 5 sizes), client build b57ee71c01db, walker fec8626f4ead; no fault; 220 fight pages, the most words at rest 24 against 30"
@@ -1084,8 +1083,8 @@
         "seeds": "none",
         "mechanicsHash": "4fdf450b51f82ac3",
         "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
+        "commit": "baf140db8f70",
+        "load": 9.14
       },
       "evidence": "1 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game delve --question words)",
       "faults": [
@@ -1097,35 +1096,8 @@
           "fix": null
         }
       ]
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "4fdf450b51f82ac3",
-        "contentHash": "f0da7b7fc78dcf01",
-        "commit": "0b58877f98b9",
-        "load": 20.93
-      },
-      "faults": [
-        {
-          "code": "diff.shrink",
-          "path": "yard/games/delve/client/test/pages.test.tsx",
-          "message": "shrank from 152 to 32 lines with no stated reason (P11); a checkpoint with --shrinks yard/games/delve/client/test/pages.test.tsx=<reason> states one",
-          "row": "P11",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end refused: diff.shrink"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

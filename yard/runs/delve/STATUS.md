@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: at a stop
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -7,7 +7,7 @@ Bill: 70.9 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 116 rows; 110 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
+Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -18,16 +18,16 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | ready | 12 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
-| T8 | pending | 3 | following |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8 |  |
+| T7 | done, listed | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
+| T8 | done, passed | 3 | following |  |  |  |
+| A1 | held | 1 | first |  | stop 1 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | pending | 1 | first |  | needs T8 |  |
+| G1 | held | 1 | first |  | stop 1 |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 37 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
+## Open asks: 38 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
@@ -84,6 +84,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-loop-projects (to harness, about yard/loops/client.test.ts): pnpm game --game delve is red on one harness test at the lane's head and on the trunk, with nothing of the game's in it: loops/client.te
 - T7-map-gate-zero (to harness, about yard/harness/checks/screen/map-shows-ahead.check.ts): screen.map-shows-ahead and screen.scene-shown pass on 'examined 0' for a game whose run page offers ways on a 
 - T7-names-fit-room (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, a card face whose marks' names need more lines than its text box holds does not fit at 1024 by 768 and 12
+- T7-shrink-early (to harness, about yard/harness/run/guard.ts): The shrink rule (guard.ts diff.shrink, P11) is read only at a stage's end, after every other gate check passes, and no brief tells a unit
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p

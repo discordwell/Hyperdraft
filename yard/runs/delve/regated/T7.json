@@ -1,0 +1,8 @@
+[
+  {
+    "round": 11,
+    "why": "the one fault of round 11's gate was run.stage-end's unstated shrink of client/test/pages.test.tsx; the reason is stated in the lane (checkpoint dc643dd35, no file changed: round 9 moved its eight tests whole to run-page.test.tsx, where all eight run), and the harness now reads such a commit as no change of the lane",
+    "at": "2026-12-11T21:58:13.409Z",
+    "trunk": "b696f2229240dd2a4004ff7ecd697334de3b2f9a"
+  }
+]
