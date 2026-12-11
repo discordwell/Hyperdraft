@@ -303,9 +303,10 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
       </button>
       {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
           card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. The door
-          gives the file its key while the file is open, so one control carries it. */}
+          gives the file its key while the file is open, so one control carries it. It stands above the foot's row: Act
+          3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
       {way !== null && (
-        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 20 }}>
+        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 84 }}>
           <span data-file-way-on={way.to === "walk" ? "walk" : way.lead}>{wayLabel(way)}</span>
         </ActionButton>
       )}
