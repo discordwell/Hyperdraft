@@ -128,7 +128,34 @@ const TRUST: Run = { text: "Ashworth Trust", ink: "print" };
 
 const PAINTING = [1672, 941] as const;
 
-/** Every painting with words set on it, by its art key. */
+/**
+ * A key of SET_WORDS for a picture the game shows in more than one place with words on it in only one (Her Mark 4b,
+ * W11): its art key, `@`, and that place. The tag channel lays the same toe tag for every lead it brings, so Doc's day-5
+ * tag is keyed by act and day (`office/prop/tag@act2-day5`); the door's note for every note, so Pour Night's is keyed by
+ * its lead.
+ */
+export const wordsKey = (art: string, where: string): string => `${art}@${where}`;
+/** The art key a SET_WORDS key draws on. */
+export const artOf = (key: string): string => key.split("@")[0]!;
+/** The words key of the toe tag, note or paper an act's day lays in the office, when that day's has words set on it. */
+export const dayWords = (art: string, act: number, day: number): string | null => {
+  const k = wordsKey(art, `act${act}-day${day}`);
+  return SET_WORDS[k] === undefined ? null : k;
+};
+/** The words key of the thing a lead brings (its note, its card), when that lead's has words set on it. */
+export const leadWords = (art: string, lead: string): string | null => {
+  const k = wordsKey(art, lead);
+  return SET_WORDS[k] === undefined ? null : k;
+};
+
+/** A turned blank as a quad, from its middle, its size and its turn in degrees, in the painting's pixels. */
+function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad {
+  const t = (deg * Math.PI) / 180;
+  const at = (dx: number, dy: number): Pt => [Math.round(cx + dx * Math.cos(t) - dy * Math.sin(t)), Math.round(cy + dx * Math.sin(t) + dy * Math.cos(t))];
+  return [at(-w / 2, -h / 2), at(w / 2, -h / 2), at(w / 2, h / 2), at(-w / 2, h / 2)];
+}
+
+/** Every painting with words set on it, by its art key (or its art key and the one place it carries them: `wordsKey`). */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   // The intro's panel 2 sets no words: Ida's paper lies folded in thirds in her handkerchief (the words table,
   // 2026-12-09; first-run.new.md screen 6). Its foot is set once, large, on panel 4.
@@ -257,7 +284,19 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   },
   "close/last_rally": {
     size: PAINTING,
-    blocks: laid({ text: "Pay to the order of the Ashworth Trust", ink: "stamp" }, [{ at: [[766, 492], [1095, 515], [1090, 587], [760, 564]], inset: 3, lines: [4, 4], size: 29 }]),
+    blocks: [
+      ...laid({ text: "Pay to the order of the Ashworth Trust", ink: "stamp" }, [{ at: [[766, 492], [1095, 515], [1090, 587], [760, 564]], inset: 3, lines: [4, 4], size: 29 }]),
+      // The years on the three brass plaques the painting hangs under the portraits, one face in each, so every run's rally
+      // shows the family resemblance (the Her Mark 4b look, finding 4: the fight's plate paints no plaques, so it showed
+      // only after Glass Plates). Each plaque measured on close.last_rally between its edges, tilted with it; a year sits
+      // between its two screws, at 26 so a year reads at 14 px in a 1024 window (gfx/input/set-words.spec). The fight's
+      // plate takes the same string once the art run paints its blanks.
+      ...laid({ text: "1889 · 1909 · 1929", ink: "print" }, [
+        { at: [[906, 349], [1013, 342], [1013, 371], [906, 378]], inset: 2, lines: [1], size: 26 },
+        { at: [[1181, 336], [1293, 327], [1293, 356], [1181, 365]], inset: 2, lines: [2], size: 26 },
+        { at: [[1477, 327], [1594, 318], [1594, 348], [1477, 357]], inset: 2, lines: [2], size: 26 },
+      ]),
+    ],
   },
   "close/sluice_gate": {
     size: PAINTING,
@@ -288,6 +327,34 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
   "close/bag_man": {
     size: PAINTING,
     blocks: laid({ text: "Deposit · Hale-for-Mayor Committee", ink: "pen" }, [{ at: [[527, 528], [1061, 414], [1089, 546], [555, 660]], inset: 8, lines: [{ n: 1, ink: "print", size: 48 }, 3], size: 42 }]),
+  },
+  // Down Number Nine (Her Mark 4b, W11): the stencil on the two crates going up the shaft, two lines a crate, on the
+  // panels words-art-report.md measured (blank.py's clear boxes, 4 px inside each painted panel; blanks.jsonl). The
+  // walt_home picture has no crates.
+  "close/down_number_nine": {
+    size: PAINTING,
+    blocks: laid({ text: "Consigned to C. Ashworth · Civic Improvement League · Crown Hill", ink: "print" }, [
+      { at: [[762, 294], [1204, 294], [1204, 394], [762, 394]], inset: 4, lines: [2, 3], size: 40 },
+      { at: [[758, 570], [1216, 570], [1216, 672], [758, 672]], inset: 4, lines: [3, 3], size: 40 },
+    ]),
+  },
+
+  // --- Act 2's office (Her Mark 4b, W11). Day 5: Doc's toe tag through the slot, opened large, in pencil, on the tag's
+  // face between its eyelet (about 215, 152, r 52) and its cut corners, along its long edges (27 degrees), measured on
+  // the painting's yellow (office.prop.tag, 744 x 512). The tag channel lays the same picture for other leads, with none.
+  [wordsKey("office/prop/tag", "act2-day5")]: {
+    size: [744, 512],
+    blocks: laid({ text: "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?", ink: "pencil" }, [{ at: turned(452.5, 285.4, 418, 250, 27), inset: 6, lines: [3, 5, 3, 3, 4], size: 36 }]),
+  },
+  // Pour Night's note (act2.pictures.md: no portrait; the note in its lead card's corner in a miner's block capitals,
+  // legible), pencilled between the rules of a sheet torn from a pad. The painted note (office/prop/note) is crumpled and
+  // already scribbled on, so the note is a stand-in drawn in code (draw/hub.ts, `office/prop/note.pour_night`, for the
+  // art run) with its rules left blank: the sheet 500 x 452 about (300, 256) turned -4 degrees, its rules 46 apart from
+  // y 96. The words go right of its margin, a line between each two of its first seven rules: the block 404 x 276 about
+  // the sheet's (330, 234), turned with it (to 328.4, 232 in the picture).
+  [wordsKey("office/prop/note.pour_night", "a2_6_pour_night")]: {
+    size: [600, 512],
+    blocks: laid({ text: "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.", ink: "pencil" }, [{ at: turned(328.4, 232, 404, 276, -4), lines: [2, 2, 3, 4, 4, 4], size: 32 }]),
   },
 
   // Act 3.

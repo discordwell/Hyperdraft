@@ -64,14 +64,13 @@ const PLACES: Readonly<Record<string, Place>> = {
   "a2.call": { none: "no act call (W3)" },
   "a2.office": { none: "the office's caption and tooltip are cut (W4)" },
   "a2.section-four": { case: "section_four", in: "frame" },
-  // The table: Nell's words "go on Down Number Nine's lead card" (plan:STORY.md §5.2 [Arrives]), which the game gives
-  // the midpoint's lead; the close is drawn (§5.2 [Close]).
-  "a2.down-nine": { card: "a2_midpoint_union_hall_thursday_night" },
+  // Built (Her Mark 4b, story v2 C4): Nell's card brings it, the Miner opens it, and its close is drawn with no words.
+  "a2.down-nine": { case: "down_number_nine" },
   "a2.day5": { none: "the toe tag's words are painted (plan:STORY.md §10.2)" },
   "a2.day7": { none: "an arrival is a picture (W4)" },
   "a2.day9": { none: "an arrival is a picture (W4)" },
   "a2.day10": { none: "the handbill's words are painted" },
-  "a2.rally": { case: "union_hall_thursday_night", in: "frame" },
+  "a2.rally": { case: "union_hall_the_last_rally", in: "frame" },
   "a2.gate": { case: "sluice_gate_nine" },
   "a2.molly-b": { case: "crates_off_the_molly_b" },
   "a2.steward": { case: "the_steward_in_the_footing" },
@@ -108,6 +107,10 @@ const PLACES: Readonly<Record<string, Place>> = {
 
 /** The game's speaker ids the bible's cast names otherwise: a person's, a fighter's cast name, a bust's. */
 const CAST: Readonly<Record<string, string>> = {
+  // Act 2's Hale is a second enemy id beside Act 3's until C10 (the split's ruling 1); one person in the bible.
+  mayor_hale: "hale",
+  // The Miner (the kind's id stays `sandhog`, the split's ruling 3).
+  sandhog: "miner",
   desk_sergeant: "sergeant",
   big_sal: "sal",
   cobbler: "feld",
@@ -121,23 +124,18 @@ const CAST: Readonly<Record<string, string>> = {
 };
 /**
  * The spoken lines the game does not build yet (`plan:` and `new:` keys whose text the table keeps), placed in their
- * scene after the game's lines, by the speaker the table's `why` names.
+ * scene after the game's lines, by the speaker the table's `why` names. Act 2's went as Her Mark 4b built them: the
+ * shift boss's beat line, Dunne's shout and Hale's line over the book are the game's.
  */
 const PLANNED: Readonly<Record<string, readonly { readonly key: string; readonly by: string }[]>> = {
-  "a2.section-four": [{ key: "new:fight:section_four:beat-line", by: "shift_boss" }],
-  "a2.rally": [{ key: "plan:STORY.md §5.2 [Steps, the build's numbers re-keyed] #2", by: "dunne" }],
-  "a2.gate": [{ key: "plan:STORY.md §5.2 [Together]", by: "hale" }],
   "a3.house": [{ key: "plan:STORY.md §5.3 [Behind the glass]", by: "ashworth" }],
 };
 
 /**
- * Lines the game gives a stand-in until the story build makes the plan's boss and his man (the table's `why`): Hale
- * says "The water's fine." ("Hale replaces Dunne"), and Dunne tells the Rally's floor Augie is company.
+ * Lines the game gives a stand-in until the story build makes the speaker the plan names (the table's `why`). None since
+ * Her Mark 4b: Hale says "The water's fine." and Dunne tells the Rally's floor Augie is company, each as the game has it.
  */
-const SPOKEN: readonly { readonly scene: string; readonly says: RegExp; readonly by: string }[] = [
-  { scene: "a2.gate", says: /The water's fine/, by: "hale" },
-  { scene: "a2.rally", says: /a company man/, by: "dunne" },
-];
+const SPOKEN: readonly { readonly scene: string; readonly says: RegExp; readonly by: string }[] = [];
 
 /** A line that hints at the turn (default 7), with nothing said beside it to explain it: the plan's fifth tapping. */
 const HINTED: readonly { readonly scene: string; readonly says: RegExp; readonly hint: NonNullable<Line["hint"]> }[] = [
@@ -173,6 +171,9 @@ const sceneOf = (key: string): Scene => {
 };
 const cases = noir.content.cases as Readonly<Record<string, (typeof noir.content.cases)[keyof typeof noir.content.cases]>>;
 
+/** A case's step lines (rule 175, said as each step fills), which the story checks' reader does not read: in beat order. */
+const stepLines = (id: string): Line[] => (cases[id]?.beats ?? []).flatMap((b) => b.steps.flatMap((st) => (st.line === undefined ? [] : [core(st.line)])));
+
 function told(place: Place): Told {
   if ("none" in place) return { lines: [] };
   if ("intro" in place)
@@ -195,11 +196,12 @@ function told(place: Place): Told {
     return { opening: as(brought.opening), lines: [], close: { by: "narrator", text: "" } };
   }
   const s = sceneOf(place.case);
-  if (place.in !== "frame") return { ...(s.opening === undefined ? {} : { opening: as(s.opening) }), lines: (s.lines ?? []).map(as), ...(s.close === undefined ? {} : { close: as(s.close) }) };
+  const steps = stepLines(place.case);
+  if (place.in !== "frame") return { ...(s.opening === undefined ? {} : { opening: as(s.opening) }), lines: [...(s.lines ?? []), ...steps].map(as), ...(s.close === undefined ? {} : { close: as(s.close) }) };
   const k = cases[place.case]!;
   const opens = k.opening === null ? null : core(k.opening);
   const rest = (s.lines ?? []).filter((l) => opens === null || l.by !== opens.by || l.text !== opens.text);
-  return { opening: as(opens ?? { by: "narrator", text: k.name }), lines: rest.map(as), ...(s.close === undefined ? {} : { close: as(s.close) }) };
+  return { opening: as(opens ?? { by: "narrator", text: k.name }), lines: [...rest, ...steps].map(as), ...(s.close === undefined ? {} : { close: as(s.close) }) };
 }
 
 /** A scene's lines with the plan's lines after the game's, and each line's dates. */

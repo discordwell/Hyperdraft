@@ -137,6 +137,13 @@ function said(line: Line, before: Observation, after: Observation, w: Words): st
   return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
 }
 
+/** Rule 184: the bystanders who leave, named as the screen before named them. */
+function leaving(who: readonly string[], before: Observation): string {
+  const people = before.screen.view === "encounter" ? before.screen.stage.people : [];
+  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? p);
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+}
+
 /** Rules 176, 180, 182: why a wave comes in, in a few words. */
 const WAVE_IN: Readonly<Record<WaveWhy, string>> = {
   turn: "More come in.",
@@ -454,9 +461,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
         else if (e.added < 0 && !inSpend) heldOut = true;
         break;
-      case "stepFilled":
+      case "stepFilled": {
         lines.push(`${n.step(e.step)} is filled.`);
+        // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
+        if (e.line !== undefined) lines.push(said(e.line, before, after, w));
+        // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
+        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before)}.`);
         break;
+      }
       case "rewritten":
         lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
@@ -501,6 +513,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "day":
+        // A map's scenes of the row the day comes to are said by the screen after this step, which shows them (text.ts).
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;
       case "leadGone":

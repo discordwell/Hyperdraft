@@ -26,16 +26,18 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
+import { plainWhy } from "./why.ts";
 
 /** The key that selects the card in slot `index` (SPEC §6.12): 1 to 9, then 0. */
 export function slotKey(index: number): string {
   return index === 9 ? "0" : String(index + 1);
 }
 
-/** Why a card cannot be played, in a sentence: the core's reason (request K5's field, `why`). */
+/** Why a card cannot be played, in a sentence: the core's reason (request K5's field, `why`), with no rule's number. */
 export function cannotPlay(face: HandCardView | null): string {
-  if (face === null || face.why === null) return "You cannot play this now.";
-  return `You cannot play this now: ${face.why}.`;
+  const why = face === null || face.why === null ? null : plainWhy(face.why);
+  if (why === null) return "You cannot play this now.";
+  return `You cannot play this now: ${why}.`;
 }
 
 /**

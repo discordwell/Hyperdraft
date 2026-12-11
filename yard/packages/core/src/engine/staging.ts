@@ -2,13 +2,13 @@
 // step Augie stands at, the line on screen, and a beat opening. Nothing here
 // changes what any rule does. Unit: engine (U1).
 
-import type { StepKey } from "../ids.ts";
+import type { PersonId, StepKey } from "../ids.ts";
 import type { CaseDef, EnemySlot, Line } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { caseDef } from "./lookup.ts";
-import { openBeatIndex, openSteps } from "../query.ts";
-import { beatLine, beatStart } from "../stage.ts";
+import { openBeatIndex, openSteps, progressSteps } from "../query.ts";
+import { beatLine, beatStart, peopleIn, stepLine } from "../stage.ts";
 
 /** Augie goes to work a main step (he puts symbols on it, or it is what the beat has left): to its spot and pose, if he is not there already. */
 export function workStep(es: EncSim, key: StepKey): void {
@@ -18,11 +18,11 @@ export function workStep(es: EncSim, key: StepKey): void {
 }
 
 /**
- * Rule 175: a beat's line is said unless its speaker is an enemy that has left
- * the fight, one neither on the board nor waiting in a wave still to come. The
- * check (core2-check.md) found Big Sal, put down before anyone talked terms,
- * saying "That's enough talk." as the talk opened his beat. The owner,
- * 2026-12-04: "it should still make sense."
+ * Rule 175: a beat's line, or a step's, is said unless its speaker is an enemy
+ * that has left the fight, one neither on the board nor waiting in a wave still
+ * to come. The check (core2-check.md) found Big Sal, put down before anyone
+ * talked terms, saying "That's enough talk." as the talk opened his beat. The
+ * owner, 2026-12-04: "it should still make sense."
  */
 function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
   if (line === null || line.who.by !== "enemy") return line;
@@ -63,7 +63,25 @@ export function openNextBeat(es: EncSim, was: number): void {
   es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
 }
 
-/** Rule 175 and a beat's line show until your next action. */
+/**
+ * Rules 175 and 184 as a main step of beat `beat` fills, read the moment it fills (before its on-fill effect): its own
+ * line if it has one whose speaker is still in the fight (Hale's as the paymaster's book fills; Her Mark 4b ruling 10),
+ * which shows until your next action, and the bystanders in that beat's picture whose `until` it is, who leave it now.
+ */
+export function stepFilledStaging(es: EncSim, key: StepKey, beat: number): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
+  const { enc } = es;
+  const def = caseDef(es.game.content, enc.caseId);
+  const line = lineSaid(es, def, stepLine(def, key));
+  if (line !== null) enc.stage.line = { step: key };
+  // The step itself is marked filled already: those leaving are the ones it now takes out of the picture.
+  const filled = new Set(progressSteps(enc.progress).filter((s) => s.filled && s.key !== key).map((s) => s.key));
+  const leaves = peopleIn(def, beat, (s) => filled.has(s))
+    .filter((p) => p.until === key)
+    .map((p) => p.who);
+  return { ...(line === null ? {} : { line }), ...(leaves.length === 0 ? {} : { leaves }) };
+}
+
+/** Rule 175: a beat's or a step's line shows until your next action. */
 export function clearLine(enc: EncounterState): void {
   enc.stage.line = null;
 }

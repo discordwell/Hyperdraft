@@ -95,6 +95,11 @@ export type ControlFact = {
   readonly why: readonly string[] | null;
   /** Its words' drawn size in window pixels, or null with no words. */
   readonly font: number | null;
+  /**
+   * The words a player reads on it: its own visible text runs, a screen reader's left out (a label clipped to a pixel is
+   * not seen). Absent in a file read before the walker read it.
+   */
+  readonly said?: string;
 };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
@@ -215,6 +220,26 @@ export type MapPartFact = {
   readonly scrolls: boolean;
 };
 
+/**
+ * A part of the frame's dress as drawn (page.ts `ATTR.dress`): which part, where, the words a player reads on it and the
+ * kinds the word counter files them under, and each way it would pass for something to press: it is a control or holds
+ * one, the pointer turns to a hand over it, or it is drawn in a control's own fill and frame.
+ */
+export type DressFact = {
+  readonly part: string;
+  readonly box: Box;
+  readonly shown: boolean;
+  readonly words: string;
+  readonly kinds: readonly string[];
+  readonly pressable: readonly string[];
+};
+
+/**
+ * A line said over the stage (page.ts `ATTR.caption`): its words, how many, its box, and what of the fight it stands
+ * over: `intent:<figure>`, `status:<figure>`, `plate:<figure>`, `card:<uid>`, `control:<id>`.
+ */
+export type CaptionFact = { readonly words: string; readonly tokens: number; readonly box: Box; readonly over: readonly string[] };
+
 /** What the walker reads off one page. */
 export type PageRead = {
   readonly page: PageFacts;
@@ -230,6 +255,9 @@ export type PageRead = {
   readonly numbers: readonly NumberFact[];
   /** The run's map as drawn: every element that draws a stop or a path. Absent in a file read before the walker read it. */
   readonly map?: { readonly stops: readonly MapPartFact[]; readonly paths: readonly MapPartFact[] };
+  /** The frame's dress and the lines said over the stage, as drawn. Absent in a file read before the walker read them. */
+  readonly dress?: readonly DressFact[];
+  readonly captions?: readonly CaptionFact[];
 };
 
 /** One fact file: one frame at one size of the grid. */
@@ -747,7 +775,67 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     paths: [...document.querySelectorAll("[data-path]")].map((el) => mapPart(el, el.getAttribute("data-path")!, null)),
   };
 
-  return { page, game, controls, cards, text, overlays, intents, statuses, plates, numbers, map };
+  // ---- The words a player reads on each control: its own visible runs (page.ts; `screen.dress` reads a fight's). A run
+  // in clear ink, or ink nearly clear, is on the page and read by no one (the HP check: END TURN's words made
+  // transparent beside its picture passed as said).
+  const clearInk = (c: string): boolean => {
+    const m = c.match(/[\d.]+/g);
+    return /^rgba/.test(c) && m !== null && m.length >= 4 && Number(m[3]) < 0.25;
+  };
+  const saidOf = controls.map((): string[] => []);
+  text.forEach((t, j) => {
+    const at = controlOf(textEls[j]!);
+    if (at !== null && t.tokens.length > 0 && !clearInk(t.colour)) saidOf[at]!.push(t.text);
+  });
+  const controlsSaid = controls.map((c, i) => ({ ...c, said: cut(saidOf[i]!.join(" "), 60) }));
+
+  // ---- The frame's dress and the lines said over the stage (page.ts ATTR.dress, ATTR.caption).
+  const paint = (el: Element) => {
+    const st = getComputedStyle(el);
+    const clear = (c: string) => c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
+    return { fill: clear(st.backgroundColor) ? null : st.backgroundColor, frame: parseFloat(st.borderTopWidth) > 0 && st.borderTopStyle !== "none" && !clear(st.borderTopColor) ? st.borderTopColor : null, cursor: st.cursor };
+  };
+  // A control's own look, from every enabled control drawn with a fill and a frame (none of the dress).
+  const looks = new Set<string>();
+  for (const el of controlEls) {
+    if (el.closest("[data-dress]") !== null || (el as HTMLButtonElement).disabled === true) continue;
+    const p = paint(el);
+    if (p.fill !== null && p.frame !== null) looks.add(`${p.fill}|${p.frame}`);
+  }
+  const textOf = (el: Element): readonly number[] => text.flatMap((_, j) => (el.contains(textEls[j]!) ? [j] : []));
+  const dress = [...document.querySelectorAll("[data-dress]")].map((el) => {
+    const runs = textOf(el);
+    const pressable: string[] = [];
+    if (controlOf(el) !== null || el.querySelector(CONTROL) !== null) pressable.push("it is a control, or holds one");
+    for (const e of [el, ...el.querySelectorAll("*")]) {
+      const p = paint(e);
+      if (p.cursor === "pointer" && !pressable.includes("the pointer turns to a hand over it")) pressable.push("the pointer turns to a hand over it");
+      if (p.fill !== null && p.frame !== null && looks.has(`${p.fill}|${p.frame}`) && !pressable.includes("it is drawn in a control's fill and frame")) pressable.push("it is drawn in a control's fill and frame");
+    }
+    return {
+      part: el.getAttribute("data-dress") ?? "",
+      box: boxOf(el.getBoundingClientRect()),
+      shown: shownOf(el),
+      words: cut(runs.map((j) => text[j]!.text).join(" "), 80),
+      kinds: [...new Set(runs.filter((j) => text[j]!.tokens.length > 0).map((j) => String(text[j]!.kind)))],
+      pressable,
+    };
+  });
+  const meets = (a: Box, b: Box) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  const fightParts: { readonly id: string; readonly box: Box }[] = [
+    ...intents.map((x) => ({ id: `intent:${x.of}`, box: x.box })),
+    ...statuses.map((x) => ({ id: `status:${x.owner}`, box: x.box })),
+    ...plates.map((x) => ({ id: `plate:${x.of}`, box: x.box })),
+    ...cards.filter((x) => x.rendered && !x.ghost).map((x) => ({ id: `card:${x.uid}`, box: x.box })),
+    ...controls.filter((x) => x.shown && x.rendered && x.box.w > 0).map((x) => ({ id: `control:${x.id}`, box: x.box })),
+  ];
+  const captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")].filter(shownOf).map((el) => {
+    const box = boxOf(el.getBoundingClientRect());
+    const runs = textOf(el);
+    return { words: cut(runs.map((j) => text[j]!.text).join(" "), 120), tokens: runs.reduce((n, j) => n + text[j]!.tokens.length, 0), box, over: [...new Set(fightParts.filter((x) => meets(x.box, box)).map((x) => x.id))] };
+  });
+
+  return { page, game, controls: controlsSaid, cards, text, overlays, intents, statuses, plates, numbers, map, dress, captions };
 }
 
 // ---------------------------------------------------------------------------

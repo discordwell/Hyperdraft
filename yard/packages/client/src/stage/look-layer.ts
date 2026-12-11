@@ -54,6 +54,8 @@ export class LookLayer {
   private readonly landlord = new Clipped();
   private readonly lamps = new Graphics();
   private readonly level = new Graphics();
+  /** Behind every figure: the water's surface about a person who stands in it upstage, cut at their waterline. */
+  private readonly wading = new Graphics();
   private look: StageLook | null = null;
 
   private readonly track: <T>(p: Promise<T>) => Promise<T>;
@@ -62,7 +64,7 @@ export class LookLayer {
   constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
     this.track = track;
     this.plate = plate;
-    this.back.addChild(this.lamps, this.landlord.root);
+    this.back.addChild(this.lamps, this.landlord.root, this.wading);
     this.lamps.blendMode = "add";
     this.front.addChild(this.level);
   }
@@ -103,18 +105,28 @@ export class LookLayer {
       this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
     }
     this.level.clear();
+    this.wading.clear();
     const v = look.level;
     if (v !== null && v.top < v.floor) {
       const c = LEVEL[v.kind];
       this.level.rect(v.x0, v.top, v.x1 - v.x0, v.floor - v.top).fill({ color: c.fill, alpha: c.alpha });
       this.level.rect(v.x0, v.top, v.x1 - v.x0, 2).fill({ color: c.edge, alpha: 0.8 });
+      // The surface a wading figure stands in, under it: the figure stops at its waterline, so the water seems to close
+      // over the rest (scene.ts wadeIn). Drawn behind the figures, so one standing downstage of them hides it.
+      for (const w of v.wading ?? []) {
+        const pad = (w.x1 - w.x0) * 0.06;
+        const deep = Math.max(6, (w.x1 - w.x0) * 0.05);
+        this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, deep).fill({ color: c.fill, alpha: c.alpha });
+        this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, 2).fill({ color: c.edge, alpha: 0.8 });
+      }
     }
   }
 
   /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level. */
-  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly graded: boolean } {
+  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean } {
     const l = this.look;
-    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, graded: this.gradeKey !== "" };
+    // The level as drawn (K5's check: it matches the meter both ways): the meter's boxes it is drawn at, and its top.
+    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "" };
   }
 
   private texture(c: Clipped, key: string, act: number): void {

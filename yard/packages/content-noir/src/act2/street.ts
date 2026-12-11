@@ -9,13 +9,13 @@ import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIVER, MOTORMAN } from "../people.ts";
 import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, inOrder, later, player, rewrite, rewritten, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
-import { COYLE_ASKING, DUNNE_PAYING } from "./flags.ts";
-import { OLD_SANDHOG, ROSA } from "./people.ts";
-import { BOOKKEEPER, BOOTLEGGER, BOUNCER, BOURBON, FLATFOOT, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
+import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
+import { COFFEE_WAGON, OLD_SANDHOG, ROSA } from "./people.ts";
+import { BOOKKEEPER, BOOTLEGGER, BOUNCER, BOURBON, FLATFOOT, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
-const dunnesTorpedo = wave([later(DUNNE_PAYING, TORPEDO)], 2);
+const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 
 export const POLICY_WRITER = caseId("the_policy_writer_act2");
 export const TUNNEL_MOUTH = caseId("the_tunnel_mouth_act2");
@@ -36,8 +36,8 @@ export const policyWriter: CaseDef = {
   opening: { who: { by: "enemy", enemy: BOOKKEEPER, cast: POLICY_WRITER_NAME }, says: "Play a number, mister. Nickel gets you sixty." },
   people: [],
   // Lint 8: a lookout (a Precinct Dick) beside the writer and his muscle; the two alone sat under Act 2's floor of 9.
-  enemies: [{ enemy: BOOKKEEPER, cast: { cast: "fixed", name: POLICY_WRITER_NAME }, ownStep: stepKey("spot_the_slips") }, cast(BOOTLEGGER, "his muscle"), cast(PRECINCT_DICK, "the lookout"), later(COYLE_ASKING, PRECINCT_DICK)],
-  waves: [dunnesTorpedo, wave([cast(FLATFOOT, "the beat cop"), slot(PRECINCT_DICK), cast(BOOTLEGGER, "the collector"), later(COYLE_ASKING, BOOTLEGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
+  enemies: [{ enemy: BOOKKEEPER, cast: { cast: "fixed", name: POLICY_WRITER_NAME }, ownStep: stepKey("spot_the_slips") }, cast(BOOTLEGGER, "his muscle"), cast(PRECINCT_DICK, "the lookout"), later(SPECIAL_POLICE, PRECINCT_DICK)],
+  waves: [day9Torpedo, wave([cast(FLATFOOT, "the beat cop"), slot(PRECINCT_DICK), cast(BOOTLEGGER, "the collector"), later(SPECIAL_POLICE, BOOTLEGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(
     step("spot_the_slips", "Find the betting slips", [symbols(4, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(BOOKKEEPER, POLICY_WRITER_NAME)] }),
@@ -58,8 +58,8 @@ export const tunnelMouth: CaseDef = {
   people: [],
   // One Bootlegger up top and the cop paid to watch (section 8 said two Bootleggers): beside the tunnel's two more, two
   // left an attack-only deck short (lint 1), each Bottle's Drunk turning its Jabs to misses, and lint 8 over its top.
-  enemies: [slot(BOOTLEGGER), cast(FLATFOOT, "the company cop"), later(COYLE_ASKING, PRECINCT_DICK)],
-  waves: [dunnesTorpedo, wave([cast(BOOTLEGGER, "the night boss"), slot(TORPEDO), later(COYLE_ASKING, GOON)], LAST_WAVE_TURN.normal)],
+  enemies: [slot(BOOTLEGGER), cast(FLATFOOT, "the company cop"), later(SPECIAL_POLICE, PRECINCT_DICK)],
+  waves: [day9Torpedo, wave([cast(BOOTLEGGER, "the night boss"), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal)],
   scene: {
     name: "The Pithead",
     // Two more come up, on turns 2 and 4, and then the night's load is up (section 8 said one each turn while fewer
@@ -106,8 +106,8 @@ export const wakeAtTheAnchor: CaseDef = {
   place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: SANDHOG, cast: BROTHER }, says: "He drank your gin, Feeney. Now he's dead." },
   people: [],
-  enemies: [cast(SANDHOG, BROTHER), cast(BOOTLEGGER, "Feeney"), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([cast(SANDHOG, "the widow's brother"), slot(GOON), later(COYLE_ASKING, BOOTLEGGER)], LAST_WAVE_TURN.normal)],
+  enemies: [cast(SANDHOG, BROTHER), cast(BOOTLEGGER, "Feeney"), later(SPECIAL_POLICE, FLATFOOT)],
+  waves: [day9Torpedo, wave([cast(SANDHOG, "the widow's brother"), slot(GOON), later(SPECIAL_POLICE, BOOTLEGGER)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Wake", pattern: cycle([], [action("a_round_for_the_dead", "A Round for the Dead", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }]), action("a_toast", "A Toast", [])]) },
   beats: inOrder(
     step("get_between_them", "Get between them", [symbols(4, "lips", "key")], { at: 0.34, pose: "lips" }),
@@ -126,8 +126,8 @@ export const raidWagon: CaseDef = {
   opening: { who: { by: "person", person: ROSA }, says: "Sloane! Tell him I only pour the stuff!" },
   people: [{ who: ROSA, at: 0.07 }],
   // Lint 8: the dry squad is two Precinct Dicks; a Flatfoot's opening Hesitate left section 8's pair under the floor.
-  enemies: [slot(PRECINCT_DICK), cast(PRECINCT_DICK, "the dry squad dick"), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([cast(PRECINCT_DICK, "the wagon cop"), slot(TORPEDO), later(COYLE_ASKING, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
+  enemies: [slot(PRECINCT_DICK), cast(PRECINCT_DICK, "the dry squad dick"), later(SPECIAL_POLICE, FLATFOOT)],
+  waves: [day9Torpedo, wave([cast(PRECINCT_DICK, "the wagon cop"), slot(TORPEDO), later(SPECIAL_POLICE, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Wagon", pattern: null },
   beats: [
     together(step("rosas_story", "Back up Rosa's story", [symbols(4, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: ROSA } })),
@@ -144,8 +144,8 @@ export const bagMan: CaseDef = {
   place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
   opening: null,
   people: [],
-  enemies: [cast(PRECINCT_DICK, BAG_MAN_NAME), slot(BOOTLEGGER), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([slot(BOUNCER), slot(GOON), later(COYLE_ASKING, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
+  enemies: [cast(PRECINCT_DICK, BAG_MAN_NAME), slot(BOOTLEGGER), later(SPECIAL_POLICE, FLATFOOT)],
+  waves: [day9Torpedo, wave([slot(BOUNCER), slot(GOON), later(SPECIAL_POLICE, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Lantern Row", pattern: null },
   beats: inOrder(
     step("which_bag", "Find the right bag", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
@@ -155,21 +155,32 @@ export const bagMan: CaseDef = {
 };
 
 const picketLine: Place = { plate: "bg/district/cut", mirror: true, ways: [] };
+const SPECIAL_POLICEMAN = "the special policeman";
 
-/** Coffee on the side: the old sandhog at his barrel, the scabs who took the strikers' coffee. */
+/**
+ * Coffee on the side: the old miner at his barrel, on his own figure; the special policeman who took the strikers' coffee
+ * stands on a Torpedo and speaks as one (story v2 C6); the strikers' urn up on the scabs' wagon is a thing staged as a
+ * bystander, so Off the scabs' wagon is worked at it.
+ */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: true,
   place: picketLine,
-  opening: { who: { by: "enemy", enemy: PICKET_CAPTAIN, cast: "the scab foreman" }, says: "Coffee's for working men. You working?" },
-  people: [{ who: OLD_SANDHOG, at: 0.07 }],
-  // Lint 8: the scab foreman is a Picket Captain whose Call the Line brings the Sandhog the scabs brought (section 8's
-  // Goon beside a Dick, and a Sandhog on turn 2, showed 25), and the last wave a Goon, a Flatfoot and a Sandhog.
-  enemies: [cast(PICKET_CAPTAIN, "the special policeman"), slot(PRECINCT_DICK), later(COYLE_ASKING, FLATFOOT)],
-  waves: [dunnesTorpedo, wave([slot(GOON), slot(FLATFOOT), slot(SANDHOG), later(COYLE_ASKING, BOOTLEGGER)], LAST_WAVE_TURN.normal)],
+  opening: { who: { by: "enemy", enemy: TORPEDO, cast: SPECIAL_POLICEMAN }, says: "Coffee's for working men. You working?" },
+  people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],
+  // Lint 8: the special policeman beside a Dick (section 8's Goon beside a Dick showed 25), and the last wave a Goon, a
+  // Flatfoot and a Miner.
+  enemies: [cast(TORPEDO, SPECIAL_POLICEMAN), slot(PRECINCT_DICK), later(SPECIAL_POLICE, FLATFOOT)],
+  waves: [day9Torpedo, wave([slot(GOON), slot(FLATFOOT), slot(SANDHOG), later(SPECIAL_POLICE, BOOTLEGGER)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Picket Line", pattern: null },
   beats: [
     together(step("ask_the_old_man", "Ask the old man", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: OLD_SANDHOG } })),
-    { steps: [step("off_the_scabs_wagon", "Off the scabs' wagon", [symbols(5, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...picketLine, mirror: false }, people: [] },
+    {
+      // The urn on the wagon at the left, Augie facing it: behind the special policeman, where the art run staged it
+      // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it.
+      steps: [step("off_the_scabs_wagon", "Off the scabs' wagon", [symbols(5, "boot", "lens")], { at: 0.26, pose: "lens", faces: "left", subject: { person: COFFEE_WAGON } })],
+      place: { ...picketLine, mirror: false },
+      people: [{ who: COFFEE_WAGON, at: 0.1 }],
+    },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }] },
   rival: null, onClose: [], followUps: [],
@@ -184,12 +195,12 @@ export const ryeOnTheTrolley: CaseDef = {
   place: trolleyStop,
   opening: null,
   people: [],
-  enemies: [cast(BOOTLEGGER, "the one with the suitcase"), slot(BOOTLEGGER), later(COYLE_ASKING, PRECINCT_DICK)],
+  enemies: [cast(BOOTLEGGER, "the one with the suitcase"), slot(BOOTLEGGER), later(SPECIAL_POLICE, PRECINCT_DICK)],
   waves: [
-    dunnesTorpedo,
+    day9Torpedo,
     {
       // Lint 25: three dry agents board (section 8 named two), so the last wave outweighs the two Bootleggers.
-      ...wave([cast(PRECINCT_DICK, "the dry agent"), slot(FLATFOOT), slot(FLATFOOT), later(COYLE_ASKING, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
+      ...wave([cast(PRECINCT_DICK, "the dry agent"), slot(FLATFOOT), slot(FLATFOOT), later(SPECIAL_POLICE, FLATFOOT)], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
       onIn: [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(6, "key", "book")]))],
     },
   ],
@@ -203,7 +214,7 @@ export const ryeOnTheTrolley: CaseDef = {
 
 export const act2StreetCases: readonly CaseDef[] = [policyWriter, tunnelMouth, ryeUnderTheBread, wakeAtTheAnchor, raidWagon, bagMan, picketCoffee, ryeOnTheTrolley];
 
-const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [COYLE_ASKING, DUNNE_PAYING]): LeadDef => ({
+const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [SPECIAL_POLICE, STRIKE_BROKEN]): LeadDef => ({
   id: leadId(id), act: 2, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 

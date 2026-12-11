@@ -224,3 +224,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 2's work is the nine findings of round 1's referee (run/results/T3/r1/p0/referee.md, 'Findings for the fixer'), worst first, with the lane merged up to the trunk first: above all findings 1, 3 and 5, where each route is read in real fights of grown things and the route list is settled on that reading, where the run on the Site's plan is written as the map's kinds, rows, widths and weights, and where a card found never leaves the deck worse by its size alone, settled in the rules and not left to a fork.
 - mark: instruction, kept
 - placed: T3
+
+## LN32
+
+- at: 2026-12-10T22:15:25.708Z
+- by: maintainer
+- rule: Round 3 keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the dares and the map of section 10.6, tries more than one answer in the simulation before it picks, and settles in the rules what keeps quiet scarce for a deck that has grown and what a route gives that plain cards do not, proved in fights beside a plain deck of each route deck's own size at Act 2's and Act 3's sizes (run/results/T3/r2/p0/referee.md, findings 1 to 5): the player who plays every card loses with any deck, each route deck beats the plain deck of its size, no one card lifts the starter far more than the next, a held room earns nothing by waiting, and a card that draws is worth more than a card that does nothing.
+- mark: instruction, kept
+- placed: T3

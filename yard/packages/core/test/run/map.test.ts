@@ -137,6 +137,20 @@ describe("the generator's promises, over many seeds", () => {
   });
 });
 
+describe("a kind declared only for a row every path runs through", () => {
+  it("stands there though it is never drawn elsewhere (weight 0), with its own pool", () => {
+    // HP-A: a game's spine stop (a cold open, a midpoint) is a kind of its own, weight 0 so no other row draws it; the
+    // generator threw "weights sum to 0" on it.
+    const game = mapGame({ ...RULES, rows: 8, kinds: { ...KINDS, spine: { does: { does: "fight", tier: "normal", cases: ["n3" as never] }, word: "Fight", weight: 0 } }, spacing: { through: { 0: "spine", 4: "spine" } } });
+    for (const s of SEEDS.slice(0, 100)) {
+      const m = mapOf(game, s);
+      expect(mapFaults(game, m)).toEqual([]);
+      expect([rowOf(m, 0), rowOf(m, 4)].map((r) => r.map((x) => [x.kind, x.case]))).toEqual([[["spine", "n3"]], [["spine", "n3"]]]);
+      expect(m.stops.filter((x) => x.kind === "spine")).toHaveLength(2);
+    }
+  });
+});
+
 describe("each promise's check fails a map planted to break it", () => {
   const game = mapGame(RULES);
   const base = mapOf(game, 1);

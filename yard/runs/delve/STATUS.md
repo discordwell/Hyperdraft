@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -7,7 +7,7 @@ Bill: 48.5 of 250 agent-hours planned; 105 model runs (not planned); most: T7 13
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 71 rows; 62 taken, 9 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness not made yet.
+Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -15,11 +15,11 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
-| T3 | done, passed | 4 | revise |  |  |   is stated (13.13 has the reading to match). |
-| T4 | done, passed | 3 | following |  |  | - Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouch |
-| T5 | ready | 7 | look-fix |  |  | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
-| T7 | pending | 8 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
-| T8 | pending | 2 | following |  | needs T7 |  |
+| T3 | running | 5 | again |  |  |   is stated (13.13 has the reading to match). |
+| T4 | pending | 4 | again |  | needs T3 | - Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouch |
+| T5 | pending | 8 | again |  | needs T4 | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
+| T7 | pending | 9 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
+| T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |

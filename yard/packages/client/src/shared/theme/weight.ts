@@ -24,6 +24,10 @@ const BY_ID: Readonly<Record<string, Weight>> = {
   dunne: "boss",
   hale: "boss",
   hales_shadow: "boss",
+  // Act 2's (Her Mark 4b): its Hale and Pale Crawler as the kinds they are drawn as; the diver lumbers in his brass.
+  mayor_hale: "boss",
+  pale_crawler_act2: "small",
+  diver: "heavy",
 };
 
 export function weightOf(id: string, role = ""): Weight {

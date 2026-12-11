@@ -1545,6 +1545,83 @@
     }
    ],
    "strong": 0.3912
+  },
+  "scenes": {
+   "what": "the first game's picked style B's own kept scenes: its intro's and its acts' pictures (the 14 recorded as its accepted scenes), each measured whole by screen.py",
+   "method": "07185bdac267",
+   "files": [
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.city.webp",
+     "sha256": "aef500090ce9d43d0e5536a9b322d874a36bcb27f6c2537737267fe689f178d7",
+     "hues": 4.39
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.desk.webp",
+     "sha256": "333e7ad968f13128759f8db74a479f2c40ef9ce221d0b200c07f817507f767c0",
+     "hues": 3.42
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.dot.webp",
+     "sha256": "7a56f7fc033d4ecd89e27b15d43e8d1ed7ff2e414dbe2df3ab70c9e8fd9081ac",
+     "hues": 2.73
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.four_dollars.webp",
+     "sha256": "f91d257d76903a755107eb76be798255d0268e83b3f7225c8c1fe87d715ab344",
+     "hues": 3.5
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.stairs.webp",
+     "sha256": "acf5a83c0f21c5497fdef68ff39e1aa58480304109ef3a570d9b3e8f3d1d1876",
+     "hues": 5.23
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.stove.webp",
+     "sha256": "de0439b77b169d9e18afccca454b0f5c53c5390419a32b734523f5b6b5c682d0",
+     "hues": 5.6
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a1.lighter.webp",
+     "sha256": "3cedf6ebab68ab8e9ac959dd85ebddc14109b8025de1aaf720ff4f94153d4429",
+     "hues": 2.88
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a1.pages.webp",
+     "sha256": "b1c63d232e56e49c1d2b5b4af41b5e9c01c553c21d0318d5ff679eda69703116",
+     "hues": 1.76
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a2.home.webp",
+     "sha256": "f5f9fcfbe7d7e5f3156c6e290b89a73c04bf97ca1b5c5b01deebe33ae45387d0",
+     "hues": 3.23
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a2.under.webp",
+     "sha256": "7a375bfd8665c88d9de08d9a35e60d595c3dd385ce7cd5ac0454ed9b3d1d48ae",
+     "hues": 4.92
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.carbon.webp",
+     "sha256": "5732ce9ff44f2d355526def68e37cfde71a9edfa0ec4f65bd880fe5ef81db430",
+     "hues": 3.3
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.clerk.webp",
+     "sha256": "87f51a2adfe495702976ec5eb1b5699f3ecfe2295ca578fb95910e2875cfdd04",
+     "hues": 3.54
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.office.webp",
+     "sha256": "0143db1418233912feaf44b031cf0b8bfdcda4d5f2760e9d1ed3bfe157402e3c",
+     "hues": 4.75
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.road.webp",
+     "sha256": "01236172d06c15cb737e2822b767d2a2758c4fa53018ff8ec59fbcc586aa26ba",
+     "hues": 2.96
+    }
+   ],
+   "hues": 1.76
   }
  },
  "accepted": {
@@ -2134,6 +2211,251 @@
     "1440": 0.1122,
     "1920": 0.1055,
     "2560": 0.1071
+   }
+  },
+  "scenes": {
+   "what": "the first game's accepted scenes: its intro's and its acts' pictures as the kept style B finished them (art-runs/yard-noir/final/B/panel.intro.* and panel.a1-3.*; 14 of 20 read, the other 6 not pulled from the art store in the checkout they were read from), each measured whole by screen.py, its figure band read at each width a game ships",
+   "method": "07185bdac267",
+   "widths": [
+    1024,
+    1280,
+    1440,
+    1920,
+    2560
+   ],
+   "files": [
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.city.webp",
+     "sha256": "aef500090ce9d43d0e5536a9b322d874a36bcb27f6c2537737267fe689f178d7",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 4.39,
+     "edgeBand": {
+      "1024": 0.2178,
+      "1280": 0.2182,
+      "1440": 0.218,
+      "1920": 0.2148,
+      "2560": 0.2163
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.desk.webp",
+     "sha256": "333e7ad968f13128759f8db74a479f2c40ef9ce221d0b200c07f817507f767c0",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 3.42,
+     "edgeBand": {
+      "1024": 0.0875,
+      "1280": 0.0947,
+      "1440": 0.0964,
+      "1920": 0.0963,
+      "2560": 0.0972
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.dot.webp",
+     "sha256": "7a56f7fc033d4ecd89e27b15d43e8d1ed7ff2e414dbe2df3ab70c9e8fd9081ac",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 2.73,
+     "edgeBand": {
+      "1024": 0.0917,
+      "1280": 0.0987,
+      "1440": 0.101,
+      "1920": 0.1017,
+      "2560": 0.1025
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.four_dollars.webp",
+     "sha256": "f91d257d76903a755107eb76be798255d0268e83b3f7225c8c1fe87d715ab344",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 3.5,
+     "edgeBand": {
+      "1024": 0.13,
+      "1280": 0.1439,
+      "1440": 0.148,
+      "1920": 0.1494,
+      "2560": 0.1508
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.stairs.webp",
+     "sha256": "acf5a83c0f21c5497fdef68ff39e1aa58480304109ef3a570d9b3e8f3d1d1876",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 5.23,
+     "edgeBand": {
+      "1024": 0.0783,
+      "1280": 0.0799,
+      "1440": 0.0802,
+      "1920": 0.0793,
+      "2560": 0.0797
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.intro.stove.webp",
+     "sha256": "de0439b77b169d9e18afccca454b0f5c53c5390419a32b734523f5b6b5c682d0",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 5.6,
+     "edgeBand": {
+      "1024": 0.152,
+      "1280": 0.1593,
+      "1440": 0.1611,
+      "1920": 0.1609,
+      "2560": 0.1619
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a1.lighter.webp",
+     "sha256": "3cedf6ebab68ab8e9ac959dd85ebddc14109b8025de1aaf720ff4f94153d4429",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 2.88,
+     "edgeBand": {
+      "1024": 0.0808,
+      "1280": 0.0859,
+      "1440": 0.0876,
+      "1920": 0.0883,
+      "2560": 0.0889
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a1.pages.webp",
+     "sha256": "b1c63d232e56e49c1d2b5b4af41b5e9c01c553c21d0318d5ff679eda69703116",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 1.76,
+     "edgeBand": {
+      "1024": 0.0667,
+      "1280": 0.0714,
+      "1440": 0.0725,
+      "1920": 0.0726,
+      "2560": 0.0731
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a2.home.webp",
+     "sha256": "f5f9fcfbe7d7e5f3156c6e290b89a73c04bf97ca1b5c5b01deebe33ae45387d0",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 3.23,
+     "edgeBand": {
+      "1024": 0.1317,
+      "1280": 0.1369,
+      "1440": 0.1373,
+      "1920": 0.1361,
+      "2560": 0.1369
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a2.under.webp",
+     "sha256": "7a375bfd8665c88d9de08d9a35e60d595c3dd385ce7cd5ac0454ed9b3d1d48ae",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 4.92,
+     "edgeBand": {
+      "1024": 0.1332,
+      "1280": 0.1333,
+      "1440": 0.1333,
+      "1920": 0.1319,
+      "2560": 0.1327
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.carbon.webp",
+     "sha256": "5732ce9ff44f2d355526def68e37cfde71a9edfa0ec4f65bd880fe5ef81db430",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 3.3,
+     "edgeBand": {
+      "1024": 0.0521,
+      "1280": 0.0612,
+      "1440": 0.065,
+      "1920": 0.0676,
+      "2560": 0.0684
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.clerk.webp",
+     "sha256": "87f51a2adfe495702976ec5eb1b5699f3ecfe2295ca578fb95910e2875cfdd04",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 3.54,
+     "edgeBand": {
+      "1024": 0.1231,
+      "1280": 0.1349,
+      "1440": 0.1383,
+      "1920": 0.1389,
+      "2560": 0.1403
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.office.webp",
+     "sha256": "0143db1418233912feaf44b031cf0b8bfdcda4d5f2760e9d1ed3bfe157402e3c",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 4.75,
+     "edgeBand": {
+      "1024": 0.2221,
+      "1280": 0.2541,
+      "1440": 0.2665,
+      "1920": 0.2749,
+      "2560": 0.2777
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/final/B/panel.a3.road.webp",
+     "sha256": "01236172d06c15cb737e2822b767d2a2758c4fa53018ff8ec59fbcc586aa26ba",
+     "size": [
+      1672,
+      941
+     ],
+     "hues": 2.96,
+     "edgeBand": {
+      "1024": 0.1126,
+      "1280": 0.1251,
+      "1440": 0.1291,
+      "1920": 0.1312,
+      "2560": 0.1324
+     }
+    }
+   ],
+   "hues": 1.76,
+   "edgeBandAt": {
+    "1024": 0.2221,
+    "1280": 0.2541,
+    "1440": 0.2665,
+    "1920": 0.2749,
+    "2560": 0.2777
    }
   }
  },

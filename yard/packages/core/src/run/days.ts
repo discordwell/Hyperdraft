@@ -16,6 +16,7 @@ import {
   goCold,
   isForcedElite,
   isMidpoint,
+  lastFreeDay,
   leadsGoCold,
   newLeadArrives,
   openingLeads,
@@ -28,7 +29,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
-import { ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
@@ -45,22 +46,29 @@ export function bossCase(game: Game, run: RunState): CaseId {
 
 /**
  * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen); day 12
- * starts the boss case (content BossDef by flags); days 2-11 run rule 115
+ * starts the boss case (content BossDef by flags); in an act with a late case
+ * (ActDef.lateCase, rule 107) day 11 starts it; every other day runs rule 115
  * (from day 3: leads past their last day go cold, then the day's new lead
- * arrives; day 2: the opening leads) and show the board.
+ * arrives; day 2: the opening leads) and shows the board.
  */
 export function startDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   const lastDay = game.content.economy.daysPerAct;
   sim.log.open("day", `act ${run.act} day ${run.day}`);
-  sim.log.emit({ e: "day", act: run.act, day: run.day });
+  const calendar = (actDef(game, run).calendar ?? []).filter((c) => run.day >= c.from).map((c) => c.flag);
+  // On a map, the scenes of the row the day comes to play with it, their pictures chosen by the day's flags.
+  const scenes = onMap(game) ? dayScenes(game, run, calendar) : [];
+  sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
-  for (const c of actDef(game, run).calendar ?? []) if (run.day >= c.from) setFlag(sim, c.flag);
+  for (const flag of calendar) setFlag(sim, flag);
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
-  // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss.
+  // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
+  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
   if (onMap(game)) {
-    const next = nextStops(ensureMap(sim));
+    const map = ensureMap(sim);
+    if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    const next = nextStops(map);
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.
@@ -72,8 +80,10 @@ export function startDay(sim: Sim): void {
   // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
   else if (run.day >= 3 && run.day <= lastDay - 2) newLeadArrives(sim);
   sim.log.close();
+  const late = actDef(game, run).lateCase;
   if (run.day === 1) playCase(sim, coldOpen(game, run), false);
   else if (run.day === lastDay) playCase(sim, bossCase(game, run), false);
+  else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
   else state.screen = { screen: "board" };
 }
 
@@ -128,14 +138,14 @@ function followActions(game: Game, run: RunState, lead: LeadId): Action[] {
 
 /**
  * The lead that must be followed today, with a route still playable, and the
- * rule that says so: the midpoint on day 11 (rule 120), or Hard's first elite
- * from day 10 (rule 132). Null on a free day.
+ * rule that says so: the midpoint on the act's last free day, 11 or 10 in an
+ * act with a late case (rule 120), or Hard's first elite from day 10, or 9
+ * (rule 132). Null on a free day.
  */
 export function mustFollow(game: Game, state: GameState): { readonly lead: LeadId; readonly rule: 120 | 132 } | null {
   const run = state.run;
-  const eco = game.content.economy;
   for (const l of run.leads) {
-    const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game) ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
+    const rule = isForcedElite(game, run, l.lead) && run.day >= firstEliteBy(game, run) ? 132 : isMidpoint(game, run, l.lead) && run.day >= lastFreeDay(game, run) ? 120 : null;
     if (rule !== null && followActions(game, run, l.lead).length > 0) return { lead: l.lead, rule };
   }
   return null;
@@ -157,13 +167,13 @@ export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" 
 
 /**
  * Rule 109 (ruling 22): how many of the off-duty actions left the act's free days still leave room for, from today
- * (a board day) to the day before the boss, each taken on the first day the rule allows it and a lead followed on every
- * other day. Public: the rule, the day and what the act has done.
+ * (a board day) to the act's last free day (the day before the boss, or before the late case), each taken on the first
+ * day the rule allows it and a lead followed on every other day. Public: the rule, the day and what the act has done.
  */
 export function offDutyUsable(game: Game, run: RunState): number {
   let r: RunState = { ...run, actLog: { ...run.actLog } };
   let used = 0;
-  for (let day = run.day; day <= game.content.economy.daysPerAct - 1; day++) {
+  for (let day = run.day; day <= lastFreeDay(game, run); day++) {
     r = { ...r, day };
     if (offDutyBar(game, r) === null) {
       used += 1;
@@ -176,9 +186,9 @@ export function offDutyUsable(game: Game, run: RunState): number {
 /**
  * The board's legal actions: follow each open lead (each route of a split
  * lead); off duty while rule 109 allows it today (offDutyBar); walkBeat only
- * when neither exists (rule 111). Day 11 with the midpoint open allows only
- * following it (rule 120); on Hard the first elite must be followed by day 10
- * (rule 132).
+ * when neither exists (rule 111). The act's last free day with the midpoint
+ * open allows only following it (rule 120); on Hard the first elite must be
+ * followed by the day before (rule 132).
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;

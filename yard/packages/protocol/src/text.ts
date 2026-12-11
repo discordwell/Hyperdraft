@@ -273,7 +273,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
-    const st = statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers);
+    // Rule 188: its traits beside its statuses, each with what it means, no count.
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
     const who = foeName(e, v.enemies, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
@@ -390,10 +391,15 @@ export function mapLines(m: MapView): string[] {
     });
     lines.push(`  ${stops.join(" | ")}`);
   }
-  // What each kind holds and pays, once a kind; a kind whose stops differ in pay lists each.
+  // What each kind holds and pays, once a word: kinds a game words alike (its spine's rooms, each a "Fight") are one
+  // entry, and a word whose stops differ in pay lists each.
   const says = new Map<string, Set<string>>();
-  for (const s of m.stops) if (s.says !== "" && s.been === undefined) says.set(s.kind, (says.get(s.kind) ?? new Set()).add(s.says));
-  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([k, v]) => `${m.kinds[k] ?? k}, ${[...v].join(" or ")}`).join("; ")}.`);
+  for (const s of m.stops) {
+    if (s.says === "" || s.been !== undefined) continue;
+    const word = m.kinds[s.kind] ?? s.kind;
+    says.set(word, (says.get(word) ?? new Set()).add(s.says));
+  }
+  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
   if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
   return lines;
 }
@@ -445,7 +451,7 @@ function reward(v: RewardView): string[] {
   const choice =
     v.choice.choice === "card"
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
-      : ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+      : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : "Take a relic, or leave them:") : "Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose")];
 }
@@ -475,6 +481,9 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(healthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
+  // A scene of the map's row the run has come to, one line a picture, on whatever screen the step left: it shows until
+  // the next action (core MapView.scenes), so it is said once, and again on a save resumed on it.
+  for (const x of r.map?.scenes ?? []) for (const p of x.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
   switch (s.view) {
     case "encounter":
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));

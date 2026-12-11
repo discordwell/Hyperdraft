@@ -209,6 +209,17 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
+      // Rule 60 (Her Mark 4b, K5): a Scene's water hurting the kinds it names, the face of each beside its number, and
+      // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
+      // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
+      case "harm":
+        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: `Each ${p.name} takes ${p.amount}.` }), faces: [p.enemy] });
+        break;
+      case "drain": {
+        const m = ctx.meter;
+        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
+        break;
+      }
       case "rewrite": {
         const step = ctx.steps.find((x) => x.key === p.step);
         const d = rewriteDelta(p, ctx.steps);

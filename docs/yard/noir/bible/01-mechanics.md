@@ -104,8 +104,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 57. **Hesitate** is an intent that does nothing.
 58. An enemy at 0 HP is defeated and removed at once, and an enemy that flees is defeated too.
 59. Defeated enemies give no reward, because rewards come only from closing the case.
-60. A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies its case names fill those boxes.
-61. When a rival's meter fills, its printed result, which may summon enemies, Rewrite steps and set flags, happens once, and the encounter still ends only when the case closes.
+60. A **rival** has a meter of boxes beside the case. The Advance intents of the enemies its case names fill those boxes, and a Scene that drains takes boxes off it, never below 0.
+61. When a rival's meter first fills, its printed result happens once; it may summon enemies, Rewrite steps and set flags. A meter taken down after that never makes it happen again. The encounter still ends only when the case closes.
 62. An enemy stops advancing a meter when it is defeated.
 63. Some intents add a Junk card to your discard pile or to the top of your draw pile.
 153. (Retired with Stalling.)
@@ -117,7 +117,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
 179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.
 180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.
-184. **Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
+184. **Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander. Nothing targets, hits or counts one. A person may leave the picture as a step fills.
+188. **Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. A trait has no count, never changes and does nothing by itself; its tooltip says what it means, and an effect that spares the trait's bearers names them.
 
 ### 2.6 Damage and statuses
 
@@ -177,7 +178,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.10 Encounters and the run
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
-175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
+175. A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.
 96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
@@ -185,7 +186,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 100. A case pays 15 gold, an elite case 30 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).
 102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
-186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
+186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
@@ -193,8 +194,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.11 Days and leads
 
 106. An act has 12 days, and on each day you do exactly one thing.
-107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.
-108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
+107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss.
+108. On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
 111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
@@ -207,10 +208,10 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
 118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
-120. Each act's midpoint lead is day 4's new lead, never goes cold, and must be followed on day 11 if it is still open then.
+120. Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.
 121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
 122. Each case is played at most once in a run, except street cases.
-158. A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.
+158. A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.
 187. **A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.
 
 ### 2.12 Rewards, the Fence and upgrades
@@ -230,7 +231,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 130. You choose Regular or Hard at the start of a run.
 131. On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.
-132. On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.
+132. On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 10, or day 9 in an act with a late case.
 133. On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.
 134. On Hard, every wave's turn comes 1 turn earlier, never before turn 2.
 135. On Hard, your starting deck holds Hangover, a Junk card that can never be removed.

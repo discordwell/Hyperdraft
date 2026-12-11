@@ -15,13 +15,17 @@
 // The telling (BRIEF 5.22, the owner: "Tell me the story; tell me the words you're using so I can iterate on it"; row
 // B5.22-story-shown) is the story as a run tells it, on every stop's page: the hook, each act's way in, every line in
 // play order with who says it, and each ending, as plain text he can write over. It is in the game's own words: its
-// people's names, its scenes' titles, its act cards. No key, slot or workshop word is in it; a line whose speaker the
-// cast does not name is said apart, outside the text. The first game's was written by hand once
+// people's names, its scenes' titles, its act cards. No key, slot or workshop word is in it. A speaker the cast does not
+// name is shown by the words the game gives them (a line's own words for its speaker, the scene's words over their
+// picture, the game's name for them in its content), else by where they first speak ("A voice", later "The voice from
+// <that scene>"); their workshop ids go to the maintainer's part of the page (the first game's page read "Someone" for 34
+// lines and quoted "road_kid" under the box, HO 2026-12-10). The first game's was written by hand once
 // (docs/yard/noir/words/owner-lines.md).
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { packUrl } from "../../packages/core/node/manifest.ts";
 import type { Manifest } from "../../packages/core/src/manifest.ts";
 import { linesOf } from "../../packages/lint/src/story/runs.ts";
 import type { Bible, Line, Scene } from "../../packages/lint/src/story/types.ts";
@@ -35,11 +39,20 @@ export type Villain = { readonly name: string; readonly want: string | null; rea
 
 export type Screen = { readonly file: string; readonly caption: string; readonly uri: string | null };
 
+/** Where the telling took the words for a speaker the cast does not name. */
+export type SpeakerFrom = "the line's own words" | "the scene's words" | "the picture's words" | "the game's name" | "where they speak";
+
+/** A speaker the cast does not name: the workshop's id (for the maintainer's part), the words shown, and where they came from. */
+export type Unnamed = { readonly id: string; readonly shown: string; readonly from: SpeakerFrom; readonly first: string };
+
 /**
- * The story as a run tells it, as plain text the owner writes over, with how many lines it holds and the lines whose
- * speaker the cast does not name (said apart, never inside the text); or why there is none yet.
+ * The story as a run tells it, as plain text the owner writes over, with how many lines it holds and each speaker the
+ * cast does not name, as shown; or why there is none yet.
  */
-export type Told = { readonly text: string; readonly lines: number; readonly unnamed: readonly string[]; readonly from: string } | { readonly missing: string };
+export type Told = { readonly text: string; readonly lines: number; readonly speakers: readonly Unnamed[]; readonly from: string } | { readonly missing: string };
+
+/** The names a game's content gives the people a picture shows and its foes (core Content.people, Content.enemies). */
+export type GameNames = { readonly people?: Readonly<Record<string, { readonly name: string } | undefined>>; readonly enemies?: Readonly<Record<string, { readonly name: string } | undefined>> };
 
 export type StoryHead = {
   readonly title: Said;
@@ -70,7 +83,7 @@ export function sectionOf(markdown: string, title: string): readonly string[] | 
 }
 
 /** A bible as far as a page reads it: any part may be missing in an early one. */
-type BibleLike = Partial<Pick<Bible, "scenes" | "seams">> & { readonly spine?: { readonly villain?: string | null }; readonly cast?: readonly { readonly id: string; readonly name: string; readonly want?: string; readonly voice?: readonly string[] }[] };
+type BibleLike = Partial<Pick<Bible, "scenes" | "seams" | "pictures">> & { readonly spine?: { readonly villain?: string | null }; readonly cast?: readonly { readonly id: string; readonly name: string; readonly want?: string; readonly voice?: readonly string[] }[] };
 
 /** The game's bible, as every game declares it (`yard/games/<id>/bible/story.ts`, export `story`), or why it is not read. */
 async function bibleOf(m: Manifest): Promise<{ readonly bible: BibleLike; readonly shown: string } | { readonly missing: string; readonly why: "none" | "unread" }> {
@@ -136,7 +149,7 @@ export async function storyHeadOf(m: Manifest | null, game: string, n: StopNo, b
       title: { text: m.title },
       hook: m.hook === undefined ? { missing: `no hook yet: yard/games/${m.id}/game.json names none (the story stage settles it, beside the title)` } : { text: m.hook },
       villain: villainOf(read),
-      told: "missing" in read ? { missing: read.why === "none" ? NO_LINES : `The story's lines were not read: ${read.missing}.` } : toldOf(m, read.bible, ownerWordsOf(m), read.shown),
+      told: "missing" in read ? { missing: read.why === "none" ? NO_LINES : `The story's lines were not read: ${read.missing}.` } : toldOf(m, read.bible, ownerWordsOf(m), read.shown, await gameNamesOf(m)),
       onePage: n === 1 ? onePageOf(m) : null,
       screens: screens?.head ?? null,
     },
@@ -168,6 +181,43 @@ function ownerWordsOf(m: Manifest): ReadonlyMap<string, string> {
   }
 }
 
+/** The names the game's content gives its people and foes, or none when its pack does not load. */
+async function gameNamesOf(m: Manifest): Promise<GameNames> {
+  try {
+    const game = ((await import(packUrl(m))) as Readonly<Record<string, { readonly content?: GameNames } | undefined>>)[m.pack.export];
+    return { ...(game?.content?.people ? { people: game.content.people } : {}), ...(game?.content?.enemies ? { enemies: game.content.enemies } : {}) };
+  } catch {
+    return {};
+  }
+}
+
+/** An id's words: "night_man" is "night man". */
+const idWords = (s: string): string => s.toLowerCase().replace(/[_-]+/g, " ").trim();
+/** Words with their article dropped, for comparing with an id's. */
+const bare = (s: string): string => s.toLowerCase().replace(/^(the|a|an) /, "").trim();
+const ORDINAL = ["A voice", "Another voice", "A third voice", "A fourth voice", "A fifth voice"];
+
+/**
+ * How a speaker the cast does not name is shown, the first time they speak (in scene `s`): by the words the game gives
+ * them, else null, and the telling names them by where they first speak.
+ */
+function gameWordsFor(by: string, s: Scene, bible: BibleLike, names: GameNames): { readonly shown: string; readonly from: SpeakerFrom } | null {
+  // A speaker the bible writes in words, not as an id ("the dock boss").
+  if (/\s/.test(by.trim())) return { shown: by.trim(), from: "the line's own words" };
+  const pictures = bible.pictures ?? [];
+  const theirs = (key: string): boolean => pictures.some((p) => p.key === key && p.person === by) || key === `person.${by}` || key === `bust.${by}` || key.startsWith(`char.${by}.`);
+  // The scene's words over a picture of them, or over one whose words are theirs ("a night man" for night_man).
+  for (const sh of s.shows ?? []) {
+    if (sh.as !== undefined && (theirs(sh.picture) || bare(sh.as) === idWords(by))) return { shown: sh.as, from: "the scene's words" };
+    const members = pictures.find((p) => p.key === sh.picture)?.members;
+    if (theirs(sh.picture) && members !== undefined && members.length > 0) return { shown: members[0]!, from: "the scene's words" };
+  }
+  const own = pictures.find((p) => theirs(p.key) && p.members !== undefined && p.members.length > 0);
+  if (own !== undefined) return { shown: own.members![0]!, from: "the picture's words" };
+  const named = names.people?.[by]?.name ?? names.enemies?.[by]?.name;
+  return named === undefined ? null : { shown: named, from: "the game's name" };
+}
+
 /** Within an act: by day, a scene every run sees before one the player may take, then as the bible writes them. */
 const inOrder = (scenes: readonly Scene[]): readonly Scene[] =>
   scenes.map((s, i) => ({ s, i })).sort((a, b) => a.s.day - b.s.day || Number(!isSpine(a.s.slot)) - Number(!isSpine(b.s.slot)) || a.i - b.i).map((x) => x.s);
@@ -177,27 +227,41 @@ const inOrder = (scenes: readonly Scene[]): readonly Scene[] =>
  * words with every scene in play order and every line with who says it, then how it ends. A scene a run may not see
  * says so in plain words: one of several, if the player takes it, on Hard. Exported for its test.
  */
-export function toldOf(m: Pick<Manifest, "title" | "hook">, bible: BibleLike, owner: ReadonlyMap<string, string>, from: string): Told {
+export function toldOf(m: Pick<Manifest, "title" | "hook">, bible: BibleLike, owner: ReadonlyMap<string, string>, from: string, game: GameNames = {}): Told {
   const names = new Map((bible.cast ?? []).map((p) => [p.id, p.name]));
   const scenes = bible.scenes ?? [];
-  const unnamed: string[] = [];
+  const speakers = new Map<string, Unnamed>();
   let lines = 0;
   const titleOf = new Map(scenes.map((s) => [s.key, s.title]));
-  const line = (l: Line): string => {
+  /** Speakers the telling names by where they speak: how many a scene introduced, and each one's first scene. */
+  const voices = new Map<string, number>();
+  const firstIn = new Map<string, string>();
+  const nameOf = (by: string, s: Scene): string => {
+    const cast = names.get(by);
+    if (cast !== undefined) return cast;
+    const had = speakers.get(by);
+    if (had !== undefined) return had.from === "where they speak" && firstIn.get(by) !== s.key ? `The voice from ${had.first}` : had.shown;
+    const words = gameWordsFor(by, s, bible, game);
+    const n = voices.get(s.key) ?? 0;
+    const u: Unnamed = words === null ? { id: by, shown: ORDINAL[n] ?? `Voice ${n + 1}`, from: "where they speak", first: s.title } : { id: by, shown: `${words.shown.charAt(0).toUpperCase()}${words.shown.slice(1)}`, from: words.from, first: s.title };
+    if (words === null) voices.set(s.key, n + 1);
+    speakers.set(by, u);
+    firstIn.set(by, s.key);
+    return u.shown;
+  };
+  const line = (l: Line, s: Scene): string => {
     lines++;
     const mine = owner.has(key(l.text)) ? " (your words)" : "";
     if (l.by === "narrator") return `  ${l.text}${mine}`;
-    const who = names.get(l.by);
-    if (who === undefined) unnamed.push(`"${l.text}" is said by "${l.by}", whom the cast does not name`);
+    const name = nameOf(l.by, s);
     const when = l.when === undefined ? "" : `, ${plainWhen(l.when)}`;
-    const name = who ?? "Someone";
     return `  ${name.charAt(0).toUpperCase()}${name.slice(1)}${when}: ${l.text}${mine}`;
   };
   const scene = (s: Scene, also: string | null): string[] => {
     const notes = [also, s.hard === true ? "on Hard" : null, !isSpine(s.slot) ? "if you take it" : null, s.follows !== undefined && titleOf.has(s.follows) ? `after ${titleOf.get(s.follows)}` : null].filter((x): x is string => x !== null);
     // A line with no words (a scene that closes on a picture) is no line of the telling.
     const said = linesOf(s).filter((l) => l.text.trim() !== "");
-    return ["", `${s.title}${notes.length ? ` (${notes.join("; ")})` : ""}`, ...(said.length ? said.map(line) : ["  No line: its pictures tell it."])];
+    return ["", `${s.title}${notes.length ? ` (${notes.join("; ")})` : ""}`, ...(said.length ? said.map((l) => line(l, s)) : ["  No line: its pictures tell it."])];
   };
   const acts = [...new Set(scenes.map((s) => s.act))].sort((a, b) => a - b);
   const endings = scenes.filter((s) => s.slot === "ending");
@@ -215,5 +279,5 @@ export function toldOf(m: Pick<Manifest, "title" | "hook">, bible: BibleLike, ow
     for (const s of inOrder(endings)) out.push(...scene(s, null));
   }
   if (lines === 0) return { missing: "The story has no line yet: its scenes hold none." };
-  return { text: `${out.join("\n").trim()}\n`, lines, unnamed, from };
+  return { text: `${out.join("\n").trim()}\n`, lines, speakers: [...speakers.values()], from };
 }

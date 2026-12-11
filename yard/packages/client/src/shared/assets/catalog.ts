@@ -73,10 +73,11 @@ export const OVERLAYS = [
 ] as const;
 
 /**
- * An enemy whose art is painted under another id. None since art top-up 4 (the maintainer's late notes, 2026-12-07
- * 22:55): Benny Lusk has `char.benny_lusk.*` and Hale's Shadow its own figure, painted plum-dark.
+ * An enemy whose art is painted under another id (Her Mark 4b, the split's rulings 1 and 4): Act 2's Mayor Hale, a kind
+ * of his own while Act 3 still fights the Hale its boss was, and Act 2's Pale Crawler, with its own numbers, are drawn
+ * as the figures painted for them (`char.hale.*`, `char.pale_crawler.*`).
  */
-export const ART_OF: Readonly<Record<string, string>> = {};
+export const ART_OF: Readonly<Record<string, string>> = { mayor_hale: "hale", pale_crawler_act2: "pale_crawler" };
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
@@ -197,6 +198,16 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   dot_loft: "left",
   landlady_word: "right",
   foreman: "right",
+  // Act 2's people and figures (Her Mark 4b, W13), as the finals' manifest paints them.
+  strand: "right",
+  nell: "right",
+  dunne: "left",
+  strikers: "left",
+  company_guard: "right",
+  coffee_wagon: "left",
+  chairman_seated: "right",
+  dot_clerk: "right",
+  old_miner: "left",
 };
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */

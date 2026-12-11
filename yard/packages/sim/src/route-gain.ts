@@ -65,6 +65,20 @@ export type RouteGain = {
 const won = (r: RunRow): number => (r.result === "won" ? 1 : 0);
 const lastFightHp = (r: RunRow): number => r.bossHp ?? 0;
 
+/**
+ * What `pnpm sim:route-gain` writes for a game (`runs/<game>/lab/route-gain.json`), which the band `content.route-gain`
+ * reads: the content it measured, the difficulty, the player and the seeds, and the gain.
+ */
+export type RouteGainMeasured = {
+  readonly tool: "sim:route-gain";
+  readonly game: string;
+  readonly contentHash: string;
+  readonly difficulty: "regular" | "hard";
+  readonly player: string;
+  readonly seeds: string;
+  readonly gain: RouteGain;
+};
+
 /** The measure over two arms' rows, paired by seed (a seed only one arm played is left out). */
 export function routeGain(planned: readonly RunRow[], random: readonly RunRow[]): RouteGain {
   const bySeed = new Map(random.map((r) => [r.seed, r]));

@@ -19,6 +19,16 @@ export const OLD_SANDHOG = personId("old_sandhog");
 export const TRAPPED_SANDHOG = personId("trapped_sandhog");
 export const FOREMAN = personId("foreman");
 export const CLERK = personId("clerk");
+/** Story v2 C4: Nell Pacek, at the cage of Down Number Nine; she brings its lead and the Steward's Report. */
+export const NELL = personId("nell");
+/** Story v2 C4 and C5: Harlan Dunne stands as a person at the Last Rally (his boss definition retired with C5). */
+export const DUNNE = personId("dunne");
+/** Story v2 C5: the striking miners, waist-deep at Sluice Gate Nine until Get the men out fills. */
+export const STRIKERS = personId("strikers");
+/** Story v2 C3 (act2.pictures.md, Section Four): the company guard with a rifle at the gate, beside Strand. */
+export const COMPANY_GUARD = personId("company_guard");
+/** Story v2 C6 (act2.pictures.md, the picket line): the strikers' coffee urn up on the scabs' wagon, a thing staged as a bystander. */
+export const COFFEE_WAGON = personId("coffee_wagon");
 
 export const laterPeople: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
@@ -41,4 +51,11 @@ export const laterPeople: readonly PersonDef[] = [
   { id: FOREMAN, name: "The night foreman" },
   // Story v3 7.3: the county clerk asks the plaintiff's name in Act 3's opening, a speaker only, never in a fight.
   { id: CLERK, name: "The clerk" },
+  { id: NELL, name: "Nell Pacek" },
+  { id: DUNNE, name: "Harlan Dunne" },
+  // The names the table lacked for people this wave stages (the split's ruling 13), written under VOICE.md: a role, shown
+  // under the pointer, never under the figure, since only proper names are.
+  { id: STRIKERS, name: "The strikers" },
+  { id: COMPANY_GUARD, name: "The company guard" },
+  { id: COFFEE_WAGON, name: "The strikers' coffee" },
 ];

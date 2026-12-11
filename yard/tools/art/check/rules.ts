@@ -56,7 +56,7 @@ export type References = {
    * is picked. `screens`: the style's own floor of strong colour on a composed screen, the least share of its kept
    * screens (record.ts `--style-screens`).
    */
-  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number; readonly screens?: StyleScreens } | null;
+  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number; readonly screens?: StyleScreens; readonly scenes?: StyleScenes } | null;
   /**
    * The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band; the
    * composed screens themselves, measured whole (`screens`); and the outline line of figures on composed screens
@@ -68,6 +68,13 @@ export type References = {
     readonly edgeBandMax: number;
     readonly screens?: ScreenAnchors;
     readonly outline?: OutlineLine;
+    /**
+     * The scenes the owner accepted (ask T6-scene-line: a painted picture shown whole, an intro's picture or an act's
+     * close), measured whole as composed screens are (record.ts `--scenes`): a scene's own busy line, its figure band at
+     * each width a game ships. A scene is busier than a fight by nature (the third game's Act 1 close reads about twice
+     * a fight's band), so it is held to scenes, never to the fights' line and never hidden from every line.
+     */
+    readonly scenes?: ScreenAnchors;
   } | null;
   /** The palettes the owner discarded, measured on their cast as every style is (L58); none before a style is shown. */
   readonly discarded: readonly { readonly style: string; readonly why: string; readonly n: number; readonly redOrange: number; readonly top: Band }[];
@@ -104,6 +111,20 @@ export type StyleScreens = {
   readonly files: readonly { readonly file: string; readonly sha256: string; readonly strong: number }[];
   /** The least share of strong colour of the style's kept screens: a composed screen holds at least as much. */
   readonly strong: number;
+};
+
+/**
+ * The picked style's own scenes (ask T6-scene-line): each of its kept scenes measured whole by screen.py, the hues it
+ * holds, and their least, which a scene of the style holds at least (`record.ts --style-scenes`). The hues are the
+ * style's own, as its floor of strong colour on a screen is.
+ */
+export type StyleScenes = {
+  readonly what: string;
+  /** screen.py and measure.py's hash when these were measured (pixels.ts `screenMethod`). */
+  readonly method: string;
+  readonly files: readonly { readonly file: string; readonly sha256: string; readonly hues: number }[];
+  /** The least hues of the picked style's kept scenes: a scene of the style holds at least as many. */
+  readonly hues: number;
 };
 
 /**
@@ -318,6 +339,51 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
     examined: shots.length,
     value: Math.min(...shots.map((s) => s.hues)),
     line: `screens: ${shots.length} composed screens, hues at least ${a.hues.toFixed(2)} (the least of the accepted screens), figure band at most their busiest at the same width (${widths.map((w) => `${w} wide ${a.edgeBandAt[String(w)] === undefined ? "none recorded" : pct(a.edgeBandAt[String(w)]!)}`).join(", ")}), strong colour at least ${pct(floor.strong)} (the picked style's own kept screens); ${new Set(faults.map((f) => f.path)).size} of ${shots.length} out: ${state}`,
+    printed,
+    faults,
+  };
+}
+
+/** The words of the scenes' line when the references record no reading for scenes. */
+export const NO_SCENE_LINE = "record no reading for scenes";
+
+/**
+ * Scenes (ask T6-scene-line; L57: the owner disliked busy screens, and sees a scene at every act's seam): each scene,
+ * measured whole, holds at least the hues of the least of the picked style's own kept scenes (`picked.scenes`), and its
+ * figure band is at most the busiest scene the owner accepted, read at the scene's own width (`accepted.scenes`). A
+ * scene read at a width the references hold no reading for fails, as a screen does. A scene found under references
+ * with no reading for scenes fails: a scene is never passed unread (both painted drafts of the third game's style stage
+ * moved their scenes where no line read them).
+ */
+export function scenes(shots: readonly ScreenFacts[], refs: References): Reading {
+  if (shots.length === 0) return notRead("scenes: no scenes in the batch");
+  const busy = refs.accepted?.scenes;
+  const own = refs.picked?.scenes;
+  const printed = shots.map((s) => `${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide, strong colour ${pct(s.strong)}`);
+  if (busy === undefined || own === undefined) {
+    const lacks = [...(own === undefined ? [`the picked style's own scenes' hues (record.ts --style-scenes <its kept scenes>)`] : []), ...(busy === undefined ? [`the accepted scenes' busy line (record.ts --scenes <the scenes the owner accepted>)`] : [])];
+    return {
+      state: "fail",
+      examined: shots.length,
+      line: `scenes: ${shots.length} scenes; ${refs.game}'s references ${NO_SCENE_LINE}: ${lacks.join("; ")}: fail`,
+      printed,
+      faults: shots.map((s) => ({ path: s.file, message: `a scene read against no line: the references ${NO_SCENE_LINE} (${lacks.join("; ")})` })),
+    };
+  }
+  const faults: { path: string; message: string }[] = [];
+  for (const s of shots) {
+    const at = busy.edgeBandAt[String(s.width)];
+    if (s.hues < own.hues) faults.push({ path: s.file, message: `holds ${s.hues.toFixed(2)} hues, under ${own.hues.toFixed(2)}, the least of the picked style's own kept scenes` });
+    if (at === undefined) faults.push({ path: s.file, message: `is read at ${s.width} wide, and the references hold the accepted scenes' figure band only at ${busy.widths.join(", ")} wide: record them at ${s.width} (record.ts --scenes --widths)` });
+    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted scenes' ${pct(at)} at ${s.width} wide` });
+  }
+  const state: ReadingState = faults.length === 0 ? "pass" : "fail";
+  const widths = [...new Set(shots.map((s) => s.width))].sort((x, y) => y - x);
+  return {
+    state,
+    examined: shots.length,
+    value: Math.min(...shots.map((s) => s.hues)),
+    line: `scenes: ${shots.length} scenes, hues at least ${own.hues.toFixed(2)} (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (${widths.map((w) => `${w} wide ${busy.edgeBandAt[String(w)] === undefined ? "none recorded" : pct(busy.edgeBandAt[String(w)]!)}`).join(", ")}); ${new Set(faults.map((f) => f.path)).size} of ${shots.length} out: ${state}`,
     printed,
     faults,
   };
@@ -599,10 +665,10 @@ export function built(f: BuiltFacts): Reading {
 
 // ---- one verdict for a batch ------------------------------------------------------------------------------------
 
-export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness" | "screens" | "outline" | "built";
+export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness" | "screens" | "scenes" | "outline" | "built";
 
 /** Which parts decide the batch's verdict. Weather and likeness are lists: they never fail it. */
-export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false, screens: true, outline: true, built: true };
+export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false, screens: true, scenes: true, outline: true, built: true };
 
 export type BatchVerdict = "pass" | "fail" | "undecided";
 

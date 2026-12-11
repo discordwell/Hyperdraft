@@ -279,10 +279,13 @@ describe("the cutscene player", () => {
     const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);
     expect(plain(carbon)).toContain("PAY TO THE ASHWORTH TRUST");
-    // The Ledger in Act 2's closing: its masthead and STORY's headline, no fold line.
+    // The Ledger in Act 2's closing: its masthead, STORY's headline and the smaller line under it (Her Mark 4b, W11: the
+    // words table's new:act2-close-panel-3:below, which the words build left unset), set on the painting's bands.
     const closing = scenesOf(noir, { ...run }).find((c) => c.id === "2-closing")!;
     const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, frame: frameAt(1024, 768), next: () => {} })));
-    expect(plain(ledger)).toContain("THE HARROW LEDGER MAYOR LOST IN MINE FLOOD GORSKI ELECTED");
+    expect(plain(ledger)).toContain("THE HARROW LEDGER MAYOR LOST IN MINE FLOOD GORSKI ELECTED ASHWORTH TRUST SAYS MINERS STILL OWE");
+    expect(tagsWith(ledger, { "data-set-words": "panel/ledger@2-closing" })).toHaveLength(1);
+    expect(tagsWith(ledger, { "data-ledger": "below" })).toHaveLength(1);
     expect(tagsWith(ledger, { "data-ledger": "fold" })).toHaveLength(0);
   });
 });

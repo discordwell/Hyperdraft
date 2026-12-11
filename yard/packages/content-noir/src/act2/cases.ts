@@ -1,17 +1,18 @@
-// Act 2's variant cases (act2-staged.md section 8): six ordinary cases and three elites, staged on the encounter model
-// in Act 1's shape. Every ordinary case can be passed by fighting (rule 181) and pays 15 gold and a card; every elite
-// pays 30 gold, a choice of 2 relics and a card, and is never passed (rule 182). The calendar's people (rule 185,
-// coyle_asking from day 5, dunne_paying from day 9) are given per case.
+// Act 2's variant cases (act2-staged.md section 8; story v2 C3 moves Section Four to the spine and Last Call here): six
+// ordinary cases and three elites, staged on the encounter model in Act 1's shape. Every ordinary case can be passed by
+// fighting (rule 181) and pays 15 gold and a card; every elite pays 30 gold, a choice of 2 relics and a card, and is never
+// passed (rule 182). The calendar's people (rule 185, special_police from day 5, strike_broken from day 9) are given per
+// case.
 
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { SHOT_OF_RYE } from "../cards/starter.ts";
-import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeAll, inOrder, later, player, rewrite, rewritten, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, call, cycle, defeat, fleeAll, inOrder, later, rewrite, rewritten, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { LETTER_FOUND } from "../flags.ts";
-import { COYLE_ASKING, DUNNE_PAYING, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "./flags.ts";
-import { HALE, MEN_IN_THE_FORMS, OSTROW, ROSA, STRAND, TRAPPED_SANDHOG } from "./people.ts";
+import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ } from "./flags.ts";
+import { BENNY, MEN_IN_THE_FORMS, OSTROW, ROSA } from "./people.ts";
 import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, FLATFOOT, GUS, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
 
 export const MOLLY_B = caseId("crates_off_the_molly_b");
@@ -19,7 +20,6 @@ export const STEWARD = caseId("the_steward_in_the_footing");
 export const ROSA_HEARS = caseId("rosa_hears_things");
 export const HILL_ACCOUNT = caseId("the_hill_account");
 export const GLASS_PLATES = caseId("glass_plates");
-export const SECTION_FOUR = caseId("section_four");
 export const DEACONS_FURNACE = caseId("the_deacons_furnace");
 export const POUR_NIGHT = caseId("pour_night");
 export const BENNYS_ENVELOPE = caseId("bennys_envelope");
@@ -28,7 +28,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
 const aimed = (enemy: EnemyId, step: string, name?: string): EnemySlot => ({ enemy, cast: name === undefined ? null : { cast: "fixed", name }, ownStep: stepKey(step) });
 /** Rule 185 from day 9: "Every ordinary case with people brings a Torpedo on turn 2, told a turn ahead." */
-const dunnesTorpedo = wave([later(DUNNE_PAYING, TORPEDO)], 2);
+const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 
 // ---------------------------------------------------------------------------
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
@@ -41,10 +41,10 @@ export const mollyB: CaseDef = {
   place: narrows,
   opening: { who: { by: "enemy", enemy: BOOTLEGGER, cast: "the dock boss" }, says: "It's fish. Keep walking." },
   people: [],
-  enemies: [cast(BOOTLEGGER, "the dock boss"), cast(PRECINCT_DICK, "the harbor dick"), later(COYLE_ASKING, BOOTLEGGER)],
+  enemies: [cast(BOOTLEGGER, "the dock boss"), cast(PRECINCT_DICK, "the harbor dick"), later(SPECIAL_POLICE, BOOTLEGGER)],
   waves: [
-    wave([slot(TORPEDO), later(DUNNE_PAYING, TORPEDO)], 2, undefined, { via: SHIP_RAIL }),
-    wave([slot(BOOTLEGGER), slot(TORPEDO), later(COYLE_ASKING, GOON)], LAST_WAVE_TURN.normal),
+    wave([slot(TORPEDO), later(STRIKE_BROKEN, TORPEDO)], 2, undefined, { via: SHIP_RAIL }),
+    wave([slot(BOOTLEGGER), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal),
   ],
   scene: { name: "Pier Nine", pattern: null },
   // In order: the door stops the line, the crate shows what is in it, and the stencil says where it goes.
@@ -73,11 +73,11 @@ export const steward: CaseDef = {
   place: cutMirrored,
   opening: null,
   people: [],
-  enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), { ...cast(FLATFOOT, "the company cop"), ifFlag: COYLE_ASKING }],
+  enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), { ...cast(FLATFOOT, "the company cop"), ifFlag: SPECIAL_POLICE }],
   waves: [
-    dunnesTorpedo,
+    day9Torpedo,
     // Lint 8 (a wave on its own): the shift boss is a Sandhog, not section 8's Goon, whose Grab under a Spray shows 34.
-    wave([cast(SANDHOG, "the gang boss"), slot(TORPEDO), later(COYLE_ASKING, PICKET_CAPTAIN)], LAST_WAVE_TURN.normal, undefined, { via: TRENCH_LADDER }),
+    wave([cast(SANDHOG, "the gang boss"), slot(TORPEDO), later(SPECIAL_POLICE, PICKET_CAPTAIN)], LAST_WAVE_TURN.normal, undefined, { via: TRENCH_LADDER }),
   ],
   scene: { name: "The Cut", pattern: null },
   // Together, then in order: the office and the men are two jobs in one yard; the survey is inside the office.
@@ -108,9 +108,9 @@ export const rosaHearsThings: CaseDef = {
   place: backRoom,
   opening: null,
   people: [{ who: ROSA, at: 0.06 }],
-  enemies: [aimed(BOUNCER, "read_his_tell"), aimed(BOOKKEEPER, "the_payroll_figure"), cast(PRECINCT_DICK, "the sergeant"), later(COYLE_ASKING, BOOTLEGGER)],
+  enemies: [aimed(BOUNCER, "read_his_tell"), aimed(BOOKKEEPER, "the_payroll_figure"), cast(PRECINCT_DICK, "the sergeant"), later(SPECIAL_POLICE, BOOTLEGGER)],
   // Lint 8 (a wave on its own): Coyle's boys are a Torpedo and a Bootlegger; two Torpedoes spraying show 32.
-  waves: [dunnesTorpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(COYLE_ASKING, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
+  waves: [day9Torpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(SPECIAL_POLICE, TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: PEEPHOLE })],
   scene: {
     name: "Rosa's Back Room",
     pattern: cycle([], [action("a_round_from_rosa", "A Round", [{ op: "addCard", card: SHOT_OF_RYE, upgraded: false, temporary: true }]), action("wipes_the_bar", "Wipes the Bar", [])]),
@@ -140,8 +140,8 @@ export const hillAccount: CaseDef = {
   place: bank,
   opening: null,
   people: [],
-  enemies: [aimed(BOUNCER, "the_deposit_books", "the night man"), slot(PRECINCT_DICK), { ...cast(FLATFOOT, "the beat cop"), ifFlag: COYLE_ASKING }],
-  waves: [dunnesTorpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(COYLE_ASKING, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { via: SIDE_DOOR })],
+  enemies: [aimed(BOUNCER, "the_deposit_books", "the night man"), slot(PRECINCT_DICK), { ...cast(FLATFOOT, "the beat cop"), ifFlag: SPECIAL_POLICE }],
+  waves: [day9Torpedo, wave([slot(TORPEDO), slot(BOOTLEGGER), later(SPECIAL_POLICE, PRECINCT_DICK)], LAST_WAVE_TURN.normal, undefined, { via: SIDE_DOOR })],
   scene: { name: "The Savings Bank", pattern: null },
   // In order: the books are in the cage, and the name is in the books.
   beats: [
@@ -149,7 +149,8 @@ export const hillAccount: CaseDef = {
     together(step("the_deposit_books", "The deposit books", [symbols(4, "book")], { at: 0.18, pose: "book", startProgress: [{ flag: LETTER_FOUND, amount: 1 }] })),
     { steps: [step("the_signature", "Who signed for it", [symbols(3, "lens", "book")], { at: 0.22, pose: "lens" })] },
   ],
-  optional: null, rival: null, onClose: [], followUps: [],
+  // Story v2 C6: the signature Augie copies is an exhibit the Ball reads (C8, Act 3).
+  optional: null, rival: null, onClose: [setFlag(HILL_SIGNED)], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -164,8 +165,8 @@ export const glassPlates: CaseDef = {
   place: darkroom,
   opening: { who: { by: "person", person: OSTROW }, says: "They broke the door. They want my plates." },
   people: [{ who: OSTROW, at: 0.04 }],
-  enemies: [slot(PRECINCT_DICK), slot(PICKET_CAPTAIN), later(COYLE_ASKING, SANDHOG)],
-  waves: [dunnesTorpedo, wave([cast(BOOTLEGGER, "the man with the kerosene"), slot(TORPEDO), later(COYLE_ASKING, GOON)], LAST_WAVE_TURN.normal, undefined, { via: STAIR_DOOR })],
+  enemies: [slot(PRECINCT_DICK), slot(PICKET_CAPTAIN), later(SPECIAL_POLICE, SANDHOG)],
+  waves: [day9Torpedo, wave([cast(BOOTLEGGER, "the man with the kerosene"), slot(TORPEDO), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: STAIR_DOOR })],
   scene: { name: "The Darkroom", pattern: null },
   beats: [
     together(
@@ -181,32 +182,35 @@ export const glassPlates: CaseDef = {
 };
 
 // ---------------------------------------------------------------------------
-// A2-9. Section Four (hint key; no enemies)
+// A2-10. Last Call at the Gilded Bell (story v2 C3: Act 2's cold open until the plan moved it to the pool)
 
-// First pass: 9 then 5 (section 8's 7 then 4 sat under Act 2's floor of 9, lint 8).
-const fall = action("the_fall", "Rockfall", [damage(9, { target: player })], "earth");
+export const LAST_CALL_AT_THE_GILDED_BELL = caseId("last_call_at_the_gilded_bell");
+const FRONT_DOOR = wayId("front_door");
+const bellFloor: Place = { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [{ id: FRONT_DOOR, at: { x: 0.96, lift: 0.1 } }] };
 
 /**
- * The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." The inverse of Tar Street: the heading hurts less once the
- * set is shored (rule 139). No enemies, no waves, no way through by fighting (lints 14 and 19).
+ * Act2-staged.md section 4, with run-whole.md R2 (2026-12-06), as story v2 C3 moves it to the pool: its numbers as built,
+ * and Dot gone from it. The coat check is worked at the coat room's half door at the left, where Rosa's briefcase is.
+ * Benny stands at the front door, a bystander with no line (R2). The Bouncer bars the back way on turn 1; the raid comes
+ * in the front, a Flatfoot on turn 2 and the raid's muscle with Coyle's gun on turn 4 or 5.
  */
-export const sectionFour: CaseDef = {
-  id: SECTION_FOUR, name: "Section Four", act: 2, tier: "normal", street: false,
-  place: { plate: "bg/case/section_four", mirror: false, ways: [] },
-  // BUILD-WORDS W2 (2026-12-09): Strand's warning, moved here by the words table, in his voice at the gate; after an Act 2
-  // death the profile swaps it (rule 150, client LineBubble.tsx PROFILE_LINES).
-  opening: { who: { by: "person", person: STRAND }, says: "This is company business, Mr. Sloane. Go home." },
-  people: [{ who: TRAPPED_SANDHOG, at: 0.72 }],
-  enemies: [],
-  waves: [],
-  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: action("settling", "Loose Stones", [damage(5, { target: player })], "earth") }]), at: { x: 0.6, lift: 0.3 } },
-  // Together, then in order: shoring and listening are two jobs in one heading; the digging needs both.
+export const lastCallAtTheGildedBell: CaseDef = {
+  id: LAST_CALL_AT_THE_GILDED_BELL, name: "Last Call at the Gilded Bell", act: 2, tier: "normal", street: false,
+  place: bellFloor,
+  // The words table (2026-12-09) moves Strand's warning to Section Four, Act 2's cold open, and the profile's swap with
+  // it (client LineBubble.tsx); here the bouncer at the coat room's half door says what he wants (BUILD-WORDS W2).
+  opening: { who: { by: "enemy", enemy: BOUNCER }, says: "Coat room's closed, pal." },
+  people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }],
+  enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
+  waves: [
+    wave([slot(FLATFOOT)], 2, undefined, { via: FRONT_DOOR }),
+    wave([slot(FLATFOOT), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
+  ],
+  scene: { name: "The Gilded Bell", pattern: null },
+  // In order: the briefcase first, then the way out.
   beats: [
-    together(
-      step("shore_the_set", "Shore up the tunnel", [symbols(3, "key")], { at: 0.34, pose: "force", subject: { thing: "the cracked set", at: 0.42 } }),
-      step("the_tapping", "The tapping", [symbols(3, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: TRAPPED_SANDHOG } }),
-    ),
-    together(step("dig_them_out", "Dig them out", [symbols(4, "boot", "key")], { at: 0.62, pose: "force", subject: { thing: "the fall", at: 0.72 } })),
+    together(step("the_coat_check", "The coat check", [symbols(4, "lens", "lips")], { at: 0.24, pose: "lens", faces: "left", subject: { thing: "the coat room's half door", at: 0.12 } })),
+    { steps: [step("out_the_back", "Out the back", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } })] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -238,7 +242,8 @@ export const deaconsFurnace: CaseDef = {
     },
     together(step("out_of_the_fire", "Out of the fire", [symbols(3, "boot", "lens")], { at: 0.2, pose: "look" })),
   ],
-  optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  // Story v2 C6: the pages that did not burn are an exhibit the Ball reads (C8, Act 3), set after the elite's take.
+  optional: null, rival: null, onClose: [eliteTake, setFlag(COYLE_PAGES)], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
@@ -298,4 +303,4 @@ export const bennysEnvelope: CaseDef = {
   optional: null, rival: null, onClose: [eliteTake], followUps: [],
 };
 
-export const act2VariantCases: readonly CaseDef[] = [mollyB, steward, rosaHearsThings, hillAccount, glassPlates, sectionFour, deaconsFurnace, pourNight, bennysEnvelope];
+export const act2VariantCases: readonly CaseDef[] = [mollyB, steward, rosaHearsThings, hillAccount, glassPlates, lastCallAtTheGildedBell, deaconsFurnace, pourNight, bennysEnvelope];
