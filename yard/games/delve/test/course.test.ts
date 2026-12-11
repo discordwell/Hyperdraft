@@ -879,11 +879,12 @@ function smith(game: Game = fixture) {
 }
 
 describe("promises 28 and 29 through the engine: 9.0's mason and smith, under round 6 and LN92", () => {
-  // Round 6 (16.0 item 3): the Fold pays from the second drystone wall. The wall laid under the standing Fold strikes as
-  // it stands and again as Swing Through fires it; turn 3's five fires strike 32 each, 160.
-  it("promise 28: the mason's turns: two walls stand; the third, built under the Fold, strikes 32 and 32; then every wall strikes 32, the Fold among them", () => {
+  // Round 6 (16.0 item 3): the Fold pays from the second drystone wall. The wall laid under the standing Fold strikes its
+  // own mend as it stands (T5 r8 wrote back strike-base; 32 before) and the whole 32 as Swing Through fires it again;
+  // turn 3's five fires strike 32 each, 160.
+  it("promise 28: the mason's turns: two walls stand; the third, built under the Fold, strikes 8 and 32; then every wall strikes 32, the Fold among them", () => {
     const { hits, events } = mason();
-    expect(hits).toEqual([[18, 8], [32, 32], [32, 32, 32, 32, 32]]);
+    expect(hits).toEqual([[18, 8], [8, 32], [32, 32, 32, 32, 32]]);
     // Turn 2: the two walls mend 8 each before the Fold stands (no strike), the Fold stands and rings, the third wall
     // stands, and mends 32 on its second fire.
     expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "built:1", "mended:32"]);
@@ -891,14 +892,14 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
   });
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided ("fewer") it lifts the
-  // two worked edges to its right one step fewer, 3 tiers: the Chisel at 6 tiers past stone and Read the Grain's 44, the
-  // Pick at 7, 54. Round 6's "waits" hits 12 and 24, round 5's "whole" 104 and 114. Turn 2 is the same on each: two
-  // worked edges laid, 9 tiers, the Mattock 190, the Pick digs the seam's 6 ore and then hits 94.
-  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 44 and 54 as decided, 12 and 24 waiting, 104 and 114 whole; then 190, 6 ore and 94", () => {
+  // two worked edges to its right one step fewer, 2 tiers since T5 r8 wrote back two-a-step (3 before): the Chisel and
+  // the Pick hit 34 and 44. Round 6's "waits" hits 12 and 24, round 5's "whole" 74 and 84. Turn 2 is the same on each:
+  // two worked edges laid, 6 tiers, the Mattock 130, the Pick digs the seam's 6 ore and then hits 64.
+  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 34 and 44 as decided, 12 and 24 waiting, 74 and 84 whole; then 130, 6 ore and 64", () => {
     const run = (temperSet: "fewer" | "waits" | "whole") => smith(withTuning({ temperSet }));
-    expect(run("fewer").hits).toEqual([[44, 54], [190, 94]]);
-    expect(run("waits").hits).toEqual([[12, 24], [190, 94]]);
-    expect(run("whole").hits).toEqual([[104, 114], [190, 94]]);
+    expect(run("fewer").hits).toEqual([[34, 44], [130, 64]]);
+    expect(run("waits").hits).toEqual([[12, 24], [130, 64]]);
+    expect(run("whole").hits).toEqual([[74, 84], [130, 64]]);
     const r = smith();
     // Set, it rings, and after the Work it leaves block 1 for beside the course; the block is free at turn 2.
     expect(r.events[0]!.filter((e) => /^(built|rang|beside)/.test(e))).toEqual(["built:1", "rang:1", "beside:1"]);
@@ -917,7 +918,7 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
       const fired = flat(two.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" ? [e.n] : []));
       return { fired, rang: courseEvents(two.events).filter((e) => e.startsWith("rang")) };
     };
-    expect(secondWork(["pick", 2])).toEqual({ fired: [1, 5], rang: ["rang:1"] });
+    expect(secondWork(["pick", 2])).toEqual({ fired: [1, 4], rang: ["rang:1"] });
     expect(secondWork("pick")).toEqual({ fired: [1, 1], rang: [] });
   });
 });
@@ -948,7 +949,7 @@ function promise30(fc: typeof forecastWork): string[] {
   const m1 = work(m0, `${w1}@0,${w2}@1,${inHand(m0, "mattock")[0]}@2,${inHand(m0, "chisel")[0]}@4`).state;
   check("the mason's turn 2", m1, `${deckOf(m0, "fold")[0]}@2,${inHand(m1, "swing")[0]}@3,${w3}@4`);
   // A prefix of a row is not final for its edges while Temper stands beside the course: the Mattock alone is one worked
-  // edge, 3 tiers; with the Pick laid to its right, two, 9 tiers.
+  // edge, 2 tiers; with the Pick laid to its right, two, 6 tiers.
   const tierOf = (row: string) => {
     const f = fc(fixture, smithed.one.state, row);
     const uid = (u: number) => `${u}@`;
@@ -957,7 +958,7 @@ function promise30(fc: typeof forecastWork): string[] {
   };
   const alone = tierOf(`${smithed.mattock}@0`);
   const withPick = tierOf(smithed.row2);
-  if (alone !== 5 || withPick !== 11) wrong.push(`the Mattock fires at ${alone} alone and ${withPick} with a worked Pick to its right, not 5 and 11`);
+  if (alone !== 4 || withPick !== 8) wrong.push(`the Mattock fires at ${alone} alone and ${withPick} with a worked Pick to its right, not 4 and 8`);
   return wrong;
 }
 
@@ -995,19 +996,19 @@ function lightRoom(key: string, game: Game = fixture) {
   };
 }
 
-describe("promise 33 (LN99; LN87, LN88): Light the Room keeps its block for the fight", () => {
-  // LN99 (2026-12-11): moved beside the course after its first Work it won what it won keeping its block, so it keeps
-  // it. LN87's "it didn't disappear sometimes" was the Lampstone (yard/notes/delve-why/WHY.md), which leaves in every
-  // place (promise 5); this light stays in every place.
+describe("promise 33 (T5 r8; LN87, LN88, LN102): Light the Room holds its block only for the Work it is set", () => {
+  // T5 r8 (the fixer, on LN109's starter): keeping its block for the fight (LN99) it lowered every road, its block being
+  // what each road wants for its own partners; it now stands beside the course after the Work it is set, as Temper does,
+  // and says so, in every place.
   for (const [key, place] of [["pack", "the meadow"], ["eels", "the caves"], ["hall", "the Old Country"]] as const)
-    it(`promise 33: on ${place}, set on block 1 it strikes every foe 5, keeps its block, lights every foe, and strikes every foe 10 from it at the next Work`, () => {
-      expect(lightRoom(key)).toEqual({ beside: [], stands: [[0, 1]], free: false, hidden: [false, false], hits: [[5, 5], [10, 10]], said: [false, false] });
+    it(`promise 33: on ${place}, set on block 1 it strikes every foe 5, leaves its block and says so, lights every foe, and strikes every foe 10 from beside the course at the next Work`, () => {
+      expect(lightRoom(key)).toEqual({ beside: ["beside:1"], stands: [[-1, 0]], free: true, hidden: [false, false], hits: [[5, 5], [10, 10]], said: [true, true] });
     });
 
-  it("break: Light the Room that leaves its block after its Work (LN92 (2)'s rule, which LN99 settled), caught by promise 33's example", () => {
-    const leaves = withCard("lightroom", { ...(JSON.parse(JSON.stringify(KINDS.lightroom.course)) as Record<string, unknown>), beside: true } as never);
-    const r = lightRoom("pack", leaves);
-    expect([r.beside, r.stands, r.free]).toEqual([["beside:1"], [[-1, 0]], true]);
+  it("break: Light the Room that keeps its block for the fight (LN99's rule), caught by promise 33's example", () => {
+    const keeps = withCard("lightroom", { ...(JSON.parse(JSON.stringify(KINDS.lightroom.course)) as Record<string, unknown>), beside: false } as never);
+    const r = lightRoom("pack", keeps);
+    expect([r.beside, r.stands, r.free]).toEqual([[], [[0, 1]], false]);
   });
 
   it("a thing beside the course fires first, from no block: the forecast shows Temper's fire at -1 before block 1's, and the narration and the forecast's lines say so", () => {
@@ -1142,7 +1143,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(courseText(KINDS.wall.course, 1, t)).toBe("Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
     // Temper's edges are named by the game's cards and its bar by the game's starter tier (cardText).
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Width 1. It holds its block only for the Work you lay it in, then stands beside the course. From the next Work on, every Pick, Mattock, Sledge or Chisel you lay fires 3 tiers up when one of them is bluesilver or better, 9 when two are, and 18 when three are. In the Work you lay it, only the ones to its right are lifted, and one step less: 3 tiers when two are, 9 when three are. If two of these stand, only one counts. It makes 1 noise when you lay it, and at each Work it lifts a card.",
+      "Width 1. It holds its block only for the Work you lay it in, then stands beside the course. From the next Work on, every Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up when one of them is bluesilver or better, 6 when two are, and 12 when three are, one laid on the face to dig counted too. In the Work you lay it, only the ones to its right are lifted, and one step less: 2 tiers when two are, 6 when three are. If two of these stand, only one counts. It makes 1 noise when you lay it, and at each Work it lifts a card.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Once it fires, it is gone for the rest of the fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Width 1. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight.");
@@ -1179,24 +1180,24 @@ describe("the course's words: a card's text from its course data, and the course
       pail: "Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight.",
       muffle: "Digs to the right make no noise this Work.",
       burst: "Hit every foe 1 for each ore dug this fight.",
-      temper: "It holds its block only for the Work you lay it in, then stands beside the course. From the next Work on, every Pick, Mattock, Sledge or Chisel you lay fires 3 tiers up when one of them is bluesilver or better, 9 when two are, and 18 when three are. In the Work you lay it, only the ones to its right are lifted, and one step less: 3 tiers when two are, 9 when three are. If two of these stand, only one counts. It makes 1 noise when you lay it, and at each Work it lifts a card.",
-      fold: "Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it lies flat and keeps its block. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course: 5 more with two, 15 with three, 30 with four. A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. If two of these stand, only one counts. It makes 1 noise at every Work.",
-      // LN99 and LN101 (2026-12-11, the maintainer): Light the Room keeps its block, and its words open as a thing that
-      // stays does, not as the Lampstone's, which leaves.
-      lightroom: "Stays on its block and fires at every Work. Every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it. It hits every foe for 5, then 10, then 15, 5 more each time it fires. It makes 1 noise at every Work.",
+      temper: "It holds its block only for the Work you lay it in, then stands beside the course. From the next Work on, every Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up when one of them is bluesilver or better, 6 when two are, and 12 when three are, one laid on the face to dig counted too. In the Work you lay it, only the ones to its right are lifted, and one step less: 2 tiers when two are, 6 when three are. If two of these stand, only one counts. It makes 1 noise when you lay it, and at each Work it lifts a card.",
+      fold: "Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course: 5 more with two, 15 with three, 30 with four. A drystone wall built while it stands hits the front foe at once, for its own gain alone. If two of these stand, only one counts. It makes 1 noise at every Work.",
+      // T5 r8 (the fixer; LN88, LN102): Light the Room leaves its block after the Work it is set, as the Lampstone does,
+      // LN101's two lights still read apart by what they do.
+      lightroom: "Every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it. It hits every foe for 5, then 10, then 15, 5 more each time it fires. It holds its block only for the Work you lay it in, then stands beside the course, where it keeps shining and fires at every Work. It makes 1 noise at every Work.",
       lode: "Stays on its block and fires at every Work. It hits every foe for 3, then 6, then 9, 3 more each time it fires. It shakes 1 ore loose each time it fires, yours when the fight is won. While it stands, every ore dug from the seam also hits every foe for 3. The ore it shakes loose makes 1 noise, as dug ore does.",
     };
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `Width ${KINDS[k].width}. ${SECTION_3[k]}`]);
   });
 
-  // LN101 (2026-12-11, the maintainer): the two lights read as one card when their words opened alike; the Lampstone
-  // leaves its block after its Work and Light the Room keeps it, and each card's words say which.
-  it("LN101: the Lampstone's words and Light the Room's open differently, and say which leaves its block and which keeps it", () => {
+  // LN101 (2026-12-11, the maintainer): the two lights read as one card when their words opened alike. Since T5 r8 both
+  // leave their block after the Work they are laid (LN88, LN102); each card's words say so, and Light the Room's say what
+  // it does from beside the course at every Work, which the Lampstone does not.
+  it("LN101: the Lampstone's words and Light the Room's each say it leaves its block, and only Light the Room's say it strikes at every Work", () => {
     const words = (k: KindKey) => course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)!;
-    const first = (k: KindKey) => words(k).split(". ")[1];
-    expect(first("lamp")).not.toBe(first("lightroom"));
-    expect([words("lamp").includes("Stays on its block"), words("lamp").includes("It holds its block only for the Work you lay it in")]).toEqual([false, true]);
-    expect([words("lightroom").includes("Stays on its block"), words("lightroom").includes("It holds its block only for the Work you lay it in")]).toEqual([true, false]);
+    for (const k of ["lamp", "lightroom"] as const) expect([k, words(k).includes("Stays on its block"), words(k).includes("It holds its block only for the Work you lay it in")]).toEqual([k, false, true]);
+    expect(words("lightroom")).toMatch(/It hits every foe for 5.*fires at every Work/);
+    expect(words("lamp")).not.toMatch(/hits|Guard|fires at every Work/);
   });
 
   // 16.0 item 7: section 3's table at stone and at bluesilver. A road's numbers grow with its own tier (Drive Home's M,
@@ -1205,7 +1206,7 @@ describe("the course's words: a card's text from its course data, and the course
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
       drive: "Hit 8. Each Cairn standing on the course makes it hit harder: 16 with one, 32 with two, 56 with three, 88 with four, and more with each one after.",
       wall: "Stays on its block as a wall with 16 health. Each time it fires after it is built, it gains 8 health, even past 16. At 0 health it breaks and goes to the discard pile.",
-      fold: "Stays on its block as a wall with 16 health. Each time it fires after it is built, it gains 8 health, even past 16. At 0 health it lies flat and keeps its block. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course: 8 more with two, 24 with three, 48 with four. A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires. If two of these stand, only one counts. It makes 1 noise at every Work.",
+      fold: "Stays on its block as a wall with 16 health. Each time it fires after it is built, it gains 8 health, even past 16. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for all the health it gains, and gains more with more drystone walls on the course: 8 more with two, 24 with three, 48 with four. A drystone wall built while it stands hits the front foe at once, for its own gain alone. If two of these stand, only one counts. It makes 1 noise at every Work.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, `Width 1. ${words}`]);
     for (const k of ["temper", "lightroom", "lode", "cairn", "lamp"] as const) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 2)]).toEqual([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]);
@@ -1217,13 +1218,13 @@ describe("the course's words: a card's text from its course data, and the course
     const words = (game: Game, k: KindKey) => course.cardText!(game, game.content.cards[kindId(k)]!, 1)!;
     expect(words(withTuning({ temperSet: "waits" }), "temper")).toContain("In the Work you lay it, it lifts nothing.");
     expect(words(withTuning({ temperSet: "whole" }), "temper")).toContain("In the Work you lay it, only the ones to its right are lifted.");
-    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("fires 2 tiers up when one of them is bluesilver or better, 6 when two are, and 12 when three are. In the Work you lay it, only the ones to its right are lifted, and one step less: 2 tiers when two are, 6 when three are.");
+    expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("fires 3 tiers up when one of them is bluesilver or better, 9 when two are, and 18 when three are, one laid on the face to dig counted too. In the Work you lay it, only the ones to its right are lifted, and one step less: 3 tiers when two are, 9 when three are.");
     expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ It makes 1 noise when you lay it\.$/);
-    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("fires 3 tiers up when one of them is as hard as the seam here or harder,");
+    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("fires 2 tiers up when one of them is as hard as the seam here or harder,");
     const lakeIron: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 2 } } };
     expect(words(lakeIron, "temper")).toContain("when one of them is lake-iron or better");
     expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two, 20 with three, 45 with four.");
-    expect(words(withTuning({ foldFresh: "base" }), "fold")).toContain("A drystone wall built while it stands hits the front foe at once, for its own gain alone.");
+    expect(words(withTuning({ foldFresh: "whole" }), "fold")).toContain("A drystone wall built while it stands hits the front foe at once, for what it will gain each time it fires.");
     expect(words(withTuning({ foldFresh: "none" }), "fold")).not.toContain("built while it stands");
     expect(words(withTuning({ toppleFold: 1 }), "fold")).toContain("While it stands, Topple hits for the walls' health once more for each wall it throws down.");
     expect(words(withTuning({ lampFree: false }), "lamp")).toBe("Width 1. Stays on its block and fires at every Work. Every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it.");
@@ -1264,10 +1265,10 @@ describe("the course's words: a card's text from its course data, and the course
 
   // Regression (T4 r3 verifier, break W07): the rule a rules page and the wiki read for promise 5 was held by no test, so
   // it could say the Lampstone leaves its block on the meadow only. Round 3 made that every place's rule (LN53; 2.5).
-  // T4 round 4: Temper stands beside the course as the Lampstone does; Light the Room keeps its block (LN99).
-  it("the rule for things that stand says a Lampstone and a Temper leave their block after their Work, and names no place", () => {
+  // T4 round 4: Temper stands beside the course as the Lampstone does; T5 r8: Light the Room too (LN88, LN102).
+  it("the rule for things that stand says a Lampstone, a Temper and Light the Room leave their block after their Work, and names no place", () => {
     expect(course.rules.find((r) => r.id === "course.stands")?.text).toBe(
-      "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone and a Temper keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
+      "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
     );
   });
 
@@ -1277,8 +1278,8 @@ describe("the course's words: a card's text from its course data, and the course
     const RULES: Readonly<Record<string, string>> = {
       "course.spike": "A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires, as Light the Room and Struck Lode do, or reads a count, as Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count.",
       "course.count": "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's.",
-      "course.fold-strike": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Two Folds do not add up: the larger counts.",
-      "course.temper-row": "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 3 tiers higher for each step of the worked edges laid, so 3, 9 and 18 for one to three. A worked edge is one of bluesilver or better. In the Work it is laid it lifts only the edges to its right, one step fewer: 3 for two, 9 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.",
+      "course.fold-strike": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for its own gain alone. Two Folds do not add up: the larger counts.",
+      "course.temper-row": "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 2 tiers higher for each step of the worked edges laid, so 2, 6 and 12 for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: 2 for two, 6 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.",
       "course.first-hand": "A fight's first hand holds Wren's built things first: up to two of the cards that stand, Raise the Fold or Temper first, then in the shuffle's order. Light the Room and Struck Lode come as any other card.",
     };
     for (const [id, text] of Object.entries(RULES)) expect([id, course.rules.find((r) => r.id === id)?.text]).toEqual([id, text]);

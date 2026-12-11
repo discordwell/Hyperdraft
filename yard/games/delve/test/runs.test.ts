@@ -14,6 +14,7 @@ import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Built, CourseState } from "../mechanics/types.ts";
 import { ROADS } from "../mechanics/types.ts";
+import { seedDeck } from "../players/decks.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import { courseData, fightStart, widthOn } from "../players/record.ts";
@@ -26,6 +27,8 @@ const GREEDY = { bot: "greedy" } as const;
 const seat = () => runSeat(pack, GREEDY);
 const DEV0 = seedsOf("dev", 1)[0]!;
 const count = (xs: readonly string[], x: string): number => xs.filter((y) => y === x).length;
+/** A new run of the cairn road's first deck: the starter and Drive Home, its first-morning seed (the starter holds no Drive Home since LN109). */
+const cairnRun = () => newRun(pack, { seed: seed(1), difficulty: "regular", deck: seedDeck("cairn", 1).map((c) => ({ card: kindId(c.key), upgraded: false, tier: c.tier })) }).run;
 
 // ---- a played run -------------------------------------------------------------------------------------------------
 
@@ -161,7 +164,7 @@ describe("a Work's record", () => {
   it("worked edges: an edge laid above the starter's tier counts, one at it does not", () => {
     const s = cloneState(start);
     const picks = Object.values(s.run.deck).filter((c) => c.card === kindId("pick")).map((c) => c.uid as number);
-    expect(picks).toHaveLength(2);
+    expect(picks).toHaveLength(count(STARTER, "pick"));
     (s.run.deck[picks[0]! as never] as { tier: number }).tier = 2;
     expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(1);
   });
@@ -170,7 +173,7 @@ describe("a Work's record", () => {
 describe("the health each card's fire took off foes, and the noise heard", () => {
   const mech = (ev: string, n: number, told?: string, about?: { card: number }): LogEntry => ({ e: "mech", by: "course", ev, n, ...(told === undefined ? {} : { told }), ...(about === undefined ? {} : { about: about as never }) });
   const lost = (uid: number, n: number): LogEntry => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after: 0, cause: "damage" });
-  const run = newRun(pack, { seed: seed(1), difficulty: "regular" }).run;
+  const run = cairnRun();
   const drive = Object.values(run.deck).find((c) => c.card === kindId("drive"))!.uid as number;
   const fired = (x: Parameters<Parameters<typeof dealtIn>[1]>[0]): string => firedKind(pack, run, x);
 
@@ -200,7 +203,7 @@ describe("the health each card's fire took off foes, and the noise heard", () =>
 });
 
 describe("the forge's choice", () => {
-  const run = newRun(pack, { seed: seed(1), difficulty: "regular" }).run;
+  const run = cairnRun();
   const uid = (key: Parameters<typeof kindId>[0], nth = 0): number => Object.values(run.deck).filter((c) => c.card === kindId(key)).sort((a, b) => a.uid - b.uid)[nth]!.uid as number;
   const raise = (u: number): LegalAction => {
     const action = { t: "mech", id: "course", payload: `raise:${u}` } as const;
@@ -248,11 +251,19 @@ function rightwardOnly(game: Game): Game {
   return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
 }
 
-/** The strong player's row at a run's first Work on Hard (the starter, Hard's Rubble), as kinds at their blocks from 0. */
+/**
+ * The starter LN100's example was given on (T5 r2 to T5 r8, before LN109 made the starter plain hits and guards): its
+ * Cairn and Read the Grain are the set-up cards the search must lay before the cards they lift. Dealt in this order with
+ * Hard's Rubble, as a new run dealt it, so each seed's first hand is the one LN100 names.
+ */
+const LN100_DECK = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"] as const;
+
+/** The strong player's row at a run's first Work on Hard (LN100's deck, Hard's Rubble), as kinds at their blocks from 0. */
 function firstWork(game: Game, runSeed: number): string[] {
   const s0 = runSeat(game);
   s0.bot.reset();
-  let s: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
+  const deck = [...LN100_DECK.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), { card: game.content.hardJunk, upgraded: false }];
+  let s: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard", deck });
   for (let i = 0; s.screen.screen !== "encounter"; i++) {
     if (i > 50) throw new Error(`seed ${runSeed}: no fight`);
     const l = legalAction(game, s, s0.bot.decide(observe(game, s), publicModel(game, s)).key);

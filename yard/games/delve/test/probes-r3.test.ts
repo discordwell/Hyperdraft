@@ -146,15 +146,20 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
   });
 });
 
-describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: the text game forecasts a row before it is paid for", () => {
+describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: the text g forecasts a row before it is paid for", () => {
+  /**
+   * The starter the looker played (T5 r3, before LN109 made the starter plain hits and guards), so Wolves at the Door on
+   * Regular dev seed 1000290 deals looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock.
+   */
+  const g = { ...game, content: { ...game.content, starterDeck: (["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"] as const).map(kindId) } };
   /** Wolves at the Door on Regular dev seed 1000290 (looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock). */
-  const start = () => newSession(game, "delve", 1000290, "regular").state;
-  const hand = (s: GameState) => actionNames(observe(game, s)).map((n) => n.name);
+  const start = () => newSession(g, "delve", 1000290, "regular").state;
+  const hand = (s: GameState) => actionNames(observe(g, s)).map((n) => n.name);
 
   it("a forecast says each fire by its block, card and tier, each hit and snap, and where the Work leaves the fight, and changes nothing", () => {
     const s = start();
     const before = stateHash(s);
-    const open = forecastText(game, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
+    const open = forecastText(g, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
     // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
     expect(open[0]).toMatch(/^Forecast: Work: Pick \(stone\) #1 on 1, Pick \(stone\) #2 on 2, Drive Home \(stone\) #8 on 3, Drystone Wall \(stone\) #9 on 4\./);
     expect(open).toContain("  > Block 3: Drive Home fires at stone.");
@@ -162,7 +167,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     // the three hits and snaps at each (the pack's meadow sizes, T3 round 4).
     expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(3);
     expect(open.at(-1)).toMatch(/After it: HP 52\/70/);
-    const walled = forecastText(game, s, "Work: Cairn+ #7 on 1, Drystone Wall+ #9 on 2, Pick+ #1 on 3, Drive Home+ #8 on 4", forecastWork);
+    const walled = forecastText(g, s, "Work: Cairn+ #7 on 1, Drystone Wall+ #9 on 2, Pick+ #1 on 3, Drive Home+ #8 on 4", forecastWork);
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
     // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits two sizes, 16 at bluesilver (the wall is no
     // Cairn), and the forecast says it.
@@ -176,26 +181,26 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
   it("what the forecast says is what the Work then does: its lines open the step's own", () => {
     const s = start();
     const row = "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4";
-    const said = forecastText(game, s, row, forecastWork).filter((l) => l.startsWith("  > ")).map((l) => l.slice(4));
-    const obs = observe(game, s);
-    const parsed = parseCommand(row, actionNames(obs), obs, game);
+    const said = forecastText(g, s, row, forecastWork).filter((l) => l.startsWith("  > ")).map((l) => l.slice(4));
+    const obs = observe(g, s);
+    const parsed = parseCommand(row, actionNames(obs), obs, g);
     if (!parsed.ok) throw new Error(parsed.error);
-    const r = step(game, s, parsed.legal.action, { events: true });
+    const r = step(g, s, parsed.legal.action, { events: true });
     if (!r.ok) throw new Error("refused");
-    expect(narrate(r.events, obs, observe(game, r.state)).slice(0, said.length)).toEqual(said);
+    expect(narrate(r.events, obs, observe(g, r.state)).slice(0, said.length)).toEqual(said);
   });
 
   it("a row the course refuses is not forecast, and says why", () => {
-    expect(forecastText(game, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: the course's blocks are counted from 1/);
+    expect(forecastText(g, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: the course's blocks are counted from 1/);
   });
 
   // Regression (found writing the forecast): "Pick #9" read Drystone Wall #9, as a number alone reads a card.
   it("a card named with another card's number is not that card", () => {
     const s = start();
-    const obs = observe(game, s);
-    const r = parseCommand("Work: Mattock on 1, Pick #9 on 3", actionNames(obs), obs, game);
+    const obs = observe(g, s);
+    const r = parseCommand("Work: Mattock on 1, Pick #9 on 3", actionNames(obs), obs, g);
     expect(r.ok ? r.legal.key : r.error).toMatch(/Pick #9 is not a card in your hand/);
-    const bare = parseCommand("Work: Mattock on 1, #9 on 3", actionNames(obs), obs, game);
+    const bare = parseCommand("Work: Mattock on 1, #9 on 3", actionNames(obs), obs, g);
     expect(bare.ok).toBe(true);
   });
 });

@@ -158,8 +158,8 @@ export type CourseCardData = {
   /**
    * After the Work it is built in, it stands beside the course: it holds no block, still lights if it is a light, and
    * fires as each later Work starts, before block 1 (standing.ts `goesBeside`). The Lampstone (T5 r1; every place's
-   * from T3 round 3) and Temper (round 5). Light the Room keeps its block (LN99, 2026-12-11: measured against LN88, its
-   * block is not what it costs). `false` says the same as absent.
+   * from T3 round 3), Temper (round 5) and Light the Room (T5 r8: on LN109's starter its block was what it cost, LN88;
+   * LN99 had kept it on its block). `false` says the same as absent.
    */
   readonly beside?: boolean;
   /** On the seam's face it digs this many times D in place of its ops (Pick 1, Mattock 2). */
@@ -371,6 +371,7 @@ export const COURSE_EVENTS = {
   dug: "seam ore dug, and heard (n: ore)",
   quiet: "ore dug or shaken loose with a Muffle to its left, or loose ore while `lodeHeard` is false: no noise (n: ore)",
   rang: "a spike rang (n: 1). Struck Lode's ring is the ore it shook loose falling: heard as ore is, so a Muffle to its left quiets it",
+  loosed: "Struck Lode shook ore loose where it is heard, said before its ring (n: ore); the noise hears the ring, not this (T5 r8 F4)",
   walled: "a wall took a hit (n: what it took)",
   flat: "a spike that is a wall lay flat (n: 1)",
   broke: "a drystone wall at no health went to the discard pile, freeing its block (n: 1)",

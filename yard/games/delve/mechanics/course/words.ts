@@ -122,7 +122,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const later = (k: number) => temperTiers(t, k, false);
       const set = (k: number) => temperTiers(t, k, true);
       const from = say.beside ? "From the next Work on" : "At every Work after this one";
-      const after = `${from}, every ${say.edges} you lay fires ${later(1)} tiers up when one of them is ${bar}, ${later(2)} when two are, and ${later(3)} when three are`;
+      // T5 r8 F6 (player-first-timer-b: moving a Pick that dug lost 120 damage): one laid on the face to dig counts too.
+      const after = `${from}, every ${say.edges} you lay fires ${later(1)} tiers up when one of them is ${bar}, ${later(2)} when two are, and ${later(3)} when three are, one laid on the face to dig counted too`;
       const first =
         t.temperSet === "waits"
           ? "In the Work you lay it, it lifts nothing"
@@ -161,8 +162,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
 
 /**
  * The first sentence of a card that stands. One that moves beside the course after its Work (standing.ts `goesBeside`:
- * a Lampstone, Temper) says so, and where a light is it still shines (T4 round 4; LN87); any other keeps its block for
- * the fight, Light the Room among them (LN99, LN101). It names no place: a light leaves its block in every place since T3 round 3
+ * a Lampstone, Temper, Light the Room) says so, and where a light is it still shines (T4 round 4; LN87); any other keeps its block for
+ * the fight (LN101). It names no place: a light leaves its block in every place since T3 round 3
  * (LN53; synthesis 16.1 item 3; ask T7-lamp-place).
  */
 function standsText(data: CourseCardData, beside: boolean): string {
@@ -194,7 +195,9 @@ const wallOrder = (t: CourseTuning): string | null => (t.wallsFirst ? "Hits on y
 
 /** A wall at no health, as the tuning's `wallFlat` sets it (fork fell-turn); a spike that is a wall always keeps its block. */
 function wallFlat(t: CourseTuning, spike: boolean): string {
-  if (spike || t.wallFlat === "keeps") return "At 0 health it lies flat and keeps its block";
+  // T5 r8 F5 (player-model-d: a wall laid left of a flat Fold gained nothing from it that Work): when it stands again is
+  // rule course.wall-flat's, said on the card.
+  if (spike || t.wallFlat === "keeps") return "At 0 health it lies flat and keeps its block, and stands again only when it next fires";
   return t.wallFlat === "leaves" ? "At 0 health it breaks and goes to the discard pile" : "At 0 health it lies flat, and a card laid over it sends it to the discard pile";
 }
 
@@ -283,6 +286,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `Dug ${n} ore from the seam.`;
     case "quiet":
       return `${n} ore taken quietly.`;
+    case "loosed":
+      return `${n} ore is shaken loose.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -353,6 +358,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} digs ${n} ore from the seam.`;
     case "quiet":
       return `${card} takes ${n} ore quietly.`;
+    case "loosed":
+      return `${card}${at} shakes ${n} ore loose.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -457,9 +464,10 @@ export type CourseView = {
   /**
    * Hand cards that would dig the seam, by name, and the block each is laid on to reach the face (a 2-wide Mattock from
    * the block before it): none while the face is covered or frozen. A card digs at the tier it would fire at on the face,
-   * with what stands to its left or beside the course raising it (T5 r6 F1).
+   * with what stands to its left or beside the course raising it (T5 r6 F1). `after`: the hand's cards that must be laid
+   * to its left in the same Work to lift it that far, by name, when it does not dig alone (T5 r8 F3).
    */
-  readonly reach: readonly { readonly uid: number; readonly name: string; readonly at: number }[];
+  readonly reach: readonly { readonly uid: number; readonly name: string; readonly at: number; readonly after?: readonly string[] }[];
   /** Hand cards that dig and have no room to reach the face: the blocks, from 0, each needs free (T5 r6 F2). */
   readonly blocked: readonly { readonly name: string; readonly from: number; readonly to: number }[];
   /** The cards in the hand or on the course whose words hold a number that does not grow with the tier, by name (T5 r6 F5). */
@@ -487,7 +495,10 @@ function faceLine(v: CourseView): string {
   const last = v.blocks[v.len - 1];
   if (last?.stands != null) return `${last.stands.name} on the last block covers the face, so nothing can dig`;
   if (last?.rime === true) return "the face is frozen this turn, so nothing can be laid on it";
-  if (v.reach.length > 0) return `dig it with ${[...new Set(v.reach.map((r) => `${r.name} on block ${r.at + 1}`))].join(" or ")}`;
+  if (v.reach.length > 0) {
+    const way = (r: CourseView["reach"][number]) => `${r.name} on block ${r.at + 1}${r.after === undefined ? "" : ` once ${r.after.join(" and ")} ${r.after.length > 1 ? "are" : "is"} laid to its left`}`;
+    return `dig it with ${[...new Set(v.reach.map(way))].join(" or ")}`;
+  }
   if (v.diggers === 0) return "no card in your hand digs";
   // A digger with no room is said to need its blocks, never to be too low a tier (T5 r6 F2: a stone Mattock behind a wall
   // was called too low for bluesilver).

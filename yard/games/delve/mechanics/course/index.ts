@@ -15,6 +15,7 @@ import { forge, forgePrice, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { courseScales } from "./scales.ts";
+import { temperTiers } from "./standing.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
@@ -23,6 +24,13 @@ import { cardText, courseLines, fixedNumbers, oreText, tell, tierName } from "./
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
+
+/** Rule course.fold-strike's sentence for a wall built under the Fold, by `foldFresh` (fork mason-blow). */
+const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
+  whole: "A drystone wall built while the Fold stands hits at once, for what it will gain. ",
+  base: "A drystone wall built while the Fold stands hits at once, for its own gain alone. ",
+  none: "",
+};
 
 /** A light set down on the course stands (a Lampstone, Light the Room): not Wren's own lamp, nor the kit's sack. */
 function lightStands(es: EncSim, c: CourseState): boolean {
@@ -211,10 +219,40 @@ function observe(es: EncSim, s: Json): Json {
   const diggers = handOf(es, r.t).filter((h) => h.digs > 0);
   const firstOf = (h: { readonly width: number }) => (face ?? 0) - h.width + 1;
   const fits = (h: { readonly width: number }) => firstOf(h) >= 0 && free.slice(firstOf(h), (face ?? 0) + 1).every((f) => f);
-  const digsThere = (h: (typeof diggers)[number]) => {
-    const laid = laidCards(es, [{ uid: h.uid, at: firstOf(h) }], r.t)[0]!;
-    return reachesSeam(r.t, tierAt(c, laid, r) ?? h.tier, c.seam.metal);
+  // T5 r8 F3 (player-model-d: "no digging card in your hand is a high enough tier", and the next Work a Pick laid right
+  // of a Cairn from the same hand dug): a digger also digs with a card of the hand that lifts a tier laid to its left in
+  // the same Work, one or two of them in the free blocks before it. `liftFor` is the cards it needs there, by uid: none
+  // when it digs alone; undefined when no such row makes it dig.
+  const lifters = handOf(es, r.t).filter((h) => r.data(h.card).ops.some((o) => o.op === "tier" || o.op === "edgeTier"));
+  const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
+    const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
+    return reachesSeam(r.t, tierAt(c, laid!, r, rest) ?? h.tier, c.seam.metal);
   };
+  /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
+  const placings = (cards: readonly (typeof lifters)[number][], end: number): { uid: number; at: number }[][] => {
+    const fitsAt = (w: number, at: number) => at >= 0 && at + w <= end && free.slice(at, at + w).every((f) => f);
+    const out: { uid: number; at: number }[][] = [];
+    const [first, second] = cards;
+    for (let a = 0; first !== undefined && a < end; a++) {
+      if (!fitsAt(first.width, a)) continue;
+      if (second === undefined) out.push([{ uid: first.uid, at: a }]);
+      else {
+        let b = a + first.width;
+        while (b < end && !fitsAt(second.width, b)) b++;
+        if (b < end) out.push([{ uid: first.uid, at: a }, { uid: second.uid, at: b }]);
+      }
+    }
+    return out;
+  };
+  const liftFor = (h: (typeof diggers)[number]): readonly number[] | undefined => {
+    if (digsWith(h, [])) return [];
+    const others = lifters.filter((l) => l.uid !== h.uid);
+    const sets = [...others.map((l) => [l]), ...others.flatMap((a) => others.filter((b) => b.uid !== a.uid).map((b) => [a, b]))];
+    for (const set of sets) for (const p of placings(set, firstOf(h))) if (digsWith(h, p)) return set.map((l) => l.uid);
+    return undefined;
+  };
+  const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
+  const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b) },
@@ -234,7 +272,12 @@ function observe(es: EncSim, s: Json): Json {
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
-    reach: open ? diggers.filter((h) => fits(h) && digsThere(h)).map((h) => ({ uid: h.uid, name: name(h.card), at: firstOf(h) })) : [],
+    reach: open
+      ? diggers.flatMap((h) => {
+          const lift = fits(h) ? liftFor(h) : undefined;
+          return lift === undefined ? [] : [{ uid: h.uid, name: name(h.card), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
+        })
+      : [],
     blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: name(h.card), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
     // The hand's cards, then what stands on the course, each named once.
     fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map(name))],
@@ -261,8 +304,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
-  // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room keeps its block (LN99, 2026-12-11).
-  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone and a Temper keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
+  // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
+  // to leave it as Temper does (LN88, LN102; the run's results/T5/r8/p1/fixer.md).
+  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
@@ -270,12 +314,14 @@ const RULES: readonly MechRule[] = [
   { id: "course.spike", text: "A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires, as Light the Room and Struck Lode do, or reads a count, as Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count." },
   // Round 5 (2.4, "What a card counts" and "The rise"; 16.0 item 7): what a road counts, and the rise. A `stacks` rule.
   { id: "course.count", text: "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's." },
-  // Rounds 5 and 6 (section 3, promise 28; foldFresh "whole" as decided). An `exact` rule.
-  { id: "course.fold-strike", text: "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Two Folds do not add up: the larger counts." },
+  // Rounds 5 and 6 (section 3, promise 28); T5 r8 closed fork mason-blow on strike-base, so its first strike is read off
+  // the tuning as decided (`foldFresh`). An `exact` rule.
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts.` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
-  { id: "course.temper-row", text: "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 3 tiers higher for each step of the worked edges laid, so 3, 9 and 18 for one to three. A worked edge is one of bluesilver or better. In the Work it is laid it lifts only the edges to its right, one step fewer: 3 for two, 9 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge." },
+  // T5 r8 closed fork temper-step on two-a-step: its steps are read off the tuning as decided (`temperPer`).
+  { id: "course.temper-row", text: `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${COURSE_TUNING.temperPer} tiers higher for each step of the worked edges laid, so ${temperTiers(COURSE_TUNING, 1, false)}, ${temperTiers(COURSE_TUNING, 2, false)} and ${temperTiers(COURSE_TUNING, 3, false)} for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(COURSE_TUNING, 2, true)} for two, ${temperTiers(COURSE_TUNING, 3, true)} for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.` },
   { id: "course.guard-first", text: "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them." },
   { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },

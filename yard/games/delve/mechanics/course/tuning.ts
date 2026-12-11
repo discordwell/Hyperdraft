@@ -43,10 +43,16 @@ export const COURSE_TUNING: CourseTuning = {
   dead: [],
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
-  foldFresh: "whole",
+  // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on
+  // LN109's starter): a drystone wall built while the Fold stands strikes at once for its own mend alone (the mason 83.0%
+  // of Hard runs and 1.5 points over the cairn road's 81.5%, against 90.5% and 9.0 as round 6 had it, "whole").
+  foldFresh: "base",
   foldShape: "rising",
   toppleFold: 0,
-  temperPer: 3,
+  // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
+  // runs, the Great Tor, the Mason and the King felled on their first Work in 5.5%, 3.0% and 0% of runs, against 99.5%
+  // and 4.0%, 7.0% and 18.5% at 3 a step).
+  temperPer: 2,
   temperRings: true,
   temperBar: "worked",
   // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and

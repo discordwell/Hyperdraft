@@ -167,6 +167,10 @@ export function arrivalCost(game: Game, run: RunState, kind: string, level: numb
   return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
 }
 
+/** A mark's words: the Work that passed one, or several, which still wake one thing (rule noise.one-a-work). */
+export const markedWords = (passed: number): string =>
+  passed > 1 ? `The dark heard you ${passed === 2 ? "twice" : `${passed} times`} over. One thing wakes for it, and it will come heavier.` : "The dark heard you.";
+
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   told: () => "Something stirs out in the dark, and it is coming.",
@@ -282,10 +286,13 @@ export const noise: Mechanic = {
       for (const ev of end.heard) n.heard += unitsOf(t, ev);
       const marks = Math.floor(n.heard / markUnits(t));
       if (marks > n.marks) {
+        const passed = marks - n.marks;
         n.marks = marks;
         // One Work wakes one arrival, at the level its marks reached (heavier, not a crowd).
         n.owed = Math.max(n.owed ?? 0, levelOf(n));
-        emit(es, "marked", levelOf(n));
+        // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
+        // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
+        emitMech(es, NOISE, "marked", levelOf(n), () => markedWords(passed));
       }
       if (es.enc.outcome === "victory") {
         const left = n.told.length + (n.owed === null ? 0 : 1);

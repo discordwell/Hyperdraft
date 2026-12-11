@@ -385,5 +385,5 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
     expect(seen).toEqual([1, 2, 3].map((w) => [w, w, w, [3 * w], 1]));
   });
 
-  it.todo("promise 34: a road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken (LN84), and no test fails a road because more copies of its own kind do not lift it (LN75). A whole-run reading and no unit test: waits on T5, which reads it on the built module");
+  it.todo("promise 34: a road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken (LN84), and no test fails a road because more copies of its own kind do not lift it (LN75). A whole-run reading and no unit test. T5 r8 read it on LN109's starter (the run's results/T5/r8/p1/fixer.md): it holds for the cairn road (0% alone, 81.5% with two Cairns) and the mason (0%, 80.0% with two walls), and not for the smith, which wins 97.5% with the forge alone and less with any card taken");
 });

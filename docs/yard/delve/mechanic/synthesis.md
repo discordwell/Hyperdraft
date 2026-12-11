@@ -1,6 +1,6 @@
 # The course: delve's mechanic, decided
 
-Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10, as T4 round 4 built it.
+Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10, as T4 round 4 built it and T5 round 8 changed it.
 
 **T4 round 4 built rounds 5 and 6 with LN92** (2026-12-10). Round 6 ended three minutes before the owner's rows LN73
 to LN91 were filed. By LN84 they change LN72, and LN84 is the round's fence in its place: the mason's and the smith's
@@ -24,6 +24,42 @@ printed with no cap (LN74). LN92 brings round 6 to it in five places:
 it. No other reading of rounds 5 and 6 is reopened. The maintainer's LN94, placed at T4 as the round ran, adds two
 things beside them: a repeating foe's first move is marked on a fight's opening turn (2.11), and the plan gives the
 words a card says each count with (`scalesSaid`, 17.2).
+
+**T5 round 8's fixer took LN109, LN95, LN96 and LN102** (2026-12-11). Every number below is whole Hard runs of the
+strong player (beam 60, ore at 3, the insertion search; LN105), 200 dev seeds a road, paired by seed, unless it says
+otherwise; the run's `results/T5/r8/p1/fixer.md` holds the tables and the scratch files.
+
+- **The starter is plain hits and guards (LN109).** Three Picks, a Mattock, a Chisel, three Braces, a Drystone Wall
+  and a Lampstone (section 3). Drive Home, the Cairn, Read the Grain and Swing Through are rewards, and Drive Home is
+  still the cairn road's first-morning card. `bold.far-stronger` passes: the starter's top card is the Pick (+4.3
+  points of damage over effort, against Drive Home's +25.7 before), and no card carries a deck with nothing arranged.
+- **LN95: the run grows at the forge.** On LN109's starter a road's first-morning card with no reward wins no Hard run
+  (the cairn road 0%, dying at the meadow's fifth fight on average; the mason 0%; the smith with no edge worked 0%),
+  and the same deck that takes its road's cards wins 81.5% (two Cairns), 80.0% (two drystone walls). The smith takes
+  no card and wins 97.5% once the forge works every edge it draws: the forge is its road.
+- **LN96: the starter is no longer the row's engine.** Before LN109 five of its ten cards raised, doubled or counted
+  the others, so a card taken was a second copy of the starter's own movers and cost a deck place (LN104). Now one card
+  (the Chisel) changes another, and a card taken is better than the cards it sits among for the cairn road and the
+  mason (LN77). For the smith a card taken costs a deck place: two more Picks 85.5%, Read the Grain and Swing Through
+  95.5%, a Sledge and a Hone 89.0%, against 97.5% with none, because the starter's five edges are already Temper's
+  partners once worked. Promise 34 holds for two roads and not for the smith (open).
+- **The first minute's lines break (LN30, LN65).** Order beats a random order in 28.8% of the meadow's turns and a
+  budget turn could stand in for 22.7% (fork `fell-turn`, 20 dev seeds, Regular), and 27.6% and 25.4% on confirm seeds
+  100 to 299 on Hard, against at least 44.8% and under 8%. Both lines held while the starter was the row's engine. No
+  arm of the fork, no snap on every meadow foe (up to 10), lit-takes-a-tier, a Hone for a Brace and no size of the
+  first hand reaches them (best: 38.9% and 13.6% on five blocks). The meadow's decks alone also no longer beat the Great
+  Tor (the reference player 14% at Regular, none on Hard); the roads built clear Act 1 in 93.5% to 100% of runs.
+- **LN102: Light the Room leaves its block after the Work it is set** (promise 33). Keeping its block it lowered every
+  road (cairn 81.5% to 67.0%, mason 89.5% to 80.0%, smith with two worked edges 49.0% to 24.0%), and a card waited in
+  hand with no block free in 54% to 81% of the Works after it was set: on LN109's starter its block is its cost
+  (LN88), where LN99 read none on the old one. Standing beside the course after its Work, as Temper does, it reads
+  -1.0, +3.0 and -2.5 points on the forks as written back. A Guard at every Work lifted every road (Guard 6: +3.5,
+  +13.5, +5.0) and carried the starter with nothing arranged (+23.6 health a fight, 2.1 times the Cairn; Guard 3, 1.8
+  times), so it is not taken (LN44, LN70).
+- **Forks mason-blow and temper-step are written back** on strike-base and two-a-step (promises 28 and 29; the rules
+  `course.fold-strike` and `course.temper-row`). Read again on LN109's starter: the mason 83.0% and 1.5 points over the
+  cairn road; the smith with every edge worked 97.5%, the three bosses felled on their first Work in 5.5%, 3.0% and 0%
+  of runs.
 
 **T4 round 4's fixer took the maintainer's LN97 to LN101** (2026-12-11), placed at T4 as it worked, from the
 maintainer's reading of why delve played as it did (`yard/notes/delve-why/WHY.md`). Each was measured with the strong
@@ -738,7 +774,14 @@ stands after the Work it is set (LN92 (2); 2.5). Topple keeps its rule; a larger
 under a Fold is a fork for T5 (16.4). The meadow's foes, the first hand, the snap, the Lampstone's rule and the
 forge's prices are as built.
 
-**The starter.** Two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
+**The starter, since T5 round 8 (LN109).** Three Picks, a Mattock, a Chisel, three Braces, a Drystone Wall and a
+Lampstone, all stone: plain hits and guards. One card changes the card to its right (the Chisel) and two stand (the
+wall; the Lampstone for its Work). Drive Home, the Cairn, Read the Grain and Swing Through left it for the rewards and
+the first morning's choice: with them the starter carried Drive Home into every deck (`bold.far-stronger`: 55% of the
+starter's damage for 30% of the effort) and no reward was worth taking (LN93, LN96). The paragraph below is the
+starter it replaced, kept as the record; the measures are in "T5 round 8's fixer" at the head of this file.
+
+**The starter, T5 round 2 to T5 round 8.** Two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
 Drystone Wall and a Lampstone, all stone: ten cards on a four-block course, six drawn a turn. Four change the cards to
 their right (the Cairn every Work it stands), one reads what stands on the course, one is two blocks wide, and three
 stand, two of them for the fight (the Lampstone leaves its block after the Work it is laid). The first hand of every fight holds two of the three built things (2.12), so the first turn of the first fight
