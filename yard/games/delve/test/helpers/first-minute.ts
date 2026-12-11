@@ -11,7 +11,7 @@ import { payloadOf, rowOf } from "../../mechanics/course/row.ts";
 import { freeBlocks } from "../../mechanics/course/work.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { FORKS_FILE, POPULATIONS, REFERENCE, armGame, playUnit, playUnits, readForks, seatsFor } from "../../players/forks.ts";
+import { FORKS_FILE, POPULATIONS, REFERENCE, armGame, playUnit, playUnits, readForks, seatsFor, type FightUnit } from "../../players/forks.ts";
 import * as M from "../../players/measures.ts";
 import type { FightRecord } from "../../players/record.ts";
 import { ordersOf, widthOn, workRules } from "../../players/record.ts";
@@ -24,12 +24,14 @@ export const FIRST_MINUTE = { order: 0.448, budget: 0.08 } as const;
 
 type Slice = { readonly fights?: readonly string[]; readonly decks?: readonly string[]; readonly seeds: number; readonly difficulty?: Difficulty };
 
-/** Fork fell-turn's arm as decided, and the units of its population in the slice. */
+/** Fork fell-turn's arm as decided, and the fight units of its population in the slice (its population plays no whole run). */
 function slice(o: Slice) {
   const fork = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8"))).find((f) => f.id === "fell-turn")!;
   const game = armGame(fork, fork.arms.find((a) => a.name === "as-decided")!);
   const pop = POPULATIONS["fell-turn"]!;
-  const units = pop.units(game, seedsOf("dev", o.seeds, 0)).filter((u) => (o.fights === undefined || o.fights.includes(u.caseId ?? "")) && (o.decks === undefined || o.decks.includes(u.deck)));
+  const units = pop.units(game, seedsOf("dev", o.seeds, 0))
+    .filter((u): u is FightUnit => u.kind !== "run")
+    .filter((u) => (o.fights === undefined || o.fights.includes(u.caseId ?? "")) && (o.decks === undefined || o.decks.includes(u.deck)));
   return { game, pop, units };
 }
 
