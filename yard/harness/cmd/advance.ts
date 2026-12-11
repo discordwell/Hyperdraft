@@ -100,6 +100,7 @@ import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
+import { carryOlderRound } from "../run/carry.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { packOf, plant } from "../run/blind.ts";
@@ -1034,6 +1035,17 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (st.status !== "ready" || s.halt !== null) continue;
     let folder: string | null = null;
     if (g.lanes.length > 0) {
+      // A round a send-back opened, whose stage's branch holds an older round's work the trunk does not: carried as a
+      // patch its first agent applies or drops, and the stage starts from the trunk (run/carry.ts).
+      try {
+        const carried = carryOlderRound({ repo: o.repo, game: o.game, dir, id: g.id, round: st.round, role: st.role, part: st.part, now: o.now });
+        if (carried !== null) {
+          merges.log("carried", `carried|${g.id}|r${st.round}`, { stage: g.id, round: st.round, patch: relative(dir, carried.patch), kept: carried.kept, commits: carried.commits, note: carried.note });
+          lines.push(`${g.id} r${st.round}: its lane held ${carried.commits.length} commit${carried.commits.length === 1 ? "" : "s"} of an earlier round that never reached the trunk; carried as ${relative(dir, carried.patch)} (its branch kept as ${carried.kept}), and late note ${carried.note} tells the round's first agent to apply it or drop it, with reasons`);
+        }
+      } catch (e) {
+        lines.push(`${g.id} r${st.round}: its lane's older work was not carried (${e instanceof Error ? e.message : String(e)}); the launch merges the trunk into it as before`);
+      }
       const lane = startInLane(o, s, g.id);
       lines.push(...lane.lines);
       if (!lane.ok) continue;
