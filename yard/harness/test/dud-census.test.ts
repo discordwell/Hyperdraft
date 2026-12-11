@@ -151,6 +151,8 @@ describe("a measure by a player that is the cause", () => {
     const listed = await cause.run(made.game, made.ctx);
     expect(listed.state).toBe("pass");
     expect(listed.entries).toEqual([{ path: "the starter on Hard, dev seeds 0 to 199" }]);
+    // The mend the stage can make, named where every stage that reads it sees it (the HT check, 2026-12-11).
+    expect(listed.evidence).toContain("widen its search: the narrowest beam `pnpm sim:cause --beam N` reads trusted goes in yard/games/stub/players/search.json");
   });
 
   // Regression (HS check, 2026-12-11): nothing made the reading at a stage, so the second game's census was acted on

@@ -32,7 +32,7 @@ const check: Check = {
       stamp: labStamp(ctx, null),
       entries: [...(t?.verdict === "player" ? [{ path: t.arm === "" ? t.shown : t.arm }] : []), ...(ends?.long.filter((f) => f.fault === "player").map((f) => ({ path: f.case })) ?? [])],
       evidence: [
-        t === null ? "no reading of whether the measuring player is the cause: the census, the growth measure and the boss reading are read as they stand" : t.verdict === "player" ? `the measuring player is the cause on ${t.arm}: ${t.reasons.join("; ")} (${t.shown}); the measures it plays are untrusted until it is mended` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} on ${t.arm} (${t.shown})${t.reasons.length > 0 && t.verdict === "blind" ? `: ${t.reasons.join("; ")}` : ""}`,
+        t === null ? "no reading of whether the measuring player is the cause: the census, the growth measure and the boss reading are read as they stand" : t.verdict === "player" ? `the measuring player is the cause on ${t.arm}: ${t.reasons.join("; ")} (${t.shown}); the measures it plays are untrusted until it is mended; widen its search: the narrowest beam \`pnpm sim:cause --beam N\` reads trusted goes in yard/games/${ctx.gameId}/players/search.json` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} on ${t.arm} (${t.shown})${t.reasons.length > 0 && t.verdict === "blind" ? `: ${t.reasons.join("; ")}` : ""}`,
         ...(stalls === null ? [] : stalls.lines.filter((l) => l.startsWith("the player's")).length === 0 ? ["no fight the strongest player stalls in that a wider player ends"] : stalls.lines.filter((l) => l.startsWith("the player's")).map((l) => `a fight the strongest player stalls in: ${l}`)),
       ].join("; "),
     };
