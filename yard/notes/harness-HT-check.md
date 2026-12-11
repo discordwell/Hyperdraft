@@ -171,7 +171,13 @@ record moves when the wave lands with HS's stall cap under it; the wave is not o
   board at turn 84 the board at turn 82 (2,030 s; A's reading, reproduced). So the gate as built does not stop S21 on
   beast's content today: its player never meets the loop that a looker's player meets. That is the first line under
   "Not held".
-- **The first game's Graves** (Regular, dev 7, run seed 1000052, the expert, the player A read it with): GRAVES.
+- **The first game's Graves** (Regular, dev 7, run seed 1000052, the expert, the player A read it with; 754 s): 20
+  fights, the ordinary ones over by turn 5 (fence 8). Ashworth's Mirrors cannot end: both widths still going at turn
+  100 with no health lost, the Faceless Guest's health coming back between 3 and 26, 17 times; Sluice Gate Nine is slow
+  (10 turns, won). The gate fails it as the game's, naming the seed, the board and the count that comes back. A's
+  reading, reproduced; my theory (cannot end, a count that comes back) right. The first game's own gate would read its
+  measuring player (the reference rung, unchanged) over 200 Hard runs, which costs hours there (B: about an hour for 24
+  runs of its boss harvest); it is read at A1 and later stages the first game has passed.
 
 ### 3. The boss reading
 

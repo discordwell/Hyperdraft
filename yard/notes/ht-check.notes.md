@@ -159,3 +159,8 @@ Scratch: yard-ht-scratch/check/.
 - Suites at a0be77a63+: all green (harness/test 491, brief 91, story 53+1, intake 130, stage 69, lanes-run 25, screen
   235, dryrun 38); stage and lanes-run first failed on the lanes' 5 GiB disk floor (4.1 GiB free while other sessions
   wrote), green on a rerun with 20 GiB free.
+- Graves READ (sim:ends, the expert, Regular, dev 7 = run seed 1000052; 754 s): Ashworth's Mirrors CANNOT END, both
+  widths at turn 100 with no health lost, the Faceless Guest's health back between 3 and 26, 17 times; Sluice Gate Nine
+  slow (10 turns). Theory right (A reproduced).
+- Packages' fast tests (--project game, one worker): 4,668 passed, 2 failed (the first game's wiki flag-clauses, the
+  wave's to mend).
