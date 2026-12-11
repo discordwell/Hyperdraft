@@ -13,6 +13,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -32,7 +34,7 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
 import { Chip, Course } from "./course.tsx";
-import type { CourseTurn, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
 import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
@@ -496,12 +498,23 @@ export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, f
  */
 export const PICK_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
 
-function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+/**
+ * What a hand card's width, its only cost (the first glyphs of its face), says a lay takes (page.ts `Says`): that many of
+ * the course's blocks no laid card lies on, on each of its lays (LN114, page.says-true). None while no lay of it is open.
+ */
+export function costSays(o: DelveObs, uid: number): Says | null {
+  const width = o.turn?.widths[uid];
+  const lays = o.legal.flatMap((l) => (l.action.t === "lay" && l.action.card === uid ? [l.key] : []));
+  return width === undefined || lays.length === 0 ? null : { what: "costs", of: VALUE.free, n: width, on: lays };
+}
+
+function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useTip(props.faced.said);
   const [over, setOver] = useState(false);
   return (
     <div
       {...tip}
+      {...(props.says === null ? {} : saysAttrs(props.says))}
       role="button"
       aria-label={props.faced.face.title}
       aria-pressed={props.aimed}
@@ -704,7 +717,7 @@ export function Fight(props: Props) {
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
       <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
         {hand.map((h, i) => (
-          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
         ))}
       </div>
       <UndoButton style={{ ...at(l.undo) }} />

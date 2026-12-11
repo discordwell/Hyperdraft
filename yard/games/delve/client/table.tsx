@@ -1429,8 +1429,8 @@ export const wakeWords = (w: { readonly name: string; readonly hp: number }): { 
   line: `Its noise wakes ${oneOf(w.name)} (${w.hp} health) past the light. It comes in a turn or two.`,
 });
 
-/** The name of the card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
-export function faceCover(o: DelveObs): string | null {
+/** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */
+export function faceCoverCard(o: DelveObs): { readonly uid: number; readonly name: string } | null {
   const turn = o.turn;
   const face = turn?.course.blocks.find((b) => b.face);
   if (turn === null || face === undefined) return null;
@@ -1440,8 +1440,11 @@ export function faceCover(o: DelveObs): string | null {
   // the course after their Work, a wall or a Cairn keeps its block (rule course.stands; standing.ts `goesBeside`). The
   // page kept a rule of its own, every light on the Fell only, and said a light laid there covers the seam where the
   // Work moved it off (LN106, the owner's LN87; yard/notes/delve-why/fix-face-cover.patch).
-  return laid !== undefined && card !== undefined && turn.after.onFace === laid.uid ? card.name : null;
+  return laid !== undefined && card !== undefined && turn.after.onFace === laid.uid ? { uid: laid.uid, name: card.name } : null;
 }
+
+/** The name of the card laid on the seam's face that will stand there and cover it, or null. */
+export const faceCover = (o: DelveObs): string | null => faceCoverCard(o)?.name ?? null;
 
 /**
  * Each wall laid in the row as laid whose Work leaves it standing with other health than its face shows, by its block:

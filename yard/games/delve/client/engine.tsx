@@ -297,6 +297,9 @@ export const engine: Engine<Shape> = {
   // laid now lifted, each card of its row laid left to right, then the Work. Every other key is the pack's own.
   pack: {
     state: (s) => s.inner,
+    // A state of the pack's as this engine holds it: no row laid yet (LN114; the generated sweep,
+    // harness/checks/page/sweep.tsx, draws every card kind from the pack's own fights and rewards).
+    enter: (pack) => ({ inner: pack as GameState, row: [] }),
     route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {
         const row = waits(s.inner) && k.startsWith("endTurn:") ? rowOf(k.slice("endTurn:".length)) : null;

@@ -380,6 +380,11 @@ export const VALUE = {
   besideN: (uid: number) => `beside-n:${uid}`,
   /** The count a card that reads one reads in the Work as laid (`Scale.count`), by its uid, wherever it is drawn. */
   scale: (uid: number) => `scale:${uid}`,
+  /**
+   * The course's blocks that no laid card lies on, in the row as laid: what a lay costs, its card's width, the only cost a
+   * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
+   */
+  free: "free",
 } as const;
 
 /**

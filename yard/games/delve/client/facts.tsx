@@ -71,6 +71,8 @@ export const facts: FactsTable<Shape> = {
     }
     const turn = o.turn;
     if (turn === null) return t;
+    // The blocks no laid card lies on (LN114): a lay takes its card's width of them.
+    t[VALUE.free] = turn.course.len - o.row.reduce((n, l) => n + (turn.widths[l.uid] ?? 1), 0);
     // What each card that reads a count reads in the Work as laid (asks T4-drive-op, T4-road-ops, T5-fold-chip).
     for (const [uid, s] of Object.entries(turn.scales)) t[VALUE.scale(Number(uid))] = s.count;
     // A block's fires in the Work as laid: the tier of its last, and how many.
@@ -81,6 +83,26 @@ export const facts: FactsTable<Shape> = {
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
     return t;
+  },
+  // Where each card a claim of the page's can name is (LN114; page.ts `Says`, `card:<uid>`): a laid card on its first
+  // block, a thing standing on the course on its block, one beside the course beside it, the rest in the pack's piles.
+  where: (o) => {
+    const e = o.inner.screen;
+    if (e.view !== "encounter") return {};
+    const at: Record<string, string> = {};
+    for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.discard) at[`card:${c.uid}`] = "discard";
+    for (const c of e.exhausted) at[`card:${c.uid}`] = "exhausted";
+    const course = courseOn(o);
+    const placed = new Set<number>();
+    for (const b of course?.blocks ?? []) {
+      if (b.stands === null || placed.has(b.stands.uid)) continue;
+      placed.add(b.stands.uid);
+      at[`card:${b.stands.uid}`] = `block:${b.at}`;
+    }
+    for (const b of course?.beside ?? []) at[`card:${b.uid}`] = "beside";
+    for (const l of o.row) at[`card:${l.uid}`] = `block:${l.at}`;
+    return at;
   },
   reach: ["hand"],
   // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
