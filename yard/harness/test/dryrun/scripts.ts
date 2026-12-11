@@ -7,11 +7,14 @@ const fail = (value?: number, evidence?: string): VerdictSpec => ({ state: "fail
 const rounds = (from: number, to: number, v: VerdictSpec): Record<string, VerdictSpec> => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [String(from + i), v]));
 
 const DEFECTS: WorkSpec = { open: [{ what: "the end-turn button is clipped at 1024 by 768", worst: 3 }, { what: "a tooltip covers the hand", worst: 2 }] };
+/** A defect a player cannot go on past (run/state.ts BLOCKS_PLAY), open through every look round. */
+const BLOCKS: WorkSpec = { open: [{ what: "a fight neither side can finish", worst: 4 }] };
 const REDO: WorkSpec = { redo: { keys: ["card.a", "card.b", "relic.c", "enemy.d", "enemy.e", "person.f"], batch: 40 } };
 const FLAT = { "*": { state: "fail", evidence: "the best searched deck is 1.1 times the median deck, and no model player beats the baseline" } } as const;
 
 /**
- * The whole graph with no stops. In order: every cell of 2.6; every loop's ceiling; a premise attack (A1); a step
+ * The whole graph with no stops. In order: every cell of 2.6; every loop's ceiling, and at the look rounds' a defect that
+ * blocks play opening the fix ladder (G4); a premise attack (A1); a step
  * back (A1 to T3); the progress rule (A6, F2); a step-back bound (F2's one return to the pool); the degraded mode
  * through to the last page, graded "complete, untuned"; one halt with its message (F8's gate red past its ceiling),
  * answered, and the run finished.
@@ -45,6 +48,10 @@ export const NO_STOPS: Script = {
     "T7:2": DEFECTS,
     "T7:3": DEFECTS,
     "T7:4": DEFECTS,
+    "G4:1:1": BLOCKS,
+    "G4:2": BLOCKS,
+    "G4:3": BLOCKS,
+    "G4:4": BLOCKS,
     "G3:1": REDO,
     "G3:2": REDO,
     "G3:3": REDO,

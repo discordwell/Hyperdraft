@@ -282,6 +282,14 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
  */
 export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
 
+/**
+ * The `worst` of a defect a player cannot go on past: a fight with no end, a blank page, a control that does nothing
+ * with no other way on. The lookers' scale ran 1 to 3 before it, so it is the top. At the look rounds' ceiling such a
+ * defect is a gate, not a line on the page (the third game's slice, 2026-12-11: a fight neither side can finish closed
+ * the stage as an ordinary defect).
+ */
+export const BLOCKS_PLAY = 4;
+
 /** A sentence that says a finding was left, or that a note holds the round to other work. */
 const LEFT: readonly RegExp[] = [
   /\bnot (?:taken|fixed|mended|done|attempted|tried|started|touched|worked on)\b/i,
@@ -999,6 +1007,8 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
       return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
     tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+    const blocks = defects.filter((d) => d.worst >= BLOCKS_PLAY);
+    if (blocks.length > 0) return fixLoop(s, tx, input, `${blocks.length === 1 ? "a defect blocks" : `${blocks.length} defects block`} play past the look rounds, so the gate fails: ${blocks.map((d) => d.what).join("; ")}`);
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
     tx.log("listed", `listed|defects|${id}|r${r}`, { stage: id, round: r, defects: st.listed.defects });
   }

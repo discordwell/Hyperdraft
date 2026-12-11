@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
 import type { GateInput, RunState } from "../run/state.ts";
-import { Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
+import { BLOCKS_PLAY, Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
+import { DUTIES } from "../brief/roles.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
@@ -204,6 +205,34 @@ describe("a late note never excuses a finding", () => {
   it("goes as before for an item that names a note only as its work", async () => {
     const { s } = await gate([{ what: NAMES_ONLY[0], worst: 2, ask: [], band: "" }], { look: 3, notes: NOTES });
     expect([s.stages[ID]!.status, s.stages[ID]!.outcome, s.stages[ID]!.listed.defects]).toEqual(["done", "listed", [NAMES_ONLY[0]]]);
+  });
+});
+
+// Regression (the third game's slice, 2026-12-11): S21, a fight neither side can finish, was open at the last look round
+// and the stage closed with it listed among ordinary defects. The ceiling row said "A defect that blocks play is a
+// gate", and nothing made it one.
+describe("a defect that blocks play", () => {
+  const ENDLESS = { what: "S21: a fight can go on for ever with no control that ends it", worst: BLOCKS_PLAY, ask: [], band: "" };
+  const CLIPPED = { what: "the end-turn button is clipped at 1024 by 768", worst: 3, ask: [], band: "" };
+
+  it("is the value the lookers' and the fixer's duties name", () => {
+    for (const duty of ["looker", "fixer"]) expect(DUTIES[duty]!.does, duty).toContain(`(a fight with no end, a blank page, a control that does nothing with no other way on) is worst ${BLOCKS_PLAY}`);
+  });
+
+  it("at the look rounds' ceiling opens the gate's fix ladder instead of going to the page", async () => {
+    const { s, t } = await gate([ENDLESS, CLIPPED], { look: 3 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.role, st.loop.fix, st.loop.look]).toEqual([2, "pending", "look-fix", 1, 3]);
+    expect(st.why).toBe(`a defect blocks play past the look rounds, so the gate fails: ${ENDLESS.what}`);
+    expect(st.listed.defects).toEqual([]);
+    expect(t.rows.find((r) => r.key === `ceiling|look-fix|${ID}|r1`)).toMatchObject({ then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+  });
+
+  it("goes round as any defect before the ceiling, and ordinary defects at the ceiling are listed as before", async () => {
+    const before = await gate([ENDLESS], { look: 1 });
+    expect([before.s.stages[ID]!.role, before.s.stages[ID]!.loop.look, before.s.stages[ID]!.loop.fix]).toEqual(["look-fix", 2, 0]);
+    const ordinary = await gate([CLIPPED], { look: 3 });
+    expect([ordinary.s.stages[ID]!.outcome, ordinary.s.stages[ID]!.listed.defects]).toEqual(["listed", [CLIPPED.what]]);
   });
 });
 

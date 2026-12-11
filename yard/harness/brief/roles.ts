@@ -2,6 +2,8 @@
 // the acceptance run) says what the stage is about; these duties say how a seat works, in the words the first game
 // kept (audit-process 3.1). No duty holds a number: a number lives in targets.ts.
 
+import { BLOCKS_PLAY } from "../run/state.ts";
+
 export type Duty = {
   /** What the seat does, in the brief's "Your task" section. */
   readonly does: string;
@@ -13,10 +15,12 @@ export type Duty = {
   readonly commits?: boolean;
 };
 
+/** The one value of `worst` the runner reads apart (run/state.ts `BLOCKS_PLAY`). */
+const BLOCKS = `A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) is worst ${BLOCKS_PLAY}, and only such a defect; others are 1 to ${BLOCKS_PLAY - 1}, higher is worse.`;
 const LOOK =
-  "You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour.";
+  `You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. ${BLOCKS}`;
 const FIX =
-  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason (the gate refuses one that does). Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
+  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason (the gate refuses one that does). Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open past the look rounds fails the gate. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
