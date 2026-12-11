@@ -10,10 +10,10 @@ engine prints wrongly is mended once for every game. This builder's part, on bra
 | Item | What | Commit |
 |---|---|---|
 | 1 | A late note adds work and never excuses a finding: an open item that gives one of the game's notes as its reason ("Not taken (LN42)", "since LN27 limits the change", "LN110 sends it to A2's tuning") fails the round as an item that names what is not there (`run/state.ts` `noteExcuses` in `placeOpen`; `advance` passes the game's notes). The fixer's duty, the late-notes file's head and every brief say a note never narrows a round. `yard note` warns when a note placed at a round under way reads as narrowing it. | `9372e6c7d` |
-| 2 | A defect that blocks play is a gate: `BLOCKS_PLAY` (worst 4) is a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on), named in the lookers' and the fixer's duties; at the look rounds' ceiling such a defect opens the stage's gate fix ladder instead of going to the page. The dry run carries one through G4. | `e1425c996` |
-| 3 | The chassis's words a game says its own way (Words fields, absent = the first game's text today; the scaffold states the plain form for a new game): `statusEnds`, `hits`, `money`, `outFirst`, `relic`. Chassis lines mended for every game: one draw separator a turn; health a module takes told by its source, never an over-time status that did not take it; a gain of nothing not told; hidden stops counted only where a path still reaches them; the hero's way in leads with a capital; Incoming names a hidden foe's shown next move. | `b81bbda9f`, `4e4d87e43`, `849d36baf` (Words.relic) |
+| 2 | A defect that blocks play is a gate: `BLOCKS_PLAY` (worst 4) is a defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on), named in the lookers' and the fixer's duties; at the look rounds' ceiling such a defect opens the stage's gate fix ladder instead of going to the page. The value lives in the shapes' result schema (`brief/common.js` `WORST`), since no brief may restate a number; a test holds it to `BLOCKS_PLAY`. The dry run carries one through G4. | `e1425c996`, `18210605d` |
+| 3 | The chassis's words a game says its own way (Words fields, absent = the first game's text today; the scaffold states the plain form for a new game): `statusEnds`, `hits`, `money`, `outFirst`, `relic`. Chassis lines mended for every game: one draw separator a turn; health a module takes told by its source, never an over-time status that did not take it; a gain of nothing not told; hidden stops counted only where a path still reaches them; the hero's way in leads with a capital; Incoming names a hidden foe's shown next move; a foe keeps its name through a fight once its twin is caged. | `b81bbda9f`, `4e4d87e43`, `863953d2f`, `849d36baf` (Words.relic) |
 | 4 | The story reader knows the first game as built: a boss's forms under one name are one scene (the house's ten), every step's line is read, the act's late case has its slot; `Story.onePerson` lets a bible state one person under two entries, which `story.one-face-one-person` prints with its reason and fails without. The first game's bible states its rulings 11 and 12. | `91b58a0eb` |
-| 5 | The screen-stage asks: a shell-drawn game's own client in `pnpm game` (types, tests' types, unit tests); a fresh page after a frame that threw; a mark with a tooltip held in the window; no words of a flying card; a frozen page keeps a figure down; a stop's tooltip line in sentences; a skin may keep its frame ink; the harder way reads a map stop's own words, cuts a lead's title from its control alone for its pay, and reads a relic by the game's word; a thing offered marks the game's keywords; a moment frame is not held to its step's last numbers; the input spec reads the flash on a turn whose blow lands, and plays the recorded fight by progress. | `5dc433953`, `849d36baf`, `4c46d1b5b` |
+| 5 | The screen-stage asks: a shell-drawn game's own client in `pnpm game` (types, tests' types, unit tests); a fresh page after a frame that threw; a mark with a tooltip held in the window; no words of a flying card; a frozen page keeps a figure down; a stop's tooltip line in sentences; a skin may keep its frame ink; the harder way reads a map stop's own words, cuts a lead's title from its control alone for its pay, and reads a relic by the game's word; a thing offered marks the game's keywords; a moment frame is not held to its step's last numbers; the input spec reads the flash on a turn whose blow lands, and plays the recorded fight by progress; the run map takes the game's inks by part. | `5dc433953`, `951ba1924`, `849d36baf`, `4c46d1b5b`, `230b8e325` |
 | 6 | A flag a condition reads must mean a sentence: core text `standsAsClause`; the wiki's swap sentence writes nothing from a meaning that names a thing; the wiki build's own check `flag-clauses` fails it with the fix. | `d57dc7f00` |
 
 Each defect has a regression test, red before its fix and green after (items 1, 2 and the harder-way tests were also
@@ -62,7 +62,7 @@ delve's 89 read as a note's excuse, every one a real excuse; the 13 that name a 
 ## What is not built
 
 1. T7-browser-slot, and the asks above that need lines in another builder's core files.
-2. T5-foe-names (a foe's name kept through a fight) and T7-plan-inks (the map's inks by part): not reached.
+2. T5-foe-names in part: a typed action keeps naming a foe by its number, as the parser reads it.
 3. T7-style-screens-scenes and T7-batch-floor are `tools/art`'s, not this builder's.
 4. The input spec's two changes (the flash read over up to four turn ends at LIGHT; the recorded fight played by
    progress) are typechecked and were not run in a browser this unit (the machine's load stood near 29).
@@ -82,9 +82,9 @@ The third game (`--game beast`): T4-fright-say, T5-unknown-passed, T5-hit-forms,
 T4-money-words in part (`b81bbda9f`: `Words.money` on the run line, the log and the shop, no line for a gain of
 nothing; the plan's own words are core's); T4-cage-words in part (`b81bbda9f`: `Words.outFirst`); T4-hero-health
 (answered before this unit, `ba95a05d4`: `Words.heroHealth` reads the run line, a rest's heal and a hit on him);
-T5-wayin-case (`4e4d87e43`); T7-stop-line, T7-snap-down, T7-fx-words (`5dc433953`); T7-harder-near,
+T5-wayin-case (`4e4d87e43`); T5-foe-names (`863953d2f`, a typed action's name aside); T7-stop-line, T7-snap-down, T7-fx-words (`5dc433953`); T7-harder-near,
 T7-harder-pay-words (`849d36baf`: `Words.relic`); T7-trophy-keywords, T7-moment-truth, T7-flash-blocked,
-T7-record-undo (`4c46d1b5b`).
+T7-record-undo (`4c46d1b5b`); T7-plan-inks (`230b8e325`).
 
 The commands, from `yard/` on the trunk after the merge:
 
@@ -103,6 +103,7 @@ The commands, from `yard/` on the trunk after the merge:
 - `pnpm yard ask --game beast --answer T5-hit-forms --by "harness HT-c" --how "harness HT-c (b81bbda9f): a game that states Words.hits 'reached' tells every hit in one form that says what reached health"`
 - `pnpm yard ask --game beast --answer T7-draw-separator --by "harness HT-c" --how "harness HT-c (b81bbda9f): a turn's draw lines take the turn's one separator, a shuffle between them or not"`
 - `pnpm yard ask --game beast --answer T5-wayin-case --by "harness HT-c" --how "harness HT-c (4e4d87e43): the hero's way-in line leads with a capital, the first game's text unchanged"`
+- `pnpm yard ask --game beast --answer T5-foe-names --by "harness HT-c" --how "harness HT-c (863953d2f): a foe is told apart from the caged as well as the standing, so it keeps its name through the fight; typed actions keep their numbers for the parser"`
 - `pnpm yard ask --game beast --answer T7-stop-line --by "harness HT-c" --how "harness HT-c (5dc433953): a stop's tooltip line says its name and what it left as sentences of their own"`
 - `pnpm yard ask --game beast --answer T7-snap-down --by "harness HT-c" --how "harness HT-c (5dc433953): a frozen page's snap leaves a figure the scene names down lying down"`
 - `pnpm yard ask --game beast --answer T7-fx-words --by "harness HT-c" --how "harness HT-c (5dc433953): the words walker skips what the effects overlay draws (data-fx, now in the page contract)"`
@@ -111,6 +112,7 @@ The commands, from `yard/` on the trunk after the merge:
 - `pnpm yard ask --game beast --answer T7-trophy-keywords --by "harness HT-c" --how "harness HT-c (4c46d1b5b): a thing offered marks the game's keywords as a card does; a held thing's tooltip line stays plain"`
 - `pnpm yard ask --game beast --answer T7-moment-truth --by "harness HT-c" --how "harness HT-c (4c46d1b5b): a frame held at a step's moment is not held to the step's last numbers or its next controls"`
 - `pnpm yard ask --game beast --answer T7-flash-blocked --by "harness HT-c" --how "harness HT-c (4c46d1b5b): play.spec reads turn ends at LIGHT until a blow gets through, up to four, before it asks for the flash"`
+- `pnpm yard ask --game beast --answer T7-plan-inks --by "harness HT-c" --how "harness HT-c (230b8e325): RunMap takes the game's inks by part (taken, ahead, open, shut, course, stop, here), each a token of its skin"`
 - `pnpm yard ask --game beast --answer T7-record-undo --by "harness HT-c" --how "harness HT-c (4c46d1b5b): the recorded-run spec takes the first enabled action not taken in the last two, so two that undo each other end"`
 
 ## What each live game must change
@@ -118,7 +120,7 @@ The commands, from `yard/` on the trunk after the merge:
 - **The second game, next stage (T7):** its client now runs in `pnpm game --game delve` and is red there today (6
   type errors in `client/table.tsx`, the trunk's own), so T7 mends it; its words state `hits: "reached"` and
   `statusEnds: "ends"` for the forms its asks wanted; its skin sets `card.frame: "game"` to draw each card in its metal.
-- **The third game, next stage (T7):** its words state `money: "prize money"`, `relic: "trophy"`, `outFirst: "it is
+- **The third game, next stage (T7):** its run page passes `inks` to the shell's RunMap for its plan's slate, chalk and highlighter; its words state `money: "prize money"`, `relic: "trophy"`, `outFirst: "it is
   shut in first"`, `hits: "reached"` and `statusEnds: "ends"`; the pen's press passes its card to `loseHp` (HS's
   note), so a scare is told by its card; S21, its fight with no end, is worst 4 now, and a fixer that leaves it fails
   the gate.
