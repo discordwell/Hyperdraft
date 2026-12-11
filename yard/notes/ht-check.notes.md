@@ -40,3 +40,13 @@ Scratch: yard-ht-scratch/check/.
   (A read 0), the strongest player (P4 hub, beam 60, probes) 0 to 5, the measuring player at the default beam 0 to 5,
   the old census player (t2 prior, beam 10) 0. The T4 r4 copy with the T5 runWorth note (games/zdelve4, untracked,
   never committed): driver 91 (A, HS), strongest 88 to 95 (A read 95).
+- Item 8 (tools/item8.ts, read/item8.json; the rule API on the first game as this tree holds it; the CLI check needs the
+  LFS pictures, pointers in this worktree): the house's 10 forms read as 1 boss scene (the trunk's code: 10); 3 step
+  lines, 0 unread (trunk: 3 unread); the late case union_hall_the_last_rally act 2 day 11 (trunk: none). Rule 9 with
+  the bible's onePerson: butler/Graves and Ashworth/Reflection not faulted; emptied, both faulted; with only the first
+  pair, only Ashworth faulted. Pre-existing (the trunk reads them too): 5 more pairs faulted on the first game
+  (mugger/Fritz Haller, pickpocket/Stanley Kowalczyk, mack/Leon Hatch, pale_crawler/Pale Crawler,
+  benny_lusk/Benny Lusk); the last two read an id beside its own display name as two names.
+- Item 1 so far: driver on the trunk 0/200 (34 s), on the T4 r4 copy 91/200 (283 s on a loaded machine); the strongest
+  player (P4 hub beam 60 probes) on the trunk 0/200 (310 s, 3.07 s a run a thread; every run dies by fight 7,
+  delve_lead_5 kills all 200).
