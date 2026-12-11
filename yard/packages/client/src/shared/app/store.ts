@@ -16,8 +16,8 @@ import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
-import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings } from "../timeline/durations.ts";
-import { Timeline } from "../timeline/timeline.ts";
+import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timeline/durations.ts";
+import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
@@ -232,7 +232,7 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
 export const PROLOGUE_PANELS = 4;
 
 /** The words in some lines, as a reader counts them. */
-export const wordsIn = (lines: readonly string[]): number => lines.join(" ").split(/\s+/).filter((w) => w !== "").length;
+export { wordsIn };
 
 /** The act's Rest line (story v3 10.1), which Rest's beat shows under the heal. */
 export const restLine = (act: number): readonly string[] => noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
@@ -250,6 +250,28 @@ export const INERT_MS = 300;
 /** Whether a step's events start a fight (core's `encounterStarted`). */
 function startsFight(entries: readonly LogEntry[]): boolean {
   return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
+}
+
+/**
+ * A step's events cut before the fight they start (its `encounterStart` block, at any depth): what comes before, and the
+ * fight's start and all after it, out of the blocks around it (a reward's 600 ms cap would squeeze the start); null when
+ * the step starts no fight.
+ */
+export function cutAtFight(events: readonly EventBlock[]): { readonly head: readonly EventBlock[]; readonly rest: readonly EventBlock[] } | null {
+  const cut = (entries: readonly LogEntry[]): { readonly head: readonly LogEntry[]; readonly rest: readonly LogEntry[] } | null => {
+    for (let i = 0; i < entries.length; i++) {
+      const x = entries[i]!;
+      if (!("block" in x)) continue;
+      if (x.block === "encounterStart") return { head: entries.slice(0, i), rest: entries.slice(i) };
+      const inner = cut(x.children);
+      if (inner !== null) return { head: [...entries.slice(0, i), { ...x, children: inner.head }], rest: [...inner.rest, ...entries.slice(i + 1)] };
+    }
+    return null;
+  };
+  const c = cut(events);
+  if (c === null) return null;
+  const asBlock = (x: LogEntry): EventBlock => ("block" in x ? x : { block: "trigger", label: "", children: [x] });
+  return { head: c.head.map(asBlock), rest: c.rest.map(asBlock) };
 }
 
 function screenOf(s: ScreenView): ScreenKind {
@@ -332,6 +354,8 @@ export class Store {
   private page = 0;
   private prologue: Prologue | null = null;
   private seam: Seam | null = null;
+  /** The next act's cold open as its start played (`cutAtFight`), held while the seam stands and played as it ends. */
+  private heldStart: Replay | null = null;
   private cutscene: Cutscene | null = null;
   private ask: DayOffAsk | null = null;
   /** The page's variant (StoreDeps.variant), moved to a new run's when the page names one. */
@@ -568,6 +592,7 @@ export class Store {
     this.page = 0;
     this.prologue = null;
     this.seam = null;
+    this.heldStart = null;
     // A session opened on a finished run (a save, a frame) shows its account; the ending plays on `ending` (K7).
     this.cutscene = null;
     // What the last session's events or seam laid over the stage goes with it: an act card from a seam's act beat stood
@@ -696,7 +721,13 @@ export class Store {
   /** Puts the seam at `phase`, or after its last beat ends it on the fight. */
   private toPhase(phase: SeamPhase | null): void {
     if (phase !== null) this.enterPhase(phase);
-    else {
+    else if (this.heldStart !== null) {
+      // The fight's start plays now; its `encounterStart` names the case over its first frame (onCue).
+      const start = this.heldStart;
+      this.heldStart = null;
+      this.leaveSeam();
+      this.timeline.play(start);
+    } else {
       this.leaveSeam();
       this.nameTheCase();
     }
@@ -715,8 +746,17 @@ export class Store {
     this.emit();
   }
 
-  /** The seam ends, its fight on screen: after its last beat, or an action sent while it stands (the page's hooks). */
+  /**
+   * The seam ends, its fight on screen: after its last beat, or an action sent while it stands (the page's hooks), when
+   * the fight's held start lands at once.
+   */
   private leaveSeam(): void {
+    const start = this.heldStart;
+    this.heldStart = null;
+    if (start !== null) {
+      this.timeline.play(start);
+      this.timeline.finish();
+    }
     this.seam = null;
     this.cutscene = null;
     this.actCard = null;
@@ -902,6 +942,7 @@ export class Store {
     this.appScreen = "title";
     this.prologue = null;
     this.seam = null;
+    this.heldStart = null;
     this.cutscene = null;
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game, this.pageVariant);
     this.session = null;
@@ -1009,8 +1050,13 @@ export class Store {
     // seam plays from what they said), and the seam plays from the boss's close to the office.
     const plan = r.after.screen.view === "encounter" ? seamPlanOf(r.replay.events, this.session?.told()?.scene != null, r.before, r.after.run.maxHp) : null;
     if (plan !== null) {
-      this.timeline.play(r.replay);
-      this.timeline.finish();
+      // The cold open's own start (what it fills before your first action, the Ball's served papers) plays once the
+      // seam ends, from its first beat (the 4d look, finding 2).
+      const cut = cutAtFight(r.replay.events);
+      if (cut === null) {
+        this.timeline.play(r.replay);
+        this.timeline.finish();
+      } else this.heldStart = this.timeline.foldHead(r.replay, cut.head, cut.rest);
       // The cold open's name waits for the seam's end, where its fight is first seen (W3).
       this.caseName = null;
       this.seam = { plan, phase: firstPhase(plan) };

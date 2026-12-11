@@ -125,13 +125,24 @@ function namesOf(before: Observation, after: Observation): Names {
   };
 }
 
-/** Rules 175 and 183: a line as said, named as the screen names its speaker. */
+/** Whether two lines have one speaker. */
+function sameSpeaker(a: Line["who"], b: Line["who"]): boolean {
+  if (a.by === "augie" || b.by === "augie") return a.by === b.by;
+  if (a.by === "person" || b.by === "person") return a.by === "person" && b.by === "person" && a.person === b.person;
+  return a.enemy === b.enemy && (a.cast ?? null) === (b.cast ?? null);
+}
+
+/**
+ * Rules 175 and 183: a line as said, named as the screen names its speaker: as the line the stage holds, or one the same
+ * speaker says there later (the 4d look: the Ball's eulogy, said by a man the start's own fill took off the stage, was
+ * logged under his id, "Ashworth", beside his thanks as "Alderman Ashworth"), or as the person stands there.
+ */
 function said(line: Line, before: Observation, after: Observation, w: Words): string {
   let name: string | null = null;
   for (const obs of [after, before]) {
     if (obs.screen.view !== "encounter" || name !== null) continue;
     const st = obs.screen.stage;
-    if (st.line !== null && st.line.says === line.says) name = st.line.name;
+    if (st.line !== null && (st.line.says === line.says || sameSpeaker(st.line.who, line.who))) name = st.line.name;
     else if (line.who.by === "person") {
       const who = line.who.person;
       name = st.people.find((p) => p.who === who)?.name ?? null;
