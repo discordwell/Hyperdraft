@@ -4,7 +4,8 @@
 // that read nothing has not passed.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { verdictsHome } from "../../run/scratch.ts";
 import type { Ctx, Fault, RowId } from "../types.ts";
 
 /** What the job runner writes, as far as a gate reads it. */
@@ -28,6 +29,20 @@ export type JobCtx = Ctx;
 
 /** The runs folder a check reads: the context's (`yard check --runs`), else `<yard>/runs`. */
 export const runsOf = (ctx: Ctx): string => ctx.runs ?? join(ctx.root, "runs");
+
+/**
+ * Where a measure a gate makes when it is missing or stale is kept, and read: the run folder the check names (`yard
+ * check --runs`), or, for a check run in a lane with no `--runs`, the game's scratch beside its lanes, never the lane's
+ * own tree, which holds the stage's work only (the third game's ask T5-strength-out: a seat's `yard check --stage T5`
+ * left `runs/beast/lab/strength.json` and its cache in the lane, which its end refuses as work in no checkpoint).
+ */
+export function madeRuns(ctx: Ctx): string {
+  const runs = runsOf(ctx);
+  const own = join(ctx.root, "runs");
+  if (resolve(runs) !== resolve(own)) return runs;
+  const home = verdictsHome(ctx.root);
+  return home === own ? runs : join(dirname(home), "runs");
+}
 
 /** The latest result of `stage`'s job for the game: the highest round, then part, whose file holds a `job` record. */
 export function latestJobResult(runs: string, game: string, stage: string): { readonly file: string; readonly result: JobResult } | null {

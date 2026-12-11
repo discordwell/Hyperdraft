@@ -57,6 +57,7 @@
     "discover:census": "node packages/discover/bin/census.ts",
     "discover:growth": "node packages/discover/bin/growth.ts",
     "discover:boss": "node packages/discover/bin/boss.ts",
+    "discover:tiers": "node packages/discover/bin/tiers.ts",
     "discover:probe": "node packages/discover/bin/probe-check.ts",
     "discover:probe-truth": "node packages/discover/bin/probe-truth.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",

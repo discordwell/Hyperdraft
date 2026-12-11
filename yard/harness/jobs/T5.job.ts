@@ -9,11 +9,14 @@
 // bill is printed. The harness names no game and no fork.
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { JobCtx } from "../cmd/job.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { causeArgv, censusPlayerFlags } from "../checks/content/lab-result.ts";
+import { endsArgv, endsScript } from "../checks/fights/every-fight-ends.check.ts";
 import { rungsOf } from "./ladder.ts";
+
+const YARD = resolve(import.meta.dirname, "..", "..");
 
 export type Fork = { readonly id: string; readonly measure: string; readonly direction: string };
 
@@ -44,7 +47,21 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
   const flags = censusPlayerFlags(rungsOf(m).rungs);
   const cause = flags === null ? [] : [causeChunk(m.id, ctx.runs ?? null, flags)];
-  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null)] };
+  const ends = flags === null ? null : endsChunk(m.id, ctx.runs ?? null, flags, YARD);
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null), ...(ends === null ? [] : [ends])] };
+}
+
+/**
+ * Whether every fight ends (fights.every-fight-ends, B5.29-fights-end): the strongest player's whole runs, each long fight
+ * played again by a player five times as wide, written where the gate reads it. None while this tree has no `pnpm
+ * sim:ends` (builder A's): the gate then makes it, or reads blind.
+ */
+export function endsChunk(game: string, runs: string | null, flags: readonly string[], root: string): { readonly id: string; readonly cmd: readonly string[] } | null {
+  const bin = endsScript(root);
+  if (bin === null) return null;
+  const file = join(runs ?? "runs", game, "lab", "fight-ends.json");
+  const argv = endsArgv(game, flags, "{workers}", file);
+  return { id: "fight-ends", cmd: [process.execPath, "harness/jobs/ends-chunk.ts", file, "{out}", "--", ...argv.slice(0, argv.indexOf("--out"))] };
 }
 
 /**
@@ -56,6 +73,15 @@ export function job(ctx: JobCtx): Record<string, unknown> {
 export function strengthChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
   return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
+}
+
+/**
+ * The strength measure at the tiers a run reaches (bold.far-stronger, ask T5-strength-tier): every card read again in
+ * the starter raised to each tier the run's growth gives by the second act, written where the gate reads it.
+ */
+export function tiersChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
+  const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength-tiers.json")];
+  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
 }
 
 /**

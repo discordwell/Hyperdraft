@@ -61,7 +61,7 @@ export function hasSpentText(def: CardDef): boolean {
 }
 
 /** How many slots of a deck carry each tag. */
-export function tagCounts(game: Game, deck: readonly (readonly [string, boolean])[]): Map<string, number> {
+export function tagCounts(game: Game, deck: readonly (readonly [string, boolean, number?])[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const [card, up] of deck) for (const t of cardTags(game, card, up)) out.set(t, (out.get(t) ?? 0) + 1);
   return out;
