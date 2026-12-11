@@ -103,3 +103,9 @@ Scratch: `yard-hm-scratch/acts-d/fix/`.
   variants.spec.ts tests (HARD's tooltip, both sizes), the cutscene and the seam specs pass.
 - typecheck: every project but games/delve/client (the trunk's). The words tools: the five checks pass, rekey plans
   nothing, their own tests 79 pass.
+- 17:47 the build: `pnpm wiki:build` (375 pages), `YARD_ART_OUT=<yard-wb>/.../B-frozen-words3 pnpm client:build` (773
+  keys: 676 real, 97 drawn; schema 13, content 3e56df63887d1e7f) at e694576ab; the live checks A and B again on this
+  build at 1024 (PASS); dist copied beside the review folder with its BUILT-FROM.txt and swapped into
+  art-runs/yard-noir/review/play-build-her-mark-acts by two renames; wave c's build it replaced is kept at
+  yard-hm-scratch/acts-d/fix/replaced-build/play-build-her-mark-acts-4c. No server started for it; every browser and
+  server of this part closed (ports 4889, 4891, 4951).
