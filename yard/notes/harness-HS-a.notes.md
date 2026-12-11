@@ -54,3 +54,23 @@ beam 10, 11 of 200 won, 10.4 raises; beam 60, 18 of 200, 10.7 raises. Still "pla
 ## Done since (commits): 3fbbf26fd stall, b9363c0ac card tier, 60723f205 growth, b7e5c11ca drafters, c55625db1 lost
 health names its card, bde290160 strength --cause and reward work. Typecheck clean but games/delve/client (the trunk's).
 Her Mark's sim:cause (20 runs, --every 5) running in the background: output in yard-hs-scratch/a/cause-fd-20.log.
+
+## Finishing (2026-12-11)
+
+- Her Mark's sim:cause on 20 runs (--every 5) ran 80 minutes and exited with an empty log and no JSON (no error
+  printed; not run again at that size). The wide search at five times the beam on a game with plays is the cost.
+- pnpm game --game four-dollars --workers 2, first pass: 2 of 38 steps failed. (1) harness mechanic-scales and
+  scales-said count the herd fixture's module cards: my Prod card in the shared herd.ts made five; moved Prod into
+  strength-credit.test.ts (93aaaeb9c). (2) discover no-ids: "Bleeding" in a strength.ts comment; reworded.
+- Built besides the items: greedy grows payloads at beam 1 (delve T3-greedy-turn), the leaf reads a missing status as
+  0 (beast T4-leaf-statuses), 94b3187ed.
+- Trunk merged at 67faad914 (b5dfd577c, the clone of turnState.out).
+- Trace gate: first read 40 of 101 changed (row.growth and stats.stalled in the run digest, same results and actions);
+  d0907ad6c leaves both out of the digest; then 101 identical. pnpm game four-dollars: 38 of 38 ok.
+- Her Mark's sim:cause (20 runs, every 5) did finish (exit 0) after its log file was deleted by me: the JSON read 44 of
+  448 beaten (9.8%), runs won 0.70 both ways; worst turns cut at a draw; 195dc59be leaves such turns unjudged.
+- Drafter arms on the scratch delve (course passes runWorth, at 3; t2 beam 10; Hard; dev 0 to 199). Theory: none 11 of
+  200 (as measured), first offer 0 to 2 (WHY: every first offer collapses the run), random at a half between.
+  Result: none 11/200 (10.56 fights, 10.38 raises); first 2/200 (7.82 fights, 7.81 taken, 7.18 raises, 1 stall);
+  random 14/200 (9.40 fights, 3.91 taken). Wrong about random: it read as none, not between.
+- pnpm game stub, stub-map, stub-frame: ok; harness dryrun suite: 33 of 33.
