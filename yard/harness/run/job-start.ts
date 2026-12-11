@@ -10,9 +10,13 @@
 // plan. A job's result is read only once that process is gone, so nothing it started is left when the stage is gated;
 // a job whose process ended with no result is launched again, and continues from its chunks. There is no line for the
 // session to run in the background, so none can be recorded before it runs.
+//
+// The session hears of a job's end by `pnpm yard wait --game <id>` (cmd/wait.ts), which the launch prints and the
+// session runs in the background: it exits once the job's process has, with the job's last lines and what to run
+// next. Before, the session was told nothing when a job ended and watched its process id by hand.
 
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { StageId } from "../graph.ts";
 
@@ -127,4 +131,33 @@ export function forgetJob(file: string): void {
   if (plan === null || plan.pid === undefined) return;
   const { pid: _pid, started: _started, ...rest } = plan;
   writePlan(file, rest);
+}
+
+/** A job part the run launched and has not read: its stage's round and part, and its plan as started. */
+export type LaunchedJob = { readonly stage: StageId; readonly round: number; readonly part: number; readonly plan: JobPlan & { readonly pid: number } };
+
+/** Each running stage whose part is a job with a started plan, in the run folder `dir`. */
+export function launchedJobs(dir: string, stages: Readonly<Record<string, { readonly status: string; readonly round: number; readonly part: number; readonly work: readonly string[] }>>): readonly LaunchedJob[] {
+  return Object.entries(stages).flatMap(([stage, st]) => {
+    if (st.status !== "running" || st.work[st.part] !== "job") return [];
+    const plan = readJobPlan(jobPlanFile(dir, stage, st.round, st.part));
+    return plan === null || plan.pid === undefined ? [] : [{ stage, round: st.round, part: st.part, plan: { ...plan, pid: plan.pid } }];
+  });
+}
+
+/** The last `n` lines of a log, read from its end: a job's log can be long. */
+export function logTail(file: string, n: number): readonly string[] {
+  if (!existsSync(file)) return [];
+  const fd = openSync(file, "r");
+  try {
+    const size = fstatSync(fd).size;
+    const length = Math.min(size, 64 * 1024);
+    const buf = Buffer.alloc(length);
+    readSync(fd, buf, 0, length, size - length);
+    const lines = buf.toString("utf8").split(/\r?\n/).filter((l) => l.trim() !== "");
+    // A read that began inside a line drops that line's start.
+    return (length < size ? lines.slice(1) : lines).slice(-n);
+  } finally {
+    closeSync(fd);
+  }
 }
