@@ -22,7 +22,7 @@ import { makeBot } from "@yard/sim";
 import { withSlots } from "../../lock/src/index.ts";
 import { walkStep } from "../../../harness/stop/balance.ts";
 import type { StrengthMeasured } from "../src/strength.ts";
-import { STRENGTH_SHAPE, engineHash, judgeStrength, measureStrength, starterWork } from "../src/strength.ts";
+import { STRENGTH_SHAPE, engineHash, judgeStrength, measureStrength, starterWork, strengthSalt, strengthSeedBase } from "../src/strength.ts";
 import { renderStrength } from "../src/strength-report.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -61,14 +61,16 @@ const cases = Object.values(game.content.cases as Record<string, { readonly id: 
   .map((c) => c.id);
 const fights: Fight[] = cases.map((c) => ({ case: c, difficulty, hp: start.hp }));
 const death = Math.round(start.hp * shape.death);
-const gauntlet: Gauntlet = { fights, shuffles: Math.max(1, Math.floor(shape.fights / Math.max(1, fights.length))), seedBase: 7_100_000 + 10_000 * seed, death };
+const shuffles = Math.max(1, Math.floor(shape.fights / Math.max(1, fights.length)));
+const gauntlet: Gauntlet = { fights, shuffles, seedBase: strengthSeedBase(seed, shuffles), death };
 const beam = flag("--beam");
 const pilot: Pilot = { bot: { bot: "t2", ...(beam === undefined ? {} : { t2: { beam: Number(beam) } }) }, rules: [] };
 const hash = contentHash(game.content);
-const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), hash);
+const gameDir = isId ? join(YARD, "games", gameArg) : null;
+const engine = engineHash(YARD, gameDir);
+const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), strengthSalt(hash, engine));
 const lab = new Lab(runPool, ref, gauntlet, pilot);
 const log = (l: string): void => console.log(l);
-const gameDir = isId ? join(YARD, "games", gameArg) : null;
 
 log(`strength: ${ref.export} on ${difficulty}; ${ids.length} cards (${starterIds.length} the starter's, ${pool.length} the pool's); ${cases.length} cases x ${gauntlet.shuffles} = ${cases.length * gauntlet.shuffles} fights an arm; ${shape.drafts} drafts of ${shape.draftSize}; seed ${seed}; ${workers} workers`);
 // The game's own dead card: its junk (the one Hard deals, else any), which a card's slot holds when the card is out.
@@ -94,7 +96,7 @@ const result: StrengthMeasured = {
   tool: "discover:strength",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,
   contentHash: hash,
-  engineHash: engineHash(YARD, gameDir),
+  engineHash: engine,
   difficulty,
   pilot: beam === undefined ? "t2" : `t2, beam ${beam}`,
   shape,

@@ -1731,16 +1731,20 @@ T5, A3, A6 and F3. T5's job runs it beside the forks; a gate whose result is
 missing or stale makes it first. It reads every card a player can hold, the
 starter's and the reward pool's, none excused for being in the starter, on
 every case of every act entered at full health on Hard, by the lab's pilot.
-Nothing a module does is hidden from it: cards are played as the game deals
-them, and the stand-in for a card is the game's own dead card.
+Cards are played as the game deals them, and the stand-in for a card is the
+game's own dead card, so the slot sees whatever a module does with a card. The
+starter's work sees only what the log credits: a hit a module tells with no
+card fails as hidden (`strength.unnamed`), but one it tells as another card's,
+or deals as lost health (which the log names Bleeding), reads as that card's
+or as no card's, and the slot alone reads it.
 
 - **The slot.** A card's worth in a deck is the deck with it against the same
   deck with the game's junk in that slot, paired fight by fight; its excess is
   that less the median card's. In the starter as dealt, a card fails when its
   excess is at least `strength.times` the next strongest card's (the resampled
   bound at least `strength.bound`) and at least `strength.share` of the
-  starting health a fight; two cards that far above the rest fail together
-  (`strength.group`). Random drafts are read and printed beside it and decide
+  starting health a fight, one card at a time (`strength.group`): two cards
+  that far above the rest together hide each other here. Random drafts are read and printed beside it and decide
   nothing: which drafts are drawn moves them, and a fight entered at full
   health does not see what a card costs a run.
 - **The starter's work.** The starter's fights are played again step by step,

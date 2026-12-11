@@ -14,7 +14,7 @@ import { walkStep } from "../../../harness/stop/balance.ts";
 import type { Gauntlet, Pilot } from "../src/index.ts";
 import { Lab, Pool, rewardPool, startOf } from "../src/index.ts";
 import type { StrengthLine, StrengthMeasured } from "../src/strength.ts";
-import { STRENGTH_SHAPE, judgeStrength, measureStrength, starterWork } from "../src/strength.ts";
+import { STRENGTH_SHAPE, judgeStrength, measureStrength, starterWork, strengthSeedBase } from "../src/strength.ts";
 import { CRESCENDO, HAMMER, centre, equal, hammer, hammerStart } from "./fixtures/strength.ts";
 
 const LINE: StrengthLine = { times: LIMITS["strength.times"].value, bound: LIMITS["strength.bound"].value, share: LIMITS["strength.share"].value, group: LIMITS["strength.group"].value, work: LIMITS["strength.work"].value };
@@ -30,7 +30,8 @@ async function measure(game: Game, name: string): Promise<StrengthMeasured> {
   const pool = rewardPool(game);
   const ids = [...new Set([...start.build.deck.map(([c]) => c).filter((c) => defs[c]?.type !== "junk"), ...pool])];
   const cases = Object.keys(game.content.cases);
-  const gauntlet: Gauntlet = { fights: cases.map((c) => ({ case: c, difficulty: "hard", hp: start.hp })), shuffles: Math.max(1, Math.floor(48 / cases.length)), seedBase: 7_100_000 + 10_000 * SEED, death: Math.round(start.hp * STRENGTH_SHAPE.death) };
+  const shuffles = Math.max(1, Math.floor(48 / cases.length));
+  const gauntlet: Gauntlet = { fights: cases.map((c) => ({ case: c, difficulty: "hard", hp: start.hp })), shuffles, seedBase: strengthSeedBase(SEED, shuffles), death: Math.round(start.hp * STRENGTH_SHAPE.death) };
   const pilot: Pilot = { bot: { bot: "t2" }, rules: [] };
   const p = new Pool(2, null, contentHash(game.content));
   pools.push(p);

@@ -13,6 +13,7 @@ import type { Ctx, Game, Verdict } from "../checks/types.ts";
 import farStronger from "../checks/bold/far-stronger.check.ts";
 import card from "../plants/bold/far-stronger-card.plant.ts";
 import starter from "../plants/bold/far-stronger-starter.plant.ts";
+import work from "../plants/bold/far-stronger-work.plant.ts";
 import { SOUND, plantStrength, soundStrength } from "../plants/bold/strength-base.ts";
 import { openHarness } from "../checks/registry.ts";
 import { CRESCENDO, centre } from "../../packages/discover/test/fixtures/strength.ts";
@@ -57,6 +58,13 @@ describe("bold.far-stronger", () => {
     }
   });
 
+  it("catches the owner's own case as a plant: a starter card doing the starter's work while every slot reads sound", async () => {
+    const made = await work.make(game, ctx);
+    const v = await farStronger.run(made.game, made.ctx);
+    expect(codes(v)).toEqual(["bold.does-the-work"]);
+    expect(v.faults![0]!.message).toMatch(/takes 5\d% of the health the starter takes off foes for 28% of the effort/);
+  });
+
   it("fails a starter card that takes most of the starter's damage for little of its effort", async () => {
     const sound = await soundStrength(game, "stub");
     const names = sound.result.cards.filter((c) => c.inStarter).map((c) => c.name);
@@ -80,6 +88,13 @@ describe("bold.far-stronger", () => {
     expect(v.faults!.find((f) => f.code === "bold.strength-hidden")!.message).toMatch(/^75% of the health the starter takes off foes is dealt in events that name no card/);
   });
 
+  it("names its result from the yard folder, never by an absolute path: a verdict file is in the run's committed record", async () => {
+    for (const v of [await farStronger.run(game, await planted("shown")), await farStronger.run(game, { ...ctx, plant: "none", runs: join(root, "nowhere") })]) {
+      expect(JSON.stringify(v)).not.toContain(root);
+      expect(v.evidence).toContain("runs/stub/lab/strength.json");
+    }
+  });
+
   it("fails a result that is missing, of other content, or that left a card unread, and says how to make it", async () => {
     const missing = await farStronger.run(game, { ...ctx, plant: "none", runs: join(root, "nowhere") });
     expect(codes(missing)).toEqual(["bold.no-strength"]);
@@ -93,7 +108,7 @@ describe("bold.far-stronger", () => {
     expect(h.registry.refused.filter((r) => r.id.includes("far-stronger"))).toEqual([]);
     const c = h.registry.checks.get("bold.far-stronger")!;
     expect(c.stages).toEqual(["T5", "A3", "A6", "F3"]);
-    expect(c.plants).toEqual(["bold.far-stronger-card", "bold.far-stronger-starter"]);
+    expect(c.plants).toEqual(["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work"]);
     expect(h.rows.find((r) => r.id === "LN70")?.holder).toEqual({ kind: "check", id: "bold.far-stronger" });
   });
 });

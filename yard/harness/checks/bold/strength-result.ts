@@ -20,6 +20,10 @@ export function strengthLine(): StrengthLine {
 /** Where a game's strength measure is kept. */
 export const strengthPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "strength.json");
 
+/** Where it is kept, as a verdict names it: from the yard folder, never an absolute path (a verdict file is in the run's
+ * record, which the trunk commits and pushes). */
+export const strengthShown = (ctx: Ctx): string => join("runs", ctx.gameId, "lab", "strength.json");
+
 /** The command that writes it. */
 export const strengthCommand = (ctx: Ctx): string => `pnpm discover:strength --game ${ctx.gameId}`;
 
@@ -31,23 +35,24 @@ export async function heldCards(game: Game): Promise<string[]> {
   return [...new Set([...starter, ...rewardPool(game)])].sort();
 }
 
-export type StrengthRead = { readonly measured: StrengthMeasured | null; readonly judged: StrengthJudged | null; readonly faults: Fault[]; readonly file: string };
+export type StrengthRead = { readonly measured: StrengthMeasured | null; readonly judged: StrengthJudged | null; readonly faults: Fault[]; readonly file: string; readonly shown: string };
 
 /** Reads and judges the result, or says why it cannot. */
 export async function readStrength(game: Game, ctx: Ctx, row: RowId): Promise<StrengthRead> {
   const file = strengthPath(ctx);
+  const shown = strengthShown(ctx);
   const faults: Fault[] = [];
-  const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: file, message, row, fix });
+  const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: shown, message, row, fix });
   if (!existsSync(file)) {
     fault("bold.no-strength", `no strength measure for ${ctx.gameId}`, `run it: ${strengthCommand(ctx)}`);
-    return { measured: null, judged: null, faults, file };
+    return { measured: null, judged: null, faults, file, shown };
   }
   let measured: StrengthMeasured;
   try {
     measured = JSON.parse(readFileSync(file, "utf8")) as StrengthMeasured;
   } catch (e) {
     fault("bold.no-strength", `the strength measure does not parse: ${e instanceof Error ? e.message : String(e)}`, `run it again: ${strengthCommand(ctx)}`);
-    return { measured: null, judged: null, faults, file };
+    return { measured: null, judged: null, faults, file, shown };
   }
   const { engineHash, judgeStrength } = await import("../../../packages/discover/src/strength.ts");
   if (measured.tool !== "discover:strength" || !Array.isArray(measured.cards)) fault("bold.no-strength", "the file is not the strength measure's result", `run it: ${strengthCommand(ctx)}`);
@@ -61,8 +66,8 @@ export async function readStrength(game: Game, ctx: Ctx, row: RowId): Promise<St
     const unread = (await heldCards(game)).filter((c) => !read.has(c));
     if (unread.length > 0) fault("bold.strength-unread", `${unread.length} cards a player can hold were not read (${unread.join(", ")})`, `run it again over every card: ${strengthCommand(ctx)}`);
   }
-  if (faults.length > 0) return { measured, judged: null, faults, file };
-  return { measured, judged: judgeStrength(measured, strengthLine()), faults, file };
+  if (faults.length > 0) return { measured, judged: null, faults, file, shown };
+  return { measured, judged: judgeStrength(measured, strengthLine()), faults, file, shown };
 }
 
 /** The stamp of a check that read the measure. */

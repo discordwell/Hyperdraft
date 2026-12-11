@@ -1,9 +1,10 @@
 // No card carries a deck with nothing arranged (ledger LN70, the owner: "do we not have a harness check that would
 // detect for something like drive home that's just much more powerful than the other abilities?"; targets.ts
 // `strength.far-stronger`). Every card a player can hold, the starter's included and none excused for being there, is
-// read by `pnpm discover:strength` for what it is worth with nothing arranged: in the starter as dealt and in random
-// drafts. A card fails when, in either deck, what it adds over the median card is many times what the next strongest
-// card adds, beyond the noise, and a real share of the starting health a fight: the owner's "it just kind of happens.
+// read by `pnpm discover:strength` for what it is worth with nothing arranged, in the starter as dealt (random drafts
+// are printed beside it and decide nothing). A card fails when what it adds over the median card is many times what the
+// next strongest card adds, beyond the noise, and a real share of the starting health a fight; and a starter card fails
+// when it takes far more of the starter's damage than its share of the effort: the owner's "it just kind of happens.
 // You just put it at the end". A card that is the height of a deck built round it reads near the median here, however
 // strong it is beside its partners, and passes: the owner asks for power that is arranged, never for less power. Each
 // fault says the number, the card, the next strongest and the fix in his terms: make it need arranging, or raise its
@@ -14,7 +15,7 @@
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import { LIMITS } from "../../targets.ts";
-import { readStrength, strengthCommand, strengthPath, strengthStamp } from "./strength-result.ts";
+import { readStrength, strengthCommand, strengthStamp } from "./strength-result.ts";
 
 const ROW = "LN70";
 
@@ -28,7 +29,7 @@ const check: Check = {
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "strength.far-stronger",
-  plants: ["bold.far-stronger-card", "bold.far-stronger-starter"],
+  plants: ["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work"],
   least: () => 2,
   needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included); the gate makes it when it is missing or stale.",
   async run(game, ctx): Promise<Verdict> {
@@ -68,7 +69,7 @@ const check: Check = {
     if (j !== null && j.work.fights > 0 && j.work.unnamed > LIMITS["strength.unnamed"].value)
       faults.push({
         code: "bold.strength-hidden",
-        path: r.file,
+        path: r.shown,
         message: `${Math.round(100 * j.work.unnamed)}% of the health the starter takes off foes is dealt in events that name no card, over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed): the measure cannot say which card did that work`,
         row: ROW,
         fix: "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again",
@@ -88,7 +89,7 @@ const check: Check = {
       stamp: strengthStamp(ctx, m),
       faults,
       evidence: [
-        m === null ? `no result at ${strengthPath(ctx)}` : `the strength measure ${r.file} (seed ${m.seed}, ${m.spent.threadHours} thread-hours)`,
+        m === null ? `no result at ${r.shown}` : `the strength measure ${r.shown} (seed ${m.seed}, ${m.spent.threadHours} thread-hours)`,
         `the line: ${LIMITS["strength.times"].value} times the next strongest (strength.times†), bound ${LIMITS["strength.bound"].value} (strength.bound†), ${Math.round(LIMITS["strength.share"].value * 100)}% of the starting health a fight (strength.share†), ${LIMITS["strength.group"].value === 1 ? "one card at a time" : `at most ${LIMITS["strength.group"].value} cards together`} (strength.group†); a starter card's damage share over its effort share by ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work†)`,
         j === null || j.work.fights === 0 ? "the starter's work: not read" : `the starter's work over ${j.work.fights} fights: ${j.work.cards.filter((x) => x.dealt > 0).slice(0, 3).map((x) => `${x.name} ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort`).join(", ")}`,
         ctxLine(starter, "in the starter"),

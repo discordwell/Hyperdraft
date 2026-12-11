@@ -45,6 +45,16 @@ export const STRENGTH_SHAPE = {
 
 export type StrengthShape = { readonly [K in keyof typeof STRENGTH_SHAPE]: number };
 
+/**
+ * The first fight seed of a seed pool (`--seed`). A fight's seed is the base plus 1000 a shuffle plus the case (lab.ts
+ * `fightSeed`), so a pool spans 1000 times its shuffles, and pools are spaced at least that far apart. Spaced 10,000
+ * apart, a game with few cases ran into the next pool: on the scaffold's three cases (33 shuffles) the confirm pool
+ * replayed 69 of the dev pool's 99 fights. Seed 1, and every seed of a game with ten cases or more, keep their base.
+ */
+export function strengthSeedBase(seed: number, shuffles: number): number {
+  return 7_110_000 + 10_000 * Math.max(1, Math.ceil(shuffles / 10)) * (seed - 1);
+}
+
 /** One card in one deck context: its worth fight by fight (pooled over the drafts), and its means of fights won and damage a turn. */
 export type Worth = { readonly fights: readonly number[]; readonly won: number; readonly dealt: number };
 
@@ -288,6 +298,13 @@ export function judgeStrength(m: StrengthMeasured, line: StrengthLine): Strength
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The engine it read.
+
+/**
+ * What the measure's cache of fights is keyed by, beside the fight itself: the content and the engine. Keyed by the
+ * content alone, a gate that found its result stale after a module changed made it again from fights the old module
+ * had played (2026-12-10).
+ */
+export const strengthSalt = (content: string, engine: string): string => `${content}|${engine}`;
 
 /** Where the rules live: core's, the shared modules', and a game's own module beside its content. */
 export function engineHash(yardRoot: string, gameDir: string | null): string {
