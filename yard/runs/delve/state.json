@@ -278,17 +278,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 10,
+      "status": "ready",
+      "round": 11,
       "part": 0,
-      "role": "premise",
-      "why": "a premise attack: T7 is at twice its plan in agent-hours",
+      "role": "look-fix",
+      "why": "the gate failed: screen.harder-way (fail: the harder way The Ice Cave pays nothing beyond a plain way that a word could draw (card choices 1))",
       "work": [
-        "solo"
+        "look-fix"
       ],
-      "run": "wf_f9cf0e2b-98d",
-      "started": "2026-12-11T17:56:10.485Z",
-      "progress": "2026-12-11T17:56:10.485Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-11T19:03:36.461Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -296,7 +296,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": true,
         "look": 0,
         "redo": 0,

@@ -1,12 +1,12 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 67.6 of 250 agent-hours planned; 105 model runs (not planned); most: T7 18.6 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
+Bill: 68.7 of 250 agent-hours planned; 105 model runs (not planned); most: T7 19.7 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 115 rows; 108 taken, 7 placed, 0 open, 0 red.
+Late notes: 115 rows; 109 taken, 6 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
 | T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | running | 10 | premise |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
+| T7 | ready | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 32 to the harness, 20 a stage must close, 2 with no stage named, 0 to the owner
+## Open asks: 36 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
@@ -79,6 +79,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-plate-tip (to harness, about yard/packages/shell/src/ui/plate/Plate.tsx): The shell's Plate fixes its tooltip's line to 'Health N of M.' (packages/shell/src/ui/plate/Plate.tsx), so a game cannot sa
 - T7-names-width (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, a card face's words that run past its edge pass as fitting (results/T7/r9/p1/looker-screen.md finding 4; L14
 - T7-input-port (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The input loop fails a spec when another program holds one of its fixed ports (T7 r9 p1 fixer, pnpm gfx:input --game d
+- T7-pay-module (to harness, about yard/packages/sim/src/fight-pay.ts): The harness's reading of what a fight pays cannot count a game's own run resource (packages/sim/src/fight-pay.ts payOf: 'What a mo
+- T7-forced-day (to harness, about yard/packages/core/src/run/days.ts): The core's board lists one way on and nothing else on a day it forces (packages/core/src/run/days.ts dayActions: mustFollow return
+- T7-pay-order (to harness, about yard/harness/checks/screen/harder-way.check.ts): T7's gate reads a property of the content that no stage before T7 is held to: screen.harder-way (stages T7, G2, G4, J1,
+- T7-loop-projects (to harness, about yard/loops/client.test.ts): pnpm game --game delve is red on one harness test at the lane's head and on the trunk, with nothing of the game's in it: loops/client.te
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
@@ -94,8 +98,6 @@ A stage must close (each blocks that stage's end):
 - T5-lightroom-want (to gameplay, for A3, about yard/games/delve/mechanics/course/kinds.ts): LN110: Light the Room's reading, for the pool's tuning (LN78, LN83, LN102). On the lane at T5 r9 (results/T5/
 - T5-p34-kind (to gameplay, for A3, about yard/games/delve/bible/plan.ts): T5 r10 looker-rules R2 (results/T5/r10/p0/looker-rules.md; LN84, LN110, LN75, LN77, LN93): promise 34's words, 'a deck that tak
 - T5-forge-fold (to gameplay, for A2, about yard/games/delve/players/forks.ts): T5 r10 (LN111; looker-rules R1): the forks' run player raises a Fold that does not count. FORGE_MASON puts 'fold' first an
-- T7-elite-pay (to gameplay, for A4, about yard/games/delve/content/index.ts): screen.harder-way (a gate of T7, B5.24-harder-shown; the owner, LN45 (3): 'does that give you any reward?') fails delve on 
-- T7-hard-one-way (to gameplay, for A1, about yard/games/delve/content/index.ts): On Hard a run page offers one way on (results/T7/r9/p1/looker-screen.md finding 1, looker-rules.md finding 2; B5.24-hard
 - T7-act-seam (to gameplay, for A1, about yard/games/delve/content/index.ts): The act seam is played by the engine and drawn by nobody (results/T7/r9/p1/looker-rules.md finding 3; LN47, B5.14-scene-show
 - T7-boss-opening (to gameplay, for A1, about yard/games/delve/content/fights.ts): A boss fight opens with no line of its own (results/T7/r9/p1/looker-rules.md finding 4; LN46: 'the boss's day goes stra
 - T7-map-ahead (to gameplay, for A1, about yard/games/delve/content/index.ts): The run page shows only the row being dug, so no route through an act can be planned (results/T7/r9/p1/looker-first-timer.m
