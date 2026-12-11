@@ -89,3 +89,36 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
     contentHash: r?.contentHash ?? ctx.stamp.contentHash,
   };
 }
+
+/** Where the reading of whether a measure's player is the cause (the sim's `PlayerCause`, builder A's) is kept. */
+export const playerCausePath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "player-cause.json");
+
+export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string };
+
+/**
+ * The reading of whether the measuring player is the cause (ledger LN90: "a measure taken by a player who misses such a
+ * play is not trusted until the play is mended"), when the game has one: a census, growth or boss reading by a player
+ * the reading names the cause is untrusted, never passed and never failed. Null when there is none.
+ */
+export function playerTrust(ctx: Ctx): Trust | null {
+  const file = playerCausePath(ctx);
+  if (!existsSync(file)) return null;
+  try {
+    const r = JSON.parse(readFileSync(file, "utf8")) as { readonly tool?: string; readonly verdict?: string; readonly reasons?: readonly string[]; readonly arm?: string };
+    if (r.tool !== "player-cause" || (r.verdict !== "trusted" && r.verdict !== "player" && r.verdict !== "blind")) return null;
+    return { verdict: r.verdict, reasons: r.reasons ?? [], arm: r.arm ?? "", shown: join("runs", ctx.gameId, "lab", "player-cause.json") };
+  } catch {
+    return null;
+  }
+}
+
+/** A measure's state, the player's reading beside it: a result the gate could not read fails; one read by a player that is the cause is untrusted. */
+export function trustedState(readFaults: number, faults: number, enough: boolean, trust: Trust | null): "pass" | "fail" | "untrusted" {
+  if (readFaults > 0 || !enough) return "fail";
+  if (trust?.verdict === "player") return "untrusted";
+  return faults > 0 ? "fail" : "pass";
+}
+
+/** The player's reading in a line for a verdict's evidence. */
+export const trustSaid = (t: Trust | null): string =>
+  t === null ? "whether the measuring player is the cause: not read" : t.verdict === "player" ? `untrusted: the measuring player is the cause (${t.reasons.join("; ")}; ${t.shown})` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} (${t.shown})`;

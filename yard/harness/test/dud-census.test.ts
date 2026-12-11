@@ -82,3 +82,20 @@ describe("content.dud-census", () => {
     expect(codes(unread)).toEqual(["content.census-unread"]);
   });
 });
+
+// Ledger LN90: a measure taken by a player who misses the plain play is not trusted until the play is mended.
+describe("a measure by a player that is the cause", () => {
+  it("leaves the census untrusted, held and never failed, and the census check lists it", async () => {
+    const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
+    const cause = (await import("../checks/content/player-cause.check.ts")).default;
+    const made = await dudCard.make(game, ctx);
+    plantCause(made.ctx);
+    const v = await census.run(made.game, made.ctx);
+    expect(v.state).toBe("untrusted");
+    expect(codes(v)).toEqual(["content.dud-card"]);
+    expect(v.evidence).toMatch(/untrusted: the measuring player is the cause \(a wider search beat the play made/);
+    const listed = await cause.run(made.game, made.ctx);
+    expect(listed.state).toBe("pass");
+    expect(listed.entries).toEqual([{ path: "the starter on Hard, dev seeds 0 to 199" }]);
+  });
+});

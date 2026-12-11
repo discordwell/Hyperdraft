@@ -16,7 +16,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake } from "./lab-result.ts";
+import { labCommand, labStamp, playerTrust, readOrMake, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN79";
 
@@ -64,6 +64,7 @@ const check: Check = {
         });
     }
     const examined = m?.cards.length ?? 0;
+    const trust = playerTrust(ctx);
     const lines =
       j === null
         ? []
@@ -76,13 +77,13 @@ const check: Check = {
           ];
     return {
       check: check.id,
-      state: faults.length > 0 || examined < 1 ? "fail" : "pass",
+      state: trustedState(r.faults.length, faults.length, examined >= 1, trust),
       ...(first === undefined ? {} : { value: Math.round(first.price.mean * 100) / 100 }),
       examined,
       stamp: labStamp(ctx, m),
       faults,
       entries: (j?.flips ?? []).map((f) => ({ path: f.card })),
-      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
+      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
     };
   },
 };

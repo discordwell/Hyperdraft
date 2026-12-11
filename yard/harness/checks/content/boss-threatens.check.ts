@@ -12,7 +12,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake } from "./lab-result.ts";
+import { labCommand, labStamp, playerTrust, readOrMake, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN74";
 
@@ -46,15 +46,17 @@ const check: Check = {
       });
     const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
     const lines = reads.map((b) => `${b.name} (${b.tier}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
+    const trust = playerTrust(ctx);
     return {
       check: check.id,
-      state: faults.length > 0 || reads.length < 1 ? "fail" : "pass",
+      state: trustedState(r.faults.length, faults.length, reads.length >= 1, trust),
       examined: reads.length,
       stamp: labStamp(ctx, m === null ? null : { ...m, players: m.players }),
       faults,
       entries: common.map((c) => ({ path: c.b.case })),
       evidence: [
         m === null ? `no result at ${r.shown}` : `the boss reading ${r.shown} (${m.spent.fights} fights)`,
+        trustSaid(trust),
         `the line: after ${line.setup} turns of set-up (boss.setup†), at most ${pct(line.idle)} of a boss's turns do nothing (boss.idle-line†); felled on the first turn in over ${pct(line.firstTurn)} of a route's fights is listed as common (boss.first-turn-line†), never failed`,
         ...lines,
         ...(m?.unread ?? []).map((n) => `${n}: not reached by any run`),

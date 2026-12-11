@@ -11,7 +11,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake } from "../content/lab-result.ts";
+import { labCommand, labStamp, playerTrust, readOrMake, trustSaid, trustedState } from "../content/lab-result.ts";
 
 const ROW = "LN77";
 
@@ -51,14 +51,16 @@ const check: Check = {
         row: ROW,
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
+    const trust = playerTrust(ctx);
     return {
       check: check.id,
-      state: faults.length > 0 || m === null ? "fail" : "pass",
+      state: trustedState(r.faults.length, faults.length, m !== null, trust),
       examined: m?.arms.length ?? 0,
       stamp: labStamp(ctx, m),
       faults,
       evidence: [
         m === null ? `no result at ${r.shown}` : `the growth measure ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours; the table: ${m.table})`,
+        trustSaid(trust),
         `the mark: act ${j?.act ?? LIMITS["growth.act"].value}'s boss (growth.act)`,
         ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.mark)}${d.beats ? ", beats it" : ""}`)),
         why,

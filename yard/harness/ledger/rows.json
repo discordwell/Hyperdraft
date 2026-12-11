@@ -4354,10 +4354,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-make-the-plain-play-census",
-      "told": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended."
+      "kind": "check",
+      "id": "content.player-cause"
     },
     "proposed": []
   },
