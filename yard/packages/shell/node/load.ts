@@ -7,7 +7,6 @@ import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
-import type { GameClient } from "../src/game.ts";
 import { yardPack } from "./pack.ts";
 
 /** What a reader takes of a shell game's client module: its id, the namespace its keys live under, and its engine. */
@@ -55,9 +54,10 @@ const WITH = "virtual:yard-client-with";
  * The game's client module and another module (`other`, an absolute path), loaded through vite's module runner in one
  * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
- * client and its own module from here, so the two share one React.
+ * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
+ * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not).
  */
-export async function loadClientWith<T>(m: Manifest, other: string): Promise<{ readonly client: GameClient<GameShape>; readonly other: T }> {
+export async function loadClientWith<T, C extends ShellClient = ShellClient>(m: Manifest, other: string): Promise<{ readonly client: C; readonly other: T }> {
   const c = clientOf(m);
   if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
   const { runnerImport } = await import("vite");
@@ -68,7 +68,7 @@ export async function loadClientWith<T>(m: Manifest, other: string): Promise<{ r
     resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
     load: (id: string) => (id === `\0${WITH}` ? `export { default as client } from ${JSON.stringify(module)};\nexport * as other from ${JSON.stringify(other)};\n` : null),
   };
-  const r = await runnerImport<{ readonly client: GameClient<GameShape>; readonly other: T }>(WITH, {
+  const r = await runnerImport<{ readonly client: C; readonly other: T }>(WITH, {
     root: SHELL,
     configFile: false,
     logLevel: "error",

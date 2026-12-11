@@ -51,7 +51,7 @@ export function pagesOf(game: Game, ctx: Pick<Ctx, "root" | "gameId" | "plant">)
 async function loadSweep(m: Manifest): Promise<{ readonly client: GameClient<GameShape>; readonly sweep: SweepFn }> {
   // The shell's loader imports vite: only here, inside a run.
   const { loadClientWith } = await import("../../../packages/shell/node/load.ts");
-  const r = await loadClientWith<{ readonly sweep: SweepFn }>(m, join(import.meta.dirname, "sweep.tsx"));
+  const r = await loadClientWith<{ readonly sweep: SweepFn }, GameClient<GameShape>>(m, join(import.meta.dirname, "sweep.tsx"));
   return { client: r.client, sweep: r.other.sweep };
 }
 
