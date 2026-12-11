@@ -16,6 +16,7 @@ import type { CardUid, Game, GameState, Observation } from "@yard/core";
 import { defOf, payloadsOf } from "@yard/core";
 import type { Bot, Decision, SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
+import { mix } from "./model.ts";
 import type { BotSpec } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
 import { T2_DEFAULTS, searchTurn } from "./turn-search.ts";
@@ -28,6 +29,8 @@ export type PlayerCauseLimits = {
   readonly turnShare: number;
   /** How many times the arm's player's beam and node cap the wider player searches. */
   readonly width: number;
+  /** One turn in this many is read again (1: every turn), chosen by the public state. */
+  readonly every?: number;
 };
 
 /** WHY.md ask 1: more than 1 HP in more than 2% of turns, at five times the beam. */
@@ -138,11 +141,13 @@ export class WatchedBot implements Bot {
   private readonly inner: SearchBot;
   private readonly wider: T2Params;
   private readonly margin: number;
-  constructor(game: Game, inner: SearchBot, wider: T2Params, margin: number) {
+  private readonly every: number;
+  constructor(game: Game, inner: SearchBot, wider: T2Params, margin: number, every = 1) {
     this.game = game;
     this.inner = inner;
     this.wider = wider;
     this.margin = margin;
+    this.every = Math.max(1, Math.floor(every));
     this.name = inner.name;
   }
 
@@ -172,6 +177,7 @@ export class WatchedBot implements Bot {
     this.last = { caseId: enc.caseId, turn: enc.turn };
     const made = this.inner.last;
     if (d.search === null || !d.search.turnStart || made === null) return d;
+    if (this.every > 1 && mix(model.key, 0x5eed) % this.every !== 0) return d;
     const best = searchTurn(this.game, sample, this.wider, { steps: 0 }).plans[0]!;
     this.read++;
     const gain = best.value - made.plan.value;

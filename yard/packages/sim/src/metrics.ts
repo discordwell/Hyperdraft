@@ -8,6 +8,7 @@ import type { Counters } from "./bot.ts";
 import { addCounters, newCounters } from "./bot.ts";
 import type { Coverage } from "./coverage.ts";
 import { mergeCoverage, newCoverage } from "./coverage.ts";
+import type { GrowthUse } from "./growth.ts";
 import type { WatchRead } from "./player-cause.ts";
 
 export type RunRow = {
@@ -28,6 +29,8 @@ export type RunRow = {
   readonly seconds: number;
   /** With a watched player (BotSpec.watch): the turns read again by the wider search, and those it beat. */
   readonly watch?: WatchRead;
+  /** Its acts of growth between fights, by kind (growth.ts): rewards taken and skipped, buys, removals, upgrades, a module's acts. */
+  readonly growth?: GrowthUse;
 };
 
 export type EncounterStat = {

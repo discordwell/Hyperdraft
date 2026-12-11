@@ -30,3 +30,17 @@ Scratch: `yard-hs-scratch/a/`.
   of turns beaten by more than 1 HP at beam 50, so the verdict is "player" on the turns reading alone.
 - Her Mark (expert, regular): plays and chance nodes, no payload growth. I expect 1 to 4% beaten, partly chance-sample
   noise (a chance play's samples are salted by the plan count, which differs between the two widths).
+
+## Item 2 result (delve, 200 runs): 869 of 7021 turns beaten (12.4%, inside my 5-15%); fights won a run 9.275 to
+9.955, +0.680 [+0.447, +0.913]. Where I was wrong: I said the headline would not move; on runs won it may not, but on
+fights won the wider player gains, and the worst turns are a narrow beam laying no card where a wider one survives
+(a loss plateau: every short row loses, so the beam keeps ties and drops the prefix of the one row that lives).
+
+## Item 3 theory, before running (sim:growth, delve, Hard, the shipped expert, people = the owner's 5 runs)
+
+- The owner: 2 of 5 won (WHY), forge raises (mech) about 16 a run over the five (21, 12, 21, 24, 4), cards taken
+  about 7.6. The expert: 0 to 3 won in 100; raises about 5 a run (WHY's 4.74 for the strong player at ore 1); cards
+  taken 0 (delve's cards have no face for the run policy). Verdict: player, on both lines.
+- With runWorth 3 (the content tuning, the same share the lane's strong player wraps in by hand): raises about 15
+  a run; runs won up to a few in 100 at beam 10 (the strong player at beam 60 won 61% and 88.5% with insertion).
+  The rate line may still fail at beam 10; the growth line should pass (15 + 0 against half of about 24).

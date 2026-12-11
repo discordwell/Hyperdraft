@@ -54,8 +54,10 @@ export type BotSpec = {
   /**
    * Each turn the searching player searched is read again by a search `width` times as wide on the same sample, and a
    * turn it beat by more than `margin` HP is kept (player-cause.ts WatchedBot; RunRow.watch). The plays are unchanged.
+   * `every`: one turn in that many is read, chosen by the public state (a wide search a turn is dear where a turn has
+   * plays: the first game's at five times the beam took minutes a run).
    */
-  readonly watch?: { readonly width: number; readonly margin: number };
+  readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -114,7 +116,7 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   const o = botOptions(spec);
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy")) {
     const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
-    return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0 } : wider, spec.watch.margin);
+    return new WatchedBot(game, new SearchBot(game, o, spec.bot === "greedy"), spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0 } : wider, spec.watch.margin, spec.watch.every ?? 1);
   }
   switch (spec.bot) {
     case "random":

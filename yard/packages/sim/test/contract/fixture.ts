@@ -242,7 +242,8 @@ export const cairn: Mechanic = {
   // Its words for its events in the narration (X4b).
   tell: (ev) => (ev.ev === "stacked" ? `The cairn rises ${ev.n}.` : ev.ev === "chilled" ? `The chill takes ${ev.n} off the cairn.` : null),
   // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.
-  value: (_es, s) => STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height,
+  // Both are carried into the run, so both are priced at the game's `runWorth` (HS-a).
+  value: (_es, s, runWorth = 1) => runWorth * (STONE_WORTH * cairnState(s).stacked + GOLD_WORTH * cairnState(s).height),
   intentHidden: (es, s, enemy) => {
     const last = es.enc.enemies.at(-1);
     return es.enc.enemies.length > 1 && last !== undefined && last.uid === enemy && cairnState(s).height < 4;

@@ -1,0 +1,10 @@
+{"t": "head", "format": 1, "game": "grower", "setup": {"seed": 1, "difficulty": "hard"}, "who": {"kind": "human"}}
+{"t": "act", "n": 1, "key": "work"}
+{"t": "act", "n": 2, "key": "mech:forge:raise:3"}
+{"t": "act", "n": 3, "key": "takeCard:pick"}
+{"t": "act", "n": 4, "key": "mech:forge:raise:4"}
+{"t": "act", "n": 5, "key": "skipCard"}
+{"t": "act", "n": 6, "key": "upgrade:2"}
+{"t": "act", "n": 7, "key": "work"}
+{"t": "act", "n": 8, "key": "mech:forge:raise:9"}
+{"t": "end", "n": 8, "summary": {"result": "won"}}

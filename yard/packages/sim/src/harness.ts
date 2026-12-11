@@ -11,6 +11,7 @@ import type { RunRow, Stats } from "./metrics.ts";
 import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, turnClass } from "./metrics.ts";
 import { publicModel } from "./model.ts";
 import { WatchedBot } from "./player-cause.ts";
+import { runGrowthOf } from "./growth.ts";
 
 export type RunOptions = {
   readonly difficulty: Difficulty;
@@ -114,6 +115,8 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics);
   // The player's health at each of this fight's turn starts, for a run cut off inside a fight (endAtCap).
   let hpByTurn: number[] = [state.run.hp];
+  // The keys of the actions taken between fights, for the run's growth (growth.ts).
+  const between: string[] = [];
   const fightTurns = o.fightTurns ?? STALL_TURNS;
   recordStart(stats.coverage, state);
   const cardOf = (s: GameState, uid: CardUid): string => s.run.deck[uid]?.card ?? "?";
@@ -159,6 +162,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     }
     const legal = legalAction(game, state, decision.key);
     if (legal === null) throw new Error(`${bot.name} chose ${decision.key}, which is not legal`);
+    if (state.screen.screen !== "encounter") between.push(legal.key);
     const action: Action = legal.action;
     const before = state;
 
@@ -287,7 +291,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
 
   const seconds = (now() - t0) / 1e6;
   const watched = bot instanceof WatchedBot ? { watch: bot.watch() } : {};
-  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds, ...watched };
+  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds, growth: runGrowthOf(between), ...watched };
   addRun(stats, row, held, offeredAhead);
   return row;
 }

@@ -3,7 +3,10 @@
 // seed (packages/sim/src/player-cause.ts).
 //
 //   pnpm sim:cause --game delve --skill expert --hard --runs 200 --seeds dev --workers 2 [--width 5] [--margin 1]
-//       [--turn-share 0.02] [--headline runs|fights] [--out FILE]
+//       [--turn-share 0.02] [--headline runs|fights] [--every N] [--out FILE]
+//
+// --every N reads one turn in N again (the first game's turns have plays, and a search five times as wide a turn
+// costs minutes a run there).
 //
 // Every other flag is sim:runs's (src/cli.ts). Writes the reading as JSON (the rows beside it with --rows) and prints
 // its verdict. Exits 0 whatever the verdict: a check reads the JSON.
@@ -18,7 +21,7 @@ const own = new Map<string, string>();
 const rest: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
-  if (["--width", "--margin", "--turn-share", "--headline"].includes(f)) {
+  if (["--width", "--margin", "--turn-share", "--headline", "--every"].includes(f)) {
     const v = argv[++i];
     if (v === undefined) throw new Error(`${f} needs a value`);
     own.set(f, v);
@@ -33,7 +36,7 @@ const num = (f: string, d: number): number => {
   if (!Number.isFinite(n) || n < 0) throw new Error(`${f} needs a number of 0 or more`);
   return n;
 };
-const limits: PlayerCauseLimits = { width: num("--width", PLAYER_CAUSE_LIMITS.width), margin: num("--margin", PLAYER_CAUSE_LIMITS.margin), turnShare: num("--turn-share", PLAYER_CAUSE_LIMITS.turnShare) };
+const limits: PlayerCauseLimits = { width: num("--width", PLAYER_CAUSE_LIMITS.width), margin: num("--margin", PLAYER_CAUSE_LIMITS.margin), turnShare: num("--turn-share", PLAYER_CAUSE_LIMITS.turnShare), every: Math.max(1, num("--every", 1)) };
 const h = own.get("--headline") ?? "runs";
 if (h !== "runs" && h !== "fights") throw new Error("--headline takes runs or fights");
 const headline: RunsHeadline = h === "runs" ? "runs won" : "fights won";

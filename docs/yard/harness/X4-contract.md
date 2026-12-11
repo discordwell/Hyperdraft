@@ -419,6 +419,26 @@ played it (rightward) fails 444 pairs, and the course on the trunk (insertion) p
 the player shows it: at a beam of 2, the cairn grown upward stacks its guard on top of two strikes, and grown in every
 order it lays the guard under them.
 
+### The run's resource at the players' price (`Tuning.runWorth`, `value`'s `runWorth`)
+
+A leaf prices a resource the fight carries into the run (delve's ore) by what it buys next. A raise at the forge pays
+on every later fight, so a player at that price skips the run's growth. Delve's shipped expert raised its cards 3
+times a Hard run, took no card and won 0 of 200 runs, where the owner raised 16 times, took 7.6 cards and won 2 of 5.
+Delve's lane priced ore at three times the leaf's price by wrapping the course's `value` in its own player
+(`games/delve/players/runs.ts` `oreAt`), so the harness's players never saw it.
+
+**The member.** `value(es, s, runWorth)` multiplies the terms for what the fight carries into the run by `runWorth`,
+and no other terms. It reads 1 when `runWorth` is not given. The chassis passes the game's `Tuning.runWorth` (1 when
+unset) at every leaf (`mechValue`), so every player that searches prices the carry the same way. The fixture's cairn
+prices its stones carried and its gold by it. A probe sets it with `--tuning runWorth=N` on any game.
+
+**How it is sized.** Set it by behaviour, never by the win rate. Use the growth-use reading (`pnpm sim:growth`;
+`packages/sim/src/growth.ts`), which reads the measuring player's runs beside a person's recorded runs. It fails a
+player that wins less than the person did (below the 95% lower bound of the person's rate) or that uses less than half
+of the person's growth acts a run (rewards taken, buys, removals, upgrades, a module's acts). With the course passing
+`runWorth` through and `runWorth: 3`, delve's expert raised 10.4 times a run and won 11 of 200. It still fails, because
+it takes no card (see the selective drafter, `packages/sim/src/drafter.ts`).
+
 ## The order of play
 
 | When | The engine runs, in order |

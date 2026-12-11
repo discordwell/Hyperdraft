@@ -54,7 +54,7 @@ export async function playRuns(a: RunsArm, spec: BotSpec, workers: number, size 
  */
 export async function readRunsCause(a: RunsArm, o: { readonly workers: number; readonly limits?: PlayerCauseLimits; readonly headline?: RunsHeadline; readonly base?: readonly RunRow[] }): Promise<PlayerCause & { readonly rows: { readonly base: readonly RunRow[]; readonly wider: readonly RunRow[] } }> {
   const limits = o.limits ?? PLAYER_CAUSE_LIMITS;
-  const watched: BotSpec = { ...a.spec, watch: { width: limits.width, margin: limits.margin } };
+  const watched: BotSpec = { ...a.spec, watch: { width: limits.width, margin: limits.margin, ...(limits.every === undefined ? {} : { every: limits.every }) } };
   const wider = widerSpec(a.spec, limits.width);
   const base = o.base ?? (await playRuns(a, watched, o.workers));
   const wide = await playRuns(a, wider, o.workers);
