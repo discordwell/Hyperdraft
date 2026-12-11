@@ -4,7 +4,7 @@
 import type { CheckResult, Coverage } from "./checks.ts";
 import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
-import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
+import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import type { Source } from "./game.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
@@ -59,7 +59,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
 
   const checks: CheckResult[] = [checkRulesCurrent(book, game.bible), checkPlayerRules(model, book), checkCoverage(model, baseline), checkExamples(model)];
   const claims = claimResults(model, simulateFights(source.game, seeds));
-  checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model));
+  checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model), checkFlagClauses(model));
 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);

@@ -167,6 +167,19 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
  * and a leading article, "Nobody" or "You" in lower case (Her Mark's words table, 2026-12-09, words its meanings to you:
  * "if you took a cufflink", never "if You took").
  */
+/** A word that makes a sentence of a flag's meaning: a form of be or have, a past in -ed, or a common verb a meaning says. */
+const VERB = /\b(?:is|are|was|were|be|been|has|have|had|will|can|could|would|must|knows?|joins?|shows?|takes?|took|puts?|taught|lit|gave|gives|saw|sees|found|finds|holds?|held|keeps?|kept|owes?|left|leaves|went|goes|came|comes|made|makes|said|says|told|tells|wants?|waits?|lies|lay|stands?|stood|runs?|ran)\b|\b\w{2,}ed\b/i;
+
+/**
+ * Whether a flag's meaning can stand as a clause after "if" or "unless" (`conditionText`): a sentence with a verb, "You
+ * have Mr. Ashworth's letter.", where a name of a thing, "Mr. Ashworth's letter", read "If Mr. Ashworth's letter when the
+ * fight starts" on the first game's wiki (Her Mark 4c's notes). A heuristic of words: a meaning it refuses is given a
+ * verb, and the thing's name goes in the flag's `name`.
+ */
+export function standsAsClause(meaning: string): boolean {
+  return VERB.test(meaning);
+}
+
 /** A sentence as a clause inside another: no full stop, and a leading "The", "You" and the like in lower case. */
 export function asClause(sentence: string): string {
   const bare = sentence.endsWith(".") ? sentence.slice(0, -1) : sentence;
