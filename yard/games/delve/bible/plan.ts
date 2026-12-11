@@ -9,6 +9,7 @@
 // and no number of a target is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
+import { SCALES } from "../mechanics/course/scales.ts";
 import { story } from "./story.ts";
 
 /**
@@ -81,6 +82,16 @@ export const plan: Plan = {
     promises: PROMISES.length,
   },
   mechanics: { defining: "course", risk: "noise" },
+  // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
+  // the cards as T4 round 4 words them (course/words.ts), for the gate `mechanic.scales-said`.
+  scalesSaid: {
+    [SCALES.cairn]: "each Cairn standing on the course",
+    [SCALES.wall]: "with more drystone walls on the course",
+    [SCALES.worked]: /tiers up when one of them is \S+ or better, \d+ when two are/,
+    [SCALES.oreDug]: "for each ore dug this fight",
+    [SCALES.toppled]: /wall to the left: hit .* for their health/,
+    [SCALES.turns]: /\d+ more each time it fires/,
+  },
   // Section 7 and 17.2: five systems; the first four multiply inside one Work.
   growth: [
     "the course's length: four, five, six blocks by place, and props in a fight",
