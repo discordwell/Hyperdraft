@@ -158,7 +158,12 @@ export type Words = {
    * first").
    */
   readonly outFirst?: string;
+  /** A relic, as a noun: what a fight's pay names it by where a page draws it ("a trophy"). Absent: "relic". */
+  readonly relic?: string;
 };
+
+/** A relic by the game's word for one (Words.relic). */
+export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic";
 
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";

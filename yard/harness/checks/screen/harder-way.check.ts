@@ -25,7 +25,7 @@
 // it pays (page.ts `MapStopFacts.pays`). The game's word for that kind marks it, as the elite's word marks a lead.
 
 import type { Game, LeadId } from "../../../packages/core/src/index.ts";
-import { harderKinds, wordsOf as wordsOf$ } from "../../../packages/core/src/index.ts";
+import { harderKinds, relicWord, wordsOf as wordsOf$ } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { Page } from "./facts.ts";
@@ -68,7 +68,7 @@ export function waysOn(game: Game, controls: readonly ControlFact[], map?: MapFa
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** Something drawn on the page with words: a control or label (its words, label and tooltip's title), or a run of text. */
-type Drawn = { readonly box: Box; readonly words: string; readonly attrs: Readonly<Record<string, string>> };
+export type Drawn = { readonly box: Box; readonly words: string; readonly attrs: Readonly<Record<string, string>> };
 
 const overlapX = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
 const gapY = (a: Box, b: Box): number => Math.max(0, Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h));
@@ -82,6 +82,16 @@ const gapY = (a: Box, b: Box): number => Math.max(0, Math.max(a.y, b.y) - Math.m
 function drawnBy(ways: readonly Way[], s: { readonly controls: readonly ControlFact[]; readonly text: readonly { readonly text: string; readonly box: Box }[] }): Map<Way, Drawn[]> {
   const out = new Map<Way, Drawn[]>(ways.map((w) => [w, [{ box: w.control.box, words: [w.control.text, w.control.aria ?? "", w.control.attrs["tip"] ?? ""].join(" "), attrs: w.control.attrs }]]));
   const mine = new Set(ways.map((w) => w.control));
+  // A map's stops (ask beast T7-harder-near): the next row's stops stand right over the stops open now, each saying its
+  // kind, so a stop draws its own words and its own marks' (`data-mark-of`), never a neighbour's by nearness.
+  if (ways.some((w) => w.stop !== undefined)) {
+    for (const c of s.controls) {
+      const of = c.attrs["mark-of"];
+      const w = of === undefined ? undefined : ways.find((x) => x.stop?.id === of);
+      if (w !== undefined && !mine.has(c)) out.get(w)!.push({ box: c.box, words: [c.text, c.aria ?? "", c.attrs["tip"] ?? ""].join(" "), attrs: c.attrs });
+    }
+    return out;
+  }
   const things: Drawn[] = [
     ...s.controls.filter((c) => !mine.has(c)).map((c) => ({ box: c.box, words: [c.text, c.aria ?? "", c.attrs["tip"] ?? ""].join(" "), attrs: c.attrs })),
     ...s.text.map((t) => ({ box: t.box, words: t.text, attrs: {} })),
@@ -100,11 +110,16 @@ function drawnBy(ways: readonly Way[], s: { readonly controls: readonly ControlF
   return out;
 }
 
-/** The words a way draws, lower case, as single words, with its lead's title taken out. */
-function wordsOf(game: Game, w: Way, drawn: readonly Drawn[]): Set<string> {
+/**
+ * The words a way draws, lower case, as single words, with its lead's title taken out: from everything it draws when the
+ * words are read for its mark (a title holding "elite" is no mark), and from its own control's words alone when they
+ * are read for its pay (ask delve T7-pay-title: the act 3 elite The Shield-bearer pays "The shield-bearer's shield",
+ * drawn in a chip under its way, and with the title cut out of the chip too the pay read as not drawn).
+ */
+export function wordsOf(game: Game, w: Way, drawn: readonly Drawn[], titleOut: "all" | "own" = "all"): Set<string> {
   const title = w.lead === null ? "" : (game.content.leads[w.lead as LeadId]?.title ?? "").toLowerCase();
-  const all = drawn.map((d) => d.words.toLowerCase()).join(" ");
-  return new Set((title === "" ? all : all.split(title).join(" ")).split(/[^\p{L}\p{N}]+/u).filter((x) => x !== ""));
+  const cut = (words: string, i: number): string => (title === "" || (titleOut === "own" && i > 0) ? words : words.split(title).join(" "));
+  return new Set(drawn.map((d, i) => cut(d.words.toLowerCase(), i)).join(" ").split(/[^\p{L}\p{N}]+/u).filter((x) => x !== ""));
 }
 
 /**
@@ -168,17 +183,21 @@ const check: Check = {
         const name = w.control.aria ?? w.control.text;
         const mine = drawn.get(w)!;
         const words = wordsOf(game, w, mine);
+        const payDrawn = wordsOf(game, w, mine, "own");
         if (!marked(game, words, mine) || plainMarked)
           faults.push(pageFault("screen.harder-unmarked", page, `the harder way ${name} draws no word or mark saying it is harder (${markWords(game).map((m) => `"${m.join(" ")}"`).join(", ")})${plainMarked ? ", or a plain way draws one too" : ""}`, ROW, "mark the harder way where a glance sees it, in words its label or tooltip title says as well"));
         const pay = payOf(w);
         if (pay === undefined) continue;
         const plainPays = plain.map((p) => payOf(p)).filter((p) => p !== undefined);
-        // The words of what it pays beyond the plain ways on the page.
-        const beyond = payWords(game, pay.pay).filter((t) => !plainPays.some((p) => payWords(game, p.pay).includes(t)));
+        // The words of what it pays beyond the plain ways on the page, and a relic by the game's word for one where it pays
+        // more of them than every plain way (ask beast T7-harder-pay-words: a Hard room pays a trophy, and payWords counts
+        // no relic).
+        const relics = pay.pay.relics > Math.max(0, ...plainPays.map((p) => p.pay.relics)) ? [relicWord(wordsOf$(game))] : [];
+        const beyond = [...payWords(game, pay.pay).filter((t) => !plainPays.some((p) => payWords(game, p.pay).includes(t))), ...relics];
         if (beyond.length === 0) {
           const parts = seen(pay.pay);
           faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} pays nothing beyond a plain way that a word could draw (${Object.entries(parts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"})`, ROW, "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"));
-        } else if (!beyond.some((t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).every((x) => x === "" || words.has(x))))
+        } else if (!beyond.some((t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).every((x) => x === "" || payDrawn.has(x))))
           faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} does not draw what it pays beyond a plain way (${beyond.join(", ")})`, ROW, "draw the pay on the way before it is taken: its number or its name, with a tooltip"));
       }
     }

@@ -286,7 +286,7 @@ describe("the content reader, on the first game as built", () => {
     expect(v.evidence).toContain("one person, two entries: char.butler.idle: butler and Graves (Her Mark 4c's ruling 11: the butler at the door is Graves)");
     expect(v.evidence).toContain("one person, two entries: char.ashworth.idle: Alderman Ashworth and Ashworth's Reflection (Her Mark 4c's ruling 12");
     const unruled = RULES.find((r) => r.id === "one-face-one-person")!.read({ ...content, onePerson: [] });
-    const faults = (unruled.found ?? []).map((f) => f.message).join("\n");
+    const faults = ("found" in unruled ? unruled.found : []).map((f) => f.message).join("\n");
     expect(faults).toMatch(/char\.butler\.idle carries two names: butler and Graves/);
     expect(faults).toMatch(/char\.ashworth\.idle carries two names: Alderman Ashworth and Ashworth's Reflection/);
   });
