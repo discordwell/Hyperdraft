@@ -323,7 +323,7 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
     "- `report`: that path.",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds ? "- `found`: each defect or finding a fixer must take, with `worst` (higher is worse)." : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own.",
+    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered.",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");

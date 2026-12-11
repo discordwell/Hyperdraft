@@ -1,0 +1,24 @@
+# T5 r8 p1 triage notes
+
+- start 2026-12-11. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay. Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T5/r8/p1/triage
+- late-notes read: LN1..LN109 (last LN109).
+- Read: r6 triage (base being replaced), job r8 (146 chunks; aggregated with scratch agg.py/agg2.py), six player reports, hq-check strength.md.
+- Job whole-run forks (200 seeds): mason-blow as-decided a .97 b .4924 c +.16; strike-base .89/.4842/+.08 (only arm holding a>=.81 and b<=as-decided); strike-none .745 fails a; fold-squares b .511 fails; topple-fold b .504 fails. temper-step: as-decided smith .93, firstWork 4.5/10.5/7.5; two-a-step .82, 4.5/0/0; whole .985 44/33/33; waits .555 none; quiet .93 same b, noise lower; bar-by-place .52. light-room: a cairn -13, mason -6.5, edge -21.5 (lost 30/15/47, gained 4/2/4); b .78/.59/.68; c 3-4%.
+- Per-fight: fell-turn as-decided 51.3/1.8; five blocks 67.6/1.6 (+16.3 past interval). spike-bill: no arm holds; ring-and-a-half Fold bill +41 but acts .10 vs Pick .85.
+- Candidate findings to verify in code: Temper always first-hand (init spike first; model-a); seam line ignores lifts from hand (model-d #4); Fold order rule unsaid (model-d #5); Struck Lode loose ore unsaid (model-a #6); noise one-arrival rule unsaid (ftb F3); Temper "them" (ftb F4); LtR light words only meadow (ftb F7); LtR kill line order (model-c s6).
+- Late notes re-read: LN1..LN109, none new.
+- Gate at 6b5a9ac8d (lane): bold.far-stronger FAIL, Drive Home 55% for 30% (+25.7, >= +24.0; line 18). Verdicts in game scratch (checks/delve/verdicts/T5.json).
+- Job ran on lane db7939643 (05:26Z); since then only core clone.ts changed (cards played this turn copied). No delve change.
+- Whole-run forks' player = strong (beam 60, ore x3) with the insertion search (grownInto in course search): LN105 met for them.
+- Verified in code: first hand deals "a spike first" (Temper/Fold) by design (2.12, promise 20) -> not a defect, feeds temper-step (b). Seam faceLine reads only what stands, not lifts in hand (model-d #4) -> defect. Lode's heard loose ore narrated as "rings: 1 noise" only (quiet case names ore) -> defect. Fold words lack "stands again when it next fires" -> defect (minor). Temper words don't say a digging edge counts -> minor. Lay-over refusal doesn't say course must be full (r4 test pins "Cairn stands on block 2") -> minor. Noise "marked" tell ignores two marks -> minor.
+- Fork picks: mason-blow strike-base (direction); temper-step two-a-step (direction); light-room one arm, unmet -> F2; spike-bill stays open (LN29); fell-turn stays four (+16.3 past interval; LN43).
+- Next: probes-r8.test.ts; write-back of two picks (tuning, rules, promises 28/29, forks.json arms+chunks, pinned tests).
+- Write-back of strike-base/two-a-step tried on tuning: ~35 pinned tests break (promise 28/29/30/32 examples, planted breaks, words). Reverted; write-back handed to the fixer as F9 with a failing test (picked arm still listed beside as-decided), to be done with LN109's starter change.
+- Lane edits (uncommitted): test/probes-r8.test.ts (7 fail by design F3-F9, 7 guards pass); bible/forks.json (r8 sentence on 9 forks; mason-blow, temper-step, light-room settled); test/variants.test.ts (no fork left unsettled). tsc clean; variants+forks tests pass.
+- Gate's strength measure wrote yard/runs/delve/lab/ into the lane (untracked); moved to my scratch gate-lab/.
+- Late notes re-read: LN1..LN109, none new.
+- Next: report.
+- Paths rule: triage writes only report, notes and test files. Reverted my forks.json and variants.test.ts edits; the prepared settled text is in scratch forks.r8-settled.json (+ .patch) for the fixer (F9). probes-r8 F9 now fails on the three unsettled forks.
+- LN65 re-read (leaf now has the insertion search): fell-turn as decided, confirm 100-299, Hard, 7,000 fights: (a) 48.16%, (b) 2.19% -> over 44.8% by 3.4. Scratch confirm-fell-turn-hard.json.
+- Late notes re-read: LN1..LN109, none new. Writing the report.
+- Report written (results/T5/r8/p1/triage.md). Late notes re-read before finishing: LN1..LN109, none new. Done.

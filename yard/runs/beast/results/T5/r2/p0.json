@@ -1,0 +1,1997 @@
+{
+  "shape": "look-fix",
+  "game": "beast",
+  "stage": "T5",
+  "round": 2,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r2/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Theme row placed at T1; a looker changes no content."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Example placed at T1; the hundred days are the open fork, not my lens."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Story row placed at T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Theme row placed at T1."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names placed at T1; I wrote none."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone row placed at T2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The report and notes name no real person, brand, site or account; paths are given from the lanes folder."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Route bands are T3's and the measure's, not the screen's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Module contract row placed at T4."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 2's brief."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Every scratch file is in my own seat's scratch folder; I started no process that outlives the seat; no verdict file was left in the lane."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "The play button's dress is T6/T7's; beast has no drawn screen yet. The text control says 'End turn: hold the door'."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The video frame is T7's drawn screen; none exists at T5."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Story row placed at T2."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed on the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T2; the text map shows branching paths (read, no fault)."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Read the text map on every walked run: each stop's kind and its paths show before choosing, and the Ahead line gives each kind's pay; no defect found beyond ask T4-money-words."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "The drawn in-universe map is T6/T7's; no client at T5."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Read every text control against 'every control says what it does': S2 (hand heading misstates which cards play), S7 (typed controls refused falsely or a hidden shut taken silently), S13 ('leave the hatch')."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Style row placed at T6."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Fight screen dress placed at T7; no drawn screen yet."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T7."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Art row placed at T7."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Graphics seat's recording at T7."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3 round 2's brief."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T3 round 3's brief."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Map rows placed at T3."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "Placed at T7."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn by LN36; T3's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at T4; S3 notes that panic past the nerve is never told on screen."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "Tuning data for this stage's players and fixer; my lens is the screen and I change nothing."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "Placed at A1."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "Client template row placed at T7; beast has no client yet."
+        }
+      ],
+      "found": [
+        {
+          "what": "S1: a held thing's rattle (safe 1, euclid 2, keter 4; doubled under the Ceiling) is never shown before it lands; the hold-or-shut choice has no price on screen (games/beast/mechanics/pen/words.ts thingLine, penNarrate; pen/tuning.ts:10). Again: runs/run-hard-1001522.txt 540-567.",
+          "worst": 3
+        },
+        {
+          "what": "S2: the hand heading hoists a refusal two cards share over a playable hand ('Hand (it needs a target, and none can be aimed at now):' over playable Duck and Hello, Everybody!; 237 of 252 hoisted headings); the refused cards lose their own mark (packages/protocol/src/text.ts sharedReason:212, :312).",
+          "worst": 2
+        },
+        {
+          "what": "S3: Fright past a thing's nerve is never told; 'Night Guard 2 loses 2 to Bleeding.' for 6 landed, push +4 untold (games/beast/mechanics/pen/fright.ts frighten adds pen.past with no event). Again: runs/run-hard-1001410.txt 444-462.",
+          "worst": 2
+        },
+        {
+          "what": "S4: what a card puts in the pen (bars, Hype, pot, days, Megaphone, Everybody Back In) is not narrated; Block is (pen/words.ts eventLine has no card events).",
+          "worst": 2
+        },
+        {
+          "what": "S5: Riled never gets a Note (0 notes vs 1,113 mentions); Riled ticks at its side's end so it is never on the board (protocol text.ts statusesNoted:82; beast Words lacks notesOnIntent).",
+          "worst": 2
+        },
+        {
+          "what": "S6: a thing's nerve shown two ways on one screen: Enemies 'nerve 0/14' (left) and pen 'Fright 15 of nerve 14, 1 past it' (line) (content/index.ts:167 Words.health; protocol text.ts:285; pen/words.ts:350).",
+          "worst": 2
+        },
+        {
+          "what": "S7: typed controls: 'play Surprise!' / 'play Lean on It' (in hand, no #) refused as 'not a card in your hand' (protocol names.ts:231); aimed card with no target and target on an unaimed card answered 'unknown command'; typed shut on an empty pen or a short pen under the Ceiling taken as 'endTurn:shut' and played as a hold with no line (names.ts:369-374, 391-393; pen/index.ts endTurn).",
+          "worst": 2
+        },
+        {
+          "what": "S8: scene lines print '[scene/a1-...]' keys and glue the Beast's unattributed line after another speaker's quote ('the Director: \"...I'm sorry.\" Ruth! You came back.'); lower-case 'the Director:'/'the Beast:' line starts (content/map.ts panelsOf; protocol text.ts:490). Again: runs/run-hard-1001410.txt 3, 497, 948.",
+          "worst": 2
+        },
+        {
+          "what": "S9: two counts called day: run line 'Act 1, day 1' and narration 'Day four.' for the door's chalk (pen/words.ts:131). Again: runs/run-hard-1001522.txt 568.",
+          "worst": 2
+        },
+        {
+          "what": "S10: 'For now:' heads fight-long powers (Megaphone, Everybody Back In), and Indoor Voice's line does not name the trophy (pen/words.ts penNarrate down list 371-378).",
+          "worst": 2
+        },
+        {
+          "what": "S11: the pen's own terms are never said on screen: Loud (whole text of Hello, Everybody! and Lights Out), the pot, Hype, a dare's forfeit (7 off your nerve).",
+          "worst": 2
+        },
+        {
+          "what": "S12: `session turns` record carries none of the pen (bars, Fright, push, held, days, pot, Hype, press); packages/players/src/turns.ts is the harness's, so an ask to harness.",
+          "worst": 2
+        },
+        {
+          "what": "S13: smaller words on beast paths: 'Shut this fight: one cell, 2 caught.'; 'Shaken 1' always 1; Shaken note's subject; Dead Air's text and bracket; dare cards 'my next turn'; 'leave the hatch'; Counted note; 'one at a hundred days'; 'Hello, Everybody!' in draw lists; pen numbers a lone thing ('The Counting Man 1'); flag line lacks a full stop.",
+          "worst": 1
+        },
+        {
+          "what": "S14: chassis lines shared with the first game (an ask to harness): 'Clear the room...' plus 'The last of them are in...' on every fight from turn 1; '(counts its Shaken 1 by then)'; Hard fight's 'Choose a relic:' has no leave (core run/rewards.ts:364) against screens.json's 'each taken or left'; Crowd Pleaser's Fright told as 'takes 1 (not an attack)'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "S1: held thing's rattle not shown before it lands",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S2: hand heading hoists a shared refusal over a playable hand",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S3: Fright past nerve untold; narrated number is only the part down to the nerve",
+          "worst": 2,
+          "ask": [
+            "T4-fright-say"
+          ],
+          "band": ""
+        },
+        {
+          "what": "S4: a card's pen effects (bars, Hype, pot, days, powers) not narrated",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S5: Riled never noted",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S6: nerve shown two ways on one screen",
+          "worst": 2,
+          "ask": [
+            "T4-hero-health"
+          ],
+          "band": ""
+        },
+        {
+          "what": "S7: typed controls refused falsely; hidden shut taken silently as a hold",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S8: scene lines carry keys and glue speakers",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S9: 'Day four.' for the door beside the run's day",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S10: 'For now:' on fight-long powers; Indoor Voice unnamed",
+          "worst": 2,
+          "ask": [
+            "T4-relic-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "S11: Loud, pot, Hype, forfeit never said on screen",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S12: turns record has no pen state (ask to harness, not yet filed)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Trophies show no words anywhere (run line, Stores, Hard fight choice, shop)",
+          "worst": 2,
+          "ask": [
+            "T4-relic-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Fright told as 'loses N to Bleeding'",
+          "worst": 1,
+          "ask": [
+            "T4-fright-say"
+          ],
+          "band": ""
+        },
+        {
+          "what": "'+0 gold' after every won fight; 'Fight, 0 gold and a card'; 'Read, make 1 cards better'",
+          "worst": 1,
+          "ask": [
+            "T4-money-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "'End turn: shut the door' has no head count",
+          "worst": 1,
+          "ask": [
+            "T4-door-heads"
+          ],
+          "band": ""
+        },
+        {
+          "what": "'does nothing now: it will not live to act' at the hundred-day lock",
+          "worst": 1,
+          "ask": [
+            "T4-cage-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "S13: smaller words on beast paths",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S14: chassis lines shared with the first game (ask to harness, not yet filed)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The size grid (1024x768 to 2560x1440) was not walked: beast has no client ('beast has no client' from loops/facts.ts); T7 builds it.",
+        "No regression tests written: a looker changes no code; each finding names the test its fixer must write.",
+        "Asks for S12 (turns record) and S14 (chassis lines) are not filed: my paths are the report and notes only; the fixer files them to harness.",
+        "Routed, not open here: Nan's 'Take one.' with nothing offered (O2, A4); every Unknown stop is a fight; rooms whose words name things they lack (The Coat Rack, The Gym, Ten Thousand Years, The Tenant; O13, A3/A4); 'loose ahead ... front gate' promises Act 3's gate while the pack ends at Act 1; one-line end screens (T7, A4); 'Flags set:' in show --all (chassis players/screen.ts).",
+        "Not read: Acts 2 and 3 (the pack holds Act 1 only), the Porter (in no Act 1 fight), a boss trophy choice (the run ends at Act 1's boss)."
+      ],
+      "decisions": [
+        {
+          "kind": "lens",
+          "what": "Read the text game as the screen, since beast has no drawn client at T5",
+          "alternative": "Report the lens as blocked and look at nothing",
+          "evidence": "loops/facts.ts --game beast: 'beast has no client'; delve's T5 looker-screen rounds did the same",
+          "overrule": "Name a client or shell build to walk at the size grid and rerun this seat"
+        },
+        {
+          "kind": "severity",
+          "what": "Rated S1 (rattle not shown) worst 3, above the words findings",
+          "alternative": "Rate it 2 as a term a manual could teach",
+          "evidence": "Hold or shut is the turn's main choice and the bars a hold loses are its only price; the owner wants intents as icon and number (memory: visual combat, few words)",
+          "overrule": "Lower it in the fixer's triage"
+        },
+        {
+          "kind": "routing",
+          "what": "Put chassis lines shared with the first game (S14) and the players package's turns record (S12) as findings whose fix is an ask to the harness, not filed by me",
+          "alternative": "File the asks in run/asks.jsonl myself",
+          "evidence": "The brief limits my writes to the report and notes; delve's looker routed shared chassis text the same way",
+          "overrule": "File asks T5-turns-mech and T5-chassis-beast to harness from the fixer seat"
+        }
+      ],
+      "tests": [
+        "S1: with someone held, the screen says each held thing's rattle (doubled under the Ceiling) and the narration then matches it",
+        "S2: a hand with a playable card and two cards refused for one reason prints 'Hand:' and each refused card keeps its mark",
+        "S3: a scare running past a thing's nerve is told with the whole Fright landed and the push it adds",
+        "S4: each pen operation a card makes is told once with the new total",
+        "S5: a screen whose intent counts Riled carries 'Note: Riled: ...'",
+        "S6: a thing's Enemies line and pen line agree in direction",
+        "S7: a card typed by name alone plays when one copy is in hand; an aimed card with no target names its targets; a shut on an empty or short pen is refused in the pen's words",
+        "S8: no printed line contains 'scene/'; each scene line on its own line, the Beast's attributed, speaker names capitalised",
+        "S9: no door narration line starts with 'Day'",
+        "S10: Megaphone's and Everybody Back In's lines say they last the fight; Indoor Voice's names it",
+        "S11: the first screen showing Loud, the pot, Hype or a dare notes what each does",
+        "S12: a beast turns block names the pen's bars, push and who is held"
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r2/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked the premise in the rules as built: a fight is won only by a shut door (pen secondWay false, progress counts cells, penCheck forbids damage operations on cards)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked mechanics/pen/tuning.ts: hundred is 100 with the dated LN7 comment, and press.ts locks at the press whatever the bars."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Same check as LN6: the room clears only when the last thing is shut in; the run's goal is caging, not escape."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The genre row is T1's; the run is a roguelike already, and nothing in my rules lens bears on it."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names as video references are the story and words lanes' row, not the rules'."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone is the story's and style's row."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Checked part (3), cage not kill: penCheck forbids core damage on cards. Finding 4 shows Crowd Pleaser lowers health outside the pen. Parts (1), (2) and (4) are other lenses'."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Read the three routes against the plain deck: the round's open item (routes under plain) stands. My finding 2 notes that the fork populations miss early decks."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's row, held by mechanic.scales, which passed at T4's gate."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's brief."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's scratch and drafting rule. I kept my scratch in my seat's folder as this brief says."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Style row (T6)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Style and story row."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Story row; the rules side (old things' low nerve) is A4's."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Applied the carried rows LN79, LN81, LN85, LN86 and LN90 through the strength lab and my probes (findings 2, 5 and 6; the Megaphone order probe)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Checked content/map.ts: a branching plan of 11 rows, widths 3 to 4."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Checked map.ts: every kind has its word from the act's start, and only the Unknown kind is hidden."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "The map's in-universe drawing is T6's and T7's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Video dress is the style lane's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Style row (T6)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's fight screen."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's play control."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's art."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's art check recording."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's titles list."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3 round 2's brief."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Read the player who plays every card at this head (finding 3: the quiet deck wins 120/160 of Act 2's fights to plain's 18/160). The routes-versus-plain item stays open as the round lists it."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Checked map.ts: spacing.from hard is 6, with the dated comment."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "T7's scene readings."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn by LN36."
+        },
+        {
+          "id": "LN36",
+          "status": "taken",
+          "how": "Checked that every scare goes through the pen's frighten. Finding 4: Crowd Pleaser's Fright is a core dealHit, so no panic is kept (pleaser.ts)."
+        },
+        {
+          "id": "LN37",
+          "status": "taken",
+          "how": "Checked each part. (1) re-read at this head, not settled (finding 3). (2) Found You! is under the median in the strength lab. (4) the routes-versus-plain item stays open. (5) the three plain finds are back at 12, 13 and 12 in cards.ts."
+        },
+        {
+          "id": "LN38",
+          "status": "taken",
+          "how": "Checked the contract parts the rules lean on: atZero stays, cage by defeatEnemies 'caged' in one batch (port.ts), playedStaysOut true, and scales on both modules."
+        },
+        {
+          "id": "LN39",
+          "status": "taken",
+          "how": "Checked map.ts: counts hard least 3, most 3, ways 2, with the dated comment."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "T7's client template."
+        }
+      ],
+      "found": [
+        {
+          "what": "The One with the High Ceiling holds a pen with 0 bars for ever. The rattle takes min(bars, ...) = 0, and the walk-out needs chalked > 0, so nothing ever leaks (mechanics/pen/press.ts rattle). In the boss fight the Counting Man and two moths stay held for 8 turns at 70 health with no bars (scratch ceiling-real.ts). This breaks synthesis 7.3 (a leak where bars matter as much as before), LN74 and LN70. The same happens after a guard cuts the last bar.",
+          "worst": 4
+        },
+        {
+          "what": "Under the burst arm stays, a room whose push at its nerve beats one turn's best bars bursts at every press until the Beast dies. Things run straight back in, bars reset to 0, and each loud bar card adds panic. With the starter plus a Duck or Read Me the Rules, 1 and 3 fights of 80 loop, all lost, with runs up to 13. The arm half has no burst twice running (scratch burst-loop.ts, burst-trace.ts). This falsifies the fork's closing reason, 'a turn can win the burst back'. The fork's populations of 17+ cards miss the early decks. It is also the cause of the 0-to-45 bursts behind Tally's negative strength reading (tally.ts).",
+          "worst": 3
+        },
+        {
+          "what": "LN37 (1) is not settled in the pen's rules. Bars still pile with no top, and nothing takes a bar from an empty pen. For the player who plays every card, the quiet deck of 17 wins 120/160 of Act 2's fights to plain's 18/160. At 24 it wins 91/160 of Act 3's to plain's 45/160. Acts: 0/20 for all (scratch quiet-vs-plain.ts). No answer has been tried in the rules.",
+          "worst": 3
+        },
+        {
+          "what": "Crowd Pleaser's Fright bypasses the pen: dare/index.ts turnStart uses core dealHit, so Fright past the nerve is not kept as panic, against rule 2.1, promise 24 and LN36. A moth at 7 of 8 taking 2 ends at 8 with pen.past empty (scratch pleaser.ts).",
+          "worst": 2
+        },
+        {
+          "what": "Nan's hatch sells no trophies (content/index.ts economy.fence relics 0; relicPrice unread). Synthesis 6 says Nan turns prize money into cards and trophies. This is a candidate cause of the unspent gold (LN81) and of the dare deck's run ending poorer.",
+          "worst": 2
+        },
+        {
+          "what": "I Bet I Can reads below no card in both strength-lab decks: worth -0.2 in the starter, and -4.6 [-9.0, -2.1] excess in drafts, the lowest of all. Other pure-noise cards are under the median in drafts too. It is a dud candidate (LN79/LN81/LN85/LN86); read it in the dare deck with a tested theory: Loud 6 alone under panic, a bet on two, gold pay.",
+          "worst": 2
+        },
+        {
+          "what": "Stale rules text. Synthesis 2.1, 2.4 step 3 and 19.2 promise 4 say a burst calms to half nerve, while the plan and pack play stays. Promise 9 and the 'rattle' rule say days never rise on an empty pen, but the Tally Stick chalks the next empty door.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "bold.far-stronger cannot read beast's starter work. The pen lowers nerve through core loseHp, which records cause bleeding and names no card, so 100% of the starter's damage is credited to no card and the verdict is untrusted. LN70's check cannot fail this game. T4-fright-say asks only for the module id; no ask for the card is filed yet (the fixer files one to harness).",
+          "worst": 2,
+          "ask": [],
+          "band": "bold.far-stronger"
+        }
+      ],
+      "left": [
+        "Did not play the text game or whole runs; my readings are fights and acts from the sim's players.",
+        "LN74 not measured again on the mended Counting Man; I relied on r1's fixer reading and the move list.",
+        "The forks' job (runs/beast/jobs/T5/r1/p0) not re-read; only the burst arm probed beside half.",
+        "I Bet I Can not read in its own dare deck.",
+        "Megaphone play order (LN90) probed once on a forced hand; inconclusive, not reported as a defect."
+      ],
+      "decisions": [
+        {
+          "kind": "severity",
+          "what": "I called the stays burst loop a defect (worst 3), even though the fork's direction number (twice running under 1/20) still holds at 3.75%.",
+          "alternative": "Accept the loop as stays's larger swing and leave the fork closed as is.",
+          "evidence": "Every fight that burst twice running under stays was lost in the loop, with runs up to 13 presses. Under half no burst followed a burst. The closing reason says a turn can win a burst back, and in these rooms no turn can (scratch burst-loop.ts, burst-trace.ts).",
+          "overrule": "Say the loop is the price stays should carry. The fixer then keeps stays and only re-reads Tally's strength with the loop counted."
+        },
+        {
+          "kind": "attribution",
+          "what": "I filed the strength check's untrusted reading as the band check's own fault (band bold.far-stronger), not as the pen's defect.",
+          "alternative": "Treat it as the pen's fault, for using loseHp without a card source.",
+          "evidence": "core loseHp(es, unit, n) takes no source and records cause bleeding (packages/core/src/engine/damage.ts). The pen has no way to name a card.",
+          "overrule": "Move it into found for the gameplay fixer if core already offers a sourced path I missed."
+        }
+      ],
+      "claims": [
+        "High Ceiling holds a 0-bar pen for ever (scratch ceiling-real.ts)",
+        "stays burst loops lose fights that half does not (scratch burst-loop.ts)",
+        "Crowd Pleaser keeps no panic (scratch pleaser.ts)",
+        "quiet deck wins 120/160 of Act 2 fights for plays-everything (scratch quiet-vs-plain.ts)"
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r2/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1. Play had the Beast as the player in every scene and fight; no break seen."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T1, an example for the premise."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2. In play the only way to win a fight is to shut every thing in; no break seen."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T1."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T1 (card names)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T2 (tone)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Read the screens against (1) and (3). No real name, brand or likeness seen. The one break is a held guard's 'it will not live to act' (ask T4-cage-words), listed under open."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T3 (route measures)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4 (the module's scales member)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T2, round 3's scope."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6 (scratch and art seats)."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T6. The client's play button; the text game has none."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T2 (the video frame)."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T2 (story)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T2. The text game's map branches as the row asks."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Read the map against it: a Hard room's name shows only after it is passed, and passing one has a consequence the map never shows (finding L8)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T6 (the map's drawing)."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Read the end-turn controls against it: shut is offered on a pen that bursts and does what hold does (L4), and neither control says what it does (L11)."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T6 (style)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T7 (fight screen)."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T7."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at T7 (art)."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at T7 (art check)."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3 (titles)."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T3, its round 2."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T3. The route-against-plain reads belong to the referee and fixer; my play read no route."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed at T3. Hard rooms met only on rows 7 and 9, consistent with it."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "Placed at T7."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T3 and withdrawn by LN36."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at T4 (panic's path). Related: L3, Fright past the nerve is recorded with no line."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "Placed at T5 for the play rounds' measures (the quiet deck, reads beside plain decks, the Found You! mend). Those are the referee's and fixer's. A looker reads no reference player."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed at T4 (core contract)."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "Placed at A1 (map counts)."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "Placed at T7 (client template)."
+        }
+      ],
+      "found": [
+        {
+          "what": "L1: No card can be aimed at a loose thing at its nerve (core engine/encounter.ts:405 aimable, :224 the reason). Neither the screen nor the manual's rules say so; only synthesis 2.1's As-built note does. Surprise!, Room for One More and Never Seen drop from the actions with the target still on screen (A[13]-[15]).",
+          "worst": 3
+        },
+        {
+          "what": "L2 (LN74): The Counting Man hits less each turn: Ready or Not 20, then Seek 10, then Peek 6x2, each a quarter softer once he is Shaken from turn 2. Both blind Hard runs caged him on turn 3 and took 10 and 9 nerve from him (content/things.ts counting).",
+          "worst": 3
+        },
+        {
+          "what": "L3: Fright past a thing's nerve is never told. It raises the push and is what bursts a pen, but prints no line (mechanics/pen/fright.ts:18-19 raises pen.past with no emit). See A[14]-[15].",
+          "worst": 2
+        },
+        {
+          "what": "L4: Without the Ceiling, 'shut the door' is offered on a pen the forecast says bursts, and it does what hold does (pen/index.ts endTurn.menu; press.ts step 4). See A[64]-[65].",
+          "worst": 2
+        },
+        {
+          "what": "L5: The Hall Monitor's Shut the Door resolves with no line. The next screen then forces a shut and does not say who shut it (pen/index.ts:293 sets forcedShut with no emit; cut emits). Repro: a copy of run C at line 91, then hold.",
+          "worst": 2
+        },
+        {
+          "what": "L6: The Shaken note ('at half its nerve or more') reads against the enemy row, which shows nerve left ('nerve 1/8, Shaken 1'). content/statuses.ts:24, pen rule index.ts:201. See A[4].",
+          "worst": 2
+        },
+        {
+          "what": "L7: The hand header hoists one card's reason over the whole hand: 'Hand (it needs a target, and none can be aimed at now):' sits over playable cards (packages/protocol/src/text.ts:313 sharedReason). See A[54], A[118].",
+          "worst": 2
+        },
+        {
+          "what": "L8: A walked-past Hard room's line names a room the map never named, has no full stop, and promises a thing 'to the front gate' that never comes in this pack. The map never shows that passing a Hard room does anything (LN22). content/fights.ts:157-159. See A[71], B[93].",
+          "worst": 2
+        },
+        {
+          "what": "L9: Under Everybody Back In a pen row's Fright and 'past it' leave out the chain's Fright, while its push counts it ('Fright 8 of nerve 10; pushes 11'). pen/words.ts penView. See B[57], B[137].",
+          "worst": 2
+        },
+        {
+          "what": "L10: The pot is never explained. A thing it brings in 'pushes 0 … taking 6' with no reason given. Its only feeder, A Prize Nobody Asked For, was offered once in three runs, against 5 offers of Raise the Stakes and 2 of You Haven't Heard the Prize!. Raise the Stakes at pot 0 prints nothing.",
+          "worst": 2
+        },
+        {
+          "what": "L11: Hold and shut never say what they do. A cell's pay by head count squared, the rattle and the start-of-turn Fright are not on screen, '+9 gold' is not explained, and Safe, Euclid and Keter are not explained (pen/words.ts doorName; partly ask T4-door-heads).",
+          "worst": 2,
+          "ask": [
+            "T4-door-heads"
+          ]
+        },
+        {
+          "what": "L12: Riled's note (content/statuses.ts:25) never shows, because Riled lasts only through the things' turn. The log prints 'has 2 Riled', then 'has 1 Riled', then 'has no Riled'. See A[65].",
+          "worst": 1
+        },
+        {
+          "what": "L13: Two kinds of day on one screen: the header's 'Act 1, day 1' and the door's 'Day two.' (pen/words.ts:131). See A[9].",
+          "worst": 1
+        },
+        {
+          "what": "L14: Every scene line starts with the internal key '[scene/a1-call]' (content/map.ts:42, protocol text.ts:490). In scenes the Beast is unnamed, so his line runs on from another speaker's quote; in fights he is 'the Beast:'.",
+          "worst": 1
+        },
+        {
+          "what": "L15: The Barricade's close says 'They've each got a cell of their own' after one cell of three (bible/story.ts:239). Gus is first named in the Lockers' close, because his introduction is in after-the-fight lines that content/map.ts beforeTheFight drops.",
+          "worst": 1
+        },
+        {
+          "what": "L16: A dare's forfeit shows as 'a forfeit of 7' with no unit until it lands ('You take 7 (not an attack)'). See B[148].",
+          "worst": 1
+        },
+        {
+          "what": "L17: A lone thing is 'Night Guard' in Enemies and 'Night Guard 3' in the pen rows and the actions (pen/words.ts thingName). See A[43].",
+          "worst": 1
+        },
+        {
+          "what": "L18: The shop is 'Shop' on the map and 'leave the hatch' in its own action. See A[85].",
+          "worst": 1
+        },
+        {
+          "what": "L19: Hype is gained with no line (Wait For It), and Megaphone's Hype Fright prints as a bare 'loses 2 to Bleeding'. See A[32], A[96].",
+          "worst": 1
+        },
+        {
+          "what": "L20: 'The last of them are in' shows only in normal-tier fights (core observe.ts fightThroughView), so its absence in Hard and boss fights reads as more to come. 'In' also reads as 'in the pen'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Relics show no words on the offer and in show --all ('The Bullhorn: '). I made three relic picks blind.",
+          "worst": 3,
+          "ask": [
+            "T4-relic-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "bold.far-stronger reads the starter's work as untrusted: 100% of the health the starter takes is credited to a status's ticks, not to a card, because the pen's Fright goes through loseHp as Bleeding.",
+          "worst": 2,
+          "ask": [
+            "T4-fright-say"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "Fright is told as 'loses N to Bleeding' on every scare.",
+          "worst": 2,
+          "ask": [
+            "T4-fright-say"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A held thing behind a door the Hall Monitor shut reads 'does nothing now: it will not live to act' (LN12 (3)).",
+          "worst": 2,
+          "ask": [
+            "T4-cage-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Nan says 'Take one.' and nothing is offered (r1 O2, for A4).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A dare played on the turn you shut is won at once: two dares on one shut paid 15 gold (r1 O3, later stages).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "'+0 gold' after every fight, 'Fight, 0 gold and a card', 'make 1 cards better'.",
+          "worst": 1,
+          "ask": [
+            "T4-money-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Beast's health is 'nerve', the same word as his things'.",
+          "worst": 1,
+          "ask": [
+            "T4-hero-health"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Counting Man's in-fight lines and Cell Nine's close 'Ninety.' never show (content/fights.ts:114 says they are A1's to place).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No reading of the hidden fork: no hider (coat_rack, crates) was dealt in three runs.",
+        "The Porter, a locked door at 100 days and count-up's bars were not met in play.",
+        "Run C was stopped after 7 fights at the Hall Monitor's relic offer; it was not played to the boss.",
+        "No regression tests: a looker fixes nothing, so L1 to L20 need tests from the fixer."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I played three blind Hard runs: two whole and one stopped after 7 fights, once the Hall Monitor was seen.",
+          "alternative": "Play more seeds until a hider, the Porter and a 100-day door are met.",
+          "evidence": "26 fights across three runs dealt no hider. Days never passed 6 on a door.",
+          "overrule": "Run more dev seeds in the same scratch folder and add the readings."
+        },
+        {
+          "kind": "lens",
+          "what": "I reported L2 (the boss hits less each turn, LN74), although it is balance and not clarity.",
+          "alternative": "Leave it to the referee, since it is outside the first-timer lens.",
+          "evidence": "Both blind runs caged him on turn 3 and lost only 10 and 9 nerve to him. His moves are 20, 10, 6x2.",
+          "overrule": "Drop L2 from the fixer's list."
+        },
+        {
+          "kind": "routing",
+          "what": "I filed no new asks. The harness-side causes (L1 core aimable, L7 protocol sharedReason, L20 core fightThroughView) are listed as findings for the fixer.",
+          "alternative": "File asks to the harness for the core and protocol causes.",
+          "evidence": "r1's fixer treated core as the gameplay lane's path (F1, F8 fixed there), and none of these blocks my work.",
+          "overrule": "File them as asks to the harness with `pnpm yard ask`."
+        },
+        {
+          "kind": "method",
+          "what": "I probed two what-ifs on copies of a session folder (shut at Cell Nine, and holding through the Hall Monitor's Shut the Door) so the real runs stayed one line of play.",
+          "alternative": "Make the probe choices in the real runs.",
+          "evidence": "The copies replay from the same log. Both were deleted after reading.",
+          "overrule": "Replay run C past line 91 with hold to see L5 in the run itself."
+        }
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Premise row placed at T1. No premise, name or card name was changed."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred stays as given, with its dated comment. Fork hundred-days stays open as the variant count-up."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Story goal row placed at T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Theme row placed at T1."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card-name row placed at T1. No card was renamed."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone row placed at T2. No story line was written."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Nothing written names a real person, brand, site or SCP entry."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' row (T3). The routes each burst arm leaves are written in forks.json."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's row. I Bet I Can's new bars are an adder, not a scaler, so no `scales` entry changes."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's brief."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's row. My scratch files are in my own seat's folder."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Style row (T6)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Screen frame row (T2)."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Story row (T2)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Harness row."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Map row (T2). The map is unchanged."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "T6's row. Only the Unknown room still hides its kind."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Map drawing row (T6)."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T6 and T2 dress row. The play control still says what it does."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's row."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's row."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's row."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's row."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's row."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's row."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3 round 2's brief."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Read against 'the player who plays every card loses with any deck'. Under burst stays, plays-everything wins 1 of 80 plain fights at Act 2. With the quiet deck it clears no act; the R3 test holds this. The burst fork was kept on stays partly on this reading."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Map hard-room row, held at A1. Untouched."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "T7's row."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn by LN36."
+        },
+        {
+          "id": "LN36",
+          "status": "taken",
+          "how": "Crowd Pleaser's Fright, the last scare outside the pen, is now the pen's own event through `frighten`. Panic past the nerve is kept (R4, with a test). Fright past a nerve is now told (S3)."
+        },
+        {
+          "id": "LN37",
+          "status": "taken",
+          "how": "(1) Settled in the pen's rules on 'stand'. Two other answers were tried (sag, knocked, kept as PenTuning.openBars), with rule `quiet`, synthesis 2.3 and an R3 test. (2) Players mended (LN90): the leaf prices a burst loop as the fight and prices panic as bars spent, and Found You! reads 37 against a dead card's 38 of 50 acts. (5) The three plain finds stay given back. (4) Route readings beside plain decks were not redone and are open item 2."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's core members as built. I added one optional defining-module member, `aimable`, for finding L1."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's row."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "T7's row."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play.",
+          "worst": 3,
+          "ask": [
+            "T5-credit-fright"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "LN37 (4) / r1 O1: each route deck was not read again this round beside the strongest plain decks of its size or beside its own deck with the scalers swapped for plain cards.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Tally reads -6.5 in the starter. Theory to test: an eleventh card that draws brings more of the starter's noise into the half hand. Its days deck was not read.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The room's way-in line starts in lower case ('the Beast: “...”', the rest of S8). The same printer prints the first game's case lines, which the first game's text digest holds byte-equal (BUILD X3).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Chassis lines on every fight (S14, L20): 'Clear the room...' beside 'The last of them are in', which shows by tier; 'counts its Shaken 1 by then'; a Hard fight's trophy offer has no leave. These are core and protocol lines that the first game's pinned text shares.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "L8: a walked-past Hard room names a room the map never named and promises a gate this pack never reaches. Its consequence on the map is A4's.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "L15: The Barricade's close contradicts a three-head cell, and Gus is named before he is met. The story lines are placed by A4.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "S13 leftovers: 'Shaken 1' counts a status that has no count; 'You draw ..., Hello, Everybody!, Surprise!.'; the dare cards say 'my next turn' while the screen says 'next turn'.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The narration still words the Fright down to a nerve as 'loses N to Bleeding'.",
+          "worst": 1,
+          "ask": [
+            "T4-fright-say"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The strength gate's starter-work reading waits on ask T5-credit-fright.",
+        "Route readings beside plain decks of each size (LN37 (4)) are not redone.",
+        "Tally is not read in its own days deck.",
+        "The text game's chassis lines (S14, L20) and the room line's lower case are not changed: the first game's text is held byte-equal.",
+        "Nothing is committed. The integrator or the stage end commits the lane."
+      ],
+      "tests": [
+        "yard/games/beast/test/probes-r2.test.ts: R1 ... > a short pen with no bars walks out at the rattle, though the rattle took none",
+        "yard/games/beast/test/probes-r2.test.ts: R1 ... > the boss with every thing at its nerve and no bars up acts every turn: the Beast's health falls",
+        "yard/games/beast/test/probes-r2.test.ts: L1 ... > Surprise! and Room for One More aim at a loose moth at its nerve, and never at a moth in the pen",
+        "yard/games/beast/test/probes-r2.test.ts: R4 ... > a moth at 7 of nerve 8 with two dares open takes 2 at the turn's start: 1 to its nerve, and 1 kept as panic",
+        "yard/games/beast/test/probes-r2.test.ts: R5 ... > a visit's stock holds trophies beside the cards, each priced by its rarity",
+        "yard/games/beast/test/probes-r2.test.ts: R2 and L1 ... > under a burst that keeps Fright, a push past every bar the deck holds costs the fight; under half it costs a burst",
+        "yard/games/beast/test/probes-r2.test.ts: R2 and L1 ... > a moth at its nerve, running in to bars that hold it, is worth less with panic than without",
+        "yard/games/beast/test/probes-r2.test.ts: S2 and L7 ... > two Surprise! with nothing to aim at beside a Duck: the hand is 'Hand:', and each Surprise! keeps its own mark",
+        "yard/games/beast/test/probes-r2.test.ts: S5 and L12 ... > a moth in a pen of no bars bursts at the press: its intent counts Riled, and the screen says what Riled is",
+        "yard/games/beast/test/probes-r2.test.ts: L2 (LN74) ... > a quarter softer from his second move (Shaken), each move of his first round lands no softer than his first, and his second round harder than his first",
+        "yard/games/beast/test/probes-r2.test.ts: S1 ... > a held moth's line says it rattles 1; under the Ceiling in a short pen 2; and the narration then tells that number",
+        "yard/games/beast/test/probes-r2.test.ts: S3 and L3 ... > a Surprise! on a moth at its nerve tells the 5 past it",
+        "yard/games/beast/test/probes-r2.test.ts: S4 ... > Put Up Bars tells its 6 bars and the pen's new count",
+        "yard/games/beast/test/probes-r2.test.ts: L5 ... > its move's word to the pen tells who shut the door",
+        "yard/games/beast/test/probes-r2.test.ts: R6 (LN79, LN85) ... > each face puts up bars beside its noise and its bet",
+        "yard/games/beast/test/probes-r2.test.ts: R3 (LN37 (1), LN32) ... > bars stand while the pen is open, and with the quiet deck of seventeen at Act 2's size that player clears none of four acts",
+        "yard/games/beast/test/probes-r2.test.ts: S6 and L6 ... > the row says the nerve it has left, the pen line its Fright against its nerve, and the Beast's own is health",
+        "yard/games/beast/test/probes-r2.test.ts: S8 and L14 ... > the run's first screen prints no scene key, and every scene line starts with a capital",
+        "yard/games/beast/test/probes-r2.test.ts: S12 ... > the turn record's block names the pen's bars, its push and who is in it",
+        "yard/games/beast/test/pen.test.ts: the menu lists hold, and shut while anyone is in a pen that holds or will run in to one; the problem refuses any other door; a typed door reads back (L4, S7)",
+        "yard/games/beast/test/dare.test.ts: Crowd Pleaser is the pen's to land (T5 r2, looker-rules finding 4): the dare's own start hits no thing, and the pen is untouched",
+        "yard/games/beast/test/words.test.ts: the lines of 11.1 ... (S9 day count), the port's words name the thing ... (L17 twins, S4 totals), the text game's lines ... (S1, S10, S11), Indoor Voice's price ... (S10)"
+      ],
+      "decisions": [
+        {
+          "kind": "fork",
+          "what": "Burst stays closed on 'stays'. The leaf was mended to price a burst the deck can never win back as the fight, and the re-read is written into forks.json.",
+          "alternative": "Close on 'half' (as-decided): a burst calms each thing to half its nerve, and no burst loop occurs.",
+          "evidence": "10 dev seeds, Act 1, mended reference player: the starter plus one card loses looping in 1 to 3 of 80 fights under stays and 0 under half, with wins of 77-79 against 79-80 of 80. Plays-everything wins 1/80 (Act 2 plain17) and 3/80 (Act 3 plain24) under stays against 20/80 and 30/80 under half. r1's gap was 2.52 under stays against 2.34 under half.",
+          "overrule": "Set tuning.mech.pen.burst to \"half\" in yard/games/beast/mechanics/pen/tuning.ts (the forks.json arm as-decided)."
+        },
+        {
+          "kind": "rule",
+          "what": "LN37 (1) settled on 'stand': bars stand while the pen is open. Rule `quiet` added. The answers tried are kept as PenTuning.openBars.",
+          "alternative": "'sag' (an empty pen loses half its bars each turn) or 'knocked' (each loose thing knocks its class's rattle off an empty pen).",
+          "evidence": "Plays-everything with quiet17 at Act 2 won 56/80 fights under stand, 52 under sag and 55 under knocked. The reference starter at Act 1 won 79/80 under stand, 52 under sag and 64 under knocked; plain17 at Act 2 fell to 40/80 under sag. Under stand the quiet deck already clears 0 acts for plays-everything.",
+          "overrule": "Set tuning.mech.pen.openBars in mechanics/pen/tuning.ts."
+        },
+        {
+          "kind": "rule",
+          "what": "The One with the High Ceiling: a short pen holds nobody. Its things stay in, keep their moves and rattle twice as hard. A short pen with no bars walks out at the rattle.",
+          "alternative": "Walk a barless pen out at the press and keep holding a short pen while it has any bars.",
+          "evidence": "Under that alternative one bar a turn keeps a held Keter from acting for ever: the rattle takes the bars at turn start, the thing walks out, runs back in at the press, and is held again. The looker's probe showed the Counting Man held 8 turns with no bars.",
+          "overrule": "Restore `port.hold` for a short pen in press.ts step (4) under r.ceiling."
+        },
+        {
+          "kind": "tuning",
+          "what": "The Counting Man's moves are 18, 21, 12x2 and 16, and he counts on 3 after every move.",
+          "alternative": "r1's 20, 10, 6x2, 8 with a count only on the fourth move, or ramps that open low (12-14).",
+          "evidence": "boss.ts, 10 dev seeds, Act 1, reference player. Decks of seventeen lose 7.5 to 17.1 to him and clear every act; under r1's moves they lost 3.2 to 7.7. Ramps that open low ended before they ramped (0.1-4 lost). The starter alone falls from 9/10 boss wins to 0/10.",
+          "overrule": "Edit THINGS.counting in content/things.ts and the pin in test/pack.test.ts."
+        },
+        {
+          "kind": "tuning",
+          "what": "I Bet I Can: bars 8, Loud 4, bet 2 (better face: bars 11, Loud 6).",
+          "alternative": "Lower its Loud only, or make it an aimed scare.",
+          "evidence": "With panic off, its gap to a dead card closed (19.4 against 16.2 lost a fight became 15.5 against 15.0). Retuned, it loses 13.4 a fight against a dead card's 16.2, and the dare deck clears 7/10 acts against 5/10. The gate's strength measure reads it +1.2 in the starter and +2.5 in drafts, where it read -3.5 and -5.0.",
+          "overrule": "Edit KINDS.bet_i_can in mechanics/pen/cards.ts."
+        },
+        {
+          "kind": "content",
+          "what": "Nan's hatch sells 2 trophies a visit.",
+          "alternative": "1 or 3 trophies a visit.",
+          "evidence": "Synthesis 6 and 10.2 say Nan turns prize money into cards and trophies. Runs left 45 to 121 gold unspent.",
+          "overrule": "economy.fence.relics in content/index.ts."
+        },
+        {
+          "kind": "engine",
+          "what": "Core gains an optional defining-module member `aimable`. The pen aims at any thing not behind its door.",
+          "alternative": "Make every enemy at 0 health aimable under atZero 'stays'.",
+          "evidence": "Things behind the door take no Fright, so aiming at them wastes a card. The members read rule 71 with the pen's own list.",
+          "overrule": "Drop `aimable` from the pen in mechanics/pen/index.ts."
+        },
+        {
+          "kind": "words",
+          "what": "Beast words: health 'nerve left', heroHealth 'health' (new core Words.heroHealth, the member ask T4-hero-health asked for). The pen's line keeps 'Fright N of nerve M'.",
+          "alternative": "Reword the pen's line and keep the row's 'nerve'.",
+          "evidence": "The looker's test asks that the row and the pen line agree. The Beast's run line now reads 'Health 70/70'.",
+          "overrule": "content/index.ts words."
+        },
+        {
+          "kind": "words",
+          "what": "The case way-in line printer was left unchanged (lower-case 'the Beast:').",
+          "alternative": "Capitalise the speaker and record the first game's text digest again.",
+          "evidence": "packages/sim/test/text-digest.test.ts holds the first game's text byte-equal (BUILD X3). Capitalising moved two of its hashes.",
+          "overrule": "Capitalise in protocol text.ts line 195 and run node packages/sim/bin/text-digest.ts --sample --out packages/sim/test/text/digest.txt."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Theme row placed at T1; a looker changes no content.)",
+        "looker-rules: taken (Checked the premise in the rules as built: a fight is won only by a shut door (pen secondWay false, progress counts cells, penCheck forbids damage operations on cards).)",
+        "looker-first-timer: not mine (Placed at T1. Play had the Beast as the player in every scene and fight; no break seen.)",
+        "fixer: not mine (Premise row placed at T1. No premise, name or card name was changed.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Example placed at T1; the hundred days are the open fork, not my lens.)",
+        "looker-rules: taken (Checked mechanics/pen/tuning.ts: hundred is 100 with the dated LN7 comment, and press.ts locks at the press whatever the bars.)",
+        "looker-first-timer: not mine (Placed at T1, an example for the premise.)",
+        "fixer: taken (The hundred stays as given, with its dated comment. Fork hundred-days stays open as the variant count-up.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Story row placed at T2.)",
+        "looker-rules: taken (Same check as LN6: the room clears only when the last thing is shut in; the run's goal is caging, not escape.)",
+        "looker-first-timer: not mine (Placed at T2. In play the only way to win a fight is to shut every thing in; no break seen.)",
+        "fixer: not mine (Story goal row placed at T2.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Theme row placed at T1.)",
+        "looker-rules: not mine (The genre row is T1's; the run is a roguelike already, and nothing in my rules lens bears on it.)",
+        "looker-first-timer: not mine (Placed at T1.)",
+        "fixer: not mine (Theme row placed at T1.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Card names placed at T1; I wrote none.)",
+        "looker-rules: not mine (Card names as video references are the story and words lanes' row, not the rules'.)",
+        "looker-first-timer: not mine (Placed at T1 (card names).)",
+        "fixer: not mine (Card-name row placed at T1. No card was renamed.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Tone row placed at T2.)",
+        "looker-rules: not mine (Tone is the story's and style's row.)",
+        "looker-first-timer: not mine (Placed at T2 (tone).)",
+        "fixer: not mine (Tone row placed at T2. No story line was written.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The report and notes name no real person, brand, site or account; paths are given from the lanes folder.)",
+        "looker-rules: taken (Checked part (3), cage not kill: penCheck forbids core damage on cards. Finding 4 shows Crowd Pleaser lowers health outside the pen. Parts (1), (2) and (4) are other lenses'.)",
+        "looker-first-timer: taken (Read the screens against (1) and (3). No real name, brand or likeness seen. The one break is a held guard's 'it will not live to act' (ask T4-cage-words), listed under open.)",
+        "fixer: taken (Nothing written names a real person, brand, site or SCP entry.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Route bands are T3's and the measure's, not the screen's.)",
+        "looker-rules: taken (Read the three routes against the plain deck: the round's open item (routes under plain) stands. My finding 2 notes that the fork populations miss early decks.)",
+        "looker-first-timer: not mine (Placed at T3 (route measures).)",
+        "fixer: not mine (The mechanic drafts' row (T3). The routes each burst arm leaves are written in forks.json.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Module contract row placed at T4.)",
+        "looker-rules: not mine (T4's row, held by mechanic.scales, which passed at T4's gate.)",
+        "looker-first-timer: not mine (Placed at T4 (the module's scales member).)",
+        "fixer: not mine (T4's row. I Bet I Can's new bars are an adder, not a scaler, so no `scales` entry changes.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 round 2's brief.)",
+        "looker-rules: not mine (T2 round 3's brief.)",
+        "looker-first-timer: not mine (Placed at T2, round 3's scope.)",
+        "fixer: not mine (T2 round 3's brief.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Every scratch file is in my own seat's scratch folder; I started no process that outlives the seat; no verdict file was left in the lane.)",
+        "looker-rules: not mine (T6's scratch and drafting rule. I kept my scratch in my seat's folder as this brief says.)",
+        "looker-first-timer: not mine (Placed at T6 (scratch and art seats).)",
+        "fixer: not mine (T6's row. My scratch files are in my own seat's folder.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The play button's dress is T6/T7's; beast has no drawn screen yet. The text control says 'End turn: hold the door'.)",
+        "looker-rules: not mine (Style row (T6).)",
+        "looker-first-timer: not mine (Placed at T6. The client's play button; the text game has none.)",
+        "fixer: not mine (Style row (T6).)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The video frame is T7's drawn screen; none exists at T5.)",
+        "looker-rules: not mine (Style and story row.)",
+        "looker-first-timer: not mine (Placed at T2 (the video frame).)",
+        "fixer: not mine (Screen frame row (T2).)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Story row placed at T2.)",
+        "looker-rules: not mine (Story row; the rules side (old things' low nerve) is A4's.)",
+        "looker-first-timer: not mine (Placed at T2 (story).)",
+        "fixer: not mine (Story row (T2).)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed on the harness.)",
+        "looker-rules: taken (Applied the carried rows LN79, LN81, LN85, LN86 and LN90 through the strength lab and my probes (findings 2, 5 and 6; the Megaphone order probe).)",
+        "looker-first-timer: not mine (Placed at the harness.)",
+        "fixer: not mine (Harness row.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T2; the text map shows branching paths (read, no fault).)",
+        "looker-rules: taken (Checked content/map.ts: a branching plan of 11 rows, widths 3 to 4.)",
+        "looker-first-timer: not mine (Placed at T2. The text game's map branches as the row asks.)",
+        "fixer: not mine (Map row (T2). The map is unchanged.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read the text map on every walked run: each stop's kind and its paths show before choosing, and the Ahead line gives each kind's pay; no defect found beyond ask T4-money-words.)",
+        "looker-rules: taken (Checked map.ts: every kind has its word from the act's start, and only the Unknown kind is hidden.)",
+        "looker-first-timer: taken (Read the map against it: a Hard room's name shows only after it is passed, and passing one has a consequence the map never shows (finding L8).)",
+        "fixer: not mine (T6's row. Only the Unknown room still hides its kind.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The drawn in-universe map is T6/T7's; no client at T5.)",
+        "looker-rules: not mine (The map's in-universe drawing is T6's and T7's.)",
+        "looker-first-timer: not mine (Placed at T6 (the map's drawing).)",
+        "fixer: not mine (Map drawing row (T6).)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read every text control against 'every control says what it does': S2 (hand heading misstates which cards play), S7 (typed controls refused falsely or a hidden shut taken silently), S13 ('leave the hatch').)",
+        "looker-rules: not mine (Video dress is the style lane's.)",
+        "looker-first-timer: taken (Read the end-turn controls against it: shut is offered on a pen that bursts and does what hold does (L4), and neither control says what it does (L11).)",
+        "fixer: not mine (T6 and T2 dress row. The play control still says what it does.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Style row placed at T6.)",
+        "looker-rules: not mine (Style row (T6).)",
+        "looker-first-timer: not mine (Placed at T6 (style).)",
+        "fixer: not mine (T6's row.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Fight screen dress placed at T7; no drawn screen yet.)",
+        "looker-rules: not mine (T7's fight screen.)",
+        "looker-first-timer: not mine (Placed at T7 (fight screen).)",
+        "fixer: not mine (T7's row.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T7.)",
+        "looker-rules: not mine (T7's play control.)",
+        "looker-first-timer: not mine (Placed at T7.)",
+        "fixer: not mine (T7's row.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Art row placed at T7.)",
+        "looker-rules: not mine (T7's art.)",
+        "looker-first-timer: not mine (Placed at T7 (art).)",
+        "fixer: not mine (T7's row.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Graphics seat's recording at T7.)",
+        "looker-rules: not mine (T7's art check recording.)",
+        "looker-first-timer: not mine (Placed at T7 (art check).)",
+        "fixer: not mine (T7's row.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at A3.)",
+        "looker-rules: not mine (A3's titles list.)",
+        "looker-first-timer: not mine (Placed at A3 (titles).)",
+        "fixer: not mine (A3's row.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3 round 2's brief.)",
+        "looker-rules: not mine (T3 round 2's brief.)",
+        "looker-first-timer: not mine (Placed at T3, its round 2.)",
+        "fixer: not mine (T3 round 2's brief.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 round 3's brief.)",
+        "looker-rules: taken (Read the player who plays every card at this head (finding 3: the quiet deck wins 120/160 of Act 2's fights to plain's 18/160). The routes-versus-plain item stays open as the round lists it.)",
+        "looker-first-timer: not mine (Placed at T3. The route-against-plain reads belong to the referee and fixer; my play read no route.)",
+        "fixer: taken (Read against 'the player who plays every card loses with any deck'. Under burst stays, plays-everything wins 1 of 80 plain fights at Act 2. With the quiet deck it clears no act; the R3 test holds this. The burst fork was kept on stays partly on this reading.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Map rows placed at T3.)",
+        "looker-rules: taken (Checked map.ts: spacing.from hard is 6, with the dated comment.)",
+        "looker-first-timer: not mine (Placed at T3. Hard rooms met only on rows 7 and 9, consistent with it.)",
+        "fixer: not mine (Map hard-room row, held at A1. Untouched.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T7.)",
+        "looker-rules: not mine (T7's scene readings.)",
+        "looker-first-timer: not mine (Placed at T7.)",
+        "fixer: not mine (T7's row.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Withdrawn by LN36; T3's.)",
+        "looker-rules: not mine (Withdrawn by LN36.)",
+        "looker-first-timer: not mine (Placed at T3 and withdrawn by LN36.)",
+        "fixer: not mine (Withdrawn by LN36.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T4; S3 notes that panic past the nerve is never told on screen.)",
+        "looker-rules: taken (Checked that every scare goes through the pen's frighten. Finding 4: Crowd Pleaser's Fright is a core dealHit, so no panic is kept (pleaser.ts).)",
+        "looker-first-timer: not mine (Placed at T4 (panic's path). Related: L3, Fright past the nerve is recorded with no line.)",
+        "fixer: taken (Crowd Pleaser's Fright, the last scare outside the pen, is now the pen's own event through `frighten`. Panic past the nerve is kept (R4, with a test). Fright past a nerve is now told (S3).)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Tuning data for this stage's players and fixer; my lens is the screen and I change nothing.)",
+        "looker-rules: taken (Checked each part. (1) re-read at this head, not settled (finding 3). (2) Found You! is under the median in the strength lab. (4) the routes-versus-plain item stays open. (5) the three plain finds are back at 12, 13 and 12 in cards.ts.)",
+        "looker-first-timer: not mine (Placed at T5 for the play rounds' measures (the quiet deck, reads beside plain decks, the Found You! mend). Those are the referee's and fixer's. A looker reads no reference player.)",
+        "fixer: taken ((1) Settled in the pen's rules on 'stand'. Two other answers were tried (sag, knocked, kept as PenTuning.openBars), with rule `quiet`, synthesis 2.3 and an R3 test. (2) Players mended (LN90): the leaf prices a burst loop as the fight and prices panic as bars spent, and Found You! reads 37 against a dead card's 38 of 50 acts. (5) The three plain finds stay given back. (4) Route readings beside plain decks were not redone and are open item 2.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T4.)",
+        "looker-rules: taken (Checked the contract parts the rules lean on: atZero stays, cage by defeatEnemies 'caged' in one batch (port.ts), playedStaysOut true, and scales on both modules.)",
+        "looker-first-timer: not mine (Placed at T4 (core contract).)",
+        "fixer: not mine (T4's core members as built. I added one optional defining-module member, `aimable`, for finding L1.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at A1.)",
+        "looker-rules: taken (Checked map.ts: counts hard least 3, most 3, ways 2, with the dated comment.)",
+        "looker-first-timer: not mine (Placed at A1 (map counts).)",
+        "fixer: not mine (A1's row.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Client template row placed at T7; beast has no client yet.)",
+        "looker-rules: not mine (T7's client template.)",
+        "looker-first-timer: not mine (Placed at T7 (client template).)",
+        "fixer: not mine (T7's row.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play.",
+      "worst": 3,
+      "ask": [
+        "T5-credit-fright"
+      ],
+      "band": "bold.far-stronger"
+    },
+    {
+      "what": "LN37 (4) / r1 O1: each route deck was not read again this round beside the strongest plain decks of its size or beside its own deck with the scalers swapped for plain cards.",
+      "worst": 3,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Tally reads -6.5 in the starter. Theory to test: an eleventh card that draws brings more of the starter's noise into the half hand. Its days deck was not read.",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The room's way-in line starts in lower case ('the Beast: “...”', the rest of S8). The same printer prints the first game's case lines, which the first game's text digest holds byte-equal (BUILD X3).",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Chassis lines on every fight (S14, L20): 'Clear the room...' beside 'The last of them are in', which shows by tier; 'counts its Shaken 1 by then'; a Hard fight's trophy offer has no leave. These are core and protocol lines that the first game's pinned text shares.",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "L8: a walked-past Hard room names a room the map never named and promises a gate this pack never reaches. Its consequence on the map is A4's.",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "L15: The Barricade's close contradicts a three-head cell, and Gus is named before he is met. The story lines are placed by A4.",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "S13 leftovers: 'Shaken 1' counts a status that has no count; 'You draw ..., Hello, Everybody!, Surprise!.'; the dare cards say 'my next turn' while the screen says 'next turn'.",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The narration still words the Fright down to a nerve as 'loses N to Bleeding'.",
+      "worst": 1,
+      "ask": [
+        "T4-fright-say"
+      ],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "S1: with someone held, the screen says each held thing's rattle (doubled under the Ceiling) and the narration then matches it",
+    "S2: a hand with a playable card and two cards refused for one reason prints 'Hand:' and each refused card keeps its mark",
+    "S3: a scare running past a thing's nerve is told with the whole Fright landed and the push it adds",
+    "S4: each pen operation a card makes is told once with the new total",
+    "S5: a screen whose intent counts Riled carries 'Note: Riled: ...'",
+    "S6: a thing's Enemies line and pen line agree in direction",
+    "S7: a card typed by name alone plays when one copy is in hand; an aimed card with no target names its targets; a shut on an empty or short pen is refused in the pen's words",
+    "S8: no printed line contains 'scene/'; each scene line on its own line, the Beast's attributed, speaker names capitalised",
+    "S9: no door narration line starts with 'Day'",
+    "S10: Megaphone's and Everybody Back In's lines say they last the fight; Indoor Voice's names it",
+    "S11: the first screen showing Loud, the pot, Hype or a dare notes what each does",
+    "S12: a beast turns block names the pen's bars, push and who is held",
+    "yard/games/beast/test/probes-r2.test.ts: R1 ... > a short pen with no bars walks out at the rattle, though the rattle took none",
+    "yard/games/beast/test/probes-r2.test.ts: R1 ... > the boss with every thing at its nerve and no bars up acts every turn: the Beast's health falls",
+    "yard/games/beast/test/probes-r2.test.ts: L1 ... > Surprise! and Room for One More aim at a loose moth at its nerve, and never at a moth in the pen",
+    "yard/games/beast/test/probes-r2.test.ts: R4 ... > a moth at 7 of nerve 8 with two dares open takes 2 at the turn's start: 1 to its nerve, and 1 kept as panic",
+    "yard/games/beast/test/probes-r2.test.ts: R5 ... > a visit's stock holds trophies beside the cards, each priced by its rarity",
+    "yard/games/beast/test/probes-r2.test.ts: R2 and L1 ... > under a burst that keeps Fright, a push past every bar the deck holds costs the fight; under half it costs a burst",
+    "yard/games/beast/test/probes-r2.test.ts: R2 and L1 ... > a moth at its nerve, running in to bars that hold it, is worth less with panic than without",
+    "yard/games/beast/test/probes-r2.test.ts: S2 and L7 ... > two Surprise! with nothing to aim at beside a Duck: the hand is 'Hand:', and each Surprise! keeps its own mark",
+    "yard/games/beast/test/probes-r2.test.ts: S5 and L12 ... > a moth in a pen of no bars bursts at the press: its intent counts Riled, and the screen says what Riled is",
+    "yard/games/beast/test/probes-r2.test.ts: L2 (LN74) ... > a quarter softer from his second move (Shaken), each move of his first round lands no softer than his first, and his second round harder than his first",
+    "yard/games/beast/test/probes-r2.test.ts: S1 ... > a held moth's line says it rattles 1; under the Ceiling in a short pen 2; and the narration then tells that number",
+    "yard/games/beast/test/probes-r2.test.ts: S3 and L3 ... > a Surprise! on a moth at its nerve tells the 5 past it",
+    "yard/games/beast/test/probes-r2.test.ts: S4 ... > Put Up Bars tells its 6 bars and the pen's new count",
+    "yard/games/beast/test/probes-r2.test.ts: L5 ... > its move's word to the pen tells who shut the door",
+    "yard/games/beast/test/probes-r2.test.ts: R6 (LN79, LN85) ... > each face puts up bars beside its noise and its bet",
+    "yard/games/beast/test/probes-r2.test.ts: R3 (LN37 (1), LN32) ... > bars stand while the pen is open, and with the quiet deck of seventeen at Act 2's size that player clears none of four acts",
+    "yard/games/beast/test/probes-r2.test.ts: S6 and L6 ... > the row says the nerve it has left, the pen line its Fright against its nerve, and the Beast's own is health",
+    "yard/games/beast/test/probes-r2.test.ts: S8 and L14 ... > the run's first screen prints no scene key, and every scene line starts with a capital",
+    "yard/games/beast/test/probes-r2.test.ts: S12 ... > the turn record's block names the pen's bars, its push and who is in it",
+    "yard/games/beast/test/pen.test.ts: the menu lists hold, and shut while anyone is in a pen that holds or will run in to one; the problem refuses any other door; a typed door reads back (L4, S7)",
+    "yard/games/beast/test/dare.test.ts: Crowd Pleaser is the pen's to land (T5 r2, looker-rules finding 4): the dare's own start hits no thing, and the pen is untouched",
+    "yard/games/beast/test/words.test.ts: the lines of 11.1 ... (S9 day count), the port's words name the thing ... (L17 twins, S4 totals), the text game's lines ... (S1, S10, S11), Indoor Voice's price ... (S10)"
+  ],
+  "left": [
+    "The size grid (1024x768 to 2560x1440) was not walked: beast has no client ('beast has no client' from loops/facts.ts); T7 builds it.",
+    "No regression tests written: a looker changes no code; each finding names the test its fixer must write.",
+    "Asks for S12 (turns record) and S14 (chassis lines) are not filed: my paths are the report and notes only; the fixer files them to harness.",
+    "Routed, not open here: Nan's 'Take one.' with nothing offered (O2, A4); every Unknown stop is a fight; rooms whose words name things they lack (The Coat Rack, The Gym, Ten Thousand Years, The Tenant; O13, A3/A4); 'loose ahead ... front gate' promises Act 3's gate while the pack ends at Act 1; one-line end screens (T7, A4); 'Flags set:' in show --all (chassis players/screen.ts).",
+    "Not read: Acts 2 and 3 (the pack holds Act 1 only), the Porter (in no Act 1 fight), a boss trophy choice (the run ends at Act 1's boss).",
+    "Did not play the text game or whole runs; my readings are fights and acts from the sim's players.",
+    "LN74 not measured again on the mended Counting Man; I relied on r1's fixer reading and the move list.",
+    "The forks' job (runs/beast/jobs/T5/r1/p0) not re-read; only the burst arm probed beside half.",
+    "I Bet I Can not read in its own dare deck.",
+    "Megaphone play order (LN90) probed once on a forced hand; inconclusive, not reported as a defect.",
+    "No reading of the hidden fork: no hider (coat_rack, crates) was dealt in three runs.",
+    "The Porter, a locked door at 100 days and count-up's bars were not met in play.",
+    "Run C was stopped after 7 fights at the Hall Monitor's relic offer; it was not played to the boss.",
+    "No regression tests: a looker fixes nothing, so L1 to L20 need tests from the fixer.",
+    "The strength gate's starter-work reading waits on ask T5-credit-fright.",
+    "Route readings beside plain decks of each size (LN37 (4)) are not redone.",
+    "Tally is not read in its own days deck.",
+    "The text game's chassis lines (S14, L20) and the room line's lower case are not changed: the first game's text is held byte-equal.",
+    "Nothing is committed. The integrator or the stage end commits the lane."
+  ],
+  "claims": [
+    "High Ceiling holds a 0-bar pen for ever (scratch ceiling-real.ts)",
+    "stays burst loops lose fights that half does not (scratch burst-loop.ts)",
+    "Crowd Pleaser keeps no panic (scratch pleaser.ts)",
+    "quiet deck wins 120/160 of Act 2 fights for plays-everything (scratch quiet-vs-plain.ts)"
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "lens",
+      "what": "Read the text game as the screen, since beast has no drawn client at T5",
+      "alternative": "Report the lens as blocked and look at nothing",
+      "evidence": "loops/facts.ts --game beast: 'beast has no client'; delve's T5 looker-screen rounds did the same",
+      "overrule": "Name a client or shell build to walk at the size grid and rerun this seat"
+    },
+    {
+      "kind": "severity",
+      "what": "Rated S1 (rattle not shown) worst 3, above the words findings",
+      "alternative": "Rate it 2 as a term a manual could teach",
+      "evidence": "Hold or shut is the turn's main choice and the bars a hold loses are its only price; the owner wants intents as icon and number (memory: visual combat, few words)",
+      "overrule": "Lower it in the fixer's triage"
+    },
+    {
+      "kind": "routing",
+      "what": "Put chassis lines shared with the first game (S14) and the players package's turns record (S12) as findings whose fix is an ask to the harness, not filed by me",
+      "alternative": "File the asks in run/asks.jsonl myself",
+      "evidence": "The brief limits my writes to the report and notes; delve's looker routed shared chassis text the same way",
+      "overrule": "File asks T5-turns-mech and T5-chassis-beast to harness from the fixer seat"
+    },
+    {
+      "kind": "severity",
+      "what": "I called the stays burst loop a defect (worst 3), even though the fork's direction number (twice running under 1/20) still holds at 3.75%.",
+      "alternative": "Accept the loop as stays's larger swing and leave the fork closed as is.",
+      "evidence": "Every fight that burst twice running under stays was lost in the loop, with runs up to 13 presses. Under half no burst followed a burst. The closing reason says a turn can win a burst back, and in these rooms no turn can (scratch burst-loop.ts, burst-trace.ts).",
+      "overrule": "Say the loop is the price stays should carry. The fixer then keeps stays and only re-reads Tally's strength with the loop counted."
+    },
+    {
+      "kind": "attribution",
+      "what": "I filed the strength check's untrusted reading as the band check's own fault (band bold.far-stronger), not as the pen's defect.",
+      "alternative": "Treat it as the pen's fault, for using loseHp without a card source.",
+      "evidence": "core loseHp(es, unit, n) takes no source and records cause bleeding (packages/core/src/engine/damage.ts). The pen has no way to name a card.",
+      "overrule": "Move it into found for the gameplay fixer if core already offers a sourced path I missed."
+    },
+    {
+      "kind": "scope",
+      "what": "I played three blind Hard runs: two whole and one stopped after 7 fights, once the Hall Monitor was seen.",
+      "alternative": "Play more seeds until a hider, the Porter and a 100-day door are met.",
+      "evidence": "26 fights across three runs dealt no hider. Days never passed 6 on a door.",
+      "overrule": "Run more dev seeds in the same scratch folder and add the readings."
+    },
+    {
+      "kind": "lens",
+      "what": "I reported L2 (the boss hits less each turn, LN74), although it is balance and not clarity.",
+      "alternative": "Leave it to the referee, since it is outside the first-timer lens.",
+      "evidence": "Both blind runs caged him on turn 3 and lost only 10 and 9 nerve to him. His moves are 20, 10, 6x2.",
+      "overrule": "Drop L2 from the fixer's list."
+    },
+    {
+      "kind": "routing",
+      "what": "I filed no new asks. The harness-side causes (L1 core aimable, L7 protocol sharedReason, L20 core fightThroughView) are listed as findings for the fixer.",
+      "alternative": "File asks to the harness for the core and protocol causes.",
+      "evidence": "r1's fixer treated core as the gameplay lane's path (F1, F8 fixed there), and none of these blocks my work.",
+      "overrule": "File them as asks to the harness with `pnpm yard ask`."
+    },
+    {
+      "kind": "method",
+      "what": "I probed two what-ifs on copies of a session folder (shut at Cell Nine, and holding through the Hall Monitor's Shut the Door) so the real runs stayed one line of play.",
+      "alternative": "Make the probe choices in the real runs.",
+      "evidence": "The copies replay from the same log. Both were deleted after reading.",
+      "overrule": "Replay run C past line 91 with hold to see L5 in the run itself."
+    },
+    {
+      "kind": "fork",
+      "what": "Burst stays closed on 'stays'. The leaf was mended to price a burst the deck can never win back as the fight, and the re-read is written into forks.json.",
+      "alternative": "Close on 'half' (as-decided): a burst calms each thing to half its nerve, and no burst loop occurs.",
+      "evidence": "10 dev seeds, Act 1, mended reference player: the starter plus one card loses looping in 1 to 3 of 80 fights under stays and 0 under half, with wins of 77-79 against 79-80 of 80. Plays-everything wins 1/80 (Act 2 plain17) and 3/80 (Act 3 plain24) under stays against 20/80 and 30/80 under half. r1's gap was 2.52 under stays against 2.34 under half.",
+      "overrule": "Set tuning.mech.pen.burst to \"half\" in yard/games/beast/mechanics/pen/tuning.ts (the forks.json arm as-decided)."
+    },
+    {
+      "kind": "rule",
+      "what": "LN37 (1) settled on 'stand': bars stand while the pen is open. Rule `quiet` added. The answers tried are kept as PenTuning.openBars.",
+      "alternative": "'sag' (an empty pen loses half its bars each turn) or 'knocked' (each loose thing knocks its class's rattle off an empty pen).",
+      "evidence": "Plays-everything with quiet17 at Act 2 won 56/80 fights under stand, 52 under sag and 55 under knocked. The reference starter at Act 1 won 79/80 under stand, 52 under sag and 64 under knocked; plain17 at Act 2 fell to 40/80 under sag. Under stand the quiet deck already clears 0 acts for plays-everything.",
+      "overrule": "Set tuning.mech.pen.openBars in mechanics/pen/tuning.ts."
+    },
+    {
+      "kind": "rule",
+      "what": "The One with the High Ceiling: a short pen holds nobody. Its things stay in, keep their moves and rattle twice as hard. A short pen with no bars walks out at the rattle.",
+      "alternative": "Walk a barless pen out at the press and keep holding a short pen while it has any bars.",
+      "evidence": "Under that alternative one bar a turn keeps a held Keter from acting for ever: the rattle takes the bars at turn start, the thing walks out, runs back in at the press, and is held again. The looker's probe showed the Counting Man held 8 turns with no bars.",
+      "overrule": "Restore `port.hold` for a short pen in press.ts step (4) under r.ceiling."
+    },
+    {
+      "kind": "tuning",
+      "what": "The Counting Man's moves are 18, 21, 12x2 and 16, and he counts on 3 after every move.",
+      "alternative": "r1's 20, 10, 6x2, 8 with a count only on the fourth move, or ramps that open low (12-14).",
+      "evidence": "boss.ts, 10 dev seeds, Act 1, reference player. Decks of seventeen lose 7.5 to 17.1 to him and clear every act; under r1's moves they lost 3.2 to 7.7. Ramps that open low ended before they ramped (0.1-4 lost). The starter alone falls from 9/10 boss wins to 0/10.",
+      "overrule": "Edit THINGS.counting in content/things.ts and the pin in test/pack.test.ts."
+    },
+    {
+      "kind": "tuning",
+      "what": "I Bet I Can: bars 8, Loud 4, bet 2 (better face: bars 11, Loud 6).",
+      "alternative": "Lower its Loud only, or make it an aimed scare.",
+      "evidence": "With panic off, its gap to a dead card closed (19.4 against 16.2 lost a fight became 15.5 against 15.0). Retuned, it loses 13.4 a fight against a dead card's 16.2, and the dare deck clears 7/10 acts against 5/10. The gate's strength measure reads it +1.2 in the starter and +2.5 in drafts, where it read -3.5 and -5.0.",
+      "overrule": "Edit KINDS.bet_i_can in mechanics/pen/cards.ts."
+    },
+    {
+      "kind": "content",
+      "what": "Nan's hatch sells 2 trophies a visit.",
+      "alternative": "1 or 3 trophies a visit.",
+      "evidence": "Synthesis 6 and 10.2 say Nan turns prize money into cards and trophies. Runs left 45 to 121 gold unspent.",
+      "overrule": "economy.fence.relics in content/index.ts."
+    },
+    {
+      "kind": "engine",
+      "what": "Core gains an optional defining-module member `aimable`. The pen aims at any thing not behind its door.",
+      "alternative": "Make every enemy at 0 health aimable under atZero 'stays'.",
+      "evidence": "Things behind the door take no Fright, so aiming at them wastes a card. The members read rule 71 with the pen's own list.",
+      "overrule": "Drop `aimable` from the pen in mechanics/pen/index.ts."
+    },
+    {
+      "kind": "words",
+      "what": "Beast words: health 'nerve left', heroHealth 'health' (new core Words.heroHealth, the member ask T4-hero-health asked for). The pen's line keeps 'Fright N of nerve M'.",
+      "alternative": "Reword the pen's line and keep the row's 'nerve'.",
+      "evidence": "The looker's test asks that the row and the pen line agree. The Beast's run line now reads 'Health 70/70'.",
+      "overrule": "content/index.ts words."
+    },
+    {
+      "kind": "words",
+      "what": "The case way-in line printer was left unchanged (lower-case 'the Beast:').",
+      "alternative": "Capitalise the speaker and record the first game's text digest again.",
+      "evidence": "packages/sim/test/text-digest.test.ts holds the first game's text byte-equal (BUILD X3). Capitalising moved two of its hashes.",
+      "overrule": "Capitalise in protocol text.ts line 195 and run node packages/sim/bin/text-digest.ts --sample --out packages/sim/test/text/digest.txt."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

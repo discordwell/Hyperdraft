@@ -10,10 +10,10 @@
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
+import type { ActNo, ColdOutcome, FindDef, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { CardLifetime } from "./state.ts";
+import type { CardLifetime, KitPiece } from "./state.ts";
 import type { Trigger } from "./ops.ts";
 
 /** What owns a firing trigger: a relic by id, a Habit by its card, an enemy by uid. */
@@ -144,6 +144,10 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
+  /** Rules 190-192: a piece went into the kit (as a case closed, as the act started, or as its boss case started); `replaced`, the piece it put out (rule 191), or null. */
+  | { readonly e: "piece"; readonly piece: KitPiece; readonly replaced: KitPiece | null }
+  /** Rule 190: a case's find the kit did not take; its 15 gold follows as a `gold` event in the same block. */
+  | { readonly e: "pieceRefused"; readonly find: FindDef; readonly case: CaseId }
   /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
   | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }

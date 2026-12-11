@@ -52,9 +52,9 @@ export function isWorked(card: { readonly kind: CourseCardData["kind"]; readonly
 }
 
 /**
- * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) once it stands beside the course (3, 9, 18
- * for 1 to 3); in the Work it is set (`set`), by `temperSet`: rise(k - 1) ("fewer", as decided), nothing ("waits"), or
- * rise(k) ("whole").
+ * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) once it stands beside the course (2, 6, 12
+ * for 1 to 3 at `temperPer` 2, as T5 r8 closed fork temper-step); in the Work it is set (`set`), by `temperSet`:
+ * rise(k - 1) ("fewer", as decided), nothing ("waits"), or rise(k) ("whole").
  */
 export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
   const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;

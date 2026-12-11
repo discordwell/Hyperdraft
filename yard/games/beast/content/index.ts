@@ -21,6 +21,7 @@ import { PEOPLE, PLAN } from "./map.ts";
 import { RELICS } from "./relics.ts";
 import { STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
+import { beastTunings } from "../variants/index.ts";
 
 export { PREFIX };
 
@@ -55,8 +56,10 @@ const economy: Economy = {
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },
-  // Nan's hatch sells cards and takes one off his hands; trophies come from Hard rooms, Stores and bosses (10.2).
-  fence: { cards: 5, relics: 0, halfPrice: 0 },
+  // Nan's hatch sells cards and trophies and takes one off his hands: the block's prize money "which Nan turns into cards
+  // and trophies" (synthesis 6, 10.2). Two trophies a visit (T5 r2, looker-rules finding 5: with none, prize money bought
+  // too little, 45 to 121 of it left unspent a run, and a card whose pay is money read as a dud; LN81).
+  fence: { cards: 5, relics: 2, halfPrice: 0 },
   offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
@@ -149,12 +152,13 @@ const content: Content = {
 };
 
 /**
- * The chassis's sentences in the game's words (synthesis 11; story 6.4): a thing's health is its nerve, a fight is won
- * by caging the last thing standing, a caught thing is shut in, and a held thing loses its next move. A lone thing is
- * named without a number. The plan's Rest, Read and Shop rooms name the chassis's three acts between fights.
+ * The chassis's sentences in the game's words (synthesis 11; story 6.4): a thing's health is the nerve it has left, a
+ * fight is won by caging the last thing standing, a caught thing is shut in, and a held thing loses its next move. A
+ * lone thing is named without a number. The plan's Rest, Read and Shop rooms name the chassis's three acts between
+ * fights. The Beast's own is health (Words.heroHealth, ask T4-hero-health): his run line read "Nerve 70/70".
  *
- * Health has one word for every figure, so the Beast's own reads "Nerve 70/70" on the run line and "off your nerve"
- * under a hit (ask T4-hero-health).
+ * A thing's row says "nerve left 0/14" beside the pen's "Fright 15 of nerve 14, 1 past it" (T5 r2, S6 and L6: as
+ * "nerve 0/14" the row counted the other way from the pen's line, and the Shaken note read against it).
  */
 const words: Partial<Words> = {
   hero: "the Beast",
@@ -163,17 +167,25 @@ const words: Partial<Words> = {
   // Clearing the room is the one way a fight is won (2.7): no second way to name apart from it.
   fightPassed: "Fight won",
   ruleNumbers: false,
-  health: "nerve",
+  health: "nerve left",
+  heroHealth: "health",
   caged: "is shut in",
   beat: "cage",
   hesitates: "loses its next move",
   foeNumbers: "twins",
-  junkRefused: "Dead Air cannot be played",
+  // Riled lasts only the things' turn, so it is never on the board when he reads the screen: its note is shown from the
+  // intent that counts it (T5 r2, S5 and L12: 1,113 lines named Riled, and no note ever said what it was).
+  notesOnIntent: true,
+  junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   dayOffAction: { rest: "rest", study: "read", fence: "shop" },
   finishUpgrades: "close the book",
-  leaveShop: "leave the hatch",
+  // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
+  leaveShop: "leave the shop",
 };
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, and the pen and the dare. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, statuses: STATUSES, words };
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the pen and the
+ * dare, and the variant of the fork T5 r1 kept open (variants/: as decided, count-up).
+ */
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: pen, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };

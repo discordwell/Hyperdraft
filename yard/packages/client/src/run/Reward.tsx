@@ -23,6 +23,8 @@ import { catalogRow } from "../shared/assets/resolve.ts";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
+import type { PieceLook } from "../shared/ui/Piece.tsx";
+import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
@@ -60,6 +62,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
+      {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
+          receipt's edge, Her Mark 4c's look). */}
+      {r.find !== undefined && (
+        <div className="receipt-find-row">
+          <FindPaid find={r.find} act={props.act} />
+        </div>
+      )}
       {r.relics.map((id) => {
         const rel = props.relics.find((x) => x.relic === id);
         return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
@@ -67,6 +76,44 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
     </div>
   );
 }
+
+/**
+ * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit, and the one that went out for it struck
+ * through; or the find the kit did not take, struck through, and the gold it paid instead. Names under the pointer.
+ */
+export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
+  const f = props.find;
+  if ("took" in f && f.took.kind === "book") {
+    // The book goes in as page one's picture at reading size (BUILD-WORDS 3, C8: "the book's find is page one's picture,
+    // with no words"): a book, a bell, a candle, a mouth, a door, the only telling of what the kit is for. At 44 px it
+    // was never read (the Her Mark 4c look, finding 4); the run bar's slot keeps it small after.
+    return (
+      <span className="receipt-find receipt-page" data-receipt-find="book" data-find="in">
+        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
+      </span>
+    );
+  }
+  if ("took" in f) {
+    return (
+      <span className="receipt-find" data-receipt-find={f.took.kind} data-find="in">
+        <PieceMark piece={pieceLook(f.took)} size={44} act={props.act} data={{ "find-took": f.took.kind }} />
+        {f.replaced !== null && <PieceMark piece={pieceLook(f.replaced)} size={30} act={props.act} crossed data={{ "find-replaced": f.replaced.kind }} />}
+      </span>
+    );
+  }
+  return (
+    <span className="receipt-find" data-receipt-find={f.refused.kind} data-find="refused">
+      <PieceMark piece={findLook(f.refused)} size={34} act={props.act} crossed data={{ "find-refused": f.refused.kind }} />
+      <Fact sym="coin" n={`+${f.gold}`} tip={{ title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
+    </span>
+  );
+}
+
+/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt. */
+const PAGE_ONE = { w: 220, h: 119 } as const;
+
+/** A kit piece's look: its picture, else its kind's. */
+const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string; readonly picture?: string | undefined }): PieceLook => ({ kind: p.kind, name: p.name, picture: p.picture ?? `piece/${p.kind}` });
 
 /** The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. */
 function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[] }) {

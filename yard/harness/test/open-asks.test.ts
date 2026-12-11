@@ -14,9 +14,9 @@ const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLA
 const ID = "T7";
 type Filed = readonly { readonly id: string; readonly status: string }[];
 
-/** A gate with every gate check green; `band` set, `art.screens` fails on that many composed screens. */
-function verdicts(band: number | null): VerdictFile {
-  const screens = band === null ? { check: "art.screens", state: "pass", examined: 20, evidence: "ok" } : { check: "art.screens", state: "fail", examined: 20, evidence: `${band} of 20 out`, faults: Array.from({ length: band }, (_, i) => ({ code: "art.busy", message: `screen ${i}` })) };
+/** A gate with every gate check green; `band` set, `art.screens` fails on that many composed screens, or is not read. */
+function verdicts(band: number | null | "untrusted"): VerdictFile {
+  const screens = band === "untrusted" ? { check: "art.screens", state: "untrusted", examined: 20, evidence: "its record names no card" } : band === null ? { check: "art.screens", state: "pass", examined: 20, evidence: "ok" } : { check: "art.screens", state: "fail", examined: 20, evidence: `${band} of 20 out`, faults: Array.from({ length: band }, (_, i) => ({ code: "art.busy", message: `screen ${i}` })) };
   return { game: "x", ran: { stage: ID }, at: run.created, classes: { "screen.glyphs": "gate", "art.screens": "band" }, verdicts: [{ check: "screen.glyphs", state: "pass", examined: 5, evidence: "ok" }, screens], refused: [] } as unknown as VerdictFile;
 }
 
@@ -25,7 +25,7 @@ const FILED: Filed = [
   { id: "T7-unread-chip", status: "closed" },
 ];
 
-async function gate(open: readonly Record<string, unknown>[], o: { filed?: Filed; band?: number | null; look?: number; bandRounds?: number } = {}): Promise<{ readonly s: RunState; readonly t: Tx }> {
+async function gate(open: readonly Record<string, unknown>[], o: { filed?: Filed; band?: number | null | "untrusted"; look?: number; bandRounds?: number } = {}): Promise<{ readonly s: RunState; readonly t: Tx }> {
   const s = initState(run, run.created);
   const st = s.stages[ID]!;
   st.status = "running";
@@ -126,6 +126,35 @@ describe("an item that is a band's own fault", () => {
     expect(gateCheck.s.stages[ID]!.why).toBe("open items name what is not there: glyphs (names band screen.glyphs, which is not a band check at this stage)");
     const both = await gate([{ what: "busy screens and a stamp", worst: 2, ask: ["T7-card-name-ink"], band: "art.screens" }], { band: 14 });
     expect(both.s.stages[ID]!.why).toBe("open items name what is not there: busy screens and a stamp (names both asks and a band: one defect an item)");
+  });
+});
+
+// Regression (the third game's slice, 2026-12-11): a band the gate could not read, named beside the open ask it cannot
+// be read without, is one defect. It failed the round as "both on one item" and opened a fix round on nothing.
+describe("a band this gate could not read, waiting on an ask", () => {
+  const item = { what: "the band reads the pack as untrusted until the harness names the card", worst: 3, ask: ["T7-card-name-ink"], band: "art.screens" };
+
+  it("waits with its ask and opens no round", async () => {
+    const { s } = await gate([item], { band: "untrusted" });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.outcome]).toEqual([1, "done", "listed"]);
+    expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-card-name-ink)`]);
+  });
+
+  // Regression (the second game's slice, 2026-12-11): the band passed, and the item said the check behind it cannot see
+  // the defect until the harness is mended. It failed the round as "both on one item" and opened a round on nothing.
+  it("waits the same way when the band passed and the item says its check cannot see the defect", async () => {
+    const { s } = await gate([item], { band: null });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status]).toEqual([1, "done"]);
+    expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-card-name-ink)`]);
+  });
+
+  it("still fails the round when the band was read and failed, or the ask is answered", async () => {
+    const failed = await gate([item], { band: 14 });
+    expect(failed.s.stages[ID]!.why).toBe(`open items name what is not there: ${item.what} (names both asks and a band: one defect an item)`);
+    const answered = await gate([{ ...item, ask: ["T7-unread-chip"] }], { band: "untrusted" });
+    expect(answered.s.stages[ID]!.why).toContain("names both asks and a band");
   });
 });
 

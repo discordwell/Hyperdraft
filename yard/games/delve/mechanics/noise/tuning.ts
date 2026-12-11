@@ -21,3 +21,6 @@ export function noiseTuning(game: Game): NoiseTuning {
   const own = (game.content.tuning as Partial<DelveTuning>).mech?.["noise"] as Partial<NoiseTuning> | undefined;
   return own === undefined ? NOISE_TUNING : { ...NOISE_TUNING, ...own };
 }
+
+/** A count of noise as a person says it: "1", "1.5" (a ring of 15 units is one and a half). */
+export const noiseNumber = (n: number): string => String(Math.round(n * 10) / 10);

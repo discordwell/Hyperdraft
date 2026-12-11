@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 558 | 558 | 1134 | 1134 |
+| story (narration and speech) | 186 | 186 | 558 | 558 | 1136 | 1136 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 862 | 850 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 866 | 859 |
 | card and relic text | 113 | 113 | 436 | 436 | 869 | 869 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3139** | **3023** |
-| Distinct strings | 107 | 103 | 261 | 249 | 536 | 505 |
-| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4490 | 4355 |
+| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3145** | **3034** |
+| Distinct strings | 107 | 103 | 261 | 249 | 538 | 509 |
+| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4489 | 4366 |
 | Screens | 39 | 36 | 115 | 103 | 318 | 282 |
 | Screens with no words | 9 | 9 | 24 | 22 | 76 | 69 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,134, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,136, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -31,11 +31,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 25 | 10 | 2 | 322 | 226 |
-| act1 | 220 | 149 | 9 | 1 | 2439 | 2298 |
-| act2 | 159 | 139 | 20 | 3 | 1749 | 1424 |
-| act3 | 123 | 119 | 56 | 17 | 1816 | 1350 |
-| chrome | 875 | 281 | 0 | 0 | 5329 | 5340 |
-| **All** | **1390** | **713** | **95** | **23** | **11655** | **10638** |
+| act1 | 221 | 149 | 9 | 1 | 2444 | 2303 |
+| act2 | 160 | 139 | 20 | 3 | 1754 | 1429 |
+| act3 | 239 | 143 | 22 | 1 | 2165 | 1801 |
+| chrome | 878 | 279 | 0 | 0 | 5335 | 5346 |
+| **All** | **1511** | **735** | **61** | **7** | **12020** | **11105** |
 
 ## The story, in play order
 
@@ -705,6 +705,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the lifter | *kept* |
 | enemy name | the motorman's friend | *kept* |
 | step name | Before the next stop | *kept* |
+| step name | Off at the car barn | *kept* |
 
 ### Act 1
 
@@ -1258,6 +1259,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case close |  | Ashworth Trust |
+| case close |  | Consigned to C. Ashworth · Civic Improvement League · Crown Hill |
 
 ### the day Act 2's midpoint comes
 
@@ -1278,7 +1280,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close |  | E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek |
 | case close |  | Number Nine · 1889 |
 | case close |  | Deposit · Hale-for-Mayor Committee |
-| case close |  | Consigned to C. Ashworth · Civic Improvement League · Crown Hill |
 
 ### Act 2's day 5
 
@@ -1513,6 +1514,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the one with the suitcase | *kept* |
 | step name | Which suitcases | Find the rye |
 | step name | Before the next stop | *kept* |
+| step name | Off at the car barn | *kept* |
 
 ### The Last Rally
 
@@ -1720,7 +1722,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Civic Improvement Ball | *kept* |
-| new |  | Alderman Ashworth |
 | new |  | THE CIVIC IMPROVEMENT LEAGUE |
 | case line | His Honor gets served tonight, charity ball or not. | Ambrose Hale gave his whole life to this city. |
 | enemy name | a footman | *kept* |
@@ -1731,14 +1732,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | enemy name | Usher | *kept* |
-| new |  | The Trust's books |
 
 ### The Civic Improvement Ball
 
 | | Before | After |
 |---|---|---|
 | step name | Out the side door | *kept* |
-| case line | Do enjoy the music, Mr. Sloane. | Thank you, Mr. Sloane. I'll read every word. |
 | step name | Out of the ballroom | *kept* |
 
 ### whenever Lamplighter is in a case (Act 3)
@@ -1746,7 +1745,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | enemy name | Lamplighter | *kept* |
-| new |  | Graves |
 
 ### whenever Masked Guest is in a case (Act 3)
 
@@ -1778,8 +1776,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The reversed type | Read the type backwards |
 | step name | The night wire | Read the telegrams |
 | step name | The foreman | Ask the foreman |
-| new |  | You'll need these in the last case, and you can carry four. |
-| new |  | A hymn verse |
 | step name | Pull the column | *kept* |
 | case close | I lifted the column out of the form, eleven names in lead. The foreman let me take the slugs. 'Never set the dead early,' he said. 'Not once in thirty years.' | Take them with you. Nobody in that column is dead yet. |
 
@@ -1805,6 +1801,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Every Death in Harrow | *kept* |
 | lead card | Somebody writes the same cause of death on paupers every October. | Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six. |
+| case line | Same hand since 1849. Ambrose Hale, every October. | Mr. Ashworth has signed the October pages himself for eighty-two years. |
 | step name | The October ledgers | Find the October books |
 | step name | The office lamps | *kept* |
 
@@ -1821,8 +1818,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the night clerk | *kept* |
 | step name | The signature | Compare the signatures |
 | step name | Defeat the Recorder | *kept* |
-| case line | Same hand since 1849. Ambrose Hale, every October. | Mr. Ashworth has signed the October pages himself for eighty-two years. |
-| new |  | A black candle |
 
 ## Act 3, day 7
 
@@ -1843,7 +1838,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Kessler Lamp | The New Lamp |
-| new |  | A lamplighter's taper |
 | lead card | A new gas lamp at the Kessler yards, and nobody paid. | Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk. |
 | enemy name | the gentleman | a masked gentleman |
 | step name | Put out the lamp | *kept* |
@@ -1864,11 +1858,11 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Defeat Alderman Ashworth | Defeat Graves |
 | step name | Break it | *kept* |
 
-### whenever Alderman Ashworth is in a case (Act 3)
+### whenever Graves is in a case (Act 3)
 
 | | Before | After |
 |---|---|---|
-| enemy name | Alderman Ashworth | *kept* |
+| enemy name |  | Graves |
 
 ### Ashworth's Mirrors
 
@@ -1899,24 +1893,16 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| case card | Under Crown Hill | The Ashworth House |
-
-### whenever Mayor Hale is in a case (Act 3)
-
-| | Before | After |
-|---|---|---|
-| enemy name | Mayor Hale | *cut* |
-
-### The Ashworth House
-
-| | Before | After |
-|---|---|---|
-| step name | Into the chamber | *cut* |
-| step name | Talk Dot down | *cut* |
-| step name | The Long Night | His reflection steps out |
-| step name | Smash the black lamp | *cut* |
-| step name | Defeat Mayor Hale | Defeat Alderman Ashworth |
-| step name | Shut the door | Back through the glass |
+| case card | The Ashworth House | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Chalk a door | *kept* |
+| step name | His reflection steps out | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
 
 ## Act 3, not on the walk
 
@@ -1928,11 +1914,25 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close |  | LOTTIE BRANDT |
 | case close |  | PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID |
 
+### Act 3, from day 1, with tuesday_taught
+
+| | Before | After |
+|---|---|---|
+| label |  | Tuesday's mark |
+
+### Act 3, from day 1, with mark_copied
+
+| | Before | After |
+|---|---|---|
+| label | The water tower's mark | A mark in the notebook |
+
 ### The Civic Improvement Ball
 
 | | Before | After |
 |---|---|---|
 | room name | The Band | *kept* |
+| case line | Do enjoy the music, Mr. Sloane. | Thank you, Mr. Sloane. I'll read every word. |
+| step name | What is that | Back away from the mirror |
 
 ### The Man in the Rain
 
@@ -1940,10 +1940,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Man in the Rain | *kept* |
 | room name | Under the Viaduct | *kept* |
+| label |  | Yellow chalk |
 | case close | I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was. | You never said his name, Sloane. His mark stays on my pillar. |
-| new |  | Yellow chalk |
 | lead card | Tuesday's Tally | The Man in the Rain |
-| lead card | Tuesday says a man he buried is standing under the Viaduct. | There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone. |
+| lead card | Tuesday says a man he buried is standing under the Viaduct. | There's a fellow standing under the Viaduct who won't come to the fire. I ain't sleeping there till he's gone. |
 
 ### The New Lamp
 
@@ -1954,6 +1954,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | The New Lamp | The Lamp Post |
 | intent name | Lamplight | Caught in the Light |
 | intent name | Dark | The Lamp Is Out |
+| label |  | A lamplighter's taper |
 
 ### Stop the Presses
 
@@ -1961,6 +1962,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Stop Press | Stop the Presses |
 | room name | The Composing Room | *kept* |
+| label |  | A hymn verse |
 
 ### The Reading Room
 
@@ -1968,6 +1970,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Reading Room | *kept* |
 | room name | The Library | *kept* |
+| label |  | The Trust's books |
 
 ### Ashworth's Mirrors
 
@@ -1975,6 +1978,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Ashworth's Mirrors | *kept* |
 | room name | Crown Hill | *kept* |
+| label | Graves's bell | A service bell |
 
 ### The Athenaeum Choir
 
@@ -1985,11 +1989,11 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case card | The Athenaeum Choir | *kept* |
 | room name | The Rotunda | *kept* |
 | enemy name | the Forty-First | *kept* |
-| new |  | The choir's hymn |
 | enemy name | the second rank | the back row |
 | step name | Count the voices | *kept* |
 | step name | Break the hymn | Stop the singing |
 | step name | Defeat Honoria Vail | *kept* |
+| label |  | The choir's hymn |
 | case close | The hymn broke in the middle of a word, and the forty-first voice went out like a lamp. Honoria Vail sat down on the risers and did not sing again. | Take it. Mr. Ashworth has us sing it every year. |
 
 ### Every Death in Harrow
@@ -1998,6 +2002,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Every Death in Harrow | *kept* |
 | room name | The Recorder's Office | *kept* |
+| label |  | A black candle |
 
 ### The Shell Game
 
@@ -2020,12 +2025,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The rats are fleeing up the coal chute, not coming down. | The rats are all coming up out of my coal chute at once. Will you come down and look? |
 | case card | Rats in the Coal Cellar | *kept* |
 | case line | Rats come up the chute like something's behind 'em. | I saw something long and white down there this morning. I ain't going back down. |
-| new |  | A tallow candle |
 | room name | The Coal Chute | *kept* |
 | intent name | Rats | *kept* |
 | intent name | Scratching | Boarded up |
 | step name | Block the chute | *kept* |
 | step name | The furnace | Light the furnace |
+| label |  | A tallow candle |
 
 ### A Truck Off Pier Nine
 
@@ -2065,7 +2070,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Paddy Wagon | *kept* |
-| lead card | A black wagon, and a drifter with a chalked hand. | There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you. |
+| lead card | A black wagon, and a drifter with a chalked hand. | There's a fellow with chalk on his hand, and a black wagon's backing up to him. He's yelling for you. |
 | case card | The Paddy Wagon | *kept* |
 | case line | Sloane! They chalked my hand! Don't let 'em take me! | *kept* |
 | room name | The Black Wagon | *kept* |
@@ -2100,9 +2105,8 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the new man | *kept* |
 | step name | Ask Tuesday about him | *kept* |
 | step name | Share the coffee | *kept* |
+| label |  | Tuesday's chalk |
 | case close | The thing at the fire went out like a window going dark. Its bindle held a pair of work boots with nobody's feet in them. Tuesday kept the boots by the fire. | Hold still, Sloane. That's so you come back out. |
-| new |  | Tuesday's chalk |
-| new |  | A trolley bell |
 
 ### The Last Car Up the Hill
 
@@ -2110,34 +2114,161 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Last Car Up the Hill | *kept* |
 | room name | The Last Car | *kept* |
+| step name | Off at Crown Hill | *kept* |
+| label |  | A trolley bell |
 
-### Under Crown Hill
+### Act 3, day 12, when the kit holds fewer than two pieces besides the book and the deck's symbols choose the bell
 
 | | Before | After |
 |---|---|---|
-| case card | Under Crown Hill | *cut* |
-| room name | The Landlord | *cut* |
-| intent name | Leans Closer | *cut* |
-| intent name | A Tenant Steps Out | *cut* |
-| intent name | The Lamp Burns Black | *cut* |
-| intent name | It Waits | *cut* |
-| step name | Into the chamber | *cut* |
-| step name | Smash the black lamp | *cut* |
-| step name | Defeat Mayor Hale | *cut* |
-| case line | You came in the back way, Mr. Sloane. | *cut* |
-| step name | Shut the door | *cut* |
-| step name | Talk Dot down | *cut* |
-| step name | The Long Night | *cut* |
+| label | The gate bell | *kept* |
+
+### Act 3, day 12, when the kit holds fewer than two pieces besides the book and the deck's symbols choose the candle
+
+| | Before | After |
+|---|---|---|
+| label | A hall candle | *kept* |
+
+### Act 3, day 12, when the kit holds fewer than two pieces besides the book and the deck's symbols choose the chant
+
+| | Before | After |
+|---|---|---|
+| label | The servants' hymn | *kept* |
+
+### Act 3, day 12, when the kit holds fewer than two pieces besides the book and the deck's symbols choose the chalk
+
+| | Before | After |
+|---|---|---|
+| label | Tuesday's mark on the gate | *kept* |
 
 ### The Ashworth House
 
 | | Before | After |
 |---|---|---|
+| case card | Under Crown Hill | The Ashworth House |
 | room name | The Landlord | The Mirror |
 | intent name | Leans Closer | Something Reaches Out |
 | intent name | A Tenant Steps Out | A Guest Steps Out |
-| intent name | The Lamp Burns Black | *cut* |
-| intent name | It Waits | *cut* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Defeat Mayor Hale | Defeat Alderman Ashworth |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. You witnessed their notes. One window is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Shut the door | Back through the glass |
+| step name | The Long Night | His reflection steps out |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Say the words | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Draw the door | Chalk a door |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Say the words | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Chalk a door | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Say the words | *kept* |
+| step name | Chalk a door | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Say the words | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Ring the bell | *kept* |
+| step name | Say the words | *kept* |
+| step name | Chalk a door | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
+| case card | The Ashworth House | *kept* |
+| room name | The Mirror | *kept* |
+| intent name | Something Reaches Out | *kept* |
+| intent name | A Guest Steps Out | *kept* |
+| intent name | The Glass Stands Open | *kept* |
+| step name | Read the names | *kept* |
+| step name | Light the candle | *kept* |
+| step name | Say the words | *kept* |
+| step name | Chalk a door | *kept* |
+| step name | Defeat Alderman Ashworth | *kept* |
+| step name | Open the windows | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
+| step name | Back through the glass | *kept* |
+| step name | His reflection steps out | *kept* |
 
 ### Act 3, as the plan places it
 
@@ -2148,7 +2279,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Serve the papers | *cut* |
 | case line | Everyone in Harrow owes somebody, Mr. Sloane. In the end, me. | *cut* |
 | case line | Serve me, by all means. I've waited eighty years for the paperwork. | *cut* |
-| step name | What is that | Back away from the mirror |
 | case opening | The League's memorial ball for Mayor Hale. Ashworth gave the eulogy. I knew his gray gloves. He had something of mine. I had papers for him, my affidavit on top. | *cut* |
 | case close | Ashworth read my affidavit and smiled. He took his gray homburg from a footman, and the mirror behind him opened like a mouth. He stepped into it. The chandeliers went out. The band kept playing. | *cut* |
 | case close | The doorman bowed me in for my lapel's brass lamp. | *cut* |
@@ -2159,29 +2289,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | A rent roll from 1849, every name witnessed. Dot was in it, unpaid. Beside her name, mine. Page one said how his door opens: names read, something rung, something lit, words said, a door drawn. Three will do. | *cut* |
 | case line | The Long Night. Ashworth's front door stood open. His cellar stairs went down past the wine, to a door that never opened. It was open. | *cut* |
 | case line | This time I read every one. | *cut* |
-| case line | Come in, Mr. Sloane. You witnessed their notes. One window is yours. | Come in, Mr. Sloane. That one is yours. |
-| step name | Open the windows | *kept* |
 | case close | Ashworth came apart like an old coat. I opened every window and came back through the glass. After that it was only a mirror. | *cut* |
 | case close | The ballroom emptied through the French doors. Ashworth took the papers, and his gray homburg, and stepped back into the mirror as if it were a door. The band played on. | *cut* |
 | case close | The lamplighters went out through the stacks. A rent roll from 1849, every name witnessed, Dot unpaid, my name beside hers. Page one: names read, something rung, something lit, words said, a door drawn. Three will do. | *cut* |
-| step name | Read the names | *kept* |
-| step name | Ring the bell | *kept* |
-| intent name | The House Calls | Call a Guest |
-| new |  | His Reflection Stirs |
-| intent name | The House Is Quiet | *kept* |
-| step name | Light the candle | *kept* |
-| intent name | In the Dark | Hide in the Dark |
-| intent name | In the Light | The Candle Finds Him |
-| step name | Say the words | *kept* |
-| intent name | The Words Are Turned | The Hymn Holds It Back |
-| step name | Draw the door | Chalk a door |
-| label | The water tower's mark | A mark in the notebook |
-| label | Graves's bell | A service bell |
 | label | found on the way down | *cut* |
-| label | The gate bell | *kept* |
-| label | A hall candle | *kept* |
-| label | The servants' hymn | *kept* |
-| label | Tuesday's mark on the gate | *kept* |
 | tooltip | He rang it twice at the bottom and unscrewed it for me. | *cut* |
 | label | The Trust's rent roll. The choir's hymn. The Recorder's candle. Tuesday's mark. | *cut* |
 
@@ -2190,8 +2301,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | intent name | Brass Pole | *kept* |
-| new |  | Carving Knife |
-| new |  | Ring for Help |
 | intent name | Chalk Your Palm | *kept* |
 | intent name | Light a Lamp | *kept* |
 
@@ -2227,7 +2336,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | enemy name | Hollow Man | Dead Man |
-| new |  | Tuesday's mark |
 
 ### when Dead Man shows it
 
@@ -2268,14 +2376,14 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Long Arm | Lunge |
 | intent name | Stand Over You | *kept* |
 
-### when Alderman Ashworth shows it
+### when Graves shows it
 
 | | Before | After |
 |---|---|---|
 | intent name | A Long Look | Look You Over |
-| intent name | Glass Edge | *kept* |
+| intent name |  | Carving Knife |
 | intent name | Turn Away | Bar the Door |
-| intent name | Show You Yourself | Make You Look |
+| intent name |  | Ring for Help |
 | intent name | Hesitate | *kept* |
 | intent name | Nothing to Hide | Stand Firm |
 
@@ -2301,26 +2409,35 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Strike Through | *kept* |
 | intent name | Enter It in the Book | *kept* |
 
-### when Mayor Hale shows it
+### whenever Alderman Ashworth is in a case (Act 3)
 
 | | Before | After |
 |---|---|---|
-| intent name | Opens the Book | *cut* |
-| intent name | Gavel | *cut* |
-| intent name | Recite | *cut* |
-| intent name | Harrow Endures | *cut* |
-| intent name | Hesitate | *cut* |
-| intent name | Recites a Struck Name | *cut* |
-| intent name | Sash of Office | *cut* |
-| intent name | Harrow Remembers | *cut* |
-| intent name | Harrow Endures, Alone | *cut* |
+| enemy name | Alderman Ashworth | *kept* |
+
+### when Alderman Ashworth shows it
+
+| | Before | After |
+|---|---|---|
+| intent name |  | His Reflection Stirs |
+| intent name | Glass Edge | *kept* |
+| intent name | In the Dark | Hide in the Dark |
+| intent name | Show You Yourself | Make You Look |
+| intent name | The House Calls | Call a Guest |
+| intent name | The Words Are Turned | The Hymn Holds It Back |
+| intent name | In the Light | The Candle Finds Him |
+| intent name | The House Is Quiet | *kept* |
 
 ### in the cases they stand in
 
 | | Before | After |
 |---|---|---|
-| person name | The Honorable Ambrose Hale | Mayor Hale |
 | person name | The night foreman | *kept* |
+| person name |  | Alderman Ashworth |
+| person name | The mayor's portrait | *kept* |
+| person name | The laundry driver | *kept* |
+| person name | The marked man | *kept* |
+| person name | The black candle | *kept* |
 
 ### once the flag is set, or on a lead that reads it
 
@@ -2328,13 +2445,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | tooltip | The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane. | The League knows you served Ashworth his papers. More of its men join every case. |
 | tooltip | A lamp was lit on my landing. | A League lamp was lit on your landing. A Faceless Guest joins every case. |
-| tooltip | Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk. | *cut* |
-| tooltip | Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short. | *cut* |
-| tooltip | Augie broke Alderman Ashworth's mirror on Crown Hill. | *cut* |
-| tooltip | Augie broke the Athenaeum choir's hymn: no choir sings for the Long Night. | *cut* |
-| tooltip | Augie struck Ambrose Hale's October from the County Recorder's ledgers. | *cut* |
 | tooltip | Augie put down the man in the rain under the Viaduct, and never said his name. | You put down the man in the rain without saying his name. |
-| tooltip | Dot Pruitt stepped down off the dais of her own will. | *cut* |
 
 ## The ending
 

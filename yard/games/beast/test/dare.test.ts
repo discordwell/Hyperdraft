@@ -171,7 +171,7 @@ function promise18(risk: Mechanic): void {
     look(s);
   }
   expect(s.run.lastEncounter?.result).toBe("victory");
-  expect(new Set(told.map((e) => e.split(":")[0]))).toEqual(new Set(["dare.taken", "dare.won", "dare.cheer", "dare.lost", "dare.mat", "dare.forfeit", "dare.owed"]));
+  expect(new Set(told.map((e) => e.split(":")[0]))).toEqual(new Set(["dare.taken", "dare.won", "dare.lost", "dare.mat", "dare.forfeit", "dare.owed"]));
   const next = nextFight(s, "first", game);
   look(next.state);
   expect(mechEvents(next.events).filter((e) => e.startsWith("dare."))).toEqual([`dare.mat:${T.forfeit}`]);
@@ -226,9 +226,10 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
 
   it("each card names its own bet, in the Beast's voice, rendered from its data", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe("a dare: the door shuts on two by the end of my next turn");
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: the door shuts on one by the end of my next turn.");
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^A dare: the door shuts on two by the end of my next turn\. /);
+    expect(betText("bet", 2, said)).toBe("a dare: the door shuts on two by the end of next turn");
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: the door shuts on one by the end of next turn.");
+    // T5 r2 (R6): it carries the bars for the two it bets on.
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. A dare: the door shuts on two by the end of next turn\. /);
   });
 
   it("a won dare pays gold by its bet, twice under Double or Nothing", () => {
@@ -250,16 +251,14 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
     expect(billOf(startOf(second.events, 5))).toEqual([`dare.forfeit:${T.forfeit}`, `hit:player:${T.forfeit}`]);
   });
 
-  it("Crowd Pleaser: at the turn's start each loose thing takes 1 Fright for each open dare, a thing behind the door none, and the pen is untouched", () => {
+  it("Crowd Pleaser is the pen's to land (T5 r2, looker-rules finding 4): the dare's own start hits no thing, and the pen is untouched", () => {
     const s0 = withHand(fight("last", { relics: [PLEASER_RELIC] }), [BET_I_CAN, LAST_TO_LEAVE]);
     const held = read(s0).enc.enemies[0]!.uid;
     let s = edit(s0, (es) => void ((es.enc.mech![PEN] as unknown as StubPen).inside = [held]));
     for (const card of [BET_I_CAN, LAST_TO_LEAVE]) s = act(s, `play:${inHand(s, card)}`).state;
-    const loose = read(s).enc.enemies.map((e) => e.uid as number).filter((u) => u !== held);
     const { state, events } = act(s, "endTurn:hold");
     const start = startOf(events, 2)!;
-    expect(billOf(start)).toEqual([`dare.cheer:${2 * PLEASER}`, ...loose.map(() => `hit:enemy:${2 * PLEASER}`)]);
-    expect(start.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.target.uid as number] : []))).toEqual(loose);
+    expect(start.filter((e) => e.e === "hit" && e.target.unit === "enemy")).toEqual([]);
     expect((read(state).enc.mech![PEN] as unknown as StubPen).inside).toEqual([held]);
   });
 
@@ -366,7 +365,7 @@ describe("the dare's worth at the leaf, its view and its words", () => {
     const s0 = withHand(fight("last", { relics: [STUNT_MAT, PLEASER_RELIC] }), [BET_I_CAN]);
     const taken = act(s0, `play:${inHand(s0, BET_I_CAN)}`).state;
     expect(lines(taken)).toEqual(expect.arrayContaining([
-      `Dare: the door shuts on two by the end of next turn. Won, it pays ${pays(2)} gold. Lost, a forfeit of ${T.forfeit}.`,
+      `Dare: the door shuts on two by the end of next turn. Won, it pays ${pays(2)} gold. Lost, a forfeit of ${T.forfeit} health.`,
       "The Stunt Mat takes the first forfeit this fight.",
       `At the start of next turn every loose thing takes ${PLEASER} Fright from Crowd Pleaser.`,
     ]));
@@ -380,10 +379,11 @@ describe("the dare's worth at the leaf, its view and its words", () => {
     expect([tell("taken", 2), tell("won", 10), tell("lost", 7), tell("owed", 7), tell("forfeit", 7), tell("mat", 7)]).toEqual([
       "Dare: the door shuts on two by the end of next turn.",
       "Dare won: 10 gold.",
-      "Dare lost: a forfeit of 7 lands at the start of next turn.",
-      "Dare lost as the room clears: a forfeit of 7 is owed at the next fight.",
-      "The forfeit lands: 7.",
-      "The Stunt Mat takes the forfeit of 7.",
+      // Each names the forfeit's unit (T5 r2, L16).
+      "Dare lost: a forfeit of 7 health lands at the start of next turn.",
+      "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
+      "The forfeit lands.",
+      "The Stunt Mat takes the forfeit of 7 health.",
     ]);
     expect(dareTell({ by: PEN, ev: "shut", n: 2 }, words)).toBeNull();
     const r = (owed: number[]): DareRun => ({ owed });

@@ -11,7 +11,7 @@ const street = (id: string): LeadId => id as LeadId;
 export const act3LeadHooks: Readonly<Record<LeadId, string>> = {
   [A3_MIDPOINT]: "The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight.",
   [A3_1]: "A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else.",
-  [A3_1B]: "There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone.",
+  [A3_1B]: "There's a fellow standing under the Viaduct who won't come to the fire. I ain't sleeping there till he's gone.",
   [A3_2]: "Says here the lamplighters are lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years.",
   [A3_2B]: "Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk.",
   [A3_3]: "Somebody paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime. I don't like it.",
@@ -22,7 +22,7 @@ export const act3LeadHooks: Readonly<Record<LeadId, string>> = {
   [street("street_coal_cellar_act3")]: "The rats are all coming up out of my coal chute at once. Will you come down and look?",
   [street("street_truck_off_the_pier_act3")]: "A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet.",
   [street("street_two_drunks_act3")]: "Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch.",
-  [street("street_paddy_wagon_act3")]: "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.",
+  [street("street_paddy_wagon_act3")]: "There's a fellow with chalk on his hand, and a black wagon's backing up to him. He's yelling for you.",
   [street("street_dead_cart_act3")]: "The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.",
   [street("street_jungle_coffee_act3")]: "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
   [street("street_last_car_act3")]: "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight.",

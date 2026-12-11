@@ -10,8 +10,9 @@
 import type { CardFace, EncSim, EnemyState, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { caseDef, changeStacks, drawCards, faceOf, gainGold } from "../../../../packages/core/src/index.ts";
 import { RILED, trophyId } from "../../content/keys.ts";
-import type { Cell, Door, PenCardEv, PenRun, PenState, PenTuning, PressRules, TrophyKey } from "../types.ts";
-import { PEN } from "../types.ts";
+import { PLEASER } from "../dare/index.ts";
+import type { Cell, DareState, Door, PenCardEv, PenRun, PenState, PenTuning, PressRules, TrophyKey } from "../types.ts";
+import { DARE, PEN } from "../types.ts";
 import { hidersIn, penCheck, penOps } from "./data.ts";
 import { frighten } from "./fright.ts";
 import { handSize } from "./hand.ts";
@@ -20,7 +21,7 @@ import { penPort, stacksOf } from "./port.ts";
 import { penScales } from "./scales.ts";
 import { PEN_TUNING, penTuning } from "./tuning.ts";
 import { penValue } from "./value.ts";
-import { doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell } from "./words.ts";
+import { burstsAtPress, doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell, shortAtPress } from "./words.ts";
 
 /** The pen's fight state, as the contract hands it over. */
 export const penOf = (s: Json): PenState => s as unknown as PenState;
@@ -35,8 +36,9 @@ export const hasTrophy = (es: Pick<EncSim, "run">, k: TrophyKey): boolean => es.
  * price is read from the cards played this turn: his last card is louder only on a turn he played one.
  */
 export function pressRules(es: Pick<EncSim, "run" | "enc" | "game">): PressRules {
-  const louder = hasTrophy(es, "indoor") && es.enc.turnState.played > 0 ? penTuning(es.game).indoorLast : 0;
-  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick"), louder };
+  const indoor = hasTrophy(es, "indoor");
+  const louder = indoor && es.enc.turnState.played > 0 ? penTuning(es.game).indoorLast : 0;
+  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick"), louder, hushFirst: indoor && es.enc.turnState.played === 0 };
 }
 
 /** The things the fight writes as it starts: those on the board and every written wave's (progress's denominator). */
@@ -78,6 +80,22 @@ function hidesHere(es: EncSim, uid: number): boolean {
   return e !== undefined && hidersIn(es.game, es.enc.caseId).has(e.enemy);
 }
 
+/**
+ * Crowd Pleaser (5): at the turn's start each dare still open frightens every loose thing by `PLEASER`, landed as the
+ * pen's own scare so Fright past a nerve is panic (T5 r2, looker-rules finding 4). The dare's state is read, never
+ * written (promise 18 runs the other way: the dare writes none of the pen's). Emits `cheered` (n the Fright).
+ */
+function crowdPleaser(es: EncSim, pen: PenState, t: PenTuning): void {
+  if (!hasTrophy(es, "pleaser")) return;
+  const open = (es.enc.mech?.[DARE] as Partial<DareState> | null | undefined)?.open?.length ?? 0;
+  const n = PLEASER * open;
+  const port = penPort(es, pen);
+  const loose = port.things().filter((x) => !x.porter && !pen.inside.includes(x.uid));
+  if (n <= 0 || loose.length === 0) return;
+  port.emit("cheered", n);
+  for (const x of loose) frighten(pen, port, x.uid, n, t);
+}
+
 /** A thing on the board, not behind the door: what Fright can reach (2.1). */
 const looseOn = (es: EncSim, pen: PenState): EnemyState[] => es.enc.enemies.filter((e) => !pen.inside.includes(e.uid));
 
@@ -95,6 +113,8 @@ function nearest(es: EncSim, pen: PenState): number | null {
 function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: number | null): void {
   const t = penTuning(es.game);
   const port = penPort(es, pen);
+  // What a card puts into the pen is told once, with the new count, as Block is (T5 r2, S4).
+  const put = (ev2: "barsUp" | "daysUp" | "potUp" | "hypeUp", by: number): void => port.emit(ev2, by);
   const isLoose = (uid: number): boolean => !pen.inside.includes(uid) && es.enc.enemies.some((e) => e.uid === uid);
   const scare = (uid: number, by: number): void => {
     if (by > 0 && isLoose(uid)) frighten(pen, port, uid, by, t);
@@ -119,62 +139,89 @@ function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: 
 
   switch (ev) {
     case "aimed": {
-      // A hider is found by any card aimed at it (8, promise 14).
-      if (target !== null && hidesHere(es, target) && !pen.found.includes(target)) pen.found.push(target);
+      // A hider is found by any card aimed at it (8, promise 14), and told (T5 r3, N6: its intent showed with no line).
+      if (target !== null && hidesHere(es, target) && !pen.found.includes(target)) {
+        pen.found.push(target);
+        port.emit("found", 0, target);
+      }
       return;
     }
     case "scare":
       if (target !== null) scare(target, n);
       return;
-    case "loud":
+    case "loud": {
       // Indoor Voice (7.3): his first card each turn is quiet (its price, his last one louder, is the press's: press.ts).
-      scareAll(hasTrophy(es, "indoor") && es.enc.turnState.played === 0 ? 0 : n);
+      // Told as it hushes the card (T5 r3, N2: Hello, Everybody! printed nothing and frightened nothing).
+      const hushed = hasTrophy(es, "indoor") && es.enc.turnState.played === 0;
+      if (hushed && n > 0) port.emit("hushed", n);
+      scareAll(hushed ? 0 : n);
       return;
+    }
     case "bars":
       pen.bars += n;
+      put("barsUp", n);
       return;
-    case "days":
-      if (someoneIn) pen.days += n;
+    case "days": {
+      const by = someoneIn ? n : 0;
+      pen.days += by;
+      put("daysUp", by);
       return;
-    case "daysDouble":
-      if (someoneIn) pen.days *= 2;
+    }
+    case "daysDouble": {
+      const by = someoneIn ? pen.days : 0;
+      pen.days += by;
+      put("daysUp", by);
       return;
+    }
     case "pot": {
       // The Biscuit Tin (7.3): the first prize each fight counts twice.
       const twice = n > 0 && hasTrophy(es, "biscuit") && !pen.spent.biscuit;
       if (twice) pen.spent.biscuit = true;
       pen.pot += twice ? 2 * n : n;
+      put("potUp", twice ? 2 * n : n);
       return;
     }
-    case "potDouble":
-      pen.pot *= 2;
+    case "potDouble": {
+      const by = pen.pot;
+      pen.pot += by;
+      put("potUp", by);
       return;
+    }
     case "hype": {
       // The Bullhorn (7.3): the first Hype each fight counts twice.
       const twice = n > 0 && hasTrophy(es, "bullhorn") && !pen.spent.bullhorn;
       if (twice) pen.spent.bullhorn = true;
       pen.hype += twice ? 2 * n : n;
+      put("hypeUp", twice ? 2 * n : n);
       return;
     }
     case "still":
       pen.still = true;
+      port.emit("still", 0);
       return;
     case "megaphone":
       pen.megaphone = true;
+      port.emit("megaphone", 0);
       return;
     case "chain":
       // Everybody Back In: the press reads it as things run in (press.ts).
       pen.chain = Math.max(pen.chain, n);
+      port.emit("chain", pen.chain);
       return;
     case "barsByHype":
       pen.bars += n * pen.hype;
+      put("barsUp", n * pen.hype);
       return;
     case "barsByHeld":
       pen.bars += n * pen.inside.length;
+      put("barsUp", n * pen.inside.length);
       return;
-    case "barsByKinds":
-      pen.bars += n * new Set(pen.inside.map((uid) => es.enc.enemies.find((e) => e.uid === uid)?.enemy)).size;
+    case "barsByKinds": {
+      const by = n * new Set(pen.inside.map((uid) => es.enc.enemies.find((e) => e.uid === uid)?.enemy)).size;
+      pen.bars += by;
+      put("barsUp", by);
       return;
+    }
     case "drawByHeld":
       drawCards(es, Math.min(n, pen.inside.length));
       return;
@@ -206,14 +253,24 @@ const RULES: readonly MechRule[] = [
   { id: "pen", text: "One pen stands open in the room. Its bars hold while they are at least what everything in it pushes with: its strain and its panic, less what it took of the prize." },
   { id: "run", text: "At the press every loose thing at its nerve runs into the pen. Then the pot is offered to the rest, nearest its nerve first: a thing it covers runs in and takes what it was short by." },
   { id: "hundred", text: "A door with a hundred days on it locks by itself and catches everything in the pen, whatever the bars." },
-  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out, falls to half its nerve and acts that turn half again as hard." },
+  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out and acts that turn half again as hard. It keeps its Fright and its panic, so it runs straight back in at the next press." },
   { id: "door", text: "A shut door catches everything in a pen that holds as one cell, and a new pen stands with no bars; the days and the pot stay. A held door costs everything in it its next move." },
-  { id: "rattle", text: "As the things' turn ends each held thing rattles the bars by its class, and a day is chalked on the door for each bar it takes. Days rise only by a held door." },
+  { id: "rattle", text: "As the things' turn ends each held thing rattles the bars by its class, and a day is chalked on the door for each bar it takes. Days rise only by a held door, and by the Tally Stick as a door shuts." },
+  // LN37 (1), settled in the rules (T5 r2): bars stand while the pen is open; two answers that took bars from an empty
+  // pen were tried and cost the strong player more than the quiet deck (the plan's note).
+  { id: "quiet", text: "Bars stand while the pen stays open, whoever is in it. A quiet card frightens nothing: a deck of quiet cards brings a thing to its nerve only by its few loud ones, and takes the room's hits every turn it waits." },
   { id: "scarecrow", text: "At each turn's start every loose thing takes one Fright for each thing in the pen." },
   { id: "found", text: "A hider's intent shows from the moment a card is aimed at it." },
   { id: "end", text: "The fight is won when the last thing is shut in. A held thing is not caught." },
   { id: "block", text: "A cell pays prize money by the square of its head count as the fight closes, and nothing else." },
 ];
+
+/** Why the door cannot be shut at the coming press, or null: the pen bursts, or is short under the Ceiling. */
+function unshut(es: EncSim, p: PenState): string | null {
+  if (shortAtPress(es, p)) return "the pen is short of its push, and under The One with the High Ceiling a short pen is never shut";
+  if (burstsAtPress(es, p)) return "the pen will burst at the press, whatever the door";
+  return null;
+}
 
 /** The door a payload sets: "shut", or held for anything else the menu lists. */
 const doorOf = (payload: string): Door => (payload.trim().toLowerCase() === "shut" ? "shut" : "hold");
@@ -249,7 +306,7 @@ export const pen: Mechanic = {
       const cells = blockOf(r).cells;
       if (cells.length === 0) return null;
       const hundred = cells.filter((c) => c.days >= penTuning(game).hundred).length;
-      return `cells ${cells.length}${hundred === 0 ? "" : `, ${numberWord(hundred)} at a hundred days`}`;
+      return `${cells.length} ${cells.length === 1 ? "cell" : "cells"}${hundred === 0 ? "" : `, ${numberWord(hundred)} at a hundred days`}`;
     },
   },
   hooks: {
@@ -265,6 +322,7 @@ export const pen: Mechanic = {
         if (e !== undefined && n > 0) changeStacks(es, { unit: "enemy", uid: e.uid }, RILED, -n);
       }
       p.riled = [];
+      crowdPleaser(es, p, t);
       rattle(p, port, t, pressRules(es));
       scarecrow(p, port, t);
       shakeAll(p, port, t);
@@ -278,14 +336,23 @@ export const pen: Mechanic = {
     text: penCardOpText,
   },
   enemyOp: {
-    apply: (es, s, ev, n) => {
+    apply: (es, s, ev, n, by) => {
       const p = penOf(s);
       // After You opens the pen: a burst of what is in it. An empty pen lets no one out, and its bars stand.
       if (ev === "open") {
         if (p.inside.length > 0) burstPen(p, penPort(es, p), penTuning(es.game));
       }
-      else if (ev === "cut") p.bars = Math.max(0, p.bars - n);
-      else if (ev === "shut") p.forcedShut = true;
+      // Cut the Bars is told as the bars come down (T5 r1, F9: "the pen went from 16 to 12 bars" with no line for 2).
+      else if (ev === "cut") {
+        const took = Math.min(p.bars, Math.max(0, n));
+        p.bars -= took;
+        if (took > 0) penPort(es, p).emit("cut", took, by ?? undefined);
+      }
+      // The Hall Monitor's Shut the Door is told as it is said (T5 r2, L5: only Cut the Bars had a line).
+      else if (ev === "shut") {
+        p.forcedShut = true;
+        penPort(es, p).emit("forced", 0, by ?? undefined);
+      }
       else throw new Error(`a thing says ${ev} to the pen, which knows open, cut and shut`);
     },
     text: (ev, n) => (ev === "open" ? "opens the pen" : ev === "cut" ? `takes ${n === 1 ? "a bar" : `${n} bars`} down` : ev === "shut" ? "shuts the door" : ev),
@@ -294,13 +361,23 @@ export const pen: Mechanic = {
     none: () => "hold",
     // 2.4: held always; shut while anyone is in the pen or will run in at this press. When a thing has shut the door
     // for this press (the Hall Monitor), holding it is no choice: the control offers the shut alone, so it says what the
-    // press does (LN24).
+    // press does (LN24). Under The One with the High Ceiling a pen short at the press cannot be shut, so only the hold
+    // is offered (T5 r1, F4: the shut was offered and the press made it a hold).
+    // A pen the press will burst is not offered a shut either: the burst comes whatever the door (T5 r2, L4: shut was
+    // offered on a pen the forecast said bursts, and did what hold does). A shut the menu leaves out is refused in the
+    // pen's words, typed or not (S7: a typed shut on an empty or short pen was taken, and played as a hold).
     menu: (es) => {
       const p = penOf(es.enc.mech?.[PEN] ?? null);
       if (p === null || (p.inside.length === 0 && runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0)) return ["hold"];
+      if (unshut(es, p) !== null) return ["hold"];
       return p.forcedShut ? ["shut"] : ["hold", "shut"];
     },
-    problem: (_es, payload) => (payload === "hold" || payload === "shut" ? null : `the door is held or shut, not "${payload}"`),
+    problem: (es, payload) => {
+      if (payload !== "hold" && payload !== "shut") return `the door is held or shut, not "${payload}"`;
+      if (payload === "hold" || pen.endTurn!.menu(es).includes(payload)) return null;
+      const p = penOf(es.enc.mech?.[PEN] ?? null);
+      return p === null || p.inside.length + runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0 ? "the door cannot be shut: nothing is in the pen or runs in at the press" : `the door cannot be shut: ${unshut(es, p) ?? "the pen will not hold"}`;
+    },
     // The name has no fight to read a head count from (ask T4-door-heads): the door alone.
     name: (payload) => doorName(doorOf(payload), 0),
     cards: () => [],
@@ -317,6 +394,10 @@ export const pen: Mechanic = {
     const piles = es.enc.piles;
     return handSize(piles.unseen.length + piles.discard.length + piles.window.length, es.enc.turn, chassis, penTuning(es.game));
   },
+  // Rule 71 as the pen keeps it: a card aims at any thing not behind the door, one at its nerve too, so a scare runs on
+  // into panic and Room for One More's bars are there when they matter (T5 r2, finding L1: at 0 health a loose thing
+  // left every aimed card dead in hand, with "none can be aimed at now").
+  aimable: (_es, s, enemy) => !penOf(s).inside.includes(enemy),
   // 8, promise 14: a hider no card has been aimed at.
   intentHidden: (es, s, enemy) => {
     if (penTuning(es.game).hidden === "none") return false;

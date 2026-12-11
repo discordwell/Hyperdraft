@@ -4526,5 +4526,20 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "LN110",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The ruling round 8's fixer asked for: LN109's plain starter stands, and the first minute's two lines of LN30 and LN65 (the maintainer's measure of LN2) are no longer read on the bare starter, whose plain hits and guards cannot care for their order, but on the deck a player holds from the second fight on, the starter with each road's first-morning card and its first reward not a copy, with the bare starter's reading printed beside it as information; first-minute.test.ts and its soak are rewritten to that deck with the reason in a dated comment, and if order still beats a random order in under 44.8% of turns there, that is said with its cause and goes to A3 by a filed ask and stays no open item of this stage; the smith winning more with no card taken than with any (promise 34) and Light the Room's reading are tuning for A2 and A3, each filed as an ask assigned to that stage with its numbers and its tested cause and named in the item's ask field, so that this stage's open list holds only what another round of it can mend (LN85, LN86).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it rules between the second game's own first-minute lines (LN30, LN65, the maintainer's) and its plain starter (LN109)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
   }
 ]

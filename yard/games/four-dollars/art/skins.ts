@@ -226,7 +226,16 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
 // Her Mark 4b (the split's rulings 1 and 4): Act 2's Mayor Hale and Act 2's Pale Crawler are kinds of their own under
 // second ids, drawn on the figures painted for `hale` and `pale_crawler` (the client's ART_OF); the finals write those
 // poses again under the second ids, no new image.
-export const ENEMY_NAMES: Readonly<Record<string, string>> = { benny_lusk: "benny", mayor_hale: "hale", pale_crawler_act2: "pale_crawler" };
+//
+// Her Mark 4c (the split's rulings 11 and 12): Graves is Act 1's butler named in Act 3, on `butler`'s figure, and Ashworth's
+// Reflection is Ashworth's own figure, silvered by the client; the same, no new image.
+export const ENEMY_NAMES: Readonly<Record<string, string>> = {
+  benny_lusk: "benny",
+  mayor_hale: "hale",
+  pale_crawler_act2: "pale_crawler",
+  graves: "butler",
+  ashworths_reflection: "ashworth",
+};
 
 /** An enemy painted a figure of its own where content still draws it on another's (BRIEF 5.14), as acts.ts paints one. */
 export type OwnSkin = Omit<ActFigure, "act"> & { readonly act: 1 | 2 | 3 };

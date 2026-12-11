@@ -1,0 +1,21 @@
+# T5 r9 p0 looker-screen: notes
+
+- 2026-12-11: started. Lane yard-trunk-lanes/gameplay at c50265e35 (merge of trunk over T5 r8 checkpoint bc04ff655). Late notes read: LN1..LN110 (LN110 added after the brief). game.json now names a client (yard/games/delve/client/index.tsx): the size grid can be walked this round. Scratch: yard-trunk-lanes/delve/scratch/T5/r9/p0/looker-screen.
+- Copy: lane copied to scratch lane/ (node_modules linked to the lane's, art-runs/yard-delve/final copied from the graphics lane). Client built there.
+- NEW (LN109 cause, this lane's change): the client's scripted frames (client/facts.tsx, EXAMPLE_SEED 1000290) pin the old starter's first hand: script() misses "the opening: no Mattock", "the full row: no Cairn", "the worked example: no Cairn". Lost frames: fight-aim/deck/draw, fell-row (compose fell), fell-told/discard/lit/broken, reward, reward-raised, run, example-*. No frame of the reward or run page remains. Client suite in the copy: 70 failed / 268 (5 files); facts.test 12 fail.
+- Pre-existing, T7's (LN107 + asks T4-drive-op, T4-road-ops): tsc -p games/delve/client fails 6 errors: opLine has no hitStanding (undefined -> held() throws -> fight page blank when Drive Home is in hand), foldMend op.per undefined, edgeTier op.at undefined.
+- Asks: T4-lr-keeps (LtR keeps its block, open) contradicts T5-lightroom-leaves (it leaves, open). T5-lightroom-leaves says LtR "gives Wren Guard 6": kinds.ts lightroom has no guard op (r8 fixer rejected the Guard).
+- Client Beside (course.tsx:419): one lamp drawing for every beside thing, tooltip "still lights every foe" for Temper too; n/grows not shown.
+- loosed event (r8 F4): client mechBeats default [] (no beat); no ask to graphics filed for it.
+- Late notes re-read: LN1..LN110, nothing new.
+- Frames pass (shell gfx/run.ts) in the copy: 37 frames, 26 failing. Fresh page each (zz-look/shoot.ts, 185 shots): only tor-flat, hall-8, hall-8-row fail (Drive Home in hand, LN107 blank page); the other 23 were knock-ons of a crashed page the pass reuses (harness gap).
+- Client suite: lane copy 67 fail / 268; pre-r8 game (6b5a9ac8d mechanics+content) 44 fail (= LN107). r8 adds 39, removes 16 (Drive Home left the opening hand). pnpm game never typechecks or tests games/delve/client (loops/game.ts: only packages/client, shell, scaffold): the gameplay lane's loop and stage end cannot see it.
+- Own states (zz-states.test.tsx -> states.jsonl, 17 states x 5 sizes): reward and run pages fine at all sizes; three-beside: one fire mark at block -1 "tier 1 x3" ("This Work fires it 3 times") for three different things beside; box x=-15 at 1024, -24 at 1440 (cut by window), outside the stage at 1280/1920/2560; facts walker finds no problem. Beside drawn as one lamp, tip "It stands beside the course and still lights every foe" for LtR+Temper+Lampstone. Fold face "+undefined x" (T4-road-ops). Lode: run bar ore "0 [+1]" shows the loosed ore.
+- Text game (ts1, Hard 1000843): S24 and S25 fixed (forecast gives the module's reason; Rubble refused as never laid). F7 refusal reads "Mattock is 2 blocks wide, and Drystone Wall stands on block 1, and a card is laid over ..." (run-on). Chassis furniture still there (Exhausted: 2; "Clear the room" beside "The last of them are in"): T5-chassis-text.
+- Drawn F7 refusal (f7-aim-mattock, pressed block 1 at 1024): a 4-line bubble over block 1 and the beside lamp; fits, no overflow.
+- Temper with 3 bluesilver edges at the Tor: Chisel fire mark "14", face "124 far", tip "tier 14 (roots-metal +10)"; Temper beside drawn as the lamp.
+- Facts walker offScreenProblems reads only buttons/links: the fire mark at x=-24 passes.
+- Late notes re-read: LN1..LN110, nothing new. Lane still c50265e35, clean. Writing the report.
+- Frame ids: pre-r8 52, now 37 (15 lost, listed in the report). New client failures by file: facts 12, beats 6, fight 9, rendered 12 (39); 16 cleared.
+- Report written: run/results/T5/r9/p0/looker-screen.md (V1-V8 new; V9-V11 and chassis text routed).
+- Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left in the scratch folder only.

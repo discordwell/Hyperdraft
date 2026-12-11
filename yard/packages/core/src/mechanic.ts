@@ -216,6 +216,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Ask 6: whether this enemy's intent is hidden now. */
   readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
   /**
+   * The defining module's only: whether a card may aim at this enemy now (rule 71). Absent: every enemy on the board, but
+   * one at 0 under `atZero: "stays"`. beast's pen aims at any thing not behind its door, one at its nerve included (T5
+   * r2, finding L1: a loose thing at its nerve could not be aimed at, so Surprise! and Room for One More went dead).
+   */
+  readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
+  /**
    * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
    * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
    * what was told comes. Absent: none.
@@ -482,6 +488,13 @@ export function mechStanding(es: EncSim): readonly CardUid[] | null {
   if (out === null) return null;
   const said = new Set<CardUid>(out);
   return es.enc.piles.exhausted.filter((uid) => said.has(uid));
+}
+
+/** Whether the defining module lets a card aim at this enemy now (`aimable`), or null where it does not say. */
+export function mechAimable(es: EncSim, enemy: EnemyUid): boolean | null {
+  const m = es.game.rules.mechanics.defining;
+  const say = m.aimable;
+  return say === undefined ? null : guarded(es, m, "aimable", () => say(es, mechState(es, m), enemy));
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */

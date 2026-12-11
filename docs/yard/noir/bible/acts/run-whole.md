@@ -4,6 +4,8 @@
 
 **What changed because of it.** Both act documents were edited to apply the rulings below, and each says so in its change list (Act 2 section 12 item 18, Act 3 section 11 item 16). No code changed.
 
+**What no longer holds (Her Mark stage 4, wave c, 2026-12-10).** Act 3 as built follows story v2's C8 to C10 and the kit's rules 189 to 193 (`01-mechanics.md`): the last boss is Alderman Ashworth in the Ashworth House, one case for each kit the rules can leave (the book and two or three of the bell, candle, chant and chalk), and Mayor Hale is Act 2's boss alone. So this file's Act 3 boss (Hale, 280 HP, the Spur form by *survey_read*, Hale's Shadow), *rent_roll_read*, *dot_willing*, *mirror_broken*, *hymn_broken*, *october_struck* and *column_pulled* are history here; the rulings that read them (R5's *rent_roll_read*, section 3.10's doorstep by *dot_willing*) are replaced by the kit. Ashworth's Mirrors' letter swaps (R4) are Graves's now.
+
 **Sources.** BRIEF 1.3, 1.4 and 5 to 5.6 (the owner); `02-story.md` (the story bible); `01-mechanics.md` (the rules); `yard/notes/design-v2/encounter-v2.md` and `rulings.md` (the model and rulings 1 to 29); the Act 1 code, `flags.ts`, `acts.ts`, `core/src/run/days.ts` and `rewards.ts`, and `content-noir/test/content.test.ts`'s list of Act 1 flags read in later acts.
 
 ## The rulings on one page

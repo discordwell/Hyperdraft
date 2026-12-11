@@ -61,7 +61,7 @@ const cast: Bible["cast"] = [
     fear: "That Dot will never forgive her for making her mark.",
     voice: ["Keep it, Mr. Sloane. I won't have it in the house.", "What's it say?"],
   },
-  { id: "ashworth", name: "Corwin Ashworth", role: "villain", gone: "a3.house", want: "To endure and to own Harrow outright: every deed, every note, every year of everyone in it.", fear: "Being read: his books opened in a public room, and a witness who swears.", voice: ["Ambrose Hale gave his whole life to this city.", "Thank you, Mr. Sloane. I'll read every word.", "Come in, Mr. Sloane. That one is yours."] },
+  { id: "ashworth", name: "Corwin Ashworth", role: "villain", gone: "a3.house", want: "To endure and to own Harrow outright: every deed, every note, every year of everyone in it.", fear: "Being read: his books opened in a public room, and a witness who swears.", voice: ["Ambrose Hale gave his whole life to this city.", "Thank you, Mr. Sloane. I'll read every word.", "Come in, Mr. Sloane. One of those windows is yours."] },
   { id: "ragman", name: "Silas Fenn", role: "boss", gone: "a1.loft.cage", want: "To be owed by everyone below the Hill.", fear: "The gentleman.", voice: ["Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove."] },
   { id: "hale", name: "Ambrose Hale", role: "boss", gone: "a2.gate", want: "Harrow forever, with his face on it.", fear: "Dry land: a count, a recount, daylight on Number Nine.", voice: ["Come on in, Mr. Sloane. The water's fine.", "Mr. Ashworth has been very generous to this city."] },
   { id: "tuesday", name: "Old Tuesday", role: "recurring", want: "The jungle left alone, and a tally of everyone who never came back.", fear: "The mark nobody draws.", voice: ["The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.", "Hold still, Sloane. That's so you come back out."] },
@@ -428,8 +428,9 @@ const act3: Scene[] = [
   {
     key: "a3.ball", title: "The Civic Improvement Ball", act: 3, slot: "cold-open", day: 1, fight: true,
     states: ["ashworth-is-homburg"], names: { people: ["hale", "ashworth"] },
-    drawn: [{ what: "Things with a lit window for a face walked out of the glass.", hint: { cover: null } }, { what: "Ashworth read my affidavit and smiled. He took his gray homburg from a footman, and the mirror behind him opened like a mouth. He stepped into it. The chandeliers went out. The band kept playing.", hint: { cover: null } }],
-    shows: [{ picture: "person.ashworth" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
+    // Her Mark 4c (story v2 C8): the close is a picture with no words, so its drawn hint says what close/ball shows.
+    drawn: [{ what: "Things with a lit window for a face walked out of the glass.", hint: { cover: null } }, { what: "Ashworth half through the mirror with the papers under his arm, the guests gone out through the French doors, the band still playing.", hint: { cover: null } }],
+    shows: [{ picture: "person.ashworth_lectern" }, { picture: "char.usher.idle", kind: "usher" }, { picture: "char.tenant.idle", kind: "tenant" }],
   },
   { key: "a3.day5", title: "Day 5: the League knows", act: 3, slot: "office", day: 5, states: ["league-knows"], names: { people: ["ashworth"] } },
   {
@@ -490,11 +491,11 @@ const act3: Scene[] = [
   },
   {
     key: "a3.last-car", title: "The Last Car Up the Hill", act: 3, slot: "street", day: 2, fight: true,
-    shows: [{ picture: "person.motorman", as: "the motorman" }, { picture: "char.usher.idle", as: "a man in black", kind: "usher" }],
+    shows: [{ picture: "person.motorman", as: "the motorman" }, { picture: "person.marked_man", as: "the marked man" }, { picture: "char.usher.idle", as: "a man in black", kind: "usher" }],
   },
   {
     key: "a3.truck", title: "A Truck Off Pier Nine", act: 3, slot: "street", day: 2, fight: true,
-    shows: [{ picture: "person.truck_driver", as: "the laundry driver" }],
+    shows: [{ picture: "person.laundry_driver", as: "the laundry driver" }],
   },
   {
     key: "a3.house", title: "The Ashworth House", act: 3, slot: "boss", day: 12, fight: true,
@@ -518,8 +519,9 @@ const pictures: Bible["pictures"] = [
   ...own("augie", "char.augie.idle", "bust.augie"),
   ...own("dot", "person.dot", "bust.dot"),
   ...own("ida", "person.ida", "bust.ida"),
-  // 5.3: at the Ball Ashworth stands as a bystander on his own person figure; behind the glass he fights on his figure.
-  ...own("ashworth", "char.ashworth.idle", "person.ashworth"),
+  // 5.3: at the Ball Ashworth stands as a bystander at the lectern, his own person figure (Her Mark 4c, story v2 C8);
+  // behind the glass he fights on his figure.
+  ...own("ashworth", "char.ashworth.idle", "person.ashworth_lectern"),
   ...own("ragman", "char.ragman.idle"),
   ...own("hale", "char.hale.idle"),
   ...own("tuesday", "person.tuesday", "bust.tuesday"),
@@ -553,7 +555,9 @@ const pictures: Bible["pictures"] = [
   { key: "person.foreman", members: ["the composing-room foreman"] },
   { key: "person.super", members: ["the super"] },
   { key: "person.motorman", members: ["the motorman"] },
-  { key: "person.truck_driver", members: ["the laundry driver"] },
+  // Her Mark 4c (story v2 C9): the laundry truck's own driver, and the marked man on the Last Car, each on a figure of his own.
+  { key: "person.laundry_driver", members: ["the laundry driver"] },
+  { key: "person.marked_man", members: ["the marked man"] },
   ...kinds("goon", "pickpocket", "yard_bull", "rat", "dockhand", "collector", "debtor", "deep_shift", "miner", "crawler", "delegate", "torpedo", "diver", "bootlegger", "bouncer", "dry_agent", "usher", "tenant", "lamplighter", "chorister"),
 ];
 

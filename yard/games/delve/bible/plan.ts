@@ -27,14 +27,17 @@ import { story } from "./story.ts";
  * a fork's arm, LN74), 33 (Light the Room and Struck Lode are offered, and Light the Room leaves its block, LN78, LN80,
  * LN87, LN88) and 34 (LN84's test; LN75), and 5 says what stands beside the course. T4 round 4 wrote them here. Its
  * fixer (2026-12-11) rewrote 5 and 33 by LN99 (Light the Room keeps its block, measured against LN88) and 20 by LN98
- * (Light the Room and Struck Lode are not dealt first).
+ * (Light the Room and Struck Lode are not dealt first). T5 r8's fixer (2026-12-11; the run's results/T5/r8/p1/fixer.md)
+ * rewrote 5 and 33 again (Light the Room leaves its block after the Work it is set, its retune on LN109's starter, LN88,
+ * LN102), 28 and 29 by forks mason-blow (strike-base; T5 r9 wrote back strike-whole) and temper-step (two-a-step), and
+ * 34 with its reading.
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
   "A card's width is its only cost; there is no energy.",
   "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
   "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+  "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
   "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
@@ -49,7 +52,10 @@ export const PROMISES = [
   "Each keeper's thing takes one thing off the King's side.",
   "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
   "A thing built on the last block covers the face.",
-  "A fight's first hand holds up to two built things: a spike that counts first, then the shuffle's order; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+  // T5 r9 (2026-12-11; looker-rules R2, looker-first-timer F3; LN88, LN90): a spike first only where the deck holds what
+  // it counts, the Fold with a wall, no second of its kind and no light that lights nothing.
+  // T5 r10 (2026-12-11; looker-rules R3, LN111): of two that count alike, the higher tier, since the larger Fold counts.
+  "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
@@ -57,12 +63,13 @@ export const PROMISES = [
   "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
-  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up.",
-  "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires 3k(k+1)/2 tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+  // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
+  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
+  "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
   "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
-  "Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block for the fight in every place and every way it is set, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+  "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
 ] as const;
 

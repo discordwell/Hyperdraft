@@ -36,6 +36,32 @@ describe("the census's walk of the content", () => {
     expect(at.get("content.cases[union_hall_the_last_rally].beats[1].steps[the_mens_debts].line.says")).toBe("Go on, sit down in Number Nine! I hope you drown down there.");
     expect(at.get("content.cases[sluice_gate_nine].beats[0].steps[the_payroll_book].line.says")).toBe("Mr. Ashworth has been very generous to this city.");
   });
+
+  // Her Mark 4c: a Rewrite's new step name (rule 44) is a string the case band shows, and the census walked none, so the
+  // Ball's "Back away from the mirror", the trolleys' "Off at the car barn" and the Last Car's "Off at Crown Hill" were
+  // strings a player reads that no entry could hold. A Rewrite that keeps its step's name (it only asks more) shows
+  // nothing new and is left out.
+  it("walks a Rewrite's step name, and leaves out one that keeps the step's name", () => {
+    const ctx = { rows: new Rows(), game: noir, story: noirStory, pics };
+    walkContent(ctx);
+    const at = new Map(ctx.rows.all.map((r) => [r.key, r.text]));
+    expect(at.get("content.cases[the_civic_improvement_ball].rewrites[out_the_side_door].name")).toBe("Back away from the mirror");
+    expect(at.get("content.cases[the_last_car_up_the_hill_act3].rewrites[before_the_hill_stop].name")).toBe("Off at Crown Hill");
+    expect(at.has("content.cases[ashworth_study].rewrites[the_locked_cabinet].name")).toBe(false);
+  });
+
+  // Her Mark 4c (the split's ruling 15): the kit's names are strings a player reads under the pointer (rules 189 to 193):
+  // a case's find, the act's carried chalk and the boss's top-up.
+  it("walks the kit's names: each find, the carried chalk and the top-up", () => {
+    const ctx = { rows: new Rows(), game: noir, story: noirStory, pics };
+    walkContent(ctx);
+    const at = new Map(ctx.rows.all.map((r) => [r.key, r]));
+    expect(at.get("content.cases[the_reading_room].find.name")?.text).toBe("The Trust's books");
+    expect(at.get("content.cases[ashworths_mirrors].find.name")?.text).toBe("A service bell");
+    expect(at.get("content.acts[2].carried[0].find.name")?.text).toBe("Tuesday's mark");
+    expect(at.get("content.acts[2].boss.topUp.chalk")?.text).toBe("Tuesday's mark on the gate");
+    expect(ctx.rows.all.filter((r) => /\.find\.name$|\.topUp\.|\.carried\[/.test(r.key)).every((r) => r.act === 3 && r.kind === "label")).toBe(true);
+  });
 });
 
 // Her Mark 4b: the plan's lines were read against the strings walked before them, and the names (enemies, their moves,

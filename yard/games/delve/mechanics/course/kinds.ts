@@ -1,5 +1,5 @@
-// The card kinds of section 3 of docs/yard/delve/mechanic/synthesis.md (the twenty, and since T5 r2 the starter's Cairn
-// and Drive Home), at draft numbers, written in the course's vocabulary (types.ts `CourseOp`), and the card definition
+// The card kinds of section 3 of docs/yard/delve/mechanic/synthesis.md (the twenty, and the Cairn and Drive Home T5 r2
+// added), at draft numbers, written in the course's vocabulary (types.ts `CourseOp`), and the card definition
 // each makes. The probe pack's cards are these; A3 writes the pool in the same words. Every number is the section's (M
 // and D come from the card's tier, 2.7). Names are this world's (the story's section 12; T3 round 3): one card changed
 // its name, Pail of Daylight to False Dawn; its key stays `pail`. The T4 architect wrote rounds 5 and 6's data here
@@ -61,10 +61,16 @@ export const KINDS = {
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
   },
   // LN92 (1) (2026-12-11, the maintainer; LN78, LN80): Light the Room and Struck Lode are offered as rewards (rare, as
-  // round 5 built them). LN99 (2026-12-11, the maintainer) settles LN92 (2) against LN88 by measure: moved beside the
-  // course after its first Work it wins what it wins keeping its block (+0.0 [-3.4, +3.4], 74.0% of Hard runs with the
-  // insertion search), so its block is not what it costs, and it keeps its block for the fight.
-  lightroom: { name: "Light the Room", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "lamplight", ops: [{ op: "light" }, { op: "hitPer", who: "every", count: "own", per: 5 }], spike: { grows: 1, ring: "ring" } } },
+  // round 5 built them). LN99 (2026-12-11, the maintainer) settled LN92 (2) on the starter of the time: it kept its block.
+  // T5 r8's fixer retuned it from its tested cause (LN78, LN85, LN86, LN88, LN102) on LN109's starter, whole Hard runs of
+  // the strong player, 200 dev seeds a road (the run's results/T5/r8/p1/fixer.md): keeping its block it lowered every
+  // road (cairn 81.5% to 67.0%, mason 89.5% to 80.0%, smith 49.0% to 24.0%), a card waiting with no block free in 54% to
+  // 81% of the Works after it was set. Its cost is the block every road wants for its own partners. So it holds its
+  // block only for the Work it is set, then stands beside the course as Temper does: on the forks as written back,
+  // -1.0, +3.0 and -2.5 points against no Light the Room, a card waiting for a block in 42% to 71% of Works. LN102's
+  // Guard at every Work lifted every road (Guard 6: +3.5, +13.5, +5.0) and carried the starter with nothing arranged
+  // (bold.far-stronger: +23.6, 2.1 times the Cairn; Guard 3 1.8 times), so it is not taken (LN44, LN70).
+  lightroom: { name: "Light the Room", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "hitPer", who: "every", count: "own", per: 5 }], spike: { grows: 1, ring: "ring" } } },
   lode: {
     name: "Struck Lode", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "own", per: 3 }, { op: "loose", n: 1 }, { op: "oreHits", who: "every", per: 3 }], spike: { grows: 1, ring: "ore" } },
@@ -77,13 +83,14 @@ export type KindKey = keyof typeof KINDS;
 export const kindId = (key: KindKey) => cardId(`delve_${key}`);
 
 /**
- * The starter (section 3): two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
- * Drystone Wall and a Lampstone; at stone. T5 r2 (LN27, the meadow's first minute) put the Cairn and Drive Home where
- * the two Braces were: a thing that stands and raises every card to its right, and a hit that grows with what stands,
- * so the order of a row decides the first turn. Its drafts and their measures are in the run's results/T5/r2/p0/fixer.md;
- * Drive Home's count is T3 round 4's (synthesis 13.13).
+ * The starter: plain hits and guards, at stone. LN109 (2026-12-11, the maintainer; LN44, LN70, LN77): three Picks, a
+ * Mattock, a Chisel, three Braces, a Drystone Wall and a Lampstone. Drive Home, the Cairn, Read the Grain and Swing
+ * Through left it for the rewards and the first morning's choice (content/seeds.ts), since the starter's own Cairn and
+ * movers made Drive Home carry every deck (`bold.far-stronger`: 55% of the starter's damage for 30% of the effort) and
+ * left no reward worth taking. T5 r2 (LN27) had put the Cairn and Drive Home in the starter for the meadow's first
+ * minute; T5 r8's fixer read that line again on this starter (the run's results/T5/r8/p1/fixer.md).
  */
-export const STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"];
+export const STARTER: readonly KindKey[] = ["pick", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace", "wall", "lamp"];
 
 /** The card definition a kind makes: both faces cost its width and carry no operation; `mech.course` is its data. */
 export function cardDefOf(key: KindKey): ActionCardDef {

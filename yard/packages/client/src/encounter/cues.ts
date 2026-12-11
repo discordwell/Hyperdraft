@@ -90,6 +90,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   told: null,
   ending: null,
   relic: null,
+  piece: null,
+  pieceRefused: null,
   day: null,
   leadArrived: null,
   leadGone: null,

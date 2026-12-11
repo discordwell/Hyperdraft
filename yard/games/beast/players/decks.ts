@@ -90,8 +90,8 @@ export const pairOf = (name: string): string => `cards-${deckFor(name, 0).length
 
 /**
  * The plays-everything player (sim.py `allInTurn`; synthesis 14.1, draft-3's greedy): it plays every card it can, in
- * the hand's order, each card aimed at the loose thing nearest its nerve (the least nerve left; a thing at its nerve
- * cannot be aimed at, core `aimable`), then ends the turn on the better door, by the reference player's own leaf. A card
+ * the hand's order, each card aimed at the loose thing nearest its nerve (the least nerve left; a thing behind the door
+ * cannot be aimed at, the pen's `aimable`), then ends the turn on the better door, by the reference player's own leaf. A card
  * it cannot play (an aimed card with nothing to aim at) stays in hand. It never keeps a card it could play.
  */
 export class PlaysEverything implements Bot {

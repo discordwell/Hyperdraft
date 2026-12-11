@@ -37,8 +37,8 @@ export type RowWords = {
   readonly name: (uid: number) => string;
   /** Why a card in the hand is never laid ("Rubble is never laid"), or null for a card the view's hand holds or none. */
   readonly never: (uid: number) => string | null;
-  /** What keeps a block from a card: what stands there, or the frost. */
-  readonly holds: (block: number) => string;
+  /** What keeps a block from the card `uid`: what stands there, or the frost. */
+  readonly holds: (block: number, uid: number) => string;
 };
 
 const PLAIN: RowWords = { name: (uid) => `card #${uid}`, never: () => null, holds: (b) => `block ${b + 1} is not free` };
@@ -62,12 +62,17 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
     if (l.at < 0) return `${w.name(l.uid)} is laid before block 1, off the course`;
-    // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15).
-    if (l.at < after && prev !== null && l.at >= prev.at) return `${w.name(prev.uid)} is already on block ${l.at + 1}`;
+    // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15). T5 r9 looker-first-timer F7:
+    // a Pick on block 4 after a Mattock on block 3 read "Mattock is already on block 4", a block the player never named
+    // for it; a wide card says it takes the block too.
+    if (l.at < after && prev !== null && l.at === prev.at) return `${w.name(prev.uid)} is already on block ${l.at + 1}`;
+    if (l.at < after && prev !== null && l.at > prev.at) return `${w.name(prev.uid)} on block ${prev.at + 1} is ${blocks(after - prev.at)} wide, so it takes block ${l.at + 1} too`;
     if (l.at < after) return `${w.name(l.uid)} on block ${l.at + 1} is left of ${w.name(prev!.uid)}, which ends on block ${after}: a row is laid left to right`;
     const end = l.at + card.width - 1;
     if (end >= v.len) return card.width === 1 ? `the course has ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the course's ${blocks(v.len)}`;
-    for (let b = l.at; b <= end; b++) if (!v.free[b]) return card.width === 1 ? w.holds(b) : `${w.name(l.uid)} is ${card.width} blocks wide, and ${w.holds(b)}`;
+    // T5 r9 looker-screen V7: a card aimed at a block that holds something says so alone; its width is said only when a
+    // block past its first is held.
+    for (let b = l.at; b <= end; b++) if (!v.free[b]) return b === l.at ? w.holds(b, l.uid) : `${w.name(l.uid)} is ${card.width} blocks wide, and ${w.holds(b, l.uid)}`;
     after = end + 1;
     prev = l;
   }
@@ -138,6 +143,27 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
       out.push(next);
     }
   }
+  return out;
+}
+
+/**
+ * The rows that lay a card that changes the cards to its right before one it changes (`lifts(a, b)`: `a` laid left of
+ * `b` changes `b` this Work): the row with the two swapped, where they are of one width, so each keeps the other's
+ * blocks and the row stays legal. The turn search grows by these as well as by `grownInto`. T5 r9 looker-rules R1
+ * (LN89, LN90): growth by insertion never moves a card already laid, so a Raise the Fold laid first on block 2 kept its
+ * block and the wall went into block 1, to its left: in 100 mason runs a row like "wall, Fold, Brace, Mattock" was laid
+ * where "Fold, wall, Brace, Mattock" hit 5 to 24 harder for nothing, in 93 Works, a play a person sees at once.
+ */
+export function liftedFirst(v: RowView, row: readonly Laid[], lifts: (a: number, b: number) => boolean): Laid[][] {
+  if (rowProblem(v, row) !== null) return [];
+  const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
+  const out: Laid[][] = [];
+  for (let j = 1; j < row.length; j++)
+    for (let i = 0; i < j; i++) {
+      const [a, b] = [row[i]!, row[j]!];
+      if (width(a.uid) !== width(b.uid) || !lifts(b.uid, a.uid) || lifts(a.uid, b.uid)) continue;
+      out.push(row.map((l) => (l === a ? { uid: b.uid, at: a.at } : l === b ? { uid: a.uid, at: b.at } : l)));
+    }
   return out;
 }
 

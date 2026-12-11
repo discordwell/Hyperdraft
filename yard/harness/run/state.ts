@@ -297,18 +297,28 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  *   (HI check, 2026-12-09: it failed the round, so a band round that brought its band in opened a fix round on nothing).
  * - `defects`: the lane's own, for a look round.
  * - `wrong`: an ask never filed, a band that is no band check at this stage, or both on one item. The round fails.
+ *
+ * One item may name both: a band this gate could not read (undecided or untrusted) and the open asks it cannot be read
+ * without. That is one defect, and it waits with its asks (the third game's slice, 2026-12-11: its new band read the
+ * pack as untrusted until the harness credits a module's damage to a card, the round's one such item failed the round,
+ * and a fix round was opened on nothing a lane could fix).
  */
 export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
   const failing = new Set(reading.bands.map((b) => b.check));
+  /**
+   * A band this gate could not read, or one it passed that the item says cannot see the defect, named beside the open
+   * asks it waits on. A band that was read and failed is the band round's work, so asks beside it stay two defects.
+   */
+  const blindOnAsks = (d: OpenItem): boolean => d.band !== null && !failing.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
   const wrong = sorted.flatMap((d) => [
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
     ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
-    ...(d.band !== null && d.asks.length > 0 ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
+    ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
   ]);
-  const waits = (d: OpenItem): boolean => d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
-  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
+  const waits = (d: OpenItem): boolean => blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open"));
+  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band) && !waits(d)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */

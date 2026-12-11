@@ -1,0 +1,109 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T5"
+  },
+  "at": "2026-12-11T12:01:53.874Z",
+  "machine": {
+    "mechanicsHash": "5640766c05bfb69d",
+    "contentHash": "80f1b0b7fcefb838",
+    "commit": "27572b3a3ace",
+    "load": 7.44
+  },
+  "plan": {
+    "source": "yard/games/beast/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 16,
+      "bosses": 3,
+      "archetypes": 3,
+      "scalers": 11,
+      "growth": 4,
+      "promises": 25,
+      "forks": 7,
+      "cards": 32,
+      "enemies": 8,
+      "encounters": 25,
+      "relics": 10
+    },
+    "mechanics": {
+      "defining": "pen",
+      "risk": "dare"
+    },
+    "growth": [
+      "the deck: cards of each route, found and bought, all of it coming round every two turns",
+      "Ruth's pages: a card's better face, so a doubler doubles more",
+      "trophies: what feeds a count, lifts a limit of the pen, or leans into dares",
+      "the block: cells that pay prize money by the square of their head count"
+    ],
+    "scalesSaid": {
+      "the pot": {},
+      "days on the door": {},
+      "your Hype": {},
+      "things in the pen": "for each thing in the pen",
+      "kinds in the pen": "for each different kind in the pen"
+    },
+    "archetypes": [
+      "pot",
+      "days",
+      "hype"
+    ],
+    "hub": [
+      "the bunk room",
+      "the tray lift's hatch",
+      "the block and Cell One"
+    ],
+    "promises": [
+      "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
+      "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too.",
+      "At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left.",
+      "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press.",
+      "A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move.",
+      "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
+      "At each turn's start each loose thing takes one Fright for each thing in the pen.",
+      "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
+      "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen.",
+      "A thing at half its nerve or more hits a quarter softer, read as it acts.",
+      "What the screen shows before the press is what the press does.",
+      "The fight is won only when the last thing is shut in. A held thing is not caught.",
+      "The first hand of a fight holds a quiet Block card when the deck has one.",
+      "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
+      "Megaphone works only through a card he aims at a thing.",
+      "A dare names its bet. It is judged at the end of the turn after it is taken, or as the room clears. Won, it pays prize money. Lost, its forfeit lands at the start of the turn after, or at the first turn of the next fight.",
+      "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare.",
+      "`dare` writes none of `pen`'s state.",
+      "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the days on a door or the turns a fight took.",
+      "`progress` never falls.",
+      "The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose.",
+      "Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next.",
+      "No card is played twice in a turn: a card played joins the discard pile as the turn ends.",
+      "Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright.",
+      "What a thing takes of the prize, it does not push with."
+    ]
+  },
+  "classes": {
+    "bold.far-stronger": "band"
+  },
+  "verdicts": [
+    {
+      "check": "bold.far-stronger",
+      "state": "untrusted",
+      "value": 1.3,
+      "examined": 32,
+      "stamp": {
+        "player": "the lab's pilot (t2)",
+        "difficulty": "hard",
+        "acts": "25 cases at full health",
+        "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
+        "mechanicsHash": "5640766c05bfb69d",
+        "contentHash": "80f1b0b7fcefb838",
+        "commit": "27572b3a3ace",
+        "load": 7.44
+      },
+      "faults": [],
+      "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.221 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: no card of the starter is credited with any damage; in the starter: Steel Bars +6.2 [+4.3, +8.4], Lean on It +4.8 [+1.6, +7.9], Hold the Door +4.3 [+2.3, +6.3], Room for One More +4.1 [+2.4, +6.0]; the strongest 1.3 times the next (bound 0.6); the median card +3.1; 100 fights a card; in random drafts (printed; they decide nothing): Steel Bars +6.6 [+3.8, +9.9], Hold the Door +5.4 [+2.9, +8.6], Last to Leave +5.1 [+2.7, +8.2], Lean on It +4.7 [+2.4, +7.2]; the strongest 1.2 times the next (bound 1.1); the median card +0.3; 100 fights a card; the starter's work is untrusted: 100% of the health it takes off foes is put on no card of the starter (0% in events that name no card, the rest as lost health or a status's ticks, which the balance read's crediting names apart from every card), over the 10% the reading allows (strength.unnamed); no card carries a deck"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

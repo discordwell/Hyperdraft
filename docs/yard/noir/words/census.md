@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 2947 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3065 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -11,23 +11,23 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | Kind of screen | Built: strings / words | Planned | Rules |
 |---|---|---|---|
 | page | 1 / 2 |  |  |
-| tooltip | 465 / 2399 | 7 / 79 |  |
-| notice | 115 / 910 |  |  |
+| tooltip | 460 / 2325 | 7 / 79 |  |
+| notice | 115 / 915 |  |  |
 | screen reader | 36 / 93 |  |  |
-| button | 56 / 132 |  |  |
+| button | 54 / 124 |  |  |
 | title screen | 3 / 6 |  |  |
 | act card | 4 / 9 | 2 / 9 |  |
 | intro panel | 13 / 84 |  |  |
-| case card | 66 / 241 |  |  |
-| case line | 58 / 554 | 15 / 149 |  |
-| room name | 66 / 159 |  |  |
-| enemy name | 120 / 289 |  |  |
-| step name | 209 / 696 | 10 / 30 |  |
+| case card | 74 / 265 |  |  |
+| case line | 67 / 646 | 14 / 137 |  |
+| room name | 74 / 175 |  |  |
+| enemy name | 120 / 288 |  |  |
+| step name | 273 / 909 | 3 / 9 |  |
 | case close | 78 / 1133 | 17 / 424 |  |
-| lead card | 115 / 1214 |  |  |
-| label | 152 / 309 | 8 / 37 |  |
+| lead card | 115 / 1208 |  |  |
+| label | 169 / 360 | 2 / 17 |  |
 | office passage | 5 / 54 | 2 / 53 |  |
-| intent name | 171 / 385 | 5 / 17 |  |
+| intent name | 192 / 479 |  |  |
 | channel passage | 1 / 4 |  |  |
 | case opening |  | 10 / 217 |  |
 | seam panel | 7 / 60 |  |  |
@@ -39,17 +39,17 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | room 9 | 6 / 71 |  |  |
 | settings | 25 / 104 |  |  |
 | heading | 5 / 9 |  |  |
-| log line | 76 / 346 |  |  |
-| rules |  |  | 577 / 9299 |
+| log line | 79 / 361 |  |  |
+| rules |  |  | 582 / 9640 |
 | card name | 112 / 232 |  |  |
 | relic name | 56 / 108 |  |  |
-| person name | 33 / 76 |  |  |
+| person name | 38 / 90 |  |  |
 | map | 11 / 24 |  |  |
 | wiki | 38 / 821 |  |  |
-| glossary |  |  | 172 / 1604 |
-| **All** | **2118 / 10589** | **80 / 1066** | **749 / 10903** |
+| glossary |  |  | 176 / 1640 |
+| **All** | **2246 / 11024** | **61 / 996** | **758 / 11280** |
 
-The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **178 strings, 2002 words.** Planned and not built: **80 strings, 1066 words.**
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **187 strings, 2094 words.** Planned and not built: **61 strings, 996 words.**
 
 ### What one run reads
 
@@ -61,14 +61,14 @@ How the words are counted: every string shown at rest on each screen the route p
 
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
-| story (narration and speech) | 186 | 558 | 1134 |
+| story (narration and speech) | 186 | 558 | 1136 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 97 | 177 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 862 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 866 |
 | card and relic text | 113 | 436 | 869 |
 | pencil notes (once a profile) | 74 | 97 | 97 |
-| **Words, each string once** | **549** | **1535** | **3139** |
-| Distinct strings | 107 | 261 | 536 |
-| Words as shown, repeats included | 648 | 1931 | 4490 |
+| **Words, each string once** | **549** | **1535** | **3145** |
+| Distinct strings | 107 | 261 | 538 |
+| Words as shown, repeats included | 648 | 1931 | 4489 |
 | Screens | 39 | 115 | 318 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.

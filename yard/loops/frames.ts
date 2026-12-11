@@ -194,6 +194,25 @@ if (flooded) {
   targets.push({ name: `${FLOOD} first turn`, need: false, test: (t) => t.first && has(t, FLOOD, "beat:1", "turn-start") });
 }
 targets.push({ name: "screen:office act:2 day:5", need: false, test: (t) => has(t, "screen:office", "act:2", "day:5") });
+// Her Mark 4c. The forced day (item 4): each act's office on the day rule 120 forces the midpoint, and Hard's on the day
+// rule 132 forces its first elite; their case files and maps are drawn from them (placeFrames). Down Number Nine's close
+// (item 5): Act 2's office the morning after it, both of its closes drawn from it.
+for (const a of content.acts) targets.push({ name: `screen:office forced:120 act:${a.act}`, need: false, test: (t) => has(t, "screen:office", "forced:120", `act:${a.act}`) });
+targets.push({ name: "screen:office forced:132", need: false, test: (t) => has(t, "screen:office", "forced:132") });
+targets.push({ name: "screen:office last:down_number_nine", need: false, test: (t) => has(t, "screen:office", "last:down_number_nine") });
+// The kit on screen (K4): Act 3's office with each count of pieces (the run bar's slots and the blotter), a lead with a
+// find on its card and pin, the receipt with a find and with a refused find's gold; the house's rite at three and four
+// pieces with none, one and all but one set; Ashworth's Reflection; the Ball's exhibits under Serve the papers.
+for (let n = 0; n <= 4; n++) targets.push({ name: `screen:office kit:${n}`, need: false, test: (t) => has(t, "screen:office", `kit:${n}`) });
+targets.push({ name: "screen:office find", need: false, test: (t) => has(t, "screen:office", "find") });
+for (const f of ["in", "refused"]) targets.push({ name: `screen:reward found:${f}`, need: false, test: (t) => has(t, "screen:reward", `found:${f}`) });
+for (const n of [3, 4]) for (const k of [0, 1, n - 1]) targets.push({ name: `rite:${n} set:${k}`, need: false, test: (t) => has(t, `rite:${n}`, `set:${k}`) });
+targets.push({ name: "foe:ashworths_reflection", need: false, test: (t) => has(t, "foe:ashworths_reflection") });
+targets.push({ name: "foe:graves", need: false, test: (t) => has(t, "foe:graves") });
+targets.push({ name: "case:the_civic_improvement_ball started-by", need: false, test: (t) => has(t, "case:the_civic_improvement_ball", "started-by") });
+
+/** Three forms of the last boss to sample (four pieces answering the candle and the bell; three, the candle and the chant; four, the bell and the chant). */
+const HOUSE_FORMS = ["the_ashworth_house_bell_candle_chalk", "the_ashworth_house_candle_chant", "the_ashworth_house_bell_chant_chalk"].filter((h) => content.cases[h as keyof typeof content.cases] !== undefined);
 
 // The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
 // whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
@@ -229,6 +248,13 @@ for (let r = resumed.length; r < ROUNDS && !(r > 0 && needed.every((t) => states
   // reach the act's boss seldom, and its fall after Close the gate more seldom.
   if (flooded && targets.some((t) => t.name.startsWith(FLOOD) && !states.some(t.test)))
     for (let i = 0; i < 12; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_800_001 + r * 100 + i, difficulty: "regular", at: 0, case: FLOOD.slice("case:".length) });
+  // The Ashworth House (Her Mark 4c, K4): 8 sampled encounters a round of each of three of its forms, played with the
+  // form's kit (sim frames.ts formKit), while the rite's or its Reflection's items lack a frame; whole runs reach the last
+  // boss seldom, and its second and third beats more seldom.
+  if (targets.some((t) => (t.name.startsWith("rite:") || t.name === "foe:ashworths_reflection" || HOUSE_FORMS.some((h) => t.name.startsWith(h))) && !states.some(t.test)))
+    HOUSE_FORMS.forEach((h, k) => {
+      for (let i = 0; i < 8; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_900_001 + r * 1000 + k * 100 + i, difficulty: "regular", at: 0, case: h });
+    });
   // An Act 1 case's beat still without a frame after a round: 40 sampled encounters of that case alone the next round.
   // Drawn from all three acts, a case came up about eight times in 600, and the Roofs' last beat is reached about one
   // fight in fourteen (the trunk, 2026-12-07: five rounds without it).
@@ -333,6 +359,10 @@ function placeFrames(from: readonly Frame[]): Frame[] {
       const quiet = DISTRICT_IDS.find((d) => !busy.includes(d));
       if (quiet !== undefined) out.push(derive(best, `district-${quiet}`, ["screen:district", `district:${quiet}`]));
     }
+    // Her Mark 4c (item 4): a forced day's case file and map, each lead readable and no FOLLOW on any card, the office's
+    // door the way on.
+    for (const f of from.filter((x) => x.tags.includes("screen:office") && x.tags.includes(`act:${a.act}`) && x.tags.some((t) => t.startsWith("forced:"))).slice(0, 2))
+      out.push(derive(f, "forced-file", ["screen:file", `leads:${f.save.run.leads.length}`]), derive(f, "forced-map", ["screen:map"]));
     const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
     if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
     // Her Mark (BUILD.md K9): the intro's panels 2 and 4 (the desk's carbon and the stove), each with words set on it;
@@ -347,6 +377,16 @@ function placeFrames(from: readonly Frame[]): Frame[] {
       ];
       for (const c of scenes) for (let n = 0; n < c.n; n++) out.push(derive(first, `cutscene-${c.id}-${n}`, ["screen:cutscene", `cutscene:${c.id}`, `panel:${n}`]));
       out.push(derive(first, "seam-heal", ["screen:heal", "seam:heal"]), derive(first, "seam-act", ["screen:act-card", "seam:act"]));
+    }
+  }
+  // Her Mark 4c (item 5): Down Number Nine's two closes, drawn from the morning after it: as played, and with Walt home
+  // toggled (`walt_home`, the flag the close's picture reads), so the stencil shows on both (`close:<picture>`).
+  const nine = from.find((f) => f.tags.includes("screen:office") && f.tags.includes("last:down_number_nine"));
+  if (nine !== undefined) {
+    const walt = "walt_home" as (typeof nine.save.run.flags)[number];
+    for (const home of [false, true]) {
+      const flags = home ? [...new Set([...nine.save.run.flags, walt])] : nine.save.run.flags.filter((x) => x !== walt);
+      out.push({ ...derive(nine, `close-${home ? "walt_home" : "crates"}`, ["screen:close", `close:down_number_nine${home ? ".walt_home" : ""}`]), save: { ...nine.save, run: { ...nine.save.run, flags } } });
     }
   }
   return out;

@@ -1,0 +1,75 @@
+# T5 r8 p1 player-model-b notes
+
+- 2026-12-11T07:18:21Z started. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay. Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T5/r8/p1/player-model-b
+- Read late-notes.md: LN1..LN109 (893 lines). T5-placed: LN27, LN32, LN35, LN65, LN70, LN79, LN81, LN83, LN93, LN95, LN96, LN102..LN105, LN109.
+- Job read (jobs/T5/r8/p0, 146 chunks). Summaries in scratch job-fight-forks.txt, job-run-forks.txt. Headlines:
+  - fell-turn as-decided (a) 51.3% (b) 1.77% free 2.97; five-blocks (a) 67.6% (b) 1.55%: +16.3 pts past interval.
+  - fell-light: no arm under Brace (as-decided 5.69 vs dead 5.60 vs brace 1.41). lit-takes-a-tier the only arm under dead (2.10 vs 2.53).
+  - spike-bill: Fold bill +15.15 (as decided) / +41 (ring-1.5, acts cleared 0.1); temper -0.25, lightroom -2.65, lode -1.65.
+  - mason-blow as-decided: mason 97% won, cairn 81%, edge 47.5%; (c) lead 0.16; (b) 0.492. strike-none: mason 74.5%, lead -0.065.
+  - temper-step: as-decided smith 93%, bosses 1st-Work 4.5/10.5/7.5%; waits 55.5%; whole 98.5% w/ 44/33/33%; two-a-step 82% & 4.5/0/0; bar-by-place 52%.
+  - light-room: LOWERS every road: cairn 81->68, mason 98->91.5, edge 47.5->26. b (card left in hand, no free block) 58-78%. c ~3-4% of damage.
+- Lane state: starter = Pick x2, Mattock, Chisel, Swing Through, Read the Grain, Cairn, Drive Home, Drystone Wall, Lampstone (+ Rubble on Hard). Drive Home counts Cairns standing (1 + c(c+1)/2 sizes). No first morning in the session (the seeds are players/ only).
+- Run A: dev seed 1000211, Hard, as decided. Dir: scratch/run-a.
+  - L1 Wolves at the Door t1: Cairn 1 (LN89, lifts all to its right), Lampstone 2 (wolf 2 shies), DH 3 (bluesilver, count 1 = 16 kills wolf 1, no snap), Pick 4 on face digs 3. 0 lost. Arrival wolf 3 shied into the standing light.
+  - L2 t2: Swing 2, Mattock 3 (covers face): first firing digs the last ore, second firing hits 18 and fells wolf 2. 0 lost. Chosen over Read+Swing+Chisel (kills wolf 3 but 6 snap + 8 bite).
+  - L3 t3: DH on 2 kills wolf 3; told wolf never came. Fight won t3, 0 lost.
+  - L4-5: forged DH to bluesilver (3 of 4 ore); skipped False Dawn/Chisel/Mattock (thin deck: LN104).
+- Probes started (background): discover:strength on scratch probes/starters.ts: asBuilt, noDrive (Pick for DH), noCairn (Brace for Cairn), plain (LN109 arm: pick x3, mattock, chisel, brace x3, wall, lamp), noMovers (Brace+Pick for Swing+Read). Theory: DH does the starter's work because the one Cairn lifts it twice (a tier and its count) and the pilot stacks Swing/Read on it, while the edges' effort includes digs that deal nothing.
+  - L6-9 Three Wolves: t1 Cairn 1, Lamp 2 (wolves 2,3 shy), Swing 3, Pick 4 digs 3+1; took 8. t2 Mattock 2 (18) + DH 4 (lake-iron 24) fell two wolves, took 8 (chosen over Wall/Chisel/DH 48: 0 now but two left). t3 Mattock fells the last; told wolf never came. Lost 16, healed 12.
+  - L10-11 forged Mattock to bluesilver; took a 2nd Cairn (the cairn road's partner).
+  - L12-13 Walking Rocks (Risen Stone 36): Cairn 1, Cairn 2, DH 3 = roots-metal 4x24 = 96. Won on turn 1, 0 lost.
+  - L14 took a 2nd Drive Home. L15 "Today you can only follow The Ice Cave" (a one-choice page, A1's board).
+  - L16-17 Ice Cave (Thaw 77, Crush 23): t1 Cairn 1, Swing 2, Wall 3 (fires twice: 16 + mend 8 = 24 health), Pick 4 digs 3; Crush 23 all into the wall. t2 Cairn on 2, DH on 4 = 96. Elite won on turn 2, 0 lost.
+  - L20-22 Bear (47): t1 Chisel 1 (lifts the wall), Wall 2 (16), Swing 3, Pick 4 digs 2+2; Maul 17 -> 1 lost. t2 Cairn 1, Read 2, DH 3 = roots-metal 2x24 = 48 kills. L23-25 forged Wall and Pick#1 to bluesilver; skipped Set a Prop.
+  - L26-29 Great Tor (136, snap 6): t1 Cairn 1, Wall 2 (lake-iron 24), Swing 3, DH 4 = 24x2 = 48; Slam 22 into the wall. t2 (Gather) Cairn 3, Pick 4 digs 4 at roots-metal. t3 DH on 4: count 2, 96 (10 into Guard), Tor at 2; Batter broke the wall, 3 lost. t4 DH 2 kills Tor, Pick 4 (roots 24) kills the arrival. Act 1 boss in 4 Works, 3 lost.
+  - L30-31 boss offer: Struck Lode, Light the Room, Temper. Forged Pick#2; skipped all three (the cairn road wants its blocks).
+  - Act 2 L31-34 Out of the Lake (eels 50, Ravenous): t1 Cairn 1, Cairn 2, Wall 3, Swing 4, DH 5 = 96 x2 kills both; third eel came in. t2 Swing 4, Pick 5 digs all 6 lake-iron and hits 24. t3 DH 4 kills. 0 lost. L35-36 forged DH#8 to lake-iron.
+- Probe results (discover:strength, seed 1, scratch probes/out/<arm>/strength.md):
+  - asBuilt: DH does the work, 55% dmg / 30% effort, +25.7 [24.0, 27.2]. Reproduces the gate.
+  - noCairn (Brace for the Cairn): DH 13% dmg / 14% effort, -0.5. No card does the work, none carries. => DH's work IS the starter's own Cairn (count 1 doubles it and the Cairn lifts its tier).
+  - noDrive (Pick for DH): no work excess, but the slot reading FAILS on Drystone Wall: +21.3 vs Set a Prop +9.6, 2.2x (bound 1.5). Removing DH alone moves the flag to the wall (the starter's only Guard).
+  - plain (LN109 arm: pick x3, mattock, chisel, brace x3, wall, lamp): passes both: work top Pick +4.3; slot top Light the Room +13.4, 1.2x Cairn (bound 0.9). LtR goes from -0.0 (as built) to the best add (+15.5 worth) in a slow starter.
+  - L37-39 Crawlers (3x38, 50 incoming): t1 Cairn 1, Cairn 2, Wall 3 (roots-metal 48), DH 4 = 96 fells one, Pick 5 digs 6; the wall took all 37. t2 Swing 4, DH#8 (lake-iron) 5 = 136 x2 fells both. 2 Works, 0 lost. L40-41 forged DH#13 and the wall to lake-iron.
+  - L43-46 Shell and Eel (Shell 100 + eel 50): t1 (no incoming) Cairn 1, Wall 2, Swing 3, Mattock 4 digs 6 and hits 26. t2 Cairn 3, DH 4, DH 5 = 136 each (through 16 and 10 Guard), two fells. t3 Swing 4, DH 5 = 136 x2 fells eel 3 and the heavier arrival. 0 lost. (One command rejected: I named DH #8 when #13 was in hand.)
+  - L49-51 Lake Serpent elite (248): t1 Cairn 1, Cairn 2, Read 3, Chisel 4, DH 5 = roots+3, 216 (forecast row A with a wall read 176). t2 Pick on 3 (roots-metal 24) through 12 Guard. Elite in 2 Works, 0 lost. Not dug: a dig on the face fires after the kill, so the Serpent's 6 ore cost a Strike 35 to take.
+- Probe noMovers (Brace + Pick for Swing + Read; Cairn and DH kept): DH 43% / 25%, +17.9 [17.1, 18.8], under the 18 line by a hair. So of DH's +25.7: about 8 points are Swing/Read stacking on it, about 18 the starter's own Cairn.
+  - L53-55 Watch on the Shelf (2x65): t1 Cairn 1, Wall 2 (roots 48), Read 3, Swing 4, Pick 5 digs 6 then hits 24; Strikes into the wall. t2 Cairn 3, DH 4, DH 5 = 136 each, both fell; two told eels never came. 0 lost. L56-57 forged Pick#1 lake-iron, Chisel bluesilver.
+  - L58-60 The Mason (413): t1 Cairn 1, Cairn 2, Swing 3, DH 4 = 136 x2, Pick 5 digs 6; Spear 14x2 reaches past walls: 28 lost. t2 Swing 3, DH 4 = 136 x2 kills. Act 2 boss in 2 Works; he acted once (Call the Watch never came). Act 2 total lost 28.
+  - L60 boss offer: Raise the Fold, Light the Room, Temper. Skipped (pure cairn road). L61 forged Pick#2 lake-iron.
+  - Act 3 L62-65 His Folk (3x94, hidden): t1 Cairn 1, Read 2, Swing 3, DH 4 = 68 x2 fells one, Pick 5 hits 34, Pick 6 digs 8 roots-metal; took 28 (two Strikes 14, hidden). Chose 34 damage over the Lampstone (light). t2 Cairn 2, Wall 3 (roots+1), Read 4, DH 5 = 176 fells one, Pick 6 = 44; Two Blows into the wall. t3 DH 4 = 136 kills. 28 lost.
+  - L66 forged DH#8 to roots-metal (the jump: 24 base).
+  - L68-70 Lamp-eaters (2x138, random, hidden): t1 Cairn 1, Read 2, Chisel 3 (24 to the far one), Swing 4, DH 5 = 68 x2 (front to 2 HP), Pick 6 digs 8. Took 40 from two hidden 20s: HP 50 -> 10. t2 Pick 2 (roots 24) fells the front, Cairn 3, Read 4, DH#8 (roots-metal) 5 = roots+3, 216, fells the other. Won t2. HP 22 after the heal. Same first-Work hit as r6 (40).
+  - L71-72 forged the wall to roots-metal. L73-77 Shield-bearer (2 Menders x317): t1 Cairn 1, Lamp 2, Swing 3, Wall 4 (fires twice: roots+1, 68 + mend 34), Chisel 5, Pick 6 digs 8; two battering Hammers (38 each to the wall) -> 0 lost. t2 (Tend) Cairn 2, Read 3, DH#8 5 = 216, DH#13 6 = 176: Mender 1 down. Two noise arrivals (94, 150 Rise 4). t3 Read 3, Swing 5, DH 6 = 216 x2 kills Mender 2. t4 DH 3 = 136, Read 5, DH 6 = 216: both folk. 0 lost. Shield kit.
+  - L78-79 forged DH#13 and Pick#1 to roots-metal.
+  - L81-82 Mender at the Wall (250): Cairn 1, Cairn 2, Read 3, Chisel 4, DH 5 = roots+4, 256. Won on turn 1. Horn kit.
+  - L84-87 Menders' Yard (Mender 250 + 2 folk 94): t1 Cairn 1, Wall 2, Swing 3, DH 4 (count 1, 68 x2), DH 5 (68), Lamp 6: Mender to 46; Hammer + 2 Strikes into the wall. t2 Cairn 3, Read 4, Pick 5 (54) fells Mender, DH 6 (216) fells a folk. t3 Swing 4, DH 5 = 176 x2 fells both. 0 lost. Bucket kit.
+  - L88-92 The King (825): t1 his Blow "does nothing now" (shield); Cairn 1, Cairn 2, Swing 3, DH 4 = 176 x2, Pick 5 = 44, Pick 6 digs 8. t2 Call Up "does nothing now" (horn); Read 3, Chisel 4 (34), DH 5 (256), Pick 6 (44): King 95. t3 his plate: "Stand in the Dark: gains 35 Guard, 4 Rise and mends 12, unless you have the bucket" (not "does nothing now", though I hold the bucket). DH 3 = 176: "The King 1 is defeated." then "Turn 4." and a told King's Folk (179, Rise 6) came in: the boss fight ran on after the King fell (LN30's finding, still here). t4 Read 3, Swing 4, DH 5 = 216 x2 cleared the room. Run won.
+  - RUN A RESULT: won on Hard. 18 fights, 46 Works, 116 health lost (Three Wolves 16, Mason 28, His Folk 28, Lamp-eaters 40, Bear 1, Tor 3). First Works took 105 of 116 (90%). Tally (scratch run-a/tally.txt): DH 90.3% of the health taken off foes (4622 of 5117, capped at each foe's health; 53 hits, max 256), Pick 5.6%, Chisel 2.6%, Mattock 1.5%. 17 digs, 81 ore. 10 arrivals came in, 15 told arrivals cancelled by a win. Deck 13: drafted one Cairn and one DH, nothing else; 16 forge raises. The King acted in none of his 3 turns before he fell.
+- Run B: dev seed 1000226, Hard, as decided. Dir: scratch/run-b. Plan: the mason road (walls, then Raise the Fold when offered); refuse every Cairn and Drive Home offered, to read a deck not built round DH (LN71). DH and the starter's Cairn are still laid when drawn and forged by value (play to win).
+  - L1-3 Wolves at the Door: Cairn 1, DH 2 (16), Mattock 3 digs 4; 8 lost to a hidden wolf. t2 Lamp 2, Swing 3, Pick 4 (8+8, one snap 6). t3 DH 2 + Mattock 3. Won t3, 14 lost.
+  - L4-5 forged the wall; skipped DH/Brace/Muffle. L6-12 Ice Cave: t1 Cairn 1, Read 2, Wall 3 (roots 48), Pick 4 digs 4; then 24, 12, 24, 12, kill: 6 Works, 1 lost (run A: 2 Works with two Cairns).
+  - L13-14 forged Mattock; took a 2nd Drystone Wall. L15-20 Walking Rocks (36): Frost Grind froze block 4 two turns running, leaving one free block; 5 Works, 0 lost (run A: 1 Work).
+  - L21-23 forged wall #12 and Pick#1; REFUSED a Cairn. L24-30 Three Wolves: 6 Works, 0 lost (walls took every bite). L31-32 forged Chisel. L33-38 Bear: 5 Works, 0 lost. L39 forged DH (by value).
+  - L40-46 Great Tor: 6 Works, 43 lost. My misplay at L44: Read 2, Chisel 3 (fells wolf 3), DH 4 (68) with no wall standing: the Tor snapped back 6, then Hail 26 and a hidden wolf 8 (HP 59 -> 19). t5 two walls + Pick took 0; t6 Chisel + DH (48) won.
+  - L47 Act 1 boss offer: Temper, Raise the Fold, Light the Room. Took Raise the Fold (mason road). Forged Pick#2.
+  - Act 2 L48-54 Out of the Lake: t1 Cairn 1, Fold 2, Wall 3 (built: hits 12 at once), Lamp 4, Pick 5 digs 4. t2 Read 4, Wall 5 (roots: hits 29) fells eel 1. Then the walls fire each Work: Fold 13, wall 17, wall 17, plus DH 24. The Fold's 1 noise a Work told two more eels (50, 65): 6 Works, 0 lost.
+  - L55-57 forged the Fold to bluesilver and wall #9 to lake-iron; took Topple.
+  - L58-61 Lake Serpent elite (248): t1 Cairn, Fold, Chisel, Wall#9 (roots+1, hit 34), Wall#12 (hit 20). t2 Swing 3 before the roots wall: 20 + 32 + 32 + 20 = 104. t3 Swing again: dead. 3 Works, 0 lost. No ore: walls on the face (block 5) cover the seam.
+  - L62 took a 2nd Swing Through (it doubles the biggest wall); refused a Cairn.
+  - L63-68 Crawlers (3x38, 72 incoming): t1 Cairn, Fold, Wall (roots 48), DH 4 fells one, Pick 5 digs 4; the walls took all 72. t2 Read 3, Swing 4, Wall 5: 12 + 24 + 24 fells one. The Fold's noise told two eels (65, 80). t3 Wall 3, Swing 4. t4 Swing 4: walls 20 + 32 + 20 + 20 fell two. t5 Topple 4 throws down the wall on 3: 112, fells the last. 5 Works, 0 lost.
+  - L69 forged the Fold to lake-iron (bonus 12 / 36 / 72 with 2 / 3 / 4 walls).
+  - L70-77 Shell and Eel: t1 Cairn, Fold, Chisel, Read, Pick digs. t2 Swing 3, Wall 4, Wall 5 (roots: 24 a hit, Shell to 20). t3-4 Swing before the big wall: 4 Works, 0 lost. L76-77 forged wall #12; took a 3rd Drystone Wall.
+  - L78-83 Watch on the Shelf: Thrust reaches past walls (16 lost). With 3 drystone walls standing the Fold's bonus is 36: a wall built hits 44 at once, the roots wall mends and hits 60. 4 Works.
+  - L84-91 The Mason (413): t1 Fold 1, Swing 2, Wall 3, Swing 4, Pick 5: Spear 28 lost. t2 Cairn 2, Wall 4, DH 5. t3 Wall 5: course full. t4-7 four empty Works: the walls did all of it (about 216 a Work). The Mason fell on Work 4; the fight ran 3 more Works on the Fold's noise arrivals (eels 80, 110, 125). 44 lost.
+  - L92-93 forged wall #16 and Chisel to lake-iron.
+  - Act 3 L95-98 His Folk: t1 Cairn, Fold, Lamp, Chisel, Wall, DH: 0 lost (walls took the Strikes). t2 Wall 3, Wall 4, Pick 6. t3 empty Work. 3 Works, 0 lost (run A: 28).
+  - L99-103 Lamp-eaters: 3 Works, Reach past walls: 31 lost.
+  - L104-108 Menders' Yard: 3 Works, 0 lost (one row rejected: a Mattock does not fit on block 6 of 6).
+  - L109-117 Shield-bearer: two battering Hammers broke both walls on t1; rebuilt; then empty Works while the Fold's noise brought 150 and 207 folk. 8 Works, 0 lost.
+  - L118-119 forged the Fold and wall #9 to roots-metal. L121-125 Mender at the Wall: 4 Works, 0 lost.
+  - L126-131 The King (825): t1 Cairn, Fold, Read, Swing, Mattock digs; Blow and Call Up "do nothing now". t2 three walls built. Plate t3: "Stand in the Dark: gains 35 Guard, 4 Rise and mends 12, unless you have the bucket" while I held the bucket: he gained 35 Guard and 4 Rise ("The King 1 gains 35 Guard, to 35."). Only the mend is cancelled; the line reads as if the whole move is. t3-5 empty Works: King fell, then the told folk (150, 235). Run won.
+  - RUN B RESULT: won on Hard. 18 fights, 86 Works (17 empty), 166 health lost (summary), 56 of it on first Works. Damage off foes (scratch run-b/tally.txt): Drystone Wall 65.3%, Raise the Fold 20.4%, DH 6.7%, Pick 2.9%, Chisel 2.8%, Mattock 1.5%, Topple 0.4%. 31 arrivals came in (run A: 10), 12 told arrivals cancelled. Deck 16. Both runs replay to "The run is won." with every hash checked.
+- Confirm seed 2 probes (scratch probes/out2): as built fails, DH +22.9 [21.2, 24.5]; plain passes both (Pick +5.3; slot top Light the Room 1.3x the wall, bound 0.8).
+- Ask check: the King's "unless you have the bucket" plate is already filed as T5-unless-held (first-timer-b); cited, not filed again.
+- Report written: run/results/T5/r8/p1/player-model-b.md. Late notes re-read before finishing: LN1..LN109, none new. Done.

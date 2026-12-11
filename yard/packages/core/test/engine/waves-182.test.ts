@@ -40,7 +40,8 @@ function fightOnly(kase: string, cap: number): { readonly state: GameState; read
 }
 
 describe("rule 182: an elite's or boss's last wave comes in again a bounded number of times", () => {
-  for (const kase of ["ashworths_mirrors", "the_spur"]) {
+  // The Spur, the boss this ran on at first, went with C10 (Her Mark 4c): the boss is the Ashworth House, one case a kit.
+  for (const kase of ["ashworths_mirrors", "the_ashworth_house_bell_candle_chant"]) {
     it(`${kase}: a deck that can only fight passes the case once the last wave has come back ${LAST_WAVE_AGAIN} times`, () => {
       const { state, again } = fightOnly(kase, 2000);
       expect(state.screen.screen).not.toBe("encounter");

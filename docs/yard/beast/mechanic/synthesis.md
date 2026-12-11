@@ -54,6 +54,8 @@ round 2's prints, on round 2's rules.
   the noise. Plain cards frighten and build by the card, loudly, and under panic every extra card costs bars. In
   fights beside a plain deck of its own size, each route deck wins more fights and more bosses at Act 2's and Act
   3's sizes (7.2). A plain deck that keeps finding is the open case: at twenty-four cards it is level with them.
+  As built (T5 r4, 7.1's note): beside the strongest plain deck a strong player builds, a quiet Block deck, Hype and
+  the pot give the boss at Act 3's size and the hundred days give nothing yet.
 - **Four growth systems that multiply** (section 6): the deck, Ruth's pages, trophies, and the block.
 - **What grows by act** (10.5): nerve and strain, three times and four times Act 1's; hits by less. The number a
   deck must meet is its bars in a cycle against what stands behind one door.
@@ -90,9 +92,9 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 
 ### 2.1 A thing: its nerve and its class
 
-> **As built (T4).** No card can be aimed at a thing at its nerve (core's `aimable`), so after the card that brings
-> it there, only noise, the scarecrow, Day One Hundred and Everybody Back In drive it further past its nerve; the
-> simulation let a card aim at it.
+> **As built (T5 r2).** A card aims at any thing not behind the door, one at its nerve too (the pen's own `aimable`,
+> T5 r2's finding L1), as the simulation let it: a scare at a thing past its nerve runs on into panic. At T4 core's
+> `aimable` refused every thing at its nerve.
 
 - **Nerve** is how much Fright a thing takes before it runs. It is drawn as a bar that Fright fills, where another
   game shows health emptying (`Words.health`: "nerve"). Fright does not fall in a fight, but for a thing a burst lets
@@ -102,8 +104,8 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 - **Panic** (round 3). Fright does not stop at a thing's nerve, and **every point past its nerve is a point it
   pushes the bars with**. A moth with a nerve of 8 and a strain of 6, frightened to 11, runs in and pushes with 9.
   So the last scare is the one that counts: the cards he plays after a thing has reached its nerve, and all their
-  noise, make it harder to hold. Panic lasts while the Fright does: a burst that leaves a thing at half its nerve
-  takes its panic away.
+  noise, make it harder to hold. Panic lasts while the Fright does, a burst's included: the burst keeps it (T5 r1
+  closed fork `burst` on stays).
 - **Class** is how hard a thing is to hold, never how hard it hits (research finding 2): its **strain**, what it
   pushes the bars with, and its **rattle**, the bars it takes each turn it is held. Safe rattles 1, Euclid 2, Keter 4.
   "Keter means it gets out" (story 13) is the rattle. Nerve is each thing's own and not its class's: the Director is
@@ -157,6 +159,15 @@ Cards put bars up, and they stay up while this pen stands open. The pen holds wh
 everything in it **pushes** with: a thing pushes with its strain, and with its panic (2.1), less what it took of the
 prize (2.4).
 
+> **Settled (T5 r2; LN37 (1)).** What a deck of quiet bars and Block pays is settled here, with three answers read on
+> the reference player and the player who plays every card (dev seeds, the fixer's report): bars **stand** while the pen
+> is open (kept); an empty pen **sags** by half its bars as the things' turn ends; or each loose thing **knocks** its
+> class's rattle off an empty pen. Neither other answer touched the quiet deck: the player who plays every card won 56
+> of 80 of Act 2's fights with it, 52 under sag and 55 under knocked, while the strong player's starter fell from 79 to
+> 52 and 64 of 80 at Act 1. So the pile of bars is not what wins it. What it pays is time: its few loud cards bring a
+> thing to its nerve slowly, and it takes the room's hits every turn it waits; that player loses 38 to 42 of his nerve
+> a fight with it and clears no act. The rule says so (`quiet`), and `PenTuning.openBars` keeps the answers tried.
+
 ### 2.4 The press
 
 The end-turn control is the play triangle. It says **End turn** (LN17, LN24). The door's two settings, **held** and
@@ -170,8 +181,10 @@ The end-turn control is the play triangle. It says **End turn** (LN17, LN24). Th
 2. **The hundred days** (as given): if the door has a hundred days on it and anyone is in the pen, the door locks by
    itself and everything in the pen is caught, whatever the bars and whatever the door was set to.
 3. **Hold or burst.** Otherwise, if the bars are short of what everything in the pen pushes with, it **bursts**.
-   The bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each falls to half
-   its nerve: it has seen the bars give. What it took of the prize is spent.
+   The bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each keeps its Fright
+   and its panic, so it runs straight back in at the next press (T5 r1 closed fork `burst` on stays; round 3 had it
+   fall to half its nerve, now the arm `as-decided`). What it took of the prize is spent. A burst of more than every
+   bar the deck holds can put up in a turn bursts again at every press: a mistake there costs the fight.
 4. **Shut or held.** If the pen holds and the door is shut, everything in it is caught: one cell, which leaves the
    fight for his block. A new pen stands at once, with no bars. The days stay, and so does what is left of the pot.
    If the door is held, everything in the pen loses its next move.
@@ -244,7 +257,15 @@ against the SCP Wiki's entry titles (section 16). Draft numbers.
 A scaler is in bold. "Days" on a card are chalked only while someone is behind the door (section 4.1). Round 3 changed
 six numbers (section 25): the three plain finds are smaller, Read Me the Rules is quiet, A Week Goes By guards him,
 Day One Hundred reads the whole count and Crowd Barrier twice his Hype. The cards of a held door are pool cards and
-no route (7.4):
+no route (7.4).
+
+> **As built (T5).** The pack differs from this table in eight numbers: Found You! 12, Steel Bars 13 and Take Cover 12
+> (T5 r1, F10: round 3's quarter cut given back, as no reading showed what it bought; LN37), Never Seen Anything Like
+> It 6 a status (T5 r1, F11: at 4 it frightened a Shaken thing less than Surprise! for the same Loud), I Bet I
+> Can bars 8 at Loud 4 (T5 r2, R6), A Prize Nobody Asked For 8, Wait For It 4 Hype and Crowd Barrier three times his
+> Hype (T5 r4, LN42: section 7.1's note). The pack's numbers are `yard/games/beast/mechanics/pen/cards.ts`; A3 writes
+> the pool from them.
+
 
 | Group | Card | Format | What it does | Loud |
 |---|---|---|---|---|
@@ -274,7 +295,7 @@ no route (7.4):
 | Variety | Mixed Company | ages in a row | Bars 6 for each different kind in the pen | 1 |
 | Variety | Never Seen Anything Like It | the variety prize | Frighten one thing 4 for each different status on it | 1 |
 | Dares | Last to Leave | last to leave wins | Bars 10. A dare: the door shuts on one by the end of my next turn | quiet |
-| Dares | I Bet I Can | "I bet I can" | A dare: the door shuts on two by the end of my next turn | 6 |
+| Dares | I Bet I Can | "I bet I can" | Bars 8. A dare: the door shuts on two by the end of my next turn (T5 r2: it was noise alone at Loud 6) | 4 |
 
 ## 4. The hundred days (LN7), and the no-clock variant beside it
 
@@ -327,8 +348,9 @@ for reading it as no timer. The variant is kept so that the owner decides.
 The challenge video's own bet. A dare is the risk resource (L62, B1.4).
 
 - **A dare card** is a strong card with a bet on it. Last to Leave puts up ten quiet bars and bets that the door shuts
-  on one thing by the end of his next turn. I Bet I Can frightens the whole room by six and bets on two. Each card
-  names its own bet.
+  on one thing by the end of his next turn. I Bet I Can puts up eight bars, frightens the whole room by four and bets
+  on two (T5 r2: at Loud 6 with no bars its noise landed on things at their nerve as panic, and it read below a dead
+  card). Each card names its own bet.
 - **Judged** at the end of the turn after it is taken, on what the pen said at each press since (its `shut` events and
   their head counts, heard), or as the room clears.
 - **Won:** it pays prize money, by the size of its bet. The fight's push-your-luck feeds the run's money, which is
@@ -404,6 +426,37 @@ a door that nothing gets out of. Hype makes one Surprise! empty a Keter's nerve 
 
 None grows with turns passing. None pays for being played last behind whatever is in hand: each reads a count only
 its own partners raise (LN13).
+
+> **As built (T5 r4; LN42).** The pack's routes read in its own fights (the reference player, Hard, the eight fights
+> from full health, dev seeds), each beside the strongest plain deck a strong player builds of its size and beside its
+> own deck with its scalers swapped for plain finds, not beside section 7.2's plain deck. The strongest plain deck of
+> seventeen is a quiet Block deck: Found You!, Steel Bars, four Take Cover and Hold the Door. At Act 2's size it loses
+> 4.34 health a fight (a loss counted 70) and beats the boss 19 times of 20; at Act 3's size it beats the boss 4 times
+> of 12; with its finds twice it loses 0.11 a fight at Act 3's size. Section 7.2's numbers are `sim.py`'s, and the
+> pack's routes did not meet them: before this round no route deck a strong player builds came level with the
+> strongest plain decks anywhere (the run's results/T5/r4/p0/looker-rules.md, finding 1).
+>
+> - **Hype** gives the boss at the height. Its count came 2 a Wait For It, so its scalers read 4 to 6 as they were
+>   played and did what one plain find does; the bars were short, not the Fright (The Unboxing at 4 a Hype read no
+>   better). Wait For It now gives 4 Hype and Crowd Barrier three times his Hype. Crowd Barrier, The Unboxing, two Wait
+>   For It and three Take Cover lose 4.09 a fight at Act 2's size and beat every boss; at Act 3's size with seventeen
+>   cards they beat the boss 9 times of 12. With the two scalers swapped for Steel Bars and Found You!, 9.07 and 0 of 12.
+> - **The pot** gives the boss at Act 3's size and the fastest fights, but loses more health than the quiet Block deck.
+>   Two prizes and a doubling made 20, short of a fresh moth's gap at Act 2's size, so the pot lured only things near
+>   their nerve and was spent on them at every press. A Prize Nobody Asked For now puts 8 in the pot. Raise the Stakes,
+>   You Haven't Heard the Prize!, two prizes, Steel Bars and two Take Cover lose 6.26 a fight at Act 2's size in 3.7
+>   turns; with the two scalers swapped for Found You! and Steel Bars 7.97, and on the confirm seeds 7.78 against 7.36,
+>   so at that size the scalers' worth is within the noise. At Act 3's size with seventeen cards the pot's decks beat
+>   the boss 5 and 7 times of 12 (6 on the confirm seeds), the unscaled deck none.
+> - **The hundred days** give nothing a plain deck does not, and no number tried changes it (open). The count rises
+>   only behind a held door, and in a fight of two or three things the first is held halfway through: its scalers are
+>   dead slots in six of the eight fights (Night Guards: 9 days chalked by the fight's end). Its best deck loses 11.23 a
+>   fight at Act 2's size. Tried: A Week Goes By at 10 and 14 days, at Block 6, Day One Hundred never past a thing's
+>   nerve and at twice the days, Jump Cut tripling, each alone and together (best 11.24 on its deck of two Steel Bars
+>   from 14.90). Only day cards chalking on any pen moved it far (14.90 to 10.54), which is promise 9's rule reversed.
+>
+> So this section's line "each breaks the game a little when arranged" holds for Hype, holds for the pot at the boss,
+> and does not hold for the hundred days.
 
 ### 7.2 What the simulation read (sections 14.3 and 14.8)
 
@@ -517,6 +570,11 @@ multiplier that is not an act's content.
   shuts only on what the bars hold. When the rattle has taken the last bar, everything in it walks out at its
   nerve, neither angry nor calmer. So the trophy turns a burst into a leak with a turn or two to mend it, and bars
   matter as much as before (round 2; the referee's finding 9).
+
+  > **As built (T5 r2).** A pen short of its push under the trophy holds nobody: what is in it stays in, rattles twice
+  > as hard and keeps its moves (event `short`), and a short pen with no bar left walks out at the rattle though the
+  > rattle took none. Held, a short pen cost every thing in it every move with no bars up, so the Counting Man never
+  > acted and bars stopped mattering (T5 r2, looker-rules finding 1).
 - *Indoor Voice*: his first card each turn is quiet; his last is one louder.
 - *The Old Padlock*: the first door shut each fight leaves its bars standing.
 
@@ -682,6 +740,11 @@ Directions for A4, not simulated but for the first.
 - **The Counting Man** (Keter; the simulation's boss). A big nerve, a strain no starter's bars hold in one turn, a hit
   every fourth turn that Block must meet. Caught by bars built over several turns, by the lock, by a prize it walks
   in for, or by Hype turned into bars.
+  > **As built (T5 r3; LN74).** He acts from his first turn and counts on after every move (Counted, a hit bonus that
+  > never comes off): moves 14, 17, 8 twice and 13, counting 2 a move. At 3 a move (T5 r2) his count, which grows with
+  > the square of a fight's length, left him unbeaten by every deck of seventeen at Act 2's size; at 2 the starter
+  > and three plain finds beat him at Act 1's size 19 times in 20, losing about 16 health, the starter alone 2 in 5,
+  > and decks of seventeen at Act 2's size 1 in 4 (plain) to 4 in 5 (days). `yard/games/beast/content/things.ts`.
 - **The Director** (Safe). She is not afraid of him: her nerve is the highest in the game for her class, and her
   guards cut bars. The book's rule holds her once her guards are in.
 - **The Porter.** He has no nerve and is never frightened. His move *After you* opens the pen (an enemy's word to the
@@ -1521,12 +1584,12 @@ tests, so a deliberate break's test runs the same example on a planted copy and 
 | 1 | Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door. | A thing frightened far past its nerve is still on the board until the press. Every `defeated` event of a won fight says "caged". The pack's check finds no other path |
 | 2 | There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too. | Five cards played from a hand of five. The observation has no energy (`unused`). A Loud 2 card moves every loose thing 2 and no held thing |
 | 3 | At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left. | Three things, two at their nerve: two run. A pot of 5 brings in the third at 5 short, and the pot reads 0. A pot of 5 with two things each 3 short brings in one, and reads 2 |
-| 4 | The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls to half its nerve. | Bars equal to the push hold; one fewer bursts. After the burst the bars read 0, each thing's Fright is half its nerve, and its hit that turn is the forecast's |
+| 4 | The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press. | Bars equal to the push hold; one fewer bursts. After the burst the bars read 0, each thing keeps its Fright and panic, and its hit that turn is the forecast's |
 | 5 | A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move. | Two things shut in: one cell of two, bars 0, both gone. Held: both stay on the row and neither acts |
 | 6 | Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes. | A Safe, a Euclid and a Keter held: seven bars gone, seven days. With three bars up: three gone, three days |
 | 7 | At each turn's start each loose thing takes one Fright for each thing in the pen. | Two held, one loose: it takes 2. None held: 0 |
 | 8 | A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take. | At 99 days a short pen bursts; at 100 it is caught. Under `count-up`, 100 days hold ten strain with no bars and nothing locks |
-| 9 | Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away and by day cards played while someone is behind the door, never by a turn passing and never on an empty pen. | Ten turns with an empty pen and no card: 0 days. A Week Goes By on an empty pen: 0 days, and its bars. The same card with a moth held: 7. A shut door: the next pen's door starts at the same tally |
+| 9 | Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen. | Ten turns with an empty pen and no card: 0 days. A Week Goes By on an empty pen: 0 days, and its bars. The same card with a moth held: 7. A shut door: the next pen's door starts at the same tally |
 | 10 | A thing at half its nerve or more hits a quarter softer, read as it acts. | A hit of 8 lands as 8 at one under half, and as 6 at half. A thing scared past half this turn hits softer this turn |
 | 11 | What the screen shows before the press is what the press does. | Over the probe's walks: for each of the two payloads, the `mech` events of `endTurnPlan` (runners, burst, lock, catches) equal the events of the press that follows |
 | 12 | The fight is won only when the last thing is shut in. A held thing is not caught. | The last thing held: the fight goes on. Shut: won |

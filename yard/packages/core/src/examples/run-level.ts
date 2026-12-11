@@ -65,6 +65,7 @@ const RUN_CHECKS: ReadonlySet<string> = new Set<RunCheck["check"]>([
   "fence",
   "study",
   "pity",
+  "kit",
 ]);
 
 function isRunCheck(c: Check | RunCheck): c is RunCheck {
@@ -169,6 +170,8 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   if (start.day < 1 || start.day > days) throw new Error(`day ${start.day} is outside 1 to ${days}`);
   if (start.at === "board" && (start.day < 2 || start.day > days - 1)) throw new Error(`the board is shown on days 2 to ${days - 1}, not day ${start.day}`);
   run.day = start.day;
+  if (setup.act !== undefined) run.act = setup.act;
+  if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const board: OpenLead[] = (setup.board ?? []).map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured }));
   run.leads = board;
   const onBoard = board.map((l) => l.lead);
@@ -365,6 +368,8 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
       return differs(`study ${screen.left}`, `study ${check.left}`);
     case "pity":
       return differs(`pity ${idiv(run.rarePity, 100)}`, `pity ${check.is}`);
+    case "kit":
+      return differs(`kit [${(run.kit ?? []).map((p) => p.name).join(", ")}]`, `kit [${check.pieces.join(", ")}]`);
   }
 }
 

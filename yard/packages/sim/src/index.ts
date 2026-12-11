@@ -48,4 +48,5 @@ export * from "./runlog-report.ts";
 export * from "./build-value.ts";
 export * from "./behaviour-digest.ts";
 export * from "./deferrer.ts";
+export * from "./every-elite.ts";
 export * from "./route-gain.ts";

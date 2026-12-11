@@ -227,10 +227,22 @@ function whyNot(s: string, obs: Observation): string | null {
   const inHand = (name: string) => v.hand.find((h) => same(name, handName(h)));
   const play = /^play (.+?)(?: -> (.+))?$/i.exec(t);
   if (play !== null) {
-    const card = inHand(play[1]!);
+    // A card typed by its name alone (beast T5 r3, S7: "play Duck" with one Duck in hand read "Duck is not a card in your
+    // hand"): the copies in hand are named with their numbers.
+    const copies = v.hand.filter((h) => same(play[1]!, cardLabel(h)));
+    const card = inHand(play[1]!) ?? (copies.length === 1 ? copies[0] : undefined);
+    if (card === undefined && copies.length > 1) return `you hold ${copies.length} of ${cardLabel(copies[0]!)}: type one by its number, ${copies.map(handName).join(" or ")}`;
     if (card === undefined) return `${play[1]} is not a card in your hand`;
     if (card.why !== null) return `${handName(card)} cannot be played now: ${card.why}`;
     const target = play[2];
+    const aims = (obs.legal ?? []).filter((l) => l.action.t === "play" && l.action.card === card.uid);
+    const aimed = aims.some((l) => l.action.t === "play" && l.action.target !== null);
+    const named = (uid: number) => {
+      const e = v.enemies.find((x) => x.uid === uid);
+      return e === undefined ? `enemy ${uid}` : `${e.cast ?? e.name} ${e.uid}`;
+    };
+    if (target === undefined && aimed) return `${handName(card)} is aimed: type it with its target, ${aims.flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [`-> ${named(l.action.target)}`] : [])).join(" or ")}`;
+    if (target !== undefined && aims.length > 0 && !aimed) return `${handName(card)} takes no target: type it as "play ${handName(card)}"`;
     if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`) || (e.cast !== null && same(target, `${e.cast} (${e.name}) ${e.uid}`)))) return `${target} is not on the board`;
     return null;
   }
@@ -245,6 +257,24 @@ function whyNot(s: string, obs: Observation): string | null {
     return null;
   }
   return null;
+}
+
+/**
+ * A play typed by the card's name alone, with one copy of it in hand (beast T5 r3, S7): the action that plays that copy,
+ * at the target typed, as the list names it. Null where the name is not one card's, or the target is not one the list
+ * gives it.
+ */
+function playByName(s: string, obs: Observation, named: readonly NamedAction[]): LegalAction | null {
+  const v = obs.screen;
+  if (v.view !== "encounter") return null;
+  const play = /^play (.+?)(?: -> (.+))?$/i.exec(s.replace(/\s+/g, " ").trim());
+  if (play === null) return null;
+  const copies = v.hand.filter((h) => cardLabel(h).toLowerCase() === play[1]!.trim().toLowerCase());
+  if (copies.length !== 1) return null;
+  const card = copies[0]!;
+  const want = `play ${cardLabel(card)} #${card.uid}${play[2] === undefined ? "" : ` -> ${play[2]}`}`.toLowerCase();
+  const hits = named.filter((n) => n.legal.action.t === "play" && n.legal.action.card === card.uid && n.name.toLowerCase() === want);
+  return hits.length === 1 ? hits[0]!.legal : null;
 }
 
 /**
@@ -391,6 +421,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
   if (typed !== null && "refused" in typed) return { ok: false, error: `"${s}" cannot be done now: ${typed.refused}` };
   if (typed !== null) return { ok: true, legal: typed };
+  const byName = obs === undefined ? null : playByName(targetNumbered(s, obs), obs, named);
+  if (byName !== null) return { ok: true, legal: byName };
   const why = obs === undefined ? null : whyNot(targetNumbered(s, obs), obs);
   if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };

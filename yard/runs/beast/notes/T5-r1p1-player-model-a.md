@@ -1,0 +1,24 @@
+# T5 r1 p1 player-model-a notes
+
+- Started 2026-12-10. Lane: yard-trunk-lanes/harness (branch yard/beast/T5). Scratch: yard-trunk-lanes/beast/scratch/T5/r1/p1/player-model-a.
+- Late notes read at start: LN6..LN40 (35 rows).
+- Read: worker.md, brief, forks.json, job T5/r1/p0 (19 chunks), synthesis sections 1-5.
+- Run 1: seed 1014710 (dev pool i=2101), hard, dir scratch/run1. Fight 1 The Drain won t3 (66/70): held moth t1 so the snowball put H1 at nerve t2, shut two on 15 bars. Fight 2 Coat Rack won t4 (no loss): shut chair t1, built bars quietly in empty pen, shut both moths t4.
+- Seen so far: Fright narrated as "loses N to Bleeding" (ask T4-fright-say covers); enemy list "nerve 7/10" (left) beside pen list "Fright 3 of nerve 10" (filled) - two readings of one word on one screen; Nan's scene "Take one" with nothing offered; map Ahead line "Fight, 0 gold" though each fight paid +5; a second "+0 gold" line after each win.
+- Picks: Wait For It (line 14), Last to Leave (line 33).
+- Run 1 WON at line 149 (hard, 62/70, 12 cells, 121 gold unspent, deck 21, relic Bullhorn). 11 fights, every one won in 1-4 turns; 9 of 9 dares won (all Last to Leave, each played on or the turn before a certain shut).
+- Holds at presses with something in the pen: 6 of 18 (0.33) vs the job's reference player 0.11 (0 with starter/plain/pot/hype). Theory: pen/value.ts prices a held thing at HELD_SHARE 0.8 of a catch and kept bars at 0.5 up to need+6, and nothing for next turn's scarecrow Fright or the loose things' lost moves, so a one-turn search shuts; only HOLD_PRICE (days decks) lifts holds (days deck held 0.44 in the job).
+- More findings: relic words empty on offer and in --all (ask T4-relic-words); run line prints internal ids "beast_eyes ... (story 6.2)"; bars/Hype gains not narrated; Counting Man boss hit 8/10/8, never ramped (LN74); "6 stops are unknown" counts passed stops; The Tenant's line names a man, the fight is a moth.
+- Next: test hold-vs-shut on fight 1 (same seed), then run 2 (days + dares), then a dare two-for-cards arm via a blind build in scratch.
+- Hold-vs-shut test, same seed (scratch/run1-shut): shutting the moth at Drain t1 won on t4 at 61/70; holding (run1) won on t3 at 66/70. Measured.
+- Replay of every beast session fails at line 2: core clone.ts:89 does not copy turnState.out, encounter.ts:323 pushes into it, so step() mutates its input from a turn's second play (probe scripts in scratch/tools). Already filed by another seat as ask T5-out-shared; T5-armplay (no way to play a fork's arm) filed too. Decision: no hand-planted --build files to play arms (B5.18).
+- Run 2: seed 1014717 (dev i=2102), aim for a days deck and I Bet I Can.
+- Run 2 WON at line 145 (hard, 53/70, 8 cells, 120 gold unspent, deck 22, relics High Ceiling + Mixed Bag). 9 fights, 1-4 turns each. Dares: 6 won, 1 lost (I Bet I Can played on boss t1 for its Loud 6; holding the moths beat shutting for the bet; forfeit 7 at line 137). Every other dare was played on a turn the forecast already showed a shut.
+- Squeeze In counts the pen at play time: dead on a turn-1 empty pen, 10-14 bars once two are held (lines 70, 141). Hype Man + Crowd Barrier = 10 bars for Loud 4 (line 55-56).
+- Never Seen Anything Like It offered 3 times in run 1/2; only Shaken (and Riled after a burst) can be on a thing in this pack, so it reads 4 at most where Surprise reads 5 (LN79 dud; the synthesis says the sim never plays it).
+- Walked-past Hard rooms print "X, loose ahead: the Hard fight beast_eyes was walked past ... (story 6.2)" and nothing comes in Act 1 (fights.ts:13: the gate's queue is Act 3's).
+- Late notes re-read: still LN6..LN40, no new rows.
+- Filed ask T5-unknown-passed (map line counts walked-past Unknowns; core run/map.ts:568). Nan's "Take one" is the story's run-opening choice (story synthesis line 471) that the probe pack never offers.
+- Counts: run 1 kept a playable card at 16 of 21 presses (0.76); held at 6 of 18 presses with something in or running (run 2: 8 of 16; both 14/34 = 0.41). Dares 20 played, 19 won.
+- Writing the report next: run/results/T5/r1/p1/player-model-a.md.
+- Report written: run/results/T5/r1/p1/player-model-a.md. Final late-notes read: LN6..LN40, no new rows. No code changed; lane untouched. Model runs started: 0 (three session runs played by this seat).

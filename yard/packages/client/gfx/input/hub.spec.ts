@@ -9,8 +9,9 @@ import type { Page } from "@playwright/test";
 import type { ActNo, GameState, Observation } from "@yard/core";
 import { contentHash, migrateSave } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
-import { frameObs, loadFrame } from "./frames.ts";
+import { allFrames, frameObs, loadFrame, officeWithDaysOff as sharedOfficeWithDaysOff } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
+import { dayWayOn } from "../../src/run/hub/way-on.ts";
 
 /** A case's district, for the first lead of an office frame with a lead in an open district. */
 function firstLead(o: Observation): { readonly lead: string; readonly district: string } | null {
@@ -34,7 +35,8 @@ for (const size of [
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await hooks(page, (y) => y.setSpeed("instant"));
-    const f = frameObs(["screen:office"], (o) => firstLead(o) !== null && (o.screen.view === "board" ? o.screen.mustFollow === null : false));
+    // A day with a choice: on a day with one way on the office's door takes it and no card carries FOLLOW (way-on.ts).
+    const f = frameObs(["screen:office"], (o) => firstLead(o) !== null && dayWayOn(o, noir.content) === null);
     await loadFrame(page, [f.id]);
     const obs = await hooks(page, (y) => y.observation());
     const want = firstLead(obs)!;
@@ -201,9 +203,7 @@ test("a plaque shows under the pointer, and a shut day off a padlock with why", 
  * office is what it checks, not the frame's play.
  */
 function officeWithDaysOff(act: ActNo): GameState {
-  const s = migrateSave(frameObs(["screen:office", `act:${act}`], (o) => o.screen.view === "board").save);
-  const run = { ...s.run, day: Math.min(s.run.day, 10), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
-  return { ...s, contentHash: contentHash(noir.content), run };
+  return sharedOfficeWithDaysOff(act);
 }
 
 /**
@@ -212,7 +212,8 @@ function officeWithDaysOff(act: ActNo): GameState {
  */
 function act1OfficeOnDay9(): GameState {
   const s = migrateSave(frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board").save);
-  return { ...s, contentHash: contentHash(noir.content), run: { ...s.run, day: 9, actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 8 } } };
+  // A day off left, so the padlock's why is yesterday's (the record of 2026-12-10's first Act 1 office has none left).
+  return { ...s, contentHash: contentHash(noir.content), run: { ...s.run, day: 9, offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 8 } } };
 }
 
 /** Opens a state made for a test in the page, as a frame's save is opened. */
@@ -382,9 +383,19 @@ test("the close card types its speech, then the leads it told, and holds its siz
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("normal"));
-  await loadFrame(page, ["screen:close"]);
-  await hooks(page, (y) => y.place(["screen:close"]));
+  // The first close the record draws that has words to type (a close with none, Down Number Nine's or a day off's,
+  // is its picture alone: the record of 2026-12-10 drew such a one first).
   const close = page.locator("[data-region=close]");
+  let typing = false;
+  for (const f of allFrames().filter((x) => x.tags.includes("screen:close"))) {
+    await loadFrame(page, [f.id]);
+    await hooks(page, (y) => y.place(["screen:close"]));
+    if ((await close.count()) > 0 && (await close.getAttribute("data-typed")) === "typing") {
+      typing = true;
+      break;
+    }
+  }
+  expect(typing, "a close with words").toBe(true);
   await expect(close).toHaveAttribute("data-typed", "typing");
   const words = page.locator("[data-region=close-card] .words");
   const a = (await words.boundingBox())!;

@@ -104,6 +104,11 @@ export type Words = {
    */
   readonly health?: string;
   /**
+   * The hero's own health by the game's word, where it differs from a foe's (ask T4-hero-health; beast T5 r2, S6): the
+   * run line, a rest's heal and a hit on the player. Absent: `health`.
+   */
+  readonly heroHealth?: string;
+  /**
    * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
    * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside
    * another of the same name, as a page's controls name it (protocol `spokenName`): "The Ragman", but "Goon 3" beside
@@ -141,6 +146,9 @@ export const blockWord = (w: Words): string => w.block ?? "Block";
 
 /** A figure's health by the game's word for it, mid-sentence (Words.health). */
 export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
+
+/** The hero's health by the game's word for it, mid-sentence (Words.heroHealth, else Words.health). */
+export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string => w.heroHealth ?? healthWord(w);
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";

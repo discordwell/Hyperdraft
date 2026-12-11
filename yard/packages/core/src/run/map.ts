@@ -28,6 +28,7 @@ import { caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
 import { bossCase } from "./days.ts";
+import { topUpKit } from "./kit.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
@@ -451,7 +452,11 @@ export function travel(sim: Sim, stop: StopId): void {
     const flag = o.case === null ? undefined : rules.passed?.[o.case];
     if (flag !== undefined) setFlag(sim, flag);
   }
-  if (s.kind === LAST_STOP) return startEncounter(sim, { caseId: bossCase(game, run), soured: false, street: null });
+  if (s.kind === LAST_STOP) {
+    // Rule 192 on a map: a thin kit is topped up as the last act's last fight starts, before its form is chosen.
+    topUpKit(sim);
+    return startEncounter(sim, { caseId: bossCase(game, run), soured: false, street: null });
+  }
   const d = rules.kinds[s.kind];
   if (d === undefined) throw new Error(`${s.id} is of no kind the game names (${s.kind})`);
   switch (d.does.does) {
@@ -509,7 +514,7 @@ export type MapView = {
   readonly next: readonly StopId[];
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** Stops hidden on purpose, still unknown. */
+  /** Stops hidden on purpose, still unknown and still ahead: a hidden stop walked past is not counted (beast T5 r1, F8). */
   readonly hidden: number;
   /**
    * The scenes played as the run came to its row (content `MapRules.scenes`), each with its pictures, on whatever
@@ -569,7 +574,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const kind = secret ? UNKNOWN_STOP : s.kind;
     kinds[kind] = kind === LAST_STOP ? rules.last.word : kind === UNKNOWN_STOP ? (rules.unknown ?? "Unknown") : d!.word;
     if (secret) {
-      hidden += 1;
+      if (been === undefined) hidden += 1;
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);

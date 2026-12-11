@@ -157,6 +157,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "if this defeats the target";
     case "passed":
       return "if the case was passed by fighting";
+    case "piece":
+      return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
   }
 }
 
@@ -374,7 +376,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
 }
 
 export function relicText(tc: TextCtx, def: RelicDef): string {
-  return passivesText(tc, def.passives);
+  return def.says ?? passivesText(tc, def.passives);
 }
 
 /** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */

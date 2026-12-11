@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -77,14 +77,20 @@ function statusesOnBoard(v: EncounterView, table: StatusTable): StatusDef[] {
 
 /**
  * The statuses whose notes the screen prints, in the table's order: those on the board, and for a game that notes a
- * status from the turn an intent names it (Words.notesOnIntent), those an intent the player can read names.
+ * status from the turn an intent names it (Words.notesOnIntent), those an intent the player can read names: one it
+ * applies, or one its hit counts by then (beast T5 r2, S5: Riled lasts the things' turn alone, so it is only ever
+ * named in a hit's "counts its Riled 3 by then", and its note never showed).
  */
 function statusesNoted(v: EncounterView, table: StatusTable, w: Words): StatusDef[] {
   if (w.notesOnIntent !== true) return statusesOnBoard(v, table);
   const named = new Set<string>();
   if (!v.intentsHidden)
     for (const e of v.enemies)
-      if (e.intentHidden !== true) for (const p of e.intent?.parts ?? []) if (p.part === "status") named.add(p.status);
+      if (e.intentHidden !== true)
+        for (const p of e.intent?.parts ?? []) {
+          if (p.part === "status") named.add(p.status);
+          if (p.part === "hit") for (const b of p.byThen) named.add(b.status);
+        }
   const on = new Set(statusesOnBoard(v, table).map((d) => d.id as string));
   return table.filter((d) => on.has(d.id) || named.has(d.id));
 }
@@ -175,7 +181,10 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
-  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;
+  // Rule 193: the kit's piece the step is worked with; rules 105, 141: what gave it its start.
+  const piece = "piece" in s && s.piece !== undefined ? `, with ${s.piece.name} (${s.piece.kind})` : "";
+  const started = "startedBy" in s && s.startedBy !== undefined ? `. Started by: ${s.startedBy.join("; ")}` : "";
+  return `  ${mark} ${n}${s.name}: ${s.text}${progress}${piece}${started}${onFill}`;
 }
 
 /**
@@ -308,8 +317,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.`);
   // A game with no energy whose module lays cards rather than playing them refuses every card for one reason: said once
   // on the hand's line, never as "cannot play" on every card (T5 r3 looker-screen S10). A card refused for another
-  // reason (delve's Rubble) still says its own.
-  const shared = uses("energy") ? null : sharedReason(v.hand.map((h) => h.why));
+  // reason (delve's Rubble) still says its own. A hand that holds a card that can be played hoists nothing: a reason two
+  // cards share heads the hand as if no card could be played (beast T5 r2, S2 and L7).
+  const shared = uses("energy") || v.hand.some((h) => h.why === null) ? null : sharedReason(v.hand.map((h) => h.why));
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
@@ -415,7 +425,7 @@ function board(v: BoardView, w: Words): string[] {
   const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
-  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${healthWord(w)}${ruleCited(w, "rule 110")}.`);
+  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
@@ -432,7 +442,9 @@ function board(v: BoardView, w: Words): string[] {
     const must = l.goesCold.cold === "never" ? ` It never goes cold, but on day ${l.lastDay} it must be followed${ruleCited(w, `rule ${l.redPencil ? 132 : 120}`)}.` : ` Cold: ${sentence(l.cold)}`;
     // A case that names no symbol has no hint (T5 r1: "Hints: boot." on every lead of a game with no steps).
     const hints = l.hints.length === 0 ? "" : `Hints: ${l.hints.join(", ")}. `;
-    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${must}`);
+    // Rule 190: the piece its case would put in the kit if it closed today.
+    const find = l.find === undefined ? "" : ` Find: ${l.find.name} (${l.find.kind}).`;
+    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
     // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
@@ -483,11 +495,15 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
   // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(healthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
+  // Rule 189: the kit, in the act that keeps one, each piece with its kind.
+  const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
   const s = obs.screen;
-  // A scene of the map's row the run has come to, one line a picture, on whatever screen the step left: it shows until
-  // the next action (core MapView.scenes), so it is said once, and again on a save resumed on it.
-  for (const x of r.map?.scenes ?? []) for (const p of x.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+  // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
+  // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
+  // picture's key is printed, and the hero's lines are named as his lines in a room are (beast T5 r2, S8 and L14: a
+  // panel's key and its two lines ran on as one, so the Beast's line read as the Director's).
+  for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l, w));
   switch (s.view) {
     case "encounter":
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));
@@ -569,6 +585,12 @@ function compactActions(named: readonly NamedAction[]): string[] {
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });
   return lines;
+}
+
+/** One spoken line of a map row's scene: "Nan: “...”", the hero's by his name too ("The Beast: “...”"). */
+function sceneLine(l: EndingPanel["lines"][number], w: Words): string {
+  const name = l.narrated === true ? w.hero : l.name;
+  return name === undefined || name === "" ? l.says : `${capital(name)}: “${l.says}”`;
 }
 
 /** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */

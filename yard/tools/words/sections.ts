@@ -45,7 +45,6 @@ export const BREAKS: readonly { readonly text: string; readonly why: string }[] 
   { text: "Off his bindle", why: "a period word, kept (a hobo's bedroll), the same step in Acts 1 and 3" },
   { text: "Shore the set", why: "a miner's words a newcomer cannot read" },
   { text: "Spot the slips", why: "a newcomer cannot tell the numbers game's slips" },
-  { text: "Read the working backwards", why: "\"the working\" is the ritual's word, never shown" },
   { text: "the dry squad dick", why: "period words, kept (a Prohibition detective); one plate in both its cases" },
   { text: "the harbor dick", why: "a period word, kept (a dick is a detective)" },
   { text: "Precinct Dick", why: "a period word, kept" },
@@ -191,6 +190,7 @@ function unitOf(key: string, names: ReadonlyMap<string, string>): string {
   if (key === "noirStory.black") return "The black beat";
   if (key.startsWith("noirStory.intro")) return "The intro panels";
   if (/^content\.acts\[\d\]\.ending/.test(key)) return "The ending";
+  if ((m = /^content\.acts\[(\d)\]\.(?:boss\.topUp|carried)/.exec(key)) !== null) return `Act ${Number(m[1]) + 1}'s kit: the pieces it starts with and the boss's top-up`;
   if (key.startsWith("content.acts[")) return "The act cards";
   if (key.startsWith("content.enemies[")) return "Enemy kinds and their intents";
   if (key.startsWith("content.cards[")) return "Card names";

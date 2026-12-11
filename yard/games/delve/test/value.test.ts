@@ -13,7 +13,7 @@ import { fightId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
 import { course } from "../mechanics/course/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
-import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { sizeAt } from "../mechanics/course/tiers.ts";
 import type { Leaf } from "../mechanics/course/value.ts";
@@ -218,6 +218,12 @@ function packFight(n: number, deck: readonly KindKey[], tier: number, hp = 70, s
 // ---- round 3's mend (synthesis 6.1, 16.1 item 5, 16.3; LN64) ---------------------------------------------------------
 
 /**
+ * The starter these positions were taken on (T5 r2 to T5 r8): its Cairn, Drive Home, Swing Through and Read the Grain
+ * are in the traces' hands. LN109 made the starter plain hits and guards; the traces keep the deck they were read on.
+ */
+const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"];
+
+/**
  * The balance read's stall (yard/notes/delve-balance/solved.md finding 9; synthesis 16.3): Hard, run seed 1000024, the
  * Drystone Wall forged first, the Menders' Yard, Work 21. Behind a roots-metal wall that holds, with Drive Home at
  * lake-iron, Read the Grain, a Chisel and Swing Through in hand and four blocks free, the player laid nothing for 60
@@ -228,7 +234,7 @@ function packFight(n: number, deck: readonly KindKey[], tier: number, hp = 70, s
  */
 function theReadsTrace(game: Game = pack): GameState {
   const tiers: Partial<Record<KindKey, number>> = { wall: 4, drive: 3 };
-  const deck = [...STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
+  const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
   const wall = sizeAt(courseTuning(game), KINDS.wall.course.wall.health, 4);
   return position(s, game, [{ k: "wall", health: wall }, { k: "cairn" }], ["drive", "grain", "chisel", "swing"], "discard");
@@ -297,7 +303,7 @@ const GRID: readonly (readonly Stand[])[] = [
  */
 function hitsTheValuePaysLessFor(value: (es: EncSim, c: CourseState) => number): string[] {
   const extra: KindKey[] = ["wall", "hone", "temper", "fold", "lode", "lightroom"];
-  const deck = [...STARTER, ...extra].map((k) => ({ card: kindId(k), upgraded: true, tier: 2 }));
+  const deck = [...TRACE_STARTER, ...extra].map((k) => ({ card: kindId(k), upgraded: true, tier: 2 }));
   const bad: string[] = [];
   for (let n = 1; n <= 20; n++) {
     const s = cloneState(encounterState(pack, { caseId: fightId(n), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, n));
@@ -499,7 +505,7 @@ const secondWall = (tor: number | null = null, game: Game = fixture): GameState 
  * in hand (synthesis 13.15; dev seed 1000017).
  */
 const lampEaters = (game: Game = pack): GameState =>
-  position(packFight(17, [...STARTER, "fold", "wall", "wall"], 3), game, [], ["fold", "wall", "wall", "cairn", "mattock", "pick", "drive", "swing"], "discard");
+  position(packFight(17, [...TRACE_STARTER, "fold", "wall", "wall"], 3), game, [], ["fold", "wall", "wall", "cairn", "mattock", "pick", "drive", "swing"], "discard");
 
 /** Whether a row lays the Fold and a wall on a block to its right. */
 const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") && row.indexOf("wall", row.indexOf("fold")) > row.indexOf("fold");
@@ -508,7 +514,7 @@ const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") &
  * Finding 7's (the T3 r6 referee: "the term pays the pilot to lay walls that no Fold reads"): the Lamp-eaters on Hard,
  * the starter and a second wall at stone, no Fold in the deck; two walls, a Pick and a Chisel in hand.
  */
-const noFold = (game: Game = pack): GameState => position(packFight(17, [...STARTER, "wall"], 1), game, [], ["wall", "wall", "pick", "chisel"], "discard");
+const noFold = (game: Game = pack): GameState => position(packFight(17, [...TRACE_STARTER, "wall"], 1), game, [], ["wall", "wall", "pick", "chisel"], "discard");
 
 /**
  * What the Fold's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V6): the Great Tor, three
@@ -543,11 +549,13 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
     expect(laid(pack, noFold())).not.toContain("wall");
   }, 60_000);
 
-  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by the Fold left in hand at the Lamp-eaters", () => {
+  // T5 r9 (looker-rules R1): a wall built a tier up holds health past its own tier's (value.ts WALL_HOLD), so the blind
+  // leaf may lay the Fold last, right of a Cairn, as a wall; it still builds no wall to the Fold's right.
+  it("break: the leaf blind to the Fold's count, caught by the second wall not built and by no wall laid right of the Fold at the Lamp-eaters", () => {
     const fx = leafed(BLIND_TO_FOLD, fixture);
     expect(laid(fx, secondWall(null, fx))).not.toContain("wall");
     const p = leafed(BLIND_TO_FOLD, pack);
-    expect(laid(p, lampEaters(p))).not.toContain("fold");
+    expect(foldThenWall(laid(p, lampEaters(p)))).toBe(false);
   }, 60_000);
 
   it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
@@ -571,7 +579,7 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
   }, 60_000);
 
   it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Pick goes", async () => {
-    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && deckHolds(es, (cd) => cd.feeds === fed.count)) road +=", "if (fed !== undefined) road +="]);
+    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });
@@ -623,7 +631,7 @@ describe("the smith's road at the leaf: a Temper standing is worth the worked ed
     const planted = await plantedLeaf(
       fixture,
       ["const draws = drawShare(es, c, t, worked);", "const draws = 1;"],
-      ['if (d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (d.ops.some((o) => o.op === "edgeTier"))'],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier"))'],
     );
     expect(laid(planted, noWorked(planted))).toContain("temper");
   }, 60_000);
@@ -693,7 +701,7 @@ describe("what stands beside the course at the leaf: it yields at every Work and
  */
 const lastEel = (game: Game = pack): GameState =>
   position(
-    edit(packFight(8, STARTER, 2, 50), (es) => void ((es.enc.enemies = es.enc.enemies.slice(0, 1)), (es.enc.enemies[0]!.hp = 6), (es.enc.enemies[0]!.block = 0)), game),
+    edit(packFight(8, TRACE_STARTER, 2, 50), (es) => void ((es.enc.enemies = es.enc.enemies.slice(0, 1)), (es.enc.enemies[0]!.hp = 6), (es.enc.enemies[0]!.block = 0)), game),
     game,
     [{ k: "wall", health: 60 }],
     ["pick", "grain"],

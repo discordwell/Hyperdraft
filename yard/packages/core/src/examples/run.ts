@@ -75,6 +75,7 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
     throw new Error("initialRun did not give the example's deck uids 1..n in order");
   }
 
+  if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: quietLog };
   startEncounter(sim, { caseId: setup.case, soured: false, street });

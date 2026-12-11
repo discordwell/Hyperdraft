@@ -233,20 +233,19 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 8,
+      "status": "done",
+      "round": 10,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
+      "role": "look-fix",
+      "why": "1 defect still open: A second Raise the Fold still costs the mason (21.5% against 78.0% on strike-base; 50% against 90% on the final tree, 60 seeds); two Folds stand in 11.6% of its Works; the theory (a Fold the Work does not count holds a wall's block) is not yet tested against the deck place's cost.",
       "work": [
-        "job",
-        "play"
+        "look-fix"
       ],
-      "run": "job",
-      "started": "2026-12-11T05:40:43.641Z",
-      "progress": "2026-12-11T05:40:43.641Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_73a72b6e-6c3",
+      "started": "2026-12-11T11:51:50.783Z",
+      "progress": "2026-12-11T12:40:31.955Z",
+      "merged": "36e952401fc778ec39ff7784a7dcb54fb0e92b26",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -254,25 +253,32 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-11T05:40:43.641Z",
         "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "Temper breaks the game from one forged edge with no plan (looker-first-timer F1): the Bear and the Great Tor fell to one Mattock; the gate reads cards at the starter's tier and cannot see it (waits on ask T5-strength-tier, T5-smith-forge)",
+          "A standing Fold's spike chip says its number grows, which it never does, and two Folds standing look alike with nothing marking the one that does not count (looker-screen S1) (waits on ask T5-fold-chip)",
+          "Promise 34 as worded (rewards other than copies of the road's own kind) fails for the cairn road and the mason: the seed alone and the seed with Read the Grain and Swing Through both win 0% (looker-rules R2) (waits on ask T5-p34-kind)",
+          "The played game has no first morning, so every whole-run measure holds a road's card that play deals only as a reward (r9's open item 3) (waits on ask T5-first-morning)",
+          "The forks' run player raises the Fold that does not count (FORGE_MASON with forgeChoice): with the rules fixed, raising only one Fold gives 85% against the plan's 78%, +7 [-1, +14] (waits on ask T5-forge-fold)",
+          "Incoming leaves out a hidden foe's move that the screen names (looker-first-timer F6): 20 came in where Incoming said 10 (waits on ask T5-hidden-incoming)"
+        ],
         "pictures": [],
         "advisories": []
       }
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 9,
       "part": 0,
       "role": "following",
@@ -281,15 +287,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T20:13:57.173Z",
+      "run": "wf_7e410044-5f8",
+      "started": "2026-12-11T12:43:29.481Z",
+      "progress": "2026-12-11T12:43:29.481Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -365,7 +371,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,

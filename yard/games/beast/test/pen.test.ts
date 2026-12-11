@@ -162,8 +162,8 @@ const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
 
 /**
  * A moth 6 past its nerve of 8 (Fright 14) held behind 5 bars, against its push of 12: the pen bursts, and through the
- * real port it falls to half its nerve, its panic gone, so the next press does not take it straight back in (19.3's "a
- * burst that leaves things at their nerve", on a thing whose panic is half its nerve or more).
+ * real port it keeps its Fright and its panic, so the next press takes it straight back in with that push (T5 r1 closed
+ * fork burst on "stays"; 19.3 had listed a burst that leaves things at their nerve as a break, under the arm it replaced).
  */
 function promise4Panic(game: Game): void {
   const s = edit(fightOf("moths", DUCKS, { game }), (es, p) => {
@@ -176,17 +176,17 @@ function promise4Panic(game: Game): void {
   expect(frightOf(s, moth, game)).toBe(14);
   const r = press(s, "hold", game);
   expect(penEvents(r.events)).toContain("burst:1");
-  expect(frightOf(r.state, moth, game)).toBe(THING.moth.nerve / 2);
-  expect(penIn(r.state, game).past).toEqual({});
+  expect(frightOf(r.state, moth, game)).toBe(14);
+  expect(penIn(r.state, game).past).toEqual({ [String(moth)]: 6 });
   const next = press(edit(r.state, (_es, p) => void (p.bars = 99), game), "hold", game).state;
-  expect(penIn(next, game).inside).not.toContain(moth);
+  expect(penIn(next, game).inside).toContain(moth);
 }
 
-describe("promise 4 through the engine: a burst calms a panicked thing to half its nerve", () => {
-  it("promise 4: a moth panicked 6 past its nerve of 8 bursts out at Fright 4, its panic gone, and does not run straight back in", () => promise4Panic(fixture));
+describe("promise 4 through the engine: a burst lets a panicked thing out with its Fright kept", () => {
+  it("promise 4: a moth panicked 6 past its nerve of 8 bursts out at Fright 14, its panic kept, and runs straight back in", () => promise4Panic(fixture));
 
-  it("break: a burst that leaves things at their nerve, caught by promise 4", () => {
-    expect(() => promise4Panic(withTuning({ burst: "stays" }))).toThrow();
+  it("break: a burst that calms what it lets out, caught by promise 4", () => {
+    expect(() => promise4Panic(withTuning({ burst: "half" }))).toThrow();
   });
 });
 
@@ -589,7 +589,8 @@ describe("promise 21: the Porter opens the pen, and walks into an empty pen held
     expect(penEvents(r.events)).toContain("burst:2");
     expect(penIn(r.state).inside).toEqual([]);
     expect(penIn(r.state).bars).toBe(0);
-    for (const u of [thingAt(two, 1), thingAt(two, 2)]) expect(frightOf(r.state, u)).toBe(Math.floor(THING.moth.nerve / 2));
+    // A burst lets them out with their Fright kept (promise 4, fork burst closed on "stays" by T5 r1): at their nerve.
+    for (const u of [thingAt(two, 1), thingAt(two, 2)]) expect(frightOf(r.state, u)).toBe(THING.moth.nerve);
 
     const alone = fightOf("porter_alone", ["duck", "duck", "duck", "duck", "duck"]);
     const porter = thingAt(alone, 0);
@@ -666,13 +667,26 @@ describe("promise 23: no card is played twice in a turn", () => {
 // ---- the door and the module's other members ------------------------------------------------------------------------
 
 describe("the door, the draw and the run line", () => {
-  it("the menu lists hold, and shut while anyone is in the pen or will run in; the problem refuses any other door; a typed door reads back", () => {
+  it("the menu lists hold, and shut while anyone is in a pen that holds or will run in to one; the problem refuses any other door; a typed door reads back", () => {
     const s = fightOf("moths", ["duck", "duck", "duck", "duck", "duck"]);
     const doors = pen.endTurn!;
     expect(doors.menu(read(s))).toEqual(["hold"]);
-    expect(doors.menu(read(edit(s, (es) => void (es.enc.enemies[0]!.hp = 0))))).toEqual(["hold", "shut"]);
-    expect(doors.menu(read(edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid))))).toEqual(["hold", "shut"]);
-    expect(doors.problem(read(s), "shut")).toBeNull();
+    const running = edit(s, (es, p) => {
+      es.enc.enemies[0]!.hp = 0;
+      p.bars = 10;
+    });
+    const holding = edit(s, (es, p) => {
+      holdIn(es, p, es.enc.enemies[0]!.uid);
+      p.bars = 10;
+    });
+    expect(doors.menu(read(running))).toEqual(["hold", "shut"]);
+    expect(doors.menu(read(holding))).toEqual(["hold", "shut"]);
+    expect(doors.problem(read(holding), "shut")).toBeNull();
+    // A pen the press bursts, and an empty one, are never shut (T5 r2, L4 and S7): shut is not offered, and refused typed.
+    const bursting = edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid));
+    expect(doors.menu(read(bursting))).toEqual(["hold"]);
+    expect(doors.problem(read(bursting), "shut")).toMatch(/cannot be shut: the pen will burst/);
+    expect(doors.problem(read(s), "shut")).toMatch(/cannot be shut: nothing is in the pen/);
     expect(doors.problem(read(s), "open")).not.toBeNull();
     expect(doors.read!("End turn: shut the door", () => null)).toBe("shut");
     expect(doors.read!("hold", () => null)).toBe("hold");
@@ -732,7 +746,7 @@ describe("the block and the run line", () => {
     const s = edit(fightOf("three"), (_es, p) => void (p.cells = [{ heads: 1, kinds: ["fx_moth"], days: 100 }, { heads: 2, kinds: ["fx_moth"], days: 3 }]));
     const r = close.close(read(s), read(s).enc.mech![PEN]!, { cells: [{ heads: 1, kinds: ["fx_moth"], days: 0 }] });
     expect((r as unknown as PenRun).cells.length).toBe(3);
-    expect(close.carried!(fixture, r)).toBe("cells 3, one at a hundred days");
+    expect(close.carried!(fixture, r)).toBe("3 cells, one at a hundred days");
     expect(close.carried!(fixture, { cells: [] })).toBeNull();
   });
 
@@ -767,7 +781,7 @@ describe("the block and the run line", () => {
     expect(hand).toBe(5);
     const r = press(edit(s, (es) => { for (const h of es.enc.piles.hand) es.enc.piles.discard.push(h.uid); es.enc.piles.hand = []; }), "hold");
     expect(penEvents(r.events)).toContain("burst:2");
-    // Flutter's 5 and Riled's 3 (half of 5, up), at half their nerve Shaken: (5 + 3) times three quarters, each.
+    // Flutter's 5 and Riled's 3 (half of 5, up), Shaken at half their nerve or more: (5 + 3) times three quarters, each.
     expect(s.run.hp - r.state.run.hp).toBe(2 * Math.floor((5 + Math.ceil(5 / 2)) * 0.75));
     for (const e of read(r.state).enc.enemies) expect((e.statuses as unknown as Record<string, number>)["riled"] ?? 0).toBe(0);
     expect(penIn(r.state).riled).toEqual([]);

@@ -882,3 +882,26 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: A built Light the Room is drawn as a light that keeps its block, not as the crystal Temper and Struck Lode wear, and the laid lamp glyph is no longer shared by the light that stays and the light that leaves, so a player tells the two apart at a glance (LN87).
 - placed: T7
+
+## LN109
+
+- at: 2026-12-11T06:31:58.553Z
+- by: maintainer
+- rule: The slice's rounds meet bold.far-stronger, which on the game as built fails Drive Home at 55% of the health the starter takes off foes for 29% of the effort, because the starter itself holds the scaler and the Cairn it counts; this is one cause with LN93's and LN96's finding that no reward is worth taking, so the first arm tried is a starter of plain hits and guards with Drive Home, the Cairn, Read the Grain and Swing Through moved to the rewards and the first morning's choice, read with the insertion search (LN100) for both the check's reading and whether a deck that takes rewards then beats one that takes none; Drive Home's height is not cut (LN44, LN70, LN77).
+- mark: instruction, kept
+- placed: T5
+
+## LN110
+
+- at: 2026-12-11T09:40:25.135Z
+- by: maintainer
+- rule: The ruling round 8's fixer asked for: LN109's plain starter stands, and the first minute's two lines of LN30 and LN65 (the maintainer's measure of LN2) are no longer read on the bare starter, whose plain hits and guards cannot care for their order, but on the deck a player holds from the second fight on, the starter with each road's first-morning card and its first reward not a copy, with the bare starter's reading printed beside it as information; first-minute.test.ts and its soak are rewritten to that deck with the reason in a dated comment, and if order still beats a random order in under 44.8% of turns there, that is said with its cause and goes to A3 by a filed ask and stays no open item of this stage; the smith winning more with no card taken than with any (promise 34) and Light the Room's reading are tuning for A2 and A3, each filed as an ask assigned to that stage with its numbers and its tested cause and named in the item's ask field, so that this stage's open list holds only what another round of it can mend (LN85, LN86).
+- mark: instruction, kept
+- placed: T5
+
+## LN111
+
+- at: 2026-12-11T11:51:41.811Z
+- by: maintainer
+- rule: Round 10 has one defect: a second Raise the Fold drops the mason from 78.0% to 21.5%. A second copy need not lift a road (LN75), but a fall that large is a rule working against itself or the player misplaying it, so the fixer tests the cause directly (the Fold the Work does not count holding a wall's block, against the deck place's cost, against the player's order of play) with a probe per theory before any change, and changes the one thing the probe names; if the cause is the player's search, it is filed as an ask and the item waits.
+- placed: T5

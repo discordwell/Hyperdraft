@@ -9,13 +9,12 @@
 // gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
-import type { ActNo, BoardView, LeadId, Observation } from "@yard/core";
+import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
 import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { keyOf } from "../../shared/app/legal.ts";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
@@ -25,8 +24,9 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
+import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar } from "../Calendar.tsx";
-import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
@@ -35,6 +35,8 @@ import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
+import type { WayOn } from "./way-on.ts";
+import { dayWayOn } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -253,7 +255,16 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   );
 }
 
-/** The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. */
+/** What the day's one way on says: GO OUT to walk the beat, else its case's name, on the door and in the file alike. */
+function wayLabel(way: WayOn): string {
+  return way.to === "walk" ? "GO OUT" : way.name;
+}
+
+/**
+ * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
+ * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
+ * FOLLOW: the file is no chooser with one choice (Her Mark 4c, item 4).
+ */
 function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
   const snap = useSnap();
@@ -265,11 +276,11 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const h = Math.min(430, H - 180);
   const x0 = (W - (n * w + (n - 1) * 12)) / 2;
   const must = props.board.mustFollow?.lead ?? null;
+  const way = dayWayOn(props.obs, store.game.content);
   return (
-    <div data-region="case-file" role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
+    <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
       <div className="kicker" style={{ position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
-        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: "Follow one, or go out to the map." }} />
-        {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
+        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
         {props.board.leads.map((lead, i) => (
@@ -279,7 +290,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             obs={props.obs}
             content={store.game.content}
             must={must === lead.lead}
-            {...(must !== null ? { followWhy: "file-must-follow" } : {})}
+            follow={way === null}
             arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}
@@ -290,6 +301,15 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
       <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
         THE OFFICE
       </button>
+      {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
+          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. The door
+          gives the file its key while the file is open, so one control carries it. It stands above the foot's row: Act
+          3's four scene thumbnails reach x 644 beside THE OFFICE, under a long case name at 1024. */}
+      {way !== null && (
+        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 84 }}>
+          <span data-file-way-on={way.to === "walk" ? "walk" : way.lead}>{wayLabel(way)}</span>
+        </ActionButton>
+      )}
       <Scenes left={200} bottom={20} />
     </div>
   );
@@ -401,12 +421,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const today = officeToday(act, obs.run.day, snap.told?.office ?? [], snap.told?.scene ?? null);
   const layout = floorLaid(officeNow(), today.props);
   const city = noirCity.acts[act];
-  const walk = keyOf(obs, "walkBeat");
-  const onlyWalk = walk !== null && obs.legal.length === 1;
+  // The day's one way on, when it has one (walking the beat, a forced day's lead): the door takes it, lit.
+  const way = dayWayOn(obs, store.game.content);
   const lamp = today.props.includes("landing_lamp");
   const papers = papersToday(act, obs.run.day, today);
   return (
-    <div data-region="office" data-hub="office" data-act={act} className="hub">
+    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
       <RunBar style={{ height: 36 }} />
       <Picture
@@ -438,11 +458,20 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} act={act} pic={pic} />
         </Hot>
-        {onlyWalk ? (
-          <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
-            <span data-thing="door" data-walk-door="true" />
+        {way !== null && props.file ? (
+          // Under the case file the file carries the way on (CaseFile); the door stays lit with no key.
+          <span className="hot hot-lit" aria-hidden="true" style={{ ...pos(thingRect(pic, "door")), position: "absolute", pointerEvents: "none" }}>
             <span className="hot-label" style={{ opacity: 1 }}>
-              GO OUT
+              {wayLabel(way)}
+            </span>
+          </span>
+        ) : way !== null ? (
+          // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
+          // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
+          <ActionButton actionKey={way.key} className="hot hot-lit" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
+            <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.lead })} />
+            <span className="hot-label" style={{ opacity: 1 }}>
+              {wayLabel(way)}
             </span>
           </ActionButton>
         ) : (
@@ -458,6 +487,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
         {act !== 3 && <IdasPaper pic={pic} act={act} />}
+        {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
         {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" layout={layout} />}
         {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" layout={layout} />}
@@ -617,6 +647,29 @@ function PaperFoot() {
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
   const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
   return <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+}
+
+/**
+ * Where the kit stands on the desk in Act 3 (Her Mark 4c, K4), as shares of the office picture: across the bare blotter
+ * and the desk to its left, above the deck's box (y 0.72) and right of the lamp's (x 0.27), so no thing's press is under
+ * it, bottoms on the blotter's foot.
+ */
+const BLOTTER_KIT = { x0: 0.29, x1: 0.445, top: 0.62, foot: 0.71 } as const;
+
+/** Act 3's bare blotter carrying the kit's pieces (K4), the book first, each its name under the pointer. */
+function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic: Rect; readonly act: number }) {
+  if (props.kit.length === 0) return null;
+  const b = BLOTTER_KIT;
+  const r: Rect = { x: b.x0 * props.pic.w, y: b.top * props.pic.h, w: (b.x1 - b.x0) * props.pic.w, h: (b.foot - b.top) * props.pic.h };
+  const size = Math.min(r.h, r.w / 4.4);
+  const pieces = [...props.kit.filter((p) => p.kind === "book"), ...props.kit.filter((p) => p.kind !== "book")];
+  return (
+    <span className="blotter-kit" data-region="blotter-kit" style={pos(r)}>
+      {pieces.map((p) => (
+        <PieceMark key={p.kind} piece={p} size={size} act={props.act} data={{ "blotter-piece": p.kind }} />
+      ))}
+    </span>
+  );
 }
 
 /** Act 2 from day 7: a gray kid glove across Ida's paper, over its witness line; pointed at, it names itself alone. */

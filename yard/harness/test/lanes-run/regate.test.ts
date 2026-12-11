@@ -77,6 +77,24 @@ describe("a stage refused at its end by a fault of the harness", () => {
     expect((await run.advance()).launches.map((l) => l.stage)).toContain("T2");
   });
 
+  // Regression (the third game's slice, 2026-12-11): a round fails with every check green when an open item's fields
+  // name what is not there (an ask never filed). That reading is the harness's too, but a regate was refused as "its
+  // last gate did not fail", and the only way on was the fix round.
+  it("reads again a round that failed on an open item's fields, once the ask it names is filed", async () => {
+    const item = { what: "a number waits on the harness", worst: 2, ask: ["T1-not-filed-yet"], band: "" };
+    const run = new DryRun({ name: "an open item names an ask not filed", stops: [], verdicts: {}, work: { "T1:1": { open: [item] } } });
+    made.push(run);
+    const fails: string[] = [];
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1"));
+    const failed = run.state().stages["T1"]!;
+    expect([failed.round, failed.status]).toEqual([2, "ready"]);
+    expect(failed.why).toMatch(/^open items name what is not there: .*which is not filed/);
+    expect(ofKind(run.journal(), "gate").find((r) => r.stage === "T1")).toMatchObject({ round: 1, blocking: [] });
+    // Nothing is fixed yet: the regate is allowed, reads the same, and the fix round stands.
+    const again = await run.advance({ regate: { stage: "T1", why: "read again, nothing changed" } });
+    expect(again.lines[0]).toMatch(/^regated T1: round 1's gate read again \(read again, nothing changed\) and failed again; round 2/);
+  });
+
   // Regression (the HA2 check, 2026-12-08): a lane's gate runs the lane's own checks, and a lane meets the trunk only at
   // its stage's end, after its gate. So a regate after a fix to a check (the second game's style stage: its art bands
   // read the harness's references, fixed on the trunk) read the lane's old check again and failed as before. The
