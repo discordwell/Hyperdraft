@@ -5,17 +5,19 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, legalAction, legalActions, newRun, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, intentHidden, legalAction, legalActions, newRun, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import check from "../../../harness/checks/mechanic/contract.check.ts";
 import plant from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
-import { FIGHT_KEYS, fightId } from "../content/keys.ts";
+import { pieceCaseId } from "../content/fights.ts";
+import { FIGHT_KEYS, fightId, thingId } from "../content/keys.ts";
 import type { FightKey } from "../content/keys.ts";
 import { STARTER, kindId } from "../mechanics/pen/cards.ts";
 import type { PenState } from "../mechanics/types.ts";
+import { inHand, play, read } from "./helpers/pen-fixture.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
 const DECK = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
@@ -60,6 +62,21 @@ describe("Tier 0's event fold as a fight starts on the Site's plan", () => {
     }
     expect(fights).toBeGreaterThan(100);
     expect(broken).toEqual([]);
+  });
+});
+
+// Regression (the map and forks units' finding, joined by the integrator, 2026-12-10): the map writes a room's hiders on
+// its case (`mech.pen.hides`), and the pen read only a thing's own data, so nothing in the pack hid and fork hidden
+// measured fights with no hider. The pen now reads both (pen/data.ts `hidersIn`).
+describe("promise 14 on the probe pack", () => {
+  it("promise 14: the coat rack's chair, a hider by its case's list, hides its intent until a card is aimed at it", () => {
+    const deck = Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false }));
+    const s0 = encounterState(game, { caseId: pieceCaseId({ key: "coat_rack" }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, DEV[0]!);
+    const chair = read(s0, game).enc.enemies.find((e) => e.enemy === thingId("chair"))!.uid;
+    const moth = read(s0, game).enc.enemies.find((e) => e.enemy === thingId("moth"))!.uid;
+    expect([intentHidden(read(s0, game), chair), intentHidden(read(s0, game), moth)]).toEqual([true, false]);
+    const s1 = play(s0, inHand(s0, "surprise", game)[0]!, chair, game).state;
+    expect(intentHidden(read(s1, game), chair)).toBe(false);
   });
 });
 

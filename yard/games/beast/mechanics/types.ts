@@ -43,6 +43,13 @@ export type ThingData = {
   readonly porter?: boolean;
 };
 
+/**
+ * A case's pen data (8): `hides`, the enemy ids in its room that hide there. A thing hides where its own data says so
+ * or where its case lists it (the coat rack's chair among the coats; content/fights.ts). The integrator, 2026-12-10:
+ * the map writes hiders on the case, so the pen reads both places (pen/data.ts `hidersIn`).
+ */
+export type CaseData = { readonly hides?: readonly string[] };
+
 // ---- a card: its faces' operations, and `mech.pen` on its definition (3) ------------------------------------------
 
 /** The plan's archetypes (7.1): a card's route. Core's `Archetype` names the first game's, so beast's is pen data. */

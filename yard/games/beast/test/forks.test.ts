@@ -16,6 +16,7 @@ import { game as pack } from "../content/index.ts";
 import { FIGHT_KEYS, fightId, thingId } from "../content/keys.ts";
 import { STARTER } from "../mechanics/pen/cards.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
+import { hidersIn } from "../mechanics/pen/data.ts";
 import { PEN_TUNING, penTuning } from "../mechanics/pen/tuning.ts";
 import type { ThingData } from "../mechanics/types.ts";
 import { DECKS_17, DECKS_24, DECK_NAMES, PLAIN7, ROUTE_FIVE, deckFor, pairOf } from "../players/decks.ts";
@@ -23,7 +24,7 @@ import type { Unit } from "../players/forks.ts";
 import { ACT_ORDER, FIGHTS, FORKS_FILE, POPULATIONS, Seats, applySets, armGame, fightSeed, hiderCases, playUnit, readForks, sortRecords, tallyOff } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import type { ActRecord, FightRecord, RunRecord, TurnRecord } from "../players/record.ts";
-import { hidersIn, penEvents, playRun, topClass, turnStartLoss } from "../players/record.ts";
+import { penEvents, playRun, topClass, turnStartLoss } from "../players/record.ts";
 import { ACT_SIZES, sized, sizedThing } from "../players/sizes.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };

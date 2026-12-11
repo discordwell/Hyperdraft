@@ -32,12 +32,13 @@ import { game as pack } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
 import { FIGHT_KEYS, fightId } from "../content/keys.ts";
 import { kindId } from "../mechanics/pen/cards.ts";
+import { hidersIn } from "../mechanics/pen/data.ts";
 import { penTuning } from "../mechanics/pen/tuning.ts";
 import type { DeckName } from "./decks.ts";
 import { DECKS_17, DECKS_24, PlaysEverything, deckFor, pairOf } from "./decks.ts";
 import * as M from "./measures.ts";
 import type { ActRecord, DeckEntry, FightRecord, Probes, RunRecord, Seat } from "./record.ts";
-import { NO_PROBES, fightStart, hidersIn, playFight, playRun } from "./record.ts";
+import { NO_PROBES, fightStart, playFight, playRun } from "./record.ts";
 import { sized } from "./sizes.ts";
 
 // ---- the forks file -------------------------------------------------------------------------------------------------
@@ -176,7 +177,7 @@ const actUnits = (seeds: readonly number[], decks: readonly (readonly [DeckName,
 
 const at = (decks: readonly DeckName[], size: ActNo): (readonly [DeckName, ActNo])[] => decks.map((d) => [d, size] as const);
 
-/** The map's fights that hold a hider (record.ts `hidersIn`: a thing that hides by its own data or by its case's list). */
+/** The map's fights that hold a hider (pen/data.ts `hidersIn`: a thing that hides by its own data or by its case's list). */
 export function hiderCases(game: Game): string[] {
   return Object.values(game.content.cases)
     .filter((c) => hidersIn(game, c.id).size > 0)

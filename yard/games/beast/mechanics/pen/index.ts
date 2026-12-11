@@ -12,7 +12,7 @@ import { caseDef, changeStacks, drawCards, faceOf, gainGold } from "../../../../
 import { RILED, trophyId } from "../../content/keys.ts";
 import type { Cell, Door, PenCardEv, PenRun, PenState, PenTuning, PressRules, TrophyKey } from "../types.ts";
 import { PEN } from "../types.ts";
-import { penCheck, penOps, thingOf } from "./data.ts";
+import { hidersIn, penCheck, penOps } from "./data.ts";
 import { frighten } from "./fright.ts";
 import { handSize } from "./hand.ts";
 import { burstPen, emptyPen, press, rattle, runners, scarecrow, shakeAll } from "./press.ts";
@@ -68,6 +68,12 @@ function openingBlock(es: EncSim, t: PenTuning): void {
   }
 }
 
+/** Whether a thing on the board hides in this fight: by its own data or its case's list (data.ts `hidersIn`; 8). */
+function hidesHere(es: EncSim, uid: number): boolean {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  return e !== undefined && hidersIn(es.game, es.enc.caseId).has(e.enemy);
+}
+
 /** A thing on the board, not behind the door: what Fright can reach (2.1). */
 const looseOn = (es: EncSim, pen: PenState): EnemyState[] => es.enc.enemies.filter((e) => !pen.inside.includes(e.uid));
 
@@ -110,7 +116,7 @@ function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: 
   switch (ev) {
     case "aimed": {
       // A hider is found by any card aimed at it (8, promise 14).
-      if (target !== null && thingOf(es.game, es.enc.enemies.find((e) => e.uid === target)?.enemy ?? "")?.hides === true && !pen.found.includes(target)) pen.found.push(target);
+      if (target !== null && hidesHere(es, target) && !pen.found.includes(target)) pen.found.push(target);
       return;
     }
     case "scare":
@@ -308,7 +314,7 @@ export const pen: Mechanic = {
   intentHidden: (es, s, enemy) => {
     if (penTuning(es.game).hidden === "none") return false;
     const e = es.enc.enemies.find((x) => x.uid === enemy);
-    return e !== undefined && thingOf(es.game, e.enemy)?.hides === true && !penOf(s).found.includes(enemy);
+    return e !== undefined && hidesHere(es, enemy) && !penOf(s).found.includes(enemy);
   },
   // Things caught over the things the fight writes; a burst takes back no catch, so it never falls (promise 20).
   progress: (es, s) => {

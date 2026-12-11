@@ -92,6 +92,14 @@ describe("19.3's breaks of pen.check, each planted as JSON and caught", () => {
     expect(found(loud, "thing", "says lock to the pen")).toBeDefined();
   });
 
+  it("a case whose hiders are not in its room, or are not a list, caught by pen.check", () => {
+    const [cid, c] = Object.entries(fixture.content.cases)[0]!;
+    const listing = (hides: Json): Game => withContent((x) => ({ ...x, cases: { ...x.cases, [cid]: { ...c, mech: { [PEN]: { hides } } } } }));
+    expect(penCheck(listing([c.enemies[0]!.enemy]))).toEqual([]);
+    expect(found(listing(["nobody"]), "case", "says nobody hides in it, and no nobody is in its room")).toBeDefined();
+    expect(found(listing(true), "case", "says hides with something other than a list")).toBeDefined();
+  });
+
   it("a card with no pen data that speaks to the pen, caught by pen.check", () => {
     const g = withCard("put_up_bars", (d) => {
       const { mech: _m, ...rest } = d;

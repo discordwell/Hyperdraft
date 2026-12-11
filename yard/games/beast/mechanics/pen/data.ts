@@ -1,9 +1,9 @@
 // The pen's content data, parsed at the boundary (types.ts `ThingData`, `CardData`), and the pen's `check` (11.1).
 // Owned by the T4 unit "pen".
 
-import type { CardDef, CardFace, EnemyDef, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardFace, CaseDef, EnemyDef, Game, Json, MechFault, Op } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
-import type { CardData, CardGroup, PenCardEv, Route, ThingClass, ThingData } from "../types.ts";
+import type { CardData, CardGroup, CaseData, PenCardEv, Route, ThingClass, ThingData } from "../types.ts";
 import { AIMED_EVS, CLASSES, PEN, PEN_CARD_EVS, PEN_ENEMY_EVS, ROUTES } from "../types.ts";
 
 const GROUPS: readonly CardGroup[] = ["starter", "plain", "pot", "days", "hype", "held", "variety", "dare"];
@@ -49,6 +49,33 @@ export function parseCard(raw: Json | undefined): CardData | string {
   return { group: group as CardGroup, ...(route === undefined ? {} : { route: route as Route }), loud: { base: loud["base"], upgraded: loud["upgraded"] } };
 }
 
+/** A case's `mech.pen`, or why it does not parse: `hides`, a list of enemy ids, and nothing else. */
+export function parseCase(raw: Json | undefined): CaseData | string {
+  if (raw === undefined) return {};
+  if (!isObj(raw)) return "is not a record";
+  const bad = extra(raw, ["hides"]);
+  if (bad !== null) return bad;
+  const hides = raw["hides"];
+  if (hides === undefined) return {};
+  if (!Array.isArray(hides) || !hides.every((x) => typeof x === "string")) return "says hides with something other than a list of enemy ids";
+  return { hides: hides as readonly string[] };
+}
+
+/** The enemy ids of a case's room: its first wave's and every written wave's. */
+const roomOf = (c: CaseDef): readonly string[] => [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string);
+
+/**
+ * The enemy ids that hide in a case (8, promise 14): a thing whose own data says it hides, or one the case's
+ * `mech.pen.hides` lists. Empty for a case the game does not hold.
+ */
+export function hidersIn(game: Game, caseId: string): ReadonlySet<string> {
+  const c = (game.content.cases as Readonly<Record<string, CaseDef | undefined>>)[caseId];
+  if (c === undefined) return new Set();
+  const parsed = parseCase(c.mech?.[PEN]);
+  const listed = new Set(typeof parsed === "string" ? [] : (parsed.hides ?? []));
+  return new Set(roomOf(c).filter((e) => listed.has(e) || thingOf(game, e)?.hides === true));
+}
+
 /** A thing's data in this game, or null for an enemy with none (the check reports it). */
 export function thingOf(game: Game, enemy: EnemyDef | string): ThingData | null {
   const def = typeof enemy === "string" ? (game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy] : enemy;
@@ -76,7 +103,8 @@ export function loudOf(face: CardFace): number {
 }
 
 /**
- * The pen's check (11.1, 19.3's last rows): every enemy has a strain and a class in its `mech.pen`; every card's pen
+ * The pen's check (11.1, 19.3's last rows): every enemy has a strain and a class in its `mech.pen`; a case's `mech.pen`
+ * lists as hiders only things in its room; every card's pen
  * operation names an event the pen knows (`PEN_CARD_EVS`); every card carrying an event of `AIMED_EVS` leads with
  * `aimed` and no card without a target carries it; a card's `loud` operation is its last and agrees with its data's
  * Loud number at each face; every power (`megaphone`, `chain`) is used up; no card lowers a thing's health but through
@@ -97,6 +125,13 @@ export function penCheck(game: Game): readonly MechFault[] {
         if (!PEN_ENEMY_EVS.includes(op.ev as never)) fault("thing", `enemies.${id}.pattern.${action.id}`, `${def.name}'s move ${action.name} says ${op.ev} to the pen, which knows only ${PEN_ENEMY_EVS.join(", ")}`);
       }
     }
+  }
+
+  // A case's hiders parse, and each is a thing in its room (8).
+  for (const [id, c] of Object.entries(game.content.cases as Readonly<Record<string, CaseDef>>)) {
+    const parsed = parseCase(c.mech?.[PEN]);
+    if (typeof parsed === "string") fault("case", `cases.${id}.mech.${PEN}`, `${c.name}'s pen data ${parsed}`);
+    else for (const e of parsed.hides ?? []) if (!roomOf(c).includes(e)) fault("case", `cases.${id}.mech.${PEN}.hides`, `${c.name} says ${e} hides in it, and no ${e} is in its room`);
   }
 
   for (const [id, def] of Object.entries(game.content.cards as Readonly<Record<string, CardDef>>)) {

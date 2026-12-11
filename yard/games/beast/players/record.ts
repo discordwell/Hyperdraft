@@ -20,6 +20,7 @@ import { SCHEMA, caseDef, cloneState, contentHash, createLog, encSim, endTurnThr
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import type { DareState, PenState, ThingClass, ThingData } from "../mechanics/types.ts";
+import { hidersIn } from "../mechanics/pen/data.ts";
 import { CLASSES, DARE, PEN } from "../mechanics/types.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
@@ -129,19 +130,6 @@ export function thingData(game: Game, enemy: string): ThingData | undefined {
   return game.content.enemies[enemy as keyof Game["content"]["enemies"]]?.mech?.[PEN] as ThingData | undefined;
 }
 
-/**
- * The enemy ids that hide in a case: a thing whose own data says it hides (types.ts `ThingData.hides`), or one the
- * case's `mech.pen.hides` lists (the map's pieces name them there, content/fights.ts).
- */
-export function hidersIn(game: Game, caseId: string): ReadonlySet<string> {
-  const c = game.content.cases[caseId as CaseId];
-  if (c === undefined) return new Set();
-  const listed = (c.mech?.[PEN] as { readonly hides?: unknown } | undefined)?.hides;
-  const named = new Set(Array.isArray(listed) ? listed.filter((x): x is string => typeof x === "string") : []);
-  const all = [...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string);
-  return new Set(all.filter((e) => named.has(e) || thingData(game, e)?.hides === true));
-}
-
 /** The cards that open a dare: either face carries the dare's operation. */
 export function dareCards(game: Game): ReadonlySet<string> {
   const out = new Set<string>();
@@ -249,7 +237,7 @@ const quiet = createLog(false);
 /** One fight's track while it is played. */
 type Track = {
   readonly caseId: string;
-  /** The enemy ids that hide in this case (`hidersIn`). */
+  /** The enemy ids that hide in this case (pen/data.ts `hidersIn`). */
   readonly hide: ReadonlySet<string>;
   readonly hpStart: number;
   readonly turns: TurnRecord[];
