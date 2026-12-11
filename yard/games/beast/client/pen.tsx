@@ -160,7 +160,7 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
   const out = outcomeOf(p, props.plan, pv);
   const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days make a bar the rattle can't take.` : p.days >= p.lockAt ? "When you end the turn the door locks by itself on whatever is in the pen." : `At ${p.lockAt} the door locks by itself on whatever is in the pen.`;
   return (
-    <div data-region="pen" data-plate-of="pen" role="group" aria-label="The pen" className="plate" style={{ ...at(props.spot), display: "flex", alignItems: "center", gap: 14, padding: "4px 12px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: "var(--radius)", fontSize: "var(--fs-lg)", zIndex: "var(--z-live)" }}>
+    <div data-region="pen" role="group" aria-label="The pen" className="plate" style={{ ...at(props.spot), display: "flex", alignItems: "center", gap: 14, padding: "4px 12px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: "var(--radius)", fontSize: "var(--fs-lg)", zIndex: "var(--z-live)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
         <Count glyph="bars" n={p.bars} field={VALUE.bars} ghost={ghost(p.bars, pv?.bars)} tip={{ title: `Bars ${p.bars}`, line: `The pen holds while its bars are at least what's inside pushes with.${holdsMore}${ahead === null ? "" : ` ${ahead}`}` }} />
         <span aria-hidden="true" style={{ opacity: 0.6 }}>
@@ -259,7 +259,8 @@ export function DiscFace(props: { readonly size: number }) {
 
 /**
  * The play disc (2.4, LN17): the control that ends the turn with the door in force, carrying the press's key. Its chip
- * says "End turn" (LN24: the control keeps its plain words); its tooltip and accessible name are what the press will do.
+ * says END TURN, in the shell's capitals for a control's words (LN24: the control keeps its plain words; the shell's
+ * dress spec reads exactly that); its tooltip and accessible name are what the press will do.
  * Its face is the dress's drawing of the disc (dress.tsx `endTurn`), else the disc drawn here. During a pending choice
  * DONE stands in its place (fight.tsx).
  */
@@ -271,7 +272,7 @@ export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly 
   return (
     <ActionButton actionKey={props.pressKey} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ ...at(box), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: props.label.y - props.disc.y - size, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
       <span style={{ width: size, height: size, display: "grid", placeItems: "center", flex: "none" }}>{props.face ?? <DiscFace size={size} />}</span>
-      <span className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: props.label.h, padding: "0 12px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: props.label.h / 2, fontSize: "var(--fs-lg)" }}>End turn</span>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: props.label.h, padding: "0 12px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: props.label.h / 2, fontSize: "var(--fs-lg)" }}>END TURN</span>
     </ActionButton>
   );
 }

@@ -296,7 +296,7 @@ describe("the fight page", () => {
     expect(disc[0]).toContain(`data-action-key="${KEY.press(t.door)}"`);
     expect(disc[0]).toContain(`aria-label="${html(t.plans[t.door]!.name)}"`);
     const after = markup.split(disc[0]!)[1]!.split("</button>")[0]!;
-    expect(after).toContain(">End turn<");
+    expect(after).toContain(">END TURN<");
     // The joke stands by the disc and outside it (LN27).
     expect(after).not.toContain("data-dress");
     expect(markup).toContain('data-region="by-end-turn"');
@@ -383,6 +383,16 @@ describe("the fight page", () => {
       const p = l.figures.find((x) => x.id === f.id)!;
       expect(f.feet.x + scene.rect.x).toBeCloseTo(p.plate.x + p.plate.w / 2, 0);
     }
+  });
+
+  // The input loop's start spec read the pen's plate as the plate of a figure "pen" that no stage draws (the integrator,
+  // 2026-12-11): a plate marked as a figure's is one of the stage's figures, and the pen is none.
+  it("marks as a figure's plate only the plates of the figures the stage stands", () => {
+    const { markup, model, box } = render(example(), 1024, 768);
+    const ids = new Set(sceneOf(model, box)!.figures.map((f) => f.id as string));
+    const plated = [...markup.matchAll(/data-plate-of="([^"]+)"/g)].map((m) => m[1]!);
+    expect(plated.length).toBeGreaterThan(0);
+    expect(plated.filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it("names each figure on the stage behind a hover", () => {

@@ -150,10 +150,10 @@ describe("the end-turn control keeps its words", () => {
     const control = markup(
       <button type="button" data-control="end-turn">
         {DRESS.endTurn}
-        <span>End turn</span>
+        <span>END TURN</span>
       </button>,
     );
-    expect(textOf(control)).toBe("End turn");
+    expect(textOf(control)).toBe("END TURN");
     expect(tokens(textOf(markup(DRESS.endTurn)))).toEqual([]);
   });
   it("hides nothing: neither the disc nor the joke carries a style sheet", () => {

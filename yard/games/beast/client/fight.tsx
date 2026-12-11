@@ -251,8 +251,16 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
       className="plate"
       role="group"
       aria-label={`${t.name}, Fright ${t.fright} of nerve ${t.nerve}`}
-      onPointerEnter={() => props.onOver(true)}
-      onPointerLeave={() => props.onOver(false)}
+      // The plate's own hover is the tooltip's too when the tooltip is the plate's: a handler set here alone would stand in
+      // place of the tooltip's, and its tooltip would never open on entering (the input loop's tip spec, 2026-12-11).
+      onPointerEnter={(e) => {
+        if (props.actionKey === null) tip.onPointerEnter(e);
+        props.onOver(true);
+      }}
+      onPointerLeave={(e) => {
+        if (props.actionKey === null) tip.onPointerLeave(e);
+        props.onOver(false);
+      }}
       style={{ ...at(props.rect, { height: undefined, minHeight: props.rect.h }), display: "flex", alignItems: "flex-start", padding: 3, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
       {props.actionKey !== null ? (
