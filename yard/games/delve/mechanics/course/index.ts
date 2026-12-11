@@ -141,13 +141,15 @@ function init(es: EncSim): Json {
   const pi = placeIndex(place);
   const data = caseData(es.game, es.enc.caseId);
   const ore = data?.seam?.ore ?? t.seamOre[pi]!;
-  // The first hand (2.12): up to `firstHand` of the cards that stand go to the top of the pile, in the shuffle's order.
-  // The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps its order.
+  // The first hand (2.12; round 6, promise 20): up to `firstHand` of the cards that stand go to the top of the pile, a
+  // spike first (the first the shuffle gave) and then the rest in the shuffle's order: a road's scaler must stand before
+  // its kind pays. The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps
+  // its order.
   const pile = es.enc.piles.unseen;
-  const first = pile.filter((u) => {
-    const k = cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
-    return k === "stands" || k === "spike";
-  }).slice(0, Math.max(0, t.firstHand));
+  const kind = (u: CardUid) => cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
+  const built = pile.filter((u) => kind(u) === "stands" || kind(u) === "spike");
+  const spike = built.find((u) => kind(u) === "spike");
+  const first = (spike === undefined ? built : [spike, ...built.filter((u) => u !== spike)]).slice(0, Math.max(0, t.firstHand));
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
   const c: CourseState = {
     place,
@@ -195,9 +197,10 @@ function observe(es: EncSim, s: Json): Json {
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
   const name = (card: string) => es.game.content.cards[card as never]?.name ?? card;
+  const grows = (b: Built) => r.data(b.card).spike?.grows ?? 0;
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike" },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,
@@ -206,7 +209,8 @@ function observe(es: EncSim, s: Json): Json {
     place: c.place,
     len: c.len,
     blocks,
-    beside: c.built.filter((b) => b.at < 0).map((b) => ({ uid: b.uid, name: name(b.card) })),
+    // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
+    beside: c.built.filter((b) => b.at < 0).map((b) => ({ uid: b.uid, name: name(b.card), n: b.n, grows: grows(b) })),
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
@@ -242,17 +246,28 @@ const RULES: readonly MechRule[] = [
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left." },
   { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
-  // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53).
-  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights." },
+  // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) and
+  // Light the Room (LN92 (2), LN87, LN88) stand beside the course as a Lampstone does, and fire there (2.5, 6.1).
+  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
-  { id: "course.spike", text: "A spike stands, fires at every Work with no further act, adds to its own number with no top, and rings." },
+  // Round 5 (16.0 item 7): a spike grows or counts, never both, never neither (`check` holds it).
+  { id: "course.spike", text: "A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires, as Light the Room and Struck Lode do, or reads a count, as Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count." },
+  // Round 5 (2.4, "What a card counts" and "The rise"; 16.0 item 7): what a road counts, and the rise. A `stacks` rule.
+  { id: "course.count", text: "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's." },
+  // Rounds 5 and 6 (section 3, promise 28; foldFresh "whole" as decided). An `exact` rule.
+  { id: "course.fold-strike", text: "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Two Folds do not add up: the larger counts." },
+  // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
+  // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
+  // first-Work kill (LN74). An `exact` rule.
+  { id: "course.temper-row", text: "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 3 tiers higher for each step of the worked edges laid, so 3, 9 and 18 for one to three. A worked edge is one of bluesilver or better. In the Work it is laid it lifts only the edges to its right, one step fewer: 3 for two, 9 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge." },
   { id: "course.guard-first", text: "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them." },
   { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, in the shuffle's order." },
+  // Round 6 (2.12, promise 20): a spike first.
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, a spike first, then in the shuffle's order." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },

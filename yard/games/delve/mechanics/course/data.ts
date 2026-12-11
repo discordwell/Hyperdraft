@@ -5,9 +5,9 @@
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
-import { faceOf as cardFaceOf, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
+import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
-import { COURSE, PLACES } from "../types.ts";
+import { COURSE, DELVE_ARCHETYPES, FEED_KINDS, PLACES, WORKED } from "../types.ts";
 import type { RowWords } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -23,7 +23,6 @@ const isInt = (v: Json | undefined): v is number => typeof v === "number" && Num
 const isNum = (v: Json | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 const KINDS = ["edge", "move", "stands", "spike"] as const;
-const ARCHES = ["edge", "mason", "lamplight", "lode"] as const;
 const WHO = ["front", "farthest", "every", "lit", "night"] as const;
 const WHERE = ["next", "right"] as const;
 const COUNT = ["oreDug", "own"] as const;
@@ -32,7 +31,7 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
 /** The fields of each op besides `op`, each with its test. */
 const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
-  hitStanding: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  hitStanding: { who: (v) => one(WHO, v), size: (v) => isSize(v), count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
   guard: { size: (v) => isSize(v) },
   tier: { at: (v) => one(WHERE, v), n: isInt },
@@ -42,8 +41,8 @@ const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Jso
   topple: { who: (v) => one(WHO, v) },
   stone: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
   light: {},
-  edgeTier: { at: (v) => one(WHERE, v), per: isNum },
-  foldMend: { per: isNum, who: (v) => one(WHO, v) },
+  edgeTier: { count: (v) => v === WORKED },
+  foldMend: { who: (v) => one(WHO, v), count: (v) => one(FEED_KINDS, v), from: (v) => isInt(v) && v >= 1 },
   loose: { n: isInt },
   oreHits: { who: (v) => one(WHO, v), per: isNum },
 };
@@ -82,16 +81,22 @@ function parseOp(v: Json, where: string, out: string[]): void {
 export function parseCardData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCardData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a card the course lays says what it is on the course`] };
-  strays(v, ["kind", "arch", "digs", "usedUp", "ops", "wall", "spike"], where, out);
+  strays(v, ["kind", "arch", "feeds", "beside", "digs", "usedUp", "ops", "wall", "spike"], where, out);
   const kind = v["kind"];
   if (!one(KINDS, kind)) out.push(`${where}.kind is not one of ${KINDS.join(", ")}`);
-  if (v["arch"] !== undefined && !one(ARCHES, v["arch"])) out.push(`${where}.arch is not one of ${ARCHES.join(", ")}`);
+  if (v["arch"] !== undefined && !one(DELVE_ARCHETYPES, v["arch"])) out.push(`${where}.arch is not one of ${DELVE_ARCHETYPES.join(", ")}`);
   if (v["digs"] !== undefined && !(isInt(v["digs"]) && v["digs"] >= 1)) out.push(`${where}.digs is not a whole number from 1`);
   if (v["usedUp"] !== undefined && v["usedUp"] !== true) out.push(`${where}.usedUp is true or absent`);
   const ops = v["ops"];
   if (!Array.isArray(ops)) out.push(`${where}.ops is not a list`);
   else ops.forEach((op, i) => parseOp(op, `${where}.ops[${i}]`, out));
   const built = kind === "stands" || kind === "spike";
+  // Round 5's kinds and round 4 of T4's `beside` (types.ts): a road counts only a thing that stands, and only a thing
+  // that is built can stand beside the course.
+  if (v["feeds"] !== undefined && !one(FEED_KINDS, v["feeds"])) out.push(`${where}.feeds is not one of ${FEED_KINDS.join(", ")}`);
+  else if (v["feeds"] !== undefined && kind !== "stands") out.push(`${where}.feeds is on a card that does not stand (${String(kind)}): a road counts what stands`);
+  if (v["beside"] !== undefined && typeof v["beside"] !== "boolean") out.push(`${where}.beside is true, false or absent`);
+  else if (v["beside"] === true && !built) out.push(`${where}.beside is on a card that is not built (${String(kind)})`);
   if (v["usedUp"] === true && kind === "spike") out.push(`${where}: a spike is never used up; it stands for the fight`);
   else if (v["usedUp"] === true && kind === "stands") out.push(`${where}: a built thing leaves its block only by Topple, never used up`);
   const wall = v["wall"];
@@ -106,7 +111,11 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!isObj(spike)) out.push(`${where}: a spike with no ring: every spike carries its bill`);
     else {
       strays(spike, ["grows", "ring"], `${where}.spike`, out);
-      if (!(isInt(spike["grows"]) && spike["grows"] >= 1)) out.push(`${where}.spike.grows is not a whole number from 1: a spike adds to its number at every Work`);
+      // Round 5: a spike grows (Light the Room, Struck Lode) or counts (Raise the Fold, Temper), never both, never neither.
+      const counts = Array.isArray(ops) && ops.some((o) => isObj(o) && (o["op"] === "foldMend" || o["op"] === "edgeTier"));
+      if (!(isInt(spike["grows"]) && spike["grows"] >= 0)) out.push(`${where}.spike.grows is not a whole number from 0`);
+      else if (spike["grows"] > 0 && counts) out.push(`${where}: a spike that grows and counts: it reads a count or adds to its number at every Work, not both`);
+      else if (spike["grows"] === 0 && !counts) out.push(`${where}: a spike that neither grows nor counts: it adds to its number at every Work or reads a count`);
       if (!one(["ring", "ore"] as const, spike["ring"])) out.push(`${where}: a spike with no ring: every spike carries its bill`);
     }
   }
@@ -201,7 +210,7 @@ export function dataFn(game: Game): (card: string) => CourseCardData {
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game) };
 }
 
 /** The course's state in the fight on screen. */
@@ -345,6 +354,14 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
+  // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
+  if (!["whole", "base", "none"].includes(t.foldFresh)) at("foldFresh", `foldFresh is "whole", "base" or "none"`);
+  if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
+  if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
+  if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
+  if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
+  if (!["worked", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "worked" or "place"`);
+  if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   if (t.ravenous > 0 && !statusTableOf(game).some((d) => d.id === RAVENOUS && d.behaviour === "hitBonus"))
     at("ravenous", `the caves' dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
   return out;

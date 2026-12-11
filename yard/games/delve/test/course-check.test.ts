@@ -1,5 +1,7 @@
 // `course.check` (T4 unit course; synthesis 6.1 and 16.3): the course's data on content holds the rules, and each
 // way to break them, planted as JSON on the fixture, is a fault. The same breaks written in TypeScript do not compile.
+// T4 round 4 adds round 5's and round 6's: a spike grows or counts, a road's kind (`feeds`), `beside`, the three
+// scalers' ops in their new shapes, and the roads' tuning keys (16.0 item 5).
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyDef, Game, Json, MechFault } from "../../../packages/core/src/index.ts";
@@ -42,8 +44,8 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
 
   it("break: a spike with a top (Temper stops at three), on its spike data or on its op, caught by course.check", () => {
     const temper = json(KINDS.temper.course);
-    expect(found(withCard("temper", { ...temper, spike: { grows: 1, ring: "ring", top: 3 } }), "card", "has a top")).toBeDefined();
-    expect(found(withCard("temper", { ...temper, ops: [{ op: "edgeTier", at: "right", per: 1, top: 3 }] }), "card", "has a top")).toBeDefined();
+    expect(found(withCard("temper", { ...temper, spike: { grows: 0, ring: "ring", top: 3 } }), "card", "has a top")).toBeDefined();
+    expect(found(withCard("temper", { ...temper, ops: [{ op: "edgeTier", count: "worked", top: 3 }] }), "card", "has a top")).toBeDefined();
   });
 
   it("break: a spike marked used up, caught by course.check", () => {
@@ -110,11 +112,77 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found({ ...fixture, statuses: fixture.statuses!.filter((d) => d.id !== "ravenous") }, "tuning", "no status ravenous")).toBeDefined();
   });
 
+  // Round 5 (16.0 item 5; 16.3): a spike grows (Light the Room, Struck Lode) or counts (Raise the Fold, Temper).
+  it("break: a spike that neither grows nor counts, and one that does both, caught by course.check", () => {
+    const temper = json(KINDS.temper.course);
+    expect(found(withCard("temper", { ...temper, ops: [] }), "card", "a spike that neither grows nor counts")).toBeDefined();
+    expect(found(withCard("fold", { ...json(KINDS.fold.course), spike: { grows: 1, ring: "ring" } }), "card", "a spike that grows and counts")).toBeDefined();
+    expect(found(withCard("temper", { ...temper, spike: { grows: 1, ring: "ring" } }), "card", "a spike that grows and counts")).toBeDefined();
+    expect(found(withCard("lightroom", { ...json(KINDS.lightroom.course), spike: { grows: -1, ring: "ring" } }), "card", "grows is not a whole number from 0")).toBeDefined();
+  });
+
+  it("break: a card whose `feeds` names no road's kind, or that feeds a road and does not stand, caught by course.check", () => {
+    expect(found(withCard("wall", { ...json(KINDS.wall.course), feeds: "tower" }), "card", "feeds is not one of cairn, wall")).toBeDefined();
+    expect(found(withCard("drive", { ...json(KINDS.drive.course), feeds: "cairn" }), "card", "feeds is on a card that does not stand (move)")).toBeDefined();
+    expect(found(withCard("temper", { ...json(KINDS.temper.course), feeds: "wall" }), "card", "feeds is on a card that does not stand (spike)")).toBeDefined();
+  });
+
+  it("break: `beside` on a card that is not built, or not a yes or no, caught by course.check; `beside: false` is fork light-room's arm, and no fault", () => {
+    expect(found(withCard("pick", { ...json(KINDS.pick.course), beside: true }), "card", "beside is on a card that is not built (edge)")).toBeDefined();
+    expect(found(withCard("lamp", { ...json(KINDS.lamp.course), beside: "yes" }), "card", "beside is true, false or absent")).toBeDefined();
+    expect(faults(withCard("lightroom", { ...json(KINDS.lightroom.course), beside: false }))).toEqual([]);
+  });
+
+  // The scalers' ops before round 5 (T4 round 3's data): each field the course no longer reads is refused by name, so a
+  // card written to the old shape is a fault and never fires as nothing.
+  it("break: Temper's round 4 op (`edgeTier` reaching to the right, `per` 1), caught by course.check as fields it does not know", () => {
+    const old = { ...json(KINDS.temper.course), ops: [{ op: "edgeTier", at: "right", per: 1 }] };
+    expect(found(withCard("temper", old), "card", "(edgeTier) has a field the course does not know: at")).toBeDefined();
+    expect(found(withCard("temper", old), "card", "(edgeTier) has a field the course does not know: per")).toBeDefined();
+    expect(found(withCard("temper", old), "card", "(edgeTier) has no proper count")).toBeDefined();
+    expect(found(withCard("temper", { ...old, ops: [{ op: "edgeTier", count: "worked", at: "right", per: 1 }] }), "card", "has a field the course does not know: at")).toBeDefined();
+  });
+
+  it("break: the Fold's round 4 op (`foldMend` with `per`), and a count that pays from no wall, caught by course.check", () => {
+    const fold = json(KINDS.fold.course);
+    expect(found(withCard("fold", { ...fold, ops: [{ op: "foldMend", who: "front", count: "wall", from: 2, per: 4 }] }), "card", "(foldMend) has a field the course does not know: per")).toBeDefined();
+    expect(found(withCard("fold", { ...fold, ops: [{ op: "foldMend", per: 4, who: "front" }] }), "card", "(foldMend) has no proper count")).toBeDefined();
+    expect(found(withCard("fold", { ...fold, ops: [{ op: "foldMend", who: "front", count: "wall", from: 0 }] }), "card", "(foldMend) has no proper from")).toBeDefined();
+    expect(found(withCard("fold", { ...fold, ops: [{ op: "foldMend", who: "front", count: "edge", from: 2 }] }), "card", "(foldMend) has no proper count")).toBeDefined();
+  });
+
+  it("break: Drive Home's round 4 op (`hitStanding` counting every thing, with no kind and no base), caught by course.check", () => {
+    const old = { ...json(KINDS.drive.course), ops: [{ op: "hitStanding", who: "front", size: { m: 1, plus: 0 } }] };
+    expect(found(withCard("drive", old), "card", "(hitStanding) has no proper count")).toBeDefined();
+    expect(found(withCard("drive", old), "card", "(hitStanding) has no proper base")).toBeDefined();
+    expect(found(withCard("drive", { ...old, ops: [{ op: "hitStanding", who: "front", size: { m: 1, plus: 0 }, count: "cairn", base: -1 }] }), "card", "(hitStanding) has no proper base")).toBeDefined();
+  });
+
+  it("each road's tuning key out of its set is a fault: the Fold's first strike and shape, Topple under a Fold, Temper's step, ring, bar and Work of setting", () => {
+    const bad: readonly [string, Record<string, unknown>][] = [
+      ["foldFresh", { foldFresh: "half" }],
+      ["foldShape", { foldShape: "cube" }],
+      ["toppleFold", { toppleFold: -1 }],
+      ["temperPer", { temperPer: 0 }],
+      ["temperRings", { temperRings: "yes" }],
+      ["temperBar", { temperBar: "tier" }],
+      ["temperSet", { temperSet: "never" }],
+    ];
+    for (const [key, change] of bad) expect([key, faults(withTuning(change as never)).map((f) => f.path)]).toEqual([key, [`content.tuning.mech.course.${key}`]]);
+    // Every arm the forks name is in its set (bible/forks.json mason-blow, temper-step).
+    for (const change of [{ foldFresh: "base" }, { foldFresh: "none" }, { foldShape: "square" }, { toppleFold: 1 }, { temperPer: 2 }, { temperRings: false }, { temperBar: "place" }, { temperSet: "waits" }, { temperSet: "whole" }])
+      expect([change, faults(withTuning(change as never))]).toEqual([change, []]);
+  });
+
   it("the same breaks written in TypeScript do not compile", () => {
     // @ts-expect-error: a word that points left is not a `Where`.
     const left: CourseCardData = { kind: "edge", ops: [{ op: "tier", at: "prev", n: 1 }] };
     // @ts-expect-error: a spike has no top.
     const top: CourseCardData = { kind: "spike", ops: [], spike: { grows: 1, ring: "ring", top: 3 } };
-    expect([left, top]).toHaveLength(2);
+    // @ts-expect-error: Temper's op reaches no block of its own: where it stands is its reach (round 5).
+    const reach: CourseCardData = { kind: "spike", ops: [{ op: "edgeTier", count: "worked", at: "right" }], spike: { grows: 0, ring: "ring" } };
+    // @ts-expect-error: a road counts a kind it names, and no other.
+    const kind: CourseCardData = { kind: "stands", feeds: "tower", ops: [] };
+    expect([left, top, reach, kind]).toHaveLength(4);
   });
 });
