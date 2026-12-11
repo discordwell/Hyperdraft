@@ -242,7 +242,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       const v = value.get(payload)!;
       if (v > best.value + 1e-9) best = { value: v, payload };
       if (leaf.enc.outcome === "victory") return Number.MAX_VALUE;
-      if (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) return -Number.MAX_VALUE;
+      // A row that loses is ranked by the foes as any other: the first cards of a row that fells the foe before its blow
+      // lose like every short row (the cheaper census player's worst turns, +1,237 to +1,293 HP, were such rows).
       return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
     });
   }

@@ -98,3 +98,26 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   15.5 against 24.0, hub 15.5 against 16.4). Theory: 88 to 95, about 1%, trusted: right on all three.
   The worst five turns (+1241 to +1292 HP) are the loss plateau the brief names: "Work, laying no card" where the
   wider lays a row that lives. Every short row loses (-1000, health clamped at 0), so the beam keeps the first ties.
+- 8ec118c4f the loss plateau (loss-plateau.test.ts red before). t2 beam 10 with both mends, module order, zdelve4: 20/200
+  (24 before; theory 35 to 45: wrong, the forge order is what wins runs there). Plateau probe with both mends at both
+  widths, beam 10 vs 50: 8.1% beaten (9.2% before at both). A trusted player needs the wide fights: beam 60 read 1.2%.
+- Theory for the cheaper run search (p4 hub, fights beam 60, rollouts beam 4, 2 samples, horizon 0): about 80 of 200
+  at about 1.5 s a run a thread.
+- READ the cheaper run search (p4 hub, fights beam 60, rollouts beam 4, 2 samples, horizon 0): 88/200, 15.5 raises,
+  280 s wall, 2.8 s a run a thread (theory 80 at 1.5 s: wins right, cost wrong; the full p4 is 5.3).
+- Theory for its sim:cause: turns about 1.2% (the fights are the strongest's), runs won within a few of the wider
+  player's, trusted.
+- Theories for HS's readings again with the cheap run search (zdelve4 = HS's "player that digs" build; scratch bins
+  yard-ht-scratch/a/bins with YARD_HT_PLAYER):
+  - boss (24 confirm runs, 3 shuffles): every boss and elite about 0% idle, as HS read (264 fights, 0%); the stronger
+    player meets the bosses more often, so more fights.
+  - growth (100 runs an arm): fails, more clearly than HS's digging player (none 12.5% runs won against 0.5%): taking
+    none about 44% runs won, every first offer about 10%, at random about 20%.
+  - census (Light the Room, Struck Lode, Pick; 100 runs an arm; strongest only): the starter wins about 44%; a place
+    costs 10 to 15 points of runs won; Light the Room fails (HS: passes the fights line, runs won -2.0); Struck Lode
+    stands (feeds; it may now pay outright); Pick passes as feeding (HS: fails, -3.0 points).
+- READ sim:cause of the cheap run search (fights beam 60 with both mends, rollouts beam 4/2 samples/horizon 0; 953 s):
+  runs won 0.440 -> 0.455 wider, +0.015 [-0.007, +0.037]; turns 137 of 11193 (1.2%): TRUSTED (theory right). But its
+  worst turns are still "laying no card" (or one wall) against a row with Drive Home: rows that live because they fell
+  the foe before it hits. Every short row loses by the same blow, so the shortfall ties, and the kill probe sent every
+  losing row to the bottom. Mend: the kill probe ranks a losing row by the foes' health too.

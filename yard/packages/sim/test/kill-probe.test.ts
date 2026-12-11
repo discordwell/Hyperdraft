@@ -38,8 +38,8 @@ const game: Game = {
   rules: { ...fixture.rules, mechanics: { defining: fixture.rules.mechanics.defining } },
 };
 
-function start(): GameState {
-  const setup: EncounterSetup = { caseId: OGRE_CASE.id, difficulty: "regular", soured: false, deck: [STRIKE, STRIKE, STRIKE, GUARD].map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 };
+function start(hp = 60): GameState {
+  const setup: EncounterSetup = { caseId: OGRE_CASE.id, difficulty: "regular", soured: false, deck: [STRIKE, STRIKE, STRIKE, GUARD].map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp };
   return encounterState(game, setup, 7);
 }
 
@@ -65,5 +65,14 @@ describe("the kill probe", () => {
     endTurnThroughEnemyTurn(after, leaf.payload);
     expect(after.enc.outcome).toBe("victory");
     expect(payloadsOf(game).cards(leaf.payload)).toHaveLength(3);
+  });
+
+  it("where every row short of the felling one loses to the club, the probe still grows toward the felling row", () => {
+    // At 10 health the Ogre's club kills through any stack short of felling him: every short row loses alike.
+    const s10 = start(10);
+    const leaf = leafValue(game, s10, EVAL_WEIGHTS, { steps: 0 }, false, NO_CONTEXT, 1);
+    const after = simOf(game, s10);
+    endTurnThroughEnemyTurn(after, leaf.payload);
+    expect(after.enc.outcome).toBe("victory");
   });
 });
