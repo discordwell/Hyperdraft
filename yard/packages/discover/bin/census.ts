@@ -6,7 +6,7 @@
 // starter and the card; the starter and a card that is never played. Then every card a rule that deals cards first
 // reached, dealt as any other card. Writes FILE (default <runs>/<game>/lab/census.json for a game id,
 // packages/discover/out/<export>-census.json otherwise), the runs a check reads, and FILE with .md: the judgement at the
-// line in targets.ts, card by card, with the theory of why for each card that fails. Each arm holds its slots of the
+// line in targets.ts, card by card, with why each card that fails does, as measured. Each arm holds its slots of the
 // machine's worker lock; chunks are kept in the cache folder (default beside FILE), so a stopped census starts again
 // where it was. The result is stale when the game's content, its engine or the players' code changes.
 
