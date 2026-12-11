@@ -119,6 +119,20 @@ describe("every sentence the wiki builds from a flag (4d item 2)", () => {
     expect(bad).toEqual([]);
   });
 
+  // The 4d look: the flags page said "the Graves does “Hesitate”", an article before a man's name, and the Ball's page
+  // listed "The special police's pay" with its capital in the middle of the list.
+  it("says a man by his name with no article, and lists a held thing's name mid-sentence with a small 'the'", () => {
+    const bad: string[] = [];
+    const men = Object.values(noir.content.enemies).filter((e) => (e.role === "elite" || e.role === "boss") && !/^The /.test(e.name));
+    for (const [path, text] of pages) {
+      for (const e of men) for (const m of text.matchAll(new RegExp(`\\bthe ${e.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"))) bad.push(`${path}: ${sentenceAt(text, m.index)}`);
+      for (const m of text.matchAll(/for each of these you have, \d+ at most[^:]*: (.{0,400})/g)) for (const t of m[1]!.matchAll(/, The |and The /g)) bad.push(`${path}: ${sentenceAt(text, m.index + 1 + t.index)}`);
+    }
+    expect(bad).toEqual([]);
+    expect([...pages.values()].some((t) => t.includes("Graves does “"))).toBe(true);
+    expect([...pages.values()].some((t) => t.includes("the special police's pay"))).toBe(true);
+  });
+
   it("each worked example's flags are said by their meanings, each a sentence, never an id", () => {
     const bad: string[] = [];
     for (const ex of source.examples) {

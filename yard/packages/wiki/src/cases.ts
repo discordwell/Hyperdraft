@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, observe, opsIn, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, asClause, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, midSentence, observe, opsIn, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -77,7 +77,8 @@ function startFromText(game: Game, from: StartFrom): string {
   // Things the run holds are listed by name, as things you have; a group of facts, each as a clause (4d item 2: "for each
   // of these that is so: Mr. Ashworth's letter, ..." said "so" of a thing).
   const defs = from.flags.map((f) => game.content.flags[f]);
-  if (defs.every((d) => d?.name !== undefined)) return `starts with ${from.amount} for each of these you have, ${from.cap} at most (rule 141): ${andList(defs.map((d) => d!.name!))}`;
+  // Mid-list, a name that opens on "The" takes a small t (the 4d look: "The special police's pay" in the Ball's list).
+  if (defs.every((d) => d?.name !== undefined)) return `starts with ${from.amount} for each of these you have, ${from.cap} at most (rule 141): ${andList(defs.map((d) => midSentence(d!.name!)))}`;
   const facts = from.flags.map((f, i) => (defs[i] === undefined ? f : asClause(defs[i]!.meaning)));
   return `starts with ${from.amount} for each of these that is so, ${from.cap} at most (rule 141): ${andList(facts)}`;
 }
@@ -216,8 +217,15 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
 }
 
 /** "the Mugger", but "The Butler" as named. */
-function theName(name: string): string {
-  return /^The /.test(name) ? name : `the ${name}`;
+/**
+ * An enemy as a sentence says it: a man with a name of his own (an elite's or a boss's: Graves, Mayor Hale, Gus the
+ * Bricklayer) by it, a name that has its article (The Ragman) as it is, any other by his kind ("the Lamplighter"). The 4d
+ * look: the flags page said "the Graves does “Hesitate”".
+ */
+function enemySaid(game: Game, id: string): string {
+  const e = game.content.enemies[id as keyof typeof game.content.enemies];
+  if (e === undefined) return id;
+  return /^The /.test(e.name) || e.role === "elite" || e.role === "boss" ? e.name : `the ${e.name}`;
 }
 
 function enemyName(game: Game, id: string): string {
@@ -359,7 +367,7 @@ export function caseFacts(game: Game): CaseFacts[] {
           : {
               name: rival.name,
               meter: rival.meter,
-              advancedBy: rival.advancedBy.map((enemy) => theName(enemyName(game, enemy))).join(" and "),
+              advancedBy: rival.advancedBy.map((enemy) => enemySaid(game, enemy)).join(" and "),
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
@@ -444,7 +452,7 @@ export function flagFacts(game: Game): FlagFacts[] {
         if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;
         const to = e.pattern.actions.find((a) => a.id === sw.to)!;
         const from = e.pattern.actions.find((a) => a.id === sw.from)!;
-        changes.push(`${theName(e.name)} does “${actionText(it(game), to, "enemy")}” instead of “${actionText(it(game), from, "enemy")}” for the whole fight`);
+        changes.push(`${enemySaid(game, e.id)} does “${actionText(it(game), to, "enemy")}” instead of “${actionText(it(game), from, "enemy")}” for the whole fight`);
         for (const a of e.acts) acts.add(a);
       }
     }
