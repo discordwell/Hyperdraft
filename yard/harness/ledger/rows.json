@@ -4568,5 +4568,20 @@
       "id": "page.look-alike"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.29-round-kept",
+    "date": "2026-12-11",
+    "quote": "So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.",
+    "rule": "A round whose findings are tuning is kept: the session's judgment of a gate fails it only on the gate's own words it names, carries every other finding forward as a late note placed at the stage that does it, and the fix ladder starts fresh drafts only after the gate's own words failed twice running.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/advance.ts",
+      "example": "`advance --judged T3=fail` with no `--unmet <n>` naming the gate's words is refused; `--judged T3=pass --carry \"T5: <finding>\"` writes the finding as a late note placed at T5; run/state.ts fixLoop takes the new-drafts rung only when this failure and the one before were of the gate's words"
+    },
+    "proposed": []
   }
 ]
