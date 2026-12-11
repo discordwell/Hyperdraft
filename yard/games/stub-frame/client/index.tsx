@@ -9,7 +9,7 @@
 // item that is a button, END TURN's words hidden behind its disc, and the line said over the stage moved onto the
 // enemy's intent.
 
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardDef, Observation, Op } from "../../../packages/core/src/index.ts";
 import type { DressItem, Drawn, Frame, GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -83,8 +83,8 @@ const over: Dress = {
   ),
 };
 
-const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("dress");
-const dress = asked === "over" ? over : loud;
+const params = typeof location === "undefined" ? null : new URLSearchParams(location.search);
+const dress = params?.get("dress") === "over" ? over : loud;
 
 // The template dressed (its views in the window, the window handed to the shell), with the dress's own skin, glyphs,
 // face and count.
@@ -99,4 +99,66 @@ const client: GameClient<Shape> = {
   hooks: () => ({ dressPlants: true }),
 };
 
-export default defineGame<Shape>(client);
+// ---------------------------------------------------------------------------
+// The page made wrong on purpose, for the page checks' plants (harness/plants/page/): each a page that keeps a rule of
+// its own instead of the engine's. Opened with `?says=own` or `?ops=own`, the page draws them; the plants load
+// `planted/<name>.tsx`, each of which hands one of them to the generated sweep.
+
+/** The hand as the page's own rule would face it: each card's cost read off its base face in the pack's data. */
+function ownCosts(o: Observation | null): Observation | null {
+  if (o === null || o.screen.view !== "encounter") return o;
+  const cards = game.content.cards as Readonly<Record<string, CardDef>>;
+  const hand = o.screen.hand.map((h) => {
+    const d = cards[h.card];
+    return d === undefined || d.type === "junk" ? h : { ...h, cost: d.base.cost };
+  });
+  return { ...o, screen: { ...o.screen, hand } };
+}
+
+/**
+ * `?says=own` (the plant `page.says-own-rule`): the hand's cost marks drawn by the page's own rule, a card's base face
+ * from the pack's data. The engine plays a card raised to its upgraded face at that face's cost, so an upgraded Scaffold
+ * Look's mark says 1 and its play takes 0, as the second game's page said a light would leave its block and the engine
+ * kept it there.
+ */
+const ownCost: GameClient<Shape> = {
+  ...client,
+  views: { ...client.views, fight: (props) => <client.views.fight {...props} model={{ ...props.model, obs: ownCosts(props.model.obs), shown: ownCosts(props.model.shown) }} /> },
+};
+
+/** A card's operation as the page's own table words it: a line for a hit and a guard, and none for any other. */
+function opLine(op: Op): string {
+  switch (op.op) {
+    case "damage":
+      return `hit ${typeof op.amount === "number" ? op.amount : "?"}`;
+    case "block":
+      return `guard ${typeof op.amount === "number" ? op.amount : "?"}`;
+    default:
+      throw new Error(`the page's table has no line for the operation ${op.op}`);
+  }
+}
+
+/**
+ * `?ops=own` (the plant `page.card-throws`): the fight page words each hand card's operations from a table of its own,
+ * which has no line for a draw, so the page throws and draws nothing while a card that draws is in hand, as the second
+ * game's page went blank whenever its starter's scaler was in hand after an engine operation was renamed.
+ */
+const ownOps: GameClient<Shape> = {
+  ...client,
+  views: {
+    ...client.views,
+    fight: (props) => {
+      const o = props.model.shown ?? props.model.obs;
+      const cards = game.content.cards as Readonly<Record<string, CardDef>>;
+      if (o !== null && o.screen.view === "encounter") for (const h of o.screen.hand) for (const op of cards[h.card]?.type === "junk" ? [] : ((cards[h.card] as ActionCardDef | undefined)?.base.effect ?? [])) opLine(op);
+      return <client.views.fight {...props} />;
+    },
+  },
+};
+
+/** The planted pages by name. */
+export const planted = { "own-cost": ownCost, "own-ops": ownOps } as const;
+
+const plantedByAddress = params?.get("says") === "own" ? ownCost : params?.get("ops") === "own" ? ownOps : null;
+
+export default defineGame<Shape>(plantedByAddress ?? client);

@@ -7,6 +7,8 @@ import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
+import type { GameClient } from "../src/game.ts";
+import type { SweepFn } from "./sweep-types.ts";
 import { yardPack } from "./pack.ts";
 
 /** What a reader takes of a shell game's client module: its id, the namespace its keys live under, and its engine. */
@@ -44,4 +46,34 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   const client = r.module.default;
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
   return client;
+}
+
+/** What the generated sweep needs of a game in Node: its client, and the sweep (node/sweep.tsx) in the same module graph. */
+export type LoadedSweep = { readonly client: GameClient<GameShape>; readonly sweep: SweepFn };
+
+/**
+ * The game's client and the generated sweep (node/sweep.tsx), loaded through vite's module runner as the build would: the
+ * client as `virtual:yard-game`, its pack the manifest's, one React for both. `plant`: what the page is opened as, as
+ * the build hands it (`import.meta.env.VITE_YARD_PLANT`), for a fixture that draws a planted page (null: as it is).
+ */
+export async function loadSweep(m: Manifest): Promise<LoadedSweep> {
+  const c = clientOf(m);
+  if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
+  const { runnerImport } = await import("vite");
+  const module = join(m.root, c.module);
+  const r = await runnerImport<{ readonly client: GameClient<GameShape>; readonly sweep: SweepFn }>(join(SHELL, "node", "sweep-entry.tsx"), {
+    root: SHELL,
+    configFile: false,
+    logLevel: "error",
+    plugins: [{ name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) }, yardPack(module, m)],
+    resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
+    define: {
+      "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
+      "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
+      "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),
+    },
+    server: { fs: { allow: [YARD] } },
+  });
+  if (r.module.client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${r.module.client.id}`);
+  return { client: r.module.client, sweep: r.module.sweep };
 }

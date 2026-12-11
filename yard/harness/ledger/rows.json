@@ -4526,5 +4526,47 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.29-page-says",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud.",
+    "rule": "What a game's page says an action will do (what stays or leaves, what it costs, what it hits) is what the engine's own step does, so the page keeps no rule of its own.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.says-true"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-renders",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Every card a game can deal is drawn in hand, laid and offered with no page that throws or goes blank, and a stage whose merge changes a game's rules runs that game's client typecheck and suite before it reaches the trunk.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.every-card-renders"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-look-alike",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud.",
+    "rule": "Two cards that look alike, by the glyph they wear once played or the words they open with, and differ in what stays or leaves are flagged before a person plays them.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "page.look-alike"
+    },
+    "proposed": []
   }
 ]
