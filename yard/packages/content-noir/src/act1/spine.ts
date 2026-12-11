@@ -406,7 +406,8 @@ export const theLedgerCage: CaseDef = {
       steps: [
         // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
         // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
-        step("dots_page", "The book on his wrist", [symbols(5, "lens", "book")], { at: 0.12, pose: "book" }),
+        // At 0.18, was 0.12: there his coat covered half of Dot behind him at both sizes (the 4d look).
+        step("dots_page", "The book on his wrist", [symbols(5, "lens", "book")], { at: 0.18, pose: "book" }),
         defeatTheRagman(0.3),
       ],
       people: [dotBehindAugie],

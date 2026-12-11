@@ -745,7 +745,9 @@ describe("the Ragman's three forms (story v2 C1): the witness line, and Dot step
       const at = people[0]!.at;
       const spots = def.beats[b]!.steps.map((s) => xOf(s.at));
       const lift = typeof at === "number" ? 0 : at.lift;
-      const behind = spots.every((x) => xOf(at) < x) || (lift >= 0.1 && spots.every((x) => xOf(at) > x));
+      // Left of him by a tenth of the picture at least, his half-width: in the Cage's last beats Augie at 0.12 covered half
+      // of her at 0.04 at both sizes (the 4d look).
+      const behind = spots.every((x) => x - xOf(at) >= 0.1 - 1e-9) || (lift >= 0.1 && spots.every((x) => xOf(at) > x));
       expect(behind, `beat ${b}: Dot at ${JSON.stringify(at)}, Augie at ${spots.join(", ")}`).toBe(true);
       // Nor between him and the thing he goes for: at 0.04 in the Roofs' last beat she stood between him and the fire
       // escape, under his lunge, and "left of every spot" still held (the integrator's plant, Her Mark 4d).
