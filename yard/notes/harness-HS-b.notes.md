@@ -33,3 +33,12 @@ One run recorder in `packages/discover/src/census.ts`, a worker job kind `census
 Set aside: "beside its block" and "silent" for a failing card need the game's module to say how (a game-stated transform
 in the game's own folder); the strongest player's wider search and selective drafter are A's: until A lands, the
 strongest is the ladder's top rung as built and the table drafter is the census's own pay table.
+- d1164d93c..: census engine (census.ts, census-read.ts, bin/census.ts), check content.dud-census + plants + tests; the
+  census played on the scaffold proves a never-playable card fails at pay exactly 0 and a planted first-hand rule is
+  found by what it did (96 runs, hand of 3, 24 health: lowers). A planted dud was removed by the player at the shop:
+  drafted arms now forbid removals and buys.
+- 2cb4cb7b4: lift.json (A's LiftTable) beside census.json; LN79, LN81, LN85, LN86, LN88 bound.
+- 9adf789b8: growth measure and balance.growth-pays; the mark is the run as it stood at the act's end (the boss beaten
+  alone saturates where taking none beats it every run, as the stub does). LN75, LN77 bound.
+- boss: discover:boss, content.boss-threatens; LN74 bound. A turn that only buffs the boss itself reads as idle: the
+  sim's FoeTurn books no status a foe puts on itself (a line for A's fight-asks).
