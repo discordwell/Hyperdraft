@@ -48,7 +48,7 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const flags = censusPlayerFlags(rungsOf(m).rungs);
   const cause = flags === null ? [] : [causeChunk(m.id, ctx.runs ?? null, flags)];
   const ends = flags === null ? null : endsChunk(m.id, ctx.runs ?? null, flags, YARD);
-  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null), ...(ends === null ? [] : [ends])] };
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null), tiersChunk(m.id, ctx.runs ?? null), ...cause, ...labChunks(m.id, ctx.runs ?? null), ...(ends === null ? [] : [ends])] };
 }
 
 /**
@@ -73,6 +73,15 @@ export function endsChunk(game: string, runs: string | null, flags: readonly str
 export function strengthChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
   const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
   return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
+}
+
+/**
+ * The strength measure at the tiers a run reaches (bold.far-stronger, ask T5-strength-tier): every card read again in
+ * the starter raised to each tier the run's growth gives by the second act, written where the gate reads it.
+ */
+export function tiersChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
+  const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength-tiers.json")];
+  return { id: "strength-tiers", cmd: [process.execPath, "packages/discover/bin/tiers.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
 }
 
 /**

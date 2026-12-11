@@ -6,8 +6,11 @@
 import type { Difficulty } from "@yard/core";
 import type { BotSpec, GameRef } from "@yard/sim";
 
-/** A card in a deck: its id and whether it is upgraded. */
-export type Slot = readonly [card: string, upgraded: boolean];
+/**
+ * A card in a deck: its id and whether it is upgraded, and its tier where a reading sets one (the strength measure at
+ * the tiers a run reaches, tiers.ts): absent, the tier a found card starts at, a tier up if upgraded.
+ */
+export type Slot = readonly [card: string, upgraded: boolean, tier?: number];
 
 /** A build: the deck and relics a fight starts with. HP is the fight's, not the build's (Fight.hp). */
 export type Build = { readonly deck: readonly Slot[]; readonly relics: readonly string[] };

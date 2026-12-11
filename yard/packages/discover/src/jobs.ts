@@ -4,7 +4,8 @@ import type { Game } from "@yard/core";
 import type { Bot } from "@yard/sim";
 import { makeBot } from "@yard/sim";
 import { loadGame } from "./game.ts";
-import { fightSeed, gauntletSize, playFight } from "./lab.ts";
+import { fightSeed, gauntletSize, playOut } from "./lab.ts";
+import { fightAt } from "./tiered.ts";
 import { shapeKey, shaped, withMasks } from "./shape.ts";
 import type { FightOut, LabJob } from "./types.ts";
 import type { HarvestJob, RunRecord } from "./harvest.ts";
@@ -51,7 +52,7 @@ export async function labJob(job: LabJob): Promise<FightOut[]> {
   return which.map((idx) => {
     const i = Math.floor(idx / g.shuffles);
     const k = idx % g.shuffles;
-    return playFight(game, bot, job.build, g.fights[i]!, fightSeed(g, i, k));
+    return playOut(game, fightAt(game, job.build, g.fights[i]!, fightSeed(g, i, k)), bot, g.fights[i]!.turns);
   });
 }
 

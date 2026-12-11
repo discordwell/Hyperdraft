@@ -81,3 +81,36 @@ export function strengthStamp(ctx: Ctx, m: StrengthMeasured | null): Stamp {
     contentHash: m?.contentHash ?? ctx.stamp.contentHash,
   };
 }
+
+// ---- the tiers a run reaches (packages/discover/src/tiers.ts; ask T5-strength-tier) -----------------------------------
+
+/** Where a game's strength measure at the tiers a run reaches is kept, and as a verdict names it. */
+export const tiersPath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "strength-tiers.json");
+export const tiersShown = (ctx: Ctx): string => join("runs", ctx.gameId, "lab", "strength-tiers.json");
+export const tiersCommand = (ctx: Ctx): string => `pnpm discover:tiers --game ${ctx.gameId}`;
+
+export type TiersRead = { readonly measured: import("../../../packages/discover/src/tiers.ts").StrengthTiers | null; readonly faults: Fault[]; readonly shown: string };
+
+/** Reads the tier measure, or says why it cannot: missing, of another tool, of other content or another engine. */
+export async function readTiers(game: Game, ctx: Ctx, row: RowId): Promise<TiersRead> {
+  const file = tiersPath(ctx);
+  const shown = tiersShown(ctx);
+  const faults: Fault[] = [];
+  const fault = (code: string, message: string): void => void faults.push({ code, path: shown, message, row, fix: `run it: ${tiersCommand(ctx)}` });
+  if (!existsSync(file)) {
+    fault("bold.no-strength", `no strength measure at the tiers a run reaches for ${ctx.gameId}`);
+    return { measured: null, faults, shown };
+  }
+  let m: import("../../../packages/discover/src/tiers.ts").StrengthTiers;
+  try {
+    m = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    fault("bold.no-strength", `the strength measure at the tiers does not parse: ${e instanceof Error ? e.message : String(e)}`);
+    return { measured: null, faults, shown };
+  }
+  const { engineHash } = await import("../../../packages/discover/src/strength.ts");
+  if (m.tool !== "discover:strength-tiers" || !Array.isArray(m.tiers)) fault("bold.no-strength", "the file is not the strength measure at the tiers");
+  else if (m.contentHash !== contentHash(game.content)) fault("bold.stale-strength", `the measure at the tiers read content ${m.contentHash}; the game's is ${contentHash(game.content)}`);
+  else if (ctx.plant === null && m.engineHash !== engineHash(ctx.root, join(ctx.root, "games", ctx.gameId))) fault("bold.stale-strength", `the measure at the tiers read the engine ${m.engineHash}; the engine is ${engineHash(ctx.root, join(ctx.root, "games", ctx.gameId))} now`);
+  return { measured: faults.length === 0 ? m : null, faults, shown };
+}
