@@ -1,0 +1,63 @@
+diff -ru a/yard/games/delve/mechanics/course/index.ts b/yard/games/delve/mechanics/course/index.ts
+--- a/yard/games/delve/mechanics/course/index.ts	2026-12-10 21:09:13
++++ b/yard/games/delve/mechanics/course/index.ts	2026-12-10 21:09:29
+@@ -13,7 +13,7 @@
+ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+ import { forge, forgePrice, oreOf } from "./forge.ts";
+ import { cardName, coursePort, emitAbout } from "./port.ts";
+-import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
++import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
+ import { courseScales } from "./scales.ts";
+ import { reachesSeam } from "./tiers.ts";
+ import { COURSE_TUNING, courseTuning } from "./tuning.ts";
+@@ -336,7 +336,7 @@
+       seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
+       grow: (es, payload) => {
+         const row = rowOf(payload);
+-        return row === null || row.length === 0 ? [] : grown(rowView(es, courseOf(es)), row).map(payloadOf);
++        return row === null || row.length === 0 ? [] : grownInto(rowView(es, courseOf(es)), row).map(payloadOf);
+       },
+     },
+   },
+diff -ru a/yard/games/delve/mechanics/course/row.ts b/yard/games/delve/mechanics/course/row.ts
+--- a/yard/games/delve/mechanics/course/row.ts	2026-12-10 21:09:13
++++ b/yard/games/delve/mechanics/course/row.ts	2026-12-10 21:09:21
+@@ -110,6 +110,38 @@
+ }
+ 
+ /**
++ * Every row that lays one more hand card on any free block the row leaves open: before, between or after the cards
++ * already laid, each legal and each distinct (two copies of one card at one tier at one block grow one row). The turn
++ * search grows rows by this, not by `grown`: a row fires left to right, so a card that changes the cards to its right
++ * (a Cairn, Read the Grain, Swing Through, a Chisel) pays only through cards laid after it, and grown right to left of
++ * nothing it was pruned before they came (yard-why-scratch/plain, 2026-12-10: the strong player, Hard, confirm seeds 0
++ * to 199, the starter: 60.5% of runs won growing rightward, 86.0% growing by insertion; 52 seeds gained, 1 lost).
++ */
++export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
++  if (rowProblem(v, row) !== null) return [];
++  const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
++  const taken = new Array<boolean>(v.len).fill(false);
++  for (const l of row) for (let b = l.at; b < l.at + width(l.uid); b++) taken[b] = true;
++  const laid = new Set(row.map((l) => l.uid));
++  const out: Laid[][] = [];
++  const seen = new Set<string>();
++  for (const card of v.hand) {
++    if (laid.has(card.uid)) continue;
++    for (let at = 0; at + card.width <= v.len; at++) {
++      let open = true;
++      for (let b = at; b < at + card.width; b++) if (!v.free[b] || taken[b]) open = false;
++      if (!open) continue;
++      const next = [...row, { uid: card.uid, at }].sort((a, b) => a.at - b.at);
++      const key = next.map((l) => `${v.hand.find((h) => h.uid === l.uid)!.card}:${v.hand.find((h) => h.uid === l.uid)!.tier}@${l.at}`).join(",");
++      if (seen.has(key)) continue;
++      seen.add(key);
++      out.push(next);
++    }
++  }
++  return out;
++}
++
++/**
+  * The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work, laying no card". The empty
+  * row was "Work an empty course" while things stood on it and fired (T5 r3 looker-screen S1); the old words are still read.
+  */
