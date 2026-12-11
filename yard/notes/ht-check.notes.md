@@ -139,3 +139,11 @@ Scratch: yard-ht-scratch/check/.
   none and read tiers 2 to 4 off the top) hold tier 2: Temper carries the starter raised to tier 2, +25.5 [+20.3,
   +31.2] health a fight, 3.4 times Cairn (+7.5), bound 2.5: bold.far-stronger fails it at tier 2. Theory right.
 - games/zdelve4 removed.
+- Item 3, Stowe on the owner's build READ (B's tools/owner-steps.ts and owner-boss.ts, this tree's booking, his five
+  delve runs re-stepped, every state hash matched; his boards each played 3 times by that build's t2): Aldous Stowe
+  FAILS ("idles"): people's fights 1 of 1 turns after the set-up did nothing (his turn 3: a board move and his blow worn
+  on a standing wall; the owner won on turn 4); t2 on his boards 2 of 10 (20%), under the line: its Great Blow (40)
+  comes due on turn 4 in 4 of 6 fights, and in 2 fights t2 wins on turn 4 after his raise (pattern 5's case). Also
+  idle on that build: Maren 77%, the Sea Serpent 51%, Two Cage-Tenders 89%, the Household 41% and most act-2/3 rooms
+  ("set-up that never came due": t2's walls take every hit whole). Theory (fails, by his own fight) right.
+- Trunk merged (a0be77a63, no conflict): typecheck 37 projects clean (delve's client mended by its T7 r11); ledger ok.
