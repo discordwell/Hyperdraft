@@ -264,5 +264,5 @@ ledger check were run again there, and the first game's loop after it. Logs: `ya
 | `vitest --root packages/sim test/contract test/trace-items.test.ts` | 110 passed |
 | `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
 | `pnpm game --workers 2 --game stub-map` | ok in 331 s |
-| `pnpm game --workers 2 --game four-dollars` | GAME-FOUR-DOLLARS |
-| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | TRACE-RESULT |
+| `pnpm game --workers 2 --game four-dollars` | ok in 271 s at the last merge (fast tests 4,346 passed, 22 skipped; harness 399; intake 127; wiki check 364 pages). At f4e6f8953 every part passed but the intake suite (defect 7) |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (649 s), with every package change of the unit and the check in; at a27c759b1, before the check's changes, identical too (1,343 s) |

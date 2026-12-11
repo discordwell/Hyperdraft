@@ -27,3 +27,5 @@ Scratch: yard-hr-scratch/check/ (outside every checkout).
 - Trunk merged again (f4e6f8953): beast T3 r3, LN73-81/84-90 and LN35-37, the regate fixes. rows.json merged by id (base, ours, theirs): ours' 4 new rows and rebinds of L26/L141/L142, theirs' 19 new rows, no row changed on both. Ledger ok.
 - Reports written: harness-HR.md, harness-HR-check.md. The 13 answers and 4 notes run twice on a copy of the trunk's runs: second run changed nothing; ledger untouched.
 - Final runs started (check/final.sh, logs/final).
+- Second trunk merge (30dc2b03d): the trunk had fixed the bind test itself (LN9090, 60fdbd276) and added delve LN92, LN93; kept the trunk's file with C's three tests moved to LN9090/LN9091; ledger ok, intake 127.
+- Final: typecheck only delve client; ledger ok; harness 399, brief 84, story 50+1, intake 127, screen 229, shell 325, dryrun 33; core and protocol all but three timeouts under load, each passing alone; digest same; pnpm game four-dollars ok 271 s at the last merge, stub-map ok 331 s; trace 101 identical (649 s). Commands rerun twice on a fresh copy of the trunk's runs: second run changed nothing.
