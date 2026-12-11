@@ -46,6 +46,11 @@ Block 25, or free damage. A reward card that scales by itself to about three Str
 the starter, reads 1.3 to 1.4 times the next card, because in these fights a plain guard is worth nearly as much health.
 And at the line an ordinary card can fail where defence is scarce. The twenty-seed sweep below gives the rates.
 
+A probe of the reading that would close the gap: the starter's work read with one reward card added to the starter, as a
+reward deals it (seeds 6 and 10). Last Word takes 52% of the damage for 27% of the effort, +24.2 [23.5, 25.0] and +23.9;
+Freebie 45% for 25%, +20.4 and +20.3; an ordinary Slash (8 for 1) 30% for 25%, +4.8 and +4.1. On the same 18-point line
+the first two fail and the ordinary card passes by a wide margin.
+
 ## 2. The owner's case
 
 **The commit.** His recorded runs (`yard/playtests/runlogs/`) name builds 2e351b61 and 3842eef2, content bcb6d3d98d2a7de2.
@@ -88,11 +93,41 @@ still well over the line.
 
 ## 3. The first game
 
-FIRST-GAME
+The first game as he played it and accepted it (108 cards, 66 cases, the starter of 8 kinds of card), on my two pools.
+It passes both readings on both; no card he accepted fails.
+
+| Seed | The starter's work: its top card | The slot: the top cards | Verdict |
+|---|---|---|---|
+| 3 | Jab, 48% of the damage for 38% of the effort, +10.2 [9.0, 11.3] | The Long Con +15.3 [10.9, 19.6], Loose Thread +13.7, Index Cards +12.2: 1.1 times (bound 0.8) | pass |
+| 4 (drafts off) | Jab, 50% for 39%, +11.4 [10.1, 12.6] | Loose Thread +13.3, The Long Con +13.2, Index Cards +11.4: 1.0 times (bound 0.6) | pass |
+| (builder) 1, 2 | Jab +10.3, +9.8 | The Long Con 1.15, 1.14 times | pass |
+
+Jab sits 7 points under the work line on every pool, so the line leaves the first game a clear margin; the three cards the
+choice probe failed read here as accepted cards should: The Long Con first among equals, Bad Temper fourth (+9.7), Airtight
+Case eighteenth (+3.7). The first game's pool is smooth at the top, which is the shape the owner called well tuned. Neither
+the line nor a card is wrong here.
+
+Cost: seed 3 with its drafts took 19 minutes on 2 slots (0.61 thread-hours in the pool), seed 4 without drafts 22 minutes
+at a load of 13 to 24. On a pool this size the measure costs more than the second game's whole T5 job.
 
 ## 4. Seed pools
 
-POOLS
+**Two pools.** Each case read on two pools that share no fight.
+
+| Case | Pools | Verdict on each | Turns? |
+|---|---|---|---|
+| The second game as he played it | 3, 4 (and the builder's 1, 2) | fail, fail (fail, fail): the work +29.9, +32.0 (+30.1, +30.3) | no |
+| The second game on the trunk | 3, 4 (1, 2) | fail, fail (fail, fail): +24.3, +25.3 (+23.9, +24.7) | no |
+| The second game's next build (round 6, as T5 round 8 will gate it) | 1, 2, 3, 4 | pass, pass, fail (Cairn), pass | **yes** |
+| The first game | 3, 4 (1, 2) | pass, pass (pass, pass): Jab +10.2, +11.4; the slot 1.1 and 1.0 times | no |
+| The third game (the template, on the trunk) | 3, 4 | pass, pass | no |
+| The third game as its T4 wires it (lane, uncommitted) | 3 | untrusted (as built: pass, the work unread) | one pool read |
+| My sixteen fixture cases | 6, 10 | one turns: two half-height Last Words, pass then a false fail on Deflect | one of sixteen |
+
+**Twenty seeds of the tool's own randomness on the fixture** (seeds 14 to 90 in steps of 4, which share no fight; the
+drafts off, as they decide nothing):
+
+SWEEP
 
 ## 5. Hidden work
 
@@ -139,7 +174,7 @@ A stale result never passes: the gate makes it again, and fails as stale when it
 sends the stage round again and, at the round ceiling, lists the gap on the page (`run/state.ts`); it never blocks a merge.
 
 Cost beside the stage's other jobs: on the second game the measure is about 20 s on 2 slots, 0.01 thread-hours, where
-its T5 forks job measured 0.13 and 0.28 thread-hours (rounds 1 and 6): under a tenth. On the first game it is COST-FIRST.
+its T5 forks job measured 0.13 and 0.28 thread-hours (rounds 1 and 6): under a tenth. On the first game it is 0.6 thread-hours, 19 to 22 minutes on 2 slots.
 The bill prints the strength chunk at the forks' own chunk estimate (the second game's 15 to 30 s), not its cost.
 
 ## 7. The suites
@@ -157,28 +192,40 @@ owner plays, then A3.
 | The build | Seed | The starter's work: Drive Home | The slot: the top card | Verdict |
 |---|---|---|---|---|
 | The trunk (round 4) | 3, 4 | 51% for 26%, +24.3 and +25.3 | Drystone Wall, 1.1 to 1.3 times | fail, Drive Home |
-| The lane (round 6), as T5 r8 will see it | LANE-ROWS |
-| The lane, a search six times as wide | 3 | 48% for 27%, +20.6 [18.8, 22.3] | Cairn, 1.4 times | fail, Drive Home |
+| The lane (round 6, its commit 6d5fb4f52 on the merged head), as T5 r8 will gate it | 1 (the gate's own) | 39% for 24%, +15.0 [13.8, 16.1] | Cairn 12.2 against Drystone Wall 7.8: 1.56 times (bound 1.2) | **pass** |
+| | 2 | 42% for 26%, +16.2 | Cairn, 1.5 times (bound 1.1) | pass |
+| | 3 | 41% for 25%, +16.2 [14.7, 17.7] | Cairn, 1.7 times (bound 1.3) | **fail, Cairn** |
+| | 4 | 40% for 25%, +15.1 | Cairn, 1.5 times (bound 1.0) | pass |
+| The same, a search six times as wide | 1 | 48% for 28%, +20.7 [19.1, 22.1] | Cairn, 1.3 times | **fail, Drive Home** |
 
 Today, on the trunk's build, it fails Drive Home, and rightly: the referee's tables put Drive Home at about 61% of the
-strongest player's damage on that build. On the build T5 round 8 will gate, LANE-VERDICT Round 6 makes Drive Home count
-Cairns standing and lets the Cairn lift every card to its right; the work reading puts Drive Home just under the line
-with the lab's player (+15 to +16) and over it with a wider search (+20.6), and the slot puts the Cairn 1.5 to 1.7 times
-the next card, either side of the line by the seed. A Cairn that lifts any row with nothing arranged but its place is the
-owner's own "it just kind of happens" fault, so failing it is defensible; a verdict that turns on the seed is not a
-verdict. And the card the T3 round 6 referee named far ahead of every other ability (finding 3, `worst` 7: the Fold taken
-alone wins 72.2% of whole runs against 13.5% for the bare starter, by the strong player) reads at or under the median
-here: -0.4 [-3.3, +2.4] with the lab's player and -3.1 with the wide search, winning 3 to 13 points fewer single fights
-than the junk card. The lab's player does not build round it (LN90: a measure by a player who misses the play is not
-trusted), and a single fight entered at full health does not see what it saves over a run. So at T5 round 8 the check
-will not catch the Fold, and whether it fails the Cairn depends on the seed.
+strongest player's damage on that build.
 
-**The third game (beast).** T4 round 1 is ready; its module is being written in the harness lane, uncommitted, and the
-game's content is still the template's. T5 round 1 meets this check next. Today it passes, with nothing to read (the
-scaffold's Strike does all the damage; every card within a point of the median, seeds 3 and 4), which is right. When T4
-lands, its pen takes Fright with core `loseHp`: with defect 7 fixed the verdict will be `untrusted` unless the slot fails
-a card, until the harness credits lost health to the card a module's event names (not held, 3). As built, it would have
-passed with the starter's work unread.
+On the build T5 round 8 will gate, the gate's own seed passes it, one seed of four fails it, and a stronger player fails
+it. Round 6 makes Drive Home count Cairns standing and lets the Cairn lift every card to its right. The work reading puts
+Drive Home just under the line with the lab's player (+15 to +16) and over it with a wider search (+20.7). The slot puts
+the Cairn 1.5 to 1.7 times the next card, either side of the line by the seed. (The merged core plays these fights as the
+lane's own did: seed 3 reads the same to the digit on both.) A Cairn that lifts any row with nothing arranged but its
+place is the owner's own "it just kind of happens" fault, so failing it is defensible; a verdict that turns on the seed is
+not a verdict.
+
+And the card the T3 round 6 referee named far ahead of every other ability (finding 3, `worst` 7: the Fold taken alone
+wins 72.2% of whole runs against 13.5% for the bare starter, by the strong player) reads 20th of 22 here at the gate's own
+seed, -2.0 [-5.8, +1.2], and at the median with the wide search. The lab's player does not build round it (LN90: a
+measure by a player who misses the play is not trusted), and a single fight entered at full health does not see what it
+saves over a run. So at T5 round 8 the check will most likely pass the build, miss the Fold, and have read Drive Home and
+the Cairn within the noise of the line. That is not right, and it is not the stage's to mend: it is the reading's
+(not held, 2).
+
+**The third game (beast).** T4 round 1 is being built in the harness lane; T5 round 1 meets this check next. On the
+trunk the game is still the template's: it passes with nothing to read (the scaffold's Strike does all the damage, every
+card within a point of the median, seeds 3 and 4), which is right. At 22:00 the lane wired its two modules into the
+content, uncommitted; I measured that copy on the merged head (seed 3; 32 cards, 0.19 thread-hours). Every point of the
+starter's damage is the pen's Fright, taken with core `loseHp`, and the log credits all of it to Bleeding: no starter card
+is credited with any. The slot reads a smooth top (Lean on It +7.8, Put Up Bars +6.5, Steel Bars +3.9: 1.2 times). As
+built, the check **passes** it with the starter's work unread. With defect 7 fixed it reads **`untrusted`**: shown as such,
+no change made from it, until the harness credits lost health to the card a module's event names (not held, 3). A Drive
+Home in the third game's starter would be seen today only if the slot saw it.
 
 **The first game (four-dollars)** is finished and has no stage left to meet the check.
 
@@ -207,7 +254,8 @@ Worst first. None is fixed here: each needs a decision or another unit's files.
    nearly as much health as a big hit, so a card that scales by itself to about three Strikes reads 1.3 to 1.4 times the
    next (plant 1; the twenty-seed rate above). The starter's work catches the same card in the starter at 58% for 32%.
    The next reading to build is that one for every reward card: the starter with the card added, its share of the damage
-   against its share of the effort (probe above). It needs its own line, set on controls.
+   against its share of the effort. The probe in section 1 reads Last Word +24 and an ordinary card +4 to +5 against the
+   18-point line; its line still wants setting on controls, and it costs one more run of the starter's fights a card.
 2. **The second game's next gate is a coin flip, and the card the referee named is not seen.** See section 8. The lab's
    pilot (`t2` at its default width) is the weak part: a six-times-wider search moves Drive Home's work from +16 to +21 on
    the same seed, and neither width plays Raise the Fold to anything (LN90: a measure taken by a player who misses the play

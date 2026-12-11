@@ -15,7 +15,8 @@ to the end. It reads every card you can hold two ways:
 - How much health each card is worth beside the ordinary cards, played the way the game deals it.
 
 A card fails when it does most of the work with nothing arranged. The failure names the card, its number, the next card,
-and the fix in your words: make it need arranging, or raise two rivals to its height. Never a cap. A centrepiece that
+and the fix in your words: make it need arranging, or raise two rivals to its height. Never a cap. The stage then goes
+round again; a fault still there at the round limit is listed on the page you read before you play. A centrepiece that
 needs its partners passes, however strong it is beside them.
 
 **Is your question answered?** For your case, yes. Drive Home as you played it fails on every set of seeds: 58% of the
@@ -31,9 +32,9 @@ What it reads of each game today:
 |---|---|---|
 | The second game as you played it | **fails Drive Home** | 58% of the starter's damage for 28% of the effort |
 | The second game on the trunk (round 4) | **fails Drive Home** | about half the damage for a quarter of the effort |
-| The second game as its next stage will see it (round 6, being built now) | turns with the seed | Cairn far ahead on one set of seeds, nothing on another; Drive Home just under the line with the lab's player, over it with a stronger one; the Fold reads as worth nothing |
-| The first game | FIRSTGAME-ROW | FIRSTGAME-WHY |
-| The third game | passes: nothing to read yet | still the template's five cards |
+| The second game as its next stage will see it (round 6, being built now) | passes, but turns with the seed | Cairn far ahead on one set of seeds in four; Drive Home just under the line with the lab's player, over it with a stronger one; the Fold reads as worth nothing |
+| The first game | passes | no card stands out: its top three cards within a few points of each other, Jab well under the work line |
+| The third game | passes on the trunk: nothing to read yet; on the module its next stage is wiring, **untrusted** | its module's damage reaches no card in the game's log, so the starter's half cannot be read; the other half sees nothing far ahead |
 
 **The line, and how you move it.** You gave no number, so two are proposed:
 
@@ -59,9 +60,9 @@ listed on the stop page. It never blocks a merge.
 
 | Game | Next stage that meets it | Today | Right? |
 |---|---|---|---|
-| delve | T5 round 8, after T4 round 4 (running; its gates passed at 21:38) | on the trunk's build: fails Drive Home, 51% of the damage for 26% of the effort, +24 to +25 points against a line of 18. On the lane's round 6 build: LANE-SHORT | the trunk's fail is right; on round 6 the verdict is noise on Cairn and blind to the Fold |
-| beast | T5 round 1, after T4 round 1 (ready; its module in the harness lane, uncommitted) | passes, nothing to read (the template) | right today; when the pen lands its Fright as lost health, `untrusted` until the harness credits lost health to a card |
-| four-dollars | none: finished | FIRST-SHORT | FIRST-RIGHT |
+| delve | T5 round 8, after T4 round 4 (running; its gates passed at 21:38) | on the trunk's build: fails Drive Home, 51% of the damage for 26% of the effort, +24 to +25 points against a line of 18. On the lane's round 6 build: passes on the gate's own seed; fails the Cairn on one seed of four; fails Drive Home with a stronger player; reads the Fold at nothing | the trunk's fail is right; on round 6 the verdict is noise on Cairn and blind to the Fold |
+| beast | T5 round 1, after T4 round 1 (in the harness lane) | on the trunk passes, nothing to read; on the lane's wired module (uncommitted, 22:00) `untrusted`: all the starter's damage is the pen's lost health, which the log credits to no card (as built it passed unread) | right: the reading is blind there and says so; it needs the harness to credit lost health to a card |
+| four-dollars | none: finished | passes on four pools | right: the pool the owner accepted |
 
 T5's job now writes the measure into the run folder, where the gate reads it, so the gate does not measure twice.
 
