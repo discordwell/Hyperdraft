@@ -223,6 +223,9 @@ export const engine: Engine<Shape> = {
   // as they are: the player is asked again from where they lead.
   pack: {
     state: (s) => s.inner,
+    // A state of the pack's as this engine holds it, the door as the pen's own: what the generated sweep starts each page
+    // from (LN116; harness/checks/page/sweep.tsx).
+    enter: (inner) => ({ inner: inner as GameState, door: "hold" }),
     route: (s, keys) => {
       const out: ActionKey[] = [];
       let at: BeastState | null = s;

@@ -19,7 +19,8 @@ import { loudOf, penOps } from "../mechanics/pen/data.ts";
 import { figureScale, look } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, DoorPlan, EncounterOf, GlyphName, Model, PenShown, PenTurn, SceneOf, ThingLine, ThingStand } from "./shape.tsx";
-import { HERO, thingFigure } from "./shape.tsx";
+import { HERO, WHERE, thingFigure } from "./shape.tsx";
+import type { Says } from "../../../packages/shell/src/page.ts";
 import { COUNTED } from "../content/keys.ts";
 
 export { HERO };
@@ -540,6 +541,18 @@ export function thingShown(e: EnemyView, pen: PenShown | null, v: Presented | nu
  * shut door catches it, or nothing. A held thing the shut catches is "caught"; one already in and held stays "held".
  */
 export type AtPress = "runs" | "lured" | "caught" | null;
+
+/**
+ * What a thing's press tick claims (page.ts `Says`; LN116): the press with the door in force takes it from where it
+ * stands, into a cell (caught) or into a pen that holds it (it runs in or the pot brings it, and it is held after). The
+ * generated sweep (harness/checks/page/sweep.tsx) takes the press with the engine's own step and holds the claim to it.
+ * None off a plan, and none for a thing that runs into a pen that does not hold it (a burst lets it out again).
+ */
+export function pressSays(plan: DoorPlan | null, uid: number): Says | null {
+  if (plan === null) return null;
+  const comes = (plan.runs.includes(uid) || plan.lured.includes(uid)) && plan.held.includes(uid);
+  return plan.caught.includes(uid) || comes ? { what: "leaves", of: WHERE.thing(uid), n: null, on: [plan.key] } : null;
+}
 
 export function atPress(plan: DoorPlan | null, line: ThingLine | null, uid: number): AtPress {
   if (plan !== null) {

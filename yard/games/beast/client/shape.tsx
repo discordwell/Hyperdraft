@@ -202,6 +202,13 @@ export const ZONE = {
   deck: "deck",
 } as const;
 
+/**
+ * Where a claim of the page's names a thing (page.ts `Says`, `FactsTable.where`; LN116): a card by the shell's
+ * `card:<uid>`, a thing of the fight by `thing:<uid>`. facts.tsx `where` says where each stands: a card in "hand",
+ * "played", "discard" or "exhausted"; a thing "loose", in the "pen" or in a "cell".
+ */
+export const WHERE = { card: (uid: number) => `card:${uid}`, thing: (uid: number) => `thing:${uid}` } as const;
+
 /** Drop targets (`data-drop`): each thing not behind the door, by its figure id. */
 export const DROP = { thing: (uid: number) => thingFigure(uid) } as const;
 

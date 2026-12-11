@@ -17,6 +17,8 @@ import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -41,7 +43,7 @@ import { CHALK, Count, Dares, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, 
 import type { BeastObs, DoorPlan, GlyphName, Keys, Model, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
 import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { AtPress, HandCard, Layout, Placed, ThingShown } from "./table.tsx";
-import { atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, stageDress, standing, thingShown } from "./table.tsx";
+import { atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, stageDress, standing, thingShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -203,7 +205,7 @@ function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null
  * A thing's plate (2.8): Block, its Fright against its nerve and the bar; then its class mark with what it pushes with,
  * its statuses, a hider's chip and the press's tick. While a card aimed at it is held, the plate plays it (`actionKey`).
  */
-function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly preview: PlayPreview["things"][string] | null; readonly press: AtPress; readonly onOver: (over: boolean) => void }) {
+function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly preview: PlayPreview["things"][string] | null; readonly press: AtPress; readonly says: Says | null; readonly onOver: (over: boolean) => void }) {
   const { t } = props;
   const x = t.line;
   const fig = t.figure;
@@ -237,7 +239,7 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
         <StatusRow figure={fig} statuses={t.statuses} u={0.85} />
         {x?.hidden === true && <Count glyph="hiding" n={null} tip={{ title: "Hiding", line: "What it will do shows once you aim a card at it." }} />}
         {tick !== null && (
-          <span style={{ marginLeft: "auto" }} data-press-tick={tick.glyph}>
+          <span style={{ marginLeft: "auto" }} data-press-tick={tick.glyph} {...(props.press === null || props.says === null ? {} : saysAttrs(props.says))}>
             <Count glyph={tick.glyph} n={null} hot tip={{ title: tick.title, line: tick.line }} />
           </span>
         )}
@@ -449,7 +451,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <div style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", display: "flex", alignItems: "flex-end", gap: 6, zIndex: "var(--z-live)" }}>
               <IntentRow figure={t.figure} intent={t.intent} u={1} />
             </div>
-            <ThingPlate t={t} rect={f.plate} actionKey={key} preview={tp} press={atPress(plan, t.line, t.uid)} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} />
+            <ThingPlate t={t} rect={f.plate} actionKey={key} preview={tp} press={atPress(plan, t.line, t.uid)} says={pressSays(plan, t.uid)} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} />
           </div>
         );
       })}

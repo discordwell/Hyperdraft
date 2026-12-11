@@ -29,7 +29,7 @@ import { behindCount } from "./behind.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { BeastObs, BeastState, Composed, DareView, Door, GlyphName, PenShown, SceneShown, Shape, ThingLine } from "./shape.tsx";
-import { COMPOSED, HERO, KEY, SCENES_SHOWN, VALUE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { COMPOSED, HERO, KEY, SCENES_SHOWN, VALUE, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -137,6 +137,22 @@ export const facts: FactsTable<Shape> = {
     const plan = o.turn?.plans[o.turn.door];
     if (plan !== undefined) Object.assign(t, { [VALUE.hits]: plan.hits.total, [VALUE.hitsPast]: plan.hits.afterBlock });
     return t;
+  },
+  // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
+  // hand, out this turn, in the discard pile or used up; a thing loose, held in the pen, or caged in a cell. From the
+  // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
+  where: (o) => {
+    if (o.screen.view !== "encounter") return {};
+    const e = o.screen;
+    const out = new Set(o.turn?.played ?? []);
+    const at: Record<string, string> = {};
+    for (const c of e.hand) at[WHERE.card(c.uid as unknown as number)] = "hand";
+    for (const c of e.discard) at[WHERE.card(c.uid as unknown as number)] = out.has(c.uid as unknown as number) ? "played" : "discard";
+    for (const c of e.exhausted) at[WHERE.card(c.uid as unknown as number)] = "exhausted";
+    const inside = new Set((penOf(o)?.things ?? []).filter((x) => x.inside).map((x) => x.uid));
+    for (const x of e.enemies) at[WHERE.thing(x.uid as unknown as number)] = inside.has(x.uid as unknown as number) ? "pen" : "loose";
+    for (const c of e.caged ?? []) at[WHERE.thing(c.uid as unknown as number)] = "cell";
+    return at;
   },
   reach: ["hand"],
   figures: (o) => {
