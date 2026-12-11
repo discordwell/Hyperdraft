@@ -8,9 +8,10 @@
 // what its turns did and how long it waits before its first threat. It never fails a boss felled on the player's first
 // turn: that fight gave it no turn. How often each route fells it so is printed, and listed where it passes
 // `boss.first-turn-line`: rare and welcome, a finding when common. `fights.boss-acts` (B5.24-boss-acts) reads the quiet
-// a careless player meets beside it. A boss no run reached, the strongest player's or a person's recorded one, leaves
-// the reading blind: an unread boss is never passed (the second game's last boss, the one the owner called idle, was the
-// boss its players never reached).
+// a careless player meets beside it. A boss no run reached, the strongest player's or a person's recorded one, is
+// fought in the lab from the starter with health enough to see its turns, and said so; one not read even there leaves
+// the reading blind, never passed (the second game's last boss, the one the owner called idle, was the boss its
+// players never reached).
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
@@ -42,12 +43,12 @@ const check: Check = {
       faults.push({
         code: "content.boss-idle",
         path: b.case,
-        message: `${b.name} (act ${b.act}, ${b.tier}) does nothing on ${pct(b.share)} of its turns after its first ${line.setup} (${b.idle} of ${b.turns}, over ${b.fights} fights of the ${m!.players[0]!.name} player), over the line of ${pct(line.idle)} (boss.idle-line, proposed: move it in targets.ts); it waits ${b.waits} turns before its first threat, and its turns did: ${kindsSaid(b.kinds)}`,
+        message: `${b.name} (act ${b.act}, ${b.tier}) does nothing on ${pct(b.share)} of its turns after its first ${line.setup} (${b.idle} of ${b.turns}, over ${b.fights} fights of the ${m!.players[0]!.name} player${b.lab ? ", read in the lab from the starter at ten times its health: no run reached it" : ""}), over the line of ${pct(line.idle)} (boss.idle-line, proposed: move it in targets.ts); it waits ${b.waits} turns before its first threat, and its turns did: ${kindsSaid(b.kinds)}`,
         row: ROW,
         fix: `give ${b.name} things to threaten the player with on its own turns: start at once, or after a short set-up ramp the damage, burn slowly, raise the danger, call someone in; cut the turns that only wait. Never forbid a strong deck felling it on the first turn (LN74). Then run ${labCommand(ctx, "boss")} again`,
       });
     const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
-    const lines = reads.map((b) => `${b.name} (${b.tier}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
+    const lines = reads.map((b) => `${b.name} (${b.tier}${b.lab ? ", read in the lab: no run reached it" : ""}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
     const trust = playerTrust(ctx);
     // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
     const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");

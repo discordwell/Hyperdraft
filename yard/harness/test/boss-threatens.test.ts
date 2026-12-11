@@ -64,3 +64,13 @@ describe("a boss no run reached", () => {
     expect(v.evidence).toMatch(/The Last One \(boss\): not reached by any run, the player's or a person's, so the reading is blind there/);
   });
 });
+
+describe("a boss read in the lab", () => {
+  it("fails one that idles, saying no run reached it and how it was read", async () => {
+    const base = bossReading(game, "stub", Array.from({ length: 12 }, () => fightOf("--H----", { route: "the starter in the lab" })));
+    const r = { ...base, cases: base.cases.map((c) => ({ ...c, lab: true as const })) };
+    const v = await bossCheck.run(game, plantLab(ctx, "lab", "boss", r));
+    expect(codes(v)).toEqual(["content.boss-idle"]);
+    expect(v.faults![0]!.message).toMatch(/read in the lab from the starter at ten times its health: no run reached it/);
+  });
+});

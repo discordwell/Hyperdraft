@@ -14,9 +14,11 @@
 // turn. How often that happens is read by route (the scalers the deck held), and is welcome while it is rare.
 
 import type { CardDef, CaseDef, Difficulty, Game } from "@yard/core";
-import { newRun, seed as toSeed } from "@yard/core";
+import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { AskFight, BotSpec, CaseBoard, GameRef, Overrides } from "@yard/sim";
-import { chunk, runJob, runJobs, seedsOf } from "@yard/sim";
+import { AskBook, chunk, makeBot, publicModel, runJob, runJobs, seedsOf } from "@yard/sim";
+import { startOf } from "./harvest.ts";
+import { fightStart } from "./lab.ts";
 import { scalersOf } from "./scalers.ts";
 
 
@@ -32,7 +34,43 @@ export type BossFight = {
   readonly foe: readonly BossTurn[];
 };
 
-export type BossCase = { readonly case: string; readonly name: string; readonly tier: "elite" | "boss"; readonly act: number; readonly fights: readonly BossFight[] };
+export type BossCase = {
+  readonly case: string;
+  readonly name: string;
+  readonly tier: "elite" | "boss";
+  readonly act: number;
+  readonly fights: readonly BossFight[];
+  /** Read in the lab, no run having reached it: the starter at ten times its health, so the boss's turns are seen. */
+  readonly lab?: true;
+};
+
+/** The starter's health in a lab fight with a boss no run reached: enough to see the boss's turns, not to beat it. */
+export const BOSS_LAB_HEALTH = 10;
+
+/** Plays a case `n` times from the starter in the lab, every foe turn booked (sim fight-asks.ts AskBook). */
+function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: string, n: number): AskFight[] {
+  const start = startOf(game, difficulty);
+  const bot = makeBot(game, spec);
+  const out: AskFight[] = [];
+  for (let k = 0; k < n; k++) {
+    let state = fightStart(game, start.build, { case: caseId, difficulty, hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
+    const book = new AskBook(game, { seed: 7_000_000 + k, day: 0, shuffle: k });
+    book.openOn(state);
+    bot.reset();
+    for (let i = 0; i < 5_000 && state.screen.screen === "encounter" && state.screen.enc.turn <= 40; i++) {
+      const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
+      if (legal === null) break;
+      const r = step(game, state, legal.action, { events: true });
+      if (!r.ok) break;
+      book.onStep(r.state, r.events);
+      state = r.state;
+    }
+    out.push(...book.done);
+  }
+  return out;
+}
+
+
 
 export type BossMeasured = {
   readonly tool: "discover:boss";
@@ -92,9 +130,13 @@ export async function measureBoss(x: { readonly game: Game; readonly ref: GameRe
     return names.length === 0 ? "no scaler" : names.join(" + ");
   };
   const hard = Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "elite" || c.tier === "boss");
+  // A case no run reached is played from the starter in the lab, with health enough to see what its foes do.
   const cases: BossCase[] = hard.flatMap((c) => {
     const fs = asks.filter((f) => f.case === c.id);
-    return fs.length === 0 ? [] : [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: fs.map((f) => ({ turns: f.turns, result: f.result, route: routeOf(f), foe: f.foe.map(didOf) })) }];
+    const read = (f: AskFight, route: string): BossFight => ({ turns: f.turns, result: f.result, route, foe: f.foe.map(didOf) });
+    if (fs.length > 0) return [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: fs.map((f) => read(f, routeOf(f))) }];
+    const lab = labFights(x.game, x.spec, x.difficulty, c.id, Math.max(1, x.shuffles) * 4);
+    return lab.length === 0 ? [] : [{ case: c.id, name: c.name, tier: c.tier as "elite" | "boss", act: c.act, fights: lab.map((f) => read(f, "the starter in the lab")), lab: true as const }];
   });
   return { cases, unread: hard.filter((c) => !cases.some((y) => y.case === c.id)).map((c) => ({ name: c.name, tier: c.tier as "elite" | "boss" })), fights: asks.length };
 }
@@ -117,6 +159,8 @@ export type BossRead = {
   /** Fights felled on the player's first turn, by route. */
   readonly firstTurn: readonly { readonly route: string; readonly fights: number; readonly felled: number; readonly share: number; readonly common: boolean }[];
   readonly fails: boolean;
+  /** Read in the lab from the starter, no run having reached it. */
+  readonly lab: boolean;
 };
 
 export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] {
@@ -150,6 +194,7 @@ export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] 
       waits: waited.length === 0 ? 0 : Math.round((waited.reduce((a, b) => a + b, 0) / waited.length) * 10) / 10,
       firstTurn,
       fails: share !== null && share > line.idle,
+      lab: c.lab === true,
     };
   });
 }
@@ -168,7 +213,8 @@ export function renderBoss(m: BossMeasured, reads: readonly BossRead[], line: Bo
   L.push(`${m.difficulty}, the boards ${m.seeds.runs} runs of ${m.players.map((p) => `${p.name} (${p.what})`).join(", ")} met each boss and elite on (${m.seeds.pool} seeds), each played ${m.shuffles} times; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. A turn threatened when it aimed a hit at the player (whatever stopped it), took health, gave a status or a card, put a card out of play, brought someone in, or changed the board. The first ${line.setup} turns are set-up (boss.setup); a boss fails when more than ${pct(line.idle)} of its turns after them do nothing (boss.idle-line).`, "");
   L.push("| Boss or elite | Act | Fights | Turns after set-up | Did nothing | Waits before its first threat | What its turns did | Felled on the first turn |", "|---|---|---|---|---|---|---|---|");
   for (const r of reads)
-    L.push(`| ${r.name} (${r.tier})${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
-  if (m.unread.length > 0) L.push("", `Not reached by any run, the player's or a person's: ${m.unread.map((u) => `${u.name} (${u.tier})`).join(", ")}.`);
+    L.push(`| ${r.name} (${r.tier})${r.lab ? ", read in the lab" : ""}${r.fails ? " **idles**" : ""} | ${r.act} | ${r.fights} | ${r.turns} | ${pct(r.share)} | ${r.waits} | ${kindsSaid(r.kinds)} | ${r.firstTurn.map((x) => `${x.route}: ${x.felled} of ${x.fights}${x.common ? " (common)" : ""}`).join("; ")} |`);
+  if (reads.some((r) => r.lab)) L.push("", `Read in the lab: no run reached ${reads.filter((r) => r.lab).map((r) => r.name).join(", ")}, so each was fought from the starter at ${BOSS_LAB_HEALTH} times its health, to see what its turns do.`);
+  if (m.unread.length > 0) L.push("", `Not reached by any run, the player's or a person's, nor read in the lab: ${m.unread.map((u) => `${u.name} (${u.tier})`).join(", ")}.`);
   return `${L.join("\n")}\n`;
 }
