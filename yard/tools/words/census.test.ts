@@ -80,3 +80,20 @@ describe("the plan's lines", () => {
     expect(planned([built])).toEqual([]);
   });
 });
+
+// Her Mark 4d: the trunk's log names the hero's health by its own word ("{you ? heroHealthWord(w) : healthWord(w)}").
+// The scan read that ternary as no word, so the hit line "you take 6: 2 taken before Block, 4 into Block, 0 off your HP."
+// kept two fixed words and left the census, and its table entry had no key to follow.
+describe("the client's strings", () => {
+  it("reads a game word chosen by who is hit as a word of the sentence", async () => {
+    const { clientStrings } = await import("./client.ts");
+    const src = [
+      "export function f(lines: string[], by: string, you: boolean, hp: number, w: object) {",
+      "  lines.push(`${by}${you ? \"you take\" : `${n.unit(e.target)} takes`} ${e.amount}: ${parts}, ${hp} off ${you ? heroHealthWord(w) : healthWord(w)}.`);",
+      "}",
+      "",
+    ].join("\n");
+    const found = await clientStrings(join(repo, "yard"), new Map([["packages/protocol/src/narrate.ts", src]]));
+    expect(found.filter((s) => s.rel === "packages/protocol/src/narrate.ts").map((s) => s.key)).toEqual(["yard/packages/protocol/src/narrate.ts:2"]);
+  });
+});

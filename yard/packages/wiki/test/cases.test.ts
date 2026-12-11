@@ -26,7 +26,8 @@ describe("Scene sentences", () => {
   it("say what a wave does the first time it comes in (ruling 27: the car barn as the motorman's friend boards)", () => {
     const facts = caseFacts(noir).find((c) => c.def.id === "dips_on_the_trolley_act1")!;
     // Wave 1: wave 0 is the conductor the calendar brings from day 9 (rule 185).
-    expect(facts.waves[1]).toContain("The first time it comes in, Rewrite step 2 to 5 of key or book.");
+    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 5 of key or book".
+    expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (5 of key or book).');
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {

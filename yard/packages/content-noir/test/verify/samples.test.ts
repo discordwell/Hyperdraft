@@ -450,7 +450,7 @@ describe("section 6.4 enemies", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
     const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
-    expect(log.map((l) => l.intents[0])).toEqual(["Feed the Fire: Advance 1", "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feed the Fire: Advance 1"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6.
@@ -487,11 +487,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(oc.screen.scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
 
-  it("the Ashworth Study prints its rival result and optional reward: 'Rewrite step 2 to 3 of book, and set *letter_burned*', 'sets *cufflink*'", () => {
+  it('the Ashworth Study prints its rival result and optional reward: "The locked cabinet" now asks 3 of book, and set *letter_burned*; sets *cufflink*', () => {
     const s = start(g, { case: "ashworth_study", deck });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
-    expect(o.screen.meter?.result).toBe("Rewrite step 2 to 3 of book, and set *letter_burned*");
+    expect(o.screen.meter?.result).toBe('"The locked cabinet" now asks 3 of book, and set *letter_burned*');
     expect(o.screen.optional?.reward).toBe("gives 10 gold and sets *cufflink*");
   });
 
@@ -507,7 +507,7 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       s = end(g, s, []);
     }
     expect(scene).toEqual([null, null, null, null]);
-    expect(butler).toEqual(["Feed the Fire: Advance 1", "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feed the Fire: Advance 1", "Feed the Fire: Advance 1"]);
+    expect(butler).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1", "Feed the Fire: Advance 1"]);
   });
 
   // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.

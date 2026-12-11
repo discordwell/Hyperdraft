@@ -195,6 +195,16 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
     expect(intents(s).at(-1)).toBe("Call a Debtor: 1 Debtor arrives, up to 2 Debtors");
   });
 
+  // Story v2 C1 (Her Mark 4d): the door open, Dot is out of the vault and stands behind Augie on her own figure.
+  it("the vault door open, Dot steps out from behind her bars and stands behind Augie", () => {
+    let s = vault(["gumshoe", "gumshoe", ...ducks(13)]);
+    expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_vault" }]);
+    s = end(noir, s, [1, 2]);
+    expect(open(s)).toEqual(["The tickets"]);
+    expect(screen(s).stage.people.map((p) => [p.who, p.figure ?? null, p.at])).toEqual([["dot", null, 0.04]]);
+    expect(augie(s).at).toBeGreaterThan(0.04);
+  });
+
   it("put the guards down first and he comes down at once to no shields, and his Call a Debtor brings one", () => {
     let s = vault(jabs(15));
     for (let i = 0; i < 4; i++) s = fell(s);
@@ -343,7 +353,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(size(s)).toBe(4);
     // The friend's tell says the stop with him, and as he boards the step grows.
     while (screen(s).scene.tell === null) s = end(noir, s, []);
-    expect(screen(s).scene.tell!.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).scene.tell!.text).toBe('1 Goon and 1 Pickpocket come in; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     s = end(noir, s, []);
     expect(onBoard(s)).toContain("the motorman's friend");
     expect(size(s)).toBe(5);
@@ -354,7 +364,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
       const e = enc(c);
       e.enemies = [{ ...e.enemies[0]!, hp: 1 }];
     });
-    expect(screen(s).ifCleared?.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).ifCleared?.text).toBe('1 Goon and 1 Pickpocket come in; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     const after = play(noir, s, 1, enc(s).enemies[0]!.uid);
     expect(onBoard(after)).toEqual(["the motorman's friend", "pickpocket"]);
     expect(screen(after).beats[1]!.steps[0]!.size).toBe(5);

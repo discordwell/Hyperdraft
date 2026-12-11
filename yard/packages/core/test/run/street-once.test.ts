@@ -31,12 +31,13 @@ function streetWorld(once: readonly boolean[]): Game {
   });
 }
 
-/** The street lead day 10 brings with `closed` already played, nothing on the board. */
-function drawn(game: Game, n: number, closed: readonly string[]): LeadId | undefined {
+/** The street lead day 10 brings with `closed` already played and `offered` offered before, nothing on the board. */
+function drawn(game: Game, n: number, closed: readonly string[], offered: readonly string[] = []): LeadId | undefined {
   const s = sim(game, { seed: seed(n) });
   s.state.run.day = 10;
   s.state.run.leads = [];
   s.state.run.closed = closed.map(C);
+  s.state.run.offered = offered.map(leadId);
   newLeadArrives(s);
   return s.state.run.leads[0]?.lead;
 }
@@ -59,6 +60,16 @@ describe("rule 122: a street case that tells one event comes back only when no u
     const leads = SEEDS.map((n) => drawn(game, n, ["s1"]));
     expect(leads).not.toContain(leadId("s1"));
     expect(new Set(leads)).toEqual(new Set([leadId("s2"), leadId("s3")]));
+  });
+
+  // The 4d look: "“The Dead Cart” goes cold and is gone. New lead: The Dead Cart", the same widow the same morning.
+  it("rule 149: a once case whose lead went cold unplayed is not the day's street lead while another is fresh", () => {
+    const game = streetWorld([true, true, true]);
+    const leads = SEEDS.map((n) => drawn(game, n, [], ["s1"]));
+    expect(leads).not.toContain(leadId("s1"));
+    expect(new Set(leads)).toEqual(new Set([leadId("s2"), leadId("s3")]));
+    // A street case with no once comes back as it always has.
+    expect(SEEDS.map((n) => drawn(streetWorld([false, true, true]), n, [], ["s1"]))).toContain(leadId("s1"));
   });
 
   it("rule 149: with every street case played, the day still brings a street lead", () => {

@@ -1,30 +1,30 @@
 # Design bible, part 2: story
 
-The world, cast, cases, leads and enemies of the noir game. Content authors write encounter data from this file, and artists draw from it. Where it disagrees with `01-mechanics.md` on a rule, the mechanics bible wins. Where they disagree on a name, a line or a person, this file wins.
+The world, cast, acts and enemies of Her Mark, the first YARD game, as the game is built. Content authors build from the content files and from `../story-v3/STORY.md`, the story's plan; artists draw from this file, whose sections 2, 3, 7, 10 and 11 and whose picture briefs the art tables read (`yard/games/four-dollars/art/story.ts`). Every line quoted in sections 1, 2, 5, 7 and 12 is the words table's (`../words/words.json`), as a player reads it. Where this file disagrees with `01-mechanics.md` on a rule, the mechanics bible wins.
 
-Base: story draft A ("Four Dollars"), chosen by all three judges. Section 15 lists every graft from B and C and every defect fixed. Acts 1 and 2 are grounded crime fiction. Nothing supernatural appears on screen before the Act 3 cold open. Every character in the game is an adult.
+This file began as story draft A, which the three judges chose (section 15). The owner asked for the story to be rebuilt around one villain met early, a recurring cast and the witness's signature on Ida's paper (BRIEF 5.14, 5.17), and story v2 and v3 planned it (`../story-v2/`, `../story-v3/`); stages 1 to 4 built it. Sections 8, 9 and 13 to 17 are the first draft's, kept as history and as the art tables' picture briefs, and section 18 keeps the first draft's ending and Room 9 for the same reason. Every character in the game is an adult.
 
 ## 1. Pitch and tone
 
-**Pitch.** Harrow, 1931. A laundress hands ex-cop Augie Sloane four dollars to find her daughter Dot, nineteen, gone eleven days and written off by the police. The trail runs through the Flats, where a ragman owns the poor through their debts, then into the speakeasies and the subway dig. For two acts it is a crime story about who is allowed to go missing in a city that doesn't look for them. Then Augie serves a subpoena on the mayor at a charity ball, the chandeliers go out, something steps out of a gilt mirror, and every odd detail the player shrugged off turns out to have been true.
+**Pitch.** Harrow, 1931. Ida Pruitt, a laundress who cannot read, brings ex-cop Augie Sloane the 1921 paper that put her daughter Dot on account to the Ragman when Dot was nine, and asks him to read it to her and bring Dot home. The witness who signed it is Augie, and he reads her all of it but his name. Three acts follow the money up the city: the Ragman, who owns the Flats through debt (Act 1, On Account); Mayor Hale, whose colliery drowns its miners in black water (Act 2, Black Water); and Alderman Corwin Ashworth, the gentleman in gray gloves who stakes them both and keeps a roll of the people Harrow pays him in (Act 3, The Long Night). A run that wins ends in court, with Augie swearing to what he witnessed, and on Ida's doorstep.
 
-**Tone.** Hammett: *Red Harvest*'s rotten town and *The Glass Key*'s politics, told by a man who drinks to stand himself. The weight comes from who gets hurt. Most people Augie fights are poor too, and the game notices whom he hits and whom he talks down. When the occult comes in Act 3, it is the same crime seen from the top. Harm is shown by implication (a pair of empty boots), never by wounds.
+**Tone.** Hammett: *Red Harvest*'s rotten town and *The Glass Key*'s politics. The weight comes from who gets hurt. Most people Augie fights are poor too, and the game notices whom he hits and whom he talks down. When the uncanny comes in Act 3, it is the same crime seen from the top. Harm is shown by implication (a pair of empty boots), never by wounds. The people in the picture talk to Augie; he says almost nothing (`../words/VOICE.md`).
 
-> The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.
+> "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" (Ida, the intro)
 
-> In Harrow you can buy a judge, a ward boss or a dead man's name. The trick is knowing which counter.
+> "I read her all of it but my name." (Augie, the intro)
 
-> The mirror didn't break. It opened, the way a mouth opens, and the band kept playing.
+> "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." (the Ragman, as his loft opens)
 
 ## 2. The detective
 
-**Augustine "Augie" Sloane**, 41. A detective sergeant until 1928, when he testified against his own precinct captain in a graft trial. The captain walked and Augie was finished. He works from one room above a Cable Street shoe repair.
+**Augustine "Augie" Sloane**, 41. A patrolman at the Fourth Precinct in 1921 and 1922, when on Fridays he stood at the Ragman's stove and witnessed every note he was handed without reading one, and the precinct's detective sergeant until 1928, when he testified against his own captain in a graft trial. The captain walked and Augie was finished. He works from one room above a Cable Street shoe repair.
 
 **Look.** Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened tie in the act's spot color: dried-blood red, then bottle green, then lamp gold.
 
 **Poses (8).** Idle (cupping a match); boot (a short ugly right); lens (crouched, a struck match held low to the floor); lips (leaning in to talk); key (a hatpin in a lock); book (thumbing a rubber-banded notebook); drink (dented flask tipped back); hurt (doubled over). The drunk sway is a code tween.
 
-**Voice and want.** Short declaratives, similes from work, weather and money; drunk, his sentences lengthen and he talks to the reader. He wants to earn four dollars by bringing Dot home, and to prove one honest act still counts in Harrow. His flaw is the flask.
+**Voice and want.** He tells almost nothing (`../words/VOICE.md` rule 3): one plain sentence, beside his face, where nobody else would say it and no picture can show it. Act 1 has two, "I read her all of it but my name." in the intro and "I signed the Ragman's papers for two years and never read one." as Act 1 closes, and a won run ends on his third: "I swore to what I'd witnessed, and the court threw out every debt in his books." He wants Dot home, his name off her mother's paper, and one honest act that counts in Harrow. His flaw is the flask. No line excuses what he signed; the run is what he does about it.
 
 ## 3. The city
 
@@ -33,100 +33,132 @@ Base: story draft A ("Four Dollars"), chosen by all three judges. Section 15 lis
 1. **The Flats.** Tenements, laundry lines, coal smoke, and the iron **Kessler Viaduct** over the rail yards with a hobo jungle under its arches. Act 1.
 2. **The Narrows.** Pier Nine: fog, cranes, the fish market, warehouses with new locks on old doors, the county morgue. Acts 1 and 2.
 3. **Lantern Row.** Marquees, wet neon, speakeasies behind barbershops, the Gilded Bell under its bronze bell sign. Act 2.
-4. **The Cut.** The open trench of the **Crown Line** subway dig: timber shoring, work lamps on wires, the Local 12 union hall. Act 2. Its tunnels lead into Act 3.
+4. **The Cut.** The Hale Colliery on the lake shore: the Number Nine headframe over the shaft, coal tips, timber shoring and work lamps on wires, the company store and the Local 12 union hall. Act 2. Its old flooded workings run under Crown Hill.
 5. **Crown Hill.** Mansions behind iron fences, City Hall's clock tower, the Athenaeum club with a facade of open-mouthed grotesques, and the last gas lamps, lit at dusk by lamplighters in the livery of the **Civic Improvement League**, a charity. Act 3.
 
 ## 4. How the data reads
 
 Steps use the mechanics bible's notation. Each lead gives kind, days open, cold outcome (rule 118), hint symbol (rule 113), text, enemies, Scene and case. Unless stated, the Scene does nothing and the last wave comes as the act's bands have it by tier (§3.3). "On fill" is `stepFilled` (rule 138); "leaves" and "walks out" mean flee (rule 58); "rival" is a meter (rules 60 to 62); "shown as" is a cast name (rule 146); flags are in *italics*. Elites arrive *early* (by day 5), *late* (days 6 to 9) or on *Hard* only. Hit points come from tuning, and intent numbers, openers and enemy lists are drafts that content tuning adjusts until every case passes lint 8 (mechanics §5). The requests in section 16 are answered by mechanics rules 138 to 150 and §8.
 
-## 5. The three cases
+## 5. The acts, as built
 
-### Act 1: The Pruitt Girl (street crime)
+Each act is twelve days. Its spine (day 1, the midpoint, the calendar's days 5 and 9 and the boss) is seen on every run and carries the plot alone; every other case shows one link of the chain, so any handful of cases reads as one story. The plan is `../story-v3/STORY.md` section 5; the content is `yard/packages/content-noir/src/act1/`, `act2/` and `act3/`, and the lines between acts are `content.acts` (`src/acts.ts`). Steps and numbers here are the content's at this writing; the content wins where they differ.
 
-**Premise.** Ida Pruitt pays Augie four dollars from a knotted handkerchief to find her daughter Dot, 19, a pickpocket. She lifted a little black book from a gentleman slumming in the Flats, and every fence in Harrow wants it. **Faction:** pickpockets, muggers, hoodlums, women on corners and their men, hobos, railroad bulls. Over them sits **Silas Fenn, the Ragman**, who owns the Flats through debt.
+| | Act 1, On Account | Act 2, Black Water | Act 3, The Long Night |
+|---|---|---|---|
+| Day 1 | A cold open, one of three | Section Four | The Civic Improvement Ball |
+| Day 4, the midpoint | The Jungle Under the Viaduct | Down Number Nine | The Reading Room |
+| Day 5's calendar flag | *word_out* | *special_police* | *league_knows* |
+| Day 9's calendar flag | *ragman_paying* | *strike_broken* | *tenants_out* |
+| Day 11 | free | The Last Rally (the late case) | free |
+| Day 12, the boss | The Ragman, in one of three forms | Sluice Gate Nine: Mayor Hale | The Ashworth House: Alderman Ashworth |
 
-**Cold open (day 1), three variants, unseen first.**
-- *Somebody's Been in Her Room.* The landlady lets Augie in and stands in the doorway: "Two of them went up an hour ago. Said they were cousins." A Ragpicker at the bed, a second in at the window on turn 2, and a third with the Ragman's yard man (a Mugger) up the fire escape on turn 4 or 5. Together: (1) *Who sent you*: 1 of boot or lips, and (2) *The loose floorboard*: 2 of lens or book. Then (3) *Down the stairs*: 3 of boot or key, and the landlady goes down ahead.
-- *Night Court.* The desk sergeant, a voice: "Your witness is on the bench. Ragman's lawyer's on his way." June Lacey, who saw Dot run, sits behind the rail. A Nightbird and a Pickpocket have come for her; the Nightbird's whistle brings a Mack shown as Leon Hatch, and she whistles again on her third action, one Mack at a time: put her down before she whistles and no Mack comes; once he is in, he fights on without her. The lawyer's men, a Mugger and a Pickpocket, come on turn 4 or 5. (1) *June's story*: 3 of lips or lens. (2) *Out before the lawyer*: 3 of boot or book.
-- *Fulton Street at Dawn.* Augie: "Dot's old crew. One of them is carrying something of hers." Pickpocket, Mugger; the rest of the crew, two Muggers, on turn 4 or 5. In order: (1) *Which one has it*: 2 of lens or lips. (2) *Corner him*: 3 of boot or key. (3) *What Dot took*: 2 of book or lips.
+### Act 1, On Account: the Ragman
 
-**Midpoint (day 4), The Jungle Under the Viaduct.** Never cold. Hint lips.
-> Old Tuesday keeps the chalk for the jungle under the Kessler Viaduct, and Tuesday says a red-haired girl slept there four nights running. The jungle doesn't like men who smell of the precinct. The yard bulls come through at dark.
+**Premise.** Dot Pruitt, nineteen and the Ragman's best dip, picked the book of debts off the chain at his wrist and ran. Eleven days later Ida brings Augie her paper. **Faction:** pickpockets, muggers, hoodlums, women on corners and their men, hobos and yard bulls. Over them sits **Silas Fenn, the Ragman**, who owns the Flats through debt on the Ashworth Trust's stake.
 
-Old Tuesday at his oil-drum fire: "They don't like your smell, Sloane. Precinct." A Jungle Buzzard and a road kid (a Pickpocket). (1) *Not a bull*: 2 of lips; on fill, both leave, and the yard bulls come through at dark: one at once, the second on turn 4 or 5 (and a Goon between them with *fire_unanswered*). Tuesday: "Hers is the third roll from the fire." Together: (2) *Dot's bedroll*: 2 of lens or book, and (3) *Out past the bulls*: 3 of key or lips. Optional: *Learn the marks*: 1 of book; gives a card and sets *tuesday_taught*.
+**The intro** (once a profile, before the first cold open; `noirStory.intro`). Four panels, no narrator. Panel 2, Ida with the paper folded in her handkerchief: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" Panel 3, Dot's photograph: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" Panel 4, the 1921 note's foot painted large (the date, her X, her name, "Witness: A. Sloane"), a gray-gloved hand holding out the pen: "I put my X on that paper, and a policeman signed it for me." Then Augie, beside his face: "I read her all of it but my name."
 
-**Boss (day 12), The Ragman's Loft.** Clothes on lines like a forest of empty people. The Ragman hides behind Debtors wearing the faces of people this run met, for one round only; then he fights. On fill of *Read the debts*, every Debtor walks out and he calls no more. With *cufflink*, his first intent is Hesitate. His ledger charges interest: the loft counts down five turns ("Interest due in 5" to "1"), then gives him 1 Grit every turn (2 on extra loose), so a fight that drags on costs more each turn (teeth, 2026-12-06). Three cases, chosen by flags in this order (closing A1-8 always sets *sorkin_tickets*, so the Roofs comes first or no run could reach it):
-- *The Roofs* (*ragman_warned*): the runner warned him, or the brawl at Sorkin's was heard uptown, so he meets Augie on the roofs in the rain, both his Debtors in front of him: "Heard you were coming, Mr. Sloane." Warned, he does not hide behind them: he swings from his first turn (Hooked Pole for Open the Ledger) and fights as he does once the debts are read (Count It Twice for Call in a Debt, Hooked Pole for Foreclose), unless the cufflink makes him hesitate first. (1) *Across the pigeon lofts*: 3 of boot or key, with him in the fight. Across the lofts the camera turns round. Together: (2) *Read the debts*: 5 of lips or book, and Defeat the Ragman. Together: (3) *The ledger's last page*: 2 of lens or book, and (4) *Down the fire escape*: 2 of boot or key. His pickers come as in the Ledger Cage. The dearest of his three forms (tune-fights, 2026-12-06: the maintainer's ruling 29).
-- *Sorkin's Vault* (*sorkin_tickets*): a heist. Augie: "Sorkin's tickets said under the loft. There's his vault." Three Debtors and a rat out of the rag bales mind the vault; the Ragman is in the loft above. (1) *The vault door*: 2 of key. (2) *The tickets*: 3 of lens or book; on fill he comes down the ladder to his shields, at once if his guards are down first, and on turn 4 or 5 when the noise reaches the loft: "Reading my tickets, Mr. Sloane? Every one's a debt." Together: (3) *Read the debts*: 4 of lips or book, and Defeat the Ragman. (4) *The loft stairs*: 3 of boot or lips. His pickers come as in the Ledger Cage.
-- *The Ledger Cage* (default): "Come about a debt, Mr. Sloane?" (1) *Read the debts*: 3 of lips or book. (2) *The wire cage*: 2 of key or boot, the camera turned round so the cage is on Augie's side. Together: (3) *Dot's page*: 5 of lens or book, and Defeat the Ragman. (4) *Out the rag chute*: 2 of boot or key. His pickers, two Ragpickers, come up the moment his room is cleared, and again each time after.
+**Day 1, a cold open,** one of three, each unseen first on a profile:
+- *Somebody's Been in Her Room.* The landlady in the doorway: "Two fellas went up an hour ago. Said they were her cousins."
+- *Night Court.* The desk sergeant: "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way." June closes it: "A gentleman in gray gloves came looking for her, and she ran for the Viaduct."
+- *Fulton Street at Dawn.* "Dot ain't here, mister, and we don't know nothing." Its close says what Dot took: "She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it."
 
-**Twist.** Dot traded the book to the Ragman for a train ticket she never used. He sold it to "the Dunne people" from the Cut and told them where Dot sleeps. Dying, Fenn laughs: "That book ain't worth what they paid. Somebody up the Hill wants it back bad."
+**Midpoint (day 4), The Jungle Under the Viaduct.** Never cold. Hint lips. Old Tuesday's card: "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow." He opens it: "They can tell a cop by his shoes, Sloane." (1) *Not a bull*, (2) *Dot's bedroll*, (3) *Out past the bulls*; the optional *Learn the chalk marks* gives a card and *tuesday_taught*, and the chalk in Act 3's kit. Its close: "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."
 
-### Act 2: Dry Work (Prohibition gangs and a corrupt union)
+**The calendar.** From day 5 word is out that Augie is looking for Dot and cases bring harder people (*word_out*); from day 9 the Ragman's men have Dot and one of them joins every case (*ragman_paying*).
 
-**Premise.** Dot checks coats at Leland Coyle's Gilded Bell, and the black book has become leverage. Harlan Dunne of **Sandhogs Local 12** runs Coyle's liquor through the Crown Line tunnels and skims the dig's public money. A steward who complained is inside a footing. **Faction:** bootleggers, torpedoes, union goons, the honest sandhogs they lean on, and cops paid by both.
+**Ashworth before he has a name.** A run meets some of these: June's gentleman in gray gloves; the Ashworths' wine cellar, their maid Bridget in debt to Fritz Haller and the letter Haller wants out of Mr. Ashworth's study (*letter_found*, or burned by the butler, *letter_burned*); the cufflink off his desk (*cufflink*); the water tower, "Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing."; the Peacoat's "swell in a gray homburg"; and Tar Street, "It wasn't the Ragman she was scared of, mister. It was some gentleman."
 
-**Cold open, Last Call at the Gilded Bell.** Cops raid the club over a missed envelope. Bouncer (Bar the Door aims at step 3), 2 Flatfoots on the Take. Scene: each turn 1 Flatfoot arrives, up to 3. (1) *Rosa points her out*: 1 of lips. (2) *Get Dot talking*: 3 of lips or lens. (3) *Out the back*: Defeat all enemies, or 3 of key. Dot slips away whatever happens.
+**Elites.** *Big Sal's Back Office* ("Sloane. You come to pay, or to borrow?"); he closes over the ledger page that reads the row, "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.", and Augie keeps the page (*sal_page*, one of the Ball's exhibits). *Twelve Dollars and a Watch*, the Peacoat. *The School on Cable Street* (Hard): Stanley's "Ma sent you, didn't she?", and Augie's one line of the act's cases, "He didn't say a word until his mother's stop."
 
-**Midpoint, Union Hall, Thursday Night.** Never cold. Hint lips.
-> After the cave-in on Section Four, Local 12 votes tonight on walking out. Dunne's men will be standing along the walls, and the men in the seats know their faces. Somebody has to get the floor and hold it.
+**Boss (day 12): the Ragman,** in one of three forms chosen by flags (rule 107): *The Roofs* if he was warned (*ragman_warned*), *The Ragman's Vault* if Augie went through Sorkin's tickets (*sorkin_tickets*), and otherwise *The Ragman's Loft*. Each opens on him: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." Dot is in his vault, on his pigeon lofts or in his wire cage from the first turn, on a figure of her own; when the step that reaches her fills (*The vault door*, *Across the pigeon lofts*, *The wire cage*) she steps out and stands behind Augie for the rest of the fight. *Read out their debts* sends his Debtors out, and *The book on his wrist* takes the book. Dying, he closes it: "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."
 
-2 Picket Captains, 2 Sandhogs. (1) *Get the floor*: 2 of lips. (2) *The buried safety reports*: 3 of book or lens; on fill, the Sandhogs sit down and leave. (3) *Hold the floor*: Defeat all enemies, or 3 of lips or boot. Optional: *The lamp on the floor*: 1 of key; sets *lapel_lamp*. Behind the dais hang three Mayor Hales, grandfather to grandson: "Family resemblance."
+**Act 1's close** (four panels, `content.acts[0].closing`): the book in Augie's hands; its pages, his own name beside two years of names; the lighter, with his one line, "I signed the Ragman's papers for two years and never read one."; and the Hill, a man in gray gloves before a mirror.
 
-**Boss, Sluice Gate Nine.** Dunne opens the sluice to drown the evidence. Dunne, Sandhog. Scene, **the flood**: each turn the water deals 4 damage to you, 1 less per filled step, and brings up one haul shown a turn ahead: a crate (Dunne drinks it: 2 Grit), a Sandhog climbing out (up to 2), or a burst payroll sack (a Bruise on top of your draw pile). (1) *To the valve wheel*: 3 of boot or key. (2) *Close it*: 5 of key. (3) *The payroll book*: 4 of book or lens. (4) *Who paid*: 3 of lips or book. (5) Defeat Harlan Dunne.
+### Act 2, Black Water: Mayor Hale
 
-**Twist.** The dig's money came from City Hall, and Dunne used Dot's book to squeeze the mayor. The tunnel bends under Crown Hill, to no station. Dot has walked up the Hill to sell the book back.
+**Premise.** The book burned. The paper did not: the Trust holds every note, and half the miners of Number Nine owe on them. Mayor Ambrose Hale owns City Hall and the Hale Colliery, and his deep shift digs black glass under the lake for the Hill. **Faction:** bootleggers and torpedoes, Dunne's delegates (union men in Hale's pay), the honest miners they lean on, cops paid by both, and the company's special police.
 
-### Act 3: The Long Night (the occult society)
+**Act 2's opening** (`content.acts[1].opening`). Ida, at home, gives the paper back: "Keep it, Mr. Sloane. I won't have it in the house." Dot, in the office: "Half the miners at Number Nine signed one of these, mister. They're still paying on them." Then the pithead.
 
-**Premise.** The League (Harrow's aldermen, judges and bankers) is older than the city, and the three Mayor Hales were one man. Harrow endures because each autumn the League pays rent to **the Landlord**, the thing behind the silver mirror under Crown Hill, in people nobody will look for. The black book is the rent roll, written in hobo chalk. Dot robbed a man choosing whom to take.
+**Day 1: Section Four.** Four men under a fall in the heading. Strand at the gate: "This is company business, Mr. Sloane. Go home." The case has no enemies: *Shore up the tunnel*, *The tapping*, *Dig them out*. Its close: "That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."
 
-**The Landlord.** A man-shaped dark the size of a tenement front, standing behind a silver mirror as tall as a door. Its face is one lit window with the blind half down. Smaller lit windows cross its body, and in each sits a silhouette: the vanished of other autumns. No eyes, teeth or wounds: a black mass and a lamp. Every summoned thing in Act 3 is one of its **Tenants**, a piece of the same dark with one lit window. The League's servants carry light; the Landlord's things are shadow.
+**Day 4, the midpoint: Down Number Nine.** Nell Pacek's card: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives." The Miner opens it: "Turn that lamp out. They don't like the light down here." The deep shift digs with its lamps out; the optional *Say Nell's name* brings Walt home (*walt_home*).
 
-**Cold open, The Civic Improvement Ball.** Augie gatecrashes to serve a subpoena on Hale. 2 Masked Guests. (1) *The doorman*: 1 of lips or key; starts filled with *lapel_lamp*. (2) *The mayor's study*: 3 of lens or key. (3) *Serve the subpoena*: 3 of lips or boot. (4) *Out of the ballroom*: Defeat all enemies, or 3 of boot or key. **On fill of (2):** one wordless panel (the chandeliers dying, the band still playing), then step 3 is rewritten to *What is that*: 3 of book, a Guest from Below walks out of the gilt mirror, and 2 Lamplighters enter.
+**The calendar.** From day 5 the company has hired gunmen as special police (*special_police*); from day 9 Hale wants the strike broken before the vote (*strike_broken*). Each brings one more man into every case.
 
-**Midpoint, The Reading Room.** Never cold. Hint book.
-> Dot sent word by the Athenaeum's night porter: the library, after hours, come alone. She has something she can't read and can't burn. The reading lamps are gas, and somebody lights them whether or not anyone is reading.
+**Day 11, the late case: The Last Rally.** Gorski's Local 12 runs him against Hale; three portraits of Hale hang behind the dais, three mayors with one face. Dunne tells the room Augie is company: "That's a company man, boys. Throw him out." When *The men's debts* fills he says it outright: "Go on, sit down in Number Nine! I hope you drown down there." The close: "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then." The optional *The pin under the seats* gives the brass lamp pin (*lapel_lamp*).
 
-2 Lamplighters; rival, meter 4 (each lamp lit), result: a Guest from Below arrives. (1) *Give her a reason to trust anyone*: 2 of lips. (2) *Read the marks as Tuesday taught*: 3 of book; starts with 1 for each of *tuesday_taught* and *mark_copied*. (3) *Match names to the missing*: 3 of lens or book. Whistling Joe is on page nine.
+**The money, said on the way.** The Hill Account: "It all goes out again on Monday, to the mayor's campaign." The Numbers Man: "That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead." Rosa Hears Things: the city's new special police get double what strikebreakers get.
 
-**Boss, Under Crown Hill.** Mayor Hale, 2 Pale Crawlers. **Hale is a rival** with a meter of 5 beside Augie's case; his Advance intents fill it. Result, **the Long Night**: Hale's Shadow stands up off the floor and arrives, and step 3 becomes "Defeat Hale's Shadow, or 6 of boot". **Scene, the Landlord**, in order: "leans closer: 5 damage to you", "a Tenant steps out: a Guest from Below arrives, up to 1", "the lamp burns black: every enemy gains 1 Grit". (1) *Into the chamber*: 3 of key; starts with 1 if *survey_read*. (2) *Read the working backwards*: 4 of book or lens. (3) *Smash the black lamp*: 4 of boot. (4) Defeat Mayor Hale. (5) *Shut the door*: 5 of key or book. Optional: *Talk Dot off the dais*: 2 of lips; sets *dot_willing*. Dot stands on the dais in a League coat, never bound.
+**Elites.** *Coyle's Furnace* (Leland Coyle: "Put every page in the fire, boys."), *Pour Night* (Gus: "Ten o'clock. I ain't never been late for a pour."), and *Benny's Envelope* (Hard; Benny Lusk: "Sit down. Let's talk about your pension.", and as it closes, "It was only money, Augie.").
 
-**Ending.** The *Ledger* runs MAYOR HALE DEAD AT 71, HEART FAILURE, and the League elects a new chairman that week. With *dot_willing*, Dot walks home beside Augie and gives her mother the four dollars back. Without it, Augie drags her out; she comes home and never speaks to him again. Last image, wordless: under the Viaduct a man in a washed-out coat sits down on an oil drum, and Old Tuesday hands him a harmonica.
+**Boss (day 12): Sluice Gate Nine.** Dunne opened the gate on the sit-down and went under at the wheel; his green hat turns by the open valve wheel. Hale stands in the black water: "Come on in, Mr. Sloane. The water's fine." Two Divers stand beside him, and each one's *Stand Between* gives him 12 Block wherever it stands. The Scene, Black Water, hurts Augie and the Deep Shift and the Torpedoes that come in by the rival's filled boxes, and spares Hale and his Divers (their traits, *Amphibious* and *Diving Dress*, rule 188) and the strikers, who stand in the water until *Get the men out* fills. The steps: *To the valve wheel* and *The paymaster's book* together (on the book Hale says, "Mr. Ashworth has been very generous to this city."), then *Close the gate*, which turns the water to draining, then *Get the men out* and *Defeat Mayor Hale*. Hale's *Open the Gate* raises the water, a box a third action; when the meter fills, "The paymaster's book" asks 6.
 
-## 6. The foreshadowing plan
+**Act 2's close** (`content.acts[1].closing`): Hale under the water; the pithead at dawn, Walt among the men if *walt_home*; the *Ledger*'s front page.
 
-Each Act 3 truth is planted three times before Act 3, each with a grounded cover story spoken in the scene. A first run reads them as texture; a player who has seen the ball rereads Act 1 and finds them. No ghost appears in Acts 1 or 2.
+### Act 3, The Long Night: Corwin Ashworth
 
-| Truth | Plants | Cover story |
+**Premise.** Gorski wins, and the Trust still holds the paper. Dot files *Pruitt against the Ashworth Trust* in her own name; Augie swears to what he witnessed. Ashworth (who signed Harrow's charter in 1849 and looks sixty) is served at the League's memorial ball for Hale, and steps back into a mirror. **Faction:** the Civic Improvement League's lamplighters, ushers, masked guests and choristers; the dead who come back; and Faceless Guests, with a lit window for a face.
+
+**Act 3's opening** (`content.acts[2].opening`): the office; Dot over her mother's paper, "We can sue the Ashworth Trust over Ma's paper. You're the witness."; the clerk's window; the road up the Hill.
+
+**Day 1: The Civic Improvement Ball.** Ashworth at the lectern, in gray gloves, before a gilt mirror and Hale's portrait in crepe: "Ambrose Hale gave his whole life to this city." *Serve the papers* starts with 1 for each exhibit the run holds, 3 at most (Mr. Ashworth's letter, Sorkin's pawn tickets, Big Sal's ledger page, Walt Pacek's reports, Ostrow's plates, the special police's pay, C. Ashworth's signature and Coyle's payroll pages), and 1 more with the brass lamp pin. As it fills he says, "Thank you, Mr. Sloane. I'll read every word.", the room goes dark, the next wave comes out of the mirror, and "Out the side door" turns into "Back away from the mirror".
+
+**Day 4, the midpoint: The Reading Room.** Dot's card: "The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight." She opens it: "They've come to burn the books. Don't let them near the table." The books are the rent roll, every name witnessed, and Dot is in it with Augie's name beside hers: "That's your name next to mine, mister. You'll tell the judge about that." The midpoint gives the book to the kit.
+
+**The calendar.** From day 5 the League knows Augie served Ashworth and more of its men join every case (*league_knows*); from day 9 a League lamp is lit on Augie's landing and a Faceless Guest joins every case (*tenants_out*).
+
+**Elites.** *Ashworth's Mirrors*: Graves, Act 1's butler, keeps the house ("Mr. Ashworth is not at home, sir."), and closes it, "He's downstairs, sir. He's expecting you." *The Athenaeum Choir*: Honoria Vail's forty-one voices; "Take it. Mr. Ashworth has us sing it every year." *Every Death in Harrow* (Hard): the County Recorder; "Mr. Ashworth has signed the October pages himself for eighty-two years."
+
+**The kit** (rules 189 to 193). Across the act Augie gathers what he can for the night: the book from the midpoint, and at most three of the bell, the candle, the chant and the chalk, each named for the case it came from (Act 1's chalk carries over as Tuesday's mark or a mark in the notebook). A kit with fewer than two is topped up as the last boss starts, with the gate bell, a hall candle, the servants' hymn or Tuesday's mark on the gate.
+
+**Boss (day 12): The Ashworth House,** in one of ten forms, by the kit's kinds. Down his cellar stairs, past the wine, to a door that never opened. (1) *Read the names*, with the kit's steps beside it (*Ring the bell*, *Light the candle*, *Say the words*, *Chalk a door*). Behind the glass Ashworth is waiting: "Come in, Mr. Sloane. One of those windows is yours." Then *Defeat Alderman Ashworth* and *Open the windows*, and last *Back through the glass*. His rival meter, *His reflection steps out*, brings Ashworth's Reflection when it fills.
+
+**The ending** (`content.acts[2].ending`), on a won run: the *Ledger*'s front page; the court, where Augie says his third line, "I swore to what I'd witnessed, and the court threw out every debt in his books."; Ida's doorstep, where she asks Dot, "What's it say?", and Dot tells her, "Nothing now, Ma."; and the last image under the Viaduct, Old Tuesday at his fire, with Joe's harmonica or without it (*joe_put_down*).
+
+## 6. What a run learns, and where
+
+The plan is `../story-v3/STORY.md` sections 2.5 (the thread) and 5 (the villain's tie on the spine). Each boss runs one piece of the city for the man above him, and the money runs down from the Hill: the Trust stakes the Ragman, the League elects the mayor, the mayor digs for the Trust. The spine says each link on every run; the other cases each show one link, in full.
+
+| What | Where every run hears it | Where some runs see more |
 |---|---|---|
-| Chalk marks the chosen | the Jungle, Water Tower, Clean Pair of Hands | Hobo code; one mark nobody uses |
-| A gentleman picks the offered | Dot's victim, Gray Homburg, the Peacoat's paymaster | Rich men slumming |
-| Silver mirrors are doors | the warehouse crates, Sorkin's buyer, the Hill Account | Silver melted for soup kitchens |
-| The vanished come back washed | the empty boots, the clean floater, Doc's lines | The river cleans a body |
-| The lamps are the working | Crown Hill's gas lamps, League livery, the lapel lamp | The rich like old things |
-| Hale is one man | the union hall portraits, posters, radio | Family resemblance |
-| The tunnel leads to the chamber | the Footing, the safety reports, Dunne's twist | Graft on a private spur |
+| Augie witnessed Ida's paper | the intro (once a profile); the Ragman's opening; Act 1's close; Act 3's opening | Big Sal's ledger page |
+| A gentleman in gray gloves is above the Ragman | the Ragman's close ("Go up Crown Hill and ask for Ida Pruitt's paper."); Act 1's close (the man in gray before a mirror) | Night Court, the water tower, the Peacoat, Tar Street, the Ashworth study |
+| The paper outlived the book | Act 2's opening ("They're still paying on them.") | the Numbers Man; the Hill Account |
+| Hale takes Ashworth's money | Sluice Gate Nine's paymaster's book ("Mr. Ashworth has been very generous to this city.") | Rosa Hears Things; the Hill Account |
+| Hale is one man | the Last Rally's three portraits, one face | |
+| The vanished come back drowned, with clean hands | Doc's toe tags | No Name on the Tag (Joe Mercer); the Man in the Rain |
+| The roll is witnessed, and Dot is on it unpaid | the Reading Room's close | Every Death in Harrow |
 
-Act 3's wiki pages sit behind a spoiler fold the reader opens by choice, so the hosted wiki still shows every card and enemy (BRIEF §1.7) but spoils the rupture only on request.
+Act 3's wiki pages sit behind a spoiler fold the reader opens by choice, so the hosted wiki shows every card and enemy (BRIEF §1.7) but spoils the turn only on request.
 
 ## 7. Recurring characters
 
-Each has a build, an age and one prop that reads in silhouette, so the image model cannot drift them toward one face.
+Each has one look, a build, an age and one prop that reads in silhouette, and no picture stands for anyone else. The plan is `../story-v3/STORY.md` section 4; the people are `content.people` (`yard/packages/content-noir/src/people.ts` and each act's `people.ts`). The art tables read the first eight entries' looks and props.
 
-1. **Dot Pruitt**, 19. Small, self-hacked red hair, a boy's tweed coat; in Act 2 a coat-check girl's black dress; in Act 3 a League coat too big for her. *Prop: a cigarette tin of lockpicks.* "Nobody looks for girls like me, mister. That's the whole trick."
-2. **Ida Pruitt**, 46, looks sixty. Cracked red hands, blue housedress, a man's cardigan. *Prop: the knotted handkerchief.* "It's four dollars. It's what there is."
-3. **Old Tuesday**, about 70. Eyepatch, army greatcoat over newspaper. *Prop: yellow chalk behind his ear.* "A cat means a kind lady. A cross means they feed you if you pray. That one? Nobody draws that one."
-4. **Lieutenant Abel Strand**, 50s. The Room 9 interrogator, and in the run the cop who warns Augie off. Narrow, gray suit, rimless spectacles. *Prop: a fountain pen he caps and uncaps.* "From the top, Mr. Sloane. Slower this time."
-5. **Rosa Quill**, 30s. Bartender at the Gilded Bell, and the Fence's drink counter. Marcel waves, green beaded dress, barman's apron. *Prop: a bar towel on one shoulder.* "I sell drinks and I sell what I hear. Only one of them's watered."
-6. **Doc Lyle Hennessy**, 60. Morgue attendant; in Act 2 he comes up the office stairs on a Rest day to sew what he can. Round, rubber apron. *Prop: a flask he calls formaldehyde.* "Third floater this month with no name and clean fingernails. You'd think the river did manicures."
-7. **Sergeant Benny Lusk**, 44. Augie's old partner, on the take. Thick neck, tight uniform, gold tooth. *Prop: an envelope half out of his pocket.* "I got three kids, Augie. You got a flask. Don't tell me about honest."
-8. **Mayor Ambrose Hale**, apparently 71. Posters and newsreels until Act 3. Silver hair, perfect teeth. *Prop: the sash and a white carnation.* On the radio: "Harrow endures. Harrow improves. Harrow remembers its own."
+1. **Dot Pruitt**, 19. Small, self-hacked red hair, a boy's tweed coat of gray, the same in every act. *Prop: a cigarette tin of lockpicks, a newspaper clipping of Augie's captain's trial folded under them.* "That's your name next to mine, mister. You'll tell the judge about that." (the Reading Room's close). Given to the Ragman at nine and his best dip by fifteen. In Act 1 she is traces, then the Ragman's prisoner, staged in his vault, on his lofts or in his cage, and stepping out behind Augie; in Act 2 she brings Augie a miner's note like her own and sits at the clerk's table at the Last Rally; in Act 3 she files the suit, reads the roll and tells her mother what the paper says now. Her five staged figures (`person.dot_vault`, `dot_loft`, `dot_cage`, `dot_clerk` and `dot_ledgers`) are poses of her one look.
+2. **Ida Pruitt**, 46, looks sixty. Cracked red hands, blue housedress, a man's cardigan. *Prop: the knotted handkerchief with her paper in it.* "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" (the intro). A laundress on Tar Street and Tom Pruitt's widow; in 1921 she never looked up from the stove, and she does not know the patrolman's face. "Keep it, Mr. Sloane. I won't have it in the house." (Act 2's opening); "What's it say?" (the ending).
+3. **Old Tuesday**, about 70. Eyepatch, army greatcoat over newspaper. *Prop: yellow chalk behind his ear.* "They can tell a cop by his shoes, Sloane." (the Jungle, as it opens). He keeps the fire and the marks under the Kessler Viaduct, in Acts 1 and 3. "Hold still, Sloane. That's so you come back out." (Act 3's Coffee in the Jungle). The road kid who brings his leads says "Old Tuesday sent me." on each card.
+4. **Lieutenant Abel Strand**, 50s. The Room 9 interrogator, and in the run the man at Section Four's gate. Narrow, gray suit, rimless spectacles. *Prop: a fountain pen he caps and uncaps.* "Sign it where it says witness." (Room 9). "This is company business, Mr. Sloane. Go home." (Section Four, as it opens).
+5. **Rosa Quill**, 30s. Bartender at the Gilded Bell, and the Fence's drink counter. Marcel waves, green beaded dress, barman's apron. *Prop: a bar towel on one shoulder.* "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?" (Rosa Hears Things' card). She calls Augie in for Last Call at the Gilded Bell, and the Raid Wagon is hers.
+6. **Doc Lyle Hennessy**, 60. Morgue attendant. Round, rubber apron. *Prop: a flask he calls formaldehyde.* "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag." (No Name on the Tag's close). One of two people who call Augie "Augie"; his toe tags come in every act.
+7. **Sergeant Benny Lusk**, 44. Augie's old partner, on the take. Thick neck, tight uniform, gold tooth. *Prop: an envelope half out of his pocket.* "It was only money, Augie." (Benny's Envelope's close; Hard, Act 2).
+8. **Mayor Ambrose Hale**, apparently 71. Silver hair, white tie, a red sash, perfect teeth. *Prop: the sash, a white carnation and a gavel.* "Come on in, Mr. Sloane. The water's fine." (Sluice Gate Nine, as it opens). Mayor of Harrow, as the city says his father and grandfather were, and owner of the Hale Colliery; Act 2's boss. He believes he built Harrow, and that Ashworth is a generous donor: "Mr. Ashworth has been very generous to this city."
+9. **Alderman Corwin Ashworth**, the villain. Chairman of the Ashworth Trust and the Civic Improvement League, alderman for Crown Hill; he signed the city's charter in 1849 and looks sixty. Gray homburg, gray coat, gray kid gloves. *Prop: a sliver of mirror carried low.* "Ambrose Hale gave his whole life to this city." (the Ball, as it opens). A run knows him by his gloves for two acts (section 6) and by name only in Act 3. Served, he steps into a mirror; Act 3's boss, behind the glass: "Come in, Mr. Sloane. One of those windows is yours." He wants to own Harrow outright, every note and every year of everyone in it, and fears being read.
+10. **Silas Fenn, the Ragman.** A coat of fifty coats, wider than tall, the book of debts chained to his wrist. Act 1's boss. "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." He thinks he is king of the Flats, and dies laughing, sure he was his own man.
+11. **Matt Gorski**, chairman of the miners' Local 12 and the labor ticket's candidate for mayor; an old miner, on his bust and in the rally's chair (`bust.chairman`, `person.chairman_seated`). He holds his hall, leads the sit-down and wins the vote.
+12. **Nell Pacek**, 38, the steward Walt Pacek's wife; she counts things. "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift." (the Steward's Report's card). She brings Down Number Nine, where saying her name brings Walt home.
+13. **Harlan Dunne**, Local 12's business agent, on Hale's payroll, standing as a person: a green three-piece suit over hip waders, and a valve key. "That's a company man, boys. Throw him out." (the Last Rally, as it opens). His delegates fight in Act 2's cases; he opens Sluice Gate Nine on the sit-down and goes under at its wheel.
+14. **Graves**, the Ashworth butler: the Butler who burns the letter in Act 1's study and keeps the house in Act 3's Ashworth's Mirrors, one man on one painting. "He's downstairs, sir. He's expecting you."
+15. **Whistling Joe Mercer**, a harmonica man, drowned and given back clean. He says nothing: the floater in No Name on the Tag, the man in the rain in Act 3, and the last image's harmonica.
 
-Leads also cast June Lacey, Leon Hatch, Lottie Brandt, Stanley Kowalczyk, Abe Sorkin, Bridget and Fritz Haller, each on a roster sprite with a portrait inset.
+Leads also cast June Lacey, Leon Hatch, Lottie Brandt, Stanley Kowalczyk, Abe Sorkin ("The girl? Never heard of her. The Ragman? Never heard of him."), Big Sal, Bridget, Mrs. Daly, Fritz Haller, Emil Ostrow, Gus Vukovich, Leland Coyle, Honoria Vail and the County Recorder, each on a figure of their own or a cast name over an enemy.
 
 ## 8. Leads
+
+> **History.** Sections 8 and 9 are the first draft's leads and archetype table, kept as written because the art tables find the leads' people by their sentences (`yard/games/four-dollars/art/tables.ts`, `PERSON`). The leads as built are each act's `leads.ts` in `yard/packages/content-noir/src/` and the words table's `leadHooks`, and the plan is `../story-v3/STORY.md` section 6.
 
 Quoted text is exactly what the player reads. This section holds one text per case. Mechanics §5 budgets about 48 lead texts (each case reachable from 1 or 2), 9 Act 2 variant cases (7 are here) and 8 street cases (none are here yet); content authoring adds them.
 
@@ -274,7 +306,7 @@ Act 1's spine now carries boot: every cold open has a Defeat-or-boot step, and t
 
 ## 10. Enemies
 
-27 regular types, 9 elites, 3 bosses. The Debtor and Hale's Shadow serve one boss each and count with it, so the regular count against mechanics §5 is 25. Each look names a distinct silhouette. Patterns use the mechanics bible's ops (§8).
+Act 1's looks are the art tables' (`yard/games/four-dollars/art/story.ts` reads them); Acts 2 and 3 were painted from their own looks (`art/acts.ts`, `art/skins.ts`), which this section sums up. Patterns and numbers are the content's (`content-noir/src/act*/enemies.ts`, `spine.ts`, `house.ts`) and move with tuning; this section says what each one is and does. Each look names a distinct silhouette.
 
 ### Act 1, the street
 
@@ -296,35 +328,38 @@ Word gets around as the act goes on (mechanics rule 185, 2026-12-05): from day 5
 
 **Boss, the Ragman.** A coat of fifty coats, wider than tall, a ledger chained to his wrist. One round behind his Debtors: Open the Ledger (a Debtor arrives, up to 2), Hooked Pole (10), Foreclose (4, once for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit). Then he fights, the debts read or not: Hooked Pole, Hooked Pole, Count It Twice (7 twice, 1 Grit), repeating (teeth, 2026-12-06). *Read the debts* inside his first round ends his hiding at once: Call in a Debt becomes Count It Twice and Foreclose a second Hooked Pole. 180 HP (the maintainer's ruling 1, 2026-12-04, resized to the expert's boss by tune-fights, 2026-12-06, and grown for the bold build by tune-cards, 2026-12-06); with *cufflink* Open the Ledger becomes Hesitate (rule 139); warned (the Roofs), he fights so from his first turn.
 
-### Act 2, the mob
+### Act 2, the colliery and the mob
 
-- **Bootlegger.** Coveralls, a crate of bottles at chest height: a box on legs. Bottle (6, and 1 Drunk on you, rule 143) alternating with Stack Crates (7 Block).
-- **Torpedo.** Double-breasted suit, Thompson at the hip; the drum reads as a disc. Wind Up (Hesitate), then Spray (3 × 4).
-- **Sandhog.** Mud to the chest, a carbide lamp on the helmet, pick on the shoulder. Shore Up (10 Block) alternating with Pick (9).
-- **Picket Captain.** Armband, a sign on a two-by-four held high: a flag. Call the Line (a Sandhog, up to 1), then Sign (8).
-- **Flatfoot on the Take.** Uniform a size too tight, an envelope at the breast pocket. Look the Other Way (Hesitate), then Nightstick (8) and Collect (10 Block).
-- **Precinct Dick.** Plainclothes: derby, belted raincoat, notebook out, leaning back. Book Him (a Bruise on top of your draw pile) alternating with Rabbit Punch (7). From draft B's Bent Cop.
-- **Bouncer.** Shaved head, tight tuxedo, arms folded: a block with no neck. Bar the Door (its case's step asks 1 more, once), then Bounce (10) and Fold Arms (12 Block).
-- **Bookkeeper.** Sleeve garters, green eyeshade, ledger held like a shield. Cook the Books (its case's step becomes "Defeat the Bookkeeper, or" that step plus 1, once), then Hesitates.
+- **Bootlegger.** Coveralls, a crate of bottles at chest height: a box on legs. Pours you one (Drunk, rule 143) and stacks crates.
+- **Torpedo.** Double-breasted suit, Thompson at the hip; the drum reads as a disc. Reloads (his Hesitate), then sprays, each spray a little harder. From day 5 the company's special police.
+- **Miner.** A big tunnel worker in a red flannel shirt, mud to the chest, a carbide lamp on his helmet and a pick on his shoulder (the Sandhog's painting). The honest man: Pickaxe and Shore Up, and he is talked down in every case he is in.
+- **Union Man**, Dunne's delegate. A union man in Hale's pay: moss-green work shirt, a white armband, a blank picket sign held high. Call the Line brings a Miner; Stir Them Up gives the room Grit.
+- **Flatfoot on the Take.** Uniform a size too tight, an envelope at the breast pocket. Looks the other way, then Nightstick and Collect.
+- **Precinct Dick.** Plainclothes: derby, belted raincoat, notebook out, leaning back. Book Him (a Bruise on top of your draw pile) and Rabbit Punch.
+- **Bouncer.** Shaved head, tight tuxedo, arms folded: a block with no neck. Bar the Door makes his step ask 1 more, once; then Bounce and Fold Arms.
+- **Bookkeeper.** Sleeve garters, green eyeshade, ledger held like a shield. Cook the Books makes his step ask 1 more or his defeat, once; then he swats and sends for the boys.
+- **Deep Shift.** A gaunt miner with a slack, empty face and his lamp out, a collarless violet shirt, hands black to the elbow: a man who came up not right. Dig and The Hum (the room's Grit, and you Shaken).
+- **Pale Crawler.** A blind white salamander as long as a man, flat to the floor. Bite (and Bleeding) alternating with Sinks into the Coal (Block). In Act 2 under Down Number Nine, and in Act 3's coal cellar at Act 3's numbers.
+- **Diver.** A big man in old diving dress: a round brass helmet with its face port dark, sage-green canvas, lead boots, an air hose. Stand Between gives Mayor Hale 12 Block wherever the Diver stands; Shove. *Diving Dress*: the water can't reach him.
 
-**Elites.** **Leland Coyle, the Deacon**: preacher's black, Bible and revolver; Sermon (every enemy 2 Grit) alternating with Execution Shot (16). **Gus the Bricklayer**: short and enormous, trowel, a hod of bricks on his shoulder; Lay a Course (14 Block), then Trowel (8 twice) and Hod (18). **Benny Lusk** (Hard): his own sprite, revolver drawn; Have a Drink, Augie (Hesitate), then Pistol-Whip (12, 2 Shaken on you) and Call It In (a Flatfoot, up to 1).
+**Elites.** **Leland Coyle**, the Deacon: preacher's black, Bible and revolver; he burns the special police payroll at his bottling plant. **Gus the Bricklayer**: short and enormous, trowel, a hod of bricks on his shoulder; he pours footings at night over the men who talked. **Benny Lusk** (Hard): his own sprite, revolver drawn; Augie's old partner, who buys him a drink and calls the precinct.
 
-**Boss, Harlan Dunne.** Three-piece suit over hip waders, a valve key as long as his leg. Dry Land (15 Block), then Valve Key (16), Men in the Water (a Sandhog, up to 1), Sinker (10 twice).
+**Boss, Mayor Hale.** Full evening dress, a red sash across his chest, a white carnation and a heavy gavel, standing in the black water to his waist. Open the Gate (Advance 1: the water rises), Gavel, Speech and Hold Him Under. *Amphibious*: the water doesn't hurt him. Harlan Dunne, his union man, stands as a person (section 7), never as an enemy.
 
-### Act 3, the League and the Landlord
+### Act 3, the League and the house
 
-- **Lamplighter.** League livery, a brass pole twice his height with a flame on top. Light a Lamp (Advance 1 on its case's meter; with none, 2 Exposed on you) alternating with Chalk Your Palm (a Chalked Palm into your discard).
-- **Masked Guest.** White tie, plain white half-mask, a coupe held out. Shield (10 Block to the enemy on its left, or itself if none) alternating with Ring for the Staff (a Lamplighter, up to 1).
-- **Usher.** League black, a black enamel plate held flat. From draft C's Mourning Page. Hush (its case's step asks 1 more, once), then Show You Out (9) every turn.
-- **Chorister.** White surplice, open mouth, hymnal high: a pale column. Hold the Note (every enemy 1 Grit) alternating with Hymnal (6).
-- **Hollow Man.** The Jungle Buzzard sprite in gray, face blank, chalked palms turned out, flickering. High HP. Stands (Hesitate), then Reaches (9). Leaves when its naming step fills.
-- **Guest from Below.** A Tenant: a man-shape of dark with one lit window for a face. Gains 2 Grit each turn, its window brightening with each stack; strikes for 6. Leaves when any step fills (rule 140).
-- **Pale Crawler.** Blind white salamander as long as a man, flat to the floor: the act's only white silhouette. Into the Dark (15 Block) alternating with Bite (10, 2 Bleeding).
-- **Hale's Shadow.** Hale's sprite filled black, standing at an angle no body holds. Long Arm (12) alternating with Stand Over You (3 Exposed on you).
+- **Lamplighter.** League livery, a brass pole twice his height with a flame on top. Lights a lamp (Advance on its case's meter) and chalks your palm (a Chalked Palm into your discard). Cast as "a footman" at the Ball.
+- **Masked Guest.** White tie, plain white half-mask, a coupe held out. Shield (Block to the enemy on its left) and Ring for the Staff (a Lamplighter).
+- **Usher.** League black, a black enamel plate held flat. Hush makes his step ask 1 more, once; then Show You Out.
+- **Chorister.** White surplice, open mouth, hymnal high: a pale column. Hold the Note (the room's Grit) and Hymnal.
+- **Dead Man.** One of the drowned, standing in the rain with clean hands; a wall of HP that leaves when his name is said (Joe Mercer, in the Man in the Rain).
+- **Faceless Guest.** A man-shape of dark with one lit window for a face, out of the mirrors. It leaves when any step fills (rule 140).
+- **Pale Crawler.** As in Act 2, at Act 3's numbers.
+- **Sewer Rat.** As in Act 1.
 
-**Elites.** **Alderman Corwin Ashworth**: gray homburg, a mirror for a face when he turns; Turn Away (16 Block), Glass Edge (14), Show You Yourself (2 Shaken, 2 Exposed on you). **Honoria Vail**, choirmistress: tall, in silver, baton raised; Downbeat (every enemy 2 Grit), Crescendo (6 three times), Rest (Hesitate). **Recorder Josiah Penhallow** (Hard): bent under a standing desk strapped to his back, quill raised; Strike Through (15) alternating with Enter It in the Book (a Chalked Palm on top of your draw pile).
+**Elites.** **Graves.** Tall, white-gloved: the Butler of Act 1's study, the same man on the same painting (section 7), keeping the house in Ashworth's Mirrors. **Honoria Vail**, choirmistress: tall, in silver, baton raised. **The County Recorder** (Hard): bent under a standing desk strapped to his back, quill raised; Every Death in Harrow.
 
-**Boss, Mayor Ambrose Hale.** Silver hair, the sash, a gavel; his shadow falls toward the light. Harrow Endures (Advance 1), then Gavel (18), Recite (Advance 1, 15 Block), Sash of Office (2 Shaken, 2 Exposed on you). Unhindered, his meter fills on the fourth Recite.
+**Boss, Alderman Ashworth.** Gray homburg, dove-gray overcoat, gray gloves, a sliver of mirror held low like a knife. Behind the glass his moves change with the kit's pieces (rule 193): the bell, the candle, the hymn and the chalk each take one of his moves away. **Ashworth's Reflection.** His silvered double, out of the glass, when his rival meter fills (*His reflection steps out*): Lunge and Stand Over You. It serves him and counts with him.
 
 **Chalked Palm**, the Act 3 Junk card: "Your palm is chalked. Leaves your deck at the end of the act." (rule 145)
 
@@ -374,23 +409,22 @@ Names are the mechanics bible's own (§6), so card data and art share one list.
 - **Coffee Royale** [lens]: "The rye keeps you warm on a stakeout. The coffee keeps you there."
 - **Sacramental Wine** [book]: "Legal, if you're Father Benedek. He pours if you sit through the homily."
 
+**Renamed in the game** (story v3, stage 1). The relic Four Dollars is **The Float** (id `float`), a boss relic with no line, the game's one money object; the card Mark is **Size Him Up** (id `mark`), so on screen "mark" means only an X, a chalk sign or the Hill's choosing (`04-cards-and-relics.md`). The lists above are the first draft's names and lines, kept for the art tables; the content's names are in `content-noir/src/cards/` and `relics/`.
+
 ## 12. Between runs: Room 9
 
-Death restarts the whole run (rule 99). Before the new cold open, one scene plays in **Room 9** of the Fourth Precinct: green walls, a hanging bulb, no clock. Each run is Augie telling the case to Lieutenant Strand, so a death is a bad retelling: *That isn't how it went. You're sitting right here.* The frame never confirms that time repeats, but by run four Strand knows things Augie never told him. Scenes play once each, gated by how far the last run got, and never change what the seed deals.
+Death restarts the whole run (rule 99). After a lost run, one panel plays in **Room 9** of the Fourth Precinct: green walls, a hanging bulb, no clock, a bare table, and Lieutenant Strand across it, his face beside his line. Each run is Augie's statement, and a death is a telling that stopped. One scene plays, the first in this order that the profile has not seen and whose condition holds, each once; each is one thing on the table, its own painting (`yard/packages/client/src/run/Room9.tsx`, BUILD-WORDS W10). The corner names the room, ROOM 9, FOURTH PRECINCT, and GO ON moves on to the run's summary.
 
-1. **From the Top** (first death). "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from the four dollars." Next cold open: a variant not yet seen.
-2. **Toe Tag** (second death in Act 1). Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes "unknown," and drinks. From now on Doc mentions palms.
-3. **Another Dollar** (a death in Act 2). Ida leaves another dollar at the desk, since it's taking longer than four. Strand pockets it, and his Act 2 warning now names the Cut.
-4. **You Told It Different** (first death in Act 3). "'The chandeliers went out.' Last time you said the band stopped." "I never told you about a last time." Strand wears a brass lamp pin from now on.
-5. **Stop Telling It With the Mayor In It** (third death, Hale seen). Benny brings cigarettes. "End it on Dunne, Augie. Everybody likes Dunne for it." A brass lamp on his lapel.
+1. **Told Different** (a first death in Act 3; the statement face down): "A man walked into a mirror? Tell it again, and leave the mirror out."
+2. **Strand's Pen** (a death in Act 2; the statement and the pen): "Sign it where it says witness."
+3. **Toe Tag** (a second death in Act 1; a blank toe tag): "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours."
+4. **From the Top** (any death; the coffee): "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top."
 
-**One hint per act reached.** Strand reads back a true line from the dead run: "Last time you said the water was at your knees by the third turn."
-
-**Tuesday's chalk.** After each death one more tally appears on the Viaduct pillar behind Old Tuesday, and he names it: "That's yours." On the winning run: "That's all of them."
-
-**The win.** Strand writes the number of runs on the file tab. "Seven tellings, Mr. Sloane. This is the one we'll keep." The file goes into the Athenaeum library under a brass lamp. Last image: the stenographer's shorthand is hobo chalk.
+With no scene left, Strand reads back from the statement's last page: "Your statement stops here. Take it from the top, slower this time." The scenes never change what the seed deals.
 
 ## 13. Art list
+
+> **History.** Sections 13 to 17 are the first draft's art list, ideas, change log, requests to the mechanics bible and referee pass, kept as written. The art as built is `yard/games/four-dollars/art/` and `art-runs/yard-noir/`.
 
 One image per pose, never multi-frame sheets. About 176 images:
 
@@ -465,3 +499,15 @@ A consistency pass against `01-mechanics.md` and BRIEF.md on 2026-12-02. 27 lead
 - Lint 8 (incoming per turn) was never computed for the story's cases, and many fail with the patterns as written. Examples: the Act 2 cold open's turn 2 (Bounce 10 plus two Nightsticks of 8, so 26 against a top of 15); A2-4 (0, 14, 0 against a bottom of 9); the Reading Room and A3-2, whose enemies deal nothing on turns 1 to 3; the Peacoat's turn 1 (24 against 14); the Ragman (0, 4, 20 against 10 to 16). Fixing them means choosing openers, HP and enemy lists per case, which is content tuning, so §4 now says so.
 - Content still owed to mechanics §5: about 21 more lead texts, 2 Act 2 variant cases and the 8 street cases.
 - 50 steps take one route only: 35 accept a single symbol, and 15 are bare Defeat steps (elites, bosses and the Anchor route). A single-symbol step still takes wilds from the Floor, Hunch and Fill, a Defeat step takes any damage, and the owner's own cellar has single-symbol steps, so none was changed.
+
+## 18. Picture briefs kept from the first draft
+
+> **History.** The first draft's ending and two of its Room 9 lines, kept because the art tables' story panels still find their sentences (`yard/games/four-dollars/art/tables.ts`, `PANEL`: `ledger`, `doorstep_home`, `doorstep_shut`, `last_image`, `ending`, `ball`), and its Night Court, whose sentence finds June Lacey and Leon Hatch (`PERSON`). The game as built ends as section 5 says and plays Room 9 as section 12 says.
+
+**Ending.** The *Ledger* runs MAYOR HALE DEAD AT 71, HEART FAILURE, and the League elects a new chairman that week. With *dot_willing*, Dot walks home beside Augie and gives her mother the four dollars back. Without it, Augie drags her out; she comes home and never speaks to him again. Last image, wordless: under the Viaduct a man in a washed-out coat sits down on an oil drum, and Old Tuesday hands him a harmonica.
+
+4. **You Told It Different** (first death in Act 3). "'The chandeliers went out.' Last time you said the band stopped." "I never told you about a last time." Strand wears a brass lamp pin from now on.
+
+**The win.** Strand writes the number of runs on the file tab. "Seven tellings, Mr. Sloane. This is the one we'll keep." The file goes into the Athenaeum library under a brass lamp. Last image: the stenographer's shorthand is hobo chalk.
+
+**The first draft's Night Court.** The desk sergeant, a voice: "Your witness is on the bench. Ragman's lawyer's on his way." June Lacey, who saw Dot run, sits behind the rail. A Nightbird and a Pickpocket have come for her; the Nightbird's whistle brings a Mack shown as Leon Hatch, and she whistles again on her third action, one Mack at a time: put her down before she whistles and no Mack comes; once he is in, he fights on without her. The lawyer's men, a Mugger and a Pickpocket, come on turn 4 or 5. (1) *June's story*: 3 of lips or lens. (2) *Out before the lawyer*: 3 of boot or book.

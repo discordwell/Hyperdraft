@@ -383,11 +383,13 @@ test("the close card types its speech, then the leads it told, and holds its siz
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("normal"));
-  // The first close the record draws that has words to type (a close with none, Down Number Nine's or a day off's,
-  // is its picture alone: the record of 2026-12-10 drew such a one first).
+  // The first close the record tells that has words to type (a close with none, Down Number Nine's or a day off's,
+  // is its picture alone: the record of 2026-12-10 drew such a one first). Every office that tells a case's close, not
+  // only the place frames: the record of 2026-12-11 drew three closes, none with words (the water tower's, Down Number
+  // Nine's, Stop the Presses').
   const close = page.locator("[data-region=close]");
   let typing = false;
-  for (const f of allFrames().filter((x) => x.tags.includes("screen:close"))) {
+  for (const f of allFrames().filter((x) => x.tags.includes("screen:close") || (x.tags.includes("screen:office") && x.tags.some((t) => t.startsWith("last:"))))) {
     await loadFrame(page, [f.id]);
     await hooks(page, (y) => y.place(["screen:close"]));
     if ((await close.count()) > 0 && (await close.getAttribute("data-typed")) === "typing") {

@@ -8,8 +8,11 @@
 import type { EndingPanel, Game, GameEvent, LogEntry, Observation, RunState } from "@yard/core";
 import { panelsOf } from "@yard/core";
 
-/** A cutscene by the act it closes or opens: `1-closing`, `2-opening`, `2-closing`, `3-opening`. */
-export type CutsceneId = `${number}-${"closing" | "opening"}`;
+/**
+ * A cutscene by the act it closes or opens: `1-closing`, `2-opening`, `2-closing`, `3-opening`; and the won run's
+ * `ending` (R9; story v2 K7), played by the same player before the account.
+ */
+export type CutsceneId = `${number}-${"closing" | "opening"}` | "ending";
 
 /** A cutscene as it plays: its pictures in order and the one on screen (`at`); `act` grades its art. */
 export type Cutscene = { readonly id: CutsceneId; readonly act: number; readonly panels: readonly EndingPanel[]; readonly at: number };
@@ -102,6 +105,15 @@ export function scenesOf(game: Game, run: RunState): Cutscene[] {
     if (next.opening !== undefined) out.push({ id: `${next.act}-opening`, act: next.act, panels: panelsOf(game, run, next.opening), at: 0 });
   });
   return out.filter((c) => c.panels.length > 0);
+}
+
+/**
+ * The won run's ending as a cutscene (R9; story v2 K7): the pictures the over screen names (`OverView.ending`), from
+ * picture `at`; null for an observation that is no won ending, or `at` past its last picture (the account shows).
+ */
+export function endingScene(obs: Observation, at = 0): Cutscene | null {
+  if (obs.screen.view !== "over" || obs.screen.result !== "won" || at >= obs.screen.ending.length) return null;
+  return { id: "ending", act: obs.run.act, panels: obs.screen.ending, at };
 }
 
 /** One of the cutscenes a run has seen, by id, from its first picture; null when the run has not seen it. */

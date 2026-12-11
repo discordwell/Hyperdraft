@@ -12,7 +12,7 @@ import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
-import { cellarSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
+import { cellarSession, endingSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
@@ -39,8 +39,9 @@ export interface YardHooks {
    * Opens the place a frame's tags name on the save loaded (office-and-city.md §1.1; loops/frames.ts `placeFrames`):
    * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:calendar`, `screen:card`,
    * `screen:prologue` with `prologue:<phase>`; and between acts (rule 186) `screen:cutscene` with `cutscene:<id>` and
-   * `panel:<n>`, and `seam:<phase>` (`heal`, `act`, `office`: the seam's beat on a later act's day 1, with
-   * `screen:file` its case file). Any other frame stays where its save opened.
+   * `panel:<n>` (on a won run, `cutscene:ending`: the ending's pictures, story v2 K7), and `seam:<phase>` (`heal`,
+   * `act`, `office`: the seam's beat on a later act's day 1, with `screen:file` its case file). Any other frame stays
+   * where its save opened.
    */
   place(tags: readonly string[]): Promise<void>;
   /** Resolves once the fonts, the page's images and the stage's art have landed and the frame after them is drawn. */
@@ -172,6 +173,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));
       else if ("seam" in spec) store.load(seamSession(store.pageGame, spec.seam.act, spec.seam.hp));
+      else if ("ending" in spec) store.load(endingSession(store.pageGame, spec.ending.hp));
       else store.load(exampleSession(store.pageGame, spec.example, spec.at, spec.order));
       await untilIdle();
     },

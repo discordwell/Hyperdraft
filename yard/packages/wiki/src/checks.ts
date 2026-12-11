@@ -19,6 +19,7 @@ import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, 
 import type { Behaviour } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, enemiesOfCase, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
+import { flagsSaid } from "./flag-words.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
@@ -182,8 +183,8 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
       const swappers = swappersOn(model.game.content, c.def, step.key);
       const acts = step.onFill.length > 0 || swappers.length > 0;
       const printed = onFillOnPage(html, step.key);
-      // A flag in the sentence is a link on the page, without the screen's asterisks.
-      const said = shown[i]?.onFill?.replace(/\*/g, "") ?? null;
+      // A flag in the sentence is said as the screen says it, a link on the page (flag-words.ts).
+      const said = shown[i]?.onFill === undefined || shown[i]?.onFill === null ? null : flagsSaid(model.game, shown[i]!.onFill!);
       if (acts) acting++;
       if (acts && printed === null) details.push(`${who}: it does something when it fills, and its page says nothing`);
       else if (!acts && printed !== null) details.push(`${who}: it does nothing when it fills, and its page says “${printed}”`);

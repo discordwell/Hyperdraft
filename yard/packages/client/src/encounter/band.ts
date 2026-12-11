@@ -18,7 +18,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { clearedFlags, rewriteDelta } from "./chips.ts";
+import { clearedFlags, rewriteDelta, rewriteLine } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -89,7 +89,7 @@ export type BandInputs = {
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
-export function partLine(p: PartView, stepName: (key: StepKey) => string): string | null {
+export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (enemy: EnemyId, cast: string | null) => string = (_e, cast) => cast ?? "that one"): string | null {
   switch (p.part) {
     case "flag":
       return `In the casebook: ${p.meaning}`;
@@ -100,7 +100,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string): strin
     case "heal":
       return words("heal", { n: p.amount }).line;
     case "rewrite":
-      return words("rewrite", { step: stepName(p.step), to: p.name }).line;
+      return rewriteLine(p, stepName(p.step), who);
     default:
       return null;
   }
@@ -272,7 +272,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const adv = enc.enemies.reduce((n, e) => n + (e.intent?.parts ?? []).reduce((k, p) => k + (p.part === "advance" ? p.n : 0), 0), 0);
           const next = Math.max(0, Math.min(m.size - filled, adv));
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
-          const result = m.resultParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
+          const result = m.resultParts.map((p) => partLine(p, stepName, (e, cast) => defeatWho(enc, e, cast) ?? "that one")).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
           // Rule 62: only an enemy it names fills it, so beating them stops it.
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
           const who = face === null ? null : defeatWho(enc, face, null);

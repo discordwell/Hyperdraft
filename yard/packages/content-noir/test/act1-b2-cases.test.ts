@@ -213,7 +213,7 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
   it("the Butler turns the lamps down on his second action, shown a turn ahead, and the search asks for lens alone, keeping what was found", () => {
     let s = studyOf(["snoop", ...ducks(14)]);
     s = end(noir, s, [1]);
-    expect(screen(s).enemies[0]!.intent?.text).toBe("Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens");
+    expect(screen(s).enemies[0]!.intent?.text).toBe('Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens');
     s = end(noir, s, []);
     expect(beats(s)[0]).toEqual(["open", ["Search the study: 4 of lens"]]);
     expect(screen(s).beats[0]!.steps[0]!).toMatchObject({ goals: [{ accepts: ["lens"], count: 4 }], placed: 1 });
