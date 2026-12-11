@@ -75,3 +75,7 @@ Scratch: yard-ht-scratch/check/.
   probes and the run search leave fewer beaten turns on T5 r10 than A's plateau probe read before them (2.5%). Its
   worst turn (+1,164 HP, "Brace on 1" against a row of three) is the loss plateau the probes mend; it remains once.
   So the trunk's delve needs no players/search.json today.
+- THEORIES before q3 (read/ends/summary.txt): beast, the measuring player, 200 dev Hard runs (what the gate reads at
+  A1): passes, no fight that cannot end, a few slow (the Barricade, Cell Nine) as B read at 40; on dev 216 (run seed
+  1001515) the measuring player dies before Cell Nine, and the expert meets it and it cannot end (A); the first game,
+  the expert, Regular, dev 7 (1000052): Ashworth's Mirrors cannot end, the Guest's health comes back (A).
