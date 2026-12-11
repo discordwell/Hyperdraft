@@ -1,0 +1,39 @@
+# T7 r1 p1 looker-first-timer: notes
+
+- 2026-12-11: started. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r1/p1/looker-first-timer.
+- Late notes read at start: LN6..LN44, LN115, LN116 (no new rows).
+- Build: copied lane dist/beast (build.json b23743e6-dirty, built 11:03 local, the p0 fixer's tree) to scratch build/; served on 4871 with --logs scratch/logs. Driver: scratch/driver.mjs (Playwright, mouse over HTTP on 4872), play.sh clicks a control by its action name.
+- Run 1, Regular, 1440x900. Shots in scratch/shots/0xx-*.png.
+  - Intro: the intro overlays a row-1 scene which overlays the fight page; the DOM holds intro-continue AND scene-continue at the same spot (1293,831).
+  - Fight 1 (2 Night Guards): door switch + play disc forecast work; End-turn tip forecasts burst / hold / shut exactly (029, 034, 043). Undo works (032).
+  - F1 T2: Hello, Everybody! reads only "Loud 4." on the card; playing it took the guard to 14/14 and the hit chip 8->12; the pen would burst. Fright raising the hit is not said anywhere I saw.
+  - End-turn tooltip covers the pen's number row it is describing (034, 038).
+  - Shaken chip tip fine (036). Intent chip "|x|2" = cuts bars from outside.
+  - Reward 1: Steel Bars/Megaphone/Last to Leave; tips for Hype, dare, Exhaust work (045-047). Exhaust's tip is plain.
+  - After reward: "Steel Bars joins your deck" is sr-only (never seen). Scene 'Nan' 3 pages, Nan figure is a stand-in (purple blob, no art).
+  - Map (051): key, open now yellow, row labels 0-12, col A-G. Bottom box "GUARD POST" under row 0 has no tooltip and is not a stop; row 10's wide stop has tip "Guard post: win a card / Cell Nine" but draws a plain fight X.
+  - Unknown tip in caps runs 4 lines (052).
+  - Fight 2 (3 Hall Moths): won in 2 turns by bars + Surprise + shut (067-068). Reward 2: Room for One More (ATTACK label tip just repeats the card name, 071), Take Cover, A Prize Nobody Asked For (pot tip, 070).
+  - Row-2 scene (072-074): "THE DIRECTOR" on the PA, then RUTH; the same purple stand-in figure stands for Nan, the Director and Ruth. The Beast's lines are unlabelled in scenes ("Ruth! You came back.", "Your book says...") though labelled THE BEAST in the intro and captions.
+  - Map DOM boxes while a scene is up differ from the drawn boxes (~110 px); clicks land right once the scene closes. Not a defect seen by mouse.
+  - Fight 3 (1 Hall Moth, Unknown at E3): Loud tips clear (079-080). Hit chip moves 5 -> 3 (shaken) -> 6 (past nerve) -> 10 (after a burst); its tip only says "Batter: it hits you for N", never why it moved (083, 090).
+  - Burst (086-089): the End-turn tip stays up and rewrites itself mid-resolve; a status chip (star 3) flashes on the plate mid-burst and is gone at rest. Burst count tip "THE PEN HAS BURST ONCE: each burst this fight costs more than the last" (091) does not say what it cost.
+  - Top bar dress: eye 214, thumb 1, bell N SUBSCRIBED, ROUTE bars, avatar: no tooltip on any (094-097). 214 and 1 did not change over three fights.
+  - Reward pages: no heading; bare green field.
+  - Fight 4 (row 4 fight F4): 2 office chairs (stand-ins) + Night Guard. Plate class icons: box (Safe/Euclid?) vs eye: no word at rest. Caged chairs (107-109) stand as free figures with no cage, no plate; tip says "Caged. It's out of the fight for good." The fight-2 cages (067) were drawn; here they are not (T7-snap-down family, but it is the live page, not a frozen frame).
+  - Shop (113-119): the deck row under "(icon) 15" removes a card on one click, no confirm, no word on the card; 37 -> 22 money, Surprise! gone (117). Items you cannot afford (30 with 22) look the same as the rest and a click does nothing, silently (118-119). Hovering a card's SKILL label tips "SKILL / Megaphone" (name again).
+- Resized to 1024x768 mid-fight (row 6 fight: chair, Drain Hands, moth).
+  - 122: 7-card hand at 1024: six of seven cards show only an icon and a Loud disc at rest; no name, no text. Hover lifts one (123-124). DOM innerText of the covered cards is empty.
+  - Chapter loses "ACT 1:" at 1024 ("THE DEEP CELLS").
+  - Burst spiral: Loud cards add Fright past nerve which adds push (tips explain on hover, 130/132). Health 65 -> 58 -> 31 in two turns. Hits 9/13/10 after burst 1, 11/12/9 after burst 2.
+  - Words: the dare and cards say "gold" ("10 gold", "5 gold"); the top bar, shop and remove say "prize money". One currency, two names (131 vs 114).
+  - Map drawer at 1024 has no key (134). Settings: NAMES on names only Hit and Shaken (136); pen row, class icons, piles, dare chip, check, top-bar counts stay unnamed.
+- Run 1 ended lost at row 6 (bursts: 65 -> 58 -> 31 -> 0). Loss ending page fine to read; "Locked up: 6 cells" vs bell "9 subscribed".
+- Run 2, Hard, 1024x768: new-run page warns a new run gives up the saved one (good). Skip works. Dead Air in hand: disabled, no reason shown (ask T7-junk-words covers). Hard fight 1 won in 4 turns with cages drawn (154). Reward: Squeeze In. Map at 1024 with Stores tip "a trophy, with no fight". Settings > Back to the title > Continue restores the fight exactly (165).
+- Aim by click: clicking a thing's figure while aiming shows its tip and plays nothing; clicking its plate plays (166). Drag onto the figure plays.
+- Run 3 (Regular, 1440): intro screen 3 says "No, no. After you." / "I had one day to go! Right, everybody back in."; the row-1 scene then says the same lines again over the Beast's stand-in blob (170, 171).
+- Causes read (no edits): caged stand-ins/figures without a painted defeat pose stand uncaged (client/art.tsx posesOf: a figure lacking a pose leans its idle); "gold" comes from mechanics/dare/index.ts payText/betText while the client says "prize money" (views.tsx); top-bar 214 and 1 are fixed jokes (dress.tsx WATCHING, LIKES) with no tip; the shop's remove row is views.tsx RemovePrice + the deck row.
+- Replay: pnpm sim:runlog on scratch/logs: 2 runs, 100 decisions, 0 refused.
+- Browser driver and play server closed.
+- Late notes re-read: still LN6..LN44, LN115, LN116.
+- Report written: runs/beast/results/T7/r1/p1/looker-first-timer.md. Late notes at last read: LN6..LN44, LN115, LN116.
