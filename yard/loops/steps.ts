@@ -190,14 +190,14 @@ export function needClient(game: Manifest, what: string): ClientPart {
  * tests red and left its types broken unseen, since the loop compiled the shell and the template but not the game's own
  * client). A client with its own build (the first game's) is the contract step's.
  */
-export function clientSteps(game: Manifest): Step[] {
+export function clientSteps(game: Manifest, exists: (path: string) => boolean = (p) => existsSync(join(YARD, p))): Step[] {
   const c = clientOf(game);
   if (c === null || c.kind !== "shell") return [];
   const dir = relative(YARD, dirname(pathIn(game, c.module)));
   return [
-    ...(existsSync(join(YARD, dir, "tsconfig.json")) ? [tsc(dir)] : []),
-    ...(existsSync(join(YARD, dir, "test", "tsconfig.json")) ? [tsc(`${dir}/test`)] : []),
-    ...(existsSync(join(YARD, dir, "vitest.config.ts")) ? [{ name: `${dir} tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
+    ...(exists(`${dir}/tsconfig.json`) ? [tsc(dir)] : []),
+    ...(exists(`${dir}/test/tsconfig.json`) ? [tsc(`${dir}/test`)] : []),
+    ...(exists(`${dir}/vitest.config.ts`) ? [{ name: `${dir} tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
   ];
 }
 

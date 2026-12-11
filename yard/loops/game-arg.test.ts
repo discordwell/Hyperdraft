@@ -57,15 +57,17 @@ describe("gameTableSteps", () => {
 // own client, so a gameplay change broke the second game's client types and 39 of its tests unseen.
 describe("clientSteps", () => {
   it("typechecks a shell-drawn game's own client and its tests, and runs its tests; none for a client with its own build", () => {
-    const of = (id: string) => clientSteps(readManifest(id)).map((s) => [s.cmd.split("/").at(-1), ...s.args]);
-    expect(of("delve")).toEqual([
-      ["tsc", "-p", "games/delve/client"],
-      ["tsc", "-p", "games/delve/client/test"],
-      ["vitest", "run", "--config", "games/delve/client/vitest.config.ts"],
-    ]);
+    const frame = readManifest("stub-frame");
+    const of = (id: string, exists?: (p: string) => boolean) => clientSteps(readManifest(id), exists).map((s) => [s.cmd.split("/").at(-1), ...s.args]);
+    // The frame fixture's client as it stands (its types alone), and as a client with tests of its own.
     expect(of("stub-frame")).toEqual([["tsc", "-p", "games/stub-frame/client"]]);
-    expect(of("four-dollars")).toEqual([]);
-    expect(forGame(gameSteps(readManifest("delve"), 2), readManifest("delve")).some((s) => s.args.includes("games/delve/client/vitest.config.ts"))).toBe(true);
+    expect(of("stub-frame", () => true)).toEqual([
+      ["tsc", "-p", "games/stub-frame/client"],
+      ["tsc", "-p", "games/stub-frame/client/test"],
+      ["vitest", "run", "--config", "games/stub-frame/client/vitest.config.ts"],
+    ]);
+    expect(of("four-dollars", () => true)).toEqual([]);
+    expect(forGame(gameSteps(frame, 2), frame).some((s) => s.args[0] === "-p" && s.args[1] === "games/stub-frame/client")).toBe(true);
   });
 });
 
