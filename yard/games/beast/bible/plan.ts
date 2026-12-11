@@ -24,6 +24,12 @@ import { story } from "./story.ts";
  * panic kept, and promise 24's panic outlasts a burst; 19.3's break "a burst that leaves things at their nerve" is now
  * "a burst that calms what it lets out". One fork stays open as a named variant (variants/): hundred-days as count-up,
  * the owner's at stop 1, which promise 8 already names.
+ *
+ * T5 r2 (the fixer; the run's results/T5/r2/p0/fixer.md) kept every fork as T5 r1 closed it. Burst stays on "stays",
+ * read again with the reference player mended to price a burst it can never win back (forks.json). LN37 (1), what a
+ * deck of quiet bars and Block pays, is settled in the pen's rules with "stand" (bars stand while the pen is open)
+ * against two other answers tried (`PenTuning.openBars`): it pays in turns and the room's hits, not in bars. Promise 9
+ * names the Tally Stick's days as the exception it already was.
  */
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
@@ -34,7 +40,7 @@ export const PROMISES = [
   "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
   "At each turn's start each loose thing takes one Fright for each thing in the pen.",
   "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
-  "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away and by day cards played while someone is behind the door, never by a turn passing and never on an empty pen.",
+  "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen.",
   "A thing at half its nerve or more hits a quarter softer, read as it acts.",
   "What the screen shows before the press is what the press does.",
   "The fight is won only when the last thing is shut in. A held thing is not caught.",

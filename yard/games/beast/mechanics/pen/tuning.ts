@@ -32,6 +32,7 @@ export const PEN_TUNING: PenTuning = {
   tallyStick: { safe: 3, euclid: 5, keter: 8 },
   // Indoor Voice (7.3): "his first card each turn is quiet; his last is one louder".
   indoorLast: 1,
+  openBars: "stand",
 };
 
 /** The pen's tuning in this game: the content's `tuning.mech.pen` over the defaults. */

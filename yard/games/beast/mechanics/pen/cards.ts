@@ -97,8 +97,13 @@ export const KINDS = {
 
   // ---- dares (5): the pen fires the bars, the dare the bet ----
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, rarity: "common", base: face(0, pen("bars", 10), { bet: 1 }), upgraded: face(0, pen("bars", 14), { bet: 1 }) },
-  // Its better face is louder by 2, as the other cards that are noise (T5 r1, F5: its page changed nothing).
-  bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, rarity: "common", base: face(6, { bet: 2 }), upgraded: face(8, { bet: 2 }) },
+  // T5 r2 (finding R6; LN79, LN85, LN86): Loud 6 and a bet read below a dead card in the starter (19.4 health lost a
+  // fight against 16.2) and level with one in its own dare deck. Its cause: a deck's noise is plenty and its bars are
+  // short, so its 6 landed on things already at their nerve as panic, pushing the pen it bet would hold (with panic
+  // off the gap closed, 15.5 against 15.0), and its pay was money the hatch had little to sell for. It now carries the
+  // bars for the two it bets on, at Loud 4: 13.4 lost a fight, and the dare deck clears 7 acts in 10 against a dead
+  // card's 5 (10 dev seeds, the reference player). Its better face is louder by 2 and holds 3 more.
+  bet_i_can: { name: "I Bet I Can", group: "dare", aimed: false, rarity: "common", base: face(4, pen("bars", 8), { bet: 2 }), upgraded: face(6, pen("bars", 11), { bet: 2 }) },
 } as const satisfies Record<string, Kind>;
 
 export type KindKey = keyof typeof KINDS;

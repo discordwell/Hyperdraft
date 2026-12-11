@@ -3,20 +3,21 @@
 // pen's state (L62; promise 18). Owned by the T4 unit "dare": the members' names are the architect's; the unit fills
 // each body and keeps the export.
 //
-// What a dare reads of the pen: its `shut` events as a turn ends (their head counts), and in two places the pen's
-// public list of the things behind its door (`inside`): Crowd Pleaser frightens only the loose things, and `value`
-// counts who a shut at the next press would catch. It writes its own state, the Beast's health (a forfeit, core
-// `dealHit`), the run's gold (a won dare, core `gainGold`), the loose things' health (Crowd Pleaser, `dealHit`) and,
-// under the fork arm "two-for-cards", the chassis's effects stored for the next turn (a won dare's two cards).
+// What a dare reads of the pen: its `shut` events as a turn ends (their head counts), and the pen's public list of the
+// things behind its door (`inside`), where `value` counts who a shut at the next press would catch. It writes its own
+// state, the Beast's health (a forfeit, core `dealHit`), the run's gold (a won dare, core `gainGold`) and, under the
+// fork arm "two-for-cards", the chassis's effects stored for the next turn (a won dare's two cards). Crowd Pleaser's
+// Fright is the pen's to land, through its own scare, so Fright past a nerve is panic (T5 r2, looker-rules finding 4:
+// landed here as a hit, it bypassed the pen and its panic was lost).
 //
 // "The door shuts on two" is one shut door catching two (the card's words, 3 and 5): a dare is met by the biggest head
 // count one `shut` caught at a press since it was taken. sim.py sums the heads caught since (`s.total - since`), so
 // there two doors of one meet a bet of two; here they do not.
 
-import type { Amount, CardDef, CardUid, EncSim, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardUid, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { dealHit, emitMech, gainGold } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import type { CardData, DareRun, DareState, DareTuning, OpenDare, PenState, ThingData, TrophyKey } from "../types.ts";
+import type { CardData, DareRun, DareState, DareTuning, OpenDare, PenState, TrophyKey } from "../types.ts";
 import { DARE, PEN } from "../types.ts";
 import { DARE_TUNING, dareTuning } from "./tuning.ts";
 
@@ -29,9 +30,9 @@ export const owedOf = (r: Json): DareRun => r as unknown as DareRun;
 const fightOf = (s: Json): DareState => s as unknown as DareState;
 
 /** The dare's public events (11.2 `tell`): what the narration says and a screen stamps. */
-export type DareEvent = "taken" | "won" | "wonCards" | "lost" | "owed" | "forfeit" | "mat" | "cheer";
+export type DareEvent = "taken" | "won" | "wonCards" | "lost" | "owed" | "forfeit" | "mat";
 
-/** Crowd Pleaser's Fright on every loose thing for each open dare (5). */
+/** Crowd Pleaser's Fright on every loose thing for each open dare (5): the pen lands it (pen/index.ts `turnStart`). */
 export const PLEASER = 1;
 /** Under the fork arm "two-for-cards" (draft-1's dare): every dare bets on two, and a won one draws two more next turn. */
 export const DRAFT1 = { bet: 2, cards: 2 } as const;
@@ -62,12 +63,6 @@ const has = (es: EncSim, k: TrophyKey): boolean => es.run.relics.includes(trophy
 function behindTheDoor(es: EncSim): readonly number[] {
   const pen = es.enc.mech?.[PEN] as Partial<PenState> | null | undefined;
   return pen?.inside ?? [];
-}
-
-/** Whether an enemy is the Porter, who is never frightened (2.1, 10.4): its `mech.pen` data says so. */
-function porter(es: EncSim, enemy: string): boolean {
-  const data = es.game.content.enemies[enemy as never]?.mech?.[PEN] as ThingData | undefined;
-  return data?.porter === true;
 }
 
 /** The biggest head count one shut door caught among the pen's events a turn end heard (0 for none). */
@@ -209,9 +204,9 @@ export function dareNarrate(view: Json): readonly string[] {
     lines.push(
       d.met
         ? `Dare met: the door shut on ${headWord(d.bet)}. It pays ${payText(d.pays, v.pays)} at the end of ${byText(d.turns)}.`
-        : `Dare: the door shuts on ${headWord(d.bet)} by the end of ${byText(d.turns)}. Won, it pays ${payText(d.pays, v.pays)}. Lost, a forfeit of ${d.forfeit}.`,
+        : `Dare: the door shuts on ${headWord(d.bet)} by the end of ${byText(d.turns)}. Won, it pays ${payText(d.pays, v.pays)}. Lost, a forfeit of ${d.forfeit} health.`,
     );
-  for (const n of v.due) lines.push(`A forfeit of ${n} lands at the start of next turn.`);
+  for (const n of v.due) lines.push(`A forfeit of ${n} health lands at the start of next turn.`);
   if (v.mat === true) lines.push("The Stunt Mat takes the first forfeit this fight.");
   if (v.cheer > 0) lines.push(`At the start of next turn every loose thing takes ${v.cheer} Fright from Crowd Pleaser.`);
   return lines;
@@ -221,11 +216,11 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   taken: (n) => `Dare: the door shuts on ${headWord(n)} by the end of next turn.`,
   won: (n) => `Dare won: ${n} gold.`,
   wonCards: (n) => (n > 0 ? `Dare won: ${n} more cards next turn.` : "Dare won as the room clears."),
-  lost: (n) => `Dare lost: a forfeit of ${n} lands at the start of next turn.`,
-  owed: (n) => `Dare lost as the room clears: a forfeit of ${n} is owed at the next fight.`,
-  forfeit: (n) => `The forfeit lands: ${n}.`,
-  mat: (n) => `The Stunt Mat takes the forfeit of ${n}.`,
-  cheer: (n) => `Crowd Pleaser: every loose thing takes ${n} Fright.`,
+  // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
+  lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
+  owed: (n) => `Dare lost as the room clears: a forfeit of ${n} health is owed at the next fight.`,
+  forfeit: (n) => `The forfeit lands: ${n} health.`,
+  mat: (n) => `The Stunt Mat takes the forfeit of ${n} health.`,
 };
 
 /** The dare's line for one of its events. */
@@ -266,9 +261,9 @@ export const dare: Mechanic = {
   role: "risk",
   secondWay: false,
   // Its own state only. Its bill is a hit on the Beast (dealHit) and its pay is prize money (gainGold), both the
-  // chassis's; "gold" and "player" name those chassis parts. Crowd Pleaser's Fright is the loose things' health
-  // ("enemies", dealHit), and draft-1's pay a draw the chassis stores for the next turn ("delayed").
-  writes: [DARE, "player", "gold", "enemies", "delayed"],
+  // chassis's; "gold" and "player" name those chassis parts, and draft-1's pay a draw the chassis stores for the next
+  // turn ("delayed"). Crowd Pleaser's Fright is the pen's.
+  writes: [DARE, "player", "gold", "delayed"],
   tuning: DARE_TUNING as unknown as Json as Readonly<Record<string, Json>>,
   rules: RULES,
   check: (game: Game) => [...tuningFaults(dareTuning(game)), ...Object.values(game.content.cards).flatMap(cardFaults)],
@@ -289,8 +284,8 @@ export const dare: Mechanic = {
     carried: (_game, r) => owedText(owedOf(r)),
   },
   hooks: {
-    // Before the pen's start (the engine's order): the forfeits due land, the Stunt Mat taking this fight's first;
-    // then Crowd Pleaser frightens every loose thing for each dare still open.
+    // Before the pen's start (the engine's order): the forfeits due land, the Stunt Mat taking this fight's first. The
+    // pen's start then lands Crowd Pleaser's Fright for each dare still open.
     turnStart: (es, s) => {
       const d = fightOf(s);
       const turn = es.enc.turn;
@@ -306,13 +301,6 @@ export const dare: Mechanic = {
         emit(es, "forfeit", x.n);
         dealHit(es, { src: "case" }, null, { unit: "player" }, x.n, false);
       }
-      if (es.enc.outcome !== null || d.open.length === 0 || !has(es, "pleaser")) return;
-      const n = PLEASER * d.open.length;
-      const inside = behindTheDoor(es);
-      const loose = es.enc.enemies.filter((e) => !inside.includes(e.uid) && !porter(es, e.enemy)).map((e) => e.uid);
-      if (loose.length === 0) return;
-      emit(es, "cheer", n);
-      for (const uid of loose) dealHit(es, { src: "relic", relic: trophyId("pleaser") }, null, { unit: "enemy", uid: uid as EnemyUid }, n, false);
     },
     // After the pen's press (the engine's order), on a turn end that wins the fight too: each dare due now is judged
     // on the doors shut since it was taken, and as the room clears every dare still open is judged.

@@ -82,10 +82,10 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   monitor: [34, 21, "keter", [[14, 1], [8, 1], [18, 1]]],
   // T5 r1, F3 (LN74): he starts at once with Ready or Not, then Seek, Peek and One, Two, where he counts on by 3, so
   // each turn round he hits harder. The simulation's were 8, 10, 6 twice and 24, and he landed nothing.
-  counting: [68, 38, "keter", [[20, 1], [10, 1], [6, 2], [8, 1]]],
+  counting: [68, 38, "keter", [[18, 1], [21, 1], [12, 2], [16, 1]]],
 };
-/** What each move counts on by (content/keys.ts `COUNTED` on himself): only the Counting Man's One, Two. */
-const COUNTS: readonly (readonly [ThingKey, number, number])[] = [["counting", 3, 3]];
+/** What each move counts on by (content/keys.ts `COUNTED` on himself): every move of the Counting Man's (T5 r2, L2). */
+const COUNTS: readonly (readonly [ThingKey, number, number])[] = [["counting", 0, 3], ["counting", 1, 3], ["counting", 2, 3], ["counting", 3, 3]];
 /** The probe's two additions to the simulation's things (the T4 architect): the guard's second move cuts 2 bars, the Hall Monitor's third shuts the door. */
 const PEN_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [
   ["guard", 1, "cut", 2],
@@ -183,7 +183,7 @@ describe("the probe pack", () => {
   it("plays the pen and the dare on the Site's plan, in the game's words and statuses", () => {
     expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual(["pen", "dare"]);
     expect(game.content.map).toBe(PLAN);
-    expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
+    expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve left", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
     expect(statusTableFaults(game.statuses!)).toEqual([]);
     const shaken = game.statuses!.find((s) => s.id === "shaken");
     const riled = game.statuses!.find((s) => s.id === "riled");

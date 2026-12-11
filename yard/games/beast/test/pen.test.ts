@@ -667,13 +667,26 @@ describe("promise 23: no card is played twice in a turn", () => {
 // ---- the door and the module's other members ------------------------------------------------------------------------
 
 describe("the door, the draw and the run line", () => {
-  it("the menu lists hold, and shut while anyone is in the pen or will run in; the problem refuses any other door; a typed door reads back", () => {
+  it("the menu lists hold, and shut while anyone is in a pen that holds or will run in to one; the problem refuses any other door; a typed door reads back", () => {
     const s = fightOf("moths", ["duck", "duck", "duck", "duck", "duck"]);
     const doors = pen.endTurn!;
     expect(doors.menu(read(s))).toEqual(["hold"]);
-    expect(doors.menu(read(edit(s, (es) => void (es.enc.enemies[0]!.hp = 0))))).toEqual(["hold", "shut"]);
-    expect(doors.menu(read(edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid))))).toEqual(["hold", "shut"]);
-    expect(doors.problem(read(s), "shut")).toBeNull();
+    const running = edit(s, (es, p) => {
+      es.enc.enemies[0]!.hp = 0;
+      p.bars = 10;
+    });
+    const holding = edit(s, (es, p) => {
+      holdIn(es, p, es.enc.enemies[0]!.uid);
+      p.bars = 10;
+    });
+    expect(doors.menu(read(running))).toEqual(["hold", "shut"]);
+    expect(doors.menu(read(holding))).toEqual(["hold", "shut"]);
+    expect(doors.problem(read(holding), "shut")).toBeNull();
+    // A pen the press bursts, and an empty one, are never shut (T5 r2, L4 and S7): shut is not offered, and refused typed.
+    const bursting = edit(s, (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid));
+    expect(doors.menu(read(bursting))).toEqual(["hold"]);
+    expect(doors.problem(read(bursting), "shut")).toMatch(/cannot be shut: the pen will burst/);
+    expect(doors.problem(read(s), "shut")).toMatch(/cannot be shut: nothing is in the pen/);
     expect(doors.problem(read(s), "open")).not.toBeNull();
     expect(doors.read!("End turn: shut the door", () => null)).toBe("shut");
     expect(doors.read!("hold", () => null)).toBe("hold");
@@ -733,7 +746,7 @@ describe("the block and the run line", () => {
     const s = edit(fightOf("three"), (_es, p) => void (p.cells = [{ heads: 1, kinds: ["fx_moth"], days: 100 }, { heads: 2, kinds: ["fx_moth"], days: 3 }]));
     const r = close.close(read(s), read(s).enc.mech![PEN]!, { cells: [{ heads: 1, kinds: ["fx_moth"], days: 0 }] });
     expect((r as unknown as PenRun).cells.length).toBe(3);
-    expect(close.carried!(fixture, r)).toBe("cells 3, one at a hundred days");
+    expect(close.carried!(fixture, r)).toBe("3 cells, one at a hundred days");
     expect(close.carried!(fixture, { cells: [] })).toBeNull();
   });
 

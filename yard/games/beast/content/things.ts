@@ -10,8 +10,12 @@
 // The Counting Man is T5's (r1, F3; LN74: the last boss threatens on his own turns, from the first, and never idles).
 // The simulation's 8, 10, 6 twice and 24 sat under a turn's quiet Block, and a held pen caged him before his 24: in
 // nine seat fights and seven of ten of the reference player's with a deck of seventeen he landed nothing. The story
-// has him at the end of his count as the fight starts ("it's nearly done"), so he opens with Ready or Not, and each
-// time round he counts on (One, Two: Counted 3, a hit bonus that never wears off), so a fight that drags grows worse.
+// has him at the end of his count as the fight starts ("it's nearly done"), so he opens with Ready or Not. T5 r2 (L2;
+// LN74, "he just starts ramping up the damage"): r1's 20, 10, 6 twice and 8 wound down once he was Shaken (20, then 7,
+// then 4 twice), and decks of seventeen lost 3 to 8 to him. Now he counts on after every move (Counted 3 each, a hit
+// bonus that never wears off) on moves that rise, 18, 21, 12 twice and 16: a quarter softer from his second move, each
+// lands no softer than the first, and decks of seventeen lose 7 to 17 to him at Act 1's size (10 dev seeds each; the
+// starter alone no longer beats him).
 //
 // Names are the story's (story 7.1, 12; bible/story.ts); keys are keys.ts's, with no word of the title (LN12).
 
@@ -44,7 +48,7 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   rats: { name: "Rat Swarm", role: "regular", nerve: 19, strain: 11, cls: "euclid", moves: [move("Swarm", "bite", 4, 3), move("Gnaw", "bite", 6)] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, strain: 18, cls: "keter", moves: [move("Stare", "reach", 10), move("Blink", "reach", 6), move("Glare", "reach", 14)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, strain: 21, cls: "keter", moves: [move("Patrol", "fist", 14), move("Hall Pass", "fist", 8), move("Shut the Door", "fist", 18, 1, { ev: "shut", n: 0 })] },
-  counting: { name: "The Counting Man", role: "boss", nerve: 68, strain: 38, cls: "keter", moves: [counts("Ready or Not", 20, 1), counts("Seek", 10, 1), counts("Peek", 6, 2), counts("One, Two", 8, 1, 3)] },
+  counting: { name: "The Counting Man", role: "boss", nerve: 68, strain: 38, cls: "keter", moves: [counts("Ready or Not", 18, 1, 3), counts("Seek", 21, 1, 3), counts("Peek", 12, 2, 3), counts("One, Two", 16, 1, 3)] },
 };
 
 /** A move's operations: its hit, then the pen's word it says (an enemy's `mech` operation, 11.1 `enemyOp`), then its count. */

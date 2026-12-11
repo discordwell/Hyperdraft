@@ -26,7 +26,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 7.3: lift a limit of the pen, each keeping a price.
   ceiling: {
     name: "The One with the High Ceiling",
-    says: "The pen never bursts: what the bars cannot hold rattles twice as hard instead. A pen short of what it holds cannot be shut, and when the rattle takes the last bar, everything in it walks out at its nerve.",
+    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out at its nerve.",
     rarity: "rare",
   },
   indoor: { name: "Indoor Voice", says: `Your first card each turn is quiet, and your last is ${PEN_TUNING.indoorLast === 1 ? "one" : PEN_TUNING.indoorLast} louder.`, rarity: "uncommon" },

@@ -12,10 +12,10 @@ import { caseDef, enemyDef } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { PenCardEv, PenState, PenTuning, ThingView } from "../types.ts";
 import { loudOf, penOps, thingOf } from "./data.ts";
-import { pushOf } from "./fright.ts";
+import { panicOf, pushOf } from "./fright.ts";
 import { shownHit, viewOf } from "./port.ts";
 import { pressRules } from "./index.ts";
-import { holdsOf, runners } from "./press.ts";
+import { holdsOf, openLoss, runners } from "./press.ts";
 import { penTuning } from "./tuning.ts";
 import { penView } from "./words.ts";
 
@@ -142,7 +142,7 @@ export function penValue(es: EncSim, s: PenState): number {
   // turn of the deck's bars could take the biggest thing still loose beside it (any loose thing may be the next one in:
   // every loud card and the scarecrow push them all), is a catch the next press can take, and the bars a shut would
   // throw away stay up for the next thing in. A door held beside a thing it could not take is a burst put off.
-  const rattleNext = s.still || inside.length === 0 ? 0 : Math.min(s.bars, inside.reduce((n, x) => n + t.rattle[x.cls], 0));
+  const rattleNext = s.still ? 0 : inside.length === 0 ? openLoss(s, standing, t) : Math.min(s.bars, inside.reduce((n, x) => n + t.rattle[x.cls], 0));
   const scared = t.scarecrow * inside.length;
   const atNerve = (x: ThingView): number => pushOf(s, { ...x, fright: Math.max(x.fright, x.nerve) }, t);
   const coming = (x: ThingView): boolean => running.some((r) => r.uid === x.uid) || (scared > 0 && x.nerve - x.fright <= scared);
@@ -173,8 +173,13 @@ export function penValue(es: EncSim, s: PenState): number {
   const soon = loose
     .filter((x) => !running.some((r) => r.uid === x.uid))
     .reduce((n, x) => n + pushOf(s, x, t) * Math.min(1, (x.fright + (share.get(x.uid) ?? 0)) / Math.max(1, x.nerve)) ** 2, 0);
-  // The bars the next rattle takes are not there for the next press.
-  v += BAR_HELD * Math.min(kept, need + BAR_SLACK) + BAR_SOON * Math.min(Math.max(0, kept - need - BAR_SLACK), soon + BAR_SLACK);
+  // The bars the next rattle takes are not there for the next press. Panic is no reason for a bar: what is in or running
+  // in pushes with it, so each point of it is a bar spent for nothing, priced as one (T5 r2: once a card could aim at a
+  // thing at its nerve, finding L1, a leaf that read panic as more for its bars to hold paid the reference player to
+  // frighten a thing past its nerve, and it played Found You! worse than a dead card; LN90).
+  const panic = [...inside, ...running].reduce((n, x) => n + (t.panic === "on" ? panicOf(s, x.uid) : 0), 0);
+  const calm = need - panic;
+  v += BAR_HELD * Math.min(kept, calm + BAR_SLACK) + BAR_SOON * Math.min(Math.max(0, kept - calm - BAR_SLACK), soon + BAR_SLACK) - BAR_HELD * panic;
 
   // A thing frightened before the pen can take it (T5 r1; LN37 (2), LN90: Found You! played on the Counting Man before
   // the bars could hold him lost the act it should have won). Fright never comes off, and every loud card frightens
@@ -185,6 +190,13 @@ export function penValue(es: EncSim, s: PenState): number {
   const roomFor = kept - needNext + deck.barsTurn;
   const looseHits = loose.reduce((n, x) => n + hitOf(x.uid), 0);
   const insideHits = inside.reduce((n, x) => n + hitOf(x.uid), 0);
+  // Under a burst that keeps Fright (`t.burst` "stays"), what bursts runs straight back in at its nerve to a pen of no
+  // bars: when that pushes more than every bar the deck holds, put up in one turn, no hand can ever hold it, the pen
+  // bursts at every press after and the room's riled hits land every turn until he falls. Such a burst costs the fight,
+  // all his health, never a single burst (T5 r2, looker-rules finding 2; LN90: the reference player played the whole
+  // hand into the Counting Man with the starter and a Tally, burst, and lost in a burst at every press).
+  const loops = (push: number): boolean => t.burst === "stays" && push > 2 * deck.barsTurn;
+  const fight = Math.max(0, es.run.hp);
   let worst = 0;
   for (const x of loose) {
     if (x.porter || coming(x)) continue;
@@ -192,7 +204,7 @@ export function penValue(es: EncSim, s: PenState): number {
     if (short <= 0) continue;
     const turns = Math.ceil(short / Math.max(1, deck.barsTurn));
     if (x.nerve - x.fright > deck.loudTurn * turns) continue;
-    const burst = 8 + BAR_HELD * have + RILED * (insideHits + hitOf(x.uid));
+    const burst = loops(needNext + atNerve(x)) ? fight : 8 + BAR_HELD * have + RILED * (insideHits + hitOf(x.uid));
     worst = Math.max(worst, Math.min(burst, turns * looseHits));
   }
   v -= worst;
@@ -201,7 +213,7 @@ export function penValue(es: EncSim, s: PenState): number {
   // riled; a smaller one costs the turn's bars to mend.
   if (!holds && !es.run.relics.includes(trophyId("ceiling"))) {
     const short = need - have;
-    if (running.length > 0 && short > deck.barsTurn) v -= 8 + BAR_HELD * have + [...inside, ...running].reduce((n, x) => n + RILED * hitOf(x.uid), 0);
+    if (running.length > 0 && short > deck.barsTurn) v -= loops(need) ? fight : 8 + BAR_HELD * have + [...inside, ...running].reduce((n, x) => n + RILED * hitOf(x.uid), 0);
     else v -= 6 + 0.4 * short + (running.length > 0 ? 3 * inside.length : 0);
   }
 

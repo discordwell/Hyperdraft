@@ -481,11 +481,13 @@ describe("the press's other rules", () => {
 });
 
 describe("the trophies that change the press (synthesis 7.3)", () => {
-  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; it rattles twice as hard, and walks out at its nerve once the last bar goes", () => {
+  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out at its nerve once the last bar goes", () => {
     const r = rules({ ceiling: true });
     const room = fakeRoom(penWith({ bars: 5 }), [{ nerve: 8, strain: 6, fright: 9, cls: "euclid" }]);
     const first = press(room.pen, "shut", room.port, T, r);
-    expect([first.burst, first.cell, first.held]).toEqual([[], [], [1]]);
+    expect([first.burst, first.cell, first.held, first.short]).toEqual([[], [], [], true]);
+    expect([room.pen.inside, room.thing(1).held]).toEqual([[1], false]);
+    expect(room.said("short")).toEqual([{ ev: "short", n: 1 }]);
     expect(room.board).toHaveLength(1);
     rattle(room.pen, room.port, T, r);
     expect([room.pen.bars, room.pen.days, room.pen.inside]).toEqual([1, 4, [1]]);
