@@ -1,12 +1,12 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 19.3 of 250 agent-hours planned; 17 model runs (not planned); most: T3 9.2 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T4 1.7 of 8.9, T6 1.5 of 8.9
+Bill: 21.1 of 250 agent-hours planned; 22 model runs (not planned); most: T3 9.2 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T5 1.9 of 8.9, T4 1.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 35 rows; 25 taken, 10 placed, 0 open, 0 red.
+Late notes: 35 rows; 27 taken, 8 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words not made yet, harness not made 
 | T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
-| T5 | running | 1 | first | 0.2 h |  |  |
+| T5 | ready | 2 | look-fix |  |  | - Suite: 13 failed (findings) / 276 passed / 2 expected fail; tsc clean. |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T5, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 13 to the harness, 1 a stage must close, 3 with no stage named, 1 to the owner
+## Open asks: 16 to the harness, 1 a stage must close, 3 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -63,6 +63,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T4-probe-held (to harness, about yard/harness/checks/mechanic/contract.check.ts): mechanic.contract's probe never walks a pen with someone held in it on beast's pack: over its five walks it reads 119 
 - T4-probe-dares (to harness, about yard/harness/checks/mechanic/contract.check.ts): mechanic.contract's run-time L62 probe never plays a risk module's card on beast's pack: its walks start new runs on 
 - T4-cage-words (to harness, about yard/packages/protocol/src/text.ts): The text game says a thing the coming press will cage 'will not live to act' (protocol text.ts nothing('falls'); forecast.ts rule 
+- T5-out-shared (to harness, about yard/packages/core/src/engine/clone.ts): core step() changes the state it is given once a turn has two card plays under Tuning.playedStaysOut: engine/encounter.ts:323 
+- T5-armplay (to harness, about yard/packages/players/bin/session.ts): The text game cannot play a fork's arm: `pnpm play:session new --tuning NAME` takes only a game's named tunings, beast has none ("t
+- T5-unknown-passed (to harness, about yard/packages/core/src/run/map.ts): The text game's map line 'N stops are unknown until reached.' (protocol/src/text.ts:407) counts Unknown stops the player walked
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
