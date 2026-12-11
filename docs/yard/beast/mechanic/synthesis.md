@@ -181,16 +181,36 @@ The end-turn control is the play triangle. It says **End turn** (LN17, LN24). Th
 2. **The hundred days** (as given): if the door has a hundred days on it and anyone is in the pen, the door locks by
    itself and everything in the pen is caught, whatever the bars and whatever the door was set to.
 3. **Hold or burst.** Otherwise, if the bars are short of what everything in the pen pushes with, it **bursts**.
-   The bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each keeps its Fright
-   and its panic, so it runs straight back in at the next press (T5 r1 closed fork `burst` on stays; round 3 had it
-   fall to half its nerve, now the arm `as-decided`). What it took of the prize is spent. A burst of more than every
-   bar the deck holds can put up in a turn bursts again at every press: a mistake there costs the fight.
+   The bars are gone. Everything in it is loose again and acts this turn, half again as hard at the fight's first
+   burst and harder at each after (as built, below). Each keeps its Fright and its panic, so it runs straight back in
+   at the next press (T5 r1 closed fork `burst` on stays; round 3 had it fall to half its nerve, now the arm
+   `as-decided`). What it took of the prize is spent. A burst of more than every bar the deck holds can put up in a
+   turn bursts again at every press: a mistake there costs the fight.
 4. **Shut or held.** If the pen holds and the door is shut, everything in it is caught: one cell, which leaves the
    fight for his block. A new pen stands at once, with no bars. The days stay, and so does what is left of the pot.
    If the door is held, everything in the pen loses its next move.
 
 The screen shows all four before the press: who runs, the bars against the push, a burst, the lock, who is caught
 (core's `endTurnPlan` for each setting of the door; 11.1). What is shown is what happens.
+
+> **As built (T7 r1; T5 r4's S21, LN43).** Each burst of a fight costs more than the last, without limit: the k-th
+> burst lets what it holds out riled by k halves of its shown hit, so half again as hard at the first, twice as hard at
+> the second, and half more at each after (`PenState.bursts`, `PenView.burstsSoFar`; pen/press.ts `burstPen`). The fork
+> `burst` stays closed on `stays`. **Why.** A fight closes only on a cage or on his fall. Under `stays` a burst keeps
+> the Fright, which never falls, so a push past every bar one hand can raise bursts at every press; with the same riled
+> hit each time, a deck whose Block covered it could neither cage nor fall. On Hard seed 1001515 the reference player's
+> Cell Nine (Rat Swarm at Fright 20 of 19, Drain Hands at 10 of 10, 18 bars against a push of 19, after step [123])
+> burst at every press for thirty turns and lost no health. **Tried.** Two answers, each from that board with the
+> reference player for thirty turns, and on ordinary fights (the eight fights of the pack on Hard, dev seeds):
+> - *Hits harder* (built): the fight ends on the fifth turn, lost, after six bursts. A deck that cannot cage loses.
+> - *Holds harder* (each burst adds a point to the push of what it lets out, the thing harder to hold, 2.1): no end in
+>   thirty turns. The push was already past every hand, so it changed nothing there.
+> - On ordinary fights the reference player (48 fights) and the greedy player (120) burst no time, so neither answer
+>   touched them. The player who plays every card (64 fights) won 5 under each; with no answer 2 fights ran past sixty
+>   turns (740 turns in all), with hits harder none did (254 turns).
+>
+> The leaf prices the next burst's riled hit by the bursts so far (pen/value.ts), and the burst note, the rule `burst`
+> and Riled's note say it. It is never a turn limit, a cap, or a control that skips the fight.
 
 ### 2.5 The things' turn
 

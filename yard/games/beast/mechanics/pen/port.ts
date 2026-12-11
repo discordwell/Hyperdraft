@@ -88,12 +88,13 @@ export function penPort(es: EncSim, pen: PenState = penIn(es)): PressPort {
       if (e !== undefined && left > e.hp) healEnemy(es, asUid(uid), left - e.hp);
     },
     hold: (uid) => void hesitate(es, asUid(uid)),
-    // A burst's harder hit (2.4 step 3): half again as hard is Riled's stacks of half its shown hit, rounded up, which
-    // the pen takes off at the next turn's start (index.ts).
-    rile: (uid) => {
+    // A burst's harder hit (2.4 step 3): Riled's stacks of `halves` halves of its shown hit, rounded up (half again as
+    // hard at a fight's first burst, twice at its second, and so on: S21), which the pen takes off at the next turn's
+    // start (index.ts).
+    rile: (uid, halves) => {
       const e = find(uid);
       if (e === undefined) return;
-      const more = Math.ceil(shownAttack(es, e) / 2) - stacksOf(e, RILED);
+      const more = Math.ceil((shownAttack(es, e) * halves) / 2) - stacksOf(e, RILED);
       if (more > 0) changeStacks(es, unit(uid), RILED, more);
     },
     shake: (uid, on) => {
@@ -104,6 +105,6 @@ export function penPort(es: EncSim, pen: PenState = penIn(es)): PressPort {
       if (!on && now > 0) changeStacks(es, unit(uid), SHAKEN, -now);
     },
     cage: (uids) => void defeatEnemies(es, uids.map(asUid), "caged"),
-    emit: (ev, n, foe) => emitMech(es, PEN, ev, n, () => penSayIn(es, pen, ev, n, foe), foe === undefined ? undefined : { foe: asUid(foe) }),
+    emit: (ev, n, foe, by) => emitMech(es, PEN, ev, n, () => penSayIn(es, pen, ev, n, foe, by), foe === undefined ? undefined : { foe: asUid(foe) }),
   };
 }

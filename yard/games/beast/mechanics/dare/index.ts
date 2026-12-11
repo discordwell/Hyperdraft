@@ -84,8 +84,8 @@ function paid(es: EncSim, d: OpenDare): number {
   return d.pays * (has(es, "double") ? 2 : 1);
 }
 
-const emit = (es: EncSim, ev: DareEvent, n: number, card?: number): void =>
-  emitMech(es, DARE, ev, n, undefined, card === undefined ? undefined : { card: card as CardUid });
+const emit = (es: EncSim, ev: DareEvent, n: number, card?: number, say?: () => string): void =>
+  emitMech(es, DARE, ev, n, say, card === undefined ? undefined : { card: card as CardUid });
 
 /** A dare judged: won, it pays now; lost, its forfeit is booked for the next turn's start (owed, if the room is clear). */
 function judge(es: EncSim, s: DareState, d: OpenDare, seen: number, cleared: boolean): void {
@@ -93,7 +93,8 @@ function judge(es: EncSim, s: DareState, d: OpenDare, seen: number, cleared: boo
   if (seen >= d.bet) {
     const n = paid(es, d);
     if (t.rule === "by-card") {
-      emit(es, "won", n, d.card);
+      // The gold is told once, by the chassis's line for it (T5 r4, S26), and Double or Nothing by its name (S25).
+      emit(es, "won", n, d.card, has(es, "double") ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
       gainGold(es, n);
       return;
     }
@@ -215,7 +216,8 @@ export function dareNarrate(view: Json): readonly string[] {
 
 const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   taken: (n) => `Dare: the door shuts on ${headWord(n)} by the end of next turn.`,
-  won: (n) => `Dare won: ${n} gold.`,
+  // The chassis tells the gold on the next line ("+10 gold, 10 in all."; T5 r4, S26: it was told twice).
+  won: () => "Dare won.",
   wonCards: (n) => (n > 0 ? `Dare won: ${n} more cards next turn.` : "Dare won as the room clears."),
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
@@ -237,12 +239,18 @@ export function owedText(r: DareRun): string | null {
   return `owes ${r.owed.length} forfeits: ${r.owed.slice(0, -1).join(", ")} and ${r.owed.at(-1)}`;
 }
 
-/** A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of next turn", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next turn"). */
+/**
+ * A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of next turn; won, it pays 20 gold; lost, a
+ * forfeit of 7 health, and 3 more for each dare open", in the screen's words (T5 r3, S13: the card said "my next turn"
+ * and the Dare line "next turn"). Its stakes are on the card before it is played (T5 r4, M10: they showed only once it
+ * was), at the dare's decided numbers (`DARE_TUNING`), as its rules say them: a card's words are given no game.
+ */
 export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (ev !== "bet") return `say "${ev}" to the dare`;
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
-  return `a dare: the door shuts on ${heads} by the end of next turn`;
+  const pays = typeof n === "number" ? `${DARE_TUNING.paysPerHead * n} gold` : `${DARE_TUNING.paysPerHead} gold a head`;
+  return `a dare: the door shuts on ${heads} by the end of next turn; won, it pays ${pays}; lost, a forfeit of ${DARE_TUNING.forfeit} health, and ${DARE_TUNING.step} more for each dare open`;
 }
 
 // ---- the module ------------------------------------------------------------------------------------------------------

@@ -255,7 +255,7 @@ describe("L5: the Hall Monitor's Shut the Door is told as it is said", () => {
     const r = press(s, "hold", pack);
     // Before the fix the door was shut for the next press with no line; only "you take 18" was told.
     expect(penEvents(r.events).some((e) => e.startsWith("forced:"))).toBe(true);
-    expect(told(s, r)).toMatch(/shuts the door: at this press it shuts on whatever the pen holds/);
+    expect(told(s, r)).toMatch(/shuts the door: as your next turn ends it shuts on whatever the pen holds/);
   });
 });
 

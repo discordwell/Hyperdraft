@@ -240,9 +240,10 @@ describe("what the pen shows (ask T3-pen-push)", () => {
       "Pen: 12 bars; one in it, pushing 5.",
       "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut.",
       "  Door: 30 days chalked; at 100 it locks by itself.",
-      "  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.",
-      "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.",
-      "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared.",
+      "  Note: a burst takes every bar and lets out everything in the pen with its Fright kept, so it runs straight back in at the next press against only the bars put up by then. It comes out riled, and each burst of a fight riles harder than the last.",
+      "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first; that thing comes in and pushes that much less. The pot starts each fight at 0.",
+      "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared, and the bars come down with it.",
+      "  Note: as your turn ends, each thing at its nerve runs into the pen, which holds while its bars meet what everything in it pushes with; each Fright past a thing's nerve pushes 1 harder.",
       "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
       "  For the rest of the fight: each card you aim at a thing also frightens it by your Hype.",
       "  This turn: nothing rattles.",
@@ -250,7 +251,7 @@ describe("what the pen shows (ask T3-pen-push)", () => {
       "  Hall Moth 1 (Safe, rattles 0): Fright 11 of nerve 8, 3 past it; runs in at the press, pushing 9.",
       "  Chair 2 (Safe, rattles 0): Fright 8 of nerve 8; in the pen, pushing 5.",
       "  Night Guard 3 (Euclid, rattles 0): Fright 10 of nerve 14; comes in at the press for 4 of the prize, pushing 4.",
-      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; loose; it would push 5 in the pen.",
+      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; loose, 6 short of its nerve; at its nerve it would push 5, and 1 more for each Fright past it.",
     ]);
   });
 
@@ -282,8 +283,9 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     expect(penNarrate(empty as never, CHASSIS_WORDS)).toEqual([
       "Pen: 0 bars, and 2 more the rattle cannot take; nothing in it.",
       "  Door: 25 days chalked, which make 2 bars the rattle cannot take.",
+      "  Note: as your turn ends, each thing at its nerve runs into the pen, which holds while its bars meet what everything in it pushes with; each Fright past a thing's nerve pushes 1 harder.",
       "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
-      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; loose; it would push 6 in the pen.",
+      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; loose, 8 short of its nerve; at its nerve it would push 6, and 1 more for each Fright past it.",
     ]);
   });
 });
