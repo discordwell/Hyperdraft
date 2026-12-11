@@ -114,3 +114,12 @@ enemy's mech op (delve's `enemyOp.text` takes a number).
   and gets REFILLS (30) waves of each case's foes, coming as the room clears. Results say `stressBy`. The herd fixture
   needed a `value` (a caged foe worth its health) before its pilot would close the fold with a refill wave waiting:
   what the beast's module must state too.
+
+## Finish
+
+- Trunk merged: nothing new (origin/yard-trunk still 1ef5f9e4e at the end).
+- Runs (logs in yard-hr-scratch/a/logs): typecheck clean but delve client; harness 380; brief 84; story 50 (+1
+  skipped); dryrun 31; ledger ok; pnpm game four-dollars, stub, stub-map ok; text digest the same; trace 101 items
+  identical; routes soak 2; route-gain soak 1. The fast suites run beside another run timed out 5 tests under load; each
+  file passed alone.
+- Report: harness-HR-a.md.
