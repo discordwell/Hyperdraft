@@ -270,3 +270,24 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The slice's play rounds take round 3's referee's findings 1, 2, 4 and 5 of the mechanic as tuning data, each with its cause written and then tested (LN85, LN86): a deck of only quiet bars and Block wins for a player who plays every card because bars pile with no top while the pen stands open and nothing takes a bar from an empty pen, so what such a deck pays is settled in the pen's rules with more than one answer tried; the players' play of Found You! and of any card played worse than no card is mended before a route is read (LN90); each route is read beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards, with a small deck being stronger than a large one counted as no fault (LN75); and the three plain finds cut by a quarter are given back unless a reading shows what the cut bought.
 - mark: instruction, kept
 - placed: T5
+
+## LN38
+
+- at: 2026-12-11T03:15:52.242Z
+- by: maintainer
+- rule: The core now holds what T3 asked of it (docs/yard/harness/X4-contract.md, What HR-A added; worked example yard/packages/sim/test/contract/herd.ts): write the pen with atZero stays and one defeatEnemies(es, cell, 'caged') a press, cards with mech operations and their targets, cardOp, scales and value on both modules, the words caged and beat, playedStaysOut, and the plan's scalesSaid; price a cage in value above the full room that walks in after it, or the growth measure's player never shuts the last door.
+- placed: T4
+
+## LN39
+
+- at: 2026-12-11T03:15:52.663Z
+- by: maintainer
+- rule: Write the map's hard rooms as a count, counts: { hard: { least: 3, most: 3, ways: 2 } } beside each hard case's passed flag (worked example yard/games/stub-map/content/plan.ts); content.map-made fails a count no map can meet.
+- placed: A1
+
+## LN40
+
+- at: 2026-12-11T03:15:53.033Z
+- by: maintainer
+- rule: The client template now draws a row's scene, the marks of a room walked past, a relic offered and a fanned hand (yard/notes/harness-X5.md step 6): keep each when you replace its part, give the marks your own glyphs (MARKS in grid.tsx), and draw the caged from observation.screen.caged so a save shows the cages.
+- placed: T7
