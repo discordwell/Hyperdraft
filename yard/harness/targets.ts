@@ -286,6 +286,21 @@ export const TARGETS = {
     on: REFERENCE,
     note: "Another population (players of another game, not this game's reference), so advisory: printed beside `routes.one-route`.",
   },
+  // 2026-12-10, ledger LN70 (the owner: "do we not have a harness check that would detect for something like drive home
+  // that's just much more powerful than the other abilities?"): no card carries a deck with nothing arranged.
+  "strength.far-stronger": {
+    what: "What each card a player can hold, the starter's included, is worth with nothing arranged (in the starter as dealt, and in random drafts): its excess over the median card in the same deck, against the next strongest card's (`pnpm discover:strength`)",
+    line: "no card, or pair of cards (`strength.group`), carries a deck: an excess at least `strength.times` the next strongest card's, its resampled bound at least `strength.bound`, and at least `strength.share` of the starting health a fight",
+    value: null,
+    unit: null,
+    cls: "band",
+    source: "control",
+    fail: ["The second game as the owner played it (b357c55c0, Drive Home counting every action before it), of which he said \"that guy just kind of scales by itself. This feels a little bit like it's solved\"."],
+    pass: ["The first game as the owner played it and called Hard well-tuned on (BRIEF 5.10): its pool is the accepted one."],
+    rows: ["LN70", "B5.24-routes"],
+    on: { player: "lab", difficulty: "hard" },
+    note: "PENDING-MEASURE",
+  },
   "status.not-dead": {
     what: "Each status, with its cards forced in against forced out",
     line: "an interval that excludes zero",
@@ -882,6 +897,13 @@ export const LIMITS = {
   "routes.search": { what: "Partners a route names at most, and the shortlist they are grown from", value: [3, 6], unit: "cards, cards", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE.", note: "\"A small set, named\" (the unit's ask). A partner joins only when what it adds beyond its own worth has a 95% interval above zero." },
   "routes.hands": { what: "Filler hands of three a scaler is read among: at first, at most, and those the cost of arranging reads", value: [24, 96, 4], unit: "hands", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE; `--hands` changes the first for one run.", note: "Each hand on the quick fights; hands are added 24 at a time while the share that start a scaler is not shown on one side of `bold.spike-proved`'s line. At 24 hands none or one clearing is shown under a fifth (the interval's high end 10% and 17%); a share of a third is shown over it by 72. One draw of four hands, the measure before, read the second game's starter scaler as arranged or self-starting by the seed (HP-A)." },
   "routes.least-decks": { what: "Read decks under which no route's share of the strongest player's wins fails a pool", value: 10, unit: "decks", from: "design", proposed: false, section: "5.5", heldBy: "`bold.one-route`.", note: "At 10 of 10 a share's 95% Wilson interval starts at 0.72, above the reference game's median most-held scaling card (61%, `routes.share-reference`); at 6 of 6 it starts at 0.61." },
+  // The strength measure (`pnpm discover:strength`; packages/discover/src/strength.ts STRENGTH_SHAPE holds the shape)
+  "strength.shape": { what: "The strength measure's fights an arm, random drafts, cards a draft adds, and the cards a large pool's drafts read beside the starter's", value: [100, 4, 5, 16], unit: "fights, drafts, cards, cards", from: "design", proposed: false, section: "5.5", heldBy: "discover's STRENGTH_SHAPE; `--fights`, `--drafts`, `--draft-size` and `--keep` change them for one run, and the result records what it ran.", note: "PENDING-MEASURE" },
+  "strength.times": { what: "How many times the next strongest card's excess a card must reach with nothing arranged to carry a deck", value: 2, unit: "times†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "PENDING-MEASURE" },
+  "strength.bound": { what: "The least the resampled 5% bound of that ratio may be for a card to carry a deck", value: 1.5, unit: "times†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "PENDING-MEASURE" },
+  "strength.share": { what: "The least excess a card that carries a deck has, as a share of the starting health a fight", value: 0.05, unit: "of the starting health†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "PENDING-MEASURE" },
+  "strength.work": { what: "How far a starter card's share of the health its starter takes off foes may exceed its share of the effort of the starter's cards that take any", value: 0.25, unit: "of the damage†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "PENDING-MEASURE" },
+  "strength.group": { what: "The most cards that carry a deck together, each that many times the strongest card outside them", value: 2, unit: "cards†", from: "proposed", proposed: true, section: "5.5", heldBy: "`bold.far-stronger`.", note: "PENDING-MEASURE" },
   // A map of branching paths, made from a game's rules (`content.map-made`; core run/map.ts)
   "map.seeds": { what: "Runs whose act maps `content.map-made` makes and reads, each act of each", value: 500, unit: "runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "A map is made in about a millisecond, so 500 runs of three acts cost about two seconds; at 500 a rule that fails one map in a hundred is seen with near certainty (1 - 0.99^500)." },
   "map.route-seeds": { what: "Paired seeds the route gain is read on for `content.route-gain`", value: 100, unit: "seeds", from: "design", proposed: false, section: "6.5", heldBy: "`content.route-gain`; `pnpm sim:route-gain --runs`.", note: "HO-C's measure on the map's fixture: at 100 paired seeds a gain of 31 points read [20, 42], and one of 8 read [2.7, 13.3], each shown above nothing." },

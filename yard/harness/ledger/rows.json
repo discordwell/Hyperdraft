@@ -3935,10 +3935,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.one-ability-far-stronger-census",
-      "told": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it."
+      "kind": "check",
+      "id": "bold.far-stronger"
     },
     "proposed": [],
     "otherReading": "Or an example: \"something like\" is in the words. Read so, it is loose, built first as given, with no check."
