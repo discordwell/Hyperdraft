@@ -18,3 +18,7 @@
 {"at":"2026-12-11T01:52:13.535Z","kind":"message","judge":"session","restate":["A card found bad while playing is data: retune it and, above all, find out why it is bad; it is no reason to throw a round out.","Light the Room looked broken when he played it (it sometimes did not go away) and is a dud even when it works, because it takes a place in the row for little; and whoever plays a Cairn lays it in the first place of the row.","The harness's players play smart, and a finding comes with a theory of why."],"rows":["LN85","LN86","LN87","LN88","LN89","LN90"],"fixes":["LN91"],"conflicts":[]}
 {"at":"2026-12-11T02:36:25.655Z","kind":"bind","rows":["LN92"],"before":"no row","after":"a judge, no check: session"}
 {"at":"2026-12-11T02:36:26.535Z","kind":"bind","rows":["LN93"],"before":"no row","after":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:16.983Z","kind":"bind","rows":["LN98"],"before":"no row","after":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:17.961Z","kind":"bind","rows":["LN100"],"before":"no row","after":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:20.139Z","kind":"bind","rows":["LN106"],"before":"no row","after":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:20.646Z","kind":"bind","rows":["LN107"],"before":"no row","after":"a judge, no check: session"}

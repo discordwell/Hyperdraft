@@ -3,11 +3,11 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 54.8 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T5 7 of 8.9, T4 6 of 8.9, T6 5.5 of 8.9
+Bill: 57.2 of 250 agent-hours planned; 105 model runs (not planned); most: T3 17.5 of 8.9, T7 13.4 of 8.9, T4 8.4 of 8.9, T5 7 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 93 rows; 81 taken, 12 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics not made yet, words not made yet, harness not made yet.
+Late notes: 108 rows; 89 taken, 19 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics not made yet, words not made yet, harness n
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
 | T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
-| T4 | running | 4 | again |  |  | - Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouch |
-| T5 | pending | 8 | again |  | needs T4 | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
+| T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
+| T5 | ready | 8 | again |  |  | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
 | T7 | pending | 9 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 3 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,14 +44,10 @@ Lanes: gameplay held by T4, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 24 to the harness, 7 a stage must close, 8 with no stage named, 0 to the owner
+## Open asks: 21 to the harness, 6 a stage must close, 10 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- T5-chassis-words-r6 (to harness, about yard/packages/protocol/src/narrate.ts): Two chassis lines a first-timer met on delve's text screen on Hard (results/T5/r6/p1/player-first-timer-b.md, run seed 10
 - LN70-holder (to harness, about yard/harness/ledger/rows.json): Row LN70 ("A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, a
-- T5-moves-first-turn (to harness, about yard/packages/protocol/src/text.ts): On a fight's first turn, a foe whose intent is unread and whose moves repeat opens on the first of them (delve rule light.or
-- T3-lock-sandbox (to harness, about yard/packages/lock/src/index.ts): Inside a codex exec sandbox (workspace-write) sysctl is not permitted, so the worker lock's machineSlots() falls back to every core
-- T3-filler-partners (to harness, about yard/packages/discover/src/routes.ts): The routes measure's filler (packages/discover/src/routes.ts measureScalers: the pool's cards that are not scalers) holds e
 - T3-greedy-turn (to harness, about yard/packages/sim/src/task.ts): The sim's greedy bot (makeBot bot 'greedy', packages/sim/src/task.ts: SearchBot with its greedy flag) plays exactly the rows its searc
 - T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -71,18 +67,17 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN88-holder (to harness, about yard/harness/ledger/rows.json): Row LN88 ("A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have hel
 - LN89-holder (to harness, about yard/harness/ledger/rows.json): Row LN89 ("The harness's players lay a Cairn in the first place of the row.") waits on advisory check content.cairn-first-census, which n
 - LN90-holder (to harness, about yard/harness/ledger/rows.json): Row LN90 ("The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure ta
+- T4-routes-copies (to harness, about yard/packages/discover/src/routes.ts): Since d6967fb5f (HP's check) the routes measure takes each partner card once (packages/discover/src/routes.ts measureScalers:
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
 - T7-prop-on-fell (to gameplay, for A1, about yard/games/delve/content/kit.ts): The Ice Cave's way in offered Set a Prop as a reward, and with it the Fell's course became five blocks (results/T7/r2/p0/l
 - T7-lamp-words (to gameplay, for A1, about yard/games/delve/mechanics/course/words.ts): The Lampstone's and Light the Room's text promise a lost move with no condition: 'On the Fell, a night thing in t
-- T7-spike-words (to gameplay, for A1, about yard/games/delve/mechanics/course/words.ts): The spike cards' texts are chains of clauses around 'its number', which no card shows as a thing: Struck Lode 'I
 - T7-dig-words (to gameplay, for A1, about yard/games/delve/mechanics/course/words.ts): The Pick's and the Mattock's text say 'Laid on the seam's face, it digs N ore instead' with no condition; in the S
 - T7-lamp-place (to gameplay, for A1, about yard/games/delve/mechanics/course/words.ts): The Lampstone's text names 'the Fell' in the first hand, before any page has shown that name (results/T7/r5/p0/lo
 - T7-forge-one-piece (to gameplay, for A1, about yard/games/delve/mechanics/course/forge.ts): The forge raises a second card in the same visit: on Hard after Three Wolves, with 8 bluesilver ore, Dryston
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
-- T7-wall-mend-words (to gameplay, about yard/games/delve/mechanics/course/words.ts): A wall's card words say it mends once a Work, and it mends at every fire after the one that builds it, in the same W
 - T3-moves-order (to graphics, about yard/games/delve/client/facts.tsx): Rule light.order (docs/yard/delve/mechanic/synthesis.md 2.11, promise 27; LN53): the dark hides a foe's next move and never the o
 - T3-lamp-beside (to graphics, about yard/games/delve/client/course.tsx): From round 3 a Lampstone keeps its block only for the Work it is laid in every place, then stands beside the course and still li
 - T4-drive-op (to graphics, about yard/games/delve/client/table.tsx): Drive Home's course operation is renamed and its rule changed in T4 round 3 (synthesis 2.4, 6.1, promise 25; T3 round 4, LN44, LN62)
@@ -90,3 +85,6 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T4-tier-names (to graphics, about yard/games/delve/client/index.tsx): The tiers' names are this world's from T4 round 3 (mechanics/types.ts TIER_NAMES: wood, stone, bluesilver, lake-iron, roots-metal;
 - T5-alone-line (to graphics, about yard/games/delve/client/course.tsx): The course's `alone` event now carries in n the count of cards to the card's right, none of which it changes (0 when nothing is t
 - T5-ring-half (to graphics, about yard/games/delve/client/course.tsx): Under the open fork's variant ring-and-a-half a spike's ring is one and a half noise (tuning.mech.noise.ring 15, unit 10). The noi
+- T4-road-ops (to graphics, about yard/games/delve/client/table.tsx): The three roads' scalers change shape in T4 round 4 (synthesis 6.1, round 5 and 6 tables; mechanics/types.ts CourseOp): Drive Home's
+- T4-beside (to graphics, about yard/games/delve/client/course.tsx): From T4 round 4 Temper and Light the Room, like the Lampstone, keep their block only for the Work they are set and then stand beside 
+- T4-lr-keeps (to graphics, about yard/games/delve/client/table.tsx): Light the Room keeps its block for the fight again (LN99, 2026-12-11; kinds.ts has no `beside` on it, promise 33): only the Lampston

@@ -853,3 +853,50 @@
 {"at":"2026-12-11T02:45:29.804Z","key":"merge|T3|r6|regate6","event":"merge","stage":"T3","round":6,"commit":"28e5cf21149be304d6d9ca79f9f1d11f82219b31","outcome":"passed"}
 {"at":"2026-12-11T02:45:29.804Z","key":"ready|T4|r4|p0","event":"ready","stage":"T4","round":4,"part":0,"work":"build","role":"again"}
 {"at":"2026-12-11T02:48:20.611Z","key":"started|T4|r4|p0|wf_cf48d9ff-68d","event":"started","stage":"T4","round":4,"part":0,"work":"build","run":"wf_cf48d9ff-68d"}
+{"at":"2026-12-11T03:15:50.731Z","key":"ask|T5-chassis-words-r6|closed","event":"ask","ask":"T5-chassis-words-r6","to":"harness","status":"closed","by":"harness","how":"a lead gone for a fight won says its fight is already won in the game's words, and a move a held piece stops is named with what stops it, never quoted whole: Blow does nothing now: you have the shield that takes the King's first blow (protocol narrate.ts, text.ts; core plan.ts IntentView.heldBy; HR-A 7c8d0c516)"}
+{"at":"2026-12-11T03:15:51.079Z","key":"ask|T5-moves-first-turn|closed","event":"ask","ask":"T5-moves-first-turn","to":"harness","status":"closed","by":"harness","how":"Content.firstMoveShown: true marks a repeating foe's first move before it moves, read or not; the lane sets it with course.test.ts's unlit case (core observe.ts; HR-A 7c8d0c516)"}
+{"at":"2026-12-11T03:15:51.435Z","key":"ask|T3-lock-sandbox|closed","event":"ask","ask":"T3-lock-sandbox","to":"harness","status":"closed","by":"harness","how":"the lock writes the fast cores it reads into its folder (fast-cores), and a sandbox that cannot run sysctl reads them or refuses, naming YARD_LOCK_SLOTS, never every core (packages/lock/src/index.ts countFastCores; HR-A fd72a3717)"}
+{"at":"2026-12-11T03:15:51.803Z","key":"ask|T3-filler-partners|closed","event":"ask","ask":"T3-filler-partners","to":"harness","status":"closed","by":"harness","how":"filler stays the pool's own cards on purpose, as a scaler they start is pool-fed; the verdict no longer turns on one draw: hands pooled, and each hand read on fights of its own (discover routes.ts; HR-A d6967fb5f)"}
+{"at":"2026-12-11T03:15:53.425Z","key":"note|LN94","event":"note","row":"LN94","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T03:48:34.854Z","key":"ask|T7-spike-words|closed","event":"ask","ask":"T7-spike-words","to":"gameplay","status":"closed","by":"T4 r4 integrator","how":"T4 round 4 unit course rewrote the spikes' words (games/delve/mechanics/course/words.ts): no card says 'its number' or 'for each point'. A spike that grows says its hits ('It hits every foe for 3, then 6, then 9, 3 more each time it fires'); Temper and Raise the Fold say their count in numbers at the card's tier ('5 more with two, 15 with three, 30 with four'). Held by course.test (no card says 'its number'; section 3's table at stone, the roads at bluesilver).","stage":"A1"}
+{"at":"2026-12-11T03:48:35.166Z","key":"ask|T7-wall-mend-words|closed","event":"ask","ask":"T7-wall-mend-words","to":"gameplay","status":"closed","by":"T4 r4 integrator","how":"T4 round 4 unit course rewrote the wall branch of cardText (games/delve/mechanics/course/words.ts): Drystone Wall and Raise the Fold now say 'Each time it fires after it is built, it gains 5 health, even past 10', as the module mends it at every fire after the one that builds it. Held by course.test's card table."}
+{"at":"2026-12-11T04:46:15.959Z","key":"note|LN95","event":"note","row":"LN95","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:16.296Z","key":"note|LN96","event":"note","row":"LN96","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:16.641Z","key":"note|LN97","event":"note","row":"LN97","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T04:46:16.983Z","key":"note|LN98","event":"note","row":"LN98","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T04:46:16.983Z","key":"bind|LN98|2026-12-11T04:46:16.983Z","event":"note","what":"bound in the ledger","row":"LN98","holder":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:17.623Z","key":"note|LN99","event":"note","row":"LN99","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T04:46:17.961Z","key":"note|LN100","event":"note","row":"LN100","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T04:46:17.961Z","key":"bind|LN100|2026-12-11T04:46:17.961Z","event":"note","what":"bound in the ledger","row":"LN100","holder":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:18.481Z","key":"note|LN101","event":"note","row":"LN101","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-11T04:46:18.824Z","key":"note|LN102","event":"note","row":"LN102","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:19.154Z","key":"note|LN103","event":"note","row":"LN103","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:19.489Z","key":"note|LN104","event":"note","row":"LN104","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:19.812Z","key":"note|LN105","event":"note","row":"LN105","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-11T04:46:20.139Z","key":"note|LN106","event":"note","row":"LN106","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-11T04:46:20.139Z","key":"bind|LN106|2026-12-11T04:46:20.139Z","event":"note","what":"bound in the ledger","row":"LN106","holder":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:20.646Z","key":"note|LN107","event":"note","row":"LN107","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-11T04:46:20.646Z","key":"bind|LN107|2026-12-11T04:46:20.646Z","event":"note","what":"bound in the ledger","row":"LN107","holder":"a judge, no check: session"}
+{"at":"2026-12-11T04:46:21.163Z","key":"note|LN108","event":"note","row":"LN108","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-11T05:09:07.383Z","key":"result|T4|r4|p0","event":"result","stage":"T4","round":4,"part":0,"work":"build","result":"results/T4/r4/p0.json"}
+{"at":"2026-12-11T05:09:07.383Z","key":"hours|T4|r4|p0","event":"agent-hours","stage":"T4","round":4,"hours":2.3476455555555558,"from":"the workflow's wall time"}
+{"at":"2026-12-11T05:09:07.383Z","key":"trunk|T4|r4|gate","event":"trunk","stage":"T4","round":4,"when":"gate","from":"0ef57c4f9cdf411b0a547d519a072d486974f962","to":"7bb932b18f371cf7f200029f9e6984191a9476fa"}
+{"at":"2026-12-11T05:09:07.383Z","key":"load|T4|r4","event":"load","stage":"T4","round":4,"load":14.58}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|content.map-made","event":"cell","stage":"T4","round":4,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|engine.promise-examples","event":"cell","stage":"T4","round":4,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|mechanic.contract","event":"cell","stage":"T4","round":4,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|mechanic.scales","event":"cell","stage":"T4","round":4,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|mechanic.scales-said","event":"cell","stage":"T4","round":4,"check":"mechanic.scales-said","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|research.entries-list","event":"cell","stage":"T4","round":4,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-11T05:09:07.383Z","key":"cell|T4|r4|research.names-list","event":"cell","stage":"T4","round":4,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-11T05:09:07.383Z","key":"gate|T4|r4","event":"gate","stage":"T4","round":4,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-11T05:09:07.383Z","key":"merge|T4|r4","event":"merge","stage":"T4","round":4,"commit":"7bb932b18f371cf7f200029f9e6984191a9476fa","outcome":"passed"}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN81","event":"note","row":"LN81","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN92","event":"note","row":"LN92","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN94","event":"note","row":"LN94","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN97","event":"note","row":"LN97","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN98","event":"note","row":"LN98","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN99","event":"note","row":"LN99","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN100","event":"note","row":"LN100","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"note-taken|LN101","event":"note","row":"LN101","state":"taken","by":["T4 r4 p0"]}
+{"at":"2026-12-11T05:09:07.383Z","key":"ready|T5|r8|p0","event":"ready","stage":"T5","round":8,"part":0,"work":"job","role":"again"}
