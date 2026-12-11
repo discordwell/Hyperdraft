@@ -514,7 +514,7 @@ export type MapView = {
   readonly next: readonly StopId[];
   /** Rows of stops before the last fight. */
   readonly rows: number;
-  /** Stops hidden on purpose, still unknown and still ahead: a hidden stop walked past is not counted (beast T5 r1, F8). */
+  /** Stops hidden on purpose, still unknown and still reachable from where the player stands: one walked past, or on a branch left behind, is not counted (beast T5 r1, F8; T5-unknown-passed). */
   readonly hidden: number;
   /**
    * The scenes played as the run came to its row (content `MapRules.scenes`), each with its pictures, on whatever
@@ -558,6 +558,23 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
   }
 }
 
+/** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
+function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
+  const byId = new Map(map.stops.map((s) => [s.id, s]));
+  const seen = new Set<StopId>();
+  const todo = [...nextStops(map)];
+  while (todo.length > 0) {
+    const s = todo.pop()!;
+    if (seen.has(s.id)) continue;
+    seen.add(s.id);
+    for (const t of s.to) {
+      const next = byId.get(t);
+      if (next !== undefined) todo.push(next);
+    }
+  }
+  return seen;
+}
+
 /** The run's map as the player sees it, or null for a run with none. */
 export function mapView(game: Game, run: RunState): MapView | null {
   const map = run.map;
@@ -565,6 +582,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
   if (map === undefined || rules === null) return null;
   const taken = new Set(map.taken);
   const passed = new Set(map.passed);
+  const ahead = reachable(map);
   const kinds: Record<StopKind, string> = {};
   let hidden = 0;
   const stops = map.stops.map((s): MapStopView => {
@@ -574,7 +592,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const kind = secret ? UNKNOWN_STOP : s.kind;
     kinds[kind] = kind === LAST_STOP ? rules.last.word : kind === UNKNOWN_STOP ? (rules.unknown ?? "Unknown") : d!.word;
     if (secret) {
-      if (been === undefined) hidden += 1;
+      if (been === undefined && ahead.has(s.id)) hidden += 1;
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
