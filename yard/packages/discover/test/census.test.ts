@@ -50,6 +50,13 @@ describe("the dud census, played", () => {
     expect(j.duds[0]!.pay.mean).toBe(0);
     expect(j.cards.find((c) => c.card === "scaffold_heavy")!.verdict).toBe("pays");
     expect(j.rules).toEqual([]);
+    // LN79 for a game with no routes: the failing card is read again in the deck the census's table drafter grows, and
+    // a card never playable pays nothing there either.
+    const grown = m.arms.find((a) => a.arm.id === `strongest:card:${DUD}:grown`)!;
+    expect(typeof grown.arm.draft === "object" && "table" in grown.arm.draft ? Object.keys(grown.arm.draft.table).sort() : []).toEqual(["scaffold_heavy", "scaffold_look"]);
+    expect(m.arms.some((a) => a.arm.id === "strongest:grown:dead")).toBe(true);
+    expect(m.arms.some((a) => a.arm.id === "strongest:card:scaffold_heavy:grown")).toBe(false);
+    expect(j.duds[0]!.grown).not.toBeNull();
   }, 120_000);
 
   it("finds a rule that deals a card first by what it did, and reads the card dealt as any other", async () => {

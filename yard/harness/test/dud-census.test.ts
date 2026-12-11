@@ -79,6 +79,24 @@ describe("content.dud-census", () => {
     expect(v.evidence).toMatch(/pays only beside its partners \(LN79\): -0\.30 .* in the starter, \+1\.20 .* in the deck of its route pair/);
   });
 
+  // HS not-built 7 (the first game's census, 2026-12-11): three card-finding cards failed by hundredths in the bare
+  // starter, where there is little to find, on a game with no routes measure. LN79: a dud lowers every deck it is meant for.
+  it("passes a card that pays nothing in the bare starter and pays in the deck the census's table drafter grows", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: 0.05, grown: 1.1 } : null));
+    const v = await census.run(game, plantLab(ctx, "grown", "census", r));
+    expect(codes(v)).toEqual([]);
+    expect(v.evidence).toMatch(/pays only in a grown deck \(LN79\): \+0\.05 .* in the bare starter, \+1\.10 .* in the deck the census's table drafter grows/);
+  });
+
+  it("fails a card that pays in neither the bare starter nor a grown deck, saying both", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: 0.05, grown: -0.4 } : null));
+    const v = await census.run(game, plantLab(ctx, "grown-dud", "census", r));
+    expect(codes(v)).toEqual(["content.dud-card"]);
+    expect(v.faults![0]!.message).toMatch(/\+0\.05 .* fights a run against a card that is never played .*, and -0\.40 .* in the deck the census's table drafter grows through the run/);
+  });
+
   it("passes a card whose score is flat but that wins more runs beyond the noise: runs won are what the owner reads", async () => {
     const c = await first();
     const base = await soundCensus(game, "stub");

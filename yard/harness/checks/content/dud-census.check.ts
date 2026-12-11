@@ -6,7 +6,8 @@
 // the starter with a card that is never played, paired by seed.
 //
 // - A card fails when its pay, by the strongest player, is not above the line, unless it feeds the run (LN81) or pays in
-//   the deck of a route it belongs to (LN79: a dud lowers every deck it is meant for). Its
+//   the deck of a route it belongs to, or in the deck the census's own table drafter grows through the run (LN79: a dud
+//   lowers every deck it is meant for; a card that finds or draws cards has little to find in the bare starter). Its
 //   fault says the pay, the runs won beside it, and the parts the census read as the theory of why: the first hand, its
 //   damage by turn against how long fights last, the act its runs are lost in. The fix retunes it from that cause and
 //   keeps the round (LN85): a card is never dropped, nor a round redone, for being weak.
@@ -50,7 +51,7 @@ const check: Check = {
         faults.push({
           code: "content.dud-card",
           path: c.card,
-          message: `${c.name} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
+          message: `${c.name} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), ${c.grown === null ? "not read in a grown deck" : `and ${est(c.grown)} in the deck the census's table drafter grows through the run`}, not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
           row: ROW,
           fix: `retune ${c.name} from its cause (LN85): ${causeOf(c)}. Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
         });
@@ -71,8 +72,9 @@ const check: Check = {
         ? []
         : [
             ...j.players.map((p) => `${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run (${p.priceWins.mean >= 0 ? "+" : ""}${p.priceWins.mean.toFixed(1)} points of runs won)`),
-            `${j.cards.filter((c) => c.player === first?.name && c.verdict === "pays").length} cards pay, ${j.duds.length} fail, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").length} feed the run, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").length} pay only beside their partners`,
+            `${j.cards.filter((c) => c.player === first?.name && c.verdict === "pays").length} cards pay, ${j.duds.length} fail, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").length} feed the run, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").length} pay only beside their partners, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "grown").length} only in a grown deck`,
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "partners").map((c) => `${c.name} pays only beside its partners (LN79): ${est(c.pay)} in the starter, ${c.routes.map((r) => `${est(r.pay)} in the deck of its route ${r.route}`).join(", ")}`),
+            ...j.cards.filter((c) => c.player === first?.name && c.verdict === "grown").map((c) => `${c.name} pays only in a grown deck (LN79): ${est(c.pay)} in the bare starter, ${est(c.grown!)} in the deck the census's table drafter grows`),
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").map((c) => `${c.name} feeds the run (LN81): its pay ${est(c.pay)}, and at act ${c.feeds!.act}'s end ${est(c.feeds!.raises)} raises over the dead card, gold ${est(c.feeds!.gold)}`),
             j.flips.length === 0 ? "no card's pay changes sign between the players" : `the stage explains before any number moves: ${j.flips.map((f) => `${f.name} pays ${est(f.a)} for ${m!.players[0]!.name} and ${est(f.b)} for ${m!.players[1]!.name}`).join("; ")}`,
             ...j.alike.map((g) => `${g.join(", ")} play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which`),
