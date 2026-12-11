@@ -216,7 +216,10 @@ I made the briefs at the base (a base worktree) and at the head, from a copy of 
   line, the plan paragraph on `scalesSaid`, the rows `B5.24-scales-said` and `L52-examples`, and `L26` told until
   `stack.second-use` is built. The gate's needs line also changed in wording.
 - **T7 (both)**: gains `screen.figure-size` and `screen.scene-shown`, with their rows and needs lines.
-- **By hand at the merge**: the asks and notes in the unit report's command list. Nothing else.
+- **By hand at the merge**: the answers and notes in the unit report's command list, and nothing else. I ran each one
+  twice on a copy of the trunk's runs: the first run changed the games' asks, journals and late notes (13 asks
+  closed, 4 notes placed at the Beast's T4, A1 and T7 and the second game's T4), the second changed no file, and the
+  ledger was not touched.
 
 ## Still not held for a new game
 
