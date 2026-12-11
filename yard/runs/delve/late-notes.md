@@ -593,3 +593,167 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 6 of the mechanic keeps round 5's three counts and their proofs and settles in whole runs on Hard, each arm printed beside its road's first-morning seed alone and paired by seed, that a road is built during the run and not won by its seed (the seed alone wins markedly less than the road built on it, and each further card of the road's own kind up to the third gains more seeds than it loses, read with a player that plans the road so the pilot is ruled out as the cause), that Light the Room and Struck Lode each either win runs with their partners or stop being offered as rewards that lower a run, and that no road fells any boss on its first Work in more than a few runs of a hundred, with every sentence the referee's finding 7 lists corrected.
 - mark: instruction, kept
 - placed: T3
+
+## LN73
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: The mason's and the smith's routes winning beside Drive Home's answer the ask for more than one way to break the game: rival routes that win are what is wanted, and no further count of them is asked.
+- quote: Okay that's totally fine to have Mason and Smith. If you have other roots that are winning, rival roots that are winning, that's acceptable.
+- mark: verdict, kept
+- placed: T3
+
+## LN74
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: A boss that must act is a boss that threatens the player on his own turns (he starts at once, or gives a short time to set up and then ramps his damage, burns slowly or raises the danger, and never idles), and a very strong deck may still fell him on the first turn, which is rare and welcome: no rule or check forbids a first-turn kill.
+- quote: When I said the last boss must act, if you have a super powerful deck and you're able to win first turn, awesome. It should be rare but awesome. It means that he should be doing something. Instead he basically pauses for two turns and then he doesn't do stuff. He can give you time to get set up and then he just starts ramping up the damage. Or better yet he just starts. Maybe he's like a slow burn, maybe he increases the danger, or he just does final boss things. If you're kicking the rule that he must act, it does not mean that he can't die first turn. It means that he has to do things to threaten you, the player.
+- mark: instruction, kept
+- placed: T3
+
+## LN75
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: A small deck being stronger than a large one, and a second copy of a card adding less than the first, is how a deckbuilder plays and no fault: a route is never failed because more copies of its own cards do not lift it.
+- quote: That's drafting more of Roots' own cards. That's actually totally fine. If you look at Slay the Spire, I don't know. You might want to do research on this but generally small decks are stronger because they are more consistent. It's better to have one copy of each card than two copies of each card.
+- mark: philosophy, kept
+- placed: T3
+
+## LN76
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: The research on the reference games reads how they make a growing deck worth building against a thin deck's consistency.
+- quote: You might want to do research on this
+- mark: guideline, loose
+- placed: T1
+
+## LN77
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: Growing a deck is made worth it by design: the starter's cards are weak basic attacks and blocks that any deck could hold, so a card taken is better than the cards it sits among, and the game holds a means that lessens what a larger deck costs.
+- quote: To compensate for this and to force players to do things, this is why you have empty rubbles so the effect is lessened when you increase your deck size. This is also why the starter cards, at least inspired, are weak attacks and blocks that are sort of the basic for any deck.
+- mark: philosophy, kept
+- placed: T3
+
+## LN78
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: Light the Room is too weak to be worth taking and is made a card a deck wants.
+- quote: Light the Room just kind of sucks. Light the Room is a shit card.
+- mark: complaint, kept
+- placed: T3
+
+## LN82
+
+- at: 2026-12-11T01:50:34.329Z
+- by: maintainer
+- rule: Fix the instance the owner named: Light the Room is too weak to be worth taking and is made a card a deck wants. (from LN78).
+- placed: T3
+
+## LN79
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: No card offered to the player is a dud: a measure adds each offered card to the decks it is meant for and fails the build when a card lowers every one of them.
+- quote: Light the Room just kind of sucks. Light the Room is a shit card.
+- mark: complaint, kept
+- placed: T5
+
+## LN83
+
+- at: 2026-12-11T01:50:34.329Z
+- by: maintainer
+- rule: Fix the instance the owner named: Light the Room added to the second game's starter won 0 of 200 Hard runs where the bare starter won 14%, and lowered Act 1 (from LN79).
+- placed: T5
+
+## LN80
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead so that cards can be raised.
+- quote: Struck Load is weak but it's okay because it gives you a source of ore so it's kind of a play when you're ahead, to be able to upgrade your cards.
+- mark: verdict, kept
+- placed: T3
+
+## LN81
+
+- at: 2026-12-11T01:50:34.329Z
+- by: owner
+- rule: A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead: a measure of weak cards counts what that resource buys before it calls the card a dud.
+- quote: Struck Load is weak but it's okay because it gives you a source of ore so it's kind of a play when you're ahead, to be able to upgrade your cards.
+- mark: philosophy, kept
+- placed: T5
+
+## LN84
+
+- at: 2026-12-11T01:50:50.416Z
+- by: maintainer
+- rule: LN72 is changed by LN73 to LN81 and round 6 works to this in its place: the mason's and the smith's routes stand as accepted (LN73); no test asks that more copies of a route's own kind lift it (LN75); what is read in whole runs instead is that a deck which takes rewards beats the same route's first-morning card with no reward ever taken, by cards other than copies, for each of the three routes, with the starter's cards weak enough that a card taken is better than the cards it sits among (LN77); Struck Lode stays as it is and is not withdrawn (LN80); Light the Room is made a card a deck wants and is proved in whole runs (LN78); a boss felled on the first Work is allowed and stays rare, read and printed for each route with no cap that forbids it, and what a boss does on its own turns to threaten is the content stages' (LN74); and the sentences of the referee's finding 7 are corrected.
+- mark: instruction, kept
+- placed: T3
+
+## LN85
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it.
+- quote: So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.
+- mark: instruction, kept
+- placed: T3
+
+## LN86
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone.
+- quote: Play smart. Try to figure out a theory for why this stuff does it.
+- mark: instruction, kept
+- placed: T3
+
+## LN87
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row.
+- quote: For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud. It's still not doing that much and it's taking up space. Something that's taking up space is not great.
+- mark: complaint, kept
+- placed: T3
+
+## LN91
+
+- at: 2026-12-11T01:52:13.535Z
+- by: maintainer
+- rule: Fix the instance the owner named: Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row. (from LN87).
+- placed: T3
+
+## LN88
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault.
+- quote: It's still not doing that much and it's taking up space. Something that's taking up space is not great.
+- mark: philosophy, kept
+- placed: T3
+
+## LN89
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: The harness's players lay a Cairn in the first place of the row.
+- quote: Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?
+- mark: instruction, kept
+- placed: T3
+
+## LN90
+
+- at: 2026-12-11T01:52:13.535Z
+- by: owner
+- rule: The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended.
+- quote: Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?
+- mark: instruction, kept
+- placed: T3
