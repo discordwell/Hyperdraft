@@ -156,3 +156,10 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   / 6%; the table took nothing (no census of this content). The next card costs +1.98 fights dead, +1.56 live; five
   +9.33 dead, +1.09 live. HS digging: fails too (none 40.5% / 12.5%, first 17.5% / 0.5%). Theory: fails, none 44%, first
   10%, random 20%: the verdict and none right; first and random lower than I said.
+- Theory for the census player's sim:cause at the head (57f6c41cf: the kill probe ranks losing rows too): turns about
+  1% (the worst "laying no card" turns gone), runs won 88 to 92, trusted.
+- READ at the head (57f6c41cf), the census player (p4 hub, fights beam 60, rollouts beam 4/2/0), zdelve4, 200 Hard runs
+  (1706 s): runs won 95/200 (the driver's 91: +2.0 [-3.4, +7.4], within), 15.5 raises; sim:cause turns 126 of 11236
+  (1.1%), mean gain 37 HP (61 before 57f6c41cf), runs won 0.475 both ways, +0.000 [-0.020, +0.020]: TRUSTED; the
+  "laying no card" turns are gone from the worst five. sim:growth: trusted (47.5% against 40%; 15.5 acts against 24).
+  Theory (about 1%, 88 to 92, trusted): right; it won a little more.

@@ -75,7 +75,13 @@ Each cause was found by a probe that changes one thing, on `zdelve4`, bare start
   `pnpm sim:cause` (2015 s): a search five times as wide beat 136 of 11,138 turns (1.2%, line 2%), and runs won move from
   0.470 to 0.495 wider, +0.025 [-0.004, +0.054]: **trusted**. `pnpm sim:growth` on its rows against the owner's five
   Hard runs: **trusted** (47% won against his 40%; 15.5 growth acts a run against his 24.0, the forge 15.5 against 16.4).
-  The loss-plateau mend landed after this reading. The census's player below was read with it.
+  The loss-plateau mends landed after this reading. The census's player below was read again at the head with them.
+- **At the head (`57f6c41cf`), the census's player** (the same run search at rollouts of beam 4, 2 samples, no day
+  before the boss; fights at beam 60) **wins 95 of 200**, against the driver's 91: paired +2.0 points [-3.4, +7.4],
+  within. `pnpm sim:cause` (1,706 s): 126 of 11,236 turns beaten (1.1%), mean gain 37 HP, and runs won 0.475 both ways,
+  +0.000 [-0.020, +0.020]: **trusted**. The "laying no card" turns are gone from its worst five. `pnpm sim:growth`:
+  **trusted** (47.5% against the owner's 40%; 15.5 growth acts a run against 24.0). **Item 1's bar is met at the head by
+  this player:** within the driver's interval, trusted by `sim:cause`, passed by `sim:growth`.
 
 The theories, each written in the notes before its run: the driver's 91 reproduces (right); P4's run search, 70 to 95
 (right, 88); the plateau is the narrow beam laying nothing (wrong: none of the beaten turns is a loss or an empty row;
@@ -90,12 +96,15 @@ of turns beaten). What it should be:
 
 - **The run-search rung, for a game whose module lists acts between fights:** `--bot p4 --la-kinds hub --la-beam 4
   --la-samples 2 --la-horizon 0`, at the beam its `pnpm sim:cause` reads trusted (60 on delve). On `zdelve4` it wins 88
-  of 200 (the driver's 91, paired -1.5 points [-6.4, +3.4], within). `pnpm sim:cause` reads it **trusted** (953 s): 137
-  of 11,193 turns beaten (1.2%), runs won 0.440 against 0.455 wider, +0.015 [-0.007, +0.037]. It costs 2.8 s a run a
-  thread against the full P4's 5.3 (rollouts at beam 10, 3 samples, the day before the boss) and t2 at beam 10's 0.2.
-  The census of HS's size on delve is about 1,400 runs, so about 1.1 thread-hours, a little over half an hour on two
-  workers. That is the cost a stage pays for a player it may act on. The census should take it as its strongest
-  player, and the ladder should add it above the reference (P4 with its other kinds is the ladder's lookahead).
+  of 200 before `57f6c41cf` and 95 at the head (the driver's 91: +2.0 [-3.4, +7.4], within), and `pnpm sim:cause` reads
+  it **trusted** at the head (1.1% of turns, runs won +0.000 [-0.020, +0.020]). It costs 2.8 s a run a
+  thread on bare runs against the full P4's 5.3 (rollouts at beam 10, 3 samples, the day before the boss) and t2 at
+  beam 10's 0.2. Measured in the census and the growth measure, it costs 1.8 and 4.2 s a run a thread (a drafted deck
+  fights longer). The whole census of HS's size on delve (about 6,000 runs) is then about 3 thread-hours, an hour and a
+  half on two workers. The growth measure at 200 runs an arm is about 2.3 thread-hours. That is what a stage pays for a
+  player it may act on: 10 to 15 times the old player, which it could not act on. The census should take it as its
+  strongest player, and the ladder should add it above the reference (P4 with its other kinds is the ladder's
+  lookahead).
 - **For a game whose module lists no act between fights** (the first game, the third), P4's hub kind does nothing, so
   the rung is the reference as today, at the beam its `pnpm sim:cause` reads trusted. The kill probe and the loss
   plateau's ranking change nothing there, since no module grows its rows.
@@ -108,7 +117,7 @@ of turns beaten). What it should be:
 The same build (`zdelve4`, HS's "player that digs"), each reading by B's measures as the trunk holds them, run from a
 scratch copy of their bins with the census's player in place of the ladder's (`yard-ht-scratch/a/bins/`). The
 theories were written in the notes before each run. The census was read on three cards at 100 runs an arm (the
-whole pool with this player is about 1.1 thread-hours on delve). The growth measure was read at 100 runs an arm.
+whole pool with this player is about 3 thread-hours on delve). The growth measure was read at 100 runs an arm.
 
 | Reading | HS (t2 at beam 10, ore at 3) | The census's player | My theory before |
 |---|---|---|---|
@@ -268,10 +277,10 @@ once Act 3 landed.
 - **The chassis leaf's price of a wave with no turn** (delve T3-wave-leaf). It moves the first game's leaf (18 such
   waves) and wants that trace read against the stall it would cure.
 - **The play tree's beam** (beast T5-search-order). The kill probe and the loss plateau mend the payload growth only.
-- **A cheaper run search.** The census's player costs 2.8 s a run a thread on delve, 14 times t2 at beam 10. The value
-  of a forge order could be read once an act rather than at every raise.
-- **HS's full census with the new player.** It was read on three cards (below), not the pool: the whole census with
-  the run-search rung is about 1.1 thread-hours on delve.
+- **A cheaper run search.** The census's player costs 1.8 to 4.2 s a run a thread on delve, 10 to 20 times t2 at
+  beam 10. The value of a forge order could be read once an act rather than at every raise.
+- **HS's full census with the new player.** It was read on three cards (above), not the pool: the whole census with
+  the run-search rung is about 3 thread-hours on delve.
 
 ## What each live game must change, for its next stage
 
