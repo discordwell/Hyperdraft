@@ -56,7 +56,7 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
   });
 });
 
-describe("pictures (defect 4: the Debtor, Hale's Shadow and the Runner)", () => {
+describe("pictures (defect 4: the Debtor, Hale's Shadow, now Ashworth's Reflection, and the Runner)", () => {
   // The words build (BUILD-WORDS W7, 2026-12-09): the Debtors wear strangers' faces and carry no names.
   it("draws the Debtor as the strangers it wears in a fight, and names none of them", () => {
     const page = html("enemies/debtor.html");
@@ -65,11 +65,13 @@ describe("pictures (defect 4: the Debtor, Hale's Shadow and the Runner)", () => 
     for (const name of ["June Lacey", "Leon Hatch", "Fritz Haller", "Stanley Kowalczyk", "A yard man"]) expect(page, name).not.toContain(name);
   });
 
-  // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55): Hale's Shadow and the Runner have figures of their own.
-  it("draws Hale's Shadow from its own painting, with no shade over it", () => {
-    const page = html("enemies/hales-shadow.html");
-    expect(page).toContain('data-art="char/hales_shadow/idle"');
-    expect(page).not.toContain("shade-hales-shadow");
+  // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55) painted Hale's Shadow its own figure; C10 (Her Mark 4c)
+  // retired it for Ashworth's Reflection, drawn on Ashworth's figure and silvered by the client (its shade table).
+  it("draws Ashworth's Reflection under its own art key, silvered, and Ashworth with no shade", () => {
+    const page = html("enemies/ashworths-reflection.html");
+    expect(page).toContain('data-art="char/ashworths_reflection/idle"');
+    expect(page).toContain("shade-ashworths-reflection");
+    expect(html("enemies/ashworth.html")).not.toContain("shade-ashworth");
   });
 
   it("draws the Runner from its own figure, and says no enemy wears another's", () => {
@@ -112,9 +114,10 @@ describe("links (defect 6: names outside links)", () => {
     expect(outsideLinks(fill)).not.toMatch(/Debtor|Ragman/);
   });
 
-  // The words table (2026-12-09) words the cufflink's flag to you, with no case in it; Hale's page names the choir.
+  // The words table (2026-12-09) words the cufflink's flag to you, with no case in it; Hale's page named the choir until
+  // C10 retired him (Her Mark 4c). The Choristers' page names their case in its swap's sentence.
   it("links a case named in a sentence as a place", () => {
-    expect(html("enemies/hale.html")).toMatch(/<a [^>]*data-tip="k:the-athenaeum-choir">the Athenaeum choir<\/a>/);
+    expect(html("enemies/chorister.html")).toMatch(/<a [^>]*data-tip="k:the-athenaeum-choir">The Athenaeum Choir<\/a>/);
   });
 
   it("links the names in the manual's tables", () => {

@@ -1,0 +1,42 @@
+# T5 r10 p0 looker-first-timer: notes
+
+- 2026-12-11: started. Read worker.md, brief, late-notes (LN1..LN111; LN111 new since launch list: the second Fold drops the mason, the fixer's). No prior notes file.
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay, head 82671b52a (checkpoint T5 r9 + trunk), tree clean.
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T5/r10/p0/looker-first-timer
+- Read r9 looker-first-timer report and r9 fixer report. r9 fixer: first hand rule (no light vs one foe; counting spike first only when fed), leaf WALL_HOLD, liftedFirst, words F5-F8, mason-blow -> strike-whole, asks T5-first-morning etc.
+- Printed card words at t1/t2 (scratch cards.out.txt). Fold says "If two of these stand, only one counts." Temper 105 words; Fold ~120.
+- Run 1: Hard dev seed 1006373 (index 910), dir scratch/run1.
+  - F1 Wolves at the Door won t8, lost 5 (healed to 70). Reward Brace/Muffle/Pick (2 of 3 starter copies, known F4). Forged Mattock; took Muffle.
+  - seen again (known): "last of them are in" while "A Starving Wolf is coming" (chassis); "intends Hesitate"; Exhausted counts standing things; leads board.
+  - seen: noise rose from a dig, but no line on the fight screen says digging makes noise (check words).
+  - F2 Under the Floor won t5, HP 70->42 (24 on one turn of Two Blows x2 with no wall in hand), healed 12 -> 54. Muffle let a Pick dig quietly (worked as told).
+  - seen: hidden Digger 2 shows "intent hidden" and "Strike (next)" side by side; Incoming adds "what the hidden intents bring" though the move is named.
+  - Reward: Drive Home / False Dawn / Set a Prop. Drive Home's words lean on "Cairn", a card this run never showed. Took Set a Prop; forged wall.
+- Late notes re-read: LN111 is the last row.
+  - F3 Walking Rocks (one foe) won t3, 0 lost, healed to 66. First hand held the Lampstone (drawn 6th, maybe by the shuffle). Set a Prop worked as told (5th block, +1 draw). Reward Cairn/False Dawn/Dazzle: took Cairn; forged Chisel.
+  - F4 Ice Cave (elite) won t7, 0 HP lost. Cairn on 1 + wall on 2 lifted to lake-iron mended 12 each Work and ate every Crush 23. Breath of Rime froze 2 blocks 3 turns of 7: with Prop's 5th block only block 3 was free.
+  - Reward Temper/Muffle/Struck Lode: forged Pick #1 (3 bluesilver edges now: Mattock, Chisel, Pick #1), took Temper. Days 4 and 5 one-choice pages (known, A1).
+  - F5 Bear in the Hill (47): turn 1 Cairn, Temper, Brace, Chisel (8 lost). Turn 2: ONE bluesilver Mattock + Temper beside + Cairn = "fires 3 tiers up, at roots-metal +1", 70 damage, bear dead on turn 2. Temper counts bluesilver+ edges laid in the SAME Work ("one of them" = laid this Work; a stone Pick alone is not lifted).
+  - Reward Dazzle/Sledge/Swing Through: took Swing Through.
+  - Great Tor (136): t1 Cairn, Temper, Prop, Brace (13 lost). t2 wall, Swing, Pick(bs): 34+34. t3 Mattock(bs)+Chisel(bs) laid -> "Mattock fires 7 tiers up, at roots-metal +5", 150 dmg, Tor dead turn 3. HP 69/70 after.
+  - Boss reward LtR/Struck Lode/Temper: took Light the Room.
+  - Act 2 Out of the Lake: t2 Swing, Chisel(bs), Pick(stone), Lampstone: Chisel 34+34 kills eel 2, Pick "5 tiers up, roots-metal +2" 44 kills eel 1; t3 Chisel 7 tiers up 74 kills eel 3. Won t3, HP 69.
+  - => r9 F2 stands and is easier: Temper needs ONE forged edge (2 tiers), and the edge laid after counts too. Every forge offer in Act 1 was a starter edge/wall/brace.
+  - seen: "Lake Eel 1 has no Ravenous." again (known F9, ask T5-status-zero).
+- Run 2: Hard dev seed 1006380 (index 911), dir scratch/run2. Cairn road by luck of rewards.
+  - F1 Wolves won t5, 0 lost. Reward Chisel/Read the Grain/Drive Home (Drive Home names "Cairn", never shown yet): took Drive Home.
+  - F2 Walking Rocks won t3 (4 lost). Lampstone in a one-foe first hand again (drawn 3rd: random draw, the rule does not deal it; init's lightsNothing checked). Reward Muffle/Drive Home/Cairn: took Cairn.
+  - F3 Three Wolves won t3, 0 lost (Drive Home 16 with one Cairn, 24 two tiers up). Took 2nd Cairn.
+  - F4 Ice Cave won t3, lost 10: Cairn, Cairn, Drive Home = 48 at lake-iron. Elite's card offer no better than a plain fight's (Lampstone/Drive Home/RtG); only +15 gold, and gold has no use (known LN28, A1). Took RtG.
+  - F5 Bear won t2, 0 lost (Cairn, Cairn, Drive Home 48). Took 3rd Cairn.
+  - Great Tor won t6, lost 5: two Cairns + wall hold 3 of 4 meadow blocks, one card a turn after; Drive Home 48 three times.
+  - Never forged in run 2: ore 2 all act (dug once).
+  - Boss reward LtR/Temper/Raise the Fold.
+- Run 2 Act 2 Out of the Lake (took Raise the Fold at the Tor reward): first hand Fold + wall (rule). Forecast: Fold + 1 drystone wall -> wall built hits 8 (own mend), Fold mends 8: the Fold is NOT one of the "drystone walls" it counts (standing.ts foldSteps/fedCount 'wall'; fold has no feeds). Words leave this open; "If two stand, only one counts" hides that a 2nd Fold is still a wall that mends/strikes, holds a block, lies flat (not toppled). Bears on LN111.
+  - Fold rings 1 noise every Work: woke two eels in an 8-turn fight. Told on the card.
+  - Stage lines: "Clear the room and the fight is won. The last of them are in: beat the 1 standing" beside "A Lake Eel (65 health) is coming. It gets here next turn." Killing the last eel won the fight: "What stirred in the dark never came." Cause: delve's noise module has no `coming` member (core observe.ts fightThroughView reads mechComing; protocol text.ts has the right line "... before the one told comes in"). LN38 asks for it (placed A1). Ask T5-chassis-text closed by HH.
+  - Won t8, 0 HP lost. Course held 4 built things of 5 blocks: one card a Work.
+- Mattock by tier (cardText): 12, 18, 26, 50 (roots-metal), 70, 90, ... 150 at +5. Temper's 2 tiers from bluesilver land on the roots-metal jump.
+- Gate verdict at 82671b52a: pass 1.2, top four LtR, Cairn, Wall, RtG; Temper not seen (starter tier).
+- Next: write report. Late notes re-read: LN111 last.
+- Report written: results/T5/r10/p0/looker-first-timer.md (F1-F6). Late notes re-read at finish: LN1..LN111, no new rows.

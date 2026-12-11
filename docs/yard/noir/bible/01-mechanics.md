@@ -69,7 +69,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.4 The case
 
 30. Every encounter has a case: its steps, in beats that open one after another (rule 183).
-183. **Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.
+183. **Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled. A beat may do something as it opens, before its line.
 31. Only the steps of the open beat can take progress.
 32. A symbol step asks for a number of symbols and lists the ones it accepts, such as "2 of lens or book".
 33. When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.
@@ -189,12 +189,17 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 186. **(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
-105. A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
+105. A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
+189. **The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only as rule 191 replaces it.
+190. Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.
+191. An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.
+192. **(order)** As the last act's boss case starts, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).
+193. The last boss's form is the one for the kit's kinds: each piece is one step of its first beat, and a piece can swap an action for the whole encounter, as a flag does (rule 139).
 
 ### 2.11 Days and leads
 
 106. An act has 12 days, and on each day you do exactly one thing.
-107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss.
+107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).
 109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions, free to view, are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence**.
@@ -210,7 +215,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
 120. Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.
 121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
-122. Each case is played at most once in a run, except street cases.
+122. Each case is played at most once in a run, except street cases. A street case that tells one event is not offered or walked again while a street case of its act that has not been played is left.
 158. A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.
 187. **A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.
 
@@ -243,9 +248,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.15 Story support
 
 138. **(order)** A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).
-139. A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts, and a shown intent of the old action changes to the new one at once.
+139. A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set, or the kit holds a named piece, as it starts, and a shown intent of the old action changes to the new one at once.
 140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect, if present as it filled.
-141. A step can start the encounter with symbols on it, up to its size, for each named flag that is set.
+141. A step can start the encounter with symbols on it, up to its size: for each named flag that is set; for the flags of a named group, no more than the number the step names; and, in the last act, for a named piece the kit holds (rule 193).
 142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and may only ask more, perhaps adding its enemy's defeat; an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
 143. Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.

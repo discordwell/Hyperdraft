@@ -14,6 +14,7 @@ import { act1Elites } from "./act1/elites.ts";
 import { act1Boss } from "./act1/boss.ts";
 import { act3Boss, act3Elites, act3Enemies } from "./act3/enemies.ts";
 import { act3SpineCases } from "./act3/spine.ts";
+import { houseCases } from "./act3/house.ts";
 import { act3VariantCases } from "./act3/cases.ts";
 import { act3StreetCases, act3StreetLeads } from "./act3/street.ts";
 import { act3Leads } from "./act3/leads.ts";
@@ -43,7 +44,7 @@ export const content: Content = {
   cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...givenCards]),
   relics: indexById(relics),
   enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act2Enemies, ...act2Elites, ...act2Boss, ...act3Enemies, ...act3Elites, ...act3Boss]),
-  cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases, ...act2SpineCases, ...act2VariantCases, ...act2StreetCases, ...act3SpineCases, ...act3VariantCases, ...act3StreetCases]),
+  cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases, ...act2SpineCases, ...act2VariantCases, ...act2StreetCases, ...act3SpineCases, ...act3VariantCases, ...act3StreetCases, ...houseCases]),
   people: indexById([...people, ...laterPeople]),
   leads: indexById([...act1Leads, ...streetLeads, ...act2Leads, ...act2StreetLeads, ...act3Leads, ...act3StreetLeads]),
   flags: indexById([...flags, ...act2Flags, ...act3Flags]),

@@ -159,11 +159,12 @@ describe("a default the bible drops", () => {
 describe("on the first game's content, as the words build tells it", () => {
   // The words build staged Dot in the Ragman's vault, loft and cage on figures of their own (W13), and Act 2's wave put
   // her at the clerk's table of the Last Rally (C4, 2026-12-10), so she keeps six bystander's figures where the owner
-  // saw two as other women (BUILD-WORDS W12, 2026-12-10: listed for the owner).
+  // saw two as other women (BUILD-WORDS W12, 2026-12-10: listed for the owner). Act 3's wave seats her at the Reading
+  // Room's ledgers in place of the old house's League figure (Her Mark 4c, C8, 2026-12-11): the same count.
   it("rule 9 names the woman the owner saw as three people: Dot, on six figures", async () => {
     const v = await onContent("story.one-face-one-person");
     expect(v.state).toBe("fail");
-    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 6 looks as a bystander: person.dot, person.dot_vault, person.dot_loft, person.dot_cage, person.dot_clerk, person.dot_league");
+    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 6 looks as a bystander: person.dot, person.dot_vault, person.dot_loft, person.dot_cage, person.dot_clerk, person.dot_ledgers");
   });
 
   // The table names the steward's Sandhog "the gang boss" (it was "the shift boss", a person's name), so that painting no
@@ -202,10 +203,9 @@ describe("on the first game's content, as the words build tells it", () => {
     expect(seams.evidence).toMatch(/seam 1-2: boss-close > rewards > closing > heal \d+%\/\d+% of missing HP > act-card > opening > case/);
     // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the chalk marks gives a card and
     // sets tuesday_taught, gameplay-client-asks.md). Act 2's wave made the pin under the seats pay 10 gold (Her Mark 4b,
-    // C4, 2026-12-10), so what is left is Act 3's.
-    const pays = codes(await onContent("story.optional-step-pays")).join("\n");
-    expect(pays).toMatch(/Talk Dot down \(The Ashworth House\) pays nothing when it fills; it only sets dot_willing/);
-    expect(pays).not.toMatch(/Learn the chalk marks|Rosa's tip|Read the telegrams|The pin under the seats/);
+    // C4, 2026-12-10). Act 3's wave made Read one more page pay a second card choice and retired Talk Dot down with the
+    // old boss (Her Mark 4c, C8 and C10, 2026-12-11), so every optional step pays.
+    expect(codes(await onContent("story.optional-step-pays"))).toEqual([]);
   });
 
   // Regression (BUILD-WORDS W12, 2026-12-10): the words build took the case card away, and the reader still read each
@@ -229,8 +229,8 @@ describe("on the first game's content, as the words build tells it", () => {
     expect(scene("the_gray_homburg").opening).toEqual({ by: "narrator", text: leads[packard]!.title });
     // No card: the line the fight opens on (the landlady in Dot's doorway), or the case's name over its first frame.
     expect(scene("somebodys_been_in_her_room").opening?.text).toBe(cases["somebodys_been_in_her_room"]!.opening!.says);
-    expect(cases["the_long_stair"]!.opening).toBeNull();
-    expect(scene("the_long_stair").opening).toEqual({ by: "narrator", text: cases["the_long_stair"]!.name });
+    expect(cases["the_ashworth_house_bell_candle"]!.opening).toBeNull();
+    expect(scene("the_ashworth_house_bell_candle").opening).toEqual({ by: "narrator", text: cases["the_ashworth_house_bell_candle"]!.name });
     // Every case has a way in and a way out, read as the screens tell them.
     expect(codes(await onContent("story.pieces-read-as-intended"))).toEqual([]);
   });

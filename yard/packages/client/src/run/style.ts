@@ -288,6 +288,24 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .find-glint::after { content: ""; position: absolute; top: -10%; bottom: -10%; left: -80%; width: 40%; transform: translateX(600%) skewX(-16deg); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--paper) 75%, transparent), transparent); }
 [data-anim="on"] .find-glint::after { animation: yard-glint 900ms var(--ease-out) 300ms both; }
 @keyframes yard-glint { from { transform: translateX(0) skewX(-16deg); } to { transform: translateX(600%) skewX(-16deg); } }
+
+/* The last act's kit (rules 189-193; Her Mark 4c, K4, shared/ui/Piece.tsx): a piece drawn small, its name under the
+   pointer; the run bar's four slots, an empty one a hairline frame; a piece that went in with the last step lands in its
+   slot, one after another (the top-up as the boss case opens); a piece put out or refused struck through. */
+.piece-mark { position: relative; display: inline-block; flex: none; }
+.piece-cross { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.piece-cross path { stroke: var(--mark); stroke-width: 1.2; stroke-linecap: round; fill: none; vector-effect: non-scaling-stroke; }
+.piece-mark[data-crossed="true"] img { opacity: 0.55; filter: grayscale(0.6); }
+.kit-slots { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.kit-slot { display: inline-block; flex: none; }
+.kit-slot[data-kit-slot="empty"] { border: var(--stroke-hair) dashed color-mix(in srgb, var(--paper) 55%, transparent); border-radius: 3px; box-sizing: border-box; }
+@keyframes yard-kit-land { from { transform: translateY(-22px) scale(1.7); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+[data-anim="on"] .kit-slot[data-landed="true"] { animation: yard-kit-land var(--t-slow) var(--ease-snap) both; animation-delay: calc(var(--land-i, 0) * 240ms); }
+.blotter-kit { position: absolute; display: flex; align-items: flex-end; justify-content: center; gap: 4%; pointer-events: auto; }
+.lead-find { display: inline-flex; align-items: center; }
+.receipt-find { display: inline-flex; align-items: center; gap: 8px; }
+.receipt-find-row { display: flex; align-items: center; padding: 2px 0 4px; border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+.receipt-page { display: flex; max-width: 100%; }
 `;
 
 let installed = false;

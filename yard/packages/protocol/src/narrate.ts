@@ -591,6 +591,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`).
         lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
+      case "piece":
+        // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's
+        // puts out the one it replaces (rule 191).
+        lines.push(e.replaced === null ? `Kit: ${e.piece.name}.` : `Kit: ${e.piece.name}, in place of ${e.replaced.name}.`);
+        break;
+      case "pieceRefused":
+        // Rule 190: the kit did not take the case's find; its gold follows.
+        lines.push(`Your kit has no room for ${e.find.name}.`);
+        break;
       default:
         break;
     }

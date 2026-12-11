@@ -98,7 +98,7 @@ describe("between cases", () => {
       s.run.leads = [{ lead: A1_9, lastDay: 7, soured }];
       s.run.offered = [A1_9];
       const lead = (observe(noir, s).screen as Extract<Observation["screen"], { view: "board" }>).leads[0]!;
-      const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
+      const markup = unescape(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead, obs, content: store.game.content, must: false, follow: true, arrived: true, lifting: false, onFollow: () => {}, style: {} }))));
       expect(tagsWith(markup, { "data-pay-take": "power" })).toHaveLength(1);
       expect(tagsWith(markup, { "data-pay-card": "true" })).toHaveLength(0);
       expect(markup).toContain('data-rarity-mark="rare"');

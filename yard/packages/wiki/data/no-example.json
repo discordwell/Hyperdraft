@@ -26,40 +26,32 @@
       "why": "Drunk no longer lowers the spend limit: its costs on the next turn (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."
     },
     "125": {
-      "kind": "content",
-      "why": "It is about Acts 2 and 3, which do not exist yet."
+      "kind": "property",
+      "why": "It is a chance on each common or uncommon card offered in Acts 2 and 3, which one offer cannot show. core's reward tests (packages/core/test/run/rewards.test.ts, rule 125) check the chances in each act, and that Act 1 and rares never come upgraded."
     },
     "129": {
       "kind": "property",
       "why": "It compares two plays that differ in one choice, which one example cannot show. core's keyed-roll tests (packages/core/test/rng.test.ts) check it."
     },
-    "136": {
-      "kind": "content",
-      "why": "It is about Acts 2 and 3, which do not exist yet."
-    },
     "140": {
       "kind": "content",
-      "why": "No enemy reacts when a step fills yet."
-    },
-    "141": {
-      "kind": "content",
-      "why": "No step starts with progress from a flag yet."
+      "why": "Act 3's Faceless Guest goes back into the dark when any step fills, and no worked example plays Act 3 yet. The wiki's simulated fights check its page's sentence."
     },
     "142": {
       "kind": "content",
-      "why": "No enemy has an intent that Rewrites its case's step yet."
+      "why": "Act 2's Bouncer and Bookkeeper and Act 3's Usher Rewrite their case's step, and no worked example plays one yet."
     },
     "143": {
       "kind": "content",
-      "why": "No enemy has an intent that adds Drunk yet."
+      "why": "Act 2's Bootlegger adds Drunk with his Bottle, and no worked example plays Act 2 yet."
     },
     "144": {
       "kind": "content",
-      "why": "No card, relic or intent adds a temporary card yet."
+      "why": "Enemies and Scenes of every act add temporary drinks (Act 1's Jungle Buzzard swigs and hands you one), and no worked example plays one yet."
     },
     "145": {
       "kind": "content",
-      "why": "Only Act 1 exists, and closing its boss case wins the run, so no act ends with such a card still in the deck."
+      "why": "It needs an act's boss case closed with the card still in the deck, and a worked example plays one case of Act 1's boss at most. Act 3's Lamplighter and County Recorder add Chalked Palm. core's calendar tests (packages/core/test/run/calendar.test.ts, rules 109 and 145) play it: the card stays through the boss's reward choices and is gone as the next act starts."
     },
     "153": {
       "kind": "retired",
@@ -67,7 +59,7 @@
     },
     "158": {
       "kind": "content",
-      "why": "Only Act 1 exists, and its boss case ends the run, so no act ends with leads still open."
+      "why": "It needs a day the boss or the late case is played with a souring lead still open, and no worked example plays one yet. core's calendar tests (packages/core/test/run/calendar.test.ts, rules 118 and 158) play it: a lead that would sour on the boss's day vanishes instead, and the board says so."
     },
     "159": {
       "kind": "retired",
@@ -80,6 +72,18 @@
     "188": {
       "kind": "content",
       "why": "Its two traits are on Act 2's boss and his Divers at Sluice Gate Nine, and a worked example plays Act 1. core's water tests (packages/core/test/engine/water.test.ts) show each enemy's traits on its view from turn 1, and none on an enemy without."
+    },
+    "189": {
+      "kind": "content",
+      "why": "The kit is the last act's, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play it: the book outside the cap of three, a full kit refusing a fourth kind, and a piece going out only as an elite's replaces it."
+    },
+    "190": {
+      "kind": "content",
+      "why": "Finds are on Act 3's cases, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play each clause: the chalk from either Act 1 step as the last act starts, the midpoint's book, a find given, and one refused for a held kind or a full kit with 15 gold before the case's own."
+    },
+    "191": {
+      "kind": "content",
+      "why": "Its elites are Act 3's, and a worked example of the run plays Act 1. core's kit tests (packages/core/test/run/kit.test.ts) play it: an elite's piece replacing its kind, and in a full kit the oldest piece no elite gave."
     }
   }
 }

@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef, StopKind } from "./content.ts";
+import type { ActNo, CaseTier, Difficulty, FindDef, OptionalStepDef, PieceKind, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -98,6 +98,9 @@ export type EncounterResult = {
 /** Rule 109 (ruling 22): this act's leads followed, and the day of its last off-duty action (0 for none). */
 export type ActLog = { followed: number; lastOffDuty: number };
 
+/** Rules 189-192: a piece in the kit: what content named it, where it came from, and whether an elite gave it (rule 191). */
+export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
+
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
@@ -154,6 +157,11 @@ export type RunState = {
    * schema stays.
    */
   map?: MapState;
+  /**
+   * Rule 189: the kit of the act that keeps one (the last), in the order its pieces went in. Absent before that act and
+   * in a save from before the kit: read as empty.
+   */
+  kit?: KitPiece[];
 };
 
 /** A stop's id on its act's map: its row from 1 and its place in the row as a letter ("2b"). */
@@ -295,12 +303,17 @@ export type SceneState = {
 };
 
 /** One step of the case as it now stands. A Rewrite (rule 44) replaces `def` and keeps `key`. */
+/** What gave a step symbols as the encounter started (rules 141, 193): a set flag, or a piece the kit held. */
+export type StartSource = { readonly flag: FlagId } | { readonly piece: PieceKind };
+
 export type StepState = {
   readonly key: StepKey;
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
   filled: boolean;
+  /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
+  readonly startedBy?: readonly StartSource[];
 };
 
 export type OptionalState = {

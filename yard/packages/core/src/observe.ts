@@ -14,8 +14,8 @@ import { wordsOf } from "./text/words.ts";
 import type { ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, GameState, Pending, RunState } from "./state.ts";
-import type { CardDef, CaseDef, PatternDef } from "./content.ts";
+import type { CardOffer, EffectCtx, EffectSource, EncounterState, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
+import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
@@ -33,7 +33,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { openBeatIndex, opsIn, progressSteps } from "./query.ts";
+import { caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -45,6 +45,7 @@ import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { MapView } from "./run/map.ts";
+import { actKeepsKit, dealFind } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
 import type { EndingPanel } from "./events.ts";
 import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
@@ -243,7 +244,17 @@ export type StepView = {
   readonly onFill: string | null;
   /** The same as data, in order, its counts as if it filled now: the tab of glyphs under the step (ui-v2 D9). */
   readonly onFillParts: readonly PartView[];
+  /** Rule 193: the kit's piece of the step's `piece` kind; absent when the step names none. */
+  readonly piece?: KitPieceView;
+  /**
+   * What gave the step its start this encounter, in order: each set flag's FlagDef.name, else its meaning, and each held
+   * piece's name (rules 105, 141; BUILD-WORDS C8: the exhibits under the pointer on Serve the papers); absent when none.
+   */
+  readonly startedBy?: readonly string[];
 };
+
+/** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
+export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string };
 
 /**
  * The optional step (rules 41-43): no spot of its own, since Augie works it where he stands. `reward` is its printed
@@ -495,6 +506,11 @@ export type LeadView = {
   readonly pushedOutNext: boolean;
   /** The hot tip's elite: open today only, a follow-up that vanishes if it is not followed. Absent on every other lead. */
   readonly tip?: true;
+  /**
+   * Rule 190 (STORY 8.2): the piece its case would give if it closed today and the kit would take it, `from` the case,
+   * `elite` its tier's; absent otherwise. A split lead's: its first route's.
+   */
+  readonly find?: KitPieceView;
 };
 
 export type BoardView = {
@@ -590,6 +606,8 @@ export type RunView = {
    * where the player stands and may go, on every screen. Absent on the lead board.
    */
   readonly map?: MapView;
+  /** Rule 189: the kit, in the order its pieces went in; present, possibly empty, in the act that keeps one, from its day 1; absent before. */
+  readonly kit?: readonly KitPieceView[];
 };
 
 export type Observation = {
@@ -609,6 +627,43 @@ export type Observation = {
   readonly words?: Words;
   readonly statuses?: StatusTable;
 };
+
+/** A kit piece as the screens draw it (rules 189-193): its picture the find's, else its kind's `piece/<kind>`. */
+export function kitPieceView(p: KitPiece): KitPieceView {
+  const { picture, ...rest } = p;
+  return { ...rest, picture: picture ?? `piece/${p.kind}` };
+}
+
+/**
+ * Rule 190 on a lead (STORY 8.2): the piece its case (a split lead's first route's) would give if it closed today and
+ * the kit would take it; nothing when the kit would refuse it, or outside the act that keeps the kit.
+ */
+function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: KitPieceView } {
+  if (!actKeepsKit(game, run)) return {};
+  const target = def.target.kind === "case" ? def.target.case : def.target.routes[0].case;
+  const deal = dealFind(run.kit ?? [], caseDef(game.content, target));
+  return deal === null || !("piece" in deal) ? {} : { find: kitPieceView(deal.piece) };
+}
+
+/** What gave a step its start, as the step names it (rules 105, 141): a flag's name, else its meaning; a held piece's name. */
+function startName(game: Game, run: RunState, src: StartSource): string {
+  if ("piece" in src) return (run.kit ?? []).find((p) => p.kind === src.piece)?.name ?? src.piece;
+  const def = game.content.flags[src.flag];
+  return def?.name ?? def?.meaning ?? src.flag;
+}
+
+/**
+ * Where the room acts as the open beat shows it (SceneDef.at, authored on the case's first picture): flipped left to
+ * right in a beat whose picture is the other shot of the case's own (`Place.mirror` differs), as the plate is. Screen's
+ * ask (Her Mark 4c): the Ashworth House's glass stands behind Augie in beat 2's reverse shot, not over the stair.
+ */
+function sceneMark(kase: CaseDef, open: number): Mark | null {
+  const at = kase.scene.at;
+  if (at === undefined) return null;
+  if (placeAt(kase, open).mirror === kase.place.mirror) return at;
+  // A spot on the picture as a share of its width, which no rule reads: the screen draws it.
+  return typeof at === "number" ? 1 - at : { x: 1 - at.x, lift: at.lift };
+}
 
 /** Rule 160 on the screen: null until the count reaches economy.playsPerTurn.shownFrom. */
 function playsView(game: Game, played: number): EncounterView["plays"] {
@@ -1016,8 +1071,11 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const open = openBeatIndex(enc.progress.beats);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
     state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
-    steps: b.steps.map((s) => {
+    steps: b.steps.map((s): StepView => {
       const spot = stepStaging(kase, s.key);
+      // Rule 193: the kit's piece this step is worked with; rules 105, 141: what gave it its start.
+      const kind = caseSteps(kase).find((x) => x.key === s.key)?.piece;
+      const piece = kind === undefined ? undefined : (es.run.kit ?? []).find((p) => p.kind === kind);
       return {
         key: s.key,
         name: s.def.name,
@@ -1031,6 +1089,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         filled: s.filled,
         onFill: onFill(s.key, s.def.onFill),
         onFillParts: onFillParts(s.key, s.def.onFill),
+        ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
+        ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)) }),
       };
     }),
   }));
@@ -1097,7 +1157,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
-    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
+    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
@@ -1212,6 +1272,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
+            ...leadFind(game, run, def),
           };
         }),
       };
@@ -1283,6 +1344,8 @@ export function observe(game: Game, state: GameState): Observation {
         const map = mapView(game, run);
         return map === null ? {} : { map };
       })(),
+      // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
+      ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map(kitPieceView) } : {}),
     },
     screen: screenView(game, state, legal, wilds),
     legal,

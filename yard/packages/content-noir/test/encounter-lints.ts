@@ -3,8 +3,8 @@
 // each as a function that lists the faults it finds in any content, so a test
 // can hold the noir content to it and show that it catches each break.
 
-import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, Op, PatternDef, Trigger } from "@yard/core";
-import { caseSlots, caseSteps, opsIn, peopleAt } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, Op, PatternDef, PieceKind, Trigger } from "@yard/core";
+import { caseSlots, caseSteps, enemiesOfCase, opsIn, peopleAt } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // Patterns: every run of actions an enemy or a Scene can show
@@ -119,6 +119,27 @@ export function eliteNotGrowing(content: Content): string[] {
     .map((e) => `${e.id}: can show four actions in a row without gaining Grit`);
 }
 
+/**
+ * Rules 139 and 193 (Her Mark 4c): a pattern as a kit makes it for a whole encounter, each piece swap of a held kind
+ * in force from the first action and the others never. The pattern's other swaps stay, coming in at any point.
+ */
+export function patternForKit(p: PatternDef, held: readonly PieceKind[]): PatternDef {
+  const to = new Map<ActionId, ActionId>(p.swaps.flatMap((s) => (s.when.swap === "piece" && held.includes(s.when.kind) ? [[s.from, s.to] as const] : [])));
+  const as = (id: ActionId): ActionId => to.get(id) ?? id;
+  const then: PatternDef["then"] = p.then.kind === "cycle" ? { kind: "cycle", order: p.then.order.map(as) as unknown as typeof p.then.order } : { kind: "pick", options: p.then.options.map((o) => ({ ...o, action: as(o.action) })) as unknown as typeof p.then.options };
+  return { ...p, opener: p.opener.map(as), then, swaps: p.swaps.filter((s) => s.when.swap !== "piece").map((s) => ({ ...s, from: as(s.from) })) };
+}
+
+/**
+ * Lints 16 and 17 on a case as a kit makes it (story v2 C10's check: the Ashworth House's ten forms, each with every
+ * swap its kit makes): every enemy the case can bring, its pattern as `patternForKit` reads it.
+ */
+export function kitFaults(content: Content, c: CaseDef, held: readonly PieceKind[]): string[] {
+  const enemies = Object.fromEntries([...enemiesOfCase(content, c)].map((id) => [id, { ...content.enemies[id]!, pattern: patternForKit(content.enemies[id]!.pattern, held) }]));
+  const asKit: Content = { ...content, enemies: enemies as Content["enemies"] };
+  return [...harmlessEnemies(asKit), ...eliteNotGrowing(asKit)].map((f) => `${c.id}: ${f}`);
+}
+
 /** Lint 18: a meter something other than an enemy fills. */
 export function metersNotByEnemies(content: Content): string[] {
   const out: string[] = [];
@@ -207,14 +228,25 @@ function defeatsByName(content: Content, s: CaseDef["beats"][number]["steps"][nu
   return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : content.enemies[g.enemy]?.name === name));
 }
 
+/**
+ * Whether the words a step names `name` by also name its subject, a person in the picture: "Haul the driver out" names
+ * the laundry driver it is worked on (Her Mark 4c, story v2 C9), not Act 1's driver, whose role name is the shorter.
+ */
+function namesItsSubject(content: Content, s: CaseDef["beats"][number]["steps"][number], name: string, drawn: ReadonlySet<string>): boolean {
+  const subject = s.subject !== undefined && "person" in s.subject ? s.subject.person : null;
+  if (subject === null || !drawn.has(subject)) return false;
+  const who = content.people[subject]?.name;
+  return who !== undefined && who !== name && namesOf(name).test(who);
+}
+
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
-    const drawn = new Set(peopleAt(c, i).map((p) => p.who));
+    const drawn = new Set<string>(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
-      for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id) && !defeatsByName(content, s, p.name)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
+      for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawn)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
     }
   });
   return out;
@@ -237,10 +269,11 @@ export function facingFaults(content: Content, c: CaseDef): string[] {
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = peopleAt(c, i);
+    const drawnIds = new Set<string>(drawn.map((p) => p.who));
     for (const s of b.steps) {
       const at = `${c.id} ${s.key}`;
       const faces = s.faces ?? "right";
-      const named = people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name));
+      const named = people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawnIds));
       const subject = s.subject;
       if (named !== undefined && (subject === undefined || !("person" in subject) || subject.person !== named.id)) out.push(`${at}: names ${named.name}, who is not its subject`);
       if (s.pose === "force" && (subject === undefined || !("thing" in subject))) out.push(`${at}: a force step names no thing it pushes`);
@@ -297,6 +330,26 @@ export function namedWithNoSecondWay(content: Content, c: CaseDef): string[] {
     if (!c.enemies.some(isWho(who)) && !c.waves.some((w) => w.waits !== undefined && w.enemies.some(isWho(who)))) out.push(`${c.id} ${s.key}: names ${label(who)}, who is neither in the first wave nor waiting in the picture`);
   }
   return [...new Set(out)];
+}
+
+// ---------------------------------------------------------------------------
+// Lint 26: a later beat's line is never said by an enemy who stands in the room from turn 1
+
+/**
+ * Lint 26's faults in one case (the Her Mark 4c look, finding 2). Rule 175 drops a line whose speaker has left the fight,
+ * so a beat after the first whose line is said by an enemy of the case's first wave is lost whenever the player puts him
+ * down before that beat opens: the County Recorder, killed before the October books were found, never said Every Death
+ * in Harrow's only line. A speaker who comes in later (a wave, the beat's own onOpen) is the beat's to bring; a line the
+ * first-wave enemy must say goes in the case's opening.
+ */
+export function beatLineFromTheFirstWave(content: Content, c: CaseDef): string[] {
+  return c.beats.flatMap((b, i) => {
+    const line = b.line;
+    if (i === 0 || line === undefined || line === null || line.who.by !== "enemy") return [];
+    const who = line.who;
+    const there = c.enemies.some((s) => s.enemy === who.enemy && (who.cast === undefined || (s.cast?.cast === "fixed" && s.cast.name === who.cast)));
+    return there ? [`${c.id} beat ${i + 1}: its line is said by ${content.enemies[who.enemy]?.name ?? who.enemy}, who stands from turn 1 and can be put down before it opens`] : [];
+  });
 }
 
 /** Lint 20's clause on spots, given where the leftmost enemy of a row of `n` stands and Augie's width (shares of the picture). */

@@ -33,7 +33,9 @@ const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwe
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
-  { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
+  // Not on a day whose one way on is the door (hub/way-on.ts): the map takes nobody out that day (the Her Mark 4c look,
+  // finding 6), so the note waits for a day it does.
+  { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-region="office"]:not([data-way-on-day]) [data-thing="wall_map"]' },
   { id: "beat", line: "No leads today. Go out anyway and you'll find a case.", on: onHub("office"), at: "[data-walk-door]" },
   // A lead on its last day is taught first: it is gone tomorrow, and the map's first note took the whole first visit (the
   // words build's lookers, 2026-12-09: "This one goes cold after today." never showed, with the Fire Bell on its last day).
@@ -42,6 +44,8 @@ export const NOTES: readonly Note[] = [
   { id: "red-pencil", line: "Leads ringed in red are harder and pay a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
+  // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
+  { id: "kit", line: "You'll need these in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece]" },
   // At an open day off: the office's cot and lamp, or the map's SHOP. It looked for `data-action-key`, which no day off's
   // sign carries, so it never showed (the words build's lookers, 2026-12-09).
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "button[data-thing][data-ask-off]:not([data-closed]), [data-dayoff]:not([data-closed]) > button[data-ask-off]" },
