@@ -1,0 +1,39 @@
+Everybody Back In | lane and latch probe
+Base seeds: 12, 29, 47, 68, 93, 117. Fight seed = base seed + 1009 * zero-based fight index.
+Population: 21 fights x 6 seeds = 126 games per policy and per route arm.
+  1 | Fight | Hall Moths
+  1 | Fight | Two Guards
+  1 | Fight | The Drain
+  1 | Fight | Two Chairs
+  1 | Hard fight | A Thousand Eyes
+  1 | Hard fight | The Hall Monitor
+  1 | Boss | The Counting Man
+  2 | Fight | Lab Rats
+  2 | Fight | Nets
+  2 | Fight | The Typing Pool
+  2 | Fight | Lab Four
+  2 | Fight | Overtime
+  2 | Hard fight | The Copier
+  2 | Hard fight | Every Warning
+  2 | Boss | The Director
+  3 | Fight | Loose Dogs
+  3 | Fight | Over the Fence
+  3 | Fight | The Floodlights
+  3 | Hard fight | The Motor Pool
+  3 | Hard fight | Fog Over the Yard
+  3 | Boss | The Front Gate
+random: wins 35/126; mean HP on wins 18.57; mean turns 3.06; consequential mouth choice 161/385; games with a spike 1; billed starts 75; timeouts 0
+greedy: wins 96/126; mean HP on wins 22.27; mean turns 4.11; consequential mouth choice 243/518; games with a spike 6; billed starts 15; timeouts 0
+search: wins 126/126; mean HP on wins 25.22; mean turns 2.53; consequential mouth choice 303/319; games with a spike 6; billed starts 42; timeouts 0
+Paired wins: search only 30; greedy only 0; search margin 23.81 percentage points.
+Everyone Gets a Room | height in extra latch offers; partners: Join the Queue, Save a Place, Save a Place
+  alone: fires 0; positive games 0/126; mean fight peak 0.00; max 0; max count 0; wins 126
+  partners: fires 14; positive games 14/126; mean fight peak 0.17; max 3; max count 3; wins 126
+  filler: fires 4; positive games 4/126; mean fight peak 0.04; max 2; max count 2; wins 126
+Keep the Prize | height in bonus Block; partners: Name Your Prize, Double the Prize, Double the Prize
+  alone: fires 17; positive games 0/126; mean fight peak 0.00; max 0; max count 0; wins 126
+  partners: fires 25; positive games 0/126; mean fight peak 0.00; max 0; max count 0; wins 126
+  filler: fires 25; positive games 1/126; mean fight peak 0.02; max 2; max count 1; wins 126
+Cell example: after 99 days held; after day 100 completed; early exit withdrew; no-clock visit held at 99.
+Hall Monitor example: monitor caged first; net blocked; 4 HP billed; last guard caged at 28 HP.
+Scripted Prize witness (80 HP and prescribed hands, outside the population): 12 HP before firing, 5 pledges, 50 bonus Block, 20 HP saved, 1 cage.
