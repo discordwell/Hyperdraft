@@ -1,0 +1,557 @@
+// The fight's page (packages/shell/src/game.ts `Views.fight`; the T7 fight unit, 2026-12-11), drawn over the stage the
+// shell draws from `stage` (table.tsx `sceneOf`): the run bar; each thing's plate as the pen shows it (its nerve as a bar
+// that Fright fills in his chalk and runs past the end when it panics, its class mark with what it will push with, its
+// statuses as chips under it, a tick when it runs in at the press); its intent over its head as a glyph and a number, or,
+// held behind the door, the move it loses, its rattle and the open door drawn over it; each caged thing's cell days on its
+// cage; the hero's plate and his dares; the hand along the bottom with each card's Loud number; the piles; and the pen's
+// column by the play disc (pen.tsx). Synthesis 2.8 and the asks T3-pen-screen, T3-pen-cage and T3-pen-push say what
+// is read at a glance; every sentence is behind a hover (L74), and no timer is drawn.
+//
+// A fight's turn is cards played one at a time (a card with one play is a button that plays it; an aimed card is picked
+// up and then its thing's plate plays it, or it is dragged onto its thing), the door set on the pen's switch, and one
+// press of the play disc. While a card is held, dragged or pointed at, each plate and the pen show what it would make
+// their numbers (`PenTurn.previews`: M1, LN43, the push a thing will have is on the screen before the play that pushes
+// it past its nerve).
+
+import type { CSSProperties, PointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { BlockShield, StatusRow } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { game } from "../content/index.ts";
+import { behindCount } from "./behind.ts";
+import { look } from "./art.tsx";
+import type { Dress } from "./dress.tsx";
+import { DISC, DRESS } from "./dress.tsx";
+import { CHALK, Count, Dares, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, PlayDisc, forecastLine } from "./pen.tsx";
+import type { BeastObs, DoorPlan, GlyphName, Keys, Model, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
+import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import type { AtPress, HandCard, Layout, Placed, ThingShown } from "./table.tsx";
+import { atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, stageDress, standing, thingShown } from "./table.tsx";
+
+export { framedOf };
+
+// The stage stands in the window this page stands in: the game's own dress (table.tsx `sceneOf`).
+stageDress(DRESS);
+
+type Props = ViewProps<Shape>;
+
+const CARD = { w: 120, h: 170 } as const;
+
+/** The plays of a card: its keys, each with its target (null: none). */
+export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
+  return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target as number | null }] : []));
+}
+
+/** The press: the one end of the turn legal now, with the door in force (engine.tsx `legal`). */
+export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
+  return legal.find((l) => l.action.t === "endTurn")?.key ?? null;
+}
+
+/** The play a card dropped on a figure (or on the stage) makes: a card with no target plays wherever it lands on the stage. */
+export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): { readonly key: ActionKey } | { readonly why: string } | null {
+  const plays = playsOf(legal, card);
+  if (plays.length === 0 || target === null) return null;
+  const free = plays.find((p) => p.target === null);
+  if (free !== undefined) return { key: free.key };
+  const aimed = plays.find((p) => p.target !== null && DROP.thing(p.target) === target);
+  if (aimed !== undefined) return { key: aimed.key };
+  return { why: "Drop it on a thing that's loose: one behind the door can't be picked." };
+}
+
+/** The key whose preview a card held, dragged or pointed at shows: its one play, or its play on the thing it is over. */
+export function previewKey(legal: readonly Legal<Shape>[], card: number | null, overThing: number | null): ActionKey | null {
+  if (card === null) return null;
+  const plays = playsOf(legal, card);
+  if (plays.length === 1) return plays[0]!.key;
+  if (overThing === null) return null;
+  return plays.find((p) => p.target === overThing)?.key ?? null;
+}
+
+/** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
+function Pile(props: { readonly glyph: GlyphName; readonly n: number | null; readonly title: string; readonly line: string; readonly field: string; readonly zone: string; readonly control?: string }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+      <Glyph name={props.glyph} size={26} />
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.field}>{props.n}</span>}
+    </span>
+  );
+}
+
+/**
+ * The pending choice's prompt, drawn in the band above the pen's column and never over the hand: what to pick and how
+ * many are left. DONE takes the play disc's place while the engine lets the player stop.
+ */
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect }) {
+  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+  return (
+    <span data-region="choice" data-words="prompt" className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-lg)" }}>
+      {what} <span data-value-of="choice-left">{props.choice.remaining}</span>
+    </span>
+  );
+}
+
+/** Where a card played this turn goes (2.2: it stays out, face up, until the turn ends), with its words behind a hover. */
+function PlayedSpot() {
+  const tip = useTip({ title: "Played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." });
+  return (
+    <span {...tip} data-zone={ZONE.played} role="img" aria-label="Played this turn" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85 }}>
+      <Glyph name="played" size={24} />
+    </span>
+  );
+}
+
+/** What the play disc's tooltip says: what the press will do with the door in force, or that it ends the turn. */
+function pressLine(t: PenTurn | null, pen: PenShown | null, nameOf: (uid: number) => string): string {
+  const p = planNow(t);
+  const pv = t?.pen ?? pen;
+  return p === null || pv === null ? "Ends your turn. Then the things move." : forecastLine(p, pv, nameOf);
+}
+
+/** The trophies the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
+export function Held(props: { readonly o: Observation }) {
+  if (props.o.run.relics.length === 0) return null;
+  return (
+    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+      {props.o.run.relics.map((r) => (
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+      ))}
+    </span>
+  );
+}
+
+/** The hard rooms walked past (behind.ts): their count in the run bar, with what it means behind a hover. */
+function LeftBehind(props: { readonly o: Observation }) {
+  const n = behindCount(game, props.o);
+  if (n === null) return null;
+  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`${n} loose ahead`} tip={{ title: `${n} loose ahead`, line: `${n === 1 ? "A hard room" : "Hard rooms"} you walked past. What was in ${n === 1 ? "it" : "them"} is loose up ahead now.` }} />;
+}
+
+/** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
+const PEEK_LIFT = 44;
+
+/** A fanned card's whole face, drawn above its slot while it is pointed at, focused or picked. It takes no pointer. */
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number; readonly o: Observation | null }) {
+  const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
+  return (
+    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+      <Card face={faceOf(props.card, -1, props.o)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+    </div>
+  );
+}
+
+// ---- a thing's parts ----------------------------------------------------------------------------------------------------------
+
+const CLASS_WORD: Readonly<Record<ThingLine["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
+
+/** What a thing's class mark says behind its hover: how hard it is to hold, and what it would push with and why. */
+export function classLine(x: ThingLine): string {
+  const parts = [`its strain of ${x.strain}`];
+  if (x.panic > 0) parts.push(`${x.panic} of panic`);
+  const took = x.took > 0 ? `, less the ${x.took} it took of the prize` : "";
+  const where = x.inside ? "In the pen it pushes" : x.runs === null ? "In the pen it would push" : "It runs in as the turn ends and pushes";
+  return `${where} the bars with ${x.push}: ${parts.join(" and ")}${took}. Held, it rattles ${x.rattle} ${x.rattle === 1 ? "bar" : "bars"} off each turn.`;
+}
+
+/** What the tick on a thing says: how it comes into the pen at the press with the door in force, or that the door catches it. */
+export function tickTip(a: NonNullable<AtPress>, x: ThingLine | null): { readonly glyph: GlyphName; readonly title: string; readonly line: string } {
+  const push = x === null ? "" : `, pushing ${x.push}`;
+  if (a === "caught") return { glyph: "cage", title: "Caught as the turn ends", line: "The door shuts on it when you end the turn." };
+  if (a === "lured") return { glyph: "lured", title: "The pot brings it in", line: `It comes into the pen as the turn ends, for ${x?.took ?? 0} of the prize${push}.` };
+  return { glyph: "runs", title: "Runs in as the turn ends", line: `Its Fright has reached its nerve: it runs into the pen as the turn ends${push}.` };
+}
+
+/** The nerve bar (2.1): Fright fills it in his chalk and runs past its end by the panic; a preview is drawn dashed after it. */
+function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null }) {
+  const { fright, nerve, panic, figure } = props.t;
+  const full = Math.max(1, nerve);
+  const fill = Math.min(1, Math.max(0, fright) / full);
+  const ghost = props.ghost === null ? null : Math.min(1, Math.max(0, props.ghost) / full);
+  const over = props.ghost !== null && props.ghost > nerve ? props.ghost - nerve : panic;
+  const overW = over > 0 ? Math.round(10 + 18 * Math.min(1, over / (full / 2))) : 0;
+  return (
+    <span style={{ flex: 1, display: "flex", alignItems: "center", gap: 2, minWidth: 40 }}>
+      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={figure} style={{ flex: 1, height: 12, border: "1.5px solid var(--plate-frame)", borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", overflow: "hidden" }}>
+        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: CHALK }} />
+        {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${CHALK}`, boxSizing: "border-box" }} />}
+      </span>
+      {overW > 0 && <span aria-hidden="true" data-panic-run={figure} style={{ width: overW, height: 12, borderRadius: "0 6px 6px 0", background: `repeating-linear-gradient(135deg, ${CHALK} 0 4px, transparent 4px 7px)`, flex: "none" }} />}
+    </span>
+  );
+}
+
+/**
+ * A thing's plate (2.8): Block, its Fright against its nerve and the bar; then its class mark with what it pushes with,
+ * its statuses, a hider's chip and the press's tick. While a card aimed at it is held, the plate plays it (`actionKey`).
+ */
+function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly preview: PlayPreview["things"][string] | null; readonly press: AtPress; readonly onOver: (over: boolean) => void }) {
+  const { t } = props;
+  const x = t.line;
+  const fig = t.figure;
+  const arrived = useArrived(fig);
+  const tip = useTip({ title: t.name, line: x === null ? "" : `Fright ${t.fright} of nerve ${t.nerve}.${t.panic > 0 ? ` ${t.panic} past it, which it pushes with.` : ""}` }, { focusable: props.actionKey === null });
+  const ghost = props.preview === null || props.preview.fright === t.fright ? null : props.preview.fright;
+  const pushGhost = props.preview === null || x === null || props.preview.push === x.push ? null : props.preview.push;
+  const tick = props.press !== null ? tickTip(props.press, x) : props.preview !== null && props.preview.runs !== null && x?.inside !== true ? tickTip(props.preview.runs === "prize" ? "lured" : "runs", x) : null;
+  const body = (
+    <span style={{ display: "flex", flexDirection: "column", gap: 5, width: "100%", textAlign: "left" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        {t.block > 0 && <BlockShield figure={fig} n={t.block} u={1} tip={BLOCK_TIP(t.block)} />}
+        {x !== null && !x.porter && (
+          <span className="display" style={{ fontSize: 20, lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: "1px 4px", borderRadius: 4 }}>
+            <span data-value-of={VALUE.fright(fig)}>{t.fright}</span>
+            <span style={{ fontSize: 14 }}>
+              /<span data-value-of={VALUE.nerve(fig)}>{t.nerve}</span>
+            </span>
+          </span>
+        )}
+        {x !== null && !x.porter && <NerveBar t={t} ghost={ghost} />}
+        {t.panic > 0 && (
+          <span className="display" style={{ color: CHALK, fontSize: 16, flex: "none" }}>
+            +<span data-value-of={VALUE.panic(fig)}>{t.panic}</span>
+          </span>
+        )}
+        {ghost !== null && <Ghost n={ghost} />}
+      </span>
+      <span style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 27 }}>
+        {x !== null && !x.porter && <Count glyph={x.cls} n={x.push} field={VALUE.thingPush(fig)} ghost={pushGhost} tip={{ title: CLASS_WORD[x.cls], line: classLine(x) }} />}
+        <StatusRow figure={fig} statuses={t.statuses} u={0.85} />
+        {x?.hidden === true && <Count glyph="hiding" n={null} tip={{ title: "Hiding", line: "What it will do shows once you aim a card at it." }} />}
+        {tick !== null && (
+          <span style={{ marginLeft: "auto" }} data-press-tick={tick.glyph}>
+            <Count glyph={tick.glyph} n={null} hot tip={{ title: tick.title, line: tick.line }} />
+          </span>
+        )}
+      </span>
+    </span>
+  );
+  return (
+    <div
+      {...(props.actionKey === null ? tip : {})}
+      data-plate-of={fig}
+      className="plate"
+      role="group"
+      aria-label={`${t.name}, Fright ${t.fright} of nerve ${t.nerve}`}
+      onPointerEnter={() => props.onOver(true)}
+      onPointerLeave={() => props.onOver(false)}
+      style={{ ...at(props.rect, { height: undefined, minHeight: props.rect.h }), display: "flex", alignItems: "flex-start", padding: 3, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
+    >
+      {props.actionKey !== null ? (
+        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: `var(--stroke) solid ${CHALK}`, minHeight: 0 }}>
+          {body}
+        </ActionButton>
+      ) : (
+        body
+      )}
+    </div>
+  );
+}
+
+/**
+ * A hover over a figure on the stage, naming it (the stage draws no words): its box, under its intent and its plate. It
+ * takes no press and holds no control.
+ */
+function FigureTip(props: { readonly f: Placed; readonly title: string; readonly line: string; readonly width?: number }) {
+  const arrived = useArrived(props.f.id);
+  const tip = useTip({ title: props.title, line: props.line }, { focusable: false });
+  const h = props.f.height;
+  const w = props.width ?? Math.round(h * 0.6);
+  return <div {...tip} data-figure-tip={props.f.id} aria-hidden="true" style={{ position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, width: w, height: h, ...arrivedStyle(arrived) }} />;
+}
+
+/** The open pen's door drawn over a held thing (2.8: bars in front, the door ajar, his chalk tick), at its figure's box. */
+function HeldDoor(props: { readonly f: Placed }) {
+  const arrived = useArrived(props.f.id);
+  const h = props.f.height;
+  const w = Math.round(h * 0.72);
+  return <DrawnBox svg={look.heldDoor({ w, h })} w={w} h={h} attrs={{ "data-held-door": props.f.id }} style={{ position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, zIndex: 1, ...arrivedStyle(arrived) }} />;
+}
+
+/**
+ * The cells shut this fight, each with its head count and the days on its door as it shut (the pen's `Cell`), when the
+ * pen's view gives them (`cellsShut`, in the order shut): asked of the module unit in the fight unit's report, since
+ * synthesis 2.8 draws "one chalk mark, the cell's days, repeated on each cage of the cell".
+ */
+export type CellsShut = { readonly cellsShut?: readonly { readonly heads: number; readonly days: number }[] };
+
+/** The days on each caged thing's cell, by uid: the caged in the order caged, cut into cells by their head counts. */
+export function cageDays(pen: (PenShown & CellsShut) | null, caged: readonly { readonly uid: number }[]): ReadonlyMap<number, number> {
+  const out = new Map<number, number>();
+  let at = 0;
+  for (const cell of pen?.cellsShut ?? []) {
+    for (const c of caged.slice(at, at + cell.heads)) out.set(c.uid, cell.days);
+    at += cell.heads;
+  }
+  return out;
+}
+
+// ---- the page --------------------------------------------------------------------------------------------------------------
+
+/** A refused drop's words, shown over the hand for a moment. */
+type Refusal = { readonly why: string; readonly n: number };
+const REFUSAL_MS = 2600;
+
+/** The fight's page. No text on it is selected by a drag. */
+const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
+
+export function Fight(props: Props & { readonly dress?: Dress | null }) {
+  const { model: m, send, box } = props;
+  const [peek, setPeek] = useState<number | null>(null);
+  const [overThing, setOverThing] = useState<number | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const touched = useRef(false);
+  const latest = useRef(m);
+  latest.current = m;
+  const drag = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
+  useEffect(() => {
+    if (refusal === null) return;
+    const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
+    return () => clearTimeout(t);
+  }, [refusal]);
+  const dress = props.dress ?? null;
+  const o = pageObs(m);
+  const enc = encounterOf(o);
+  if (o === null || enc === null) return null;
+  const v = m.view?.encounter ?? null;
+  const l: Layout = layoutOfModel(m, box, framedOf(dress, box, o));
+  const placed = (id: string): Placed | undefined => l.figures.find((f) => f.id === id);
+  const pen = penOf(o);
+  // The page draws the presented turn; the controls take the newest observation's keys.
+  const shownTurn: PenTurn | null = o.turn ?? null;
+  const nowTurn: PenTurn | null = m.obs?.turn ?? null;
+  const plan: DoorPlan | null = planNow(shownTurn);
+  const things = standing(m).map((e) => thingShown(e, pen, v));
+  const caged = cagedOf(m);
+  const caption = dress?.caption?.(m) ?? null;
+  const aim = m.aim;
+  const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
+  const press = endTurnKey(m.legal);
+  const hp = m.view?.hp ?? o.run.hp;
+  const held = presentedHand(m)!;
+  const act = (key: ActionKey) => send({ kind: "act", key });
+  const say = (why: string) => setRefusal((r) => ({ why, n: (r?.n ?? 0) + 1 }));
+  // What a card held, dragged or pointed at would make the numbers.
+  const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  const pvKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, aim ?? peek, aim !== null ? overThing : null);
+  const preview: PlayPreview | null = pvKey === null ? null : (nowTurn?.previews[pvKey] ?? null);
+  // An aimed card held or pointed at with no thing chosen yet: each thing it can be aimed at shows what it would do there.
+  const card = drag?.uid ?? aim ?? peek;
+  const aimedAt = (uid: number): PlayPreview["things"][string] | null => {
+    if (preview !== null) return preview.things[String(uid)] ?? null;
+    const k = card === null ? null : (playsOf(m.legal, card).find((p) => p.target === uid)?.key ?? null);
+    return k === null ? null : (nowTurn?.previews[k]?.things[String(uid)] ?? null);
+  };
+  const pick = (uid: number) => {
+    const plays = playsOf(m.legal, uid);
+    if (plays.length === 1) act(plays[0]!.key);
+    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+  };
+  const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
+    startDrag({
+      uid,
+      from: ZONE.hand,
+      event: e.nativeEvent,
+      card: designRect(e.currentTarget),
+      blocked: () => latest.current.shell.replayKind === "other",
+      onDrop: (card, target) => {
+        const r = dropKey(latest.current.legal, card, target);
+        if (r === null) return "none";
+        if ("why" in r) {
+          say(r.why);
+          return "none";
+        }
+        act(r.key);
+        return "taken";
+      },
+    });
+  };
+  const hero = placed(HERO)!;
+  const slots = l.slots(held.hand.length);
+  const peekUid = peek ?? aim;
+  const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
+  const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
+  // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  const names = new Map<number, string>(enc.enemies.map((e) => [e.uid as unknown as number, e.name]));
+  const nameOf = (uid: number) => names.get(uid) ?? "a thing";
+  const cellDays = cageDays(pen, caged);
+  const band = { left: l.window.x, top: l.bandTop, width: l.window.w, height: l.window.y + l.window.h - l.bandTop };
+  const ps = l.pen;
+  return (
+    <div data-region="fight" style={PAGE}>
+      <RunBar
+        style={{ ...at(l.bar) }}
+        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+        left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `Prize money ${o.run.gold}`, line: "Spent between fights." }} />}
+        right={
+          <>
+            <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck ${o.run.deck.length}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you have." }} />
+            <Held o={o} />
+            <LeftBehind o={o} />
+            {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every room of the floor and the ways between them." }} />}
+          </>
+        }
+        variant={o.run.tuning?.name ?? null}
+      />
+      {/* The stage takes a card with no target dropped on it. */}
+      <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      <FigureTip f={hero} title="The Beast" line="You. Get every one of them back in a cage." />
+      {things.map((t) => {
+        const f = placed(t.figure);
+        return f === undefined ? null : <FigureTip key={`tip-${t.uid}`} f={f} title={t.name} line={t.stand === "held" ? "Behind the door, held. Shut it to cage what's in there." : t.line === null ? "Loose." : `Loose. Frighten it to its nerve and it runs into the pen.`} />;
+      })}
+      {caged.map((c) => {
+        const f = placed(thingFigure(c.uid));
+        return f === undefined ? null : <FigureTip key={`tip-${c.uid}`} f={f} title={c.name} line="Caged. It's out of the fight for good." />;
+      })}
+      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {preview !== null && preview.block !== (v?.block ?? enc.block) && (
+        <span data-preview-of={HERO} style={{ position: "absolute", left: hero.plate.x + hero.plate.w - 70, top: hero.plate.y - 30, display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }} className="display">
+          <Glyph name="block" size={18} />
+          <Ghost n={preview.block} />
+        </span>
+      )}
+      {shownTurn !== null && <Dares dare={shownTurn.dare} spot={l.dares} />}
+      {things.map((t) => {
+        const f = placed(t.figure);
+        if (f === undefined) return null;
+        const key = t.stand === "held" ? null : (aimKeys.find((k) => k.target === t.uid)?.key ?? null);
+        const tp = aimedAt(t.uid);
+        return (
+          <div key={t.uid}>
+            {t.stand === "loose" && <div data-drop={DROP.thing(t.uid)} aria-hidden="true" style={{ position: "absolute", left: f.plate.x, top: f.intent.y - 34, width: f.plate.w, height: f.plate.y + f.plate.h - (f.intent.y - 34), pointerEvents: "none" }} />}
+            {t.stand === "held" && <HeldDoor f={f} />}
+            <div style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", display: "flex", alignItems: "flex-end", gap: 6, zIndex: "var(--z-live)" }}>
+              <IntentRow figure={t.figure} intent={t.intent} u={1} />
+            </div>
+            <ThingPlate t={t} rect={f.plate} actionKey={key} preview={tp} press={atPress(plan, t.line, t.uid)} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} />
+          </div>
+        );
+      })}
+      {caged.map((c) => {
+        const f = placed(thingFigure(c.uid));
+        const days = cellDays.get(c.uid);
+        if (f === undefined || days === undefined) return null;
+        return <DrawnBox key={c.uid} svg={look.tally(days)({ w: 44, h: 26 })} w={44} h={26} attrs={{ "data-cage-days": String(days), "data-cage-of": f.id }} style={{ position: "absolute", left: f.feet.x - 22, top: f.feet.y - Math.round(f.height * 0.42), zIndex: 1 }} />;
+      })}
+      {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
+      {refusal !== null && (
+        <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
+          <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}>{refusal.why}</span>
+        </span>
+      )}
+      <div
+        data-region="band"
+        style={{ position: "absolute", ...band, background: "var(--ground)", borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
+      >
+        <div className="col" style={{ ...at(l.piles), gap: 10 }}>
+          <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw. Each turn you draw half your deck." field={VALUE.draw} zone={ZONE.draw} />
+          <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and kept cards. It is shuffled into a new draw pile when that runs out." field={VALUE.discard} zone={ZONE.discard} />
+          {/* Where a card played this turn goes: it stays out, face up, until the turn ends (2.2). */}
+          <PlayedSpot />
+        </div>
+        {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
+        <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+          {slots.map((r, i) => {
+            const h = held.hand[i];
+            const spot = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
+            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...spot, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
+            const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const face = <Card face={faceOf(h, h.uid, o)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />;
+            const fan = { "data-fan": "hand" };
+            const control =
+              choice !== null ? (
+                <ActionButton actionKey={chosen} style={style} attrs={fan}>
+                  {face}
+                </ActionButton>
+              ) : plays.length === 1 ? (
+                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                  {face}
+                </ActionButton>
+              ) : (
+                <UiButton control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
+                  {face}
+                </UiButton>
+              );
+            return (
+              <div
+                key={h.uid}
+                style={spot}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
+                onFocus={() => setPeek(h.uid)}
+                onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
+                onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
+                onClickCapture={(e) => {
+                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  send({ kind: "local", msg: { t: "aim", card: h.uid } });
+                }}
+              >
+                {control}
+              </div>
+            );
+          })}
+          {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} o={o} />}
+        </div>
+        {pen !== null && <PenPlate pen={pen} plan={plan} preview={preview} spot={ps.plate} />}
+        {choice !== null && <ChoicePrompt choice={choice} spot={ps.door} />}
+        {choice === null && shownTurn !== null && <DoorSwitch turn={nowTurn ?? shownTurn} legal={m.legal} spot={ps.door} />}
+        {done !== null ? (
+          <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at({ x: ps.disc.x, y: ps.disc.y + 20, w: ps.disc.w + 8, h: 64 }), fontSize: "var(--fs-xl)" }}>
+            DONE
+          </ActionButton>
+        ) : (
+          <PlayDisc pressKey={press} plan={planNow(nowTurn)} line={pressLine(nowTurn, pen, nameOf)} disc={ps.disc} label={ps.label} face={dress?.endTurn === undefined ? undefined : <span style={{ display: "inline-block", transform: `scale(${Math.min(ps.disc.w, ps.disc.h) / DISC})`, transformOrigin: "center", lineHeight: 0 }}>{dress.endTurn}</span>} />
+        )}
+        {plan !== null && choice === null && <HitsAfter plan={plan} spot={ps.hits} />}
+        {/* The dress by the play disc, outside it (LN27; dress.tsx `byEndTurn`): while the disc ends the turn, never by DONE. */}
+        {dress?.byEndTurn !== undefined && done === null && (
+          <div data-region="by-end-turn" style={{ ...at(ps.beside), display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
+            {dress.byEndTurn}
+          </div>
+        )}
+        <UndoButton style={{ ...at({ x: ps.undo.x + (ps.undo.w - 48) / 2, y: ps.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
+      </div>
+      <DragLayer
+        faceOf={(uid) => {
+          const h = held.hand.find((x) => x.uid === uid);
+          return h === undefined ? null : faceOf(h, h.uid, o);
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * E presses the play disc while the press is legal (its keycap shows in the disc's tooltip once a key has been used), and
+ * never while the run's introduction stands over the fight.
+ */
+export const fightKeys: Keys = (e, m, send) => {
+  if (m.shell.intro) return false;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "e") return false;
+  const key = endTurnKey(m.legal);
+  if (key === null) return false;
+  send({ kind: "act", key });
+  return true;
+};
