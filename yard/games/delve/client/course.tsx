@@ -8,6 +8,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
+import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
@@ -25,7 +28,7 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
+import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipNamePx, chipWidth, courseOf, digFires, digFloor, faceCover, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -439,6 +442,18 @@ export function rowMarksWidth(mark: FireMark | undefined, idle: boolean, face: {
  * (T7 r2 fixer, 2026-12-09, looker-first-timer F2: at 1024 by 768 the dig's take and its noise lay under the Pick on the
  * seam's face).
  */
+/**
+ * The least a row of marks is drawn at with Names on: a chip's name (the shell's ChipFace, `chipNamePx`) stays at the
+ * screen checks' text floor at every size of the grid, in window px as the design box scales it (the input spec
+ * names.spec.ts; T7 r9 integrator, 2026-12-11: the roads' count chip made Drive Home's row wide enough to shrink to
+ * 0.61, and the Cairn's name read 6.7 px at 1024 by 768). A row wider than its block at that scale reaches over the
+ * gaps beside it, as names do.
+ */
+export const NAMED_MARKS_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i) => {
+  const b = boxFor({ w, h });
+  return b.ok ? LIMITS["screen.text-floor"].value[i]! / (chipNamePx(0) * b.box.scale) : 0;
+}))) / 100;
+
 export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "block" | "gap">): number {
   const room = c.block + c.gap;
   return width <= room ? 1 : Math.floor((room / width) * 100) / 100;
@@ -578,6 +593,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   // fixer, 2026-12-09, looker-screen 6, looker-rules 6: a drag outlined no block, and a block under a dragged Rubble
   // said "Drag a card here to lay it", its tooltip then standing over the refusal).
   const dragged = useDragged();
+  const named = useSnap().shell.settings.labels;
   const held = dragged ?? m.aim;
   const o = pageObs(m);
   const course = courseOf(o);
@@ -644,7 +660,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
         const sc = scaled.get(at) ?? null;
         const width = rowMarksWidth(mark, why !== undefined, face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : null, wall?.health ?? null, sc?.scale ?? null);
         return (
-          <RowMarks key={`marks-${at}`} at={at} l={l} scale={rowMarksScale(width, l.course)}>
+          <RowMarks key={`marks-${at}`} at={at} l={l} scale={named ? Math.max(NAMED_MARKS_LEAST, rowMarksScale(width, l.course)) : rowMarksScale(width, l.course)}>
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <Chip glyph="idle" dashed u={0.7} tip={idleWords(why, dataOf(why.uid))} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}

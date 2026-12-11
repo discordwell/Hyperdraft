@@ -224,42 +224,51 @@ export function layerOf(m: Model): RunLayer<Cell> {
 
 /**
  * The voxel run section's own layout, in its pixels (`bg.run.section`, 1672 by 941, built by the style stage's
- * compose/world.py; read off the final by the pages unit, 2026-12-11): the part of it the page shows, from over the
- * house's roof to the foot of the cut face; the shaft's middle, under the hole in the turf by the door; and the cut face
- * under the turf, whose height the layer's rows share, so a row is one of the section's blocks (72 px at six rows). The
- * section's own tunnel and faces are under the window the page cuts there. A section built again with another layout
- * moves these.
+ * compose/world.py; read off the final by the pages unit, 2026-12-11): the shaft's middle, under the hole in the turf by
+ * the door; the cut face under the turf, whose height the layer's rows share, so a row is one of the section's blocks
+ * (72 px at six rows); and the slab's foot under the shaft, over the pale sky it floats in (825 at its left end to 882 at
+ * its right, read off the final by the T7 r9 integrator, 2026-12-11). The section's own tunnel and faces are under the
+ * window the page cuts there. A section built again with another layout moves these.
  */
 export const SECTION = {
   plate: { w: 1672, h: 941 },
-  crop: { x: 530, y: 80, w: 630, h: 790 },
   shaft: 845,
   face: { y: 410, h: 432 },
+  foot: 856,
 } as const;
 
 /** The gap between cells: the section's own seam between blocks, in its keyline. */
 export const GAP = 3;
 
-/** The section's size and the layer's window in it, for a room on the page, a count of rows and the layer's width. */
+/** The section covering a room, and the layer's window in it, in the room's pixels. */
 export type SectionFit = {
-  /** Window pixels a section pixel takes. */
+  /** Room pixels a section pixel takes. */
   readonly k: number;
-  readonly w: number;
-  readonly h: number;
-  /** A cell's side, and the window's place in the section, in window pixels. */
+  /** Where the whole section is drawn: it covers the room. */
+  readonly plate: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  /** A cell's side. */
   readonly cell: number;
   readonly window: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cols: number };
 };
 
-/** The section fitted into `room`: the shown part as large as fits, its face cut into one row of cells a day. */
-export function sectionFit(room: Size, rows: number, width: number): SectionFit {
-  const { crop, shaft, face } = SECTION;
-  const k = Math.max(0.1, Math.min(room.w / crop.w, room.h / crop.h));
+/**
+ * The section covering `room`, as the stage covers a fight with its plate, its slab's foot on the room's foot: the page
+ * is the place (B5.27-run-page; T7 r9 integrator, 2026-12-11: drawn as a picture in a column on the dark page, the run
+ * page read 34% strong colour against the style's own run screen's 71%). The shaft stands as near the middle of what
+ * `clear` leaves at the right (the forge's) as the cover allows; the face is cut into one row of cells a day.
+ */
+export function sectionFit(room: Size, rows: number, width: number, clear = 0): SectionFit {
+  const { plate, shaft, face, foot } = SECTION;
+  const k = Math.max(room.w / plate.w, room.h / foot);
+  const pw = Math.round(plate.w * k);
+  const ph = Math.round(plate.h * k);
   const pitch = Math.max(GAP + 8, Math.floor((face.h / Math.max(1, rows)) * k));
   const cols = width + 2 * EDGE;
   const w = cols * pitch;
   const h = Math.max(1, rows) * pitch;
-  return { k, w: Math.round(crop.w * k), h: Math.round(crop.h * k), cell: pitch - GAP, window: { x: Math.round((shaft - crop.x) * k - w / 2), y: Math.round((face.y - crop.y) * k), w, h, cols } };
+  const x = Math.round(Math.min(0, Math.max(room.w - pw, (room.w - clear) / 2 - shaft * k)));
+  const y = Math.round(room.h - foot * k);
+  return { k, plate: { x, y, w: pw, h: ph }, cell: pitch - GAP, window: { x: Math.round(x + shaft * k - w / 2), y: Math.round(y + face.y * k), w, h, cols } };
 }
 
 // ---- the grid --------------------------------------------------------------------------------------------------------
@@ -435,21 +444,19 @@ export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: n
 }
 
 /**
- * The run page's place: the voxel run's section (`RUN_ART`) as large as `room` holds, and the act's layer in a window cut
- * into its face, the shaft's top under the hole by the house's door. The section's picture is a backdrop, never a
- * control; its stand-in is drawn while the art run has none.
+ * The run page's place: the voxel run's section (`RUN_ART`) covering `room`, and the act's layer in a window cut into
+ * its face, the shaft's top under the hole by the house's door. The section's picture is a backdrop, never a control;
+ * its stand-in is drawn while the art run has none.
  */
-export function RunSection(props: { readonly layer: RunLayer<Cell>; readonly act: number; readonly rows: number; readonly room: Size }) {
+export function RunSection(props: { readonly layer: RunLayer<Cell>; readonly act: number; readonly rows: number; readonly room: Size; readonly clear: number }) {
   const width = Math.max(COLS, props.layer.open.length);
-  const fit = sectionFit(props.room, props.rows, width);
-  const { plate, crop } = SECTION;
-  const pw = Math.round(plate.w * fit.k);
-  const ph = Math.round(plate.h * fit.k);
+  const fit = sectionFit(props.room, props.rows, width, props.clear);
+  const p = fit.plate;
   const win = fit.window;
   return (
-    <div data-region="section" style={{ position: "relative", width: fit.w, height: fit.h, flex: "none" }}>
+    <div data-region="section" style={{ position: "absolute", left: 0, top: 0, width: props.room.w, height: props.room.h }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        <Art artKey={RUN_ART} w={pw} h={ph} fit="fill" style={{ position: "absolute", left: -Math.round(crop.x * fit.k), top: -Math.round(crop.y * fit.k), width: pw, height: ph }} />
+        <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
       </div>
       <DigGrid
         layer={props.layer}

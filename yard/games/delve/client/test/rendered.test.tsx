@@ -26,8 +26,8 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
-import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { cellAt, chipNamePx, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_FIRST, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextWords, offerWords } from "../views.tsx";
 import { dugNow, oreWords } from "../bar.tsx";
 import { layerOf } from "../grid.tsx";
@@ -35,7 +35,7 @@ import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pres
 import { movesLine } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, NAMED_MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
@@ -2057,5 +2057,24 @@ describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", (
       seen = renderStore(store).includes(html(looseWords("Struck Lode", 1).title));
     }
     expect(seen, "the ore shaken loose shows while Struck Lode fires").toBe(true);
+  });
+});
+
+describe("the names under a row of marks, with Names on (the input spec names.spec.ts)", () => {
+  // T7 r9 integrator, 2026-12-11: Drive Home's row (its fire, its Cairns' count chip and the seam) was shrunk to fit its
+  // block, and with Names on the Cairn's name read 6.7 px at 1024 by 768, under the text floor of 8.
+  it("keeps every row that names its chips at a scale whose names meet the text floor at every size", () => {
+    for (const [i, [w, h]] of SIZE_GRID.entries()) {
+      const b = boxFor({ w, h });
+      if (!b.ok) continue;
+      expect(chipNamePx(0) * NAMED_MARKS_LEAST * b.box.scale, `${w} by ${h}`).toBeGreaterThanOrEqual(LIMITS["screen.text-floor"].value[i]!);
+    }
+    const page = renderWith(frame("example-2"), { labels: true }, 1024, 768);
+    const rows = [...page.matchAll(/data-marks-scale="([0-9.]+)"/g)].map((x) => Number(x[1]));
+    expect(rows.length, "example-2 draws rows of marks").toBeGreaterThan(0);
+    for (const s of rows) expect(s).toBeGreaterThanOrEqual(NAMED_MARKS_LEAST);
+    // Names off, a row still shrinks to fit its block.
+    const off = [...render(frame("example-2"), 1024, 768).matchAll(/data-marks-scale="([0-9.]+)"/g)].map((x) => Number(x[1]));
+    expect(Math.min(...off)).toBeLessThan(NAMED_MARKS_LEAST);
   });
 });

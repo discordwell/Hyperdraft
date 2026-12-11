@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Observation, RelicId } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -20,7 +20,8 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { OreCount, TopBar, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunSection, layerOf, placeOfAct } from "./grid.tsx";
+import { COLS, RunSection, layerOf, placeOfAct, sectionFit } from "./grid.tsx";
+import { RUN } from "./skin.tsx";
 import type { DelveObs, Model, Next, Shape } from "./shape.tsx";
 import { CONTROL, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -373,8 +374,28 @@ function Page(props: Props & { readonly region: string; readonly body?: CSSPrope
 }
 
 /**
- * The run layer: the act's place by name, its layer dug down in the voxel run's section (B5.27-run-page: the page is the
- * place, the way dug, the ways open and the rock shut), and the forge beside it.
+ * The forge's columns on the run page, and the room it keeps at the page's right: two while the layer's window stands
+ * clear of them, else one.
+ */
+export function runForge(room: Size, rows: number, width = COLS): { readonly cols: number; readonly clear: number } {
+  const clear = (cols: number): number => forgeWidth(cols) + 2 * RUN_SLAB + 2 * PAD;
+  const win = sectionFit(room, rows, width, clear(FORGE_COLS.run)).window;
+  return win.x + win.w <= room.w - clear(FORGE_COLS.run) ? { cols: FORGE_COLS.run, clear: clear(FORGE_COLS.run) } : { cols: 1, clear: clear(1) };
+}
+
+/** The padding of the slabs the run page's words and forge stand on over the section. */
+const RUN_SLAB = 10;
+/**
+ * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
+ * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
+ */
+const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, padding: RUN_SLAB };
+
+/**
+ * The run layer: the act's place by name, its layer dug down in the voxel run's section, which covers the page
+ * (B5.27-run-page: the page is the place, the way dug, the ways open and the rock shut), and the forge on a slab at its
+ * right, clear of the layer's window. The words and the forge stand on slabs, since the section's sky and rock are
+ * light and busy (T7 r9 integrator, 2026-12-11).
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
@@ -384,26 +405,29 @@ function Run(props: Props) {
   const place = placeOfAct(act);
   const rows = game.content.economy.daysPerAct;
   const { w, h } = props.box.size;
-  const caption = 52;
-  const body = { h: h - BAR - 2 * PAD - caption - (rest.length > 0 ? 56 : 0) };
-  // The section takes what the forge leaves of the row, with 12 px to spare under it, so the caption's own line height
-  // never pushes it past the page.
-  const room = { w: w - 2 * PAD - 3 * PAD - forgeWidth(FORGE_COLS.run), h: body.h - 12 };
+  const room = { w, h: h - BAR };
+  const width = Math.max(COLS, layer.open.length);
+  const f = runForge(room, rows, width);
+  const win = sectionFit(room, rows, width, f.clear).window;
   return (
-    <Page {...props} region="run">
-      <div className="row" style={{ gap: 3 * PAD, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
-        <div className="col" style={{ gap: 10, alignItems: "center", flex: "none" }}>
-          <div className="col" style={{ height: caption - 10, alignItems: "center", justifyContent: "center" }}>
-            <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
-              {PLACE_NAMES[place]}
-            </h2>
-            <span className="small">Choose where to dig.</span>
-          </div>
-          <RunSection layer={layer} act={act} rows={rows} room={room} />
-        </div>
-        <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
+    <Page {...props} region="run" body={{ padding: 0 }}>
+      <RunSection layer={layer} act={act} rows={rows} room={room} clear={f.clear} />
+      <div className="col" style={{ position: "absolute", top: PAD / 2, left: win.x + win.w / 2, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
+          {PLACE_NAMES[place]}
+        </h2>
+        <span className="small">Choose where to dig.</span>
       </div>
-      <Leftover legal={rest} />
+      <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
+        <div style={ON_SLAB}>
+          <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
+        </div>
+      </div>
+      {rest.length > 0 && (
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD }}>
+          <Leftover legal={rest} />
+        </div>
+      )}
     </Page>
   );
 }

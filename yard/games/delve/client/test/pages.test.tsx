@@ -30,7 +30,7 @@ import { metalInk } from "../bar.tsx";
 import { COLS, EDGE, HARDER, SECTION, cellsOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Dug, Model, Shape } from "../shape.tsx";
-import { forgeOffers, rewardParts, runParts } from "../views.tsx";
+import { BAR, forgeOffers, rewardParts, runForge, runParts } from "../views.tsx";
 
 /** The pack's observation as the client's engine gives it off a fight: the row empty, no turn, every action wrapped. */
 function obsOf(s: GameState): DelveObs {
@@ -301,26 +301,31 @@ describe("the run page as the place it is", () => {
     }
   });
 
-  // The window the layer is cut into stands inside its section, and the section and the forge in the page, at every size
-  // of the grid (screen.clipping), with the layer's middle column under the section's shaft.
-  it("fits the layer's window inside the section, under its shaft, at every size of the grid", () => {
+  // The section covers the page under the bar, as a fight's plate covers its stage (B5.27-run-page; T7 r9 integrator,
+  // 2026-12-11: drawn as a picture in a column, the run page read 34% strong colour against the style's own 71%). The
+  // window the layer is cut into stands inside the page, clear of the forge at its right, with the layer's middle column
+  // under the section's shaft, at every size of the grid (screen.clipping).
+  it("covers the page with the section, its window under the shaft and clear of the forge, at every size of the grid", () => {
     const rows = game.content.economy.daysPerAct;
     for (const [w, h] of SIZE_GRID) {
       const b = boxFor({ w, h });
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const { w: bw, h: bh } = b.box.size;
-      // The run page's room for the section (views.tsx `Run`): the page less its padding, the gap and the forge's two columns.
-      const room = { w: bw - 5 * 16 - (2 * 184 + 10 + 4), h: bh - 36 - 32 - 52 - 12 };
-      const fit = sectionFit(room, rows, COLS);
+      const room = { w: b.box.size.w, h: b.box.size.h - BAR };
+      const f = runForge(room, rows);
+      const fit = sectionFit(room, rows, COLS, f.clear);
+      const p = fit.plate;
       const win = fit.window;
-      expect(fit.w, `${w}x${h}`).toBeLessThanOrEqual(room.w);
-      expect(fit.h, `${w}x${h}`).toBeLessThanOrEqual(room.h);
-      expect(win.x, `${w}x${h}`).toBeGreaterThanOrEqual(0);
-      expect(win.x + win.w, `${w}x${h}`).toBeLessThanOrEqual(fit.w);
-      expect(win.y + win.h, `${w}x${h}`).toBeLessThanOrEqual(fit.h);
+      const at = `${w}x${h}`;
+      expect(p.x, at).toBeLessThanOrEqual(0);
+      expect(p.y, at).toBeLessThanOrEqual(0);
+      expect(p.x + p.w, at).toBeGreaterThanOrEqual(room.w);
+      expect(p.y + p.h, at).toBeGreaterThanOrEqual(room.h);
+      expect(win.x, at).toBeGreaterThanOrEqual(16);
+      expect(win.x + win.w, at).toBeLessThanOrEqual(room.w - f.clear);
+      expect(win.y + win.h, at).toBeLessThanOrEqual(room.h);
       expect(win.cols).toBe(COLS + 2 * EDGE);
-      expect(fit.cell, `${w}x${h}`).toBeGreaterThanOrEqual(40);
-      expect(Math.abs(win.x + win.w / 2 - (SECTION.shaft - SECTION.crop.x) * fit.k), `${w}x${h}`).toBeLessThanOrEqual(1);
+      expect(fit.cell, at).toBeGreaterThanOrEqual(40);
+      expect(Math.abs(win.x + win.w / 2 - (p.x + SECTION.shaft * fit.k)), at).toBeLessThanOrEqual(1);
     }
   });
 });
