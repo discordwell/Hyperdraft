@@ -80,3 +80,21 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   closes the open fight and the fight log books only ended ones (20 vs 19): pre-existing since Act 3 met the stall cap;
   the census now leaves the cut fight out as the fight log does.
 - My first suite run took every project (soak, soak-trace, sweeps): 45 min; stopped. Use --project game.
+- Theory for sim:cause of the final strongest player (p4 hub, fights beam 60 with the kill probe, rollouts beam 10;
+  zdelve4; 200 runs; width 5): runs won 88 to 95 (the kill probe adds a little); turns beaten about 1% (1.8% without the
+  probe at beam 60, and the probe takes most of the big ones); the wider player's runs won within a few, interval
+  across 0. Verdict trusted.
+- Theories for item 2's readings, written before they run:
+  - beast, Hard, dev 200 to 229 (216 is 1001515, S21), the expert: if its run meets Cell Nine, the fight is cut at the
+    cap, stalled (the deck's Block covers every hit), "cannot end" (the wider player stalls too), why: no-health and a
+    state kept (the burst brings the same things back each turn). The fence about 8 to 12 turns.
+  - the first game, Regular, dev 0 to 9 (7 is 1000052), the expert: Graves on 1000052 cut at 100, stalled; the wider
+    player stalls too: cannot end; why: Graves's count comes back (his Block, or his health mended by the Guest).
+    Ashworth and the last boss "slow" if past the fence (20 to 79 turns against ordinary fights by about 8).
+- READ sim:cause of the strongest player (p4 hub, fights beam 60 with the kill probe, rollouts beam 10; zdelve4; 200
+  Hard runs; 2015 s): runs won 94/200 (47.0%; the driver's 91: paired +1.5 points [-2.5, +5.5], within); turns 136 of
+  11138 beaten by a search five times as wide (1.2%, line 2%), mean gain 80 HP; runs won 0.470 -> 0.495 wider,
+  +0.025 [-0.004, +0.054]: verdict TRUSTED. sim:growth on its rows: trusted (47% against the owner's 40%; growth acts
+  15.5 against 24.0, hub 15.5 against 16.4). Theory: 88 to 95, about 1%, trusted: right on all three.
+  The worst five turns (+1241 to +1292 HP) are the loss plateau the brief names: "Work, laying no card" where the
+  wider lays a row that lives. Every short row loses (-1000, health clamped at 0), so the beam keeps the first ties.

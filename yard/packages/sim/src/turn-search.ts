@@ -210,8 +210,28 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
     return leaf;
   };
   const search = payloadsOf(game).search;
-  let best = growUnderBeam(es, search, all, beam, (payload) => (leafOf(payload), value.get(payload)!));
-  if (best === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  // The loss plateau (HT-a item 1): a row is grown a card at a time, and where every short row loses (health clamped at
+  // 0) every one of them ties with laying nothing, so the beam kept the first ties and never reached the row that lives
+  // (on the second game the five worst turns a search five times as wide beat at a beam of 60: "Work, laying no card"
+  // against a row that lives, 1,241 to 1,292 HP). Where the module grows its rows, a losing row ranks by how far it
+  // falls short: the same end of the turn with the health it would have needed, read off the leaf, a deeper loss lower.
+  const short = (payload: string): number => {
+    const deep = cloneState(state);
+    deep.run.hp += SHORT_BUFFER;
+    deep.run.maxHp += SHORT_BUFFER;
+    const leaf = simOf(game, deep);
+    endTurnThroughEnemyTurn(leaf, payload);
+    counter.steps++;
+    return Math.max(0, SHORT_BUFFER - leaf.run.hp);
+  };
+  const rank = (payload: string): number => {
+    const leaf = leafOf(payload);
+    const v = value.get(payload)!;
+    return search.grow !== undefined && leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) ? v - short(payload) : v;
+  };
+  const ranked = growUnderBeam(es, search, all, beam, rank);
+  if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
+  let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
   // were such rows: 9.2% of turns beaten at a beam of 10, 5.6% with the probe). The same growth again at the same beam,
@@ -220,7 +240,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
     growUnderBeam(es, search, all, beam, (payload) => {
       const leaf = leafOf(payload);
       const v = value.get(payload)!;
-      if (v > best!.value + 1e-9) best = { value: v, payload };
+      if (v > best.value + 1e-9) best = { value: v, payload };
       if (leaf.enc.outcome === "victory") return Number.MAX_VALUE;
       if (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) return -Number.MAX_VALUE;
       return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
@@ -228,6 +248,9 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   }
   return { value: best.value, payload: best.payload, kind: outcomeKey(scored.get(best.payload)!) };
 }
+
+/** Health a losing row is played again with, to read how far it falls short (leafValue's loss plateau). */
+const SHORT_BUFFER = 100_000;
 
 /** A payload and its value at the leaf. */
 export type ScoredPayload = { readonly value: number; readonly payload: string };
