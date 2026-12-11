@@ -3171,7 +3171,10 @@ where it lives and what tests it. The breaks are in 16.3, and the module's membe
 12. **The routes measure, run on the module at the join**: `pnpm discover:routes --game delve`, at the tool's own
     seed. Against 13.15: one arranged road (Raise the Fold, 1 hand of 24); Drive Home pool-fed; Temper dead (every
     card read at stone); Light the Room and Struck Lode self-starting. The integrator runs it. Seeds 1 to 12 are
-    A3's (LN63).
+    A3's (LN63). Read at the join, `--runs 0`: no arranged route, since the trunk's tool now takes each partner card
+    once (the Fold rides at 1.45 with one wall; Drive Home is pool-fed, 3.99 with one Cairn); Temper and Topple dead;
+    Light the Room and Struck Lode self-starting. The same module on the tool before harness commit d6967fb5f reads
+    13.15's shape: the Fold arranged at 6.03 with three walls. 19, item 8 (ask `T4-routes-copies`).
 13. **The first hand** (promise 20). `init` in `mechanics/course/index.ts`. Test: `test/course.test.ts`, a deck with a
     Fold and four other built things opens with the Fold in each of twenty shuffles; a deck with no spike opens as
     before.
@@ -3708,6 +3711,18 @@ but for its items 1, 4 and 5, which follow LN74, LN73 and the T3 round 6 referee
    finding. Ask: none. Band: none.
 6. **The two spikes pay for lingering again** (round 5's item 3; L76), now that both are offered. Ask: none. Band:
    `bold.spike-proved`.
+7. **The first minute's order line is under LN30's line** (read at T4 round 4's join, fork `fell-turn`'s runner, 20
+   dev seeds): order beats a random order in 42.5% of the meadow's turns on Hard and 44.3% on Regular, against at
+   least 44.8%; a budget turn could stand in for 1.8% and 1.5%, under 8%. Round 3's rule read 46.2% and 50.0%, and
+   round 5's probe 40.5% (13.15). The cause, tested: Drive Home counts Cairns alone (round 5, LN44). With walls
+   counting for it too the line reads 48.2% and 49.7%; the leaf's new terms, all three off, leave it at 41.6% on
+   Hard. `test/first-minute.soak.test.ts` fails its two line tests until it is mended. T5's (LN65: the first foes ask
+   for an order). Ask: none. Band: none.
+8. **The routes measure counts no arranged route on the trunk's tool.** Since harness commit d6967fb5f it takes each
+   partner card once, so a count of a kind reads with one of it: the Fold "rides" at 1.45 with one wall, and Drive
+   Home reads 3.99 with one Cairn. The same module on the tool before it read the Fold arranged (6.03 with three
+   walls) and Drive Home 17.75 with three Cairns, 13.15's shape. A3 reads seeds 1 to 12 (LN63) once the ask is
+   settled. Ask: `T4-routes-copies`. Band: none.
 
 ### From round 6
 
