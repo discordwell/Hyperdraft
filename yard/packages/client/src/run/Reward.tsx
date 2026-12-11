@@ -83,6 +83,16 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
  */
 export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]>; readonly act: number }) {
   const f = props.find;
+  if ("took" in f && f.took.kind === "book") {
+    // The book goes in as page one's picture at reading size (BUILD-WORDS 3, C8: "the book's find is page one's picture,
+    // with no words"): a book, a bell, a candle, a mouth, a door, the only telling of what the kit is for. At 44 px it
+    // was never read (the Her Mark 4c look, finding 4); the run bar's slot keeps it small after.
+    return (
+      <span className="receipt-find receipt-page" data-receipt-find="book" data-find="in">
+        <PieceMark piece={pieceLook(f.took)} size={PAGE_ONE.w} act={props.act} data={{ "find-took": "book", "page-one": "true" }} style={{ height: "auto", maxWidth: "100%", aspectRatio: `${PAGE_ONE.w} / ${PAGE_ONE.h}` }} />
+      </span>
+    );
+  }
   if ("took" in f) {
     return (
       <span className="receipt-find" data-receipt-find={f.took.kind} data-find="in">
@@ -98,6 +108,9 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
     </span>
   );
 }
+
+/** Page one on the receipt: the painting's shape (piece.page_one, 923 x 500), 220 px wide, never wider than the receipt. */
+const PAGE_ONE = { w: 220, h: 119 } as const;
 
 /** A kit piece's look: its picture, else its kind's. */
 const pieceLook = (p: { readonly kind: PieceLook["kind"]; readonly name: string; readonly picture?: string | undefined }): PieceLook => ({ kind: p.kind, name: p.name, picture: p.picture ?? `piece/${p.kind}` });

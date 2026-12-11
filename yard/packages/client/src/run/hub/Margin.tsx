@@ -33,7 +33,9 @@ const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwe
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
-  { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-thing="wall_map"]' },
+  // Not on a day whose one way on is the door (hub/way-on.ts): the map takes nobody out that day (the Her Mark 4c look,
+  // finding 6), so the note waits for a day it does.
+  { id: "office", line: "Press the map to go out.", on: onHub("office"), at: '[data-region="office"]:not([data-way-on-day]) [data-thing="wall_map"]' },
   { id: "beat", line: "No leads today. Go out anyway and you'll find a case.", on: onHub("office"), at: "[data-walk-door]" },
   // A lead on its last day is taught first: it is gone tomorrow, and the map's first note took the whole first visit (the
   // words build's lookers, 2026-12-09: "This one goes cold after today." never showed, with the Fire Bell on its last day).

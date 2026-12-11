@@ -2,8 +2,9 @@
 // act's last free day with the midpoint open) or rule 132 (Hard's first elite by its day) forces a lead, the case file
 // and the map drew every lead's card with FOLLOW and all but one disabled: a chooser with one choice, and controls that
 // could not be pressed. Now every card reads as on any day (its days, its pay, its speech), the forced one ringed, none
-// carries FOLLOW, and the office's door takes the day on into the forced case, its name under it. Rendered to markup in
-// Node for each act's midpoint day and Hard's elite day.
+// carries FOLLOW, and the office's door takes the day on into the forced case, its name under it. The case file carries
+// the same way on at its foot (the Her Mark 4c look, finding 6: the file was a dead end), the door under it holding no
+// key while it is open. Rendered to markup in Node for each act's midpoint day and Hard's elite day.
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, Difficulty, GameState, LeadId } from "@yard/core";
@@ -75,7 +76,15 @@ describe("a forced day offers no chooser with one choice", () => {
       expect(file.match(/data-lead-days="/g) ?? []).toHaveLength(leads.length);
       expect(file).not.toContain(">FOLLOW<");
       expect(file).not.toContain('disabled=""');
-      expect(file).not.toContain("data-action-key=");
+      // The look's finding 6: the file is no dead end. Its foot carries the day's way on, the case's name, and it is the
+      // one control in the file that sends anything; no card does.
+      const foot = tagsWith(file, { "data-action-key": way!.key });
+      expect(foot).toHaveLength(1);
+      expect(foot[0]).toContain("file-way-on");
+      expect(file.match(/data-action-key=/g) ?? []).toHaveLength(1);
+      expect(from(file, `data-file-way-on="${forced}"`)).not.toBe("");
+      // While the file is open the office's door under it holds no key: one control carries it.
+      expect(render(store).match(new RegExp(`data-action-key="${way!.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "g")) ?? []).toHaveLength(1);
 
       // The map, each lead's card turned up at its pin: readable, no FOLLOW, no control that sends anything.
       for (const lead of leads) {
@@ -104,6 +113,8 @@ describe("a forced day offers no chooser with one choice", () => {
       expect(office.replace(/&#x27;/g, "'")).toContain(`>${name}</span>`);
       // The day's only other door is the wall map's look; walking the beat's note («No leads today») is not this door's.
       expect(office).not.toContain("data-walk-door");
+      // The office marks the day, so its first note («Press the map to go out.») waits for a day the map goes out.
+      expect(office).toContain('data-way-on-day="case"');
     });
   }
 
@@ -131,7 +142,8 @@ describe("a forced day offers no chooser with one choice", () => {
     const file = from(render(store), 'data-region="case-file"');
     expect(tagsWith(file, { "data-lead-id": lone })).toHaveLength(1);
     expect(file).not.toContain(">FOLLOW<");
-    expect(file).not.toContain("data-action-key=");
+    expect(file.match(/data-action-key=/g) ?? []).toHaveLength(1);
+    expect(from(file, `data-file-way-on="${lone}"`)).not.toBe("");
     store.goHub({ at: "office" });
     const office = render(store);
     const keyed = tagsWith(office, { "data-action-key": way!.key });
@@ -151,7 +163,9 @@ describe("a forced day offers no chooser with one choice", () => {
     const file = from(render(store), 'data-region="case-file"');
     expect(file.match(/>FOLLOW</g) ?? []).toHaveLength(leads.length);
     expect(file).not.toContain('disabled=""');
+    expect(file).not.toContain("data-file-way-on");
     store.goHub({ at: "office" });
     expect(render(store)).not.toContain("data-way-on=");
+    expect(render(store)).not.toContain("data-way-on-day");
   });
 });

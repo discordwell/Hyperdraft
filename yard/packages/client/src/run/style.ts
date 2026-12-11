@@ -305,6 +305,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .lead-find { display: inline-flex; align-items: center; }
 .receipt-find { display: inline-flex; align-items: center; gap: 8px; }
 .receipt-find-row { display: flex; align-items: center; padding: 2px 0 4px; border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+.receipt-page { display: flex; max-width: 100%; }
 `;
 
 let installed = false;

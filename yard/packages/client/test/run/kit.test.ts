@@ -132,6 +132,23 @@ describe("the receipt's find", () => {
     expect(tagsWith(refused, { "data-find-refused": "chalk", "data-crossed": "true" })).toHaveLength(1);
     expect(tagsWith(refused, { "data-refused-gold": String(REFUSED_FIND_GOLD) })).toHaveLength(1);
   });
+
+  // The Her Mark 4c look, finding 4: page one (a book, a bell, a candle, a mouth, a door) is the only telling of what the
+  // kit is for, and it showed only as a 44 px icon on the receipt and a 24 px slot. As the book goes in, the receipt
+  // shows the page at reading size; every other piece stays an icon.
+  it("shows page one at reading size as the book goes in, and every other piece as an icon", async () => {
+    await assets();
+    const store = board(3, [BOOK], []);
+    const draw = (find: Parameters<typeof FindPaid>[0]["find"]) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FindPaid, { find, act: 3 })));
+    const width = (tag: string) => Number(/width:(\d+)px/.exec(tag)?.[1] ?? 0);
+    const book = tagsWith(draw({ took: BOOK, replaced: null }), { "data-find-took": "book" });
+    expect(book).toHaveLength(1);
+    expect(book[0]).toContain('data-page-one="true"');
+    expect(width(book[0]!)).toBeGreaterThanOrEqual(200);
+    const bell = tagsWith(draw({ took: BELL, replaced: null }), { "data-find-took": "bell" });
+    expect(bell[0]).not.toContain("data-page-one");
+    expect(width(bell[0]!)).toBeLessThan(60);
+  });
 });
 
 describe("the kit's note", () => {

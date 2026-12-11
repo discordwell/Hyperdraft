@@ -35,6 +35,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
+import type { WayOn } from "./way-on.ts";
 import { dayWayOn } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
@@ -254,6 +255,11 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   );
 }
 
+/** What the day's one way on says: GO OUT to walk the beat, else its case's name, on the door and in the file alike. */
+function wayLabel(way: WayOn): string {
+  return way.to === "walk" ? "GO OUT" : way.name;
+}
+
 /**
  * The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. On a day the office's door
  * takes on (a forced day's lead: hub/way-on.ts) every card reads as on any day, the forced one ringed, and none carries
@@ -295,6 +301,14 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
       <button type="button" className="back" data-control="close-file" data-move-on="back" style={{ left: 24, bottom: 20 }} onClick={props.onClose}>
         THE OFFICE
       </button>
+      {/* The day's one way on, from the file as from the door (the Her Mark 4c look, finding 6): the file read, its forced
+          card pressed or the dimmed door under it pressed, nothing went on, and nothing said the lit door did. The door
+          gives the file its key while the file is open, so one control carries it. */}
+      {way !== null && (
+        <ActionButton actionKey={way.key} className="back btn-big file-way-on" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ right: 24, bottom: 20 }}>
+          <span data-file-way-on={way.to === "walk" ? "walk" : way.lead}>{wayLabel(way)}</span>
+        </ActionButton>
+      )}
       <Scenes left={200} bottom={20} />
     </div>
   );
@@ -411,7 +425,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
   const lamp = today.props.includes("landing_lamp");
   const papers = papersToday(act, obs.run.day, today);
   return (
-    <div data-region="office" data-hub="office" data-act={act} className="hub">
+    <div data-region="office" data-hub="office" data-act={act} data-way-on-day={way?.to} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
       <RunBar style={{ height: 36 }} />
       <Picture
@@ -443,13 +457,20 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} act={act} pic={pic} />
         </Hot>
-        {way !== null ? (
+        {way !== null && props.file ? (
+          // Under the case file the file carries the way on (CaseFile); the door stays lit with no key.
+          <span className="hot hot-lit" aria-hidden="true" style={{ ...pos(thingRect(pic, "door")), position: "absolute", pointerEvents: "none" }}>
+            <span className="hot-label" style={{ opacity: 1 }}>
+              {wayLabel(way)}
+            </span>
+          </span>
+        ) : way !== null ? (
           // Walking the beat: GO OUT. A forced day (Her Mark 4c, item 4): the door goes into the lead's case, its name
           // under the door where GO OUT stands, and the case file and the map carry no FOLLOW that day.
           <ActionButton actionKey={way.key} className="hot hot-lit" moveOn={way.to === "walk" ? "walk" : "follow"} style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
             <span data-thing="door" {...(way.to === "walk" ? { "data-walk-door": "true" } : { "data-way-on": way.lead })} />
             <span className="hot-label" style={{ opacity: 1 }}>
-              {way.to === "walk" ? "GO OUT" : way.name}
+              {wayLabel(way)}
             </span>
           </ActionButton>
         ) : (

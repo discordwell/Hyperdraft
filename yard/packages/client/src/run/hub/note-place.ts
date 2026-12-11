@@ -36,6 +36,9 @@ export const KEEP_CLEAR = [
   "[data-line]",
   '[data-region="hand"]',
   '[data-region="end-turn"]',
+  // The IN PLAY rail's Habits (the Her Mark 4c look, finding 7: at 1024 the Ball's first note, "Fill the steps to close
+  // the case.", lay over the rail's second entry).
+  '[data-region="in-play"]',
 ].join(", ");
 
 /** What is drawn over the screen: a note waits while one stands over most of its thing, and keeps off the rest. */
