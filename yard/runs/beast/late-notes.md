@@ -333,3 +333,10 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: The client is copied from the template as the trunk now holds it, which declares a cost claim on every hand card and carries test/pages.test.tsx, and its facts give a where for anything its page says stays or leaves, such as a cage; page.says-true and page.every-card-renders gate this stage from this round's gate on.
 - placed: T7
+
+## LN119
+
+- at: 2026-12-11T20:19:01.194Z
+- by: maintainer
+- rule: From round 2: the call told twice (ask T7-call-twice) is mended in this stage and not left to A1, because the page a person plays at the first stop must not open on it. The call is told once, as the intro's third picture, where the bible puts it; the first row's scene does not say it again. Name in games/beast/game.json's lanes the content path this needs (content/map.ts), as the stage named its module. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
