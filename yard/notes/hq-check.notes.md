@@ -4,17 +4,17 @@ Started 2026-12-10. Branch yard-hq at 351a3ef78 (merge base with trunk 28e5cf211
 Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-hq-scratch/check/
 
 ## Progress
-- [ ] read brief 5.9-5.11, 5.23, 5.24, 5.28-5.29; builder report; referee T3 r4
-- [ ] read the code (strength.ts, far-stronger.check.ts, targets, jobs)
-- [ ] 1 plants
-- [ ] 2 owner case
-- [ ] 3 first game
-- [ ] 4 seed pools / tool randomness
-- [ ] 5 hidden work
-- [ ] 6 gate place
-- [ ] 7 suites
-- [ ] 8 live games
-- [ ] merge trunk, push
+- [x] read brief 5.9-5.11, 5.23, 5.24, 5.28-5.29; builder report; referee T3 r4
+- [x] read the code (strength.ts, far-stronger.check.ts, targets, jobs)
+- [x] 1 plants
+- [x] 2 owner case
+- [x] 3 first game
+- [x] 4 seed pools / tool randomness
+- [x] 5 hidden work
+- [x] 6 gate place
+- [x] 7 suites
+- [x] 8 live games
+- [x] merge trunk, push
 
 ## Log
 - 21:10 Read brief 5.9-5.11, 5.23, 5.24, 5.28, 5.29; builder report; referee T3 r4 (DH 65.5% / 60.7% of strong player's damage).
@@ -64,3 +64,4 @@ Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-hq-scratch/check/
 - 23:37 Sweep done (20 seeds, 14..90 step 4, drafts off): control pass 20 (1.05-1.60); five pass 20 (to 3.63, bound holds); centre pass 20; half Last Words pass 15 / fail Deflect 5; Bastion fail 19 / pass 1; Freebie fail 18 / pass 2; hammer fail 20; Last Word reward pass 20 (missed every seed).
 - 23:40 Trunk moved 32 more (delve T4 r4 checkpoint 0ef57c4f9 23:09; beast T4 r1 22:59; beast T5 r1 running on a trunk without this check). Merged a0380bf80. delve trunk s1 FAIL DH 55%/29% +25.9 [24.2, 27.3], s3 +21.9; slot Cairn = Wall (1.0-1.1x); Fold at the median. beast trunk s1 pass as built (work blind), untrusted with fixes; s3 same as lane.
 - 23:57 suites at the final head (a0380bf80 + notes): harness 411, brief 84, story 50+1 skipped, dryrun 33, intake 128, strength unit 10, ledger ok, typecheck only games/delve/client (12 now, the trunk's; branch touches no game). Soak (lab-soak) s1 and s2 (now independent) 3 pass each.
+- 00:25 Reports final: yard/notes/harness-HQ-check.md, yard/notes/harness-HQ.md. Pushed to origin/yard-hq after the last fetch (trunk tip 7bb932b18 merged).
