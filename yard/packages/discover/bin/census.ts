@@ -15,11 +15,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { DiskCache, Pool, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { DiskCache, Pool, censusDeck, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import { playerHash } from "../src/census.ts";
 import type { CensusMeasured, CensusPlayer } from "../src/census-read.ts";
-import { engineOf, judgeCensus, measureCensus, renderCensus } from "../src/census-read.ts";
+import { engineOf, judgeCensus, liftTable, measureCensus, renderCensus } from "../src/census-read.ts";
 import { censusLine, censusPlayers } from "./players.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -68,6 +68,7 @@ const result: CensusMeasured = {
   players,
   seeds: { pool: seedPool, from, runs },
   starter,
+  deck: censusDeck(game, difficulty, []).map((c) => c.card),
   cards: cards.map((c) => ({ card: c, name: defs[c]?.name ?? c })),
   engine: engineCards,
   arms,
@@ -77,6 +78,9 @@ mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
 const line = censusLine();
 writeFileSync(out.replace(/\.json$/, ".md"), renderCensus(result, judgeCensus(result, line), line));
+// The selective drafter's table (the sim's LiftTable), beside the result: lift.json beside census.json.
+const liftOut = /census\.json$/.test(out) ? out.replace(/census\.json$/, "lift.json") : out.replace(/\.json$/, "-lift.json");
+writeFileSync(liftOut, `${JSON.stringify(liftTable(result))}\n`);
 log(`census: wrote ${out} and its .md; ${result.spent.runs} runs, ${result.spent.threadHours} thread-hours, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 await pool.close();
 process.exit(0);

@@ -4223,10 +4223,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-dud-cards-census",
-      "told": "No card offered to the player is a dud: a measure adds each offered card to the decks it is meant for and fails the build when a card lowers every one of them."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4256,10 +4254,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.play-when-ahead-cards",
-      "told": "A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead: a measure of weak cards counts what that resource buys before it calls the card a dud."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4287,10 +4283,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.weak-card-is-data-census",
-      "told": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": [],
     "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4304,10 +4298,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.theory-of-why-census",
-      "told": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4337,10 +4329,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.a-place-is-a-cost",
-      "told": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },

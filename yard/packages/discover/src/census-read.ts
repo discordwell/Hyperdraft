@@ -12,7 +12,7 @@
 // - **A rule that deals cards first** names its cards by what it moved: each card it reached is read dealt first and
 //   dealt as any other; a card the rule lowers the deck by is the rule's fault.
 
-import type { BotSpec, GameRef } from "@yard/sim";
+import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
 import { chunk, seedsOf } from "@yard/sim";
 import type { Difficulty, Game } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusRun, Drafter } from "./census.ts";
@@ -33,6 +33,8 @@ export type CensusMeasured = {
   readonly players: readonly CensusPlayer[];
   readonly seeds: { readonly pool: "dev" | "confirm"; readonly from: number; readonly runs: number };
   readonly starter: readonly string[];
+  /** The starting deck the arms add to, one entry a copy (Hard's junk included). */
+  readonly deck: readonly string[];
   /** Every card a player can be offered, read. */
   readonly cards: readonly { readonly card: string; readonly name: string }[];
   /** The starter's cards that count or lift others, as the modules state them. */
@@ -294,9 +296,23 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   return `${L.join("\n")}\n`;
 }
 
-/** The arms of one run of a census, for a later read (a growth arm reads the census's pay as its table). */
-export function payTable(j: CensusJudged, player: string): Record<string, number> {
-  return Object.fromEntries(j.cards.filter((c) => c.player === player).map((c) => [c.card, c.pay.mean] as const));
+/**
+ * The census as the selective drafter reads it (the sim's `LiftTable`): for the starter as dealt, each offered card's
+ * lift (the starter with it less the starter) and pay (less the starter with a card never played), by the first player.
+ */
+export function liftTable(m: CensusMeasured): LiftTable {
+  const first = m.players[0]!.name;
+  const byId = new Map(m.arms.map((a) => [a.arm.id, a] as const));
+  const base = byId.get(armId(first, "base"))!;
+  const dead = byId.get(armId(first, "dead"))!;
+  const cards: Record<string, LiftTable["contexts"][number]["cards"][string]> = {};
+  for (const { card } of m.cards) {
+    const arm = byId.get(armId(first, `card:${card}`));
+    if (arm === undefined) continue;
+    const lift = pairBy(arm, base, scoreOf);
+    cards[card] = { lift: lift.mean, lo: lift.lo, hi: lift.hi, pay: pairBy(arm, dead, scoreOf).mean, n: lift.n };
+  }
+  return { tool: "discover:census", game: m.game, contentHash: m.contentHash, difficulty: m.difficulty, player: m.players[0]!.what, unit: "fights a run (fights won and the health left as a share of the most)", contexts: [{ deck: m.deck, cards }] };
 }
 
 /** Runs of an arm lost, won and capped. */

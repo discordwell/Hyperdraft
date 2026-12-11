@@ -36,7 +36,7 @@ async function census(game: Game, name: string, runs = 24): Promise<CensusMeasur
   const players = [{ name: "strongest", what: "the search", spec: { bot: "t2" as const } }];
   const offered = ["scaffold_look", "scaffold_heavy"];
   const arms = await measureCensus({ pool, ref, game, difficulty: "hard", players, cards: offered, runs, seedPool: "dev", from: 0, per: 12, engine: [], log: () => {} });
-  return { tool: "discover:census", game: name, contentHash: "t", engineHash: "t", playerHash: "t", difficulty: "hard", players, seeds: { pool: "dev", from: 0, runs }, starter: [], cards: offered.map((c) => ({ card: c, name: c })), engine: [], arms, spent: { runs: 0, threadHours: 0 } };
+  return { tool: "discover:census", game: name, contentHash: "t", engineHash: "t", playerHash: "t", difficulty: "hard", players, seeds: { pool: "dev", from: 0, runs }, starter: [], deck: [], cards: offered.map((c) => ({ card: c, name: c })), engine: [], arms, spent: { runs: 0, threadHours: 0 } };
 }
 
 describe("the dud census, played", () => {
