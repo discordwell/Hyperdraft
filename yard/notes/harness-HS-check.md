@@ -131,7 +131,15 @@ passed to the course's value (A's runWorth, on a scratch wrap of the trunk's del
   way; verdict player. The worst turns lay no card where the wider search lays a whole row (A's loss plateau). Nothing
   wrote this reading at a stage, so the T5 gate would have acted on eight duds its player is the cause of (fixed:
   `36c8b5d75`, `739101aba`, below).
-- **The first game** (pending: the census at 100 runs an arm, the strongest only).
+- **The first game, whose pool the owner accepted** (the strongest only, 100 runs an arm: 10,200 runs, 5050 s on two
+  workers, 2.598 thread-hours; the full census, both players at 200 runs, is about four times that, ~10 thread-hours).
+  The census's player (the reference rung) wins 0 of 100 Hard runs from the bare starter; a place costs 0.26 [+0.09,
+  +0.43] fights a run. Three cards fail: Night Shift +0.05 [-0.12, +0.22], Follow the Trail +0.06 [-0.09, +0.21],
+  Stack the Deck +0.08 [-0.07, +0.23]. Each is under the line by a few hundredths with its interval across it, and
+  each draws or finds cards, which the census read in the starter alone (no routes measure of this content), where
+  there is little to find. I cannot defend any of the three to him as a dud: the line is proposed (†), the margin is
+  inside the noise, and the deck they are meant for was not read. No first-hand rule is found. My theory before: the
+  starter wins about 40%, 10 to 20 fail. Wrong on both: it wins none, and three fail.
 
 ### 4. Taking cards pays
 

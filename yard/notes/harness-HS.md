@@ -94,7 +94,10 @@ A4; 6 B4; 7 C1; 8 C2; 9 C3; 10 A5; 11 A6.
 5. **The census for card parts** (beside its block, silent) where a game states none, and a first-hand rule outside a
    module's `init` (B's list).
 6. **LN76, LN78, LN80, LN89 holders**.
-7. **The first game's census and growth reading**, PENDING.
+7. **A census that reads a card in the deck it is meant for when the game has no routes measure.** On the first game
+   (100 runs an arm, the strongest only, 2.6 thread-hours; the full census is about 10) three card-finding cards
+   fail by a few hundredths under the proposed line, read in the bare starter: Night Shift, Follow the Trail and Stack
+   the Deck. None is defensible to the owner as a dud on that reading.
 
 ### What each live game's next stages meet, and must change
 
