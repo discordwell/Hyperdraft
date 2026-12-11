@@ -1,0 +1,98 @@
+{
+  "job": {
+    "stage": "T5",
+    "round": 1,
+    "game": "beast",
+    "what": "beast's forks on the real modules, each arm on its population for its fork's players (players/forks.ts): hundred-days, burst, strain, rattle, dare, megaphone, hidden",
+    "complete": true,
+    "chunks": 19,
+    "bill": {
+      "arms": 19,
+      "seeds": 20,
+      "interval": "about 7 points either way on a share near one half, read over 1,000 to 4,000 turns an arm (each fork's population)",
+      "estimateThreadHours": 0.6861111111111111,
+      "measuredThreadHours": 0.6981800000000001,
+      "wallHours": 0.1765816666666667
+    }
+  },
+  "chunks": [
+    {
+      "id": "hundred-days-as-given",
+      "file": "../../../jobs/T5/r1/p0/hundred-days-as-given.json"
+    },
+    {
+      "id": "hundred-days-count-up",
+      "file": "../../../jobs/T5/r1/p0/hundred-days-count-up.json"
+    },
+    {
+      "id": "burst-as-decided",
+      "file": "../../../jobs/T5/r1/p0/burst-as-decided.json"
+    },
+    {
+      "id": "burst-stays",
+      "file": "../../../jobs/T5/r1/p0/burst-stays.json"
+    },
+    {
+      "id": "burst-braver",
+      "file": "../../../jobs/T5/r1/p0/burst-braver.json"
+    },
+    {
+      "id": "strain-as-decided",
+      "file": "../../../jobs/T5/r1/p0/strain-as-decided.json"
+    },
+    {
+      "id": "strain-strain-lower",
+      "file": "../../../jobs/T5/r1/p0/strain-strain-lower.json"
+    },
+    {
+      "id": "strain-strain-higher",
+      "file": "../../../jobs/T5/r1/p0/strain-strain-higher.json"
+    },
+    {
+      "id": "strain-size-lower",
+      "file": "../../../jobs/T5/r1/p0/strain-size-lower.json"
+    },
+    {
+      "id": "strain-size-higher",
+      "file": "../../../jobs/T5/r1/p0/strain-size-higher.json"
+    },
+    {
+      "id": "rattle-as-decided",
+      "file": "../../../jobs/T5/r1/p0/rattle-as-decided.json"
+    },
+    {
+      "id": "rattle-safe-free",
+      "file": "../../../jobs/T5/r1/p0/rattle-safe-free.json"
+    },
+    {
+      "id": "rattle-flat",
+      "file": "../../../jobs/T5/r1/p0/rattle-flat.json"
+    },
+    {
+      "id": "dare-as-decided",
+      "file": "../../../jobs/T5/r1/p0/dare-as-decided.json"
+    },
+    {
+      "id": "dare-two-for-cards",
+      "file": "../../../jobs/T5/r1/p0/dare-two-for-cards.json"
+    },
+    {
+      "id": "megaphone-as-decided",
+      "file": "../../../jobs/T5/r1/p0/megaphone-as-decided.json"
+    },
+    {
+      "id": "megaphone-nearest",
+      "file": "../../../jobs/T5/r1/p0/megaphone-nearest.json"
+    },
+    {
+      "id": "hidden-as-decided",
+      "file": "../../../jobs/T5/r1/p0/hidden-as-decided.json"
+    },
+    {
+      "id": "hidden-none",
+      "file": "../../../jobs/T5/r1/p0/hidden-none.json"
+    }
+  ],
+  "decisions": [],
+  "sig": "cd5eab8a4a942a14c852e9fff9389199f920727e6e328322e1c9ca4f7a73434e"
+}
