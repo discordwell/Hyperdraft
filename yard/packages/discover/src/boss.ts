@@ -195,7 +195,7 @@ export class BossBook {
           turn = 1;
           last = 0;
         } else if (x.e === "turnStarted") turn = x.turn;
-        else if (x.e === "hp" && x.unit.unit === "player" && x.delta < 0 && x.cause === "bleeding" && x.by?.src !== "card" && x.by?.src !== "habit" && last >= 1) {
+        else if (x.e === "hp" && x.unit.unit === "player" && x.delta < 0 && x.cause !== "damage" && x.by?.src !== "card" && x.by?.src !== "habit" && last >= 1) {
           const key = `${this.opened - 1}:${last}`;
           this.bled.set(key, (this.bled.get(key) ?? 0) - x.delta);
         }

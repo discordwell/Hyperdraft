@@ -75,6 +75,21 @@ describe("what a foe turn would take bare", () => {
   });
 });
 
+describe("health a status the foes gave takes on the player's turn", () => {
+  it("is booked to the foe turn before it, and a card's own cost is not", () => {
+    const boss = Object.entries(longer.content.cases).find(([, c]) => c.tier === "boss")![0];
+    const s = encounterState(longer, { caseId: boss as never, difficulty: "hard", soured: false, deck: longer.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 60 }, 1);
+    const book = new BossBook(longer, { seed: 1, day: 0, shuffle: 0 });
+    book.openOn(s);
+    const player = { unit: "player" } as const;
+    book.onStep(s, s, [{ block: "enemyTurn", label: "the foes' turn", children: [{ e: "status", unit: player, status: "poison", delta: 3, after: 3 }] }, { e: "turnStarted", turn: 2 }, { e: "hp", unit: player, delta: -3, after: 57, cause: "bleeding" }, { e: "hp", unit: player, delta: -2, after: 55, cause: "bleeding", by: { src: "card", card: 1, attack: false } }] as never);
+    book.finish(s);
+    const t = book.fights("player")[0]!.fight.foe[0]!;
+    expect(t.took.health).toBe(3);
+    expect(t.set).toEqual(["status"]);
+  });
+});
+
 describe("a set-up comes due", () => {
   const turn = (n: number, set: readonly SetKind[], health = 0): BossTurn => ({ turn: n, took: { health, block: 0, cards: 0 }, bare: { health, block: 0, cards: 0 }, set, standing: true });
   // Regression (HS check, 2026-12-11): a raise of a foe's own strength read as doing nothing. Since HT-B it counts when
