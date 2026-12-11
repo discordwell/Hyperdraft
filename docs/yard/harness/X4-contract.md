@@ -385,6 +385,40 @@ into the pen and who is caught before the press.
 - A game whose hand grows with its deck needs no statement: the measure reads a fight's first hand with the starter
   and with six cards more (`drawGrowsWithDeck`), and then reads each deck against a base of its own size (`sized`).
 
+## What HS-a added (the second game's search; WHY.md ask 1; LN90)
+
+### Growth in every order (`endTurn.search.grow`)
+
+The turn search scores every seed, keeps the best `beam` of each round and grows only those
+(`packages/sim/src/turn-search.ts` `growUnderBeam`). The chassis cannot read a payload's parts, so the order a payload
+grows in is the module's. A module that adds a card in one place only (after the cards already in the payload, or
+before them) reaches a payload only through that order's prefixes. When two cards are worth something only together,
+the beam drops the one that is worth nothing alone, and the pair is never laid:
+
+- **A set-up first.** A card that lifts the cards after it is worth nothing until they are laid. Grown rightward, the
+  second game's row lost its Cairn to the beam before the cards it lifts came. The strong player won 61.0% of Hard
+  runs so, and 88.5% with the row grown by insertion (WHY.md, 55 runs gained and none lost).
+- **A pay-off second.** A card that reads the cards before it is worth nothing until it is laid after them. Grown
+  leftward only, it is dropped the same way.
+
+**The rule.** `grow(es, payload)` adds each card it can lay in every place that card can go: before, between and after
+the cards in the payload. Then a payload can be grown with its cards added in any order, and the card that is worth
+nothing alone can be the last one added. The fixture's cairn (`packages/sim/test/contract/fixture.ts` `growStack`) is
+the worked example: a stone is put under, between or on the stones in the stack. Delve's course does it with
+`grownInto` (`games/delve/mechanics/course/row.ts`). A module with no `grow` has nothing for the beam to drop, because
+every seed is scored.
+
+**The check.** `growthOrderFaults(game)` (`packages/sim/src/grow-order.ts`) reads each case's first turn with the
+starter, and again with one of every card a reward can offer. On each fight state it takes every ordered pair the
+module can lay, A before B, and plants both halves on a leaf of its own. For the set-up, A alone is worth nothing, B
+alone pays, and A before B pays more. For the pay-off, B alone is worth nothing. It then runs the search's own beam
+(`growUnderBeam`), narrowed to the payloads of the card that pays alone. A module that never reaches A before B fails
+with `search.one-order`, which names the half and the pairs missed. On the fixture, growth upward only fails the
+set-up and growth downward only fails the pay-off (`grow-order.test.ts`). On the second game, the course as the owner
+played it (rightward) fails 444 pairs, and the course on the trunk (insertion) passes. A narrow beam is also where
+the player shows it: at a beam of 2, the cairn grown upward stacks its guard on top of two strikes, and grown in every
+order it lays the guard under them.
+
 ## The order of play
 
 | When | The engine runs, in order |
@@ -407,7 +441,7 @@ into the pen and who is caught before the press.
 | # | Built as | It generalises | Delve's reading |
 |---|---|---|---|
 | 1 | `beforeBlock(es, s, hit) => { pass, block }`; `flags` on an enemy's `attack` operation, carried and never read by the engine; the `hit` event's `taken` | `dealHit`'s Block step (rule 72). The forecast's `pastBlock` subtracts `taken`, so Incoming and the dying tag follow; the text game says "taken before Block"; Tier 0's fold reads HP from `hp` events | walls take the hit; `batter`, `reach` are flags; round 2's dark hit returns `block: false` |
-| 2 | `endTurn.search.seeds` and `grow`: the leaf scores every seed, then keeps the best `beam` (T2's, 10) of each round and grows them until none grows | the first game's spend options at the leaf (`turn-search.ts leafValue`), now its module's seeds with no `grow` | a row grown one card at a time, left to right; round 2's `plans(value, width)` and `accepts` are `seeds`/`grow` and `problem` |
+| 2 | `endTurn.search.seeds` and `grow`: the leaf scores every seed, then keeps the best `beam` (T2's, 10) of each round and grows them until none grows | the first game's spend options at the leaf (`turn-search.ts leafValue`), now its module's seeds with no `grow` | a row grown one card at a time, each card laid on any free block before, between or after the cards laid (growth in every order); round 2's `plans(value, width)` and `accepts` are `seeds`/`grow` and `problem` |
 | 3 | `draw(es, s, chassis) => n`, defining then risk | rule 13's draw and `drawPerTurn` | two more than the course's blocks. Round 2's opening hand needs no path: `init` runs after the first shuffle and may order the draw pile (tested) |
 | 4 | `run.init`, `run.close(es, s, r) => r`; gold paid at once with `gainGold`, a card or relic pushed to `enc.bonusRewards` | `bonusRewards`, paid by `closeCase` | the pack's ore; the act's count keyed by `run.act` (no act hook); a lost fight ends the run, so `close` runs on a win |
 | 5 | **No engine path.** `addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), ... })` in a `turnStart`; the cleared-room rule reads only the case's waves | summons and waves; rule 54 makes it just in | round 2's `tellArrival`: the module keeps the told list, shows the tell through `observe`/`narrate`, scales an arrival by setting its HP and statuses |

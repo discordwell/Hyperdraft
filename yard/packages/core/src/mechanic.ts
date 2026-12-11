@@ -82,7 +82,10 @@ export type EndTurnPayloads = {
   readonly forecast?: (es: EncSim, payload: string) => readonly PayloadFire[] | null;
   /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
-   * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
+   * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end. `grow` adds
+   * each card it can in every place that card can go, before, between and after the cards in the payload, so a card
+   * worth nothing alone (a set-up, a pay-off) can be the last one added: growth in one order loses it to the beam
+   * (X4-contract.md, "Growth in every order"; sim grow-order.ts holds it).
    */
   readonly search: {
     readonly seeds: (es: EncSim, all: boolean) => readonly string[];
