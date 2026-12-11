@@ -53,3 +53,30 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
 - 3e1b23538: lab playOut and harvest cut a fight at STALL_TURNS with endAtCap (stall.test.ts red before).
 - 9310b95c1: item 3, Content.firstChoice (cards/relics, at start or firstFight) as a reward screen marked opening.
   first-choice.test.ts. Not yet: a title line for it in the text game (protocol, C's) and the client (packages/client).
+- Plateau probe at beam 60 vs 300 (t2, module order, zdelve4, 30 runs): 1296 turns, 23 beaten (1.8%), none a loss.
+- Theory for sim:cause of p4 hub at beam 60 (zdelve4, 200 runs, width 5): turns beaten 1.5 to 3% (line 2%); runs
+  won 88 -> about 90 with the wider player, interval across 0. Verdict on the line.
+- sim:growth of the p4 hub rows (zdelve4) against the owner's 5 Hard delve runs (big-fluffy runlogs): trusted. 88/200
+  (44%) against 2/5 (40%); growth acts 15.6 against 24.0 (hub 15.6 vs 16.4; taken 0 vs 7.6). The old t2 beam 60
+  rows: player (9.0% under the person's lower bound 11.8%; 10.7 acts under half of 24).
+- Kill-probe probe (tools/killprobe.ts, zdelve4, beam 10 vs 50, 426 turns): beam alone 9.2% beaten (4.07 HP a turn);
+  with a second growth ranked by the foes' health left 5.6% (1.81); one arrangement per card set 12.7%; both 3.8%.
+  Theory before: kill rows are most of the big gains. Half right: the HP gap halves, the share stays over 2%.
+- Lesson: an edit to core or sim while a measure runs can reach the measure (the pool starts threads later). Set the
+  kill-probe edit aside (yard-ht-scratch/a/turn-search.kill.ts) until the cause run ends.
+- Stopped my own first sim:cause of p4 (9 min in) to read the final player instead (kill probe default).
+- d629587ea kill probe (kill-probe.test.ts red before); c0fa01840 item 5 (StopDoes either; map-either.test.ts); the
+  text game prints "Rest room, heal 18 at most, or make 2 cards better" and the actions "rest", "train".
+- cab7ea4ce T5-armplay (session --arm); ebffafeaf T5-unknown-passed; 9091b5579 lab slot tier; a9e344d29 watch P4.
+- Next: sim/core suites (running), then the final strongest player's sim:cause; the census player's cost frontier.
+- T3-wave-leaf read: the chassis leaf prices waves with a turn (wavesToCome); a wave with no turn comes by a cleared
+  room (or a step's call) and is not priced, so felling the last foe can read as a loss. The first game has 18 such
+  waves (of 124; its bosses' among them), so the mend moves its leaf; delve prices its own (value.ts WAVE_TERM, T3 r6).
+  Not built here: it needs the first game's trace read against the stall it would cure.
+- Suite (fast project, sim+core+players+3 discover files): 763 of 765; two fails. (1) drafter.test "first takes a card
+  at every card reward": offered counted at every decision on a reward screen, so a hub act taken there counted the
+  offer twice (exposed by bbdfe6dc3); harness.ts now counts an offer as the step answers it. (2) damage-census "whole
+  runs" (dev 1000052, the first game's Graves): the run is cut at 100 turns in Graves (HS's stall cap), the damage log
+  closes the open fight and the fight log books only ended ones (20 vs 19): pre-existing since Act 3 met the stall cap;
+  the census now leaves the cut fight out as the fight log does.
+- My first suite run took every project (soak, soak-trace, sweeps): 45 min; stopped. Use --project game.

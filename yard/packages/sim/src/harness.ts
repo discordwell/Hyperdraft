@@ -166,8 +166,10 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     const action: Action = legal.action;
     const before = state;
 
-    // Choices seen before the step.
-    if (obs.screen.view === "reward") {
+    // Choices seen before the step, once each: as the step answers it (a module's act taken on a reward screen answers
+    // no choice, and the same offer is seen again after it).
+    const answers = action.t === "takeCard" || action.t === "skipCard" || action.t === "takeRelic" || action.t === "leaveRelic";
+    if (obs.screen.view === "reward" && answers) {
       if (obs.screen.choice.choice === "card") {
         for (const o2 of obs.screen.choice.options) cardStat(stats, o2.card).offered++;
       } else {
