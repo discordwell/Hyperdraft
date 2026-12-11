@@ -27,7 +27,7 @@ import { game } from "../../content/index.ts";
 import { CASES, fightId } from "../../content/fights.ts";
 import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
-import { COLS, EDGE, HARDER, SECTION, cellsOf, coverOf, dugOf, foesOf, layerOf, sectionFit } from "../grid.tsx";
+import { COLS, DigGrid, EDGE, HARDER, SECTION, cellsOf, coverOf, dugOf, foesOf, layerOf, passageOf, sectionFit } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Dug, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, rewardParts, runForge, runParts } from "../views.tsx";
@@ -253,13 +253,17 @@ describe("the run page as the place it is", () => {
       };
       const words = (key: string): string[] => payWords(game, payOf(game, game.content.cases[caseOf(key)]!));
       const plainWords = new Set(cells.filter((c) => c.place.kind !== "elite").flatMap((c) => words(c.key)));
-      // Its ore first (LN117 (1), 2026-12-11, the maintainer: the course's own pay, which the harness's reading does not
-      // hold), then what the harness reads it to pay beyond the plain ways.
+      // Its ore first (LN117 (1), 2026-12-11, the maintainer), as the harness reads the course's own pay (LN118: core
+      // `Mechanic.pays`), then what the harness reads it to pay beyond the plain ways.
       const ore = harderPay(game, caseOf(elite[0]!.key))!;
       expect(ore, `act ${act}`).not.toBeNull();
-      const beyond = [String(ore.n), ...words(elite[0]!.key).filter((w) => !plainWords.has(w))];
-      expect(elite[0]!.place.pays.map((p) => p.word), `act ${act}`).toEqual(beyond);
-      expect(elite[0]!.place.pays[0], `act ${act}`).toMatchObject({ glyph: "ore" });
+      const oreWords = harderPayWords(ore);
+      const beyond = words(elite[0]!.key).filter((w) => !plainWords.has(w));
+      expect(beyond, `act ${act}: the harness reads the ore`).toContain(oreWords);
+      expect(elite[0]!.place.pays.map((p) => p.word), `act ${act}`).toEqual([String(ore.n), ...beyond.filter((w) => w !== oreWords)]);
+      // T7 r11 fixer, 2026-12-11 (looker-first-timer F4): the ore's glyph wears its metal's ink, as the bar's does; the
+      // Thing in the Lake's lake-iron wore bluesilver's.
+      expect(elite[0]!.place.pays[0], `act ${act}`).toMatchObject({ glyph: "ore", metal: ore.metal });
       // The way's tooltip says the ore with its metal: "Win it for 3 bluesilver ore on top of what you dig".
       expect(elite[0]!.place.tip.line, `act ${act}`).toContain(`Win it for ${harderPayWords(ore)} on top of what you dig`);
       for (const [w, h] of SIZE_GRID) {
@@ -270,12 +274,16 @@ describe("the run page as the place it is", () => {
         expect(harder[0]).toContain(`>${HARDER}<`);
         expect(harder[0], `act ${act}: the ore's tag`).toContain(`data-pay="${ore.n}"`);
         expect(harder[0], `act ${act}: the ore's number`).toContain(`+${ore.n}`);
-        for (const word of beyond) expect(harder[0], `act ${act}: ${word}`).toContain(html(word));
+        const tag = harder[0]!.slice(harder[0]!.indexOf(`data-pay="${ore.n}"`));
+        expect(tag.slice(0, tag.indexOf(">")), `act ${act}: the ore's ink`).toContain(`--ore-fill:${metalInk(ore.metal)}`);
+        // Its label says what its face draws by marks (LN118: the pay's words are its tile's, label's or tooltip's).
+        expect(harder[0], `act ${act}: its label`).toContain(`aria-label="${html(`${elite[0]!.place.tip.title}, a harder fight for ${oreWords}`)}"`);
+        for (const word of beyond.filter((w) => w !== oreWords)) expect(harder[0], `act ${act}: ${word}`).toContain(html(word));
         // Its words as a reader of the page joins its text (the walker's textContent): "Harder" and each pay word apart,
         // never run together ("HarderThe shield-bearer's shield" lost "the").
         const text = harder[0]!.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&").toLowerCase();
         const said = new Set(text.split(/[^\p{L}\p{N}]+/u));
-        for (const word of [HARDER, ...beyond]) for (const x of word.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((y) => y !== "")) expect(said, `act ${act}: "${x}" in "${text}"`).toContain(x);
+        for (const word of [HARDER, String(ore.n), ...beyond.filter((w) => w !== oreWords)]) for (const x of word.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((y) => y !== "")) expect(said, `act ${act}: "${x}" in "${text}"`).toContain(x);
         const plain = buttonsWith(page, { "data-move-on": "dig" }).filter((b) => !b.includes('data-way="elite"'));
         expect(plain.length, `act ${act}`).toBe(cells.length - 1);
         for (const b of plain) {
@@ -339,6 +347,47 @@ describe("the run page as the place it is", () => {
       expect(cover[0]).toContain(`background:${coverOf(act)}`);
     }
     expect(coverOf(2)).not.toBe(coverOf(3));
+  });
+
+  // T7 r11 fixer, 2026-12-11 (looker-screen 9): at a layer's edge a way stands two columns off Wren, and once taken the dug
+  // path was drawn as a jump: the cell dug at row 3, column 2, and Wren at row 4, column 4. The tunnel goes through.
+  it("draws the tunnel through to a cell dug two columns off the one above it", () => {
+    expect(passageOf(2, 4)).toEqual([3]);
+    expect(passageOf(4, 1)).toEqual([3, 2]);
+    expect(passageOf(2, 3)).toEqual([]);
+    expect(passageOf(null, 4)).toEqual([]);
+    const cell = { kind: "fight" as const, glyph: "fight" as const, tip: { title: "Dug", line: "You fought your way through here." }, col: 2, pays: [] };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const grid = (cols: readonly number[]) =>
+      renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(DigGrid, { layer: { passed: cols.map((col) => ({ ...cell, col })), open: [] }, act: 2, rows: 6, size: 40 })));
+    const rowsOf = (page: string) => page.split('class="row"').slice(1);
+    const jumped = rowsOf(grid([2, 2, 4]));
+    expect(jumped[1]).not.toContain('data-cell="passage"');
+    expect((jumped[2]!.match(/data-cell="passage"/g) ?? []).length).toBe(1);
+    // The passage stands between the two: the row reads rock, rock, rock, passage, Wren (with the edge's rock first).
+    const order = [...jumped[2]!.matchAll(/data-cell="(passage|dug)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["passage", "dug"]);
+    expect(grid([2, 3, 2])).not.toContain('data-cell="passage"');
+  });
+
+  // T7 r11 fixer, 2026-12-11 (looker-first-timer F2): on Act 2's run page at 1440 by 900 the meadow's green turf showed
+  // at the right beside the King's Stair's layer (x 860 to 1180, y 450 to 495): the cover stopped at the layer's top, and
+  // the section's turf runs lower than that at its right. The cover reaches the turf's foot.
+  it("covers the meadow's turf to its foot beside a layer below the meadow", () => {
+    for (const act of [2, 3])
+      for (const [w, h] of [
+        [1440, 900],
+        [1024, 768],
+      ] as const) {
+        const page = render(eliteBoard(act), w, h);
+        const art = tagsWithAttr(page, "data-art").find((t) => t.includes('data-art="bg/run"'))!;
+        const px = (tag: string, prop: string): number => Number(new RegExp(`(?:^|;)${prop}:(-?[\\d.]+)(?:px)?(?:;|$)`).exec(/ style="([^"]*)"/.exec(tag)?.[1] ?? "")?.[1] ?? NaN);
+        const k = px(art, "width") / SECTION.plate.w;
+        const turf = px(art, "top") + SECTION.turfFoot * k;
+        const cover = tagsWithAttr(page, "data-section-cover")[0]!;
+        expect(Number.isFinite(turf), `act ${act} at ${w}x${h}: the section's place`).toBe(true);
+        expect(px(cover, "height"), `act ${act} at ${w}x${h}`).toBeGreaterThanOrEqual(turf);
+      }
   });
 
   // T7 r9 p1 fixer, 2026-12-11 (looker-first-timer F9): with Names on, the ways were pictures with no word but the

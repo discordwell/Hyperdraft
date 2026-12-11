@@ -28,7 +28,7 @@ import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_FIRST, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextWords, offerWords } from "../views.tsx";
+import { FORGE_FIRST, FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords } from "../views.tsx";
 import { dugNow, oreWords } from "../bar.tsx";
 import { layerOf } from "../grid.tsx";
 import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pressCard } from "../fight.tsx";
@@ -1378,6 +1378,60 @@ describe("the page after a fight won", () => {
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
     for (const page of [p, p2]) expect(page).not.toContain("You have");
   });
+
+  // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
+  // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
+  // stood. With nothing on offer the forge says why, in place of its invitation.
+  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+    const s = frame("reward");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
+    const before = renderStore(store);
+    expect(before).toContain(html(FORGE_LINE));
+    expect(before).not.toContain("data-forge-short");
+    const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
+    expect(store.press(offer.key)).toBeNull();
+    store.settleNow();
+    expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
+    const page = renderStore(store);
+    expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
+    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
+    expect(page).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(page).not.toContain(html(FORGE_LINE));
+  });
+});
+
+describe("a hand drawn with Names on", () => {
+  // T7 r11 fixer, 2026-12-11 (looker-screen 4): False Dawn's "Turned to stone" and "Night thing" were one run no line
+  // broke inside, so with Names on its line ran past the face and its hit fell outside it. Drawn with Names on, the hand's
+  // faces break between their marks; with Names off they keep each mark with what it names.
+  it("lets False Dawn's face break between its stone and its night thing", () => {
+    const groupsOf = (labels: boolean): string[] => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant", labels });
+      // The Old Country's hand of eight with Names on, its first card made False Dawn.
+      const s = frame("names-faces");
+      if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+      const uid = s.inner.screen.enc.piles.hand[0]!.uid;
+      const deck = { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: kindId("pail") } };
+      store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } });
+      const page = renderStore(store, 1024, 768);
+      // Each glyph group's own markup, to the close of its span (its marks' names are spans inside it).
+      return page.split("data-glyph-group").slice(1).map((g) => {
+        let depth = 1;
+        for (const m of g.matchAll(/<span\b|<\/span>/g)) {
+          depth += m[0] === "</span>" ? -1 : 1;
+          if (depth === 0) return g.slice(0, m.index);
+        }
+        return g;
+      });
+    };
+    const stoneWithNight = (gs: readonly string[]) => gs.some((g) => g.includes('data-glyph="stone"') && g.includes('data-glyph="night"'));
+    expect(stoneWithNight(groupsOf(true)), "Names on").toBe(false);
+    expect(groupsOf(true).some((g) => g.includes('data-glyph="stone"'))).toBe(true);
+    expect(stoneWithNight(groupsOf(false)), "Names off").toBe(true);
+  });
 });
 
 describe("the rings on the face, when the Work as laid closes them", () => {
@@ -1530,7 +1584,10 @@ describe("a reward whose choice opens the next fight at once", () => {
     expect(tagsWith(page, { "data-next-fight": "" })).toHaveLength(1);
     // The act's last fight by name, as a sentence a person would say (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
     expect(page).toContain(html(nextWords(o.next!)));
-    expect(nextWords(o.next!)).toBe("The Great Tor, the last fight of this act, starts as soon as you take a card or skip.");
+    // T7 r11 fixer, 2026-12-11 (looker-screen 3): in few words, its tooltip saying when it starts; the sentence held the
+    // reward at 46 words at rest against its 30.
+    expect(nextWords(o.next!)).toBe("Last fight: The Great Tor");
+    expect(nextTip(o.next!)).toEqual({ title: "The Great Tor", line: "The last fight of this act. It starts as soon as you take a card or skip." });
     // The warning stands by the forge, in the page's own size, never its smallest (looker-screen 3).
     const forge = page.slice(page.indexOf('data-region="forge"'));
     expect(forge).toContain(html(FORGE_FIRST));
@@ -1568,8 +1625,15 @@ describe("a reward whose choice opens the next fight at once", () => {
     const heal = r.state.inner.run.hp - x.inner.run.hp;
     expect(heal).toBeGreaterThan(0);
     expect(o.next?.heal).toBe(heal);
-    expect(nextWords(o.next!)).toBe(`Act one is over, and you get back ${heal} more health. Act two starts as soon as you take a card or skip.`);
-    expect(render(x)).toContain(html(nextWords(o.next!)));
+    // T7 r11 fixer, 2026-12-11 (looker-screen 3): the act's end in four words and its heal as a mark by the health glyph,
+    // with the sentence in its tooltip; as sentences the page held 49 words at rest against its 30, two heals in a row.
+    expect(nextWords(o.next!)).toBe("Act one is over.");
+    expect(nextTip(o.next!)).toEqual({ title: "Act two", line: `It starts as soon as you take a card or skip, and you get back ${heal} more health.` });
+    const page = render(x);
+    expect(page).toContain(html(nextWords(o.next!)));
+    const mark = tagsWith(page, { "data-act-heal": String(heal) });
+    expect(mark).toHaveLength(1);
+    expect(mark[0]).toContain(`aria-label="${html(nextTip(o.next!).line)}"`);
   });
 });
 
@@ -1661,8 +1725,10 @@ describe("the reward after a fight that healed Wren", () => {
     const got = o.inner.run.hp - 30;
     expect(got, "the fight's end heals her").toBeGreaterThan(0);
     const page = renderStore(store);
-    expect(tagsWith(page, { "data-healed": "" })).toHaveLength(1);
-    expect(page).toContain(html(healedWords(got)));
+    // A mark by the health glyph on the line that says the fight was won, its sentence its label and tooltip (T7 r11 fixer,
+    // 2026-12-11, looker-screen 3).
+    expect(tagsWith(page, { "data-healed": String(got) })).toHaveLength(1);
+    expect(page).toContain(`aria-label="${html(healedWords(got))}"`);
     // Taking the card leaves the reward: the run page says nothing of it.
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();

@@ -452,7 +452,8 @@ function silhouette(key: string): Drawn {
  * (2026-12-11: the style's six, and the Great Tor and the Thaw of round 9's built batch). A figure the built route adds
  * is measured the same way, and the look test fails until its line is here.
  */
-const FINAL_ASPECT: Readonly<Record<string, number>> = { player: 0.681, delve_wolf: 1.321, delve_crawler: 1.464, delve_household: 0.449, delve_stowe: 0.518, smith: 0.373, delve_tor: 0.783, delve_thaw: 1.253 };
+// T7 r11 fixer (2026-12-11, looker-first-timer F1): Act 1's Risen Stone, Digger and Woken Bear, built from their models.
+const FINAL_ASPECT: Readonly<Record<string, number>> = { player: 0.681, delve_wolf: 1.321, delve_crawler: 1.464, delve_household: 0.449, delve_stowe: 0.518, smith: 0.373, delve_tor: 0.783, delve_thaw: 1.253, delve_stone: 0.5, delve_noonman: 0.519, delve_bear: 1.132 };
 
 /** A stand-in's, width over height of its grid with the keyline's margin. */
 const familyAspect = (f: Family): number => {

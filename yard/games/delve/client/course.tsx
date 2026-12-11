@@ -20,7 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
@@ -30,7 +30,7 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
+import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -307,7 +307,8 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   // The tier its last fire is at, as the block's mark says it.
   const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === laid.uid).map((f) => f.tier);
   const whole = c === undefined ? null : faceOf(c, laid.uid, o.inner, width, tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[laid.uid], o.turn?.scales[laid.uid] ?? null);
-  const faced = whole === null ? null : { ...whole, face: laidFace(whole.face) };
+  const names = useSnap().shell.settings.labels;
+  const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   const tip = useTip(laidWords(o, laid.uid, faced?.said ?? null));
   if (faced === null) return null;
@@ -565,13 +566,20 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   );
 }
 
+/**
+ * A press of Work shuts the tooltip open over it, so the Work's replay plays with nothing over the foes' chips and the
+ * forecast. T7 r11 fixer (2026-12-11, looker-screen 5): Work's tooltip stayed open through 33 of 34 replays at 1024 and
+ * 76 of 76 at 1440, over the Ice Cave's chips; the shell closes no tooltip on a press (ask T7-tip-press, for every game).
+ */
+export const workPressed = (): void => tips.clear();
+
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
       WORK
     </ActionButton>
   );

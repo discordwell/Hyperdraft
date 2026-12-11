@@ -92,8 +92,12 @@ export type DelveObs = {
   readonly paid?: OrePay | null;
 };
 
-/** Ore a harder fight pays beyond what is dug in it: its count, and how a person says it ("3 bluesilver ore"). */
-export type OrePay = { readonly n: number; readonly says: string };
+/**
+ * Ore a harder fight pays beyond what is dug in it: its count, how a person says it ("3 bluesilver ore"), and its metal,
+ * whose ink its glyph is filled with as the bar's is (T7 r11 fixer, 2026-12-11, looker-first-timer F4: the Thing in the
+ * Lake's "+4" wore bluesilver's ink and said lake-iron).
+ */
+export type OrePay = { readonly n: number; readonly says: string; readonly metal: number };
 
 /**
  * The fight a reward's choice opens at once: its name, whether it is its act's boss, and the act it begins when it is the
@@ -279,6 +283,8 @@ export type Pay = {
    * with its metal ("3 bluesilver ore"; LN117, 2026-12-11, the maintainer).
    */
   readonly says?: string;
+  /** Ore's metal, whose ink fills its glyph (looker-first-timer F4, T7 r11). */
+  readonly metal?: number;
 };
 export type Cell = {
   readonly kind: CellKind;
@@ -469,7 +475,7 @@ export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
  * unread (ask T3-moves-order), and the run page offering the harder way beside plain ones (screen.harder-way: "record
  * a frame of the run page with the harder way on offer"). Each moment the script misses is listed with why.
  */
-export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", rewardOneWay: "reward-one-way" } as const;
+export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", rewardOneWay: "reward-one-way", rewardPaid: "reward-paid", rewardBoss: "reward-boss", rewardActEnd: "reward-act-end", namesFaces: "names-faces" } as const;
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the

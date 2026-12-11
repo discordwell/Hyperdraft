@@ -18,15 +18,15 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { OreCount, TopBar, metalName } from "./bar.tsx";
+import { OreCount, TopBar, metalInk, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { COLS, HARDER, RunSection, Tag, layerOf, placeOfAct, sectionFit } from "./grid.tsx";
 import { RUN } from "./skin.tsx";
-import type { DelveObs, Model, Next, OrePay, Shape } from "./shape.tsx";
+import type { DelveObs, GlyphName, Model, Next, OrePay, Shape } from "./shape.tsx";
 import { CONTROL, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
-import { faceOf, playedGame, sceneOf } from "./table.tsx";
+import { faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -50,9 +50,10 @@ const bare = CARD_BUTTON;
 function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation }) {
   const f = faceOf(props.face, props.uid, props.o);
   const tip = useTip(f.said);
+  const names = useSnap().shell.settings.labels;
   return (
     <ActionButton actionKey={props.k} tip={tip} style={bare}>
-      <Card face={f.face} w={CARD.w} h={CARD.h} zone={ZONE.reward} tips kindWord={false} />
+      <Card face={faceFor(f.face, names)} w={CARD.w} h={CARD.h} zone={ZONE.reward} tips kindWord={false} />
     </ActionButton>
   );
 }
@@ -61,9 +62,10 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number;
 function DeckCard(props: { readonly card: CardView; readonly o: Observation }) {
   const f = faceOf(props.card, props.card.uid, props.o);
   const tip = useTip(f.said);
+  const names = useSnap().shell.settings.labels;
   return (
     <span {...tip} style={{ display: "inline-flex" }}>
-      <Card face={f.face} w={CARD.w} h={CARD.h} zone={ZONE.deck} tips kindWord={false} />
+      <Card face={faceFor(f.face, names)} w={CARD.w} h={CARD.h} zone={ZONE.deck} tips kindWord={false} />
     </span>
   );
 }
@@ -216,15 +218,17 @@ function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised:
           <span data-forge-first="" style={{ fontSize: "var(--fs-md)" }}>
             {FORGE_FIRST}
           </span>
+        ) : props.offers.length === 0 && props.short != null ? (
+          // With nothing on offer the forge says why, in place of its invitation: after a raise that left too little ore
+          // for another it still read "Raise a card with ore." over the raised tile alone, with nothing to say why no raise
+          // was offered (T7 r11 fixer, 2026-12-11, looker-rules 7; it said why only while no tile stood).
+          <span data-forge-short="" className="small">
+            {props.short}
+          </span>
         ) : (
           <span className="small">{FORGE_LINE}</span>
         )}
       </span>
-      {tiles === 0 && props.short != null && (
-        <span data-forge-short="" className="small">
-          {props.short}
-        </span>
-      )}
       <div data-forge-tiles={tiles} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${TILE.w}px)`, gap: 10, minHeight: Math.min(rows * TILE.h + (rows - 1) * 10, Math.max(TILE.h + 4, props.maxH)), alignContent: "start", maxHeight: Math.max(TILE.h + 4, props.maxH), overflowY: "auto", overflowX: "hidden", padding: 2 }}>
         {props.raised !== null && <RaisedTile card={props.raised} o={props.o} />}
         {props.offers.map((f) => (
@@ -272,47 +276,45 @@ const NEXT_H = 24;
 /** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
 const RELIC_H = 300;
 
-/**
- * The reward's line when its choice opens the next fight at once: the fight by name, and, while the forge offers a raise,
- * that the forge comes first (T7 r6 fixer, 2026-12-09, looker-first-timer F2: after every other fight the run page showed
- * the forge again, and before the Great Tor a card taken began the boss with the raise lost).
- */
-/** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10). */
+/** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it. */
 export const healedWords = (n: number): string => `You get back ${n} health.`;
 
 /**
- * The fight a reward's choice opens, said as a person would: the next act by its number, the act's last fight by its
- * name, any other as the next fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8: "Salt-Eels starts as soon as you
- * take a card or skip" read as a broken sentence, and it was the only word that Act 1 was over).
+ * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
+ * fight by name, any other as the next fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8: "Salt-Eels starts as
+ * soon as you take a card or skip" read as a broken sentence, and it was the only word that Act 1 was over). T7 r11
+ * fixer (2026-12-11, looker-screen 3): as whole sentences the reward before the Great Tor held 46 words at rest and the
+ * one at the act's end 49, against the reward's own 30 (facts.tsx `budgets`), and the act's end said two heals in a row;
+ * the heal the act's end gives back is now a mark by the health glyph beside these words (`NextFight`).
  */
 export function nextWords(next: Next): string {
-  const when = "starts as soon as you take a card or skip.";
-  // The act's end said, and what it gives back (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6).
-  if (next.act !== null) {
-    const ended = `Act ${actWord(next.act - 1)} is over`;
-    const heal = next.heal ?? 0;
-    return `${heal > 0 ? `${ended}, and you get back ${heal} more health.` : `${ended}.`} Act ${actWord(next.act)} ${when}`;
-  }
-  if (next.boss) return `${next.name}, the last fight of this act, ${when}`;
+  if (next.act !== null) return `Act ${actWord(next.act - 1)} is over.`;
+  if (next.boss) return `Last fight: ${next.name}`;
   // LN117 (2026-12-11, the maintainer): a fight the run goes straight on to, with no run page between, is named here,
-  // in few words: the reward holds 30 at rest (facts.tsx `budgets`), and its tags and tooltip say the rest (`nextTip`).
+  // in few words, and its tags and tooltip say the rest.
   return `Next: ${next.name}`;
 }
 
-/** The tooltip of that line: when the fight starts, and for a harder one that it is and what it pays, as its way on the run page says it. */
+/** The tooltip of that line: when the next fight starts, what the act's end gives back, and for a harder fight that it is and what it pays, as its way on the run page says it. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
+  const when = "starts as soon as you take a card or skip";
+  if (next.act !== null) {
+    const heal = next.heal ?? 0;
+    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
+  }
+  if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.` };
   const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
-  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} starts as soon as you take a card or skip.${pays}` };
+  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${pays}` };
 }
 
 /**
  * What a harder fight paid, as its reward's tooltip says it (LN117 (1), 2026-12-11, the maintainer: its ore is "named on
  * the reward and on its way before it is taken"; LN45 (3), the owner: "if you're fighting tougher enemies, you get
- * something for it"). At rest the reward draws the word "Harder" and the ore's number by its glyph.
+ * something for it"). At rest the reward draws the ore's number by its glyph (`Gain`).
  */
 export const paidWords = (ore: string): string => `The harder fight paid ${ore} on top of what you dug.`;
 
-/** The tags of a harder fight on a reward: the word the run page marks its way with, and its ore by the glyph and a number. */
+/** The tags of the harder fight a reward's choice opens: the word the run page marks its way with, and its ore by the glyph and a number. */
 function HarderTags(props: { readonly pay: OrePay | null }) {
   return (
     <>
@@ -322,7 +324,7 @@ function HarderTags(props: { readonly pay: OrePay | null }) {
       {props.pay !== null && (
         <>
           {" "}
-          <Tag glyph="ore" ring="var(--hot)" attrs={{ "data-pay": String(props.pay.n) }}>
+          <Tag glyph="ore" ring="var(--hot)" metal={props.pay.metal} attrs={{ "data-pay": String(props.pay.n) }}>
             {`+${props.pay.n}`}
           </Tag>
         </>
@@ -331,27 +333,42 @@ function HarderTags(props: { readonly pay: OrePay | null }) {
   );
 }
 
-/** A harder fight's reward: that it was one, and the ore it paid. */
-function Paid(props: { readonly pay: OrePay }) {
-  const tip = useTip({ title: "A harder fight", line: paidWords(props.pay.says) });
+/**
+ * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
+ * no ring and no word, its sentence a tooltip. T7 r11 fixer (2026-12-11, looker-screen 2, 3): a harder fight's pay stood
+ * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
+ * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
+ */
+function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string }) {
+  const tip = useTip(props.says);
+  const ink = props.metal === undefined ? undefined : metalInk(props.metal);
+  const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span {...tip} data-harder-paid="" className="row" style={{ gap: 6, alignItems: "center", justifyContent: "center", height: NEXT_H }}>
-      <HarderTags pay={props.pay} />
+    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill }}>
+      <Glyph name={props.glyph} size={props.size} />
+      <span>{`+${props.n}`}</span>
     </span>
   );
 }
 
-/** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way. */
+/** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
 function NextFight(props: { readonly next: Next }) {
   const tip = useTip(nextTip(props.next));
-  const straight = props.next.act === null && !props.next.boss;
+  const heal = props.next.act === null ? 0 : (props.next.heal ?? 0);
   return (
-    <span {...(straight ? tip : {})} data-next-fight="" className="row" style={{ gap: 6, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+    <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
       {props.next.harder !== undefined && <HarderTags pay={props.next.harder} />}
+      {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} />}
     </span>
   );
 }
+
+/**
+ * The reward's line over the cards offered. T7 r11 fixer (2026-12-11, looker-screen 3): "Take a card for your deck." held
+ * three words the page shows (the cards, and Skip beside them) on every reward, the reward over its 30 at rest.
+ */
+export const TAKE_LINE = "Take a card.";
 
 /** The run page's line under the place's name: what the player does here, and why. */
 export const RUN_LINE = "Choose your way down to the king.";
@@ -516,23 +533,22 @@ function Reward(props: Props) {
   const next = o.next ?? null;
   const healed = props.model.healed ?? 0;
   const paid = o.paid ?? null;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - (paid === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). */}
-      <h2 data-won="" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
-        You won the fight.
-      </h2>
-      {healed > 0 && (
-        <span data-healed="" className="small" style={{ lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
-          {healedWords(healed)}
-        </span>
-      )}
-      {paid !== null && <Paid pay={paid} />}
+      <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
+        <h2 data-won="" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
+          You won the fight.
+        </h2>
+        {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
+        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />}
+        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
+      </span>
       {next !== null && <NextFight next={next} />}
       {cards.length > 0 && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-          Take a card for your deck.
+          {TAKE_LINE}
         </span>
       )}
       {cards.length > 0 && (

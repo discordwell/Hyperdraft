@@ -1079,8 +1079,30 @@ const NBSP = "\u00a0";
 export const held = (part: string): string => part.replaceAll(" ", NBSP);
 
 /**
+ * A part of a face line cut before each mark of another kind than the one before it, so a line may break between two
+ * marks that Names writes out: False Dawn's "{stone} {night} {hit}10" was one group, which with Names on ran "Turned to
+ * stone Night thing" past the face and put "Hit 10" outside it, and Drive Home's "Cairn" after "Hit 5/10/20" was cut to
+ * "Cai" (T7 r11 fixer, 2026-12-11, looker-screen 4). A mark keeps the number and words that follow it (`held`), and a
+ * run of one mark (the width's blocks) stays one group.
+ */
+export function byMark(part: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  let last: string | null = null;
+  for (const m of part.matchAll(/\{glyph:([^}]+)\}/g)) {
+    if (last !== null && m[1] !== last) {
+      out.push(part.slice(from, m.index));
+      from = m.index;
+    }
+    last = m[1]!;
+  }
+  out.push(part.slice(from));
+  return out.map((x) => x.trim()).filter((x) => x !== "");
+}
+
+/**
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
- * 5), what it does, what it digs. A line breaks only between its groups.
+ * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
  */
 export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
@@ -1099,6 +1121,17 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return parts.map(held).join(" ");
+}
+
+/**
+ * A card's face as it is drawn with Names on (`names`), each group of its line cut by mark (`byMark`), so a line breaks
+ * between two marks whose names are written out; with Names off the line is as `faceLine` holds it, a mark kept with
+ * what it multiplies or names ("3× spike all" stays one group; cut by mark at a reward card's width, "3×" stood at one
+ * line's end and its spike at the next's).
+ */
+export function faceFor(face: CardFace, names: boolean): CardFace {
+  if (!names) return face;
+  return { ...face, text: face.text.split(" ").flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
 }
 
 /**

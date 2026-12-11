@@ -420,27 +420,56 @@ export function script(variant: string | null = null): { readonly frames: readon
   // looker-screen 1). LN117 (2) (2026-12-11, the maintainer): that page is gone, the run goes straight on from the
   // reward (engine.tsx `packStep`), and the reward names the fight and what a harder one pays. The frame is that reward.
   // The way there is fought with Wren's health raised, as `fill` is no Hard player; the page is drawn with her own.
-  moment("a day with one way on, on Hard", () => {
+  //
+  // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the run goes on from there to the act's end, and the rewards it meets
+  // are frames too, each with Wren's own health: the reward after the harder fight it went straight on to, which says
+  // what that fight paid; the reward before the act's last fight; and the reward of that fight, at the act's end. No
+  // frame held them, so no check read the paid ore drawn as the next fight's tags, or the 46 and 49 words at rest.
+  moment("a day with one way on, on Hard, and the act's rewards after it", () => {
     const start = run("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
     const tough = { hp: 999, maxHp: 999 };
+    const shown = (x: S): S => health(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
+    const got = new Set<string>();
     let s = fightOut(health(start, tough), 16);
-    for (let i = 0; i < game.content.economy.daysPerAct; i++) {
+    let harder = false;
+    for (let i = 0; i < 2 * game.content.economy.daysPerAct && got.size < wanted.length; i++) {
       if (s.inner.screen.screen !== "reward") throw new Missed(`a fight ended on ${s.inner.screen.screen}, not the reward`);
-      const next = engine.observe(s).next ?? null;
-      if (next !== null && !next.boss && next.act === null) {
-        push(FRAME.rewardOneWay, health(s, own));
-        return;
+      const o = engine.observe(s);
+      const next = o.next ?? null;
+      // A reward is one frame: the paid one where the harder fight paid, else by the fight its choice opens.
+      const id = harder && o.paid != null ? FRAME.rewardPaid : next === null ? null : next.act !== null ? FRAME.rewardActEnd : next.boss ? FRAME.rewardBoss : FRAME.rewardOneWay;
+      if (id !== null && !got.has(id)) {
+        push(id, id === FRAME.rewardOneWay ? health(s, own) : shown(s));
+        got.add(id);
       }
+      if (next?.act != null) break;
+      // The reward's skip: straight on to the fight it names, else the run page and a plain way, so the board forces its
+      // harder fight on the day it must.
       s = press(s, innerKey(s, "skipCard"));
+      if (s.inner.screen.screen === "encounter") {
+        harder = game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
+        s = fightOut(health(s, tough), 30);
+        continue;
+      }
       if (s.inner.screen.screen !== "board") throw new Missed(`the reward led to ${s.inner.screen.screen}, not the run page`);
       const ways = waysOn(s);
       const way = ways.find((w) => !w.elite) ?? ways[0];
-      s = fightOut(press(health(s, tough), way?.key ?? innerKey(s, "walkBeat")), 16);
+      harder = way?.elite === true;
+      s = fightOut(press(health(s, tough), way?.key ?? innerKey(s, "walkBeat")), 30);
     }
-    throw new Missed("the run on Hard never came to a day with one way on");
+    const lost = wanted.filter((w) => !got.has(w));
+    if (lost.length > 0) throw new Missed(`the run on Hard never came to ${lost.join(", ")}`);
   });
+
+  // A hand of the cards whose face lines run longest, with Names on, at the narrowest cards a hand deals, the Old
+  // Country's eight (T7 r11 fixer, 2026-12-11, looker-screen 4): Drive Home's "Cairn" was cut to "Cai", and no frame drew
+  // a hand with Names on, so no photograph or check read it. False Dawn is not in it: with Names on its five marks' names
+  // need more lines than a hand's card holds at 1024 and 1280, which the shell's fit cannot make room for (ask
+  // T7-names-fit-room); it is drawn whole on the reward and in the hand from 1440 up.
+  moment("the longest faces, with Names on", () => push(FRAME.namesFaces, enter(fight(15), { variant, deck: kinds("drive", "temper", "fold", "sledge", "burst", "grain", "hone", "cairn") }), ["names:on"]));
 
   // Synthesis 9.1, turn by turn, on its own deck (the first hand the Drystone Wall, the Cairn, Drive Home, a Pick, the
   // Mattock and Swing Through): the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight is

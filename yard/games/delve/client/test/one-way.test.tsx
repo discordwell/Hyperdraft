@@ -25,6 +25,7 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
 import { engine, onlyWay } from "../engine.tsx";
+import { metalInk } from "../bar.tsx";
 import { HARDER, hereOf } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
@@ -145,7 +146,7 @@ describe("a day with one way on (LN117 (2))", () => {
       expect(line).toContain(html(`Next: ${name}`));
       if (isHarder(a.after)) {
         const pay = harderPay(game, fightOf(a.after).id)!;
-        expect(next.harder).toEqual({ n: pay.n, says: harderPayWords(pay) });
+        expect(next.harder).toEqual({ n: pay.n, says: harderPayWords(pay), metal: pay.metal });
         expect(nextTip(next)).toEqual({ title: name, line: `A harder fight. It starts as soon as you take a card or skip. Win it for ${harderPayWords(pay)} on top of what you dig.` });
         expect(line).toContain(`>${HARDER}<`);
         expect(line).toContain(`data-pay="${pay.n}"`);
@@ -194,12 +195,27 @@ describe("what a harder fight paid, on its reward (LN117 (1))", () => {
       const page = render(a.to);
       if (isHarder(a.before)) {
         const pay = harderPay(game, fightOf(a.before).id)!;
-        expect(a.after.paid).toEqual({ n: pay.n, says: harderPayWords(pay) });
+        expect(a.after.paid).toEqual({ n: pay.n, says: harderPayWords(pay), metal: pay.metal });
         expect(paidWords(harderPayWords(pay))).toBe(`The harder fight paid ${harderPayWords(pay)} on top of what you dug.`);
-        const tag = page.slice(page.indexOf("data-harder-paid"), page.indexOf("</span></span>", page.indexOf("data-harder-paid")));
-        expect(tag).toContain(`>${HARDER}<`);
+        // T7 r11 fixer, 2026-12-11 (looker-screen 2): the pay stood alone on a line as "Harder" and "+3" in the rose-ringed
+        // tags, over "Next: Bear in the Hill", the pair that marks the next fight harder, so it read as Bear in the Hill's
+        // mark. It is the ore gained, on the line that says the fight was won: its number and its glyph in its metal's
+        // ink, no ring and no "Harder".
+        const at = page.indexOf("data-harder-paid");
+        // On the won line: after its heading, inside the row that holds it.
+        const row = page.lastIndexOf('<span class="row"', page.indexOf("data-won"));
+        expect(at, "the pay is on the won line").toBeGreaterThan(page.indexOf("data-won"));
+        expect(page.indexOf("</h2>", row)).toBeLessThan(at);
+        const tag = page.slice(page.lastIndexOf("<span", at), page.indexOf("</span></span>", at));
         expect(tag).toContain(`data-pay="${pay.n}"`);
+        expect(tag).toContain(`aria-label="${html(paidWords(harderPayWords(pay)))}"`);
         expect(tag).toContain(`+${pay.n}`);
+        expect(tag).toContain(`--ore-fill:${metalInk(pay.metal)}`);
+        expect(tag).not.toContain(HARDER);
+        expect(tag).not.toContain("data-harder=");
+        expect(tag).not.toContain("var(--hot)");
+        // It stands before the line that names the next fight, never under it as that fight's tags.
+        if (page.includes("data-next-fight")) expect(at).toBeLessThan(page.indexOf("data-next-fight"));
       } else {
         expect(a.after.paid ?? null).toBeNull();
         expect(page).not.toContain("data-harder-paid");

@@ -18,6 +18,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
+import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
@@ -282,7 +283,13 @@ describe("the names a player hears", () => {
     const leads = o.inner.screen.view === "board" ? o.inner.screen.leads : [];
     const follows = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [{ key: l.key, lead: l.action.action.lead }] : []));
     expect(follows.length).toBeGreaterThan(0);
-    for (const f of follows) expect(engine.name(o, f.key)).toBe(leads.find((l) => l.lead === f.lead)!.title);
+    // A harder way's name says it is harder and what it pays (T7 r11 fixer, 2026-12-11; LN118).
+    for (const f of follows) {
+      const t = game.content.leads[f.lead]!.target;
+      const more = t.kind === "case" ? harderPay(game, t.case) : null;
+      const title = leads.find((l) => l.lead === f.lead)!.title;
+      expect(engine.name(o, f.key)).toBe(more === null ? title : `${title}, a harder fight for ${harderPayWords(more)}`);
+    }
     // No lead left: the board offers the way on (the chassis's walkBeat).
     const none = { ...board, inner: { ...board.inner, run: { ...board.inner.run, leads: [] } } };
     const on = engine.observe(none);

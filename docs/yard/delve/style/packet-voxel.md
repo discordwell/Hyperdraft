@@ -99,6 +99,14 @@ hue is azure on the meadow, with emerald within five points of it, cyan on the S
 | Keld | `figures/smith.vox` | broad; a plum dress with the sleeves rolled, a teal apron, a grey bun, a hammer | 1.17 |
 | The Great Tor (Act 1's boss) | `figures/delve_tor.vox` | a crag with shoulders: a hunched heap of stepped slate-blue rock on two short pillars; its shoulders are two boulders above a face that is only a brow ledge with the King's gold eyes under it; short forelimbs end in fists of blocks; a pale stepped peak on its crown, the hill's turf over its shoulders, moss in its lee; the King's rose ore glows in the crack down its middle | 1.54 |
 | The Thaw (Act 1's elite) | `figures/delve_thaw.vox` | a low, long-headed beast whose hind half is still frozen in a block of the cave's ice, which it drags; deep teal hide, a pale ruff, a ridge of ice shards leaning back along its spine, ice claws and teeth, pale lit eyes, melt running down the block | 1.21 tall, about 1.5 long |
+| Risen Stone (Act 1) | `figures/delve_stone.vox` | a standing stone got up to walk: a tall stepped slab of slate-blue rock on two short block legs, a smaller slab askew for a head with one pale lit eye in a crack, frost on its top, moss in its seams, block fists; it goes back to stone when it falls | 1.07 |
+| Digger (Act 1) | `figures/delve_noonman.vox` | stooped and pale lilac, long in the arm, a hood of dark violet hair, eyes shut in a pale face, a stone pick on a dark haft (with a contact frame) | 0.94 |
+| Woken Bear (Act 1) | `figures/delve_bear.vox` | heavy and humped at the shoulder, slate-blue with a paler chest and muzzle, small dark ears, frost in its coat, pale lit eyes and claws; rears up to strike | 0.86 tall, about 1 long |
+
+Every foe of Act 1 is built (T7 r11, 2026-12-11: the Risen Stone, the Digger and the Woken Bear were the last three
+stand-ins of the act the owner plays first). The foes of Acts 2 and 3 but the crawler and the King's folk still stand
+in (section 8): the eels, the Lake Serpent, the Stair Watch, the Coiled Shell-Beast, the Mason, the Menders and the
+Lamp-eater.
 
 A figure's file is named for its content id, so the art check's coverage counts it. The King's content id is still
 `delve_stowe`; the story keeps every foe's key.

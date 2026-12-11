@@ -183,7 +183,14 @@ function innerName(o: Observation, key: ActionKey): string {
       return "Dig on";
     case "follow": {
       const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
-      return lead?.title ?? "Dig there";
+      const title = lead?.title ?? "Dig there";
+      // A harder way's name, its aria-label, says what its face draws by marks: that it is harder and the ore it pays,
+      // with its metal, as its tooltip says it. As its title alone the label hid "Harder" and "+3" from a screen reader,
+      // and the harness's reading of the page, which reads a way's label and not its tooltip's line, found no pay drawn
+      // (T7 r11 fixer, 2026-12-11; LN118: the pay's words are the ones its tile, label or tooltip draws).
+      const t = game.content.leads[a.lead]?.target;
+      const more = t?.kind === "case" ? harderPay(gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name }), t.case) : null;
+      return more === null ? title : `${title}, a harder fight for ${harderPayWords(more)}`;
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
@@ -260,7 +267,7 @@ function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observatio
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
 function orePay(g: ReturnType<typeof played>, c: string): OrePay | null {
   const more = harderPay(g, c);
-  return more === null ? null : { n: more.n, says: harderPayWords(more) };
+  return more === null ? null : { n: more.n, says: harderPayWords(more), metal: more.metal };
 }
 
 /**

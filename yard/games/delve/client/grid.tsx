@@ -23,7 +23,8 @@ import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf, payWords } from "../../../packages/sim/src/fight-pay.ts";
 import { game } from "../content/index.ts";
-import { harderPay, harderPayWords } from "../mechanics/course/forge.ts";
+import { harderPay } from "../mechanics/course/forge.ts";
+import { metalInk } from "./bar.tsx";
 import { PLACES } from "../mechanics/types.ts";
 import { art, look } from "./art.tsx";
 import { RUN } from "./skin.tsx";
@@ -134,27 +135,31 @@ function payWordsOf(c: CaseId | null): readonly string[] {
   return def === undefined ? [] : payWords(game, payOf(game, def));
 }
 
-/** A pay's word with its glyph: gold by its number, the game's word for a power as a card, any other a thing it gives. */
+/**
+ * A pay's word with its glyph: gold by its number, the game's word for a power as a card, a module's own pay (the
+ * course's ore for a harder fight: core `Mechanic.pays`, LN118) by its number beside the ore's glyph in its metal's ink
+ * and said with its metal, any other a thing it gives.
+ */
 function payOfWord(c: CaseId, word: string): Pay {
   const p = payOf(game, cases[c]!);
   if (p.goldSpent && word === String(p.gold)) return { glyph: "gold", word };
   if (word === wordsOf(game).power) return { glyph: "card", word };
+  const own = p.own?.find((x) => x.words === word);
+  // T7 r11 fixer (2026-12-11, LN118): the ore is the harness's reading of the course's pay, so the page draws what
+  // screen.harder-way reads and the two cannot drift. It was the course's `harderPay` drawn beside that reading, which,
+  // once the course said its pay, would have drawn the ore twice, once as a relic.
+  if (own !== undefined) return { glyph: "ore", word: String(own.n), says: `${own.words} on top of what you dig`, ...metalOf(c) };
   return { glyph: "relic", word };
+}
+
+/** The metal a harder fight's ore is paid in (course/forge.ts `harderPay`), for its glyph's ink. */
+function metalOf(c: CaseId): { readonly metal?: number } {
+  const more = harderPay(game, c);
+  return more === null ? {} : { metal: more.metal };
 }
 
 /** A pay as a tooltip's sentence says it: gold with its word, ore as it says itself, a thing's name with "the" in lower case mid-sentence. */
 const payLine = (p: Pay): string => p.says ?? (p.glyph === "gold" ? `${p.word} gold` : p.word.replace(/^The /, "the "));
-
-/**
- * The ore a harder fight pays beyond what is dug in it (LN117, 2026-12-11, the maintainer; LN45 (3)): the course's own
- * pay (course/forge.ts `harderPay`), which the harness's reading of a fight's pay does not hold (packages/sim/src/
- * fight-pay.ts: "what a module pays in its own code is not data here"; ask T7-pay-module), drawn as its number beside
- * the ore's glyph and said with its metal.
- */
-function orePayOf(c: CaseId): readonly Pay[] {
-  const more = harderPay(game, c);
-  return more === null ? [] : [{ glyph: "ore", word: String(more.n), says: `${harderPayWords(more)} on top of what you dig` }];
-}
 
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
@@ -213,7 +218,9 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[], from
   const width = Math.max(COLS, ways.length);
   const start = waysStart(ways.length, width, from);
   return ways.map(({ key, case: c, ...w }, i) => {
-    const pays = w.kind !== "elite" || c === null ? [] : [...orePayOf(c), ...payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x))];
+    // Its ore first: what every harder fight pays (LN117 (1)), then what this one pays besides.
+    const all = w.kind !== "elite" || c === null ? [] : payWordsOf(c).filter((x) => !plain.has(x)).map((x) => payOfWord(c, x));
+    const pays = [...all.filter((p) => p.glyph === "ore"), ...all.filter((p) => p.glyph !== "ore")];
     const tip = pays.length === 0 ? w.tip : { ...w.tip, line: `${w.tip.line} Win it for ${pays.map(payLine).join(" and ")}.` };
     return { key, place: { ...w, tip, pays, col: start + i } };
   });
@@ -267,6 +274,10 @@ export const SECTION = {
   shaft: 845,
   face: { y: 410, h: 432 },
   foot: 856,
+  // The turf's lowest row, at the section's right (454 at x 1300 to 1360; 397 at its left): it runs below the face's
+  // top there, so a cover cut at the face's top let the meadow's turf show beside Act 2's layer (T7 r11 fixer,
+  // 2026-12-11, looker-first-timer F2; read off the final with PIL).
+  turfFoot: 456,
 } as const;
 
 /** The gap between cells: the section's own seam between blocks, in its keyline. */
@@ -376,13 +387,32 @@ function Hollow(props: { readonly cell: Cell; readonly size: number; readonly he
   );
 }
 
+/**
+ * A block cut through sideways to reach a cell dug more than one column from the one above it: hollow, as the dug cell
+ * it leads to is, with no mark. T7 r11 fixer (2026-12-11, looker-screen 9): at a layer's edge a way stands two columns
+ * off Wren (`waysStart`), and the dug path was drawn as a jump, its tunnel broken.
+ */
+function Passage(props: { readonly size: number }) {
+  return <div aria-hidden="true" data-cell="passage" style={box(props.size, { background: "var(--game-hollow)" })} />;
+}
+
+/** The columns a row's dug cell is reached through from the row above's: those strictly between the two. */
+export function passageOf(above: number | null, col: number): readonly number[] {
+  if (above === null || Math.abs(col - above) <= 1) return [];
+  const step = col > above ? 1 : -1;
+  return Array.from({ length: Math.abs(col - above) - 1 }, (_, i) => above + step * (i + 1));
+}
+
 /** The word a harder way wears on its face (packet section 8: "Harder", with what it pays by name beside it). */
 export const HARDER = "Harder";
 
 /** A tag hung from a way's face: a word, or a pay's glyph and its word. */
-export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>>; readonly metal?: number | undefined }) {
+  // Ore's glyph takes its metal's ink, as the bar's does (T7 r11 fixer, 2026-12-11, looker-first-timer F4).
+  const ink = props.metal === undefined ? undefined : metalInk(props.metal);
+  const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2 }}>
+    <span className="small" {...props.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke-hair) solid ${props.ring}`, borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1.2, ...fill }}>
       {props.glyph !== undefined && <Glyph name={props.glyph} size={14} />}
       {props.children}
     </span>
@@ -429,7 +459,7 @@ function OpenCell(props: { readonly open: Open; readonly size: number; readonly 
           {c.pays.map((p) => (
             <Fragment key={p.word}>
               {" "}
-              <Tag glyph={p.glyph} ring={ring} attrs={{ "data-pay": p.word }}>
+              <Tag glyph={p.glyph} ring={ring} metal={p.metal} attrs={{ "data-pay": p.word }}>
                 {p.glyph === "gold" || p.glyph === "ore" ? `+${p.word}` : p.word}
               </Tag>
             </Fragment>
@@ -473,7 +503,10 @@ export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: n
   const below = Math.max(0, rows - dig - 1);
   return (
     <div data-region="grid" className="col" style={{ gap: GAP, alignItems: "center", flex: "none", ...props.style }}>
-      {passed.map((d, i) => row(`passed-${i}`, (col) => (col === d.col ? <Hollow key={col} cell={d} size={s} here={i === dig - 1} /> : <Solid key={col} size={s} at={{ row: i, col, rows }} />)))}
+      {passed.map((d, i) => {
+        const through = passageOf(i === 0 ? null : passed[i - 1]!.col, d.col);
+        return row(`passed-${i}`, (col) => (col === d.col ? <Hollow key={col} cell={d} size={s} here={i === dig - 1} /> : through.includes(col) ? <Passage key={col} size={s} /> : <Solid key={col} size={s} at={{ row: i, col, rows }} />));
+      })}
       {row("dig", (col) => {
         const c = inLayer(col) ? open.find((x) => x.place.col === col) : undefined;
         return c === undefined ? <Shut key={col} size={s} at={{ row: dig, col, rows }} /> : <OpenCell key={col} open={c} size={s} at={{ row: dig, col, rows }} />;
@@ -486,6 +519,12 @@ export function DigGrid(props: { readonly layer: RunLayer<Cell>; readonly act: n
     </div>
   );
 }
+
+/**
+ * How far down the cover over the meadow's section reaches: to the turf's foot (`SECTION.turfFoot`), past the face's top
+ * where the turf runs lower than it; the layer's window is drawn over it.
+ */
+export const coverHeight = (fit: SectionFit): number => Math.max(0, fit.window.y, Math.ceil(fit.plate.y + SECTION.turfFoot * fit.k));
 
 /** The rock over an act's layer below the meadow: the section's own band for that depth, shut (skin.tsx `RUN`). */
 export const coverOf = (act: number): string => RUN.shut[Math.min(RUN.shut.length - 1, Math.max(0, act - 1))]!;
@@ -507,7 +546,7 @@ export function RunSection(props: { readonly layer: RunLayer<Cell>; readonly act
         {/* Below the meadow the section's sky, turf and house are covered by the act's own rock, a stand-in until the
             art run builds a section for each act: the King's Stair's page drew the meadow's house over its layer (T7 r9 p1
             fixer, 2026-12-11, looker-screen 9; B5.27-run-page). */}
-        {props.act > 1 && <div data-section-cover={props.act} style={{ position: "absolute", left: 0, right: 0, top: 0, height: Math.max(0, win.y), background: coverOf(props.act) }} />}
+        {props.act > 1 && <div data-section-cover={props.act} style={{ position: "absolute", left: 0, right: 0, top: 0, height: coverHeight(fit), background: coverOf(props.act) }} />}
       </div>
       <DigGrid
         layer={props.layer}

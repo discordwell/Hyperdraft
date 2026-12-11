@@ -27,10 +27,13 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
-import { afterLine, dropper, foeLineItems, foeWords, handCardBox, openingBox, openingRoom, waitingWords } from "../fight.tsx";
+import type { Refusal } from "../fight.tsx";
+import { afterLine, dropper, foeLineItems, foeWords, handCardBox, openingBox, openingRoom, refuser, waitingWords } from "../fight.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { workPressed } from "../course.tsx";
 import type { Waiting } from "../table.tsx";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
@@ -305,6 +308,28 @@ describe("a card's face", () => {
       expect(first, def.name).toBe("{glyph:width}".repeat(Math.max(1, width)));
       expect(second, def.name).toBe("{glyph:tier}1");
     }
+  });
+
+  // T7 r11 fixer, 2026-12-11 (looker-screen 4): a group a line could not break inside held two kinds of mark, so with
+  // Names on False Dawn's "Turned to stone Night thing" ran 30 to 50 px past its face and its "Hit 10" fell outside it,
+  // and Drive Home's "Cairn" after "Hit 5/10/20" was cut to "Cai". With Names on a group holds one kind of mark; with
+  // Names off a mark stays with what it multiplies or names.
+  it("holds one kind of mark to a group with Names on, and keeps an op whole with Names off", () => {
+    const kindsIn = (group: string) => new Set([...group.matchAll(/\{glyph:([^}]+)\}/g)].map((m) => m[1]));
+    const faceOfData = (d: NonNullable<ReturnType<typeof data>>, width: number, tier: number) => ({ uid: 0, title: "", text: faceLine(d, tier, width, t), kind: "skill" as const, rarity: "common" as const, art: null, glyph: null, cost: null, upgraded: false });
+    for (const def of Object.values(game.content.cards)) {
+      const d = cardData(game, def.id);
+      if (d === null) continue;
+      const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
+      for (const tier of [1, 3]) for (const group of faceFor(faceOfData(d, width, tier), true).text.split(" ")) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);
+    }
+    const named = (n: string) => faceFor(faceOfData(data(n)!, 1, 1), true).text.split(" ");
+    expect(named("False Dawn")).toEqual(expect.arrayContaining(["{glyph:stone}", "{glyph:night}"]));
+    expect(named("Drive Home")).toContain("{glyph:cairn}");
+    // Names off: as faceLine holds it.
+    const plain = faceOfData(data("False Dawn")!, 1, 1);
+    expect(faceFor(plain, false)).toBe(plain);
+    expect(faceLine(data("Drive Home")!, 1, 1, t).split(" ").some((g) => g.includes("{glyph:hit}") && g.includes("{glyph:cairn}"))).toBe(true);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 3): a face line broke at any space, so Drystone Wall's "+5" and Chisel's
@@ -918,13 +943,32 @@ describe("a drop and a key", () => {
     expect(said).toHaveLength(1);
   });
 
+  // T7 r11 fixer, 2026-12-11 (looker-first-timer F6): at 1024 by 768 the block's tooltip, opened as the card was dragged
+  // over it and saying the same, stood over the refusal's line and left "...ock 1" of it. The refusal shuts it.
+  it("shuts the tooltip open over the block as it says why the block refuses a card", () => {
+    tips.show(tips.id(), { title: "Block 1", line: "Drystone Wall is already on block 1" }, {} as HTMLElement, false);
+    expect(tips.get()).not.toBeNull();
+    let shown: Refusal | null = null;
+    refuser((f) => (shown = f(shown)))("Drystone Wall is already on block 1", 0);
+    expect(tips.get()).toBeNull();
+    expect(shown).toEqual({ why: "Drystone Wall is already on block 1", at: 0, n: 1 });
+    refuser((f) => (shown = f(shown)))("block 3 is frozen", 2);
+    expect(shown).toEqual({ why: "block 3 is frozen", at: 2, n: 2 });
+  });
+
   it("works the row on W while Work is legal, and only then (M32)", () => {
     const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
+    // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
     expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
+    expect(tips.get()).toBeNull();
+    tips.show(tips.id(), { title: "Work", line: "Everything on the course fires." }, {} as HTMLElement, false);
+    workPressed();
+    expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
     expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
     expect(views.keys!(key("w", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);

@@ -9,11 +9,12 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { fightPays, makeBot, payWords, publicModel } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseFaults } from "../mechanics/course/data.ts";
+import { course } from "../mechanics/course/index.ts";
 import { forgePrice, harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { CourseState, CourseTuning, DelveTuning } from "../mechanics/types.ts";
@@ -94,6 +95,40 @@ describe("a harder fight pays (LN117)", () => {
     const w0 = won(6, none);
     expect(total(w0.ore)).toBe(w0.dug);
     expect(w0.said).toEqual([]);
+  });
+
+  // LN118 (2026-12-11, the maintainer): the course says as data what its close pays (core `Mechanic.pays`), read off the
+  // same `harderPay`, so the harness's reading of a fight's pay (screen.harder-way, fights.harder-pays) counts the ore.
+  // Without it the reading found the Ice Cave paying "nothing beyond a plain way that a word could draw".
+  it.each([
+    [6, 0],
+    [13, 1],
+    [19, 2],
+    [2, null],
+    [7, null],
+  ])("says for fight %i what its close pays, and the harness reads it (LN118)", (n, place) => {
+    const id = fightId(n);
+    const said = course.pays?.(pack, id);
+    expect(said, "the course states pays").toBeDefined();
+    const w = won(n);
+    const paidMore = total(w.ore) - w.dug;
+    expect(paidMore, "the close pays what pays says").toBe(said!.reduce((a, p) => a + p.n, 0));
+    const read = fightPays(pack).find((f) => f.case === id)!;
+    if (place === null) {
+      expect(said).toEqual([]);
+      expect(read.pay.own ?? []).toEqual([]);
+      return;
+    }
+    const pay = harderPay(pack, id)!;
+    expect(said).toEqual([{ what: "ore", n: t.harderOre[place], words: harderPayWords(pay) }]);
+    expect(read.pay.own).toEqual(said);
+    expect(payWords(pack, read.pay)).toContain(harderPayWords(pay));
+  });
+
+  it("says what another tuning pays, as its close pays it (LN118)", () => {
+    const five = withCourse({ harderOre: [5, 4, 6] });
+    expect(course.pays?.(five, fightId(6))).toMatchObject([{ what: "ore", n: 5 }]);
+    expect(course.pays?.(withCourse({ harderOre: [0, 0, 0] }), fightId(6))).toEqual([]);
   });
 
   it("is checked as the tuning's other lists are: three whole numbers, none below 0", () => {

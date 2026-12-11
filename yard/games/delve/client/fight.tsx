@@ -28,16 +28,16 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusChip, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
-import { Chip, Course } from "./course.tsx";
+import { Chip, Course, workPressed } from "./course.tsx";
 import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -562,10 +562,23 @@ export function pressCard(turn: CourseTurn | null, aim: number | null, uid: numb
 }
 
 /** The shown line under the course when a block refuses a card: the course's own words. */
-type Refusal = { readonly why: string; readonly at: number; readonly n: number };
+export type Refusal = { readonly why: string; readonly at: number; readonly n: number };
 
 const REFUSAL_MS = 2600;
 const REFUSAL_W = 300;
+
+/**
+ * What says a refusal: the line by the block, and the tooltip then open shut, so the two do not stack. T7 r11 fixer
+ * (2026-12-11, looker-first-timer F6): at 1024 by 768, the Lampstone dropped on a block the Drystone Wall held, the
+ * block's tooltip, opened as the card was dragged over it and saying the same, stood over the line and left "...ock 1"
+ * of it.
+ */
+export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number) => void {
+  return (why, block) => {
+    tips.clear();
+    set((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+  };
+}
 
 /** Where a refusal's words stand: over the forecast's row, centred on the block, kept inside the page. */
 function refusalBox(l: FightLayout, block: number): { readonly left: number; readonly top: number; readonly width: number } {
@@ -620,6 +633,7 @@ export function Fight(props: Props) {
   const latest = useRef(m);
   latest.current = m;
   const store = useStore();
+  const names = useSnap().shell.settings.labels;
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   useEffect(() => {
     if (refusal === null) return;
@@ -642,7 +656,7 @@ export function Fight(props: Props) {
   const after = fired === 0 ? (o.turn?.after ?? null) : null;
   const turn = m.obs?.turn ?? null;
   const act = (key: ActionKey) => send({ kind: "act", key });
-  const say = (why: string, block: number) => setRefusal((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+  const say = refuser(setRefusal);
   const foes = standing(m);
   // Whether the row as laid holds a light: a night thing's mark on the Fell says what it does to it.
   const lights = rowLights(o);
@@ -662,7 +676,9 @@ export function Fight(props: Props) {
   const hand = v.hand.flatMap((h) => {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
-    return onCourse.has(uid) || c === undefined ? [] : [{ uid, faced: faceOf(c, uid, o.inner, widths[uid]) }];
+    if (onCourse.has(uid) || c === undefined) return [];
+    const f = faceOf(c, uid, o.inner, widths[uid]);
+    return [{ uid, faced: { ...f, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
   const dealt = v.turn > 0;
@@ -753,6 +769,7 @@ export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
+  workPressed();
   send({ kind: "act", key: KEY.work });
   return true;
 };

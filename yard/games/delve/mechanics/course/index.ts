@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTabl
 import type { Built, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
-import { forge, forgePrice, harderPay, harderPayWords, oreOf } from "./forge.ts";
+import { forge, forgePrice, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, liftedFirst, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -441,6 +441,9 @@ export const course: Mechanic = {
     },
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
+  // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
+  // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `harderPay`.
+  pays: harderPays,
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);

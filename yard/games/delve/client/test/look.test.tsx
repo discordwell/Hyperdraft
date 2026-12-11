@@ -234,6 +234,15 @@ describe("the figures", () => {
     expect(figureAspect("hero")).toBe(FINAL_ASPECTS["player"]);
   });
 
+  // T7 r11 fixer, 2026-12-11 (looker-first-timer F1; LN48: the figures are voxel-built): Act 1's Digger, Risen Stone
+  // and Woken Bear stood as flat stand-ins beside the voxel cast in the act the owner plays first. Every foe Act 1 deals
+  // is built, its idle, attack and hit each a final; the later acts' stand-ins are the art run's (G1, G3).
+  it("draws every foe of Act 1 from its built model, idle, attack and hit", () => {
+    const act1 = new Set(Object.values(game.content.cases).filter((c) => c.act === 1).flatMap((c) => c.enemies.map((e) => e.enemy as string)));
+    expect(act1.size).toBeGreaterThan(0);
+    for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
+  });
+
   it("draws every foe of the pack idle first, with its attack and its hit, each as a final or a stand-in", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);
