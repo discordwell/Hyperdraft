@@ -20,7 +20,7 @@ import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
 import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
-import { assets, render, tagsWith } from "../encounter/helpers.ts";
+import { assets, render, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { CASE_NAME_MS } from "../../src/shared/timeline/durations.ts";
@@ -206,8 +206,10 @@ describe("Her Mark on the client", () => {
     const screen = store.getSnapshot().obs!.screen;
     const panels = screen.view === "over" ? screen.ending.map((p) => p.panel) : [];
     expect(panels.slice(0, 3)).toEqual(["panel.ledger", "panel.end.court", "panel.doorstep_home"]);
+    // The ending plays through the cutscene player (story v2 K7), Augie's line beside his own face.
     store.showEnding(1);
-    const markup = render(store);
+    const markup = renderWithCutscene(store);
+    expect(tagsWith(markup, { "data-speech": "augie" })).toHaveLength(1);
     const narrated = tagsWith(markup, { "data-narrated": "true" });
     expect(narrated).toHaveLength(1);
     expect(plain(markup)).toContain("I swore to what I'd witnessed, and the court threw out every debt in his books.");

@@ -30,7 +30,7 @@ import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
-import { firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
+import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -128,8 +128,6 @@ export type Snapshot = {
   readonly caseName: CaseName | null;
   readonly actCard: ActCard | null;
   readonly beatPanel: BeatPanel | null;
-  /** How many of a won run's ending pictures (OverView.ending) have been shown; the account shows once all have. */
-  readonly endingShown: number;
   readonly resting: boolean;
   readonly closing: boolean;
   readonly staging: Staging;
@@ -304,7 +302,6 @@ export class Store {
   private caseName: CaseName | null = null;
   private actCard: ActCard | null = null;
   private beatPanel: BeatPanel | null = null;
-  private endingShown = 0;
   private resting = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
   private closing = false;
@@ -426,7 +423,6 @@ export class Store {
       caseName: this.caseName,
       actCard: this.actCard,
       beatPanel: this.beatPanel,
-      endingShown: this.endingShown,
       resting: this.resting,
       closing: this.closing,
       staging: this.staging,
@@ -553,8 +549,6 @@ export class Store {
 
   private begin(session: Session, beats: boolean): void {
     this.session = session;
-    // A session opened on a finished run (a save, a frame) shows its account; the ending's pictures play on `ending`.
-    this.endingShown = Number.MAX_SAFE_INTEGER;
     this.sessions++;
     this.appScreen = "game";
     this.room9 = false;
@@ -574,6 +568,7 @@ export class Store {
     this.page = 0;
     this.prologue = null;
     this.seam = null;
+    // A session opened on a finished run (a save, a frame) shows its account; the ending plays on `ending` (K7).
     this.cutscene = null;
     // What the last session's events or seam laid over the stage goes with it: an act card from a seam's act beat stood
     // over every save loaded after it (Her Mark 4a, the integrator: 28 frames under ACT TWO · BLACK WATER).
@@ -760,8 +755,12 @@ export class Store {
     this.emit();
   }
 
-  /** Shows a cutscene the run has seen at picture `panel`, as the notebook plays it (the graphics loop photographs each). */
+  /**
+   * Shows a cutscene the run has seen at picture `panel`, as the notebook plays it, or a won run's ending (the graphics
+   * loop photographs each).
+   */
   showCutscene(id: CutsceneId, panel: number): void {
+    if (id === "ending") return this.showEnding(panel);
     const c = this.session?.scene(id) ?? null;
     this.cutscene = c === null ? null : { ...c, at: Math.min(panel, c.panels.length - 1) };
     this.emit();
@@ -1052,8 +1051,9 @@ export class Store {
         this.beatPanel = { panel: e.panel };
       } else if (e.e === "turnStarted" || e.e === "encounterEnded") {
         this.beatPanel = null;
-      } else if (e.e === "ending") {
-        this.endingShown = 0;
+      } else if (e.e === "ending" && obs !== null) {
+        // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
+        this.cutscene = endingScene(obs);
       }
       if (e.e === "encounterStarted") {
         this.presentedScreen = "encounter";
@@ -1109,15 +1109,10 @@ export class Store {
     this.emit();
   }
 
-  /** The next of a won run's ending pictures (R9: each 2.5 s or until a press). */
-  nextEnding(): void {
-    this.endingShown++;
-    this.emit();
-  }
-
-  /** Shows ending picture `n` (the graphics loop photographs each); a number past the last shows the account. */
+  /** Shows the won run's ending at picture `n` (the graphics loop photographs each); a number past the last shows the account. */
   showEnding(n: number): void {
-    this.endingShown = n;
+    const obs = this.session?.obs() ?? null;
+    this.cutscene = obs === null ? null : endingScene(obs, n);
     this.emit();
   }
 
