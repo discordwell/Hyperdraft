@@ -28,7 +28,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pathIn } from "../packages/core/node/manifest.ts";
-import { defaultTuning, withNamedTuning } from "../packages/core/src/index.ts";
+import { defaultTuning, endingPanels, withNamedTuning } from "../packages/core/src/index.ts";
 // The places between cases are the client's city: the first game's, whose client is the one with its own build that
 // records frames by play (a game the shell draws stops above).
 import { DISTRICT_IDS, noirCity } from "../packages/content-noir/src/index.ts";
@@ -210,6 +210,16 @@ for (const n of [3, 4]) for (const k of [0, 1, n - 1]) targets.push({ name: `rit
 targets.push({ name: "foe:ashworths_reflection", need: false, test: (t) => has(t, "foe:ashworths_reflection") });
 targets.push({ name: "foe:graves", need: false, test: (t) => has(t, "foe:graves") });
 targets.push({ name: "case:the_civic_improvement_ball started-by", need: false, test: (t) => has(t, "case:the_civic_improvement_ball", "started-by") });
+// Her Mark 4d. C1: Dot out of the Ragman's vault, loft and cage, on her own figure behind Augie from the beat after the
+// gate step (the Vault's and the Roofs' beat 2, the Cage's beat 3), first turn and later. Item 1: Ashworth's face, cut
+// from his lectern figure, beside his line at the Ball. Item 5: Dunne's hat by Sluice Gate Nine's open wheel, drawn on
+// every frame of the case (its first turn is the flood's item above).
+for (const [form, beat] of [["sorkins_vault", 2], ["the_roofs", 2], ["the_ledger_cage", 3]] as const)
+  if (content.cases[form as keyof typeof content.cases] !== undefined) {
+    targets.push({ name: `${form} stands:dot beat ${beat} first turn`, need: false, test: (t) => t.first && has(t, `case:${form}`, `beat:${beat}`, "turn-start", "stands:dot") });
+    targets.push({ name: `${form} stands:dot later beat`, need: false, test: (t) => has(t, `case:${form}`, "stands:dot") && Number(t.tags.find((x) => x.startsWith("beat:"))!.slice(5)) > beat });
+  }
+targets.push({ name: "case:the_civic_improvement_ball line:ashworth", need: false, test: (t) => has(t, "case:the_civic_improvement_ball", "line:ashworth") });
 
 /** Three forms of the last boss to sample (four pieces answering the candle and the bell; three, the candle and the chant; four, the bell and the chant). */
 const HOUSE_FORMS = ["the_ashworth_house_bell_candle_chalk", "the_ashworth_house_candle_chant", "the_ashworth_house_bell_chant_chalk"].filter((h) => content.cases[h as keyof typeof content.cases] !== undefined);
@@ -379,6 +389,24 @@ function placeFrames(from: readonly Frame[]): Frame[] {
       out.push(derive(first, "seam-heal", ["screen:heal", "seam:heal"]), derive(first, "seam-act", ["screen:act-card", "seam:act"]));
     }
   }
+  // Story v2 K7: the won run's ending, every picture through the cutscene player (`cutscene:ending`, `panel:<n>`,
+  // `ending:<picture>`), drawn from a won frame: as played, and with each flag the ending's pictures read toggled, so
+  // every picture it can show is drawn (the last image alone, and with Joe, by `joe_put_down`).
+  const won = from.find((f) => f.tags.includes("screen:won"));
+  const last = content.acts[content.acts.length - 1];
+  if (won !== undefined && last?.ending !== undefined) {
+    const read = [...new Set(last.ending.flatMap((slot) => slot.flatMap((c) => c.when.flatMap((w) => (w.cond === "flag" ? [w.flag] : [])))))];
+    const variants = [{ id: "", flags: won.save.run.flags }, ...read.map((f) => ({ id: `.${f}`, flags: won.save.run.flags.includes(f) ? won.save.run.flags.filter((x) => x !== f) : [...won.save.run.flags, f] }))];
+    const seen = new Set<string>();
+    for (const v of variants) {
+      const save = { ...won.save, run: { ...won.save.run, flags: v.flags } };
+      endingPanels(game, save.run).forEach((p, n) => {
+        if (seen.has(`${n}:${p.panel}`)) return;
+        seen.add(`${n}:${p.panel}`);
+        out.push({ ...derive(won, `cutscene-ending-${n}${v.id}`, ["screen:cutscene", "cutscene:ending", `panel:${n}`, `ending:${p.panel.replace(/^panel\./, "")}`]), save });
+      });
+    }
+  }
   // Her Mark 4c (item 5): Down Number Nine's two closes, drawn from the morning after it: as played, and with Walt home
   // toggled (`walt_home`, the flag the close's picture reads), so the stencil shows on both (`close:<picture>`).
   const nine = from.find((f) => f.tags.includes("screen:office") && f.tags.includes("last:down_number_nine"));
@@ -414,7 +442,7 @@ if (missingNeeded > 0) {
   process.exit(1);
 }
 const places = placeFrames(taken);
-console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue, and the seams: screen:cutscene, seam:<beat>)`);
+console.log(`game:frames: ${places.length} frames of the places between cases drawn from them (screen:map, screen:district, screen:close, screen:file, screen:card, screen:prologue, the seams: screen:cutscene, seam:<beat>, and the ending: cutscene:ending)`);
 writeFrames(cached, [...taken, ...places]);
 copyFileSync(cached, OUT);
 // The record is whole: its rounds, and any left by a record of another state of the game, go.
