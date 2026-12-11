@@ -49,7 +49,7 @@ export type Plan = {
   readonly growth?: readonly string[];
   /**
    * How a card's own words say each count it grows with (harness unit HR-C, `mechanic.scales-said`): for each count the
-   * defining module's `scales` names, in the words `scales` gives it ("course:ore dug this fight", "turns"), the words of
+   * defining or the risk module's `scales` names, in the words `scales` gives it ("course:ore dug this fight", "turns"), the words of
    * a card's text that say the card grows with it, as a phrase read in any case ("for each ore dug this fight") or a
    * pattern (/goes up by \d+ each time it fires/). A card whose words say a count states it, and states no other.
    */
