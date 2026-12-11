@@ -17,8 +17,8 @@ to threaten you". What the harness now catches before you play, in every game:
   stage), and two cards that look alike but act differently get listed. A weak card no longer throws a round out.
 
 What it still misses: on your second game its own players are weak (its best wins 9 runs in 100, the game's own good
-player 45), so it holds its card numbers there instead of acting on them, Light the Room's among them. And it passes
-Aldous Stowe, the boss you called idle: it counts his wall-breaking and getting stronger as threats.
+player 45), so it holds its card numbers there instead of acting on them. And it passes Aldous Stowe, the boss you
+called idle: it counts his wall-breaking and getting stronger as threats.
 
 ---
 

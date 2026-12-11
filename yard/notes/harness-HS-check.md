@@ -14,8 +14,10 @@ passed to the course's value (A's runWorth, on a scratch wrap of the trunk's del
 
 ## The merge
 
-- `a8aee74d8` merged `origin/yard-hs-b`, `a697a654b` merged `origin/yard-hs-c`, both with no conflict. The trunk had
-  nothing past `6cdb9dd1b` until the final merge (below).
+- `a8aee74d8` merged `origin/yard-hs-b`, `a697a654b` merged `origin/yard-hs-c`, both with no conflict.
+  `3ed3a554c` merged `origin/yard-trunk` (the live games' records and delve's LN110 row): the ledger conflicted where
+  both sides appended rows, and was merged by row id from the merge base (C's four rows and LN110 kept; no row changed
+  on both sides).
 - The ledger, read row by row on both sides (`tools/rowdiff.py`): A touched no row; B bound LN74 (boss-threatens), LN75
   and LN77 (growth-pays), LN79, LN81, LN85, LN86, LN88 (dud-census), LN90 (player-cause); C added B5.29-page-says,
   -renders, -look-alike and -round-kept. No row was bound twice. `pnpm yard ledger check`: ok.
@@ -239,7 +241,17 @@ Both are in T5 (delve round 9, beast round 3). What their next stages meet once 
 
 ## Suites at the merged head
 
-(final run below)
+At `3ed3a554c` (the trunk merged; every later commit is notes), each run alone at one worker:
+
+- `harness/test` 457 of 457 (57 files); `harness/brief/test` 90; `harness/checks/story/test` 50 and 1 skipped;
+  `harness/intake/test` 129; `harness/test/dryrun` 38; `harness/test/stage` 68; `harness/test/lanes-run` 25;
+  `harness/checks/screen/test` 229; `harness/stop/test` 71.
+- The builders' sim and discover tests and `loops/typecheck.test.ts`: 56 of 56 (12 files).
+- `pnpm typecheck`: red only in `games/delve/client` and its test project, the trunk's own (`table.tsx`'s operation
+  table names "follow" and lacks "hitStanding": WHY note 13, delve's LN107).
+- `pnpm yard ledger check`: ok; against the live run folders, 0 note-id clashes.
+- One earlier run of the dry-run suite failed "advance run twice changes nothing" while I edited T5's text under it (a
+  brief changed between the two advances); run again after the edits, 38 of 38.
 
 ## Not held
 
