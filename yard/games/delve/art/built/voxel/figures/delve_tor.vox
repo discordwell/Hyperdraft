@@ -1,0 +1,148 @@
+# The Great Tor: Act 1's boss, the crag that stands in the hole on top of the hill by day and walks by night. A crag
+# with shoulders: a hunched heap of stepped rock on two short pillars, its shoulders two boulders higher than its face,
+# its face only a ledge of rock with the King's gold eyes under it, its forelimbs short and thick with fists of rough
+# blocks held in front. A stepped peak of pale rock on its crown, the hill's turf over its shoulders and moss in its
+# lee. The King's rose ore glows in the crack down its middle, where it splits when it falls. No head of its own and no
+# long hanging arms: a crag, not a giant. Faces +x.
+model delve_tor
+use palette
+
+colour torcrack #e889ad glow 0.55
+
+# The hips and the two pillars it walks on.
+part hips pivot 0 9 0
+  box -6 7 -8  12 6 16  nslate
+  box -7 9 -6  1 4 12  nslatedeep
+
+part legNear parent hips pivot 0 9 5
+  box -4 1 1  8 8 7  hillstone
+  box -5 0 1  10 2 8  nslate               # a broad flat foot, one slab
+  paint -5 0 1  10 1 8  nslatedeep
+
+part legFar like legNear mirror
+  paint -5 0 -9  10 9 8  nslate
+
+# The back of the crag: the heap, the two shoulder boulders and the stepped peak, the hill's turf over them.
+part back parent hips pivot -6 13 0
+  box -10 13 -9  10 13 18  ncrag
+  box -12 16 -6  2 8 12  hillstone          # a lump low on its back
+  box -9 25 -10  9 5 20  ncrag
+  box -11 22 -7  2 5 9  hillstone
+  box -7 23 3  12 9 10  ncrag               # the near shoulder, a boulder higher than the face
+  box -5 32 4  8 2 7  ncrag
+  box -7 23 -13  12 9 10  nhill             # the far shoulder, in shade
+  box -5 32 -11  8 2 7  nhill
+  box -8 29 -4  8 4 8  ncrag                # the ridge between them
+  box -2 26 -4  7 3 8  ncrag                # running down to the brow
+  box -7 33 -3  6 2 6  slatepale            # the peak, in steps
+  box -6 35 -2  4 2 4  slatepale
+  paint -7 31 3  12 1 10  turfdeep          # the hill's turf over the shoulders
+  paint -5 33 4  8 1 7  turf
+  paint -7 31 -13  12 1 10  turfdeep
+  paint -5 33 -11  8 1 7  turfdeep
+  paint -8 32 -4  8 1 8  turf
+  box -3 34 6  1 1 1  turflit
+  box 1 34 8  1 1 1  turflit
+  box -2 34 9  1 1 1  flower
+  box -6 33 -2  1 1 1  turflit
+  box -1 34 -9  1 1 1  turflit
+  paint -12 16 -6  2 8 12  mossrock         # moss in the lee of the crag
+  paint -11 22 -7  2 5 9  mossrock
+  paint -10 13 8  4 3 1  mossrock
+  paint -7 23 12  3 2 1  mossrock
+  paint -1 13 8  1 5 1  torcrack            # the crack down the middle, in steps up its near side
+  paint -2 17 8  1 4 1  torcrack
+  paint -1 21 8  1 5 1  torcrack
+  paint -1 23 12  1 4 1  torcrack
+  paint -2 26 12  1 5 1  torcrack
+
+# The front of the crag: the chest under the shoulders, split from the back down the middle.
+part front parent hips pivot 6 13 0
+  box 0 13 -8  7 11 16  ncrag
+  paint 0 13 -8  7 2 16  nslate
+  box 5 14 -6  3 6 12  hillstone
+  paint 0 13 7  1 10 1  torcrack
+
+# The face: a ledge of rock between the shoulders and lower than them, the gold eyes in the shade under it.
+part face parent back pivot 4 24 0
+  box 2 19 -4  7 8 8  hillstone
+  box 5 26 -5  6 2 10  slatepale            # the ledge, a heavy brow
+  box 4 18 -3  5 2 6  nslate                # the chin, a slab
+  paint 8 23 -4  1 3 8  nslatedeep          # the shade under the brow
+
+part eyes parent face pivot 8 24 0
+  box 9 23 1  1 2 2  villaineye
+  box 9 23 -4  1 2 2  villaineye
+
+part shut parent face pivot 8 24 0 hidden
+  box 9 23 1  1 1 2  nslate
+  box 9 23 -4  1 1 2  nslate
+
+# The forelimbs: short and thick, out of the shoulder boulders, each ending in a fist of rough blocks held in front.
+part armNear parent back pivot 0 29 13
+  box -3 18 12  7 11 6  hillstone
+  box -4 9 11  10 9 8  ncrag                # the fist
+  box -2 7 13  6 2 4  nslate
+  box -3 17 12  8 1 6  nslate
+  box 6 11 13  1 3 4  slatepale             # knuckles
+  box 6 15 13  1 2 4  slatepale
+
+part armFar like armNear mirror
+  paint -4 7 -20  12 22 9  nslate
+
+# idle: hunched and still as a crag, the fists held low in front, the face low to look down at you.
+pose idle
+  back     rz -4
+  face     rz -4
+  armNear  rz 16
+  armFar   rz 10
+
+# attack: the wind-up: it rears back and lifts both fists over its shoulders.
+pose attack
+  hips     rz 6
+  back     rz 10
+  front    rz 6
+  face     rz 10
+  armNear  rz 118
+  armFar   rz 104
+
+# contact: the slam: both fists brought down in front of it at a foe's chest, the crag bent into the blow.
+pose contact
+  hips     rz -6 dx 2
+  back     rz -16
+  front    rz -8
+  face     rz -6
+  armNear  rz 84
+  armFar   rz 70
+
+# hit: rocked back on its feet, the face thrown up, the eyes shut, the fists flung wide.
+pose hit
+  hips     rz 8 dx -2
+  back     rz 10
+  face     rz 16
+  eyes     hide
+  shut     show
+  armNear  rz 46
+  armFar   rz 60
+
+# recover: settling back into a crag.
+pose recover
+  hips     rz 3 dx -1
+  back     rz 2
+  face     rz 4
+  armNear  rz 28
+  armFar   rz 22
+
+# defeat: it falls apart into blocks: it cracks down the middle, the front tipping forward and the back half back, the
+# fists dropped and the face down among them. Never tipped over whole, no smoke.
+pose defeat
+  hips     dy -4
+  front    rz -40 dx 3 dy -2
+  back     rz 24 dx -4 dy -3
+  face     rz -34 dx 6 dy -9
+  eyes     hide
+  shut     show
+  armNear  rz 96 dx 4 dy -8
+  armFar   rz -70 dx -5 dy -8
+  legNear  rz -10
+  legFar   rz 12

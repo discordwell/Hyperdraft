@@ -1,10 +1,10 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.stone.attack.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.stone.attack.png",
  "prompt": "The reference image is this same figure standing still. Draw the same figure exactly as in the reference, with the same proportions, colours and every detail, in the pose below. A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. A risen stone of a frozen hill: a standing stone that has got up and walks. A tall, narrow slab of blue-grey slate, rounded at the top, leaning slightly forward, about twice as tall as it is wide. Two long, heavy stone arms hang from its upper sides, ending in rounded fists that reach below its middle. It has no legs; it stands on its own broad, rounded foot. A single seam of white quartz runs diagonally across its front from upper left to lower right. Two small hollow eyes set high, painted deep slate indigo. A few round spots of pale sage lichen on its shoulders, and frost-white paint along its top edge. Pose: the moment the blow lands. It leans far toward screen-left and brings its right fist down and forward at the full reach of its arm; the other arm swings back. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [
   {
-   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.stone.idle.png",
+   "path": "art-runs/yard-delve/style/draft-2/raw/char.stone.idle.png",
    "sha256": "0d00cccd23ebc0ad617e992818ce416e81c0293287085417d88c840e3d611ed0"
   }
  ],
@@ -13,8 +13,8 @@
  "mode": "RGBA",
  "sha256": "abd95c06a3dd66a7c8aeae84d598f32ea9bda75bd12f0a7e38c1c618c725700a",
  "generation_id": "7c421351-0919-4bda-9c4d-842ef8031a97",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-30-49-01a254fd-d0e0-7b82-84c0-49f548dd98ca.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254fd-d0e0-7b82-84c0-49f548dd98ca/exec-12623abe-fa2d-4dbe-a957-a9838e475181.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-30-49-01a254fd-d0e0-7b82-84c0-49f548dd98ca.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254fd-d0e0-7b82-84c0-49f548dd98ca/exec-12623abe-fa2d-4dbe-a957-a9838e475181.png",
  "wall_seconds": 71.5,
  "tool_seconds": 40.0
 }

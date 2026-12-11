@@ -1,5 +1,7 @@
 // The motion unit's tests (the T7 architect's plan, unit "motion"): what delve's cue table makes of a step's log, laid
 // out by the shell's own replay timeline (packages/shell/src/stage/timeline.ts), as the stage and the overlay receive it.
+// Real Works are played on LN109's starter (round 9, 2026-12-11: plain hits and guards, a Drystone Wall and a
+// Lampstone), with a reward card added to its deck where a test needs one.
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState, Observation } from "../../../../packages/core/src/index.ts";
@@ -10,6 +12,8 @@ import type { Laid as LaidCue } from "../../../../packages/shell/src/stage/timel
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
@@ -47,23 +51,47 @@ function beatsAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
 const mech = (ev: string, n = 1): DelveEvent => ({ e: "mech", by: COURSE, ev, n });
 
-/** The first Work of a new run on Wolves at the Fold, by the names of the cards laid, left to right from block 0. */
-function firstWork(names: readonly string[]): { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] } {
-  const s0: GameState = newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
-  const g = gameForRun(game, s0.run);
-  const o0 = observe(g, s0);
-  if (o0.screen.view !== "encounter") throw new Error("a run opens on a fight");
-  const hand = [...o0.screen.hand];
-  const row: Laid[] = names.map((name, at) => {
-    const i = hand.findIndex((h) => h.name === name);
-    if (i < 0) throw new Error(`no ${name} in the first hand`);
-    return { uid: hand.splice(i, 1)[0]!.uid, at };
+type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] };
+
+/**
+ * A new run on Wolves at the Fold played Work by Work: each call lays the cards named, left to right from block 0, out
+ * of the hand as it stands, and Works the row. The deck is LN109's starter with `extra` added (seed 1's first hand: a
+ * Drystone Wall, a Lampstone, two Braces, two Picks; with Struck Lode added, Struck Lode in place of a Pick).
+ */
+function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Work {
+  const tier = game.content.tuning.starterTier ?? 0;
+  const deck = extra.length === 0 ? {} : { deck: [...game.content.starterDeck, ...extra.map(kindId)].map((card) => ({ card, upgraded: false, tier })) };
+  let s: GameState = newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE, ...deck });
+  const g = gameForRun(game, s.run);
+  return (names) => {
+    const o = observe(g, s);
+    if (o.screen.view !== "encounter") throw new Error("the fight is over");
+    const hand = [...o.screen.hand];
+    const row: Laid[] = names.map((name, at) => {
+      const i = hand.findIndex((h) => h.name === name);
+      if (i < 0) throw new Error(`no ${name} in the hand`);
+      return { uid: hand.splice(i, 1)[0]!.uid, at };
+    });
+    const r = step(g, s, { t: "endTurn", payload: payloadOf(row) });
+    if (!r.ok) throw new Error(`the row was refused: ${JSON.stringify(r.rejected)}`);
+    const after = observe(g, r.state);
+    const shown: Log<DelveEvent> = [...(playerEvents(r.events, o, after) as readonly EventBlock[] as Log<GameEvent>), rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
+    const from: DelveView = { inner: playerView(s), row, fired: 0 };
+    s = r.state;
+    return { from, shown, after, row };
+  };
+}
+
+/** The first Work of a new run of the starter on Wolves at the Fold. */
+const firstWork = (names: readonly string[]): Work => fight()(names);
+
+/** The course's moments of a laid Work in order: a fire by its card and block (`fired 7@0`), any other by its name. */
+function courseMoments(laid: readonly LaidCue<Shape>[]): { readonly name: string; readonly c: LaidCue<Shape> }[] {
+  return laid.flatMap((c) => {
+    const e = eventOf(c);
+    if (e?.e !== "mech" || e.by !== COURSE) return [];
+    return [{ name: e.ev === "fired" ? `fired ${e.about?.card}@${e.about?.block}` : e.ev, c }];
   });
-  const r = step(g, s0, { t: "endTurn", payload: payloadOf(row) });
-  if (!r.ok) throw new Error(`the row was refused: ${JSON.stringify(r.rejected)}`);
-  const after = observe(g, r.state);
-  const shown: Log<DelveEvent> = [...(playerEvents(r.events, o0, after) as readonly EventBlock[] as Log<GameEvent>), rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
-  return { from: { inner: playerView(s0), row, fired: 0 }, shown, after, row };
 }
 
 describe("delve's cue table", () => {
@@ -78,7 +106,7 @@ describe("delve's cue table", () => {
   // The client template set an attack on its hit's own cue, so the stage struck at once and never wound up (the motion
   // unit, 2026-12-09). Each attack now starts on an earlier cue, and the replay holds it until its first blow lands.
   it.each(["off", "light", "lively"] as const)("winds Wren up on her fire's cue and lands the blow on the hit's, and a snap the same way (motion %s)", (level) => {
-    const w = firstWork(["Cairn", "Pick"]);
+    const w = firstWork(["Brace", "Pick"]);
     const laid = layOut(w.from, w.shown, w.after, level);
     const work = laid.filter((c) => inBlock(c, "endTurn"));
 
@@ -105,15 +133,15 @@ describe("delve's cue table", () => {
   });
 
   it("lights each block as it fires, and flies the laid cards that do not stand from their blocks", () => {
-    const w = firstWork(["Cairn", "Pick"]);
+    const w = firstWork(["Drystone Wall", "Pick"]);
     const laid = layOut(w.from, w.shown, w.after);
     const fires = laid.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "fired");
     expect(fires.length).toBe(2);
     for (const c of fires) expect(beatsOf(c, "hold")[0]?.ms).toBeGreaterThan(0);
 
-    const [cairn, pick] = w.row;
+    const [wall, pick] = w.row;
     const flights = laid.filter((c) => inBlock(c, "endTurn")).flatMap((c) => beatsOf(c, "card"));
-    expect(flights.filter((b) => b.uid === cairn!.uid)).toEqual([]);
+    expect(flights.filter((b) => b.uid === wall!.uid)).toEqual([]);
     expect(flights.filter((b) => b.uid === pick!.uid)).toEqual([{ beat: "card", uid: pick!.uid, from: "block:1", to: "discard" }]);
     const rest = flights.filter((b) => b.uid !== pick!.uid && b.from === "hand");
     expect(rest.length).toBeGreaterThan(0);
@@ -124,7 +152,7 @@ describe("delve's cue table", () => {
   // so a fire that strikes took the hold's time and not the blow's, and a Work took 4.3 s to watch at the median. A
   // fire that strikes now lasts as long as Wren's wind-up, at every motion level.
   it("holds a fire that strikes no longer than Wren's wind-up", () => {
-    const w = firstWork(["Cairn", "Pick"]);
+    const w = firstWork(["Brace", "Pick"]);
     for (const level of ["off", "light", "lively"] as const) {
       const laid = layOut(w.from, w.shown, w.after, level);
       const strikes = laid.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "fired" && beatsOf(c, "attack").some((b) => b.who === HERO));
@@ -134,7 +162,7 @@ describe("delve's cue table", () => {
   });
 
   it("gives each foe's act its attack before its blows, and a step into the light to an act that only rises", () => {
-    const w = firstWork(["Cairn", "Pick"]);
+    const w = firstWork(["Brace", "Pick"]);
     const laid = layOut(w.from, w.shown, w.after);
     const acts = laid.filter((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     expect(acts.length).toBeGreaterThan(0);
@@ -178,21 +206,17 @@ describe("delve's cue table", () => {
     expect(beatsAt(log, boss, view, won("card"))[0]).toEqual({ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" });
   });
 
-  // T7 r4 fixer, 2026-12-09 (looker-first-timer F3): the shell holds a fall 400 ms, and the stage's fall and going run
-  // past it, so the reward cut the fight away while its last foe stood at 0 health, with no frame of it falling.
-  it("holds the fight's page through its last foe's fall, and holds no other fall", () => {
+  // T7 r4 fixer, 2026-12-09 (looker-first-timer F3): the reward cut the fight away while its last foe stood at 0
+  // health, and the page held its last fall 900 ms. Since harness unit HI the shell's cut waits for every falling
+  // figure, and the page's own hold went (LN49; T7 r9, the motion unit, 2026-12-11).
+  it("holds no fall of its own: the shell's cut waits for the last foe's fall", () => {
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
     const first: DelveEvent = { e: "defeated", enemy: 1 as never, how: "killed" };
     const last: DelveEvent = { e: "defeated", enemy: 2 as never, how: "killed" };
     const log = [endTurn(first, last)];
     const reward = { run: {}, screen: { view: "reward", choice: { choice: "card", options: [], take: null } }, legal: [] } as unknown as Observation;
-    const still = { run: {}, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
-    const holds = (b: readonly Beat[]) => b.filter((x) => x.beat === "hold").map((x) => (x as { readonly ms: number }).ms);
-    // The last fall holds the page past the stage's fall and going: 120 ms to fall, 170 held, then drained, after the
-    // blow's pause and 60 ms (the shell's director).
-    expect(holds(beatsAt(log, last, view, reward))).toEqual([900]);
-    expect(holds(beatsAt(log, first, view, reward)), "a fall before the last").toEqual([]);
-    expect(holds(beatsAt(log, last, view, still)), "a fall in a fight that goes on").toEqual([]);
+    expect(beatsAt(log, last, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(2), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, first, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
   });
 
   it("flies a used-up card from its block to the exhausted pile, and leaves one that stands as the built thing", () => {
@@ -227,6 +251,10 @@ describe("delve's cue table", () => {
     };
     expect(swingOf(2)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(2)], swing: "throw" });
     expect(swingOf(1)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(1)], swing: "raise" });
+    // A thing beside the course stands on no block Wren could walk from: what it strikes is thrown, the front foe too
+    // (T7 r9, ask T4-beside).
+    const beside: DelveEvent = { e: "mech", by: COURSE, ev: "fired", n: 1, about: { card: 9 as never, block: -1 } };
+    expect(beatsAt([endTurn(beside, hitOn(1))], beside, view, null).find((b) => b.beat === "attack")).toMatchObject({ who: HERO, at: [foeFigure(1)], swing: "throw" });
   });
 
   // T7 r5 fixer, 2026-12-09 (looker-first-timer F4): Pail of Daylight struck each of three wolves, and Wren walked to
@@ -270,5 +298,72 @@ describe("delve's cue table", () => {
     const beats = beatsAt([endTurn(mech("fired"), dug)], dug, view, null);
     expect(beats).toContainEqual({ beat: "pose", who: HERO, pose: "contact" });
     expect(beats.some((b) => b.beat === "hold")).toBe(true);
+  });
+
+  // T7 r9, the motion unit, 2026-12-11 (asks T4-beside, T5-loosed-beat; results/T5/r9/p0/looker-screen.md V8: the run
+  // bar's ore turned "0 [+1]" with nothing on the course saying why). The starter's Lampstone holds its block only for
+  // the Work it is laid and then stands beside the course; Struck Lode stands on its block and shakes ore loose at each
+  // Work.
+  it("moves a Lampstone beside the course after its Work, holds Struck Lode's ore on its block, and fires what stands beside the course first", () => {
+    const next = fight(["lode"]);
+    const w1 = next(["Lampstone", "Struck Lode", "Pick"]);
+    const [lamp, lode, pick] = w1.row;
+    const one = layOut(w1.from, w1.shown, w1.after).filter((c) => inBlock(c, "endTurn"));
+    const m1 = courseMoments(one).filter((m) => /^(fired|loosed|rang|beside)/.test(m.name));
+    expect(m1.map((m) => m.name)).toEqual([`fired ${lamp!.uid}@0`, `fired ${lode!.uid}@1`, "loosed", "rang", `fired ${pick!.uid}@2`, "beside"]);
+    const [, , loosed, rang, , beside] = m1;
+    // The ore shaken loose holds on Struck Lode's moment, and its ring, that ore falling, holds nothing more.
+    expect(loosed!.c.beats).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
+    expect(loosed!.c.dur).toBeGreaterThan(0);
+    expect(rang!.c.beats).toEqual([]);
+    // After the Work the Lampstone flies from its block to beside the course; Struck Lode stands and never flies.
+    expect(beside!.c.beats).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    const flights = one.flatMap((c) => beatsOf(c, "card"));
+    expect(flights.filter((b) => b.uid === lamp!.uid)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(flights.filter((b) => b.uid === lode!.uid)).toEqual([]);
+
+    // The next Work: the Lampstone beside the course fires first, on a moment of its own and from no block, before the
+    // card on block 1; then Struck Lode shakes ore loose again. Nothing moves beside the course.
+    const w2 = next(["Pick"]);
+    const two = layOut(w2.from, w2.shown, w2.after).filter((c) => inBlock(c, "endTurn"));
+    const m2 = courseMoments(two).filter((m) => /^(fired|loosed|rang|beside)/.test(m.name));
+    expect(m2.map((m) => m.name)).toEqual([`fired ${lamp!.uid}@-1`, `fired ${w2.row[0]!.uid}@0`, `fired ${lode!.uid}@1`, "loosed", "rang"]);
+    const [lit, first] = m2;
+    expect(lit!.c.beats).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
+    expect(lit!.c.dur).toBeGreaterThan(0);
+    expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + lit!.c.dur);
+  });
+
+  // The Work moves what it built beside the course in the order it built them, left to right, and the `beside` event
+  // names neither card nor block: each is read off the row as laid by the module's own rule (standing.ts goesBeside).
+  it("flies each thing a Work moves beside the course from its own block, in the order it was built", () => {
+    const card = (uid: number, key: KindKey) => ({ uid, card: kindId(key) });
+    const obs = { run: { tuning: null, deck: [card(1, "lamp"), card(2, "pick"), card(3, "temper")] }, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
+    const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 2 }], fired: 0 };
+    const first = mech("beside");
+    const second = mech("beside");
+    const log = [endTurn(mech("fired"), mech("built"), mech("fired"), mech("fired"), mech("built"), first, second)];
+    expect(beatsAt(log, first, view, obs)).toEqual([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
+    expect(beatsAt(log, second, view, obs)).toEqual([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);
+  });
+
+  // LN39 (1): with motion off nothing winds up, and still no blow lands before the attack it is part of.
+  it("lands every blow at or after its attack with motion off", () => {
+    const next = fight(["lode"]);
+    let attacks = 0;
+    for (const names of [["Lampstone", "Struck Lode", "Pick"], ["Pick"]]) {
+      const w = next(names);
+      const laid = layOut(w.from, w.shown, w.after, "off");
+      laid.forEach((c, i) => {
+        for (const a of beatsOf(c, "attack")) {
+          if (a.hits <= 0) continue;
+          attacks++;
+          const blow = laid.slice(i + 1).find((x) => beatsOf(x, "hit").some((h) => a.at.includes(h.who)));
+          expect(blow, `${a.who}'s attack on ${a.at.join(", ")}`).toBeDefined();
+          expect(blow!.at).toBeGreaterThanOrEqual(c.at);
+        }
+      });
+    }
+    expect(attacks).toBeGreaterThan(0);
   });
 });

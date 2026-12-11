@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 30.6 of 250 agent-hours planned; 38 model runs (not planned); most: T3 9.2 of 8.9, T5 6.3 of 8.9, T7 5 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 33.8 of 250 agent-hours planned; 38 model runs (not planned); most: T3 9.2 of 8.9, T7 8.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 41 rows; 38 taken, 3 placed, 0 open, 0 red.
+Late notes: 42 rows; 38 taken, 4 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 1 | first | 5 h (over 3 h) |  | - Report written: run/results/T7/r1/p0/verifier.md. Late notes at last read: 41 rows (LN6..LN44, LN1 |
+| T7 | running | 2 | look-fix |  |  | - 2026-12-11T17:43:23Z report written to results/T7/r1/p1/looker-screen.md; late notes reread at fin |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 46 to the harness, 7 a stage must close, 1 with no stage named, 1 to the owner
+## Open asks: 49 to the harness, 8 a stage must close, 1 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -96,6 +96,9 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-hand-wells (to harness, about yard/harness/scaffold/client/fight.tsx): The client template's fight draws an empty hand slot as a dashed well the size of a card (harness/scaffold/client/fight.tsx, t
 - T7-sweep-press (to harness, about yard/harness/checks/page/sweep.tsx): The generated sweep (harness/checks/page/sweep.tsx, the client's test/pages.test.tsx and page.says-true) draws every card kind in
 - T7-offer-words (to harness, about yard/packages/shell/src/ui/Offer.tsx): The cold read on beast (T7 r1, words.cold-read-list) reads the shell's offered trophy and shop buttons as one run with no break
+- T7-fan-names (to harness, about yard/packages/shell/src/ui/hand.ts): The shell's hand row (packages/shell/src/ui/hand.ts handRow) fans at any overlap, and Card draws every fanned card but the last as 
+- T7-undo-look (to harness, about yard/packages/shell/src/theme/css.ts): A disabled Undo (packages/shell/src/ui/UndoButton.tsx, styled by theme/css.ts `button:disabled`: the button's fill, its words and
+- T7-kind-tip (to harness, about yard/packages/shell/src/ui/card/Card.tsx): Card's kind tag tooltip (packages/shell/src/ui/card/Card.tsx kindTip: title the kind, line the card's title) says the kind and
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -105,6 +108,7 @@ A stage must close (each blocks that stage's end):
 - T5-barricade-close (to gameplay, for A4, about yard/games/beast/bible/story.ts): The Barricade's close contradicts the three-head cell the fight makes (beast T5 r2 L15, carried in r3; LN41). The story
 - T5-room-story (to gameplay, for A4, about yard/games/beast/content/fights.ts): A room's story names someone its fight does not hold: The Coat Rack is a coat rack in the Beast's line and its hider an O
 - T7-post-word (to gameplay, for A1, about yard/games/beast/content/map.ts): The plan's kind `post` is worded 'Guard post' (content/map.ts PLAN.kinds.post.word), which beast's voice page lists as the tr
+- T7-call-twice (to gameplay, for A1, about yard/games/beast/content/map.ts): content/map.ts SCENE_SOURCES plays act 1's call (`a1-call`, slot "call") as the cold open's row scene, but the bible puts th
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an

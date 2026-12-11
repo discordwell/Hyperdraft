@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/relic.shell_pearl.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/relic.shell_pearl.png",
  "prompt": "A single object for a 2D game, about 60% of the canvas height, centred, seen from slightly above. A keepsake: a pearl as big as a plum, glowing a faint cold cyan like a brine pool, resting in a broken curl of white coiled shell. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. Background: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
  "transparent": true,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGBA",
  "sha256": "ea977a8ef807fed23d60e431f68ba86cc28be2d649882b1e9d1f6471e0f988b1",
  "generation_id": "e781ace1-aeb6-4cb6-a42c-6a233cbe7c79",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-37-59-01a25504-5d11-7f83-990f-c7e962b50cb1.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25504-5d11-7f83-990f-c7e962b50cb1/exec-fea6df0e-fb56-4d56-aa5f-287d250e5441.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-37-59-01a25504-5d11-7f83-990f-c7e962b50cb1.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25504-5d11-7f83-990f-c7e962b50cb1/exec-fea6df0e-fb56-4d56-aa5f-287d250e5441.png",
  "wall_seconds": 48.6,
  "tool_seconds": 27.6
 }

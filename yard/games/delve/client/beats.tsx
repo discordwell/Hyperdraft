@@ -5,19 +5,28 @@
 // - A lay or a lift flies its card between the hand and its block.
 // - A Work lights each block as it fires (a hold). A fire that hits is Wren's attack, set on its `fired` cue, so she
 //   winds up while the block lights and her blow lands on the hit's cue. A foe's act and a foe's snap are its attack
-//   the same way, set on the act's start and on the `snapped` cue. A dig shows Wren's contact pose.
-// - A laid card that leaves the hand flies from its block to its pile. A card that stands stays as the built thing.
+//   the same way, set on the act's start and on the `snapped` cue. A dig shows Wren's contact pose (the shell's stage
+//   takes the contact pose for a blow by itself, where the figure's model has one).
+// - What stands beside the course fires first, each thing on its own moment before the course's first block, and what
+//   it strikes is thrown from where Wren stands (T7 r9, 2026-12-11, ask T4-beside).
+// - A laid card that leaves the hand flies from its block to its pile. A card that stands stays as the built thing, and
+//   one that moves beside the course after its Work flies from its block to beside the course (ask T4-beside).
+// - Struck Lode's ore shaken loose holds on its block, its ring with it (ask T5-loosed-beat).
 // - A foe turned to stone or shying from a light takes a stamp. A wall struck, a spike ringing and a tell past the light
 //   are holds.
 // - Guard, statuses, healing, arrivals and falls are the shell's beats. The page cuts where a fight starts or ends, the
-//   day turns or the run ends.
+//   day turns or the run ends; the shell's cut waits for every falling figure (LN49).
 
-import type { EnemyDef, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
+import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { cardData } from "../mechanics/course/data.ts";
+import { goesBeside } from "../mechanics/course/standing.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import type { DelveEvent, GlyphName, Shape } from "./shape.tsx";
+import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -39,17 +48,16 @@ const HOLD = {
   wall: 160,
   /** The seam's face is dug. */
   dig: 240,
+  /**
+   * Struck Lode shakes ore loose on its block, as long as a dig shows its ore. Its ring is that ore falling (the
+   * course's `rang` after it), so the ring holds nothing more: Struck Lode fires at every Work (T7 r9, 2026-12-11,
+   * ask T5-loosed-beat).
+   */
+  loosed: 240,
   /** A spike rings. */
   ring: 160,
   /** Something stirs past the light. */
   told: 300,
-  /**
-   * The last foe falls and the fight's page cuts away after it: long enough for the stage to show the fall and the
-   * figure's going, which run past the shell's `defeat` window (400 ms, 800 for a boss), so the cut never lands on a
-   * foe still standing (T7 r4 fixer, 2026-12-09, looker-first-timer F3: the Thaw stood at 0 of 112 until the reward
-   * replaced the fight, with no frame of it falling; ask T7-fall-cut).
-   */
-  lastFall: 900,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -63,6 +71,8 @@ const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unse
 
 const isMech = (e: DelveEvent, by: string, ev: string): boolean => e.e === "mech" && e.by === by && e.ev === ev;
 const isFire = (e: DelveEvent): boolean => isMech(e, COURSE, "fired");
+/** A fire of a thing beside the course: it fires from no block (its `about.block` is -1), as the Work starts. */
+const isBesideFire = (e: DelveEvent): boolean => isFire(e) && e.e === "mech" && (e.about?.block ?? 0) < 0;
 
 /** Every event of an entry, depth first. */
 const flat = (x: DelveEvent | Block<DelveEvent>): DelveEvent[] => (isBlock(x) ? x.children.flatMap(flat) : [x]);
@@ -138,16 +148,27 @@ function weightOf(uid: number, cue: EventCue, at: At): Weight {
   return uid === Math.min(...fallen) ? "boss" : "medium";
 }
 
+/** The game a run plays: the pack under the run's named tuning. */
+const playedBy = (o: Observation): Game => gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
+
 /**
- * Whether a cue is the last foe's fall of a step that ends its fight: the step's newest observation is off the fight
- * (a reward, the run's end), and no foe falls after this one in the step's log.
+ * What a `beside` event moved: the card and the block it leaves. The event names neither, so it is read off the Work:
+ * the Work builds its row left to right and then moves what it built beside the course in that order, so the k-th
+ * `beside` of a Work is the k-th card of the row as laid that goes beside the course (standing.ts `goesBeside`, the
+ * module's own rule, under the run's tuning).
  */
-function lastFall(cue: EventCue, at: At): boolean {
-  const view = at.obs?.inner.screen.view;
-  if (view === undefined || view === "encounter") return false;
-  const root = cue.within[0];
-  const falls = (root === undefined ? [cue.event] : flat(root)).filter((e) => e.e === "defeated");
-  return falls.at(-1) === cue.event;
+function movedBeside(cue: EventCue, at: At): Laid | null {
+  const o = at.obs?.inner ?? at.before?.inner;
+  if (o === undefined) return null;
+  const g = playedBy(o);
+  const t = courseTuning(g);
+  const goes = at.view.row.filter((l) => {
+    const card = o.run.deck.find((c) => c.uid === l.uid)?.card;
+    const d = card === undefined ? null : cardData(g, card);
+    return d !== null && goesBeside(d, t);
+  });
+  const k = before(cue).filter((e) => isMech(e, COURSE, "beside")).length;
+  return goes[k] ?? null;
 }
 
 /** The k-th act of an enemy turn is the k-th foe of the row as the turn stands: the chassis runs them left to right. */
@@ -195,7 +216,8 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
  * hit) is thrown over it: she stepped in through the front wolf's body to strike the one behind it (T7 r1 p1 fixer,
  * 2026-12-09, looker-screen 8). A fire that strikes more than one foe (a light, a spike, the Pail) is a sweep from where
  * she stands: walked to each foe in turn, she stepped onto the front wolf and stood among the pack (T7 r5 fixer,
- * 2026-12-09, looker-first-timer F4).
+ * 2026-12-09, looker-first-timer F4). A thing beside the course stands on no block she could walk from, so its one foe
+ * is thrown at too (T7 r9, 2026-12-11, ask T4-beside).
  */
 function wrensBlow(cue: EventCue, at: At): Beat | null {
   const struck = restOfFire(cue).filter(isFoeHit);
@@ -205,7 +227,7 @@ function wrensBlow(cue: EventCue, at: At): Beat | null {
   const passes = front !== undefined && !struck.some((e) => e.target.uid === front.uid);
   // A fire that turns its foe to stone is the Pail's daylight, thrown from where she stands, never a pick's blow (T7 r6
   // fixer, 2026-12-09, looker-first-timer F9: for the Pail on one Risen Stone she walked to it and swung her pick).
-  const thrown = restOfFire(cue).some((e) => isMech(e, COURSE, "stoned"));
+  const thrown = isBesideFire(cue.event) || restOfFire(cue).some((e) => isMech(e, COURSE, "stoned"));
   return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: targets.length > 1 ? "sweep" : passes || thrown ? "throw" : "raise", weight: "medium" };
 }
 
@@ -259,8 +281,17 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     }
     case "walled":
       return [{ beat: "hold", ms: HOLD.wall }];
-    case "rang":
-      return [{ beat: "hold", ms: HOLD.ring }];
+    case "loosed":
+      // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
+      return [{ beat: "hold", ms: HOLD.loosed }];
+    case "rang": {
+      const prev = before(cue)[0];
+      return prev !== undefined && isMech(prev, COURSE, "loosed") ? [] : [{ beat: "hold", ms: HOLD.ring }];
+    }
+    case "beside": {
+      const moved = movedBeside(cue, at);
+      return moved === null ? [] : [{ beat: "card", uid: moved.uid, from: ZONE.block(moved.at), to: ZONE.beside }];
+    }
     case "snapped": {
       // The foe a card just struck strikes back at once. One the same Work fells later is gone from the newest
       // observation: a snap is a bite back.
@@ -296,10 +327,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
-    case "defeated": {
-      const fall: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
-      return lastFall(cue, at) ? [fall, { beat: "hold", ms: HOLD.lastFall }] : [fall];
-    }
+    case "defeated":
+      return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":

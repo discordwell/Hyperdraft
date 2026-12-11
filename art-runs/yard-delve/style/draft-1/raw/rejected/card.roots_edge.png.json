@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/card.roots_edge.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/card.roots_edge.png",
  "prompt": "A card picture: a broad chisel-edged blade of roots-metal, deep violet metal with pale shining veins, lying on violet and indigo crystal under a white light that casts no shadow. The Roots, the first floor of the world, deep underground: violet and indigo gem-rock veined with pale metals, lit by a white noon that falls from everywhere at once, so nothing casts a shadow; crystal breaks the white into violet and green. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "608362055b772f3b8fea73fedbd12a4b11741b89397a309537fbceed40c6f6d7",
  "generation_id": "856e48d4-ba2c-4b02-84c4-914578ccc79b",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-47-01a25505-1b74-79a0-b753-326a2633028a.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25505-1b74-79a0-b753-326a2633028a/exec-7d6d482b-a68e-4798-8f2f-a13c2d66841c.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-47-01a25505-1b74-79a0-b753-326a2633028a.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25505-1b74-79a0-b753-326a2633028a/exec-7d6d482b-a68e-4798-8f2f-a13c2d66841c.png",
  "wall_seconds": 47.8,
  "tool_seconds": 25.6
 }

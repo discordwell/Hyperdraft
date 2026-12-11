@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/raw/card.bluesilver_pick.png",
+ "out": "art-runs/yard-delve/style/draft-1/raw/card.bluesilver_pick.png",
  "prompt": "A card picture: a digging pick with a head of bluesilver, the Fell's ore, furred with white rime, striking a seam of white quartz in a wall of blue-grey slate; chips of quartz fly. The Fell at night: frost-white turf over blue-grey slate, seams of white quartz, a deep Prussian-blue night sky with green curtains of light at its edge and a pale moon. The dark is printed in deep indigo and violet, never black. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are, with the paper's grain and small gouge marks showing through them. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4) with a faint grain. Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.",
  "transparent": false,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGB",
  "sha256": "21aa69e1b9021a557bbb344f0c5b62dd4ff50fef166fb54c817ddc3207187b29",
  "generation_id": "8d2eb972-2b61-4718-8f1f-065bbc4f3935",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-00-01a25504-62f3-7ac2-a20e-fe09a923acfa.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25504-62f3-7ac2-a20e-fe09a923acfa/exec-71f2376b-1a16-49ee-a6bf-334c4390a0e0.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-38-00-01a25504-62f3-7ac2-a20e-fe09a923acfa.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25504-62f3-7ac2-a20e-fe09a923acfa/exec-71f2376b-1a16-49ee-a6bf-334c4390a0e0.png",
  "wall_seconds": 51.1,
  "tool_seconds": 26.8
 }

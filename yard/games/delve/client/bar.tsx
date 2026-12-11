@@ -18,11 +18,15 @@ import { playedGame } from "./table.tsx";
 export const metalName = (metal: number): string => TIER_NAMES[metal] ?? "ore";
 
 /**
- * A metal's ink by its tier, from the skin's inks (skin.tsx `--game-ink-*`; packet section 6, the ladder reads by the
- * block): bluesilver azure, salt-iron madder rose, roots-metal the gem's light. A name the skin lacks inherits the text's.
+ * A metal's ink by its tier, the skin's own for the metal by its name (skin.tsx `METAL`, `--game-metal-<name>`: the
+ * voxel packet's ladder, bluesilver pale periwinkle, lake-iron jade, roots-metal rose), the ink its card's frame and a
+ * seam's vein take too, so each nugget is its own and two metals never read alike. Round 9 (2026-12-11): the print's
+ * azure, madder rose and gem light before, which named no tier.
  */
-const METAL_INK: Readonly<Record<number, string>> = { 2: "var(--game-ink-azure)", 3: "var(--game-ink-rose-light)", 4: "var(--game-ink-gem-light)" };
-export const metalInk = (metal: number): string | undefined => METAL_INK[metal];
+export const metalInk = (metal: number): string | undefined => {
+  const name = TIER_NAMES[metal];
+  return name === undefined ? undefined : `var(--game-metal-${name})`;
+};
 
 /**
  * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it in the bar's ink,

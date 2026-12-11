@@ -3,15 +3,22 @@
 // size of the grid, into the art run's `final/<style>/screens/`, where `art.screens` measures them. Each screen gets
 // its figure mask in `masks/<same name>` (white figures on black): each figure's picture, cut to its alpha box, drawn
 // into the box the stage says it stands in (`__yard.stage()`), so later stages' outline check can read the slice's
-// screens too. Then the art check reads the folder and prints each screen's hues and figure band beside the anchors.
+// screens too. The intro's screens (frames tagged `intro-screen:<n>`, B5.24-intro-pictured) are scenes: each is
+// photographed whole as the player sees it, picture and lines, at every size of the grid into `final/<style>/scenes/`
+// as `intro-<n>-<W>x<H>.png`, where `art.screens` reads them beside the screens and holds them to a scene's own lines
+// (T7 round 9). Then the art check reads both folders and prints each one's hues and figure band beside the anchors.
 //
-// It serves the build (`pnpm client:build --game delve` writes it), opens each frame tagged `compose:<name>` frozen, as
-// the frames runner does (packages/shell/gfx/run.ts), and closes every browser and server it starts. Run from yard/:
+// The game's manifest names this tool (`art.screens`, LN49), so a gate runs it with no arguments when the screens are
+// not of the build it gates (harness/run/records.ts). It serves the build (`pnpm client:build --game delve` writes it),
+// opens each frame frozen, as the frames runner does (packages/shell/gfx/run.ts), in one browser (`slots.browsers`
+// is one browser job at a time), and closes every browser and server it starts. Run from yard/:
 //
-//   node games/delve/art/screens.ts                     every frame tagged compose:<name>, into final/<style>/screens/
+//   node games/delve/art/screens.ts                     every frame tagged compose:<name> into final/<style>/screens/,
+//                                                       every intro-screen:<n> into final/<style>/scenes/
 //   node games/delve/art/screens.ts --list              the build's frames and their tags, and nothing written
 //   node games/delve/art/screens.ts --tag page:fight --limit 1 --out <folder>
-//                                                       a proof on a build without compose: tags (never the final folder)
+//                                                       a proof, into <folder>/screens and <folder>/scenes as the art
+//                                                       run lays them out (never the final folder)
 //
 // Options: --size WxH (again for more; default the grid), --workers N (the art check's measure; default 1),
 // --no-check (photograph only).
@@ -28,16 +35,20 @@ import { YARD, hasTags, pageFrames, tagValue } from "../../../packages/shell/gfx
 import { whereOf } from "../../../packages/shell/gfx/run.ts";
 import { serve } from "../../../packages/shell/gfx/serve.ts";
 import type { ShellHooks } from "../../../packages/shell/src/page.ts";
-import { readBatch } from "../../../tools/art/check/batch.ts";
+import { INTRO_SCREEN_TAG, introScreenOf } from "../../../packages/shell/src/page.ts";
+import { SCENES_FOLDER, readBatch } from "../../../tools/art/check/batch.ts";
 import { artCheck, formatReport, referencesFor } from "../../../tools/art/check/check.ts";
 import { GAME_ART, REPO, artRuns, referencesAt, refsLine } from "../../../tools/art/check/game.ts";
 import { measureScreens } from "../../../tools/art/check/pixels.ts";
+import type { Part } from "../../../tools/art/check/rules.ts";
 
 const GAME = "delve";
 /** The client's tag for a composed screen (client/shape.tsx `COMPOSE_TAG`): `compose:<name>`, one frame a name. */
 const COMPOSE = "compose";
-/** What this tool wrote last time, beside the screens: a name it no longer writes is removed, and nothing else is. */
-const RECORD = "screens.json";
+/** The folder of the screens, beside the scenes' (batch.ts reads `../scenes` with a folder of screens). */
+const SCREENS_FOLDER = "screens";
+/** What this tool wrote last time in each folder: a name it no longer writes is removed, and nothing else is. */
+const RECORD = { screen: "screens.json", scene: "scenes.json" } as const;
 
 type Browser = Awaited<ReturnType<typeof launch>>;
 type Page = Awaited<ReturnType<Browser["newPage"]>>;
@@ -45,9 +56,14 @@ type Size = { readonly width: number; readonly height: number };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** A figure as the stage stands it, in the page's pixels. */
 type Placed = Box & { readonly id: string; readonly pose: string };
-/** One screen to compose: its name, and the frame it is photographed from. */
-type Job = { readonly name: string; readonly frame: Frame };
-type Written = { readonly file: string; readonly mask: string; readonly frame: string; readonly size: string; readonly figures: readonly Placed[]; readonly problems: readonly string[] };
+/** A composed screen, with its figure mask; or a scene shown whole (an intro's screen), with no mask. */
+type Kind = "screen" | "scene";
+/** One picture to compose: what it is, its name, and the frame it is photographed from. */
+type Job = { readonly kind: Kind; readonly name: string; readonly frame: Frame };
+type Shot = { readonly file: string; readonly frame: string; readonly size: string; readonly problems: readonly string[] };
+type Written = Shot & { readonly mask: string; readonly figures: readonly Placed[] };
+/** A scene as written: the picture its intro screen drew (an art key) and whether it was the game's or its stand-in. */
+type SceneWritten = Shot & { readonly picture: string | null; readonly standIn: boolean };
 
 const sizeName = (s: Size): string => `${s.width}x${s.height}`;
 
@@ -70,21 +86,33 @@ function freePort(): Promise<number> {
   });
 }
 
+/** The intro's screen a frame draws, from 1, when it is tagged `intro-screen:<n>`; else null. */
+function introScreen(f: Frame): number | null {
+  return tagValue(f, INTRO_SCREEN_TAG) === null ? null : introScreenOf(f.tags) + 1;
+}
+
 /**
- * The screens to compose: each frame tagged `compose:<name>` under its name; or, with tags or ids asked for, the
- * frames that carry them, under their compose name or else their id.
+ * What to compose: each frame tagged `compose:<name>`, a screen under its name, and each frame tagged
+ * `intro-screen:<n>`, a scene named `intro-<n>`; or, with tags or ids asked for, the first `limit` frames that carry
+ * them, each under its id, since no two frames share one (frames.ts `checkFrames`) while a frame's id may be another's
+ * compose name (`hall-8` and the frame tagged `compose:hall-8`); a scene where it is an intro's screen, else a screen.
  */
 function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null): Job[] {
   const asked = tags.length > 0 || ids.length > 0;
-  const picked = frames.filter((f) => (asked ? (ids.length === 0 || ids.includes(f.id)) && hasTags(f, tags) : tagValue(f, COMPOSE) !== null));
-  const jobs = picked.map((frame) => ({ name: (tagValue(frame, COMPOSE) ?? frame.id).replace(/[^a-zA-Z0-9_.-]+/g, "_"), frame }));
+  const picked = frames.filter((f) => (asked ? (ids.length === 0 || ids.includes(f.id)) && hasTags(f, tags) : tagValue(f, COMPOSE) !== null || introScreen(f) !== null));
+  const jobs = (limit === null ? picked : picked.slice(0, limit)).map((frame): Job => {
+    const n = tagValue(frame, COMPOSE) === null ? introScreen(frame) : null;
+    const name = asked ? frame.id : n === null ? tagValue(frame, COMPOSE)! : `intro-${n}`;
+    return { kind: n === null ? "screen" : "scene", name: name.replace(/[^a-zA-Z0-9_.-]+/g, "_"), frame };
+  });
   const seen = new Map<string, string>();
   for (const j of jobs) {
-    const other = seen.get(j.name);
-    if (other !== undefined) throw new Error(`frames ${other} and ${j.frame.id} are both ${COMPOSE}:${j.name}: one frame a name`);
-    seen.set(j.name, j.frame.id);
+    const key = `${j.kind} ${j.name}`;
+    const other = seen.get(key);
+    if (other !== undefined) throw new Error(`frames ${other} and ${j.frame.id} are both the ${j.kind} ${j.name}: one frame a name`);
+    seen.set(key, j.frame.id);
   }
-  return limit === null ? jobs : jobs.slice(0, limit);
+  return jobs;
 }
 
 type Win = { __yard: ShellHooks };
@@ -214,14 +242,20 @@ async function drawMask(a: { readonly width: number; readonly height: number; re
 
 const PNG = /^data:image\/png;base64,/;
 
-/** Photographs one screen at one size and draws its mask. */
-async function compose(gl: { readonly page: Page; readonly console: string[] }, job: Job, size: Size, srcs: Readonly<Record<string, string>>, out: string): Promise<Written> {
+type Opened = { readonly page: Page; readonly console: string[] };
+
+/** Loads a frame at a size and photographs the page; what the page said went wrong is the shot's problems. */
+async function photograph(gl: Opened, job: Job, size: Size): Promise<{ readonly file: string; readonly shot: Buffer; readonly problems: string[] }> {
   gl.console.length = 0;
-  const file = `${job.name}-${sizeName(size)}.png`;
   const said = await load(gl.page, job.frame, size);
   const shot = await gl.page.screenshot();
+  return { file: `${job.name}-${sizeName(size)}.png`, shot, problems: [...said.map((e) => `page: ${e}`), ...gl.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"))] };
+}
+
+/** Photographs one screen at one size and draws its mask. */
+async function compose(gl: Opened, job: Job, size: Size, srcs: Readonly<Record<string, string>>, out: string): Promise<Written> {
+  const { file, shot, problems } = await photograph(gl, job, size);
   const at = await gl.page.evaluate(standing);
-  const problems = [...said.map((e) => `page: ${e}`), ...gl.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"))];
   const drawn = at.figures.flatMap((f) => {
     const src = srcs[f.id];
     if (src === undefined) problems.push(`mask: figure ${f.id} stands on the stage and the stage's fallback draws no picture of it`);
@@ -235,15 +269,31 @@ async function compose(gl: { readonly page: Page; readonly console: string[] }, 
   return { file, mask: `masks/${file}`, frame: job.frame.id, size: sizeName(size), figures: at.figures, problems };
 }
 
-type Kept = { readonly build: string; readonly at: string; readonly screens: readonly Written[] };
+/**
+ * Photographs one intro screen whole at one size, as the player sees it. The page's facts say which screen it drew and
+ * its picture: a frame that draws no intro, or another screen than its tag names, is a problem; a stand-in is not (a
+ * picture not made yet is drawn as its stand-in), and the line says so.
+ */
+async function composeScene(gl: Opened, job: Job, size: Size, out: string): Promise<SceneWritten> {
+  const { file, shot, problems } = await photograph(gl, job, size);
+  const intro = await gl.page.evaluate(() => (window as unknown as Win).__yard.facts().intro ?? null);
+  const n = introScreen(job.frame) ?? 1;
+  const at = intro?.at ?? 0;
+  if (intro === null) problems.push(`scene: frame ${job.frame.id} is tagged ${INTRO_SCREEN_TAG}:${n} and the page draws no introduction`);
+  else if (at !== n - 1) problems.push(`scene: frame ${job.frame.id} is tagged ${INTRO_SCREEN_TAG}:${n} and the page draws the introduction's screen ${at + 1}`);
+  writeFileSync(join(out, file), shot);
+  return { file, frame: job.frame.id, size: sizeName(size), picture: intro?.screens?.[at]?.picture ?? null, standIn: intro?.standIn === true, problems };
+}
 
-/** Removes the screens and masks this tool wrote last time and does not write now; every other file stays. */
-function dropStale(out: string, now: ReadonlySet<string>): string[] {
-  const f = join(out, RECORD);
+type Kept<W extends Shot> = { readonly build: string; readonly at: string; readonly screens: readonly W[] };
+
+/** Removes the pictures (and their masks) this tool wrote last time in a folder and does not write now; every other file stays. */
+function dropStale(out: string, record: string, now: ReadonlySet<string>): string[] {
+  const f = join(out, record);
   if (!existsSync(f)) return [];
-  let last: Kept;
+  let last: Kept<Shot>;
   try {
-    last = JSON.parse(readFileSync(f, "utf8")) as Kept;
+    last = JSON.parse(readFileSync(f, "utf8")) as Kept<Shot>;
   } catch {
     return [];
   }
@@ -261,22 +311,36 @@ function dropStale(out: string, now: ReadonlySet<string>): string[] {
 const shown = (dir: string): string => (dir.startsWith(REPO) ? relative(REPO, dir) : dir);
 
 /**
- * The art check's screen parts on the folder, read as `art.screens` reads it: each screen's hues and figure band beside
- * the anchors, and the outline of each masked figure. Then each screen's lead hue, red plus orange and near-black (LN9).
+ * The art check's screen parts on the screens folder, with the scenes beside it, read as `art.screens` reads them:
+ * each screen's and scene's hues and figure band beside the anchors, and the outline of each masked figure. Then each
+ * one's lead hue, red plus orange and near-black (LN9).
  */
-function measured(out: string, workers: number): readonly string[] {
+function measured(root: string, workers: number): readonly string[] {
   const at = referencesAt(GAME);
   const margin = TARGETS["art.hue-margin"].value;
   if (typeof margin !== "number") throw new Error("targets.ts art.hue-margin has no number");
-  const batch = readBatch(out, { name: `${GAME}'s composed screens`, screens: true });
-  const report = artCheck({ batch, refs: referencesFor(GAME, at), refsFrom: refsLine(at), margin: margin / 100, wanted: null, parts: ["screens", "outline"], workers });
+  // A folder of screens brings the scenes beside it; a proof of scenes alone has only theirs.
+  const screens = existsSync(join(root, SCREENS_FOLDER));
+  const batch = readBatch(join(root, screens ? SCREENS_FOLDER : SCENES_FOLDER), { name: `${GAME}'s composed screens and scenes`, ...(screens ? { screens: true } : { scenes: true }) });
+  const holds = (k: string) => batch.pictures.some((p) => p.kind === k);
+  const parts: Part[] = [...(holds("screen") ? (["screens", "outline"] as const) : []), ...(holds("scene") ? (["scenes"] as const) : [])];
+  if (parts.length === 0) return ["  the art check: no screen or scene to read"];
+  const report = artCheck({ batch, refs: referencesFor(GAME, at), refsFrom: refsLine(at), margin: margin / 100, wanted: null, parts, workers });
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-  // Cached by the reading above: the same screens, measured once.
+  // Cached by the reading above: the same pictures, measured once.
   const colour = measureScreens(
     batch.pictures.map((p) => ({ path: p.path })),
     workers,
   ).map((m, i) => `    ${batch.pictures[i]!.file}: ${"error" in m ? m.error : `lead ${m.hues.lead} ${pct(m.hues.lead_share)}, bands of 5% or more ${m.hues.over_5.join(" ")}, red plus orange ${pct(m.colour.bands.red + m.colour.bands.orange)}, near-black ${pct(m.colour.black)}`}`);
-  return [...formatReport(report).map((l) => l.replace(out, shown(out))), "  each screen's colour (its lead hue band by share of the saturated pixels; red plus orange and near-black of all its pixels):", ...colour];
+  return [...formatReport(report).map((l) => l.replaceAll(root, shown(root))), "  each picture's colour (its lead hue band by share of the saturated pixels; red plus orange and near-black of all its pixels):", ...colour];
+}
+
+/** Writes a folder's record of what the tool wrote there now, after removing what it wrote before and not now. */
+function keep<W extends Shot>(out: string, record: string, build: string, written: readonly W[]): string[] {
+  const gone = dropStale(out, record, new Set(written.map((w) => w.file)));
+  const kept: Kept<W> = { build, at: new Date().toISOString(), screens: written };
+  writeFileSync(join(out, record), `${JSON.stringify(kept, null, 1)}\n`);
+  return gone;
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -299,58 +363,76 @@ async function main(argv: readonly string[]): Promise<number> {
   if (limit !== null && (!Number.isInteger(limit) || limit < 1)) throw new Error("--limit needs a whole number of 1 or more");
   const sizes: readonly Size[] = values.size.length > 0 ? values.size.map(parseSize) : SIZE_GRID.map(([width, height]) => ({ width, height }));
   const asked = values.tag.length > 0 || values.id.length > 0;
-  // A proof's screens are not the slice's: they never go where the gate measures.
-  if (asked && values.out === undefined && !values.list) throw new Error("--tag and --id pick frames for a proof: name its folder with --out (the art run's screens are the compose: frames alone)");
+  // A proof's pictures are not the slice's: they never go where the gate measures.
+  if (asked && values.out === undefined && !values.list) throw new Error("--tag and --id pick frames for a proof: name its folder with --out (the art run's screens and scenes are the compose: and intro-screen: frames alone)");
   const runs = artRuns(GAME);
   const art = GAME_ART[GAME];
   if (values.out === undefined && (runs === null || art === undefined)) throw new Error(`${GAME}'s art run is not on disk (set YARD_ART_RUNS, or pass --out)`);
-  const out = resolve(values.out ?? join(runs!, "final", art!.style, "screens"));
+  // The art run's layout: the screens in `screens/`, the scenes beside them in `scenes/`, where the art check reads them.
+  const root = resolve(values.out ?? join(runs!, "final", art!.style));
+  const dirs: Readonly<Record<Kind, string>> = { screen: join(root, SCREENS_FOLDER), scene: join(root, SCENES_FOLDER) };
   const where = whereOf(GAME, false);
   if (!existsSync(join(where.dist, "index.html"))) throw new Error(`no build at ${where.dist}: pnpm client:build --game ${GAME}`);
 
-  const server = await serve(await freePort(), where.dist);
-  const browser = await launch();
   const written: Written[] = [];
+  const scenes: SceneWritten[] = [];
   let jobs: Job[] = [];
+  const server = await serve(await freePort(), where.dist);
+  let browser: Browser | null = null;
   try {
+    browser = await launch();
     const gl = await openPage(browser, server.url, false);
     const frames = await pageFrames(gl.page);
     if (values.list) {
       for (const f of frames) console.log(`${f.id}  ${f.tags.join(" ")}`);
-      console.log(`${frames.length} frames; ${frames.filter((f) => tagValue(f, COMPOSE) !== null).length} tagged ${COMPOSE}:<name>`);
+      console.log(`${frames.length} frames; ${frames.filter((f) => tagValue(f, COMPOSE) !== null).length} tagged ${COMPOSE}:<name>, ${frames.filter((f) => introScreen(f) !== null).length} tagged ${INTRO_SCREEN_TAG}:<n>`);
       return 0;
     }
     jobs = jobsOf(frames, values.tag, values.id, limit);
     if (jobs.length === 0) {
-      console.log(asked ? `no frame of the build carries ${[...values.tag, ...values.id.map((i) => `id ${i}`)].join(", ")}` : `the build gives no frame tagged ${COMPOSE}:<name>: build the slice's client (pnpm client:build --game ${GAME}), or pick a proof's frames with --tag and --out`);
+      console.log(asked ? `no frame of the build carries ${[...values.tag, ...values.id.map((i) => `id ${i}`)].join(", ")}` : `the build gives no frame tagged ${COMPOSE}:<name> or ${INTRO_SCREEN_TAG}:<n>: build the slice's client (pnpm client:build --game ${GAME}), or pick a proof's frames with --tag and --out`);
       return 1;
     }
-    mkdirSync(join(out, "masks"), { recursive: true });
-    const fallback = await openPage(browser, server.url, true);
+    if (jobs.some((j) => j.kind === "screen")) mkdirSync(join(dirs.screen, "masks"), { recursive: true });
+    if (jobs.some((j) => j.kind === "scene")) mkdirSync(dirs.scene, { recursive: true });
+    // The fallback draws each figure as an image of its picture, the same at every size; a scene needs none.
+    const fallback = jobs.some((j) => j.kind === "screen") ? await openPage(browser, server.url, true) : null;
     for (const job of jobs) {
-      // The fallback draws each figure as an image of its picture, the same at every size.
-      await load(fallback.page, job.frame, sizes[0]!, false);
-      const srcs = await fallback.page.evaluate(pictures);
+      if (job.kind === "scene") {
+        for (const size of sizes) {
+          const w = await composeScene(gl, job, size, dirs.scene);
+          scenes.push(w);
+          console.log(`${SCENES_FOLDER}/${w.file}: frame ${w.frame}, picture ${w.picture ?? "none"}${w.standIn ? " (its stand-in: the game has no picture under the key yet)" : ""}${w.problems.length === 0 ? "" : `; ${w.problems.length} problems`}`);
+          for (const p of w.problems.slice(0, 6)) console.log(`  ${p}`);
+        }
+        continue;
+      }
+      await load(fallback!.page, job.frame, sizes[0]!, false);
+      const srcs = await fallback!.page.evaluate(pictures);
       for (const size of sizes) {
-        const w = await compose(gl, job, size, srcs, out);
+        const w = await compose(gl, job, size, srcs, dirs.screen);
         written.push(w);
-        console.log(`${w.file}: frame ${w.frame}, ${w.figures.length} figures${w.problems.length === 0 ? "" : `; ${w.problems.length} problems`}`);
+        console.log(`${SCREENS_FOLDER}/${w.file}: frame ${w.frame}, ${w.figures.length} figures${w.problems.length === 0 ? "" : `; ${w.problems.length} problems`}`);
         for (const p of w.problems.slice(0, 6)) console.log(`  ${p}`);
       }
     }
   } finally {
-    await browser.close();
+    await browser?.close();
     server.close();
   }
 
-  const gone = dropStale(out, new Set(written.map((w) => w.file)));
-  // The build's page names its hashed scripts, so its hash names the build the screens were taken from.
-  const build = createHash("sha256").update(readFileSync(join(where.dist, "index.html"))).digest("hex").slice(0, 12);
-  const record: Kept = { build: `${relative(YARD, where.dist)} (index.html ${build})`, at: new Date().toISOString(), screens: written };
-  writeFileSync(join(out, RECORD), `${JSON.stringify(record, null, 1)}\n`);
-  console.log(`${written.length} screens of ${jobs.length} frames at ${sizes.map(sizeName).join(", ")} into ${shown(out)}, from the build ${record.build}${gone.length === 0 ? "" : `; removed ${gone.length} this tool wrote before: ${gone.join(", ")}`}`);
-  if (!values["no-check"]) for (const l of measured(out, workers)) console.log(l);
-  return written.some((w) => w.problems.length > 0) ? 1 : 0;
+  // The build's page names its hashed scripts, so its hash names the build the pictures were taken from.
+  const hash = createHash("sha256").update(readFileSync(join(where.dist, "index.html"))).digest("hex").slice(0, 12);
+  const build = `${relative(YARD, where.dist)} (index.html ${hash})`;
+  // Each folder there is gets this run's record, and what the tool wrote there before and not now goes; a folder the
+  // run had nothing for is not made.
+  const gone = [
+    ...(existsSync(dirs.screen) ? keep(dirs.screen, RECORD.screen, build, written) : []),
+    ...(existsSync(dirs.scene) ? keep(dirs.scene, RECORD.scene, build, scenes).map((f) => `${SCENES_FOLDER}/${f}`) : []),
+  ];
+  console.log(`${written.length} screens and ${scenes.length} scenes of ${jobs.length} frames at ${sizes.map(sizeName).join(", ")} into ${shown(root)}, from the build ${build}${gone.length === 0 ? "" : `; removed ${gone.length} this tool wrote before: ${gone.join(", ")}`}`);
+  if (!values["no-check"]) for (const l of measured(root, workers)) console.log(l);
+  return [...written, ...scenes].some((w) => w.problems.length > 0) ? 1 : 0;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) process.exit(await main(process.argv.slice(2)));

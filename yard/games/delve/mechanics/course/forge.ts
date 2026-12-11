@@ -3,10 +3,11 @@
 // dig-price on forge-cheaper) raises one card one tier, up to that metal's tier. Roots-metal comes only from the Old
 // Country's seams, so the ladder's jump waits behind its dig. Owned by the T4 unit "course".
 
-import type { CardUid, Game, HubActs, HubOffer, Json, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Game, HubActs, HubOffer, Json, ModulePay, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { raiseTier } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
-import { cardData } from "./data.ts";
+import { placeIndex } from "../types.ts";
+import { cardData, caseData, placeOf } from "./data.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -26,6 +27,37 @@ export const oreCount = (r: Json | null): number => Object.values(oreOf(r)).redu
 export function forgePrice(t: CourseTuning, metal: number): number {
   const i = t.seamMetal.findIndex((m) => m >= metal);
   return t.forgeOre[i === -1 ? t.forgeOre.length - 1 : i]!;
+}
+
+/** Ore a fight pays for being a harder one, and the metal it is paid in. */
+export type HarderPay = { readonly n: number; readonly metal: number };
+
+/**
+ * What a harder fight (the elite tier) pays as it is won beyond the ore dug in it (LN117, 2026-12-11, the maintainer;
+ * LN45 (3)): the tuning's `harderOre` of its place, in the metal of its seam. Null for a plain fight, a boss, and a
+ * place that pays none. The course's close pays it; the run page draws it on the harder way before it is taken and the
+ * reward names it (client grid.tsx, views.tsx).
+ */
+export function harderPay(game: Game, caseId: string): HarderPay | null {
+  const def = game.content.cases[caseId as keyof Game["content"]["cases"]];
+  if (def === undefined || def.tier !== "elite") return null;
+  const t = courseTuning(game);
+  const pi = placeIndex(placeOf(game, caseId, def.act));
+  const n = t.harderOre[pi] ?? 0;
+  return n > 0 ? { n, metal: caseData(game, caseId)?.seam?.metal ?? t.seamMetal[pi]! } : null;
+}
+
+/** A harder fight's pay as a person says it: "3 bluesilver ore". */
+export const harderPayWords = (p: HarderPay): string => `${p.n} ${tierName(p.metal)} ore`;
+
+/**
+ * What a fight pays in the course's own run resource, as data (core `Mechanic.pays`; LN118, 2026-12-11, the maintainer):
+ * the same `harderPay` the close pays, so the two cannot drift, by the words the harder way's tooltip draws ("Win it for
+ * 3 bluesilver ore on top of what you dig", client grid.tsx `harderTags`). None for a plain fight or a boss.
+ */
+export function harderPays(game: Game, caseId: string): readonly ModulePay[] {
+  const more = harderPay(game, caseId);
+  return more === null ? [] : [{ what: "ore", n: more.n, words: harderPayWords(more) }];
 }
 
 /** The metal a card at `tier` is raised with: the lowest metal past its tier the pack holds a tier's price of, or null. */

@@ -40,6 +40,10 @@ export const COURSE_TUNING: CourseTuning = {
   ravenous: 3,
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],
+  // LN117 (2026-12-11, the maintainer; LN45 (3), the owner: "if you're fighting tougher enemies, you get something for
+  // it"): a harder fight pays ore worth about one working at the forge beyond what was dug, in its place's metal. A
+  // first number, each place's own forge price as it stands above; A2 tunes it.
+  harderOre: [3, 4, 6],
   dead: [],
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.

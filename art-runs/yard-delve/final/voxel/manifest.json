@@ -13,6 +13,23 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
+  "delve_bear": {
+   "height": 0.3632,
+   "canvas": [
+    1509,
+    845
+   ],
+   "baseline": 841,
+   "anchor": 592,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
   "delve_crawler": {
    "height": 0.231,
    "canvas": [
@@ -48,6 +65,41 @@
     "contact"
    ]
   },
+  "delve_noonman": {
+   "height": 0.394,
+   "canvas": [
+    729,
+    860
+   ],
+   "baseline": 856,
+   "anchor": 450,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_stone": {
+   "height": 0.4487,
+   "canvas": [
+    801,
+    866
+   ],
+   "baseline": 862,
+   "anchor": 462,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
   "delve_stowe": {
    "height": 0.729,
    "canvas": [
@@ -56,6 +108,41 @@
    ],
    "baseline": 1390,
    "anchor": 700,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_thaw": {
+   "height": 0.5076,
+   "canvas": [
+    1517,
+    974
+   ],
+   "baseline": 970,
+   "anchor": 943,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "delve_tor": {
+   "height": 0.6446,
+   "canvas": [
+    1440,
+    1492
+   ],
+   "baseline": 1488,
+   "anchor": 916,
    "facing": "left",
    "poses": [
     "idle",

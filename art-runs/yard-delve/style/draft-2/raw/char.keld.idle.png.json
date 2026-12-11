@@ -1,5 +1,5 @@
 {
- "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-2/raw/char.keld.idle.png",
+ "out": "art-runs/yard-delve/style/draft-2/raw/char.keld.idle.png",
  "prompt": "A tall picture of one full figure, from the top of its head to the bottom of its base, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no sparks, no debris, no motion lines, no text, no letters, no numbers. Agnes Keld, fifty, the smith: short, broad-shouldered and sturdy, with thick strong forearms. A square, weathered face, a broad nose, steady small slate-indigo eyes and short-cropped steel-grey hair. A long heavy smith's apron painted slate blue over a sage-green shirt with the sleeves rolled to the elbow. Her left hand wears a thick quilted mitten of sea-glass teal; her right hand is bare and holds a short smith's hammer with a slate-blue handle and a pale blue-silver head. Grey trousers and heavy pale-grey boots. Her face and arms are painted a warm peach with coral-pink cheeks. It stands on a thin round base painted chalk white. She stands at ease, her hammer resting on her right shoulder, in three-quarter view facing screen-left. Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a deep slate indigo.",
  "transparent": true,
  "refs": [],
@@ -8,8 +8,8 @@
  "mode": "RGBA",
  "sha256": "1a6655effdcd52f56b12a95cf9d12dac16c705c0674102ee70730479be21a2d5",
  "generation_id": "27ea26dc-a32b-4421-a710-5afdd5be5a38",
- "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T03-25-44-01a254f9-26f3-7fd1-b150-02a8306a6718.jsonl",
- "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a254f9-26f3-7fd1-b150-02a8306a6718/exec-65600405-2420-42a5-82f8-60e4c820b74e.png",
+ "session_rollout": "~/.codex/sessions/2026/12/08/rollout-2026-12-08T03-25-44-01a254f9-26f3-7fd1-b150-02a8306a6718.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a254f9-26f3-7fd1-b150-02a8306a6718/exec-65600405-2420-42a5-82f8-60e4c820b74e.png",
  "wall_seconds": 57.2,
  "tool_seconds": 34.3
 }
