@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Mechanic } from "@yard/core";
 import { caseId, legalAction, observe, step } from "@yard/core";
 import type { HeadlineRead, TurnsRead, WatchRead } from "../src/index.ts";
-import { PLAYER_CAUSE_LIMITS, WatchedBot, encounterState, judgePlayerCause, makeBot, pairedHeadline, publicModel, turnsRead, widerSpec } from "../src/index.ts";
+import { PLAYER_CAUSE_LIMITS, WatchedBot, encounterState, judgePlayerCause, makeBot, pairedHeadline, publicModel, readFightsCause, turnsRead, widerSpec } from "../src/index.ts";
 import { cairn, echo, fixture, growStackUpward } from "./contract/fixture.ts";
 
 const STRIKE = "scaffold_strike";
@@ -74,6 +74,16 @@ describe("the watched player: each turn read again by a search five times as wid
 
   it("the wider player searches width times the beam and the node cap, and is not itself watched", () => {
     expect(widerSpec({ bot: "t2", t2: { beam: 60 }, watch: { width: 5, margin: 1 } }, 5)).toEqual({ bot: "t2", t2: { beam: 300, maxNodes: 600 } });
+  });
+});
+
+describe("the reading on an arm of fights, as the strength and routes measures' lab plays them", () => {
+  it("names the narrow player, with the headline a fight's value paired fight by fight", () => {
+    const starts = ["first", "pair", "last"].flatMap((key) => [3, 4].map((seed) => fight(key, seed)));
+    const r = readFightsCause({ game: upward, gameId: "x4-fixture", arm: "the fixture's fights", starts, spec: { bot: "t2", t2: { beam: 1, maxNodes: 40 } }, death: 24 });
+    expect(r.verdict).toBe("player");
+    expect(r.headline).toMatchObject({ name: "a fight's value", n: 6 });
+    expect(r.wider).toEqual({ bot: "t2", t2: { beam: 5, maxNodes: 200 } });
   });
 });
 

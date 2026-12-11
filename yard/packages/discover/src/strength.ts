@@ -89,6 +89,11 @@ export type StrengthMeasured = {
   readonly cards: readonly CardStrength[];
   /** The starter's own work: who took the health off foes in the starter's fights, against who spent the effort. */
   readonly work: StarterWork;
+  /**
+   * Each reward card's work in the starter with the card added (HS-a; HQ's not-built 1): a reward that does most of the
+   * work with nothing arranged fails as a starter card does. Absent: not read.
+   */
+  readonly rewardWork?: readonly { readonly card: string; readonly work: StarterWork }[];
   readonly spent: { readonly fights: number; readonly threadHours: number };
 };
 
@@ -157,7 +162,7 @@ export type ContextJudged = {
 export const UNNAMED = ["something the log does not name", "a card"] as const;
 
 /** A starter card's share of the health its deck took off foes, less its share of the effort of the cards that took any. */
-export type WorkJudged = { readonly card: string; readonly name: string; readonly dealt: number; readonly effort: number; readonly excess: number; readonly lo: number; readonly hi: number };
+export type WorkJudged = { readonly card: string; readonly name: string; readonly dealt: number; readonly effort: number; readonly excess: number; readonly lo: number; readonly hi: number; /** A reward card read in the starter it joins (rewardWork), not a starter card. */ readonly reward?: true };
 
 export type StrengthJudged = {
   readonly line: StrengthLine;
@@ -166,8 +171,10 @@ export type StrengthJudged = {
   readonly work: { readonly cards: readonly WorkJudged[]; readonly carries: readonly string[]; readonly uncredited: number; readonly unnamed: number; readonly fights: number };
   /** Every card that carries a deck, with the context it carries. */
   readonly fails: readonly { readonly card: string; readonly name: string; readonly inStarter: boolean; readonly context: Context; readonly excess: number; readonly next: string; readonly nextExcess: number; readonly times: number; readonly timesLo: number }[];
-  /** Every starter card that does the starter's work. */
+  /** Every starter card that does the starter's work, and every reward card that does the work of the starter it joins. */
   readonly workFails: readonly WorkJudged[];
+  /** Each reward card's own row in the starter it joins, strongest first; empty when the measure read none. */
+  readonly rewardWork: readonly WorkJudged[];
 };
 
 /** The starter's work judged: each card's damage share less its effort share among the cards that took any, resampled by fight. */
@@ -293,7 +300,29 @@ export function judgeStrength(m: StrengthMeasured, line: StrengthLine): Strength
       const nx = c.cards.find((x) => x.card === c.next);
       fails.push({ card: id, name: j.name, inStarter: j.inStarter, context: c.context, excess: j.excess, next: nx?.name ?? c.next ?? "none", nextExcess: nx?.excess ?? NaN, times: c.times, timesLo: c.timesLo });
     }
-  return { line, contexts, fails, work, workFails: work.cards.filter((c) => work.carries.includes(c.card)) };
+  // A reward card's row in the starter it joins: judged as a starter card's, on the same line.
+  const rewardWork = (m.rewardWork ?? [])
+    .map((r) => {
+      const j = judgeWork(r.work, line, m.seed);
+      const row = j.cards.find((c) => c.card === r.card);
+      return row === undefined ? null : { row: { ...row, reward: true as const }, fails: j.carries.includes(r.card) };
+    })
+    .filter((x) => x !== null)
+    .sort((a, b) => b.row.excess - a.row.excess);
+  const workFails = [...work.cards.filter((c) => work.carries.includes(c.card)), ...rewardWork.filter((r) => r.fails).map((r) => r.row)];
+  return { line, contexts, fails, work, workFails, rewardWork: rewardWork.map((r) => r.row) };
+}
+
+/**
+ * Each reward card's work in the starter with one copy added (HQ's not-built 1): the starter's work read again on the
+ * gauntlet's first `fights` fights, the card among the starter's. A card the starter holds already is not read again.
+ */
+export function rewardWorkOf(x: { readonly game: Game; readonly bot: Bot; readonly starter: Build; readonly gauntlet: Gauntlet; readonly credit: Credit; readonly cards: readonly string[]; readonly fights: number }): { readonly card: string; readonly work: StarterWork }[] {
+  const held = new Set(x.starter.deck.map(([c]) => c));
+  // The first fights across the cases: the gauntlet's fights, each shuffled fewer times, never more fights than asked.
+  const shuffles = Math.max(1, Math.floor(x.fights / Math.max(1, x.gauntlet.fights.length)));
+  const g: Gauntlet = { ...x.gauntlet, shuffles: Math.min(shuffles, x.gauntlet.shuffles) };
+  return x.cards.filter((c) => !held.has(c)).map((card) => ({ card, work: starterWork({ ...x, starter: { ...x.starter, deck: [...x.starter.deck, [card, false] as const] }, gauntlet: g }) }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

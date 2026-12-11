@@ -38,6 +38,7 @@ export const PLAYER_CAUSE_LIMITS: PlayerCauseLimits = { margin: 1, turnShare: 0.
 
 /** One beaten turn: where it was, what the arm's player ended the turn on, and what the wider search found. */
 export type TurnGap = {
+  /** The run's seed; in an arm of fights, the fight's place in the arm. */
   readonly seed: number;
   /** The fight in the run (or the lab's fight), from 0. */
   readonly fight: number;
