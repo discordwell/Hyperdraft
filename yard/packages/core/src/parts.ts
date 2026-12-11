@@ -12,7 +12,7 @@
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey } from "./ids.ts";
 import type { HowDone, StepDef, StepGrowth } from "./content.ts";
 import { grownStep } from "./content.ts";
-import type { Effect, Op, RewardGrant } from "./ops.ts";
+import type { Amount, Effect, Op, RewardGrant, SelOf } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
 import { statusKit, statusTableOf } from "./statuses.ts";
@@ -71,6 +71,10 @@ export type PartView =
   | { readonly part: "drinks"; readonly n: number }
   /** Rule 60: boxes it fills on the rival's meter. */
   | { readonly part: "advance"; readonly n: number }
+  /** A Scene's damage to the enemies of one kind it names (rule 60's water), before Block. */
+  | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number }
+  /** Rule 60: boxes a Scene takes off the rival's meter. */
+  | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
   | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[] }
   /** Rule 139: an actor's action that becomes another (null: the Scene). */
@@ -128,8 +132,10 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
         return { ...p, count: 0 };
       case "drinks":
       case "advance":
+      case "drain":
         return { ...p, n: 0 };
       case "heal":
+      case "harm":
         return { ...p, amount: 0 };
       default:
         return p;
@@ -151,6 +157,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
   switch (op.op) {
     case "attack":
     case "damage": {
+      if (op.op === "damage" && op.target.sel === "named") return harm(es, ctx, op.amount, op.times, op.target);
       if (op.op === "damage" && op.target.sel !== "player") return null;
       const actor = actorStatuses(es, ctx);
       // An attacker that has left the board deals nothing (attack.ts).
@@ -197,6 +204,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     }
     case "advance":
       return { part: "advance", n: advanced(es, ctx, op.n) };
+    case "meter":
+      return { part: "drain", n: Math.min(Math.max(0, op.n), es.enc.progress.meter?.filled ?? 0) };
     case "rewriteStep": {
       const key = op.step.step === "key" ? op.step.key : ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.ownStep ?? null) : null;
       if (key === null) return null;
@@ -235,6 +244,17 @@ export function rewrittenTo(es: EncSim, key: StepKey, to: StepDef | StepGrowth, 
   if (current === undefined) return null;
   const e = actor === null ? undefined : enemyByUid(es, actor);
   return grownStep(current.def, to, e === undefined || e === null ? null : e.cast !== null ? { cast: e.cast } : e.enemy);
+}
+
+/**
+ * Rule 60's water: a damage operation aimed at every enemy of one kind (a Scene's), as what each of them takes before
+ * Block, all its hits together; 0 with none of them on the board. Not an attack (rule 64), so no status changes it.
+ */
+function harm(es: EncSim, ctx: EffectCtx, amount: Amount, times: number | Amount, target: SelOf<"named">): PartView {
+  const { enemy, cast } = target;
+  const on = selectEnemies(es, target, ctx).length > 0;
+  const each = Math.max(0, evalAmount(es, amount, ctx)) * Math.max(0, evalAmount(es, times, ctx));
+  return { part: "harm", enemy, name: cast ?? enemyDef(es.game.content, enemy).name, amount: on ? each : 0 };
 }
 
 /** Rules 60 to 62: the boxes an Advance fills now: only an enemy on the board that its rival names, never past the meter's size. */

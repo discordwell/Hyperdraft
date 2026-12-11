@@ -9,7 +9,7 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
@@ -115,7 +115,11 @@ export type GameEvent =
    * out to be placed as the next beat opens), and the held symbols after, real ones in rule 1's order and wilds.
    */
   | { readonly e: "held"; readonly added: number; readonly symbols: readonly Sym[]; readonly wilds: number }
-  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
+  /**
+   * `line`: the step's own line (rule 175, CaseStepDef.line), said as it fills, absent when it has none or its enemy
+   * speaker is gone. `leaves`: the bystanders whose `until` is this step, who leave the picture now (rule 184).
+   */
+  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly line?: Line; readonly leaves?: readonly PersonId[] }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   /**
    * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2

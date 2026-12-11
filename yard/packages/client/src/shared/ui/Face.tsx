@@ -5,7 +5,7 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
-import { HEADS } from "../assets/heads.ts";
+import { HEADS, PERSON_HEADS } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
 import { artIdOf } from "../assets/catalog.ts";
 import { Sym } from "./Sym.tsx";
@@ -65,9 +65,29 @@ export function KindFace(props: { readonly enemy: string; readonly act: number; 
   );
 }
 
-/** A person's bust in a disc, its top third (the face), ringed in `ring`. */
+/**
+ * A person's bust in a disc, its top third (the face), ringed in `ring`. Where no bust is painted but the person's figure
+ * is (Harlan Dunne at the rally, Her Mark 4b W13), the face is cut from the figure (heads.ts PERSON_HEADS), as an enemy's
+ * is from its idle; else the drawn bust stands in.
+ */
 export function PersonFace(props: { readonly person: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
   const r = catalogRow(`bust/${props.person}`) === null ? null : resolveAsset(`bust/${props.person}`, props.act);
+  const head = PERSON_HEADS[props.person];
+  const fig = r?.status === "real" || head === undefined || catalogRow(`person/${props.person}`) === null ? null : resolveAsset(`person/${props.person}`, props.act);
+  const canvas = artManifest()?.people[props.person]?.canvas;
+  if (fig !== null && fig.status === "real" && fig.url !== null && head !== undefined && canvas !== undefined) {
+    const [cw, ch] = canvas;
+    const [hx, hy, hr] = head;
+    const k = props.size / (2 * hr * ch);
+    return (
+      <span
+        data-face={props.person}
+        data-face-from="figure"
+        aria-hidden="true"
+        style={{ ...disc(props.size, props.ring ?? "var(--paper)"), backgroundImage: `url(${fig.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+      />
+    );
+  }
   return (
     <span data-face={props.person} aria-hidden="true" style={{ ...disc(props.size, props.ring ?? "var(--paper)"), ...props.style }}>
       {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}

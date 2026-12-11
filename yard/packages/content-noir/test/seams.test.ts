@@ -27,14 +27,21 @@ describe("the seams between acts (rule 186)", () => {
     ]);
   });
 
-  it("each picture is one choice that always shows (C4 adds Walt's dawn), on a content panel id", () => {
+  it("each picture is one choice that always shows, but Act 2's dawn, with Walt beside Nell on walt_home (story v2 C4); each on a content panel id", () => {
     for (const a of acts) {
       for (const slot of [...(a.closing ?? []), ...(a.opening ?? [])]) {
+        if (slot[0]!.panel === "panel.a2.dawn_walt") continue;
         expect(slot, `act ${a.act}`).toHaveLength(1);
         expect(slot[0]!.when).toEqual([]);
         expect(slot[0]!.panel).toMatch(/^panel\.[a-z0-9_.]+$/);
       }
     }
+    const dawn = act2!.closing![1]!;
+    expect(dawn.map((c) => [c.panel, c.when])).toEqual([
+      ["panel.a2.dawn_walt", [{ cond: "flag", flag: "walt_home", set: true }]],
+      ["panel.a2.dawn", []],
+    ]);
+    expect(dawn.map((c) => endingLines(c.says))).toEqual([[], []]);
   });
 
   it("each picture has at most one spoken line, the doorstep's two aside", () => {
@@ -67,7 +74,8 @@ describe("the seams between acts (rule 186)", () => {
       ["panel.a2.office", "dot: Half the miners at Number Nine signed one of these, mister. They're still paying on them."],
       ["panel.a2.pithead"],
     ]);
-    expect(said(act2!.closing ?? [])).toEqual([["panel.a2.under"], ["panel.a2.dawn"], ["panel.ledger"]]);
+    // The first choice of each picture: the dawn's is Walt's, with walt_home (the test above reads both).
+    expect(said(act2!.closing ?? [])).toEqual([["panel.a2.under"], ["panel.a2.dawn_walt"], ["panel.ledger"]]);
     expect(said(act3!.opening ?? [])).toEqual([
       ["panel.a3.office"],
       ["panel.a3.carbon", "dot: We can sue the Ashworth Trust over Ma's paper. You're the witness."],

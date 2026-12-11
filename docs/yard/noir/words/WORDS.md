@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 558 | 558 | 1085 | 1085 |
+| story (narration and speech) | 186 | 186 | 558 | 558 | 1134 | 1134 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 829 | 810 |
-| card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 862 | 850 |
+| card and relic text | 113 | 113 | 436 | 436 | 869 | 869 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3040** | **2917** |
-| Distinct strings | 107 | 103 | 261 | 249 | 523 | 489 |
-| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4391 | 4256 |
-| Screens | 39 | 36 | 115 | 103 | 317 | 281 |
-| Screens with no words | 9 | 9 | 24 | 22 | 78 | 70 |
+| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3139** | **3023** |
+| Distinct strings | 107 | 103 | 261 | 249 | 536 | 505 |
+| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4490 | 4355 |
+| Screens | 39 | 36 | 115 | 103 | 318 | 282 |
+| Screens with no words | 9 | 9 | 24 | 22 | 76 | 69 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,085, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,134, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 13 | 24 | 10 | 3 | 315 | 226 |
+| seams | 13 | 25 | 10 | 2 | 322 | 226 |
 | act1 | 220 | 149 | 9 | 1 | 2439 | 2298 |
-| act2 | 150 | 125 | 26 | 18 | 1652 | 1397 |
-| act3 | 123 | 119 | 59 | 17 | 1828 | 1350 |
-| chrome | 869 | 282 | 0 | 0 | 5301 | 5312 |
-| **All** | **1375** | **699** | **104** | **39** | **11535** | **10583** |
+| act2 | 159 | 139 | 20 | 3 | 1749 | 1424 |
+| act3 | 123 | 119 | 56 | 17 | 1816 | 1350 |
+| chrome | 875 | 281 | 0 | 0 | 5329 | 5340 |
+| **All** | **1390** | **713** | **95** | **23** | **11655** | **10638** |
 
 ## The story, in play order
 
@@ -957,13 +957,31 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, day 1
 
+### Section Four
+
+| | Before | After |
+|---|---|---|
+| case card | Section Four | *kept* |
+| case line | Four men under it. They're still tapping. | This is company business, Mr. Sloane. Go home. |
+| step name | The tapping | *kept* |
+| step name | Dig them out | *kept* |
+| case line |  | That's five of them tapping. There's only four men down there. |
+| case close | We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.' | That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold. |
+
+### The Fish Trucks
+
+| | Before | After |
+|---|---|---|
+| lead card | The Fish Trucks | *kept* |
+
+## Act 2, day 2
+
 ### Last Call at the Gilded Bell
 
 | | Before | After |
 |---|---|---|
-| case card | Last Call at the Gilded Bell | *kept* |
-| new |  | Last Call at the Gilded Bell |
-| new |  | Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do. |
+| lead card |  | Last Call at the Gilded Bell |
+| lead card |  | Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do. |
 | case line | Raid at midnight, Sloane. Be somewhere else. | Coat room's closed, pal. |
 | step name | Get Dot talking | The coat check |
 
@@ -981,31 +999,13 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | SPECIAL POLICE |
 | case close | Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.' | Take it with you. I never saw it. |
 
-### The Hill Account
-
-| | Before | After |
-|---|---|---|
-| lead card | The Hill Account | *kept* |
-
-## Act 2, day 2
-
-### Section Four
-
-| | Before | After |
-|---|---|---|
-| lead card | Section Four | *cut* |
-| case line | Four men under it. They're still tapping. | This is company business, Mr. Sloane. Go home. |
-| step name | The tapping | *kept* |
-| step name | Dig them out | *kept* |
-| new |  | That's five of them tapping. There's only four men down there. |
-| case close | We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.' | That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold. |
-
 ## Act 2, day 4
 
 ### The Hill Account
 
 | | Before | After |
 |---|---|---|
+| lead card | The Hill Account | *kept* |
 | lead card | Coyle pays an account called the Hill, in silver, every Friday. | Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who. |
 | enemy name | the night man | *kept* |
 | step name | The teller's cage | *kept* |
@@ -1087,7 +1087,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | step name | Read his tell | *kept* |
 | step name | The payroll figure | *kept* |
-| case close | On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.' | The city pays those special police double what strikebreakers get. |
+| case close | On his fifth drink the bookkeeper gave up the dig's payroll figure like a coat: twice what the digging cost. Rosa wiped the table after. 'Somebody's paying for a tunnel twice,' she said. 'Once for the hole.' | That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get. |
 
 ## Act 2, day 8
 
@@ -1096,7 +1096,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | Pour Night | *kept* |
-| new |  | GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW. |
 | case line | Ten o'clock. I ain't never been late for a pour. | *kept* |
 | enemy name | the inspector Gus paid | Gus's detective |
 | step name | Over the site fence | *kept* |
@@ -1134,7 +1133,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case close | The three men came out of the forms gray to the knees and shaking. Gus went down in his own wet concrete. One of the three walked me to the gate and wouldn't let go of my hand. | We only talked to the union's lawyer. That's all we did. |
 
-## Act 2, day 10
+## Act 2, day 9
 
 ### Coyle's Furnace
 
@@ -1156,16 +1155,45 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | enemy name | Leland Coyle | *kept* |
 
-## Act 2, day 11
+### Coffee on the Picket Line
+
+| | Before | After |
+|---|---|---|
+| lead card | Coffee on the Picket Line | *kept* |
+
+## Act 2, day 10
 
 ### Down Number Nine
 
 | | Before | After |
 |---|---|---|
 | lead card | Union Hall, Thursday Night | Down Number Nine |
-| new |  | Down Number Nine |
-| new |  | Nell Pacek |
 | lead card | Local 12 votes tonight on walking out. Dunne's men line the walls. | My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives. |
+| case line |  | Turn that lamp out. They don't like the light down here. |
+| step name | Down the cage | *kept* |
+| step name | Say Nell's name | *kept* |
+
+### whenever Deep Shift is in a case (Act 2)
+
+| | Before | After |
+|---|---|---|
+| enemy name |  | Deep Shift |
+
+### Down Number Nine
+
+| | Before | After |
+|---|---|---|
+| step name | What they're digging | What the deep shift digs |
+| step name | The men who still know their names | Talk the miner out |
+| step name | Up before the shift change | *kept* |
+
+### whenever Pale Crawler is in a case (Act 2)
+
+| | Before | After |
+|---|---|---|
+| enemy name | Pale Crawler | *kept* |
+
+## Act 2, day 11
 
 ### The Last Rally
 
@@ -1173,7 +1201,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Union Hall, Thursday Night | The Last Rally |
 | case line | Chair don't recognize you, mister. Sit down. | That's a company man, boys. Throw him out. |
-| new |  | Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929 |
 | step name | Get the floor | *kept* |
 | step name | The lamp on the floor | The pin under the seats |
 | step name | The buried safety reports | The men's debts |
@@ -1187,13 +1214,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Sluice Gate Nine | *kept* |
-| new |  | Diver |
 
-### whenever Harlan Dunne is in a case (Act 2)
+### whenever Mayor Hale is in a case (Act 2)
 
 | | Before | After |
 |---|---|---|
-| enemy name | Harlan Dunne | *kept* |
+| enemy name | Mayor Hale | *kept* |
 
 ### Sluice Gate Nine
 
@@ -1203,21 +1229,29 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | To the valve wheel | *kept* |
 | step name | The payroll book | The paymaster's book |
 | step name | The water rises | *kept* |
+
+### whenever Diver is in a case (Act 2)
+
+| | Before | After |
+|---|---|---|
+| enemy name |  | Diver |
+
+### Sluice Gate Nine
+
+| | Before | After |
+|---|---|---|
 | step name | Close it | Close the gate |
 | step name | Who paid | Get the men out |
-| step name | Defeat Mayor Hale | Defeat Harlan Dunne |
+| step name | Defeat Mayor Hale | *kept* |
 
 ## Act 2, not on the walk
 
-### Last Call at the Gilded Bell
+### Section Four, Act 2's cold open
 
 | | Before | After |
 |---|---|---|
 | case line | Raid at midnight, Sloane. Be somewhere else. | This is company business, Mr. Sloane. Go home. |
 | case line | Raid at midnight. And stay out of the Cut. | This is company business, Mr. Sloane. Go home, and stay out of Number Nine. |
-| new |  | C. Ashworth's signature |
-| new |  | Coyle's payroll pages |
-| new |  | Walt Pacek is home. |
 
 ### the case's close
 
@@ -1230,7 +1264,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | office passage | A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls. | LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR |
-| new |  | ASHWORTH TRUST SAYS MINERS STILL OWE |
 
 ### the case's close
 
@@ -1245,13 +1278,27 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close |  | E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek |
 | case close |  | Number Nine · 1889 |
 | case close |  | Deposit · Hale-for-Mayor Committee |
+| case close |  | Consigned to C. Ashworth · Civic Improvement League · Crown Hill |
 
-### Last Call at the Gilded Bell
+### Act 2's day 5
 
 | | Before | After |
 |---|---|---|
-| room name | The Bell | The Gilded Bell |
-| case close | The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said. | Take it with you. I never saw it. |
+| office passage | Doc's toe tag, by a boy: "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie." | Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow? |
+
+### when Pour Night's lead comes
+
+| | Before | After |
+|---|---|---|
+| lead card |  | GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW. |
+
+### Section Four
+
+| | Before | After |
+|---|---|---|
+| room name | The Fall | The Roof |
+| intent name | The Fall | Rockfall |
+| intent name | Settling | Loose Stones |
 
 ### Crates Off the Molly B.
 
@@ -1268,12 +1315,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The stencil | Where it's headed |
 | case close | Under the fish the crates held Canadian rye, packed in straw. Every lid was stenciled CROWN LINE, by hand. Coyle's rye was riding the city's subway before the city did. | That's going up to the company store at Number Nine. The miners pay double for it. |
 | case close | The dock boss went into the lake and his boys went in after him. The crates stayed on the pier: rye under the fish, every lid stenciled CROWN LINE. | That's going up to the company store at Number Nine. The miners pay double for it. |
-
-### The Fish Trucks
-
-| | Before | After |
-|---|---|---|
-| lead card | The Fish Trucks | *kept* |
 
 ### The Steward's Report
 
@@ -1313,7 +1354,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | Rosa Pours | Rosa's Back Room |
 | intent name | A Round | *kept* |
 | intent name | Wipes the Bar | *kept* |
-| case close | Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle. | The city pays those special police double what strikebreakers get. |
+| case close | Coyle's boys left by the peephole door, and the bookkeeper left under the table. He'd said a number on the way down: twice what the dig cost. Rosa poured me the last of his bottle. | That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get. |
 
 ### The Hill Account
 
@@ -1324,22 +1365,20 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the beat cop | *kept* |
 | case close | The night man went ten rounds again, short. I left with the deposit books under my coat. Every Friday's silver, signed for in one careful hand: C. Ashworth, for the C.I.L. | It all goes out again on Monday, to the mayor's campaign. |
 
-### Section Four
+### Last Call at the Gilded Bell
 
 | | Before | After |
 |---|---|---|
-| tooltip | The union hall's sandhogs won't sit down for the reports. | *cut* |
-| case card | Section Four | *kept* |
-| room name | The Fall | The Roof |
-| intent name | The Fall | Rockfall |
-| intent name | Settling | Loose Stones |
+| case card | Last Call at the Gilded Bell | *kept* |
+| room name | The Bell | The Gilded Bell |
+| case close | The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said. | Take it with you. I never saw it. |
 
-### The Last Rally
+### Down Number Nine
 
 | | Before | After |
 |---|---|---|
-| room name | Local 12 | The Union Hall |
-| case close | Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off. | We're going down to sit in Number Nine until election day. Nobody digs for Hale till then. |
+| case card |  | Down Number Nine |
+| room name | The Shaft | *kept* |
 
 ### Coyle's Furnace
 
@@ -1456,7 +1495,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| lead card | Coffee on the Picket Line | *kept* |
 | case card | Coffee on the Picket Line | *kept* |
 | case line | Coffee's for working men. You working, mister? | Coffee's for working men. You working? |
 | room name | The Picket Line | *kept* |
@@ -1476,6 +1514,14 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Which suitcases | Find the rye |
 | step name | Before the next stop | *kept* |
 
+### The Last Rally
+
+| | Before | After |
+|---|---|---|
+| room name | Local 12 | The Union Hall |
+| case line | Sit down in Number Nine, then. Gate Nine's mine to open. | Go on, sit down in Number Nine! I hope you drown down there. |
+| case close | Dunne's men went out the back doors the hard way. The vote went to the floor, and the floor walked out. Under the three Hales, the chairman shook my hand like it might go off. | We're going down to sit in Number Nine until election day. Nobody digs for Hale till then. |
+
 ### Sluice Gate Nine
 
 | | Before | After |
@@ -1483,6 +1529,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | The Flood | Black Water |
 | intent name | The Flood | Rising |
 | intent name | Draining | *kept* |
+| case line | Mr. Ashworth is a generous man. I take his money. Nobody takes me. | Mr. Ashworth has been very generous to this city. |
 
 ### Act 2, as the plan places it
 
@@ -1495,38 +1542,19 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | We brought all four up by their tapping. The shift boss sat down in the mud. 'God don't shore with green timber.' Hale came down for the photographers after, in wet shoes. | *cut* |
 | office passage | Nell Pacek on my landing in her husband's pit coat. Walt went down on the deep shift a month ago. The ones who come up don't know their wives. | *cut* |
 | case opening | The cage down Number Nine at the shift change. Below the third level, every lamp was out. | *cut* |
-| step name | Down the cage | *kept* |
-| new |  | Turn that lamp out. They don't like the light down here. |
-| new |  | Deep Shift |
-| new |  | Dig |
-| new |  | The Hum |
-| step name | What they're digging | What the deep shift digs |
-| new |  | Consigned to C. Ashworth · Civic Improvement League · Crown Hill |
-| step name | The men who still know their names | Talk the miner out |
-| step name | Up before the shift change | *kept* |
-| step name | Say Nell's name | *kept* |
 | case close | The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League. | *cut* |
 | case close | Walt came up holding Nell's hand. He never said a word. | *cut* |
 | case opening | Local 12's last rally before the vote. Gorski in the chair, special police on the walls, and Dunne telling the floor I was company. | *cut* |
 | case line | A mayor who's been down a shaft. That's the whole platform. | *cut* |
-| case line | Sit down in Number Nine, then. Gate Nine's mine to open. | Go on, sit down in Number Nine! I hope you drown down there. |
 | case close | I read the men's notes into the microphone, every one endorsed to the Ashworth Trust. The men walked out with Gorski to sit down in Number Nine. Gorski looked up at the three Hales. 'Family resemblance.' | *cut* |
 | case close | A brass lamp pin went in my pocket. | *cut* |
 | case opening | The night before the vote, Dunne opened Sluice Gate Nine on the sit-down. The water took him at the wheel. Hale was standing in it, talking. | *cut* |
 | case line | Come on in, Mr. Sloane. The water's fine. | *cut* |
-| case line | Mr. Ashworth is a generous man. I take his money. Nobody takes me. | Mr. Ashworth has been very generous to this city. |
 | case line | A strike is a kind of drowning. I simply hurried it. | *cut* |
 | case close | The gate held. The water went down, and Hale went down with it, smiling. The paymaster's book floated past me, open. Every page was stamped ASHWORTH TRUST. | *cut* |
 | case close | Shook the mayor's hand once. Like something off the bottom of the icebox. | *cut* |
-| intent name | Open the Sluice | Open the Gate |
-| intent name | Gavel | *kept* |
-| intent name | Harrow Endures | Speech |
 | step name | Close the gate | *cut* |
-| intent name | Harrow Remembers | Hold Him Under |
-| intent name | Stand Between | *kept* |
-| intent name | Shove | *kept* |
 | case line | Spitting image. | *cut* |
-| office passage | Doc's toe tag, by a boy: "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie." | Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow? |
 | office caption | Rain on Cable Street. Ida's carbon on the blotter, still. | *cut* |
 | tooltip | Keep it, Mr. Sloane. I won't have it in the house. | *cut* |
 
@@ -1582,6 +1610,27 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Bounce | *kept* |
 | intent name | Fold Arms | *kept* |
 
+### when Deep Shift shows it
+
+| | Before | After |
+|---|---|---|
+| intent name |  | Dig |
+| intent name |  | The Hum |
+
+### when Pale Crawler shows it
+
+| | Before | After |
+|---|---|---|
+| intent name | Bite | *kept* |
+| intent name | Sinks into the Coal | *kept* |
+
+### when Diver shows it
+
+| | Before | After |
+|---|---|---|
+| intent name | Stand Between | *kept* |
+| intent name | Shove | *kept* |
+
 ### when Bookkeeper shows it
 
 | | Before | After |
@@ -1613,13 +1662,14 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intent name | Call It In | *kept* |
 | intent name | Count the Envelope | *kept* |
 
-### when Harlan Dunne shows it
+### when Mayor Hale shows it
 
 | | Before | After |
 |---|---|---|
-| intent name | Open the Sluice | *cut* |
-| intent name | Valve Key | *cut* |
-| intent name | Men in the Water | *cut* |
+| intent name | Open the Sluice | Open the Gate |
+| intent name | Gavel | *kept* |
+| intent name | Harrow Endures | Speech |
+| intent name | Harrow Remembers | Hold Him Under |
 
 ### in the cases they stand in
 
@@ -1630,18 +1680,26 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | person name | The chairman | Matt Gorski |
 | person name | Emil Ostrow | *kept* |
 | person name | The men in the forms | *kept* |
+| person name | The shift boss | *kept* |
+| person name |  | Nell Pacek |
+| person name | Harlan Dunne | *kept* |
+| person name | The strikers | *kept* |
+| person name | The company guard | *kept* |
+| person name | The strikers' coffee | *kept* |
 
 ### once the flag is set, or on a lead that reads it
 
 | | Before | After |
 |---|---|---|
-| tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One of them joins every case. |
+| tooltip | Coyle's people are asking who Sloane works for. | The company has hired gunmen as special police. One more man joins every case. |
 | tooltip | Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head. | One more man joins every case. |
 | tooltip | Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station. | Walt Pacek's reports |
 | tooltip | Augie knows the dig's payroll figure from Coyle's bookkeeper. | The special police's pay |
 | tooltip | Augie has read Ostrow's plates of Section Four. | Ostrow's plates |
-| tooltip | Nobody went down for the men under Section Four. | *cut* |
 | tooltip | Augie picked up a brass lamp pin under the union hall's seats. | A brass lamp pin |
+| tooltip |  | Walt Pacek is home. |
+| tooltip |  | C. Ashworth's signature |
+| tooltip |  | Coyle's payroll pages |
 
 ## Between Acts 2 and 3
 
@@ -2087,7 +2145,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case line | You're on the roll. | *cut* |
 | tooltip | The League knows who served Ashworth. Its lamps lit the length of Cable Street. | *cut* |
-| tooltip | A lamp was lit on my landing. | *cut* |
 | step name | Serve the papers | *cut* |
 | case line | Everyone in Harrow owes somebody, Mr. Sloane. In the end, me. | *cut* |
 | case line | Serve me, by all means. I've waited eighty years for the paperwork. | *cut* |
@@ -2126,8 +2183,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | label | The servants' hymn | *kept* |
 | label | Tuesday's mark on the gate | *kept* |
 | tooltip | He rang it twice at the bottom and unscrewed it for me. | *cut* |
-| intent name | Glass Edge | *cut* |
-| intent name | Show You Yourself | *cut* |
 | label | The Trust's rent roll. The choir's hymn. The Recorder's candle. Tuesday's mark. | *cut* |
 
 ### when Lamplighter shows it
@@ -2322,3 +2377,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room 9 | You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed. | You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top. |
 | room 9 | You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time. | Your statement stops here. Take it from the top, slower this time. |
 | room 9 | ROOM 9, FOURTH PRECINCT | *kept* |
+
+## New strings with no row beside them
+
+| | Before | After |
+|---|---|---|
+| act2 | | 1889 · 1909 · 1929 |

@@ -23,6 +23,7 @@ import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { SetWords } from "./SetWords.tsx";
+import { SET_WORDS, leadWords } from "./set-words.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -262,19 +263,22 @@ export function useCardWords(lead: LeadId, act: number): CardWords {
 
 /**
  * Who brought the lead, in the picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it (Big Sal's
- * calling card). W9 sets their name under it the first time a profile meets them.
+ * calling card, Pour Night's note). W9 sets their name under it the first time a profile meets them.
  */
-function Corner(props: { readonly art: string; readonly act: number; readonly content: Content }) {
+function Corner(props: { readonly art: string; readonly lead: LeadId; readonly act: number; readonly content: Content }) {
   const bust = props.art.startsWith("bust/");
   const who = bust ? props.art.slice("bust/".length) : null;
   const name = who === null ? null : personName(props.content, who);
   const named = useNamedOnce(who !== null && name !== null && isProperName(name) ? who : null);
+  // A thing's words: its own, or this lead's where the same picture brings other leads with none (Pour Night's note).
+  const words = bust ? null : (leadWords(props.art, props.lead) ?? props.art);
+  const size = words === null ? undefined : SET_WORDS[words]?.size;
   return (
     <span className="lead-corner-at" data-thing={bust ? undefined : "true"}>
-      <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true">
+      <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true" style={size === undefined ? undefined : { aspectRatio: `${size[0]} / ${size[1]}` }}>
         <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
         {/* A thing's words, as painted blank and set in code (Sal's card, W11): a card, not a blank paper. */}
-        {!bust && <SetWords picture={props.art} fit="fill" />}
+        {words !== null && <SetWords picture={words} fit="fill" />}
       </span>
       {/* Its name under it the first time a profile meets them (W9). */}
       {named && who !== null && name !== null && <NameLabel who={who} name={name} size={14} />}
@@ -331,7 +335,7 @@ export function LeadCard(props: LeadCardProps) {
                 </span>
               ))
             )}
-            {corner !== null && <Corner art={corner} act={act} content={props.content} />}
+            {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
           </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>

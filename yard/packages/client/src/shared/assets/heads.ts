@@ -58,6 +58,19 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   vail: [0.41, 0.18, 0.065],
   penhallow: [0.27, 0.36, 0.06],
   hale: [0.45, 0.12, 0.075],
+  // Act 2's (Her Mark 4b), read off each idle by eye on a 0.05 grid: the deep shift's face under his cap lamp, the
+  // diver's helmet (its faceplate is his face).
+  deep_shift: [0.36, 0.09, 0.065],
+  diver: [0.47, 0.11, 0.085],
+};
+
+/**
+ * Where a person's face is in their own figure, for one whose bust is not painted (Her Mark 4b, W13: Harlan Dunne beside
+ * his line at the rally, cut from `person.dunne`): x, y and the disc's radius as shares of the figure's canvas, read off
+ * the painting by eye on a 0.05 grid.
+ */
+export const PERSON_HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
+  dunne: [0.45, 0.084, 0.068],
 };
 
 /**

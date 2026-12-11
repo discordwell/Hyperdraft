@@ -48,8 +48,9 @@ export const NOTES: readonly Note[] = [
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer
-  // the page's top (the words build's look, 2026-12-09).
-  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-way-tail], [data-stander="waiting"]' },
+  // the page's top (the words build's look, 2026-12-09). At a wave's tail, never the room's: "[data-way-tail]" found the
+  // Roof's at Section Four, where nobody comes in (the Her Mark 4b look, for the maintainer).
+  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
 ];

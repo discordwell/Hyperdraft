@@ -1,5 +1,5 @@
-// Act 2's enemies (act2-staged.md section 7): eight regulars, the Goon carried over from Act 1, three elites and Harlan
-// Dunne. Numbers are the first pass's (section 2: regulars x1.4 HP and x1.3 hits on Act 1; run-whole.md R6), sized to
+// Act 2's enemies (act2-staged.md section 7; story v2 BUILD C4 and C5): eight regulars, the Deep Shift, the Diver and
+// Act 2's Pale Crawler, the Goon carried over from Act 1, and three elites; the boss, Mayor Hale, is in spine.ts. Numbers are the first pass's (section 2: regulars x1.4 HP and x1.3 hits on Act 1; run-whole.md R6), sized to
 // make sense, not tuned. "Grows" in each comment is the maintainer's ruling 17: "an ordinary enemy left alive gets
 // worse with time".
 
@@ -19,7 +19,14 @@ export const BOOKKEEPER = enemyId("bookkeeper");
 export const COYLE = enemyId("coyle");
 export const GUS = enemyId("gus");
 export const BENNY_LUSK = enemyId("benny_lusk");
-export const DUNNE = enemyId("dunne");
+/** Story v2 C4: the new kind of Down Number Nine. */
+export const DEEP_SHIFT = enemyId("deep_shift");
+/** Story v2 C4 (the split's ruling 4): Act 2's own id, at Act 2's numbers, drawn on Act 3's Pale Crawler. */
+export const PALE_CRAWLER_ACT2 = enemyId("pale_crawler_act2");
+/** Story v2 C5: the new kind beside Hale at Sluice Gate Nine. */
+export const DIVER = enemyId("diver");
+/** Story v2 C5 (the split's ruling 1): Act 2's boss, a new id beside Act 3's `hale`, drawn on his art. */
+export const MAYOR_HALE = enemyId("mayor_hale");
 
 /** The neutral common Bourbon (cards/neutral.ts), handed over temporary (rule 144) by Benny, the wake and Act 2's pours. */
 export const BOURBON = cardId("bourbon");
@@ -48,6 +55,12 @@ const bookHim = action("book_him", "Book Him", [{ op: "addJunk", card: BRUISE, t
 const bounce = action("bounce", "Bounce", [attack(11)], "fist");
 const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
 const ledgerSwat = action("ledger_swat", "Ledger Swat", [attack(5)], "club");
+const dig = action("dig", "Dig", [attack(10)], "club");
+const hum = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
+const crawlerBite = action("bite_and_bleed", "Bite", [attack(10), apply("bleeding", 1, player)], "bite");
+const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(12)]);
+const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "leftOfSelf" } }]);
+const shove = action("shove", "Shove", [attack(7)], "fist");
 
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
@@ -70,6 +83,16 @@ export const act2Enemies: readonly EnemyDef[] = [
     id: BOUNCER, name: "Bouncer", acts: [2], role: "blocker", hp: 34,
     pattern: cycle([action("bar_the_door", "Bar the Door", [{ op: "rewriteStep", step: { step: "own" }, to: ONE_MORE }])], [bounce, foldArms]),
     triggers: [],
+  },
+  // Grows: the room's Grit every other turn, and you Shaken. Not talked down (story v2 C4, first pass: 32 HP, Dig 10).
+  { id: DEEP_SHIFT, name: "Deep Shift", acts: [2], role: "bruiser", hp: 32, pattern: cycle([], [dig, hum]), triggers: [] },
+  // Grows: Bleeding on you. Story v2 C4's Act 2 numbers, first pass (34 HP, Bite 10 and 1 Bleeding, 12 Block); Act 3's
+  // coal cellar keeps its own. The moves keep Act 3's names for the same kind's same moves (the split's ruling 4).
+  { id: PALE_CRAWLER_ACT2, name: "Pale Crawler", acts: [2], role: "bruiser", hp: 34, pattern: cycle([], [crawlerBite, crawlerSinks]), triggers: [] },
+  // Grows: nothing; keeps Block on the enemy at his left (Hale, placed left of him). Story v2 C5, first pass: 34 HP.
+  {
+    id: DIVER, name: "Diver", acts: [2], role: "support", hp: 34, pattern: cycle([], [standBetween, shove]), triggers: [],
+    traits: [{ id: "diving_dress", name: "Diving Dress", says: "The water can't reach him." }],
   },
   // Keeps one Bootlegger in the room. Killing him fills the step he cooked.
   {

@@ -140,6 +140,9 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
 };
 
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text). */
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string };
+
 export type EnemyDef = {
   readonly id: EnemyId;
   readonly name: string;
@@ -150,6 +153,8 @@ export type EnemyDef = {
   /** Rule 140 reactions ("when any step fills"). */
   readonly triggers: readonly Trigger[];
   readonly mech?: MechData;
+  /** Rule 188: shown from turn 1. Absent: none. */
+  readonly traits?: readonly TraitDef[];
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -278,6 +283,8 @@ export type Person = {
   readonly at: Mark;
   /** The painted figure to draw when it is not the person's own (`person.<id>`): Dot in the League's coat on the dais (act3-staged.md section 8, `person.dot_league`). */
   readonly figure?: string;
+  /** Rule 184: leaves the picture the moment this step of the case fills (the strikers, when Get the men out fills). */
+  readonly until?: StepKey;
 };
 
 /**
@@ -318,6 +325,8 @@ export type CaseStepDef = StepDef & {
    * lint holds that the step also has a Defeat way naming that enemy, so it never waits on someone who is gone.
    */
   readonly names?: DefeatTarget;
+  /** Rule 175: said the moment the step fills, after its on-fill effect, until your next action; not said when its enemy speaker is gone (as a beat's). */
+  readonly line?: Line;
 };
 
 /**
@@ -521,6 +530,8 @@ export type ActDef = {
    * in order, each the first of its choices whose flags all hold (rule 105), with the words it says, if any.
    */
   readonly ending?: readonly EndingSlot[];
+  /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
+  readonly lateCase?: CaseId;
 };
 
 /**

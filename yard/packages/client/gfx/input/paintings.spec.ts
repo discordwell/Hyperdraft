@@ -13,6 +13,7 @@ import { gameForRun, observe, parseSpendPayload, step as stepGame } from "@yard/
 import { noir } from "@yard/content-noir";
 import { watchErrors } from "../../e2e/helpers.ts";
 import { allFrames } from "./frames.ts";
+import { artIdOf } from "../../src/shared/assets/catalog.ts";
 
 /** The game a recorded state plays: the default's, or the variant its run names (`YARD_FRAMES` of extra loose). */
 const gameOf = (s: GameState) => gameForRun(noir, s.run);
@@ -134,13 +135,14 @@ function blowBy(id: string): GameState | null {
   return null;
 }
 
-// Art top-up 4's (a few) and top-up 5's contact painters.
-for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale", "chorister", "bookkeeper", "professor", "penhallow", "dunne"]) {
+// Art top-up 4's (a few) and top-up 5's contact painters. Her Mark 4b: Dunne is no enemy now (a person at the rally);
+// Act 2's Mayor Hale strikes in Hale's paintings (catalog.ts ART_OF) and the Deep Shift in its own.
+for (const id of ["yard_bull", "flatfoot", "sandhog", "bootlegger", "hale", "chorister", "bookkeeper", "professor", "penhallow", "mayor_hale", "deep_shift"]) {
   test(`strikes ${id}'s blow in its contact painting on the frame its number shows, after its raise`, async ({ page }) => {
     const save = blowBy(id);
     test.skip(save === null, `no recorded turn with ${id}'s blow`);
     const errors = await open(page, save!);
-    test.skip(!(await listed(page, id)).includes("contact"), `the art has no contact painting for ${id}`);
+    test.skip(!(await listed(page, artIdOf(id))).includes("contact"), `the art has no contact painting for ${id}`);
     await press(page, endKey(await page.evaluate(() => (window as unknown as Win).__yard.observation()))!);
     const pose = (p: Probe) => p.figures.find((x) => x.id === id && x.kind === "fighter")?.pose;
     let before: Probe = await probe(page);
@@ -206,11 +208,13 @@ test("puts Augie's guard up for a Duck, and meets the Goon's punch with it when 
  * A recorded fight with `id` standing, its HP set to `hp`, and the first play aimed at it whose events pass `want`: the
  * save and the play's key, or null.
  */
-function aimedAt(id: string, hp: number, want: (evs: ReturnType<typeof flat>, uid: number) => boolean): { readonly save: GameState; readonly key: string } | null {
+function aimedAt(id: string, hp: number, want: (evs: ReturnType<typeof flat>, uid: number) => boolean): { readonly save: GameState; readonly key: string; readonly uid: number } | null {
   for (const f of allFrames()) {
     if (!f.tags.includes("turn-start")) continue;
     const o0 = observe(gameOf(f.save as GameState), f.save as never);
-    const e = o0.screen.view === "encounter" ? o0.screen.enemies.find((x) => x.enemy === id && !x.justIn) : undefined;
+    // Drawn as its own kind: one cast as a person with a figure of their own (the school's pickpocket as Stanley
+    // Kowalczyk, drawn as his Debtor's figure, resolve.ts castFigure) shows that figure's paintings, not the kind's.
+    const e = o0.screen.view === "encounter" ? o0.screen.enemies.find((x) => x.enemy === id && !x.justIn && x.cast === null) : undefined;
     if (e === undefined) continue;
     const save = JSON.parse(JSON.stringify(f.save)) as GameState;
     (save as unknown as { screen: { enc: { enemies: { uid: number; hp: number }[] } } }).screen.enc.enemies.find((x) => x.uid === e.uid)!.hp = hp;
@@ -220,7 +224,7 @@ function aimedAt(id: string, hp: number, want: (evs: ReturnType<typeof flat>, ui
       const r = stepGame(gameOf(save), save as never, l.action, { events: true }) as { ok: boolean; events?: readonly Ev[] };
       return r.ok && want(flat(r.events ?? []), e.uid);
     });
-    if (play !== undefined) return { save, key: play.key };
+    if (play !== undefined) return { save, key: play.key, uid: e.uid };
   }
   return null;
 }
@@ -262,7 +266,8 @@ for (const id of ["goon", "mugger", "pickpocket"]) {
     let most = 0;
     for (let ms = 0; ms < 5000; ms += FRAME) {
       await advance(page, FRAME);
-      const f = (await probe(page)).figures.find((x) => x.id === id && x.kind === "fighter") as (Figure & { readonly crown: { readonly x: number; readonly y: number } | null }) | undefined;
+      // The one the blow is aimed at, by its uid: a row may stand two of a kind.
+      const f = (await probe(page)).figures.find((x) => x.who === found!.uid && x.kind === "fighter") as (Figure & { readonly crown: { readonly x: number; readonly y: number } | null }) | undefined;
       if (f === undefined || f.crown === null) continue;
       if (seen[seen.length - 1] !== f.pose) seen.push(f.pose);
       // From the change out of the hit painting on: the way back.

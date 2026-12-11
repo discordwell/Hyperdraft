@@ -10,7 +10,7 @@ export type ChipPart =
   | { readonly part: "hit"; readonly how: HowDone | null }
   | { readonly part: "block" }
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" };
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "harm" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -37,6 +37,11 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] 
         break;
       case "attack":
       case "damage": {
+        // Rule 60's water: a Scene's damage to every enemy of a kind it names, the kind beside the number.
+        if (op.op === "damage" && op.target.sel === "named") {
+          out.push({ part: { part: "harm" }, family: "board", n: num(op.amount), note: op.target.cast ?? content.enemies[op.target.enemy]?.name ?? "" });
+          break;
+        }
         if (op.op === "damage" && op.target.sel !== "player") break;
         const times = typeof op.times === "number" ? op.times : null;
         out.push({ part: { part: "hit", how }, family: "harm", n: `${num(op.amount)}${times === null ? "×X" : times > 1 ? `×${times}` : ""}`, note: "" });
@@ -76,6 +81,10 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null): Chip[] 
         break;
       case "advance":
         out.push({ part: { part: "advance" }, family: "case", n: String(op.n), note: "" });
+        break;
+      case "meter":
+        // Rule 60: a Scene that drains takes boxes off the rival's meter.
+        out.push({ part: { part: "drain" }, family: "case", n: `−${op.n}`, note: "" });
         break;
       case "rewriteStep":
         out.push({ part: { part: "rewrite" }, family: "case", n: "", note: "" });

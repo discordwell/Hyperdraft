@@ -220,6 +220,23 @@ describe("the idles", () => {
     expect(most).toBeGreaterThan(IDLES.medium.sway + 0.3 * DEG);
   });
 
+  // Her Mark 4b (W13): a thing content stands in the picture as a bystander (the strikers' coffee urn on the scabs'
+  // wagon) neither breathes nor sways, at any level.
+  it("stands a thing still: the strikers' urn has no breath, no sway and no weight shift", () => {
+    const d = new Director(env());
+    d.level = "lively";
+    const sc = scene([{ uid: 2, id: "goon" }]);
+    d.place({ ...sc, people: [{ key: "p:coffee_wagon", who: "coffee_wagon", drawn: "coffee_wagon", name: "The strikers' coffee", feet: { x: 1250, y: 520 }, height: 260, clip: null, face: null }] } as StageScene, 0);
+    for (const level of ["light", "lively"] as const)
+      for (let now = 0; now < 30000; now += 250) {
+        const s = look(d, "p:coffee_wagon", 0, { now, level, idles: true });
+        expect(s.body, `${level} ${now}`).toBeNull();
+        expect(s.skew).toBe(0);
+        expect(s.rotation).toBe(0);
+        expect(s.x).toBe(rig(d, "p:coffee_wagon").slot.final());
+      }
+  });
+
   it("keeps every head within 3% of its height of where it is painted at lively, so a chip above it stays clear", () => {
     const d = stage(CLASSES);
     for (const c of CLASSES) {

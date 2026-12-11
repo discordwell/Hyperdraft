@@ -13,7 +13,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../../src/shared/hooks/reference.ts";
-import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
+import type { Observation } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import type { Measure } from "../../e2e/palette.ts";
 import { GREY_PICTURES, measure, oneHue, skinOf } from "../../e2e/palette.ts";
 
@@ -92,3 +94,46 @@ test("photographs the tooltips on the elite: the two swings, a status, the heart
   await shootTip(page, "v2-elite", "tip-status", "[data-enemy-uid] [data-status=exposed]");
   await shootTip(page, "v2-elite", "tip-heart", "[data-heart-tag]");
 });
+
+// Her Mark 4b (K5; rule 188): a trait in the status row from turn 1, drawn in code (a webbed hand, a brass helmet), its
+// name and what it means under the pointer, with no count.
+async function openFlood(page: Page): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate(() => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ firstTurn: "sluice_gate_nine" }));
+  await hooks(page, (y) => y.settle());
+  return errors;
+}
+
+test("Hale's and the Divers' traits stand in their status rows from turn 1, with no count, their words under the pointer", async ({ page }) => {
+  const errors = await openFlood(page);
+  const o = await page.evaluate(() => (window as unknown as { __yard: { observation(): Observation } }).__yard.observation());
+  if (o.screen.view !== "encounter") throw new Error("not the flood");
+  expect(o.screen.turn).toBe(1);
+  for (const [enemy, trait] of [["mayor_hale", "amphibious"], ["diver", "diving_dress"]] as const) {
+    const def = noir.content.enemies[enemy as keyof typeof noir.content.enemies]!.traits!.find((t) => t.id === trait)!;
+    const uids = o.screen.enemies.filter((e) => e.enemy === enemy).map((e) => e.uid);
+    expect(uids.length, enemy).toBeGreaterThan(0);
+    for (const uid of uids) {
+      const chip = page.locator(`[data-enemy-uid="${uid}"] [data-trait="${trait}"]`);
+      await expect(chip, `${enemy} ${uid}`).toHaveCount(1);
+      // No count: a trait never changes (rule 188).
+      await expect(chip).toHaveText("");
+      await expect(chip.locator(`[data-trait-glyph="${trait}"]`)).toHaveCount(1);
+    }
+    await page.locator(`[data-enemy-uid="${uids[0]}"] [data-trait="${trait}"]`).hover();
+    await expect(tip(page)).toHaveAttribute("data-tip-open", def.name);
+    await expect(tip(page)).toContainText(def.says);
+    await shot(page, `flood-trait-${trait}`);
+    await page.mouse.move(2, 2);
+  }
+  // Nobody else wears one.
+  await expect(page.locator("[data-trait]")).toHaveCount(o.screen.enemies.filter((e) => e.enemy === "mayor_hale" || e.enemy === "diver").length);
+  await hooks(page, (y) => y.settled());
+  await shot(page, "flood-turn-1");
+  expect(errors).toEqual([]);
+});
+

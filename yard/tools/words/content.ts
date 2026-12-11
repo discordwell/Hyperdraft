@@ -157,7 +157,7 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   // The pool's leads, each with its case and the follow-ups its case brings, then the midpoint, the elites, the street.
   const leadUnit = (id: string, when: string) => walkLead(ctx, id, when, rel, seenCases, seenLeads, row);
   for (const l of act.pool) leadUnit(l, "when the lead is drawn (day 2 onward)");
-  leadUnit(act.midpoint, `every run, day 4 (the midpoint; it must be followed by day 11)`);
+  leadUnit(act.midpoint, `every run, day 4 (the midpoint; it must be followed by day ${act.lateCase === undefined ? 11 : 10})`);
   act.elites.forEach((e, i) => leadUnit(e, i < 2 ? `an elite: every run (${i === 0 ? "early" : "late"})` : "an elite: Hard only"));
   for (const s of act.street) leadUnit(s, "a street case: when walking the beat, or when the pool runs dry");
 
@@ -182,6 +182,9 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   if (actStory !== undefined) {
     actStory.beat.forEach((w, i) => row({ key: `noirStory.acts[${n}].beat[${i}]`, text: w, kind: "walk line", screen: "the close scene after walking the beat", who: "Augie (narration)", when: `${A}: on a day when walking the beat is the only thing to do`, picture: ctx.pics.of("office/base"), act: n }));
   }
+
+  // Day 11 in an act with a late case (rule 107; Act 2's Last Rally, Her Mark 4b): no lead card brings it.
+  if (act.lateCase !== undefined) walkCase(ctx, act.lateCase, `day 11 of every run that reaches ${A} (the act's late case)`, seenCases, row);
 
   // Day 12: the boss, in each of its forms.
   const bosses = [...act.boss.variants.map((v) => ({ case: v.case, when: `day 12, ${condsText(v.when)}` })), { case: act.boss.fallback, when: act.boss.variants.length === 0 ? `day 12 of every run that reaches ${A}` : "day 12, when no other form's flags hold" }];
@@ -252,6 +255,8 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
   def.beats.forEach((b, bi) => {
     for (const st of b.steps) row({ key: `content.cases[${id}].beats[${bi}].steps[${st.key}].name`, text: st.name, kind: "step name", screen: "the fight, the case band", who: null, when: caseWhen, picture: place, act: n });
     if (b.line !== undefined) row({ key: `content.cases[${id}].beats[${bi}].line.says`, text: b.line.says, kind: "case line", screen: "the fight, a speech bubble as the beat opens", who: lineWho(content, b.line), when: caseWhen, picture: place, act: n });
+    // Rule 175 (Her Mark 4b): a step's line, said as it fills (Dunne's shout at the Rally, Hale over the paymaster's book).
+    for (const st of b.steps) if (st.line !== undefined) row({ key: `content.cases[${id}].beats[${bi}].steps[${st.key}].line.says`, text: st.line.says, kind: "case line", screen: "the fight, a speech bubble as the step fills", who: lineWho(content, st.line), when: caseWhen, picture: place, act: n });
   });
   if (def.optional !== null) row({ key: `content.cases[${id}].optional.name`, text: def.optional.name, kind: "step name", screen: "the fight, the case band's optional step", who: null, when: caseWhen, picture: place, act: n });
   if (def.rival !== null) row({ key: `content.cases[${id}].rival.name`, text: def.rival.name, kind: "step name", screen: "the fight, the rival meter", who: null, when: caseWhen, picture: place, act: n });
@@ -328,6 +333,11 @@ export function walkNames(ctx: Ctx): void {
       row({ key: `content.enemies[${e.id}].pattern.actions[${a.id}].name`, text: a.name, kind: "intent name", screen: "the fight, an intent's tooltip", who: null, when: `when ${e.name} shows it`, picture: null, act: actOf(e.acts) });
       const t = actionText(tc, a, "enemy");
       if (t !== a.name) row({ key: `content.enemies[${e.id}].pattern.actions[${a.id}]#text`, text: t, kind: "rules", screen: "the fight, an intent's tooltip", who: null, when: `when ${e.name} shows it`, picture: null, act: actOf(e.acts), status: "rules" });
+    }
+    // Rule 188 (Her Mark 4b): a trait's chip and tooltip, drawn where statuses sit: rules text, as a status's is.
+    for (const t of e.traits ?? []) {
+      row({ key: `content.enemies[${e.id}].traits[${t.id}].name`, text: t.name, kind: "rules", screen: "the fight, a trait's chip where statuses sit", who: null, when: `whenever ${e.name} is in a case`, picture: null, act: actOf(e.acts), status: "rules" });
+      row({ key: `content.enemies[${e.id}].traits[${t.id}].says`, text: t.says, kind: "rules", screen: "the fight, a trait's tooltip", who: null, when: `whenever ${e.name} is in a case`, picture: null, act: actOf(e.acts), status: "rules" });
     }
   }
   for (const c of Object.values(content.cards)) {

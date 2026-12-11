@@ -222,7 +222,11 @@ export const EXTRA_POSES: Readonly<Record<string, Readonly<Record<string, ExtraP
  * them (yard-join ART_OF). Top-up 4's independent look (2026-12-07, failure 2): `char.benny.*` is Benny Lusk himself
  * (art-acts, from his bust), but the art check reads an enemy's own picture by its id, so `enemy/benny_lusk` had none.
  */
-export const ENEMY_NAMES: Readonly<Record<string, string>> = { benny_lusk: "benny" };
+//
+// Her Mark 4b (the split's rulings 1 and 4): Act 2's Mayor Hale and Act 2's Pale Crawler are kinds of their own under
+// second ids, drawn on the figures painted for `hale` and `pale_crawler` (the client's ART_OF); the finals write those
+// poses again under the second ids, no new image.
+export const ENEMY_NAMES: Readonly<Record<string, string>> = { benny_lusk: "benny", mayor_hale: "hale", pale_crawler_act2: "pale_crawler" };
 
 /** An enemy painted a figure of its own where content still draws it on another's (BRIEF 5.14), as acts.ts paints one. */
 export type OwnSkin = Omit<ActFigure, "act"> & { readonly act: 1 | 2 | 3 };

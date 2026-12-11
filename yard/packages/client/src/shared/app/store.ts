@@ -1031,7 +1031,10 @@ export class Store {
     const c = d.cue;
     if (c.t === "beat") {
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
-      if (c.beat === "close") this.closing = c.edge === "start";
+      // The close stays over the screen past its beat's end until the next fight is drawn (encounterStarted): the
+      // reward, the day and the leads' events between are never shown under it. Regression (the Her Mark 4b look,
+      // finding 3): the case's reward screen came back for about half a second between the close and the fight.
+      if (c.beat === "close" && c.edge === "start") this.closing = true;
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.actCard = null;
       // BUILD-WORDS W3: a followed lead goes straight to its fight (its card named the case); a case no lead card named
@@ -1056,6 +1059,7 @@ export class Store {
         this.presentedScreen = "encounter";
         this.still = null;
         this.shownObs = obs;
+        this.closing = false;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
         this.shownObs = obs;
