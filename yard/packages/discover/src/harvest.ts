@@ -6,7 +6,7 @@
 import type { Action, Difficulty, Game, GameState, Observation } from "@yard/core";
 import { UNKNOWN_STOP, legalAction, mapView, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { botOptions, flat, hpAfterFight, makeBot, publicModel, runChoice } from "@yard/sim";
+import { STALL_TURNS, botOptions, endAtCap, flat, hpAfterFight, makeBot, publicModel, runChoice } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { shaped } from "./shape.ts";
 import type { Build, Mask, Shape, Uses } from "./types.ts";
@@ -73,8 +73,14 @@ export type DecisionRecord = {
 
 export type RunRecord = {
   readonly seed: number;
-  /** Alive when the act (or the run) ended. */
+  /** Alive when the act (or the run) ended; false for a run cut inside a fight (`cut`), which neither survived nor died. */
   readonly survived: boolean;
+  /**
+   * The fight a run was cut in, when one went past STALL_TURNS turns (or the action guard): "stalled" when the player lost
+   * no health in its last ten turns, "capped" otherwise (sim harness.ts `endAtCap`). Counted apart from survived and lost
+   * (HS not-built 4: such a run read as survived).
+   */
+  readonly cut?: { readonly case: string; readonly turns: number; readonly end: "stalled" | "capped" };
   readonly hpEnd: number;
   readonly build: Build;
   readonly fights: readonly FightRecord[];
@@ -208,7 +214,16 @@ export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<Harvest
     open = { case: st.screen.enc.caseId, tier: st.screen.enc.tier, act: st.run.act, day: st.run.day, hpStart: st.run.hp, build: buildOf(st), uses, cardOf };
   };
   enter(state);
-  for (let i = 0; i < 40_000 && state.screen.screen !== "over" && state.run.act <= job.act; i++) {
+  // The player's health at each turn start of the open fight, for a run cut inside it (endAtCap).
+  let hpByTurn: number[] = [state.run.hp];
+  let lastTurn = state.screen.screen === "encounter" ? state.screen.enc.turn : 0;
+  let cut: RunRecord["cut"];
+  for (let i = 0; ; i++) {
+    if (state.screen.screen === "over" || state.run.act > job.act) break;
+    if (i >= 40_000 || (state.screen.screen === "encounter" && state.screen.enc.turn > STALL_TURNS)) {
+      if (state.screen.screen === "encounter") cut = { case: state.screen.enc.caseId, turns: Math.min(state.screen.enc.turn, STALL_TURNS), end: endAtCap(hpByTurn.slice(0, -1), state.run.hp) };
+      break;
+    }
     const obs = observe(game, state);
     let key: string = bot.decide(obs, publicModel(game, state)).key;
     if (obs.screen.view !== "encounter") {
@@ -257,10 +272,17 @@ export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<Harvest
       }
     }
     state = r.state;
+    const wasOpen = open !== null;
     enter(state);
+    if (state.screen.screen === "encounter") {
+      const t = state.screen.enc.turn;
+      if (!wasOpen || t < lastTurn) hpByTurn = [state.run.hp];
+      else if (t > lastTurn) hpByTurn.push(state.run.hp);
+      lastTurn = t;
+    }
   }
   const lost = state.screen.screen === "over" && state.screen.result === "lost";
-  return { seed: s, survived: !lost, hpEnd: lost ? 0 : state.run.hp, build: buildOf(state), fights, decisions };
+  return { seed: s, survived: !lost && cut === undefined, hpEnd: lost ? 0 : state.run.hp, build: buildOf(state), fights, decisions, ...(cut === undefined ? {} : { cut }) };
 }
 
 export async function harvestRuns(job: HarvestJob): Promise<RunRecord[]> {
