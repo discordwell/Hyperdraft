@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import bossActs from "../checks/fights/boss-acts.check.ts";
-import { flatness } from "../../packages/sim/src/index.ts";
+import { fightPays, flatness, payGap } from "../../packages/sim/src/index.ts";
 import firstTurn from "../checks/fights/first-turn.check.ts";
 import harderPays from "../checks/fights/harder-pays.check.ts";
 import { overridesOf } from "../checks/fights/run.ts";
@@ -47,6 +47,23 @@ describe("fights.harder-pays", () => {
     const first = await harderPays.run(await loadGame("four-dollars"), ctxOf("four-dollars"));
     expect(first.state).toBe("pass");
     expect(first.examined).toBe(9);
+  });
+
+  // Regression (the first game's last story wave, 2026-12-11): its nine exhibits got names, and four elites then
+  // read as paying "less named things" than the plain fights that hand an exhibit out. A named thing is one of a
+  // kind: it counts as more for the fight that gives it and never as less for one that does not.
+  it("counts a named thing as more where a fight gives it, and never as less where another fight does", async () => {
+    const pays = fightPays(await loadGame("four-dollars"));
+    const giver = pays.find((p) => p.tier === "normal" && p.pay.things.length > 0)!;
+    const elite = pays.find((p) => p.tier === "elite" && p.act === giver.act && p.pay.things.length === 0)!;
+    expect(giver.pay.things.length).toBeGreaterThan(0);
+    const gap = payGap(elite.pay, giver);
+    expect(gap.less).toEqual([]);
+    expect(gap.more.length).toBeGreaterThan(0);
+    // The other way round it is more: the fight that gives the thing pays one the elite does not.
+    expect(payGap(giver.pay, elite).more).toContain("named things");
+    // A part that is not one of a kind still counts as less.
+    expect(payGap(giver.pay, elite).less).toContain("relic choices");
   });
 });
 

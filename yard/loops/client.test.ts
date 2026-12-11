@@ -74,7 +74,7 @@ describe("pnpm gfx", () => {
   });
 
   it("finds the projects of a folder at any depth, outside node_modules", () => {
-    expect(tsProjects("harness/scaffold")).toEqual(["harness/scaffold/client"]);
+    expect(tsProjects("harness/scaffold")).toEqual(["harness/scaffold/client", "harness/scaffold/client/test"]);
     expect(tsProjects("games/no-such-game/client")).toEqual([]);
   });
 
