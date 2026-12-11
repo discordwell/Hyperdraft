@@ -13,7 +13,8 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { PLAYER_CAUSE_LIMITS, describeSpec, parseFlags, readRunsCause, seedsOf } from "../src/index.ts";
+import { contentHash } from "@yard/core";
+import { PLAYER_CAUSE_LIMITS, describeSpec, loadGame, parseFlags, readRunsCause, seedsOf } from "../src/index.ts";
 import type { PlayerCauseLimits, RunsHeadline } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -57,6 +58,8 @@ console.log(`  wall ${wall.toFixed(0)} s`);
 if (flags.out !== null) {
   const out = resolve(flags.out);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(own.has("--rows") ? { ...reading, rows } : reading, null, 1)}\n`);
+  // The content it was read on, so a check sets aside a reading of a game that has changed since (lab-result.ts).
+  const stamped = { ...reading, contentHash: contentHash((await loadGame(flags.game)).content) };
+  writeFileSync(out, `${JSON.stringify(own.has("--rows") ? { ...stamped, rows } : stamped, null, 1)}\n`);
   console.log(`JSON: ${out}`);
 }

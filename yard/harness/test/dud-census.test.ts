@@ -134,4 +134,23 @@ describe("a measure by a player that is the cause", () => {
     expect(listed.state).toBe("pass");
     expect(listed.entries).toEqual([{ path: "the starter on Hard, dev seeds 0 to 199" }]);
   });
+
+  // Regression (HS check, 2026-12-11): the reading was taken whatever content it was read on, so one kept after the game
+  // changed held every measure untrusted (or trusted) for good. A reading stamped with other content is set aside.
+  it("sets aside a reading of other content: the census is judged on its own, and the listing says the reading is stale", async () => {
+    const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
+    const { playerCausePath } = await import("../checks/content/lab-result.ts");
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const cause = (await import("../checks/content/player-cause.check.ts")).default;
+    const made = await dudCard.make(game, ctx);
+    plantCause(made.ctx);
+    const file = playerCausePath(made.ctx);
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), contentHash: "0000000000000000" }));
+    const v = await census.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(codes(v)).toEqual(["content.dud-card"]);
+    const listed = await cause.run(made.game, made.ctx);
+    expect(listed.entries).toEqual([]);
+    expect(listed.evidence).toMatch(/not read turn by turn .*: it was read on content 0000000000000000, and the game's is [0-9a-f]+: read it again/);
+  });
 });

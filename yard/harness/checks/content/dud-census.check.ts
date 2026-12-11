@@ -65,7 +65,7 @@ const check: Check = {
         });
     }
     const examined = m?.cards.length ?? 0;
-    const trust = playerTrust(ctx);
+    const trust = playerTrust(ctx, game);
     const lines =
       j === null
         ? []

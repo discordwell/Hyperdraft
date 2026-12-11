@@ -106,13 +106,18 @@ export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly
  * play is not trusted until the play is mended"), when the game has one: a census, growth or boss reading by a player
  * the reading names the cause is untrusted, never passed and never failed. Null when there is none.
  */
-export function playerTrust(ctx: Ctx): Trust | null {
+export function playerTrust(ctx: Ctx, game: Game): Trust | null {
   const file = playerCausePath(ctx);
   if (!existsSync(file)) return null;
   try {
-    const r = JSON.parse(readFileSync(file, "utf8")) as { readonly tool?: string; readonly verdict?: string; readonly reasons?: readonly string[]; readonly arm?: string };
+    const r = JSON.parse(readFileSync(file, "utf8")) as { readonly tool?: string; readonly verdict?: string; readonly reasons?: readonly string[]; readonly arm?: string; readonly contentHash?: string };
     if (r.tool !== "player-cause" || (r.verdict !== "trusted" && r.verdict !== "player" && r.verdict !== "blind")) return null;
-    return { verdict: r.verdict, reasons: r.reasons ?? [], arm: r.arm ?? "", shown: join("runs", ctx.gameId, "lab", "player-cause.json") };
+    const shown = join("runs", ctx.gameId, "lab", "player-cause.json");
+    // A reading of other content says nothing of the player on this game: it is set aside, never held or trusted (the
+    // HS check, 2026-12-11: a reading kept after the game changed held every measure untrusted, or trusted, for good).
+    const now = contentHash(game.content);
+    if (r.contentHash !== undefined && r.contentHash !== now) return { verdict: "blind", reasons: [`it was read on content ${r.contentHash}, and the game's is ${now}: read it again`], arm: r.arm ?? "", shown };
+    return { verdict: r.verdict, reasons: r.reasons ?? [], arm: r.arm ?? "", shown };
   } catch {
     return null;
   }

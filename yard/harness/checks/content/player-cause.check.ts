@@ -17,15 +17,15 @@ const check: Check = {
   cls: "advisory",
   stages: ["T5", "A2", "A3", "A6", "F3"],
   plants: ["content.player-is-cause"],
-  async run(_game, ctx): Promise<Verdict> {
-    const t = playerTrust(ctx);
+  async run(game, ctx): Promise<Verdict> {
+    const t = playerTrust(ctx, game);
     return {
       check: check.id,
       state: "pass",
       examined: t === null ? 0 : 1,
       stamp: labStamp(ctx, null),
       entries: t?.verdict === "player" ? [{ path: t.arm === "" ? t.shown : t.arm }] : [],
-      evidence: t === null ? "no reading of whether the measuring player is the cause: the census, the growth measure and the boss reading are read as they stand" : t.verdict === "player" ? `the measuring player is the cause on ${t.arm}: ${t.reasons.join("; ")} (${t.shown}); the measures it plays are untrusted until it is mended` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} on ${t.arm} (${t.shown})`,
+      evidence: t === null ? "no reading of whether the measuring player is the cause: the census, the growth measure and the boss reading are read as they stand" : t.verdict === "player" ? `the measuring player is the cause on ${t.arm}: ${t.reasons.join("; ")} (${t.shown}); the measures it plays are untrusted until it is mended` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} on ${t.arm} (${t.shown})${t.reasons.length > 0 && t.verdict === "blind" ? `: ${t.reasons.join("; ")}` : ""}`,
     };
   },
 };

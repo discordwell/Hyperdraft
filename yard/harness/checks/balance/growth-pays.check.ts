@@ -51,7 +51,7 @@ const check: Check = {
         row: ROW,
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
-    const trust = playerTrust(ctx);
+    const trust = playerTrust(ctx, game);
     return {
       check: check.id,
       state: trustedState(r.faults.length, faults.length, m !== null, trust),
