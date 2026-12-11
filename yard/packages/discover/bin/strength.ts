@@ -1,5 +1,6 @@
 // pnpm discover:strength --game <id>|<module>#<export> [--regular] [--out FILE] [--workers N] [--seed N]
 //                        [--fights N] [--drafts N] [--draft-size N] [--keep N] [--beam N] [--cards a,b] [--cache DIR] [--no-cache]
+//                        [--summary FILE]
 //
 // The strength measure (BRIEF 5.24, ledger LN70; src/strength.ts): every card a player can hold, the starter's
 // included, read for what it is worth with nothing arranged, in the starter as dealt and in random drafts, on every
@@ -109,7 +110,11 @@ const result: StrengthMeasured = {
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result)}\n`);
-writeFileSync(out.replace(/\.json$/, ".md"), renderStrength(result, judgeStrength(result, { times: LIMITS["strength.times"].value, bound: LIMITS["strength.bound"].value, share: LIMITS["strength.share"].value, group: LIMITS["strength.group"].value, work: LIMITS["strength.work"].value })));
+const judged = judgeStrength(result, { times: LIMITS["strength.times"].value, bound: LIMITS["strength.bound"].value, share: LIMITS["strength.share"].value, group: LIMITS["strength.group"].value, work: LIMITS["strength.work"].value });
+writeFileSync(out.replace(/\.json$/, ".md"), renderStrength(result, judged));
+// A stage's job (harness/jobs/T5.job.ts) folds what a chunk writes: where the result is, and what it fails.
+const summary = flag("--summary");
+if (summary !== undefined) writeFileSync(summary, `${JSON.stringify({ tool: "discover:strength", file: out, seed, threadHours: result.spent.threadHours, carries: judged.fails.map((f) => ({ card: f.card, context: f.context, times: f.times })), work: judged.workFails.map((f) => ({ card: f.card, excess: f.excess })) })}\n`);
 log(`strength: wrote ${out} and its .md; ${runPool.fights} fights played, ${runPool.cached} read from the cache; ${result.spent.threadHours} thread-hours`);
 await runPool.close();
 // A pool whose every arm was read from the cache may still wait on the lock for slots it never used: the result is

@@ -27,7 +27,7 @@ export function renderStrength(m: StrengthMeasured, j: StrengthJudged): string {
     for (const x of w.cards) lines.push(`| ${x.name}${w.carries.includes(x.card) ? " **does the work**" : ""} | ${Math.round(100 * x.dealt)}% | ${Math.round(100 * x.effort)}% | ${f1(100 * x.excess)} [${f1(100 * x.lo)}, ${f1(100 * x.hi)}] pts |`);
   }
   for (const c of j.contexts) {
-    lines.push("", `## In the ${c.context === "starter" ? "starter as dealt" : "random drafts"}`, "");
+    lines.push("", c.context === "starter" ? "## In the starter as dealt" : "## In random drafts (printed beside the verdict; they decide nothing)", "");
     if (c.cards.length === 0) {
       lines.push("Not read.");
       continue;
@@ -36,7 +36,7 @@ export function renderStrength(m: StrengthMeasured, j: StrengthJudged): string {
     lines.push("| Card | Starter's | Worth | Excess [90%] | Fights won | Damage a turn |", "|---|---|---|---|---|---|");
     for (const x of c.cards) {
       const w = c.context === "starter" ? byId.get(x.card)!.starter : byId.get(x.card)!.drafts!;
-      lines.push(`| ${x.name}${c.carries.includes(x.card) ? " **carries**" : ""} | ${x.inStarter ? "yes" : ""} | ${f1(x.worth)} | ${f1(x.excess)} [${f1(x.lo)}, ${f1(x.hi)}] | ${f1(100 * w.won)} pts | ${f1(w.dealt)} |`);
+      lines.push(`| ${x.name}${c.carries.includes(x.card) ? (c.context === "starter" ? " **carries**" : " (far ahead here)") : ""} | ${x.inStarter ? "yes" : ""} | ${f1(x.worth)} | ${f1(x.excess)} [${f1(x.lo)}, ${f1(x.hi)}] | ${f1(100 * w.won)} pts | ${f1(w.dealt)} |`);
     }
   }
   return `${lines.join("\n")}\n`;

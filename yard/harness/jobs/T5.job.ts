@@ -39,5 +39,9 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const shown = `yard/games/${m.id}/bible/forks.json`;
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
-  return forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
+  const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
+  // The strength measure (bold.far-stronger, ledger LN70) beside the forks, so the stage reads before its gate whether
+  // one card carries the draft pack's decks; the gate reads the file it writes.
+  const strength = { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", m.id, "--workers", "{workers}", "--summary", "{out}"] };
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strength] };
 }

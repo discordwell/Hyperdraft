@@ -55,10 +55,11 @@ const check: Check = {
       }
     if (j !== null && m !== null)
       for (const x of j.workFails) {
+        const next = j.work.cards.find((y) => y.card !== x.card && y.dealt > 0);
         faults.push({
           code: "bold.does-the-work",
           path: x.card,
-          message: `${x.name} takes ${Math.round(100 * x.dealt)}% of the health the starter takes off foes for ${Math.round(100 * x.effort)}% of the effort of its cards that take any (${f1(100 * x.excess)} points, at least ${f1(100 * x.lo)} beyond the noise; next ${j.work.cards.find((y) => y.card !== x.card)?.name ?? "none"} ${f1(100 * (j.work.cards.find((y) => y.card !== x.card)?.excess ?? 0))}): the starter carries it into every deck; the line is ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work, proposed: move it in targets.ts)`,
+          message: `${x.name} takes ${Math.round(100 * x.dealt)}% of the health the starter takes off foes for ${Math.round(100 * x.effort)}% of the effort of its cards that take any (${f1(100 * x.excess)} points, at least ${f1(100 * x.lo)} beyond the noise; the next of its cards that take any, ${next === undefined ? "none" : `${next.name}, ${Math.round(100 * next.dealt)}% for ${Math.round(100 * next.effort)}%`}): the starter carries it into every deck; the line is ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work, proposed: move it in targets.ts)`,
           row: ROW,
           fix: `make what ${x.name} feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run ${strengthCommand(ctx)} again`,
         });

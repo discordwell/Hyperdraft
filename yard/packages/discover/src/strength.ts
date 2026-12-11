@@ -261,7 +261,11 @@ export function judgeStrength(m: StrengthMeasured, line: StrengthLine): Strength
   const contexts = (["starter", "drafts"] as const).map((c) => judgeContext(c, m.cards, m.hp, line, m.seed));
   const work = judgeWork(m.work, line, m.seed);
   const fails: StrengthJudged["fails"][number][] = [];
-  for (const c of contexts)
+  // The verdict reads the starter as dealt, where nothing is arranged and every card is read on the same fights. The
+  // drafts are printed beside it and decide nothing: which drafts are drawn moves their reading (the lift probe's
+  // second pool moved Drive Home there from 1.3 to 2.0 times the next), and a lab fight entered at full health does not
+  // see what a card costs a run (it read Raise the Fold far over the rest there, where whole runs that took it won less).
+  for (const c of contexts.filter((x) => x.context === "starter"))
     for (const id of c.carries) {
       const j = c.cards.find((x) => x.card === id)!;
       const nx = c.cards.find((x) => x.card === c.next);
