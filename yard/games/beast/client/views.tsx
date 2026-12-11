@@ -27,7 +27,7 @@ import type { Dress } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
 import type { Model, Shape } from "./shape.tsx";
-import { ART, CONTROL, HERO, VALUE, ZONE } from "./shape.tsx";
+import { ART, CONTROL, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -240,17 +240,36 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 }
 
 /**
- * The run between fights: the plan, each room he can go to next its control; after a Rest, what it healed over it. A
- * Rest is the run page and not a page of its own: the shell declares the plan's map on the run page alone (hooks.ts
- * `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
+ * The wall the plan is pinned to (packet section 4, the kept run screen `4-the-run`): the Deep Cells' hall, and him at
+ * its foot, behind the sheet where the sheet leaves no room. A picture only: it takes no pointer and says nothing. The
+ * plan on bare ground read 3% strong colour against the kept style's run screen's 28% (art.screens, the integrator,
+ * 2026-12-11).
+ */
+function Wall(props: { readonly w: number; readonly h: number; readonly radius: number }) {
+  const him = Math.round(props.h * 0.46);
+  return (
+    <div aria-hidden="true" data-region="wall" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
+      <Art artKey={ART.hall} w={props.w} h={props.h} fit="cover" />
+      <div style={{ position: "absolute", right: PAD, bottom: 0, width: Math.round(him * 0.7), height: him }}>
+        <Art artKey={`char/${HERO_ART}/idle`} w={Math.round(him * 0.7)} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; after a Rest,
+ * what it healed over it. A Rest is the run page and not a page of its own: the shell declares the plan's map on the run
+ * page alone (hooks.ts `facts`), and a page that draws the plan's rooms without it fails `screen.map-undeclared`.
  */
 function Run(props: Dressed) {
   const heal = props.model.rest?.heal ?? null;
   const line = 48;
   return (
-    <Page {...props} region={heal === null ? "run" : "rest"}>
+    <Page {...props} region={heal === null ? "run" : "rest"} style={{ isolation: "isolate" }}>
       {(room) => (
         <>
+          <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
           {heal !== null && (
             <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, height: line, flex: "none", fontSize: "var(--fs-title)" }}>
               <Glyph name="rest" size={44} />
