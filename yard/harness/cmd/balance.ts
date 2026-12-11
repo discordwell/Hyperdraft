@@ -3,7 +3,8 @@
 // each got and where it ended, what he took most and never, the one line of play that did most of his damage and its
 // share, how much of each fight's foes' moves were hidden when he ended his turn and whether he lifted one, the
 // reference player on the same starts, and what departs from the targets. A reading, never a gate; the next stop page
-// draws the same parts under "Your play".
+// draws the same parts under "Your play". It opens on a first screen of at most a dozen short lines, which the session
+// gives him, and prints the rest under a rule below it (harness unit HR-C: he reads by eye and wants few words).
 //
 //   pnpm yard balance --game ID [--from DIR]... [--since ISO] [--no-reference] [--ids] [--json]
 //

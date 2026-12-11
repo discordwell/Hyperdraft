@@ -17,13 +17,20 @@
 //   kind "unknown" (page.ts `UNKNOWN_KIND`) with the game's word for it, and is counted; one the map shows as unknown
 //   where the game hides no kind fails: nothing of the map is hidden but on purpose.
 //
+// - **What a route left behind**: a stop walked past that left something a later fight reads (core content
+//   `MapRules.passed`: the flag its case sets, which a later fight's enemies wait on) is marked as such on the map
+//   (`MapStopFacts.left`, drawn with `data-stop-mark="left"`), and the act's last fight, where it waits, shows how many
+//   (`MapStopFacts.waits`, `data-stop-mark="waits"` with the count). Read against the game's content as well as the
+//   page's own word: a stop walked past whose case leaves a flag a fight reads is marked, whatever the client declares.
+//
 // A page that draws a map's stops and declares no map fails: its map cannot be read. A game whose run pages declare no
 // map and draw none has no such map, and the rule asks nothing of it. The shell's map (packages/shell/src/ui/RunMap.tsx)
 // draws a declared map whole, with these attributes, so a game that draws its map with it holds the rule by default.
 
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { UNKNOWN_KIND } from "../../../packages/shell/src/page.ts";
-import type { Game } from "../../../packages/core/src/index.ts";
+import type { CaseDef, Game } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { FrameFactsV2, Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
@@ -56,6 +63,35 @@ const wordsOf = (s: string): string[] => s.toLowerCase().split(/[^\p{L}\p{N}]+/u
 
 /** Whether the game hides a kind of stop on purpose (core content.ts `StopKindDef.hidden`). */
 const hidesAKind = (game: Game | null): boolean => game === null || Object.values(game.content.map?.kinds ?? {}).some((k) => k.hidden === true);
+
+/**
+ * What the game's content says a route left behind on a declared map: each stop walked past whose case (by the name the
+ * map gives it) sets a flag when walked past (`MapRules.passed`) that a fight of the game reads (an enemy there only
+ * with the flag), and whether the act's last fight reads one of them.
+ */
+export function leftByContent(m: MapFacts, game: Game | null): { readonly left: ReadonlySet<string>; readonly atLast: boolean } {
+  const content = (game as Partial<Game> | null)?.content;
+  const passed = content?.map?.passed ?? {};
+  if (content === undefined || Object.keys(passed).length === 0) return { left: new Set(), atLast: false };
+  const cases = Object.values(content.cases) as CaseDef[];
+  const reads = (c: CaseDef, flag: string) => caseSlots(c).some((slot) => slot.ifFlag === flag);
+  const left = new Set<string>();
+  const flags = new Set<string>();
+  const acts = new Set<number>();
+  for (const s of m.stops) {
+    if (s.been !== "passed" || s.name === undefined) continue;
+    for (const c of cases.filter((x) => x.name === s.name)) {
+      const flag = passed[c.id];
+      if (flag === undefined || !cases.some((x) => reads(x, flag))) continue;
+      left.add(s.id);
+      flags.add(flag);
+      acts.add(c.act);
+    }
+  }
+  const bosses = content.acts.filter((a) => acts.has(a.act)).flatMap((a) => [...a.boss.variants.map((v) => v.case), a.boss.fallback]);
+  const atLast = bosses.some((id) => [...flags].some((f) => content.cases[id] !== undefined && reads(content.cases[id]!, f)));
+  return { left, atLast };
+}
 
 /** What one page fails of the golden rule: its declared map against what it draws. Empty for a page with no map. */
 export function mapFaults(page: Page, game: Game | null = null): Fault[] {
@@ -93,6 +129,16 @@ export function mapFaults(page: Page, game: Game | null = null): Fault[] {
     if (mine.length === 0) fault("screen.map-path-unseen", `the path ${a}>${b} is ahead and not drawn`, "draw every path ahead, so the ways through the act can be read");
     else if (!mine.some(seen)) fault("screen.map-path-unseen", `the path ${a}>${b} is ahead and drawn where it cannot be seen`, "draw the map whole at this size, or in a box that scrolls to every path");
   }
+  // What a route left behind: marked on the stop walked past, and counted where it waits.
+  const marks = (id: string) => drawn.stops.filter((s) => s.id === id).flatMap((s) => s.marks ?? []);
+  const byContent = leftByContent(declared, game);
+  const markFix = "mark each stop walked past that left something a later fight reads, and show how many wait at the fight that reads it (MapStopFacts.left and .waits, drawn by the shell's RunMap; the client template's layerOf fills them from the run's map and flags)";
+  for (const s of declared.stops) {
+    if (byContent.left.has(s.id) && s.left === undefined) fault("screen.map-left-unsaid", `stop ${s.id} (${s.name ?? s.kind}) was walked past and left something a later fight reads, and the map does not say so`, markFix);
+    if (s.left !== undefined && !marks(s.id).some((k) => k.mark === "left" && k.seen)) fault("screen.map-left-unmarked", `stop ${s.id} was walked past and left something a later fight reads ("${s.left.says}"), and no mark of it is seen on the map`, markFix);
+    if (s.kind === LAST_STOP && byContent.atLast && s.waits === undefined && s.been === undefined) fault("screen.map-waits-unsaid", `what the stops walked past left waits at stop ${s.id}, the act's last fight, and the map does not say so`, markFix);
+    if (s.waits !== undefined && !marks(s.id).some((k) => k.mark === "waits" && k.seen && k.n === s.waits!.n)) fault("screen.map-waits-unshown", `${s.waits.n} more wait at stop ${s.id} ("${s.waits.says}"), and the map shows no mark with that count there`, markFix);
+  }
   return out;
 }
 
@@ -104,7 +150,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.map-next-row-only", "screen.map-kind-unsaid"],
+  plants: ["screen.map-next-row-only", "screen.map-kind-unsaid", "screen.map-left-unmarked"],
   needs:
     "a run travelled on a map of branching paths declares it in its content (`map`, core `yard/packages/core/src/content.ts` `MapRules`: the game's kinds of stop with their words, its rows, widths and spacing; the worked example is `yard/games/stub-map/content/index.ts`), hands the run's map to its run layer as the engine shows it (`RunLayer.map` = the observation's `run.map`, as the client template's `layerOf` does) and draws it with the shell's `RunMap` (`yard/packages/shell/src/ui/RunMap.tsx`) or with its `data-stop`, `data-stop-kind` and `data-path` attributes; a map drawn without them is not read, and its golden rule goes unchecked.",
   reads: ["facts"],

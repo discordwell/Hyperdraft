@@ -186,10 +186,13 @@ export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; r
  */
 export type MendOp = { readonly op: "mend"; readonly amount: Amount; readonly target: SelOf<"self" | "named"> };
 /**
- * An enemy's word to a game's module (X4b; mechanic.ts Mechanic.enemyOp): `ev` and `n` are the module's, which does
- * them and words them ("rimes 1 block"). The engine names none. A move need not hit to reach a module.
+ * A word to a game's module: an enemy's (X4b; mechanic.ts Mechanic.enemyOp), or a card's (ask T3-card-mech;
+ * Mechanic.cardOp). `ev` and `n` are the module's, which does them and words them ("rimes 1 block", "put up 3 bars").
+ * The engine names none. A move need not hit to reach a module. On a card, `n` may grow with a count core keeps (an
+ * enemy's takes a whole number), and `target` makes the card aimed (rule 71): it needs a target, the module hears it,
+ * and the operation does nothing once that enemy is gone (rule 70).
  */
-export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: number };
+export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: Amount; readonly target?: SelOf<"chosen"> };
 /**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
@@ -303,7 +306,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
   ],
   passive: PASSIVE,
   spent: PASSIVE,

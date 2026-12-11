@@ -49,7 +49,7 @@ export function go(dir: string, answers: Readonly<Record<string, string>>, now: 
       if (!taken.has(id)) appendLateNote(dir, run.game, { id, at: now, by: "owner", rule: `${q.ask} The owner's answer: ${said}`, quote: said, mark: "question", binding: "loose", placed: q.from });
       answered.push(q.id);
     } else {
-      t.decide(`stop ${n}`, "owner-seat", `${q.ask} No answer at stop ${n}: the default stands, ${q.default}`, "the owner's answer", `stops/${n}/asked.json`, `answer it in a note: pnpm yard note --game ${run.game} "<the answer>"`, `go|${n}|${visit}|${q.id}`);
+      t.decide(`stop ${n}`, "owner-seat", `${q.ask} No answer at stop ${n}: the default stands, ${q.default}`, "the owner's answer", `stops/${n}/asked.json`, `answer it in a note: pnpm yard note --game ${run.game} --by owner "<the answer>"`, `go|${n}|${visit}|${q.id}`);
       defaults.push(q.id);
     }
   }

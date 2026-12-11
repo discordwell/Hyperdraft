@@ -68,7 +68,7 @@ async function measure(seed: number): Promise<RoutesMeasured> {
   const stressed = new ModelLab(fights(8, 6_100_000 + 1000 * seed));
   const m = await measureScalers({
     game, gameId: "model", contentHash: contentHash(game.content), difficulty: "hard", stressed, plain: stressed, quick: fights(2, 6_300_000 + 1000 * seed),
-    starter: STARTER, tier: false, census, pool: POOL, candidates: () => [...FEED, ...PLAIN, ...PARTNERS], shape: ROUTE_SHAPE, line: LINE, startsShare: SHARE, seed, log: () => {},
+    starter: STARTER, tier: false, census, pool: POOL, candidates: () => [...FEED, ...PLAIN, ...PARTNERS], shape: ROUTE_SHAPE, line: LINE, startsShare: SHARE, seed, log: () => {}, drawGrows: false,
   });
   return { tool: "discover:routes", game: "model", line: LINE, contentHash: "", difficulty: "hard", shape: ROUTE_SHAPE, pilot: "t2", fights: [], census, starter: [], base: m.base, reads: m.reads, runs: null };
 }

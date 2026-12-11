@@ -1,16 +1,28 @@
-// The `mech` operation (X4b): an enemy's word to a game's module (mechanic.ts Mechanic.enemyOp), which does it and words
-// it. Delve's rime, a foe's move that freezes the course's blocks with no hit, is one.
-// Execute: the module the op names does `ev` with `n`; a risk module's under the L62 comparison.
-// Text: the module's words for it ("rimes 1 block").
+// The `mech` operation: a word to a game's module. An enemy's (X4b; mechanic.ts Mechanic.enemyOp): delve's rime, a
+// foe's move that freezes the course's blocks with no hit. A card's (ask T3-card-mech; Mechanic.cardOp): the third
+// game's bars, days and pot, with the enemy the card was aimed at (ask T3-card-aim).
+// Execute: the module the op names does `ev` with `n` as read now; a risk module's under the L62 comparison. A card's
+// operation with a `target` does nothing once its enemy is gone (rule 70).
+// Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
-import type { OpModule } from "../rules.ts";
-import { mechEnemyOp, mechEnemyOpText } from "../mechanic.ts";
+import type { Game, OpModule } from "../rules.ts";
+import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, modulesOf } from "../mechanic.ts";
+import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
+import { quantity, voiceOf } from "../text/grammar.ts";
 
 export const mech: OpModule<"mech"> = {
   execute(op, ctx, es) {
-    mechEnemyOp(es, op, ctx.source.src === "enemy" ? ctx.source.enemy : null);
+    const n = evalAmount(es, op.n, ctx);
+    if (ctx.source.src !== "card") return mechEnemyOp(es, op, n, ctx.source.src === "enemy" ? ctx.source.enemy : null);
+    const target = selectEnemies(es, { sel: "chosen" }, ctx)[0] ?? null;
+    if (op.target !== undefined && target === null) return;
+    mechCardOp(es, op, n, { card: ctx.source.card, target });
   },
   text(op, tc) {
-    return mechEnemyOpText(tc.game, op);
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);
+    return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun));
   },
 };
+
+/** Whether the module a mech operation names takes a card's operation (`cardOp`). */
+const takesCards = (game: Game, id: string): boolean => modulesOf(game).some((m) => m.id === id && m.cardOp !== undefined);

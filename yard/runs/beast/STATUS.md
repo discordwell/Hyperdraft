@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 17.6 of 250 agent-hours planned; 17 model runs (not planned); most: T3 9.2 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T6 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 32 rows; 22 taken, 10 placed, 0 open, 0 red.
+Late notes: 35 rows; 22 taken, 13 placed, 0 open, 0 red.
 Lanes: gameplay held by T4, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -16,7 +16,7 @@ Lanes: gameplay held by T4, graphics free, words not made yet, harness not made 
 | T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
 | T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
-| T4 | ready | 1 | first |  |  |  |
+| T4 | running | 1 | first |  |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
@@ -44,22 +44,13 @@ Lanes: gameplay held by T4, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 10 to the harness, 1 a stage must close, 3 with no stage named, 1 to the owner
+## Open asks: 1 to the harness, 1 a stage must close, 3 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- T3-caged (to harness, about yard/packages/core/src/engine/encounter.ts): beast's fights are won by caging and nothing in them is killed (LN12 (3); docs/yard/beast/mechanic/synthesis.md sections 2.4 an
-- T3-zero-say (to harness, about yard/packages/core/src/engine/encounter.ts): In beast a thing's nerve left is the chassis's health under the game's word, so the health bar, the leaf and the scaling mea
-- T3-card-mech (to harness, about yard/packages/core/src/ops.ts): A card cannot speak to a module: the card slot allows no mech operation (OPS_ALLOWED_IN.card) and a turn keeps only a count of cards pla
-- T3-routes-shape (to harness, about yard/packages/discover/src/lab.ts): pnpm discover:routes has not read beast, and LN13's bands (bold.spike-proved, bold.routes, bold.one-route) wait on it. With nerve
-- T3-card-aim (to harness, about yard/packages/core/src/ops.ts): Adds to T3-card-mech (beast's mechanic, round 2; docs/yard/beast/mechanic/synthesis.md section 11.1, 'a card's target'): a card's mech op
-- T3-plan-about (to harness, about yard/packages/core/src/plan.ts): endTurnPlan(game, state, payload) carries the modules' mech events of that turn end but drops each event's about (plan.ts keeps by, ev
 - T3-map-rules (to harness, about yard/packages/core/src/run/map.ts): What the map's rules cannot say for beast's plan (docs/yard/beast/mechanic/synthesis.md section 10.6; beside T2-plan-settled's scene
-- T3-routes-size (to harness, about yard/packages/discover/src/lab.ts): Adds to T3-routes-shape. In beast the hand grows with the deck (he goes through his deck every two turns; synthesis.md section 2.2
-- T3-hand-fan (to harness, about yard/packages/shell/src/game.ts): beast's hand is half its deck (synthesis.md section 2.2; the contract's draw member): five cards at ten, nine at seventeen, fifteen at 
-- T3-played-out (to harness, about yard/packages/core/src/engine/encounter.ts): In beast every card is free (no energy; docs/yard/beast/mechanic/synthesis.md section 2.2) and the hand is half the deck, 
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi

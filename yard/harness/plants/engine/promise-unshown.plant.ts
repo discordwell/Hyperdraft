@@ -7,7 +7,7 @@ export const UNSHOWN = "A promise no test of the game shows.";
 
 const plant: Plant = {
   id: "engine.promise-unshown",
-  rows: ["L26"],
+  rows: ["L52-examples"],
   what: "the plan makes one more promise, and no test names it",
   async make(game, ctx) {
     return { game, ctx: { ...ctx, plan: { ...ctx.plan, promises: [...(ctx.plan.promises ?? []), UNSHOWN] }, plant: plant.id } };

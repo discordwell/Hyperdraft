@@ -106,6 +106,21 @@ export type BackOptions = {
 
 export type BackOut = { readonly done: "sent back" | "already" | "dry"; readonly plan: BackPlan; readonly lines: readonly string[] };
 
+/**
+ * Why a send-back on no note of the owner's is refused, and what to do (harness unit HR-C): only his words send the run
+ * back, so it names his notes placed at the stages it was asked to move, with the command that gives one, or, with
+ * none, intake, which takes his words in as his. Before, the refusal said only that none was his.
+ */
+export function notHisWords(game: string, rows: readonly { readonly id: string; readonly by: string; readonly rule: string; readonly placed: string | null }[], o: Pick<BackOptions, "notes" | "to" | "keep">): string {
+  const given = o.notes.map((id) => `${id} is the ${rows.find((r) => r.id === id)?.by ?? "unknown"}'s`).join(", ");
+  const his = rows.filter((r) => r.by === "owner" && r.placed !== null && o.to.includes(r.placed));
+  const short = (rule: string): string => (rule.length > 90 ? `${rule.slice(0, 87).trimEnd()}...` : rule);
+  const keep = o.keep.length === 0 ? "" : ` --keep ${o.keep.join(",")}`;
+  if (his.length === 0)
+    return `${given}: only the owner's words send the run back, and no note of his is placed at ${o.to.join(", ")}. If he said it, take his words in through intake first (pnpm yard note apply), which writes them as his rows and prints the send-back for the done stages they bear on; a maintainer's note cannot send it back`;
+  return `${given}: only the owner's words send the run back. His notes placed at ${o.to.join(", ")}: ${his.map((r) => `${r.id} at ${r.placed} ("${short(r.rule)}")`).join("; ")}. Give the ones he means: pnpm yard back --game ${game} --to ${o.to.join(",")}${keep} ${his.map((r) => `--note ${r.id}`).join(" ")} --dry`;
+}
+
 /** Sends the run back (or, dry, says what it would do). Throws, changing nothing, on a request that does not read. */
 export function back(o: BackOptions): BackOut {
   const run = readRun(o.dir);
@@ -114,7 +129,7 @@ export function back(o: BackOptions): BackOut {
   if (o.notes.length === 0) throw new Error("name the late-note rows that hold the owner's words (--note <row id>): intake writes them (`pnpm yard note apply`)");
   const missing = o.notes.filter((id) => !rows.some((r) => r.id === id));
   if (missing.length) throw new Error(`no row ${missing.join(", ")} in late-notes.md: take his words in first (\`pnpm yard note apply\`)`);
-  if (!rows.some((r) => o.notes.includes(r.id) && r.by === "owner")) throw new Error(`none of ${o.notes.join(", ")} is the owner's: only his words send the run back`);
+  if (!rows.some((r) => o.notes.includes(r.id) && r.by === "owner")) throw new Error(notHisWords(run.game, rows, o));
   // The same words sent back twice do nothing: the send-back is its journal row, applied once the state holds its rounds.
   // A row the state does not hold yet (a kill between the journal and state.json) is applied as recorded.
   const key = backKey({ to: o.to.filter((id) => !o.keep.includes(id)), keep: o.keep }, o.notes);

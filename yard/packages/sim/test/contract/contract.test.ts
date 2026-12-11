@@ -453,8 +453,9 @@ describe("the independent check's regressions", () => {
   it("the plan of an end of the turn names what the modules say it does, before it is done: the stone stacked and the arrival told", () => {
     const s0 = edit(fight("first"), (es) => void (stateOf<EchoState>(es, echo).noise = ECHO_STEP - 1));
     const guard = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    // Each keeps what it is about, as the log's do (ask T3-plan-about): the stone's card and its place.
     expect(endTurnPlan(fixture, s0, `${guard}`)?.mech).toEqual([
-      { by: "cairn", ev: "stacked", n: 1 },
+      { by: "cairn", ev: "stacked", n: 1, about: { card: guard, block: 0 } },
       { by: "echo", ev: "told", n: 1 },
     ]);
     // An empty stack says nothing, and the plan has no module part: the first game's plans are as they were.

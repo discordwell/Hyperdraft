@@ -129,8 +129,14 @@ describe("yard back", () => {
   beforeEach(() => void atStop());
   const o = (over: Partial<Parameters<typeof back>[0]> = {}): Parameters<typeof back>[0] => ({ dir, repo: null, to: ["T2", "T6"], keep: ["T3"], notes: ["LN1"], stands: [], why: null, now: LATER, dry: false, ...over });
 
-  it("refuses words that are not the owner's, and rows intake never wrote", () => {
-    expect(() => back(o({ notes: ["LN2"] }))).toThrow(/none of LN2 is the owner's/);
+  // The last merges (harness unit HR-C): a send-back on a maintainer's note was refused with "none of LN2 is the
+  // owner's" and no word of what to do. The refusal names his notes placed at the stages it was asked to move, and the
+  // command that gives them; with none placed there, intake.
+  it("refuses words that are not the owner's, naming his notes at those stages and the command, and rows intake never wrote", () => {
+    expect(() => back(o({ notes: ["LN2"] }))).toThrow(
+      'LN2 is the maintainer\'s: only the owner\'s words send the run back. His notes placed at T2, T6: LN1 at T2 ("The theme and the look are redone as a block world; the mechanic stands."). Give the ones he means: pnpm yard back --game probe --to T2,T6 --keep T3 --note LN1 --dry',
+    );
+    expect(() => back(o({ notes: ["LN2"], to: ["T6"] }))).toThrow(/^LN2 is the maintainer's: only the owner's words send the run back, and no note of his is placed at T6\. If he said it, take his words in through intake first \(pnpm yard note apply\)/);
     expect(() => back(o({ notes: ["LN9"] }))).toThrow(/no row LN9 in late-notes.md/);
     expect(() => back(o({ notes: [] }))).toThrow(/name the late-note rows/);
   });

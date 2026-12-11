@@ -44,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -786,7 +786,8 @@ export function lethalOnTheLast(game: Game, state: GameState): boolean {
   const seen = new Set<string>();
   const down = (s: GameState): boolean => {
     if (s.screen.screen !== "encounter") return s.run.lastEncounter?.way === "passed";
-    return !s.screen.enc.enemies.some((e) => e.uid === target);
+    // A game that keeps a foe at 0 (core atZero) has it down at 0, before its module takes it off.
+    return !s.screen.enc.enemies.some((e) => e.uid === target && (e.hp > 0 || !staysAtZero(game)));
   };
   const search = (s: GameState, depth: number): boolean => {
     if (s.screen.screen !== "encounter" || depth > 8) return false;
