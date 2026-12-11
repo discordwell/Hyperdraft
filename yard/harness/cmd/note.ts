@@ -45,7 +45,7 @@ import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
-import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
+import { appendLateNote, lateNotesFile, ledgerBeside, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
 import { bindRow, carryOf, filedAs, holderRefusal, ledgerRows, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
@@ -143,6 +143,9 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     const harness = resolve(YARD, "harness");
     const places = { dir, ledger: resolve(values.ledger ?? join(harness, "ledger", "rows.json")), carry: resolve(values["carry-file"] ?? CARRY) };
+    // A new note's id is one past every game's notes and the ledger beside the runs folder, or the one named (one
+    // counter for every game, brief/late-notes.ts `nextId`).
+    const counted = values.ledger !== undefined ? places.ledger : ledgerBeside(dir);
     const carry = values.carry === undefined ? undefined : values.carry.split(",").map((x) => x.trim()).filter(Boolean);
     const mark = values.mark as Mark | undefined;
     if (mark !== undefined && !(MARKS as readonly string[]).includes(mark)) {
@@ -190,7 +193,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     // written and then refused reached running stages with no row, and the corrected command wrote it again.
     if (values.held !== undefined && mark !== undefined) {
       const holder = parseHeld(values.held);
-      const id = values.id ?? nextId(readLateNotes(dir));
+      const id = values.id ?? nextId(dir, counted);
       const { registry } = await openHarness(harness);
       const row = { id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), ...(alone ? { scope: `game:${game}` as const, alone } : { scope: "every-game" as const }), holder: toldWhileWaiting(holder, mark, rule, null), proposed: [] };
       const refused = holderRefusal(row, registry);
@@ -222,7 +225,10 @@ export async function main(argv: readonly string[]): Promise<number> {
       if (values.held !== undefined) await bound(again.id, undefined);
       return 0;
     }
-    const row = appendLateNote(dir, game, {
+    const row = appendLateNote(
+      dir,
+      game,
+      {
       ...(values.id ? { id: values.id } : {}),
       at,
       by: values.by,
@@ -231,7 +237,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       mark: values.mark ?? null,
       binding: (values.binding as "kept" | "loose" | undefined) ?? null,
       placed: values.placed ?? null,
-    });
+      },
+      counted,
+    );
     // The owner's kept row or complaint placed on a stage already done reaches nobody there: say so, and how the run goes back.
     const back = row.by === "owner" ? backHint(readState(dir), game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
     if (values.json && values.held === undefined) console.log(JSON.stringify({ ...row, back }));
