@@ -202,8 +202,8 @@ export type PressPort = {
 };
 
 /** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
-export type PenEvent = "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "rattled" | "chalked";
-export const PEN_EVENTS: readonly PenEvent[] = ["ran", "lured", "locked", "burst", "shut", "held", "rattled", "chalked"];
+export type PenEvent = "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "rattled" | "chalked" | "walked";
+export const PEN_EVENTS: readonly PenEvent[] = ["ran", "lured", "locked", "burst", "shut", "held", "rattled", "chalked", "walked"];
 
 /** What one press did, for tests and the forecast: the runners, a lock, a burst's let-out, a cell, the held. */
 export type PressResult = {
@@ -235,10 +235,15 @@ export type OpenDare = { readonly bet: number; readonly by: number; readonly for
 
 export type DareState = {
   open: OpenDare[];
-  /** The biggest head count a shut door caught since each dare was taken is read from the heard `shut` events. */
+  /**
+   * The biggest head count one shut door caught at the last press heard (the heard `shut` events). That press came after
+   * every dare that is due at the next one, so one number covers them all.
+   */
   bestShut: number;
   /** Forfeits booked: each lands at the start of turn `at`. */
   due: { readonly at: number; readonly n: number }[];
+  /** The Stunt Mat (5) has taken a forfeit this fight: it takes only the first. */
+  mat: boolean;
 };
 
 /** What the run owes: forfeits of dares lost as a room cleared, landing at the next fight's first turn. */

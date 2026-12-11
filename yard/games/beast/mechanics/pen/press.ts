@@ -7,7 +7,8 @@
 // - `ran` (about a thing, n what it pushes with as it goes in); `lured` (about a thing, n what it took of the pot);
 // - `locked` (n the heads behind the door at a hundred days); `shut` (n the heads of the cell: one a cell, on a lock too);
 // - `burst` (n the things let out); `held` (about a thing, n 1);
-// - `rattled` (about a thing, n the bars it took); `chalked` (n the days on the door after the chalk).
+// - `rattled` (about a thing, n the bars it took); `chalked` (n the days on the door after the chalk);
+// - `walked` (n the things that walk out of a pen with no bars under The One with the High Ceiling).
 // Where sim.py and the words differ on a case the words leave open, this follows sim.py and says so.
 
 import { idiv } from "../../../../packages/core/src/index.ts";
@@ -212,6 +213,7 @@ export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRul
   }
   if (chalked > 0) port.emit("chalked", pen.days);
   if (r.ceiling && chalked > 0 && pen.bars === 0) {
+    port.emit("walked", pen.inside.length);
     for (const u of pen.inside) delete pen.took[key(u)];
     pen.inside = [];
   }

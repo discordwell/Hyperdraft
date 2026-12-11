@@ -15,11 +15,10 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { dare } from "../../mechanics/dare/index.ts";
-import type { DareFight } from "../../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
 import type { KindKey } from "../../mechanics/pen/cards.ts";
 import { cardDefOf, kindId } from "../../mechanics/pen/cards.ts";
-import type { BeastTuning, DareRun, DareTuning, TrophyKey } from "../../mechanics/types.ts";
+import type { BeastTuning, DareRun, DareState, DareTuning, TrophyKey } from "../../mechanics/types.ts";
 import { DARE, PEN } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
@@ -210,7 +209,7 @@ export function byBlock(entries: readonly LogEntry[], kind: string, out: Record<
 }
 
 /** The dare's fight state. */
-export const dareIn = (s: GameState, game: Game = fixture): DareFight => read(s, game).enc.mech![DARE] as unknown as DareFight;
+export const dareIn = (s: GameState, game: Game = fixture): DareState => read(s, game).enc.mech![DARE] as unknown as DareState;
 /** The dare's run state. */
 export const owedIn = (s: GameState): DareRun => s.run.mech![DARE] as unknown as DareRun;
 /** The stand-in pen's state, as JSON text with its run state: what L62 compares. */

@@ -471,9 +471,12 @@ describe("the trophies that change the press (synthesis 7.3)", () => {
     expect(room.board).toHaveLength(1);
     rattle(room.pen, room.port, T, r);
     expect([room.pen.bars, room.pen.days, room.pen.inside]).toEqual([1, 4, [1]]);
+    room.events.length = 0;
     rattle(room.pen, room.port, T, r);
     expect([room.pen.bars, room.pen.days, room.pen.inside]).toEqual([0, 5, []]);
     expect([room.fright(1), room.thing(1).riled]).toEqual([9, false]);
+    // The walk-out is told: the narration and the screen hear it (the integrator, 2026-12-10, at unit press's ask).
+    expect(room.events).toEqual([{ ev: "rattled", n: 1, foe: 1 }, { ev: "chalked", n: 5 }, { ev: "walked", n: 1 }]);
     // A pen that holds rattles as ever, and shuts.
     const holding = fakeRoom(penWith({ bars: 9 }), [{ nerve: 8, strain: 6, fright: 9, cls: "euclid" }], [1]);
     rattle(holding.pen, holding.port, T, r);

@@ -9,11 +9,10 @@ import { cardText, legalActions, mechValue, observe, riskWrote, wordsOf } from "
 import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
 import { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
 import { plan } from "../bible/plan.ts";
-import type { DareFight } from "../mechanics/dare/index.ts";
 import { GOLD_WORTH, NEAR_OFF, PLEASER, betText, biggestShut, dare, dareTell, owedText } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import { cardDefOf } from "../mechanics/pen/cards.ts";
-import type { DareRun } from "../mechanics/types.ts";
+import type { DareRun, DareState } from "../mechanics/types.ts";
 import { DARE, PEN } from "../mechanics/types.ts";
 import type { StubPen } from "./helpers/dare-fixture.ts";
 import {
@@ -191,7 +190,7 @@ const barTaker: Mechanic = {
   hooks: {
     ...dare.hooks,
     turnStart: (es, s) => {
-      if ((s as unknown as DareFight).due.some((x) => x.at <= es.enc.turn)) (es.enc.mech![PEN] as unknown as StubPen).bars -= 1;
+      if ((s as unknown as DareState).due.some((x) => x.at <= es.enc.turn)) (es.enc.mech![PEN] as unknown as StubPen).bars -= 1;
       dare.hooks.turnStart!(es, s);
     },
   },
@@ -204,7 +203,7 @@ const summing: Mechanic = {
     ...dare.hooks,
     turnEnd: (es, s, end) => {
       // The dare judges a dare due now on the larger of the last press and this one; the sum of the two makes it sim.py's.
-      (s as unknown as DareFight).bestShut += biggestShut(end.heard);
+      (s as unknown as DareState).bestShut += biggestShut(end.heard);
       dare.hooks.turnEnd!(es, s, end);
     },
   },
@@ -341,7 +340,7 @@ describe("the dare's worth at the leaf, its view and its words", () => {
     expect(dare.value!(es, d as unknown as Json)).toBeCloseTo(pays(1) * GOLD_WORTH - T.forfeit, 9);
     const two = edit(t1.state, (x) => void ((x.enc.mech![PEN] as unknown as StubPen).inside = x.enc.enemies.slice(0, 2).map((e) => e.uid)));
     expect(dare.value!(read(two), dareIn(two) as unknown as Json)).toBeCloseTo(pays(1) * GOLD_WORTH - T.forfeit * (1 - NEAR_OFF), 9);
-    const booked = edit(t1.state, (x) => void (x.enc.mech![DARE] as unknown as DareFight).due.push({ at: 3, n: 9 }));
+    const booked = edit(t1.state, (x) => void (x.enc.mech![DARE] as unknown as DareState).due.push({ at: 3, n: 9 }));
     expect(dare.value!(read(booked), dareIn(booked) as unknown as Json)).toBeCloseTo(pays(1) * GOLD_WORTH - T.forfeit - 9, 9);
   });
 
@@ -349,8 +348,8 @@ describe("the dare's worth at the leaf, its view and its words", () => {
     const won = (relics: readonly string[]) => {
       const s = turn(withHand(fight("first", { relics }), [BET_I_CAN, LAST_TO_LEAVE]), [BET_I_CAN, LAST_TO_LEAVE], "hold").state;
       return edit(s, (es) => {
-        (es.enc.mech![DARE] as unknown as DareFight).open = [];
-        (es.enc.mech![DARE] as unknown as DareFight).due = [{ at: 3, n: 7 }, { at: 3, n: 10 }];
+        (es.enc.mech![DARE] as unknown as DareState).open = [];
+        (es.enc.mech![DARE] as unknown as DareState).due = [{ at: 3, n: 7 }, { at: 3, n: 10 }];
         es.enc.outcome = "victory";
       });
     };

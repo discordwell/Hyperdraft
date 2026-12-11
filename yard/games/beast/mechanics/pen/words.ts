@@ -104,7 +104,8 @@ export function penCardOpText(ev: string, n: Amount, said: (noun: (n: number) =>
  * `emitMech`, which can read the board), else "a thing". What `n` is, by event, as the press emits them (press.ts):
  * `ran` (about a thing) what it pushes with as it goes in, `lured` (about a thing) what it took of the prize, `locked`
  * and `shut` the head count, `burst` the things let out, `held` (about a thing) 1, `rattled` (about a thing) the bars it
- * took, `chalked` the days on the door after the chalk ("Day forty."). Null for an event the pen does not have.
+ * took, `chalked` the days on the door after the chalk ("Day forty."), `walked` the things that walk out of a pen with no
+ * bars. Null for an event the pen does not have.
  */
 export function penSay(ev: string, n: number, names: readonly string[] = []): string | null {
   const who = names.length > 0 ? nameList(names) : null;
@@ -128,6 +129,9 @@ export function penSay(ev: string, n: number, names: readonly string[] = []): st
       return `${who ?? "A thing"} ${verb("rattles", "rattle")} ${n} ${bars(n)} off the pen.`;
     case "chalked":
       return `Day ${numberWord(n)}.`;
+    case "walked":
+      if (who !== null) return `The last bar is gone, and ${who} ${verb("walks", "walk")} out.`;
+      return `The last bar is gone, and ${n === 1 ? "the thing in it walks" : `the ${numberWord(n)} in it walk`} out.`;
     default:
       return null;
   }
@@ -141,11 +145,11 @@ export function thingName(es: EncSim, uid: number): string {
 
 /**
  * An event's words with the things it is about named, for the port's `say` (core `emitMech`): the thing an event is
- * about, or for `shut` and `locked` everything behind the door as it shuts ("The door shuts on two: Chair 1 and Night
+ * about, or for `shut`, `locked` and `walked` everything behind the door as it goes ("The door shuts on two: Chair 1 and Night
  * Guard 3."). `pen` is the state the press runs on.
  */
 export function penSayIn(es: EncSim, pen: PenState, ev: string, n: number, foe?: number): string | null {
-  const who = foe !== undefined ? [foe] : ev === "shut" || ev === "locked" ? pen.inside : [];
+  const who = foe !== undefined ? [foe] : ev === "shut" || ev === "locked" || ev === "walked" ? pen.inside : [];
   return penSay(ev, n, who.map((u) => thingName(es, u)));
 }
 

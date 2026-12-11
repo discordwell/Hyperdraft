@@ -25,13 +25,8 @@ export const dareOf = (s: Json): DareState => s as unknown as DareState;
 /** What the run owes, as the contract hands it over. */
 export const owedOf = (r: Json): DareRun => r as unknown as DareRun;
 
-/**
- * The dare's fight state as this module keeps it: the contract's, and `mat`, whether the Stunt Mat has taken a
- * forfeit this fight. The contract's `DareState` has no place for a once-a-fight trophy (asked of the integrator:
- * `mat: boolean` on types.ts `DareState`).
- */
-export type DareFight = DareState & { mat: boolean };
-const fightOf = (s: Json): DareFight => s as unknown as DareFight;
+/** The dare's fight state, as the contract hands it over. */
+const fightOf = (s: Json): DareState => s as unknown as DareState;
 
 /** The dare's public events (11.2 `tell`): what the narration says and a screen stamps. */
 export type DareEvent = "taken" | "won" | "wonCards" | "lost" | "owed" | "forfeit" | "mat" | "cheer";
@@ -169,7 +164,7 @@ function cardFaults(def: CardDef): MechFault[] {
  * forfeits booked, whole, but the one the Stunt Mat will take. A won fight's leaf carries what is owed. It reads and
  * writes nothing else.
  */
-export function dareValue(es: EncSim, s: DareFight): number {
+export function dareValue(es: EncSim, s: DareState): number {
   const mat = has(es, "stunt_mat");
   const booked = [...s.due].sort((a, b) => a.at - b.at).map((x) => x.n);
   // The Stunt Mat takes the first forfeit to land: this fight's while it is unspent, the next fight's once this is won.
@@ -280,7 +275,7 @@ export const dare: Mechanic = {
   // No open dares; the forfeits the run owes land at this fight's first turn.
   init: (_es, run) => {
     const owed = run === null ? [] : owedOf(run).owed;
-    return { open: [], bestShut: 0, due: owed.map((n) => ({ at: 1, n })), mat: false } satisfies DareFight;
+    return { open: [], bestShut: 0, due: owed.map((n) => ({ at: 1, n })), mat: false } satisfies DareState;
   },
   run: {
     init: () => ({ owed: [] }) satisfies DareRun,
