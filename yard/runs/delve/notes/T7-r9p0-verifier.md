@@ -1,0 +1,22 @@
+# T7 r9 p0 verifier notes
+
+- start 2026-12-11. late-notes read: LN1..LN114 (LN112-114 added after launch; LN114 placed T7).
+- lane: yard-trunk-lanes/words (branch yard/delve/T7); scratch: yard-trunk-lanes/delve/scratch/T7/r9/p0/verifier
+- read architect + integrator + unit-2 reports; lane head 3bf9d80f3 clean.
+- looked by eye: meadow/stair/old-country-8/run composed screens, the three intro scenes (good: three pictures, few words). Run page: Harder tag, no pay drawn (T7-elite-pay).
+- scratch copy wt/ (cp -c of lane yard, art-runs and docs symlinked). breaks.py: 27 breaks; running all but cost-claim (sweep).
+- head: tsc client 0, tsc test 0; head vitest running.
+- head vitest 343/343 (272s). copy baseline: 1 fail (look finals path, symlink artefact) -> tally.py subtracts it.
+- breaks so far all caught (face, drive x2, lightroom x2, marks, harder x2, shut, intro). 9 more queued (intent number, hidden leak, statuses, way taken, work tip, moves x2, pages: face stays, cost claim).
+- pay probe: no delve elite pays a seen thing beyond plain (acts 1-2 card choice only); harder-way fails on content, confirmed.
+- no ask filed for LN22/L20 see-ahead: delve declares no map, check reads 0.
+- late notes re-read: LN1..LN114, no new rows.
+- gate at head (no --record): all gates pass but screen.harder-way (fail, content); map-shows-ahead and scene-shown examined 0; look-alike and cold-read-list advisories fail. Same as integrator.
+- 14 asks to graphics all closed by T7; none open.
+- break temper-both-count MISSED (no test with two Tempers; ties to T7-temper-counts).
+- late notes re-read: no new rows past LN114.
+- batch 1 tally: 25 of 27 caught; MISSED temper-both-count, work-no-word (gate screen.dress reads visible words, so gate holds it).
+- batch 2: intent number, hidden leak, statuses, way taken, moves x2 caught; work-tip-gone MISSED (no test, no gate reads tooltips). pages sweeps running.
+- not rerunning gfx/gfx:input: a rebuild at HEAD restamps the build (commit) and would desync the records the gate and lookers read; gate at head read records of this tree.
+- sweeps: face-own-rule-pages caught (264 wrong claims), cost-claim-wrong caught (108,928). Total 32 of 35 caught.
+- report written: run/results/T7/r9/p0/verifier.md. Late notes re-read before finishing: LN1..LN114, no new rows.

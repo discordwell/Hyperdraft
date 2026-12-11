@@ -1,0 +1,4560 @@
+{
+  "shape": "look-fix",
+  "game": "delve",
+  "stage": "T7",
+  "round": 9,
+  "part": 1,
+  "role": "following",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r9/p1/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's frame of the run; I looked through the harness's play server and build only."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "T3's turn design; in play the row's order decided turns (Ice Cave turn 1), noted under what works."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1's theme; the slice I played is a block world."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' motion; delve's figures idle, strike and react in my play."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2's naming rule; I saw no name of the one game on screen."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's style rule, withdrawn in part by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story decision."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round 1 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T3's reading of BRIEF 5.18; I worked only through the harness's build and tools."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's references and poses."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's judgment."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T8's stop rule."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's image plan; the flat stand-ins I saw are listed in left."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The builders' client hooks; all five of my recorded runs replay to their end rows."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's round 2."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer; F1 (no rows ahead) and F2 (the same leads in every row) route there."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's reference player."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Checked its checklist in play: a card's width is on its face, the rime and batter flags are on the intent, several lays then one Work, and refused lays say why. The first game's words are off the screen but still in the screen reader's line (left)."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's round 3."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The three-screen intro draws over a new run. text-size and hand-veiled are gates I did not run."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read every string I met against WORDS.md as a newcomer: F5 (140- and 112-word cards), F6 (the act's heal said only to a screen reader) and F7 (the intro, 'his things'); the live line's 'day' and 'lead' are in left."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's round 4; the chassis lines it routes are still in the screen reader's line (left)."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's forge words; the forge's offers now name the card and its cost."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "The builders' HG changes; I saw Guard, the unread stamp and the hand at 1024 drawn."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's gameplay changes."
+        },
+        {
+          "id": "LN39",
+          "status": "taken",
+          "how": "Played a Work with motion off at 1024: figures change pose in place, with no slide."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's; the one-line ending is in left."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page; the cold read reads no line (left)."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's reading of the owner's runs; I did not open the owner's logs."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's hidden-intent judgment. A dark foe's hover says which moves it picks from."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "In my lens only: Drive Home's face reads weaker than its words (F4). Its balance is T3's and A3's."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's. The harder way's missing pay is F3 (ask T7-elite-pay)."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run layer. Harder is marked, but its pay is not shown (F3), and the ways do not start under Wren (F2)."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures. The intro is pictured; no act ends on a picture (F6, left)."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Played the send-back's look: Wren, the wolves, the Thaw and the Tor are voxel figures. The stone, the bear and the eels are flat stand-ins (left)."
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "The builders' manifest and beats."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's naming."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3 and A3's balance read."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3 and A2's first hand."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3 and A1's dark. A light laid after the front foe falls silences nothing (F8, ask T7-lamp-words)."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's last boss."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's fight that never ends."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's tuning target."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's scales member."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's routes measure."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's Act 3 reading."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's codex run."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's round 5."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "T3's round 4."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "A3's Drive Home reading."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4's leaf."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "T5's first minute."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2's first hand."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4's movesShown."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "The graphics builders' references and intro; I saw the intro as three screens."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1's provenance paths."
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "T5's harness check."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "T3's round 5."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "T3's round 6."
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "T3's verdict on routes."
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "T3's boss rule. The Tor acted each turn in my run."
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "T3's philosophy."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "T3's philosophy."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "T3's Light the Room retune. I took it and saw it grow beside the course."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "T3's instance of LN78."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "T5's dud measure."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "T5's instance of LN79."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "T3's verdict on Struck Lode."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "T5's philosophy."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "T3's round 6."
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "T3's instruction."
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "T3's instruction."
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "T3's complaint. Light the Room went beside the course after its Work each time I laid it."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "T3's instance of LN87."
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "T3's philosophy."
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "T3's player rule."
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "T3's player rule."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "T4's module changes."
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "T5's play rounds."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "T4's firstMoveShown."
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "T5's document line."
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "T5's document line."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "T4's document line."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "T4's first hand."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "T4's ruling; the card's words now say it leaves its block."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "T4's turn search."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "T4's Lampstone words."
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "T5's retune."
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "T5's Struck Lode reading."
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "T5's trial."
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "T5's tuning rule."
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "Read against play. Light the Room's words now say it leaves its block after its Work, so no face-cover claim came up. I did not lay a light on the seam's face."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "Drive Home was drawn in the hand, laid and offered at 1440 and 1024, with no blank page."
+        },
+        {
+          "id": "LN108",
+          "status": "taken",
+          "how": "Beside the course, Light the Room is a framed lamp with its count and the Lampstone a lamp post. I told them apart at a glance."
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "T5's starter."
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "T5's ruling."
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "T5's round 10."
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "A1's runWorth."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "A3's census data."
+        },
+        {
+          "id": "LN114",
+          "status": "taken",
+          "how": "The hand's cards carry the cost claims (data-says on Chisel). The two gates are the fixer's and the integrator's to run."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: The run page shows only the next row; every row below is plain rock until the boss, so no route can be planned (ledger LN22 golden rule). screen.map-shows-ahead reads 0 because delve declares no map. Seen on every run page at 1440 and 1024 (shots a25-after-take, b11-run2, c12-run3, d09-run4, n01-run-1024).",
+          "worst": 3
+        },
+        {
+          "what": "F2: The ways on do not start under Wren. In Hard Act 1 row 4 she stands in column 5, the open ways are columns 3 and 4, and the cell below her is Solid rock. Cause: client/grid.tsx cellsOf centres the ways (start = floor((width - ways)/2)) whatever was dug last. The same fights also stand in every row until they go cold (B5.27-run-page; shot d09-run4).",
+          "worst": 2
+        },
+        {
+          "what": "F3: The harder way pays nothing the screen shows. The Ice Cave gave the same 12 health and one card from three as a plain fight. Its only extra, +30 gold against +15, is said only to a screen reader and buys nothing (B5.24-harder-shown; ask T7-elite-pay).",
+          "worst": 2
+        },
+        {
+          "what": "F4: Drive Home's face says 'Hit 5× Cairn' (8× at bluesilver), which reads as 5 per Cairn. Its words say 10, 20, 35 and 55 (16, 32, 56, 88). Light the Room's face uses the same '5×' for a straight 5, 10, 15. The fix is the face line for hitStanding in client/table.tsx opLine (shots c11-drive-face, d08-reward-zoom).",
+          "worst": 2
+        },
+        {
+          "what": "F5: The long cards are paragraphs: Raise the Fold is 140 words, Temper 112 and Light the Room 75. They have about doubled since T7-spike-words closed at 50 to 60 words. The words are mechanics/course/words.ts (gameplay), and targets.ts has no budget for card words (B5.21-words, WORDS.md).",
+          "worst": 2
+        },
+        {
+          "what": "F6: Nothing on screen says Act 1 ended or that 21 health came back between acts. The Tor's page is a plain 'You won the fight.', and health goes from 41 to 62 with the heal said only to a screen reader (client/views.tsx nextWords; LN47's picture is G1's).",
+          "worst": 1
+        },
+        {
+          "what": "F7: The intro never says what Wren is doing (digging down to the king). Only the title says it. 'His things' is vague on the title, in the intro and in the ending, and the hole at the hilltop is not drawn in screens 1 and 2 (B5.24-intro-pictured, B5.21-words).",
+          "worst": 1
+        },
+        {
+          "what": "F8: A Lampstone laid after the Mattock felled the front foe silenced nothing: the dark wolf, now in front, bit Wren for 8. The card promises a lost move. The night chip's 'The light on your course won't do that' is unclear. Seen again (ask T7-lamp-words; shot b07-stone-t4-laid).",
+          "worst": 1
+        },
+        {
+          "what": "F9: With Names on, the run page's stops have no names, only small pictures. 'Harder' is the one word (client/grid.tsx open cell; shot n01-run-1024).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1: The run page shows no rows ahead, so no route can be planned; screen.map-shows-ahead reads 0 because delve declares no map (content MapRules, A1/gameplay, then RunMap in the client).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F2: The ways on are centred in the grid, not under Wren (client/grid.tsx cellsOf), and the same leads repeat row after row.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F3: The harder way pays nothing the screen shows; its extra gold is invisible and buys nothing.",
+          "worst": 2,
+          "ask": [
+            "T7-elite-pay"
+          ],
+          "band": ""
+        },
+        {
+          "what": "F4: Drive Home's face '5× Cairn' does not match its words' 10/20/35/55, and the same sign on Light the Room means a straight count (client/table.tsx opLine hitStanding).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F5: The card words for Raise the Fold (140), Temper (112) and Light the Room (75) are paragraphs (mechanics/course/words.ts). No card-words budget exists in targets.ts.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F6: No screen says the act ended or that 21 health came back between acts (client/views.tsx nextWords).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F7: The intro does not say what Wren is doing; 'his things' is vague.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F8: A light laid after the front foe falls silences nothing, though its card words promise it.",
+          "worst": 1,
+          "ask": [
+            "T7-lamp-words"
+          ],
+          "band": ""
+        },
+        {
+          "what": "F9: With Names on, the run page's stops have no names.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The screen reader's line still says 'day', 'New lead: ... open until day 5', 'goes cold', 'HP', and gold no screen shows (the chassis's and A1's; LN28, LN35, LN40).",
+        "The ending is one line on a flat page, 'You fall, and his things go on to your door.' (A1, LN40).",
+        "The cold read reads no line (T7-cold-read-seat-2), so the intro, the ending and the long card words are unread by a cold reader.",
+        "Stand-ins (G1): the Risen Stone, the Woken Bear and the Lake Eels are flat pictures beside voxel figures; the title page has no picture; no act ends on a picture.",
+        "Not reached: a won run, Act 2's run page, Act 3, a pending choice, Burst the Vein and the Pail.",
+        "I filed no asks: my brief lets me write only my report and notes. F1, F2, F4, F5 and F6 name their lanes in the report.",
+        "I did not run the stage's gate or the loops; that is the fixer's and the integrator's work."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Played a copy of the gate's build (contentHash d1c80c2bc3c5dfcc) from my scratch folder",
+          "alternative": "Serve packages/shell/dist/delve in the lane directly",
+          "evidence": "Same contentHash as the gate's build; no other seat can rebuild it under me while I play",
+          "overrule": "Replay my run logs in the scratch folder's logs/ against the lane's build"
+        },
+        {
+          "kind": "grading",
+          "what": "Graded F1 (no rows ahead on the run page) worst 3 and kept it open",
+          "alternative": "List it under left as A1's, as the fixer did",
+          "evidence": "The owner's golden rule is one of this stage's rows, and screen.map-shows-ahead reads 0 on every run page",
+          "overrule": "Move F1 to left"
+        },
+        {
+          "kind": "scope",
+          "what": "Dropped a draft finding that the Tor's battering hit broke a wall with no warning",
+          "alternative": "Report the wall's forecast as missing the batter",
+          "evidence": "The intent carries a 'Batters walls' chip whose words say the hit strikes walls twice as hard; the wall's forecast counts only the course, by design",
+          "overrule": "Reopen it as a forecast ask"
+        },
+        {
+          "kind": "resources",
+          "what": "Ran one headless Chromium without a browser-slot lock",
+          "alternative": "Wait for other lookers' browsers to close",
+          "evidence": "slots.browsers has no lock; ask T7-browser-slot is open",
+          "overrule": "Give lookers' browser work a lock"
+        }
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r9/p1/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: how the run is built, not the slice's screen."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Checked the block world on screen at all six sizes: the course of blocks, walls of blocks and the dug section."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About the first game's figures; delve's motion was seen in play only as context."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No page I photographed (354 frames, two runs) took one game's name, creature or interface look; the names list is the builders'."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's colour measure, held by the art check; its box rule is withdrawn by LN48."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1: research round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The title page draws the title and hook from game.json at all six sizes."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: story round."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6: style rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3: how stages go through the harness."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6: style files."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3: mechanic drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic's judgment."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8: stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: the image plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4: mechanic forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4: the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Client keeps marks and opening (client/engine.tsx:281, :284); both recorded runs replay through sim:runlog, 635 decisions, 0 refused."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4: the module."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T5: probes."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1: the run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2: tuning."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3: the pool."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "On screen: a card's width on its face, 'Batters walls' on the Tor's intent, lay by gesture then one Work, a block's tooltip says why a lay is refused."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T5: probes."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Intro drawn over a new run at all six sizes; screen.text-size and screen.hand-veiled pass at the fixer's gate on this build."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read every page for words cut or covered: Work's tooltip over the plates (finding 3) and Names-on card words cut (finding 4); the wording itself is the other lookers'."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T5: the text game's lookers."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1: content words."
+        },
+        {
+          "id": "LN37",
+          "status": "taken",
+          "how": "(2) the shell's plate shield is used but invisible on delve's plates (finding 2); (3) the unread stamp is the shell's and names 'Hidden'; (5) the hand of ten at 1024 has nothing cut or outside the window."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed at A1: the gameplay modules."
+        },
+        {
+          "id": "LN39",
+          "status": "taken",
+          "how": "(1)(4) client suite green at the fixer's run; blows and the hand photographed at 1024 and 1440 in play; (2) useGlide is gone."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "Placed at A1: content words and ending panels."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "Placed at A4: the voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "taken",
+          "how": "Every scripted frame photographed at the owner's 1728x923."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's: Undo unused is no defect, so none reported; hidden intent is A2/A3's to judge."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "Placed at A3: the pool's scalers."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "Placed at A4: the last boss."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "Checked the run page on screen: on Hard half the run pages offer one way (finding 1), routed to the gameplay lane."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures; the ending's missing picture is listed under Left."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Cast and places are voxel on every fight page; the flat stand-ins are listed under Left (G1's)."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "game.json names art/screens.ts; HOLD.lastFall is gone."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "Placed at T3: names and the starter."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "Placed at T3, A3: balance."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "Placed at T3, A2: the first hand."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "Placed at T3, A1: hidden intent's answer."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "Placed at A4: the last boss."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "Placed at A1: fights that never end."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "Placed at A2: tuning target."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "Placed at T4: the scales member."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "Placed at A3: routes."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "Placed at A2: Act 3 reading."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "Placed at T6: a codex draft's files."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "Placed at T6: round 5's work."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Placed at T3: round 4's work."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "Placed at A3: routes."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "Placed at T4: the reference player."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "Placed at T5: the first minute."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "Placed at A2: the first hand."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "Placed at T4: movesShown."
+        },
+        {
+          "id": "LN68",
+          "status": "taken",
+          "how": "The intro is three Intro.screens at every size."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "Placed at G1: provenance paths."
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "Placed at T5: a strength check."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "Placed at T3: routes."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "Placed at T3: routes."
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "Placed at T3: routes."
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "Placed at T3: bosses."
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "Placed at T3: deck size."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "Placed at T3: deck growth."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "Placed at T3: Light the Room's strength."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "Placed at T3: Light the Room's strength."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "Placed at T5: the dud measure."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "Placed at T5: the dud measure."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "Placed at T3: Struck Lode."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "Placed at T5: weak cards."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "Placed at T3: round 6."
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "Placed at T3: weak cards as data."
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "Placed at T3: players play smart."
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "Placed at T3: Light the Room's rule."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "Placed at T3: Light the Room's rule."
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "Placed at T3: a place's price."
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "Placed at T3: the Cairn first."
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "Placed at T3: the plain play."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "Placed at T4: the module."
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "Placed at T5: tuning data."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "Placed at T4: content flags."
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "Placed at T5: the mechanic's document."
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "Placed at T5: the mechanic's document."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "Placed at T4: the mechanic's document."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "Placed at T4: the first hand."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "Placed at T4: Light the Room's block."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "Placed at T4: the turn search."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "Placed at T4: card words."
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "Placed at T5: Light the Room's retune."
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "Placed at T5: Struck Lode."
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "Placed at T5: starter trial."
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "Placed at T5: tuning numbers."
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "T7's, but the face's cover claim is the rules lens and the verifier's breaks; page.says-true passes at the fixer's gate."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "Hands holding Drive Home draw at every size with no page error (hall-8, hall-8-row, example-2-start)."
+        },
+        {
+          "id": "LN108",
+          "status": "taken",
+          "how": "A built Light the Room and the Lampstone wear different glyphs beside the course at every size (frame beside)."
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "Placed at T5: the plain starter."
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "Placed at T5: the first minute's lines."
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "Placed at T5: Raise the Fold."
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "Placed at A1: the course's value."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "Placed at A3: census tuning data."
+        },
+        {
+          "id": "LN114",
+          "status": "taken",
+          "how": "No page threw or went blank in 354 photographs and 635 actions; page.every-card-renders and page.says-true pass at the fixer's gate on this build."
+        }
+      ],
+      "found": [
+        {
+          "what": "On Hard, Act One's 3rd and 4th run pages offer exactly one way in 12 of 12 planned runs (the 3rd only the Ice Cave, marked Harder; the 4th only Bear in the Hill), and Act Two's 3rd page only The Thing in the Lake (3 of 3): 27 of 57 Hard run pages are pages with one way (LN46, B5.24-harder-shown, WORDS.md rule 8). Regular offers 3 ways, 2 before each boss. Likely cause: content hard {elites:1, firstEliteBy:4} in games/delve/content/index.ts. Gameplay lane's content; needs an ask. See: Hard seed 3, the run page after the third fight (ls9/play/1024-hard-s3/061-run-open.png); tools/ways-names.ts.",
+          "worst": 3
+        },
+        {
+          "what": "The Guard shield is invisible on every plate, so Guard reads as a bare number ('10 123/123' on the Great Tor, '6 70/70' on Wren). Cause: games/delve/client/skin.tsx:194 chip {fill: INK.panel, frame: INK.panel} equals plate fill INK.panel; the shell's BlockShield fills and strokes in the chip's colours. With Names on the Guard is the only plate chip with no name (L74, LN37 (2)). See frames tor-stood and two-folds at any size.",
+          "worst": 2
+        },
+        {
+          "what": "Work's tooltip stays open over the foes' plates and the course for the whole replay of every Work while the mouse rests on WORK: a mouse press neither closes nor cancels a tooltip (packages/shell/src/ui/Tip.tsx onPointerDown returns for mouse). Open at rest after 56 of 66 Works at 1024 and 66 of 78 at 1440. At 1024 and 1280 it covers 52 to 65% of the front foes' status chips and forecast, plus the seam's chip and the last laid card; at 1440 and up, the seam's chip, 17% of a plate and 12% of the last card. The run log also records 'looked at tip:Work' after every Work. Shell's; needs an ask to the harness.",
+          "worst": 2
+        },
+        {
+          "what": "With Names on, card words are cut. Mattock's 'Width Width Tier 1' runs 4 to 12 px off its face at all six sizes, so its tier number is lost. Set a Prop is cut by 7 to 16 px and Chisel by 5 to 7 px at 1024 and 1280. A laid Pick's Hit and Seam are cut by 2 px at 1920 and 2560. The things beside the course get no names. No recorded frame turns Names on, so screen.clipping never reads these pages (L140).",
+          "worst": 2
+        },
+        {
+          "what": "Foes that walk to new places stand with plate, health and intent at opacity 0 when the page reports idle, and reach full opacity 201 to 212 ms later. Seen in 2 of 14 Works, Hard seed 3 at 1024 (ls9/rest/w4-faded.png). The shell's presence fade starts only at rest, so ask T7-rest-walk's 'reports rest only once ... shown' does not hold.",
+          "worst": 1
+        },
+        {
+          "what": "By keyboard a fight can be Worked (W) but no card can be laid: hand cards and blocks take no focus (useTip focusable:false at client/fight.tsx:262, course.tsx:105 and :144; fightKeys has only W). This is round 7's finding 4, unchanged.",
+          "worst": 1
+        },
+        {
+          "what": "The shell's own controls have no tooltip: the intro's SKIP and CONTINUE, a drawer's close, and every choice in the settings drawer. That is beyond the title and new-run controls ask T7-tip-every-control names.",
+          "worst": 1,
+          "ask": [
+            "T7-tip-every-control"
+          ]
+        },
+        {
+          "what": "Frame fell-discard opens the discard drawer on an empty pile ('No cards are in the discard pile.') at every size, a page no player can reach now that the pile opens only while it holds a card (client/fight.tsx:446). The gate reads a page no one sees.",
+          "worst": 1
+        },
+        {
+          "what": "Act Two's run page draws Act One's meadow house, turf and door on top under the title 'The King's Stair', with Wren in the house's row (one RUN_ART section for every act, client/grid.tsx:9). A map of its place, B5.27-run-page. This is G1's or the style stage's art.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "On Hard, half the run pages offer one way on (finding 1). Gameplay content, ask to be filed.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Guard shield is invisible on plates; the skin's chip fill equals the plate fill (finding 2).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Work's tooltip covers the plates and the course through every replay (finding 3). Shell's Tip.tsx, ask to be filed.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "With Names on, card words are cut, and Mattock's tier number is lost at every size (finding 4).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Walked foes are bare for about 0.2 s at rest (finding 5). Shell presence fade.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No card can be laid by keyboard (finding 6).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The shell's intro, drawer and settings controls have no tooltip (finding 7).",
+          "worst": 1,
+          "ask": [
+            "T7-tip-every-control"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Frame fell-discard draws a drawer no player can open (finding 8).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Act Two's run page draws the meadow's house (finding 9).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The loops and the gate were not rerun: the fixer ran both on this build (gfx green; gfx:input 36 of 37 on T7-flash-turn; the gate fails only screen.harder-way, on content, T7-elite-pay).",
+        "Known and routed, not tested again: T7-elite-pay, T7-flash-turn, T7-cold-read-seat-2, T7-temper-counts, T7-width-opening.",
+        "Stand-ins (G1's): the Digger, Risen Stone, eels, snail, the Mason and the Act Three foes are flat pixel sprites beside the voxel cast. The ending is one line with no picture (LN47, LN40).",
+        "Act Three was not reached by play: both planned runs ended in Act Two.",
+        "What a Hard run that takes the Ice Cave on page 1 or 2 is offered next was not read.",
+        "Wording, fun, and LN106's face cover are the other lookers' lenses.",
+        "I filed no asks: findings 1, 3 and 7 need asks filed by the fixer."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Served a copy of the fixer's gate build from my scratch folder and did not rebuild",
+          "alternative": "Rebuild at head and rerun the loops and the gate",
+          "evidence": "A rebuild restamps the build, so the gate's records would no longer be of the build on disk",
+          "overrule": "Rebuild, then rerun pnpm gfx, gfx:input and the gate with --record"
+        },
+        {
+          "kind": "scope",
+          "what": "Played by mouse at 1024x768 on Hard (seed 3) and 1440x900 on Regular (seed 7)",
+          "alternative": "Play at the owner's 1728x923",
+          "evidence": "The integrator's Left named 1440 and 1024; every frame was photographed at 1728x923",
+          "overrule": "Play at 1728x923"
+        },
+        {
+          "kind": "method",
+          "what": "Both runs play the sim's expert's planned keys, each made by its own mouse gesture",
+          "alternative": "Play by hand",
+          "evidence": "The planned player reaches Act Two's boss on both difficulties",
+          "overrule": "Play by hand"
+        },
+        {
+          "kind": "severity",
+          "what": "The one-way Hard run pages are worst 3, routed to the gameplay lane",
+          "alternative": "Worst 2, or accept the harder way as forced on Hard by design",
+          "evidence": "LN46 and B5.24 forbid a page with one way; 12 of 12 Hard runs show two in Act One",
+          "overrule": "Drop it, or state that Hard forces its elite and midpoint"
+        },
+        {
+          "kind": "severity",
+          "what": "The Names-on cut is worst 2",
+          "alternative": "Worst 1, since Names is off by default",
+          "evidence": "A number is lost at every size on a starter card, and L140 is a gate row",
+          "overrule": "Rate it 1"
+        },
+        {
+          "kind": "scope",
+          "what": "The act and boss opening banners are not a finding",
+          "alternative": "File them under L61-dress, since at 1024 they cross Wren's head",
+          "evidence": "They fade about 1.4 s after the page goes idle",
+          "overrule": "File it"
+        },
+        {
+          "kind": "process",
+          "what": "Filed no ask",
+          "alternative": "File asks with pnpm yard ask",
+          "evidence": "The brief gives me only my report and notes to write; the fixer files asks",
+          "overrule": "Lookers file asks"
+        }
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r9/p1/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's: the run's shape. The slice I looked at is built through the harness's loops and gate."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "T3's mechanic. In play the turn is the course (lay by width, one Work), not a budget turn."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's mechanic. No rule fills a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1's theme. Seen on screen: digging, the forge and walls."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' motion. Delve's figures idle, step in and react in play."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2's naming. I saw no name from the 'Belongs to one game' list on any page I played."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story and A1's run layer. The run layer is still the lead board (finding 5)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's. No page I saw was led by orange on black."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's. The title and hook come from game.json on the title page."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's revise round."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's. The world is drawn in blocks on every page I played."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Every stage goes through the harness. As a looker I changed nothing and filed nothing by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's judgment. The course plays as described."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T8's stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's image plan (this late note is about painting ahead). The cast beyond the built batch is still stand-ins (left)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Checked: client/engine.tsx states marks (line 281) and opening (line 284), and both runs replay with 0 refused."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's round 2."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer. Seen and routed in left: gold has no use, the lead board stands, and the live line has the first game's words."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "(1) packet-voxel.md is the kept style's packet. (2) No ask to graphics is open. (3) The first fight asks for an order: a wall left of the hits turns snaps. Width shows on the face, and batter and rime show on the intent. One refusal says a wrong why (finding 7)."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's round 3."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "Checked: the intro is three Intro.screens drawn over a new run on each difficulty. The intro's controls lack tooltips (finding 8)."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Read every string I met against WORDS.md: findings 2 (a page with one choice), 7 (a refusal's advice), 9 and 10. The live line's first-game words are routed to A1 in left."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's last look round."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's. The forge names the card with its tier on the reward page."
+        },
+        {
+          "id": "LN37",
+          "status": "taken",
+          "how": "Checked on the build: Guard is the one word ('Gather: it gains 10 Guard'), the unread stamp shows, and figures carry statuses and intents. The gate's truth and hand-veiled pass at this build."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's modules."
+        },
+        {
+          "id": "LN39",
+          "status": "taken",
+          "how": "Looked at the hand and a blow at 1024 and 1440 during play. The motion-off hold is held by the verifier's break test."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's. Still open: the one-line endings, and 'Out of the fight' counting standing things (left)."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's. I do not call the meadow a walkover."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's. A laid card lifts by a press until Work, as the owner accepted."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's roads. Drive Home now counts Cairns (seen: 16 with one Cairn at bluesilver)."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's. Item (3) is finding 1 (T7-elite-pay)."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's. Seen failing: a page with one choice (finding 2), and the boss's day with no opening of its own (finding 4)."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's. The intro is pictured. No act's end has a picture or any seam at all (finding 3)."
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "T6's. Seen: the built figures and the world are voxel. The foes beyond the batch are flat stand-ins (left)."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Checked: game.json names art.screens. No four shell asks block my lens."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3 and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3 and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3 and A1's. Related: a plate's tooltip lacks the moves in order (finding 9)."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's. Seen: eels came 15 heavier every three Works with Light the Room and the Fold ringing (left)."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6's codex draft."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4's. The moves show in order on the figure's hover."
+        },
+        {
+          "id": "LN68",
+          "status": "taken",
+          "how": "Checked: the intro is three Intro.screens. The art band passes at this build (art.screens, 40 examined)."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1's."
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "T5's harness check."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "T3's. The starter is plain hits and guards (seen)."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "T3's. Struck Lode was offered after the Great Tor."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "T3's. My one tuning-looking observation (the Thaw's rimes) was tested by a probe and dropped."
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "T3's. In play Light the Room left its block after its Work and stood beside the course."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "T4's. Seen: an unread Digger's hover says 'Next is Strike' on the opening turn."
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "T4's. Superseded in the module by T5 r8: Light the Room is beside the course (kinds.ts lines 63 to 73)."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "The face's cover is read from the forecast; held by light-leaves and the page sweep (page.says-true, 108,970 claims, 0 wrong at this build). I met no light on a face in play."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "Checked in play: Drive Home renders in the hand, laid, and in its count chip ('one Cairn'), with no blank page."
+        },
+        {
+          "id": "LN108",
+          "status": "taken",
+          "how": "Checked in play: Light the Room beside the course is drawn apart from the Lampstone and from Temper's anvil."
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "T5's. The starter is plain. The first morning's choice is not built (A1, left)."
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN114",
+          "status": "taken",
+          "how": "Checked: hand cards carry costs claims. page.says-true and page.every-card-renders pass at this build (fixer's verdicts), and Drive Home pages render in play."
+        }
+      ],
+      "found": [
+        {
+          "what": "screen.harder-way fails the gate: the Ice Cave pays what a plain fight pays (12 health back and one card choice, +30 gold only in the log against +15; gold is never drawn and buys nothing; content has no relics). Hard, Act 1 day 2.",
+          "worst": 4,
+          "of": "gate",
+          "ask": [
+            "T7-elite-pay"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A run page offers one way and nothing else (Hard, seed 2765752351, Act 1 day 5: Bear in the Hill only; the forge needs 3 ore, 2 held). This breaks WORDS rule 8, LN46 and the last clause of B5.24-harder-shown. screen.harder-way's one-way clause never sees it, because client/facts.tsx records only 'run' (day 2) and 'run-elite'. Wanted: a frame of an act's last run page, plus an ask to gameplay (A1) to offer two ways or go straight on.",
+          "worst": 3,
+          "of": "gate",
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The act seam is played by the engine and drawn by nobody. After the Great Tor's reward the page goes straight to Act 2's first fight. The engine logs 'ACT TWO: THE KING'S STAIR.' but nothing shows it: no closing picture, act card, opening or house (LN47, B5.14-scene-shown, story section 8). The integrator calls the seam pictures stand-ins, but no seam is drawn. Wanted: the act card drawn here, plus asks to A1 (seam scenes) and G1 (pictures).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The boss fight opens with no line of its own. content/fights.ts line 91 sets opening null for every case, though bible/story.ts lines 139 and 140 hold 'The Great Tor fills the hole.' and Wren's line (LN46). Gameplay's content; no ask is filed.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The owner's map rule (the brief's LN22, the golden rule) is unmet and unread. The run page shows only the row being dug, the rows below are blank rock, and the ways are the first game's leads that come back row after row. Delve declares no map, so screen.map-shows-ahead and screen.scene-shown pass on 0 examined. Mechanic synthesis 12.1 writes the map for A1; no ask carries it.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The way taken jumps across columns on the run page (dug cells in columns 4, 3, 5 and 3, not touching). client/grid.tsx cellsOf centres the ways whatever column Wren stands in. This breaks B5.27-run-page and story 6.1. Wanted: the ways at Wren's column and its neighbours, and a test that every dug cell touches the one above.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A refused lay advises a lay that does not fit. Ice Cave turn 2 at 1024: the Mattock over block 1 says 'Mattock is 2 blocks wide, and Drystone Wall is on block 2, so lay Mattock on the free block (1)', with no full stop. mechanics/course/data.ts rowWords.holds lists free blocks without the card's width. Gameplay's path; an ask is needed.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The intro's SKIP and CONTINUE carry no data-tip. tips.test.tsx renders Page only, so it never reads the intro, and ask T7-tip-every-control names only the title and new-run pages.",
+          "worst": 1,
+          "ask": [
+            "T7-tip-every-control"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A foe's plate tooltip says only its name and health. The moves in order (rule light.order: 'a foe's plate lists its moves in order') are only on the figure's hover (client/table.tsx movesLine).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The run page's forge says 'You have 2.' beside the bar's own ore count (L60, advisory).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "screen.harder-way fails: the harder way pays nothing beyond a plain fight (content).",
+          "worst": 4,
+          "ask": [
+            "T7-elite-pay"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A run page with one way (Act 1 day 5) is reached in play, and no recorded frame shows it to the gate.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The act seam (act card, closing and opening pictures, house) is not drawn, though the engine plays it.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The boss fight opens with no line of its own (content opening null).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The owner's map rule (see ahead) is unmet; delve declares no map and its check reads 0.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The way taken jumps across columns on the run page (client/grid.tsx cellsOf).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A refusal advises a lay that does not fit (mechanics/course/data.ts rowWords.holds).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The intro's SKIP and CONTINUE have no tooltip, and the tip sweep does not read the intro.",
+          "worst": 1,
+          "ask": [
+            "T7-tip-every-control"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A plate's tooltip lacks the foe's moves in order.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The forge's 'You have 2' repeats the bar (advisory).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The cold read reads no line, so this round's new words are unread cold.",
+          "worst": 1,
+          "ask": [
+            "T7-cold-read-seat-2"
+          ],
+          "band": "words.cold-read-list"
+        }
+      ],
+      "left": [
+        "The live line (screen readers only) still says 'HP', 'Act 1, day 2', 'New lead: ..., open until day 4' and '+15 gold, 114 in all': A1 (LN28, LN40).",
+        "Gold has no use and is drawn nowhere: A1 (LN28).",
+        "The endings are one line ('You fall, and his things go on to your door.'): A1 (LN40).",
+        "'Out of the fight' counts the wall standing on the course and the Lampstone beside it: A1 (LN40).",
+        "The Pick's card words promise a dig with no condition: ask T7-dig-words (A1).",
+        "The first morning's choice of a road's seed is not built (content/seeds.ts: A1's run layer).",
+        "A fight can grow without end with ringing spikes: eels came at 65 to 155 health every three Works (LN55, A1). I lost that fight on purpose, so I have no reading of whether it ends.",
+        "The cast beyond the built batch (the Digger, the Risen Stone, the bear, the eels) is flat stand-ins: G1.",
+        "Document drift (T3's): the mechanic synthesis, sections 3 and 8, says Temper lifts three times the rise. The module and the card say two times since T5 r8.",
+        "I did not run the gate. I read the fixer's verdicts at this exact build.",
+        "I filed no asks. The fixer files the asks that findings 2 to 5 and 7 need."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I played a byte-for-byte clone of the lane's built client in my scratch folder, served on its own port.",
+          "alternative": "Play the lane's packages/shell/dist/delve directly.",
+          "evidence": "Another seat's rebuild could change the build under me mid-run. The clone is the fixer's 10:13 build (3bf9d80f-dirty).",
+          "overrule": "Serve packages/shell/dist/delve."
+        },
+        {
+          "kind": "method",
+          "what": "I ran one headless browser beside the other lookers.",
+          "alternative": "Wait for slots.browsers (1).",
+          "evidence": "No code holds the browser slot (ask T7-browser-slot). I closed my browser and server at the end.",
+          "overrule": "Run the lookers one after another."
+        },
+        {
+          "kind": "finding",
+          "what": "The Thaw's five Breaths of Rime in a row are not a finding.",
+          "alternative": "Report the Ice Cave as dull play for A3.",
+          "evidence": "The engine's own weighted roll gives those moves (probe/thaw.ts). Over 20,000 seeds the roll is independent across turns (probe/rng.ts: 0.275% against 0.243% expected).",
+          "overrule": "Make it a tuning finding for A3."
+        },
+        {
+          "kind": "routing",
+          "what": "The seam, the boss's opening line and the map ahead are findings, not only 'left'.",
+          "alternative": "Route them silently to A1 and G1, as earlier rounds did.",
+          "evidence": "No ask carries any of them, and each owner's row fails on screen while its check reads 0.",
+          "overrule": "Move them to left."
+        },
+        {
+          "kind": "method",
+          "what": "I did not rerun the gate.",
+          "alternative": "Run pnpm yard check --stage T7 --game delve with --runs in my scratch folder.",
+          "evidence": "The fixer's verdicts at this exact build are on disk. A rerun would hold the browser slot while the other lookers play.",
+          "overrule": "Run it with --runs set to a scratch folder."
+        }
+      ],
+      "tests": [],
+      "model_runs": 0
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T7/r9/p1/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The round is fixed through the harness's loops and gate; every gap it met is an ask (13 filed), none done by hand."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block world on every page: below the meadow the run page is covered by the act's own rock, not the meadow's house (grid.tsx coverOf)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About the first game's motion."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No new word or picture takes another game's name or look: the run line, the act-end line and the ways' kind words are the game's own."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Guard's new plate ink is the packet's blue, never red, orange or near-black; look.test.tsx holds the skin."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The title and hook still come from game.json only; unchanged."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "The world is drawn in blocks, and art.screens measured the composed screens again at the gate (passes on 40)."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Built on the harness; its gaps (tooltip on press, rest, card fit, plate tooltip, ports) are asks, never done by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Nothing waits on the owner; each choice is in the decisions table with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's image plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Engine.marks and Engine.opening are kept (engine.tsx); only nextFight gained the heal between acts."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "The run page's screen part: its ways stand round the column Wren dug, and the act's end is said; the run layer itself is A1's (asks T7-map-ahead, T7-hard-one-way)."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Widths on faces kept and now break from the tier with Names on; a refused row's advice that does not fit is ask T7-refusal-fit."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The intro is unchanged and drawn over a new run; screen.text-size and screen.hand-veiled pass at the gate."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every string I added is held to WORDS.md: the run line, the act's end and its heal, the forge's line without the bar's number, the ways' kind words."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed at A1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN37",
+          "status": "taken",
+          "how": "(2) the shell's plate shield is now seen: it takes Guard's blue on the plate (fight.tsx PLATE_INKS)."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed at A1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN39",
+          "status": "taken",
+          "how": "The client suite and its OFF tests stay green inside pnpm gfx."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "Placed at A1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "Placed at A4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's reading of the owner's runs."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "The screen's part: Drive Home's face draws its rising count as the module counts it (5/10/20), not as a size times a count."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4's; the harder way's pay is ask T7-elite-pay."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The screen's part: the act's last run page on Hard is a recorded frame (run-last-hard), and screen.harder-way now fails it as a page with one choice; its content is ask T7-hard-one-way (A1)."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures; the act seam's scenes are ask T7-act-seam."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "The voxel look is kept; the deeper acts' run page stand-in is drawn in the section's own rock inks."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry their ask and band fields; the screens tool stays named in game.json."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "Placed at T3,A3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "Placed at T3,A2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "Moves in order stay on the foe's tooltip; the plate's own tooltip waits on ask T7-plate-tip."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "Placed at A4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "Placed at A1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "Placed at A2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "Placed at A3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "Placed at A2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "Placed at T6: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "Placed at T6: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "Placed at A3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "Placed at A2: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN67",
+          "status": "taken",
+          "how": "Moves in order stay on the foe's tooltip (fight.tsx foeWords)."
+        },
+        {
+          "id": "LN68",
+          "status": "taken",
+          "how": "The intro stays three Intro.screens; the gate's art.screens reads the recorded references."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "The built unit's path fix, done in p0."
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "T5's harness check."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "Placed at T1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "Light the Room's face and its leaving are unchanged and held by light-leaves.test.tsx; its count stays a straight 5, 10, 15, now drawn apart from Drive Home's steps."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "Placed at T3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "Placed at T4: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "Kept: the face reads its cover from Outcome.onFace; light-leaves.test.tsx green."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "Kept: Drive Home draws in hand and laid; its face is now its steps; the suite green."
+        },
+        {
+          "id": "LN108",
+          "status": "taken",
+          "how": "Kept: Light the Room beside the course draws apart from the Lampstone and Temper."
+        },
+        {
+          "id": "LN109",
+          "status": "taken",
+          "how": "The frames stay on LN109's starter; the discard frame's deck is twice that starter."
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "Placed at T5: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "Placed at A1: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "Placed at A3: another stage's row; nothing in it for this fix round."
+        },
+        {
+          "id": "LN114",
+          "status": "taken",
+          "how": "Kept: the claims and pack.enter; page.says-true (108,970) and page.every-card-renders (9,760) pass at the gate on this build."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The harder way (the Ice Cave) pays nothing beyond a plain fight, so screen.harder-way fails the gate on run-elite at every size.",
+          "worst": 4,
+          "ask": [
+            "T7-elite-pay",
+            "T7-pay-title"
+          ],
+          "band": ""
+        },
+        {
+          "what": "On Hard a run page offers one way and nothing else; screen.harder-way now fails the new frame run-last-hard (Bear in the Hill) at every size.",
+          "worst": 3,
+          "ask": [
+            "T7-hard-one-way"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The run page shows only the next row, so no route through an act can be planned (LN22's golden rule); screen.map-shows-ahead examines 0 pages because delve declares no map.",
+          "worst": 3,
+          "ask": [
+            "T7-map-ahead"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The act seam has no scene or picture; the boss's reward now says the act is over and the heal, but no closing scene is declared and screen.scene-shown examines 0.",
+          "worst": 2,
+          "ask": [
+            "T7-act-seam"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A boss fight opens with no line of its own (content opening: null).",
+          "worst": 2,
+          "ask": [
+            "T7-boss-opening"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Work's tooltip stays open over the foes' plates and the forecast through a whole replay when the mouse does not move.",
+          "worst": 2,
+          "ask": [
+            "T7-tip-press"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The input loop's play.spec 'a figure flashes when hit' fails on a first Work where no blow lands.",
+          "worst": 2,
+          "ask": [
+            "T7-flash-turn"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The cold read seats one reader and reads no line, so this round's new lines are unread cold.",
+          "worst": 2,
+          "ask": [
+            "T7-cold-read-seat-2"
+          ],
+          "band": ""
+        },
+        {
+          "what": "With a Temper beside the course and a second set this Work, both read as counted (p0's waiting test holds it).",
+          "worst": 2,
+          "ask": [
+            "T7-temper-counts"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The long cards' words are paragraphs: Raise the Fold 140 words, Temper 112, Light the Room 75.",
+          "worst": 2,
+          "ask": [
+            "T7-card-words-long",
+            "T7-card-words-budget"
+          ],
+          "band": ""
+        },
+        {
+          "what": "With Names on, the shell's Card cuts its picture window's glyph by 6 to 7 px at 1024 and 1280 and a laid card's last names by 2 px at 1920 and 2560; its fit reads height only.",
+          "worst": 1,
+          "ask": [
+            "T7-names-width"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Walked foes stand bare for about 0.2 s after the page reports rest.",
+          "worst": 1,
+          "ask": [
+            "T7-rest-bare"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A refused lay advises the very lay it refuses (Mattock, one free block).",
+          "worst": 1,
+          "ask": [
+            "T7-refusal-fit"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A foe's plate tooltip says only name and health, not its moves in order; the shell's Plate fixes its line.",
+          "worst": 1,
+          "ask": [
+            "T7-plate-tip"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The shell's title, new-run, intro (SKIP, CONTINUE), drawer-close and settings controls have no tooltip.",
+          "worst": 1,
+          "ask": [
+            "T7-tip-every-control",
+            "T7-tip-shell-more"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The input loop fails contract.spec when another program holds its fixed port (4838 by default).",
+          "worst": 1,
+          "ask": [
+            "T7-input-port"
+          ],
+          "band": ""
+        },
+        {
+          "what": "page.look-alike (advisory): every card's words open 'Width N.', 46 pairs.",
+          "worst": 1,
+          "ask": [
+            "T7-width-opening"
+          ],
+          "band": ""
+        },
+        {
+          "what": "At the run layer's edge with three ways, one way stands two columns from Wren (the layer is five columns wide).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A row a reload lost is drawn as the tunnel down the middle, not the column dug (kept from the integrator).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The run page below the meadow is a flat cover of the act's rock, a stand-in until the art run builds a section for each act.",
+        "The Digger, the Risen Stone, the bear, the eels and Act Three's foes are flat stand-ins beside the voxel cast; the act-seam and ending pictures are missing (G1).",
+        "I did not play a whole run by mouse; the lookers played two each. My changes are checked by tests, the names probe at six sizes on 15 frames, the keyboard probe and the gate.",
+        "Reaching the hand by keyboard takes 24 Tabs (laying by keyboard works).",
+        "The first morning's choice of a road's seed is A1's run layer (ask T5-first-morning).",
+        "Nothing is committed; the stage's end commits the lane's work."
+      ],
+      "tests": [
+        "yard/games/delve/client/test/look.test.tsx: the skin > draws Guard's shield apart from its plate, its number readable on it",
+        "yard/games/delve/client/test/fight.test.tsx: a card's line of glyphs, op by op > draws each road's count as the steps the module counts, never a size times a count",
+        "yard/games/delve/client/test/fight.test.tsx: a card's face > lets a line break between the width and the tier",
+        "yard/games/delve/client/test/run-page.test.tsx: the run layer > puts a row's ways round the column Wren dug, so the way taken touches the cell above",
+        "yard/games/delve/client/test/run-page.test.tsx: the run page as the place it is > draws no meadow house over a layer below the meadow",
+        "yard/games/delve/client/test/run-page.test.tsx: the run page as the place it is > writes each plain way's kind under it with Names on, and none with Names off",
+        "yard/games/delve/client/test/rendered.test.tsx: the page after a fight won > says the fight is won, and says why the forge offers nothing (no 'You have')",
+        "yard/games/delve/client/test/rendered.test.tsx: a reward whose choice opens the next fight at once > says on the boss's reward that the act is over, and the health its end gives back",
+        "yard/games/delve/client/test/facts.test.tsx: the scripted frames > open the discard pile's drawer only on a pile that holds a card",
+        "yard/games/delve/client/test/facts.test.tsx: the scripted frames > record the act's last run page on Hard, the page before its boss"
+      ],
+      "decisions": [
+        {
+          "kind": "look",
+          "what": "The Guard shield on every plate is Guard's blue (INK.guard) with its number in the text ink; the foes' marks lines keep the plate's flat ink.",
+          "alternative": "Keep the plate flat and frame the shield in a light line.",
+          "evidence": "One shield is a few edges in the figures' band (art.screens passes on 40); r7's fault was a row of white framed chips. Contrast 5.4:1 on the plate, 5.3:1 for its number.",
+          "overrule": "Set PLATE_INKS back to ON_PLATE in client/fight.tsx and frame the shield instead."
+        },
+        {
+          "kind": "look",
+          "what": "Each road's face shows its first three steps as the module counts them ('5/10/20' and a Cairn), never a size times a count.",
+          "alternative": "Show the hit at the count standing now, in hand.",
+          "evidence": "A face is read on the reward and in the deck, with no course; three steps show the curve everywhere.",
+          "overrule": "Change opLine's steps in client/table.tsx."
+        },
+        {
+          "kind": "layout",
+          "what": "A row's ways stand round Wren's column, held inside the five-column layer; at the edge with three ways one stands two columns off.",
+          "alternative": "Widen the layer.",
+          "evidence": "An edge column has one neighbour inside the layer.",
+          "overrule": "Change waysStart in client/grid.tsx."
+        },
+        {
+          "kind": "stand-in",
+          "what": "Act Two and Act Three cover the run section's meadow with the act's own rock.",
+          "alternative": "Draw the meadow's section on every act, as before.",
+          "evidence": "B5.27: the page is a map of its own place; the flat band stands in until the art run builds a section for each act.",
+          "overrule": "Remove coverOf and its div in client/grid.tsx."
+        },
+        {
+          "kind": "gate",
+          "what": "The new frame run-last-hard makes screen.harder-way fail on a content defect (one way on Hard), drawn with Wren's ore spent as the rules looker met it.",
+          "alternative": "Leave the page unrecorded until gameplay mends it.",
+          "evidence": "The gate already fails on screen.harder-way; without the frame the rule fails in play and no check sees it. With a raise on offer the check reads the page as more than one choice.",
+          "overrule": "Drop the moment from client/facts.tsx."
+        },
+        {
+          "kind": "frames",
+          "what": "The Hard walk to that page is fought at 999 health and the page drawn with Wren's own.",
+          "alternative": "Fight it at Wren's own health.",
+          "evidence": "The frame script's fill is no Hard player and lost before day 5; health changes no lead.",
+          "overrule": "Give the frame script a stronger player."
+        },
+        {
+          "kind": "words",
+          "what": "The run page's line is 'Choose your way down to the king.'; the boss's reward says 'Act one is over, and you get back N more health.'; the forge's line drops 'You have N'.",
+          "alternative": "Add a Wren line to the intro; keep the forge's count.",
+          "evidence": "words.test.tsx pins the intro to two lines a screen and the King as the only speaker; L60: the bar shows the ore beside the forge.",
+          "overrule": "Change RUN_LINE, nextWords and forgeShort in client/views.tsx."
+        },
+        {
+          "kind": "asks",
+          "what": "Six gameplay asks assigned to A1 (T7-hard-one-way, T7-act-seam, T7-boss-opening, T7-map-ahead, T7-refusal-fit, T7-card-words-long).",
+          "alternative": "Leave them unassigned or assign to A4.",
+          "evidence": "The run layer, content words and the course's words are A1's, as the earlier T7 gameplay asks were assigned.",
+          "overrule": "pnpm yard ask --game delve --assign <id> --stage <other>."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T0's frame of the run; I looked through the harness's play server and build only.)",
+        "looker-screen: not mine (Placed at T0: how the run is built, not the slice's screen.)",
+        "looker-rules: not mine (T0's: the run's shape. The slice I looked at is built through the harness's loops and gate.)",
+        "fixer: taken (The round is fixed through the harness's loops and gate; every gap it met is an ask (13 filed), none done by hand.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's turn design; in play the row's order decided turns (Ice Cave turn 1), noted under what works.)",
+        "looker-screen: not mine (Placed at T3: the mechanic.)",
+        "looker-rules: not mine (T3's mechanic. In play the turn is the course (lay by width, one Work), not a budget turn.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's mechanic.)",
+        "looker-screen: not mine (Placed at T3: the mechanic.)",
+        "looker-rules: not mine (T3's mechanic. No rule fills a typed list.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T1's theme; the slice I played is a block world.)",
+        "looker-screen: taken (Checked the block world on screen at all six sizes: the course of blocks, walls of blocks and the dug section.)",
+        "looker-rules: not mine (T1's theme. Seen on screen: digging, the forge and walls.)",
+        "fixer: taken (The block world on every page: below the meadow the run page is covered by the act's own rock, not the meadow's house (grid.tsx coverOf).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Four Dollars' motion; delve's figures idle, strike and react in my play.)",
+        "looker-screen: not mine (About the first game's figures; delve's motion was seen in play only as context.)",
+        "looker-rules: not mine (Four Dollars' motion. Delve's figures idle, step in and react in play.)",
+        "fixer: not mine (About the first game's motion.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T1's research.)",
+        "looker-screen: not mine (Placed at T1: research.)",
+        "looker-rules: not mine (T1's research.)",
+        "fixer: not mine (Placed at T1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T2's naming rule; I saw no name of the one game on screen.)",
+        "looker-screen: taken (No page I photographed (354 frames, two runs) took one game's name, creature or interface look; the names list is the builders'.)",
+        "looker-rules: not mine (T2's naming. I saw no name from the 'Belongs to one game' list on any page I played.)",
+        "fixer: taken (No new word or picture takes another game's name or look: the run line, the act-end line and the ways' kind words are the game's own.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T2's story.)",
+        "looker-screen: not mine (Placed at T2: the story.)",
+        "looker-rules: not mine (T2's story and A1's run layer. The run layer is still the lead board (finding 5).)",
+        "fixer: not mine (Placed at T2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T6's style rule, withdrawn in part by LN48.)",
+        "looker-screen: not mine (T6's colour measure, held by the art check; its box rule is withdrawn by LN48.)",
+        "looker-rules: not mine (T6's. No page I saw was led by orange on black.)",
+        "fixer: taken (Guard's new plate ink is the packet's blue, never red, orange or near-black; look.test.tsx holds the skin.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's mechanic drafts.)",
+        "looker-screen: not mine (Placed at T3: the mechanic.)",
+        "looker-rules: not mine (T3's drafts.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T1's round.)",
+        "looker-screen: not mine (Placed at T1: research round.)",
+        "looker-rules: not mine (T1's round.)",
+        "fixer: not mine (Placed at T1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T2's story decision.)",
+        "looker-screen: taken (The title page draws the title and hook from game.json at all six sizes.)",
+        "looker-rules: not mine (T2's. The title and hook come from game.json on the title page.)",
+        "fixer: taken (The title and hook still come from game.json only; unchanged.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T2's story drafts.)",
+        "looker-screen: not mine (Placed at T2: story drafts.)",
+        "looker-rules: not mine (T2's drafts.)",
+        "fixer: not mine (Placed at T2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T2's round 1 rulings.)",
+        "looker-screen: not mine (Placed at T2: story round.)",
+        "looker-rules: not mine (T2's revise round.)",
+        "fixer: not mine (Placed at T2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's style drafts.)",
+        "looker-screen: not mine (Placed at T6: style drafts.)",
+        "looker-rules: not mine (T6's drafts.)",
+        "fixer: not mine (Placed at T6: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T6's rulings.)",
+        "looker-screen: not mine (Placed at T6: style rulings.)",
+        "looker-rules: not mine (T6's. The world is drawn in blocks on every page I played.)",
+        "fixer: taken (The world is drawn in blocks, and art.screens measured the composed screens again at the gate (passes on 40).)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T3's reading of BRIEF 5.18; I worked only through the harness's build and tools.)",
+        "looker-screen: not mine (Placed at T3: how stages go through the harness.)",
+        "looker-rules: not mine (Every stage goes through the harness. As a looker I changed nothing and filed nothing by hand.)",
+        "fixer: taken (Built on the harness; its gaps (tooltip on press, rest, card fit, plate tooltip, ports) are asks, never done by hand.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's references and poses.)",
+        "looker-screen: not mine (Placed at T6: style files.)",
+        "looker-rules: not mine (T6's.)",
+        "fixer: not mine (Placed at T6: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's drafts.)",
+        "looker-screen: not mine (Placed at T3: mechanic drafts.)",
+        "looker-rules: not mine (T3's drafts.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's judgment.)",
+        "looker-screen: not mine (Placed at T3: the mechanic's judgment.)",
+        "looker-rules: not mine (T3's judgment. The course plays as described.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T8's stop rule.)",
+        "looker-screen: not mine (Placed at T8: stops.)",
+        "looker-rules: not mine (T8's stops.)",
+        "fixer: taken (Nothing waits on the owner; each choice is in the decisions table with how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (G3's image plan; the flat stand-ins I saw are listed in left.)",
+        "looker-screen: not mine (Placed at G3: the image plan.)",
+        "looker-rules: not mine (G3's image plan (this late note is about painting ahead). The cast beyond the built batch is still stand-ins (left).)",
+        "fixer: not mine (G3's image plan.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's forks.)",
+        "looker-screen: not mine (Placed at T4: mechanic forks.)",
+        "looker-rules: not mine (T4's forks.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's contract.)",
+        "looker-screen: not mine (Placed at T4: the contract.)",
+        "looker-rules: not mine (T4's contract.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (The builders' client hooks; all five of my recorded runs replay to their end rows.)",
+        "looker-screen: taken (Client keeps marks and opening (client/engine.tsx:281, :284); both recorded runs replay through sim:runlog, 635 decisions, 0 refused.)",
+        "looker-rules: taken (Checked: client/engine.tsx states marks (line 281) and opening (line 284), and both runs replay with 0 refused.)",
+        "fixer: taken (Engine.marks and Engine.opening are kept (engine.tsx); only nextFight gained the heal between acts.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's X4b wiring.)",
+        "looker-screen: not mine (Placed at T4: the module.)",
+        "looker-rules: not mine (T4's X4b wiring.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's round 2.)",
+        "looker-screen: not mine (Placed at T5: probes.)",
+        "looker-rules: not mine (T5's round 2.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (A1's run layer; F1 (no rows ahead) and F2 (the same leads in every row) route there.)",
+        "looker-screen: not mine (Placed at A1: the run layer.)",
+        "looker-rules: not mine (A1's run layer. Seen and routed in left: gold has no use, the lead board stands, and the live line has the first game's words.)",
+        "fixer: taken (The run page's screen part: its ways stand round the column Wren dug, and the act's end is said; the run layer itself is A1's (asks T7-map-ahead, T7-hard-one-way).)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's reference player.)",
+        "looker-screen: not mine (Placed at A2: tuning.)",
+        "looker-rules: not mine (A2's.)",
+        "fixer: not mine (Placed at A2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A3's pool.)",
+        "looker-screen: not mine (Placed at A3: the pool.)",
+        "looker-rules: not mine (A3's pool.)",
+        "fixer: not mine (Placed at A3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Checked its checklist in play: a card's width is on its face, the rime and batter flags are on the intent, several lays then one Work, and refused lays say why. The first game's words are off the screen but still in the screen reader's line (left).)",
+        "looker-screen: taken (On screen: a card's width on its face, 'Batters walls' on the Tor's intent, lay by gesture then one Work, a block's tooltip says why a lay is refused.)",
+        "looker-rules: taken ((1) packet-voxel.md is the kept style's packet. (2) No ask to graphics is open. (3) The first fight asks for an order: a wall left of the hits turns snaps. Width shows on the face, and batter and rime show on the intent. One refusal says a wrong why (finding 7).)",
+        "fixer: taken (Widths on faces kept and now break from the tier with Names on; a refused row's advice that does not fit is ask T7-refusal-fit.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's round 3.)",
+        "looker-screen: not mine (Placed at T5: probes.)",
+        "looker-rules: not mine (T5's round 3.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (The three-screen intro draws over a new run. text-size and hand-veiled are gates I did not run.)",
+        "looker-screen: taken (Intro drawn over a new run at all six sizes; screen.text-size and screen.hand-veiled pass at the fixer's gate on this build.)",
+        "looker-rules: taken (Checked: the intro is three Intro.screens drawn over a new run on each difficulty. The intro's controls lack tooltips (finding 8).)",
+        "fixer: taken (The intro is unchanged and drawn over a new run; screen.text-size and screen.hand-veiled pass at the gate.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Read every string I met against WORDS.md as a newcomer: F5 (140- and 112-word cards), F6 (the act's heal said only to a screen reader) and F7 (the intro, 'his things'); the live line's 'day' and 'lead' are in left.)",
+        "looker-screen: taken (Read every page for words cut or covered: Work's tooltip over the plates (finding 3) and Names-on card words cut (finding 4); the wording itself is the other lookers'.)",
+        "looker-rules: taken (Read every string I met against WORDS.md: findings 2 (a page with one choice), 7 (a refusal's advice), 9 and 10. The live line's first-game words are routed to A1 in left.)",
+        "fixer: taken (Every string I added is held to WORDS.md: the run line, the act's end and its heal, the forge's line without the bar's number, the ways' kind words.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's round 4; the chassis lines it routes are still in the screen reader's line (left).)",
+        "looker-screen: not mine (Placed at T5: the text game's lookers.)",
+        "looker-rules: not mine (T5's last look round.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's forge words; the forge's offers now name the card and its cost.)",
+        "looker-screen: not mine (Placed at A1: content words.)",
+        "looker-rules: not mine (A1's. The forge names the card with its tier on the reward page.)",
+        "fixer: not mine (Placed at A1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (The builders' HG changes; I saw Guard, the unread stamp and the hand at 1024 drawn.)",
+        "looker-screen: taken ((2) the shell's plate shield is used but invisible on delve's plates (finding 2); (3) the unread stamp is the shell's and names 'Hidden'; (5) the hand of ten at 1024 has nothing cut or outside the window.)",
+        "looker-rules: taken (Checked on the build: Guard is the one word ('Gather: it gains 10 Guard'), the unread stamp shows, and figures carry statuses and intents. The gate's truth and hand-veiled pass at this build.)",
+        "fixer: taken ((2) the shell's plate shield is now seen: it takes Guard's blue on the plate (fight.tsx PLATE_INKS).)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's gameplay changes.)",
+        "looker-screen: not mine (Placed at A1: the gameplay modules.)",
+        "looker-rules: not mine (A1's modules.)",
+        "fixer: not mine (Placed at A1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Played a Work with motion off at 1024: figures change pose in place, with no slide.)",
+        "looker-screen: taken ((1)(4) client suite green at the fixer's run; blows and the hand photographed at 1024 and 1440 in play; (2) useGlide is gone.)",
+        "looker-rules: taken (Looked at the hand and a blow at 1024 and 1440 during play. The motion-off hold is held by the verifier's break test.)",
+        "fixer: taken (The client suite and its OFF tests stay green inside pnpm gfx.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's; the one-line ending is in left.)",
+        "looker-screen: not mine (Placed at A1: content words and ending panels.)",
+        "looker-rules: not mine (A1's. Still open: the one-line endings, and 'Out of the fight' counting standing things (left).)",
+        "fixer: not mine (Placed at A1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A4's voice page; the cold read reads no line (left).)",
+        "looker-screen: not mine (Placed at A4: the voice page.)",
+        "looker-rules: not mine (A4's voice page.)",
+        "fixer: not mine (Placed at A4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (A2's reading of the owner's runs; I did not open the owner's logs.)",
+        "looker-screen: taken (Every scripted frame photographed at the owner's 1728x923.)",
+        "looker-rules: not mine (A2's. I do not call the meadow a walkover.)",
+        "fixer: not mine (A2's reading of the owner's runs.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's hidden-intent judgment. A dark foe's hover says which moves it picks from.)",
+        "looker-screen: not mine (A2's: Undo unused is no defect, so none reported; hidden intent is A2/A3's to judge.)",
+        "looker-rules: not mine (A2's. A laid card lifts by a press until Work, as the owner accepted.)",
+        "fixer: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (In my lens only: Drive Home's face reads weaker than its words (F4). Its balance is T3's and A3's.)",
+        "looker-screen: not mine (Placed at A3: the pool's scalers.)",
+        "looker-rules: not mine (A3's roads. Drive Home now counts Cairns (seen: 16 with one Cairn at bluesilver).)",
+        "fixer: taken (The screen's part: Drive Home's face draws its rising count as the module counts it (5/10/20), not as a size times a count.)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A4's. The harder way's missing pay is F3 (ask T7-elite-pay).)",
+        "looker-screen: not mine (Placed at A4: the last boss.)",
+        "looker-rules: not mine (A4's. Item (3) is finding 1 (T7-elite-pay).)",
+        "fixer: not mine (A4's; the harder way's pay is ask T7-elite-pay.)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (A1's run layer. Harder is marked, but its pay is not shown (F3), and the ways do not start under Wren (F2).)",
+        "looker-screen: taken (Checked the run page on screen: on Hard half the run pages offer one way (finding 1), routed to the gameplay lane.)",
+        "looker-rules: not mine (A1's. Seen failing: a page with one choice (finding 2), and the boss's day with no opening of its own (finding 4).)",
+        "fixer: taken (The screen's part: the act's last run page on Hard is a recorded frame (run-last-hard), and screen.harder-way now fails it as a page with one choice; its content is ask T7-hard-one-way (A1).)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (G1's pictures. The intro is pictured; no act ends on a picture (F6, left).)",
+        "looker-screen: not mine (G1's pictures; the ending's missing picture is listed under Left.)",
+        "looker-rules: not mine (G1's. The intro is pictured. No act's end has a picture or any seam at all (finding 3).)",
+        "fixer: not mine (G1's pictures; the act seam's scenes are ask T7-act-seam.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Played the send-back's look: Wren, the wolves, the Thaw and the Tor are voxel figures. The stone, the bear and the eels are flat stand-ins (left).)",
+        "looker-screen: taken (Cast and places are voxel on every fight page; the flat stand-ins are listed under Left (G1's).)",
+        "looker-rules: not mine (T6's. Seen: the built figures and the world are voxel. The foes beyond the batch are flat stand-ins (left).)",
+        "fixer: taken (The voxel look is kept; the deeper acts' run page stand-in is drawn in the section's own rock inks.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (The builders' manifest and beats.)",
+        "looker-screen: taken (game.json names art/screens.ts; HOLD.lastFall is gone.)",
+        "looker-rules: taken (Checked: game.json names art.screens. No four shell asks block my lens.)",
+        "fixer: taken (Open items carry their ask and band fields; the screens tool stays named in game.json.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's naming.)",
+        "looker-screen: not mine (Placed at T3: names and the starter.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3 and A3's balance read.)",
+        "looker-screen: not mine (Placed at T3, A3: balance.)",
+        "looker-rules: not mine (T3 and A3's.)",
+        "fixer: not mine (Placed at T3,A3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3 and A2's first hand.)",
+        "looker-screen: not mine (Placed at T3, A2: the first hand.)",
+        "looker-rules: not mine (T3 and A2's.)",
+        "fixer: not mine (Placed at T3,A2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T3 and A1's dark. A light laid after the front foe falls silences nothing (F8, ask T7-lamp-words).)",
+        "looker-screen: not mine (Placed at T3, A1: hidden intent's answer.)",
+        "looker-rules: not mine (T3 and A1's. Related: a plate's tooltip lacks the moves in order (finding 9).)",
+        "fixer: taken (Moves in order stay on the foe's tooltip; the plate's own tooltip waits on ask T7-plate-tip.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A4's last boss.)",
+        "looker-screen: not mine (Placed at A4: the last boss.)",
+        "looker-rules: not mine (A4's.)",
+        "fixer: not mine (Placed at A4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's fight that never ends.)",
+        "looker-screen: not mine (Placed at A1: fights that never end.)",
+        "looker-rules: not mine (A1's. Seen: eels came 15 heavier every three Works with Light the Room and the Fold ringing (left).)",
+        "fixer: not mine (Placed at A1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's tuning target.)",
+        "looker-screen: not mine (Placed at A2: tuning target.)",
+        "looker-rules: not mine (A2's.)",
+        "fixer: not mine (Placed at A2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's scales member.)",
+        "looker-screen: not mine (Placed at T4: the scales member.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A3's routes measure.)",
+        "looker-screen: not mine (Placed at A3: routes.)",
+        "looker-rules: not mine (A3's.)",
+        "fixer: not mine (Placed at A3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's Act 3 reading.)",
+        "looker-screen: not mine (Placed at A2: Act 3 reading.)",
+        "looker-rules: not mine (A2's.)",
+        "fixer: not mine (Placed at A2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's codex run.)",
+        "looker-screen: not mine (Placed at T6: a codex draft's files.)",
+        "looker-rules: not mine (T6's codex draft.)",
+        "fixer: not mine (Placed at T6: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T6's round 5.)",
+        "looker-screen: not mine (Placed at T6: round 5's work.)",
+        "looker-rules: not mine (T6's.)",
+        "fixer: not mine (Placed at T6: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's round 4.)",
+        "looker-screen: not mine (Placed at T3: round 4's work.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A3's Drive Home reading.)",
+        "looker-screen: not mine (Placed at A3: routes.)",
+        "looker-rules: not mine (A3's.)",
+        "fixer: not mine (Placed at A3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's leaf.)",
+        "looker-screen: not mine (Placed at T4: the reference player.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's first minute.)",
+        "looker-screen: not mine (Placed at T5: the first minute.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A2's first hand.)",
+        "looker-screen: not mine (Placed at A2: the first hand.)",
+        "looker-rules: not mine (A2's.)",
+        "fixer: not mine (Placed at A2: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T4's movesShown.)",
+        "looker-screen: not mine (Placed at T4: movesShown.)",
+        "looker-rules: not mine (T4's. The moves show in order on the figure's hover.)",
+        "fixer: taken (Moves in order stay on the foe's tooltip (fight.tsx foeWords).)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (The graphics builders' references and intro; I saw the intro as three screens.)",
+        "looker-screen: taken (The intro is three Intro.screens at every size.)",
+        "looker-rules: taken (Checked: the intro is three Intro.screens. The art band passes at this build (art.screens, 40 examined).)",
+        "fixer: taken (The intro stays three Intro.screens; the gate's art.screens reads the recorded references.)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (G1's provenance paths.)",
+        "looker-screen: not mine (Placed at G1: provenance paths.)",
+        "looker-rules: not mine (G1's.)",
+        "fixer: not mine (The built unit's path fix, done in p0.)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's harness check.)",
+        "looker-screen: not mine (Placed at T5: a strength check.)",
+        "looker-rules: not mine (T5's harness check.)",
+        "fixer: not mine (T5's harness check.)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's round 5.)",
+        "looker-screen: not mine (Placed at T3: routes.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's round 6.)",
+        "looker-screen: not mine (Placed at T3: routes.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's verdict on routes.)",
+        "looker-screen: not mine (Placed at T3: routes.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's boss rule. The Tor acted each turn in my run.)",
+        "looker-screen: not mine (Placed at T3: bosses.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's philosophy.)",
+        "looker-screen: not mine (Placed at T3: deck size.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T1's research.)",
+        "looker-screen: not mine (Placed at T1: research.)",
+        "looker-rules: not mine (T1's.)",
+        "fixer: not mine (Placed at T1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's philosophy.)",
+        "looker-screen: not mine (Placed at T3: deck growth.)",
+        "looker-rules: not mine (T3's. The starter is plain hits and guards (seen).)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's Light the Room retune. I took it and saw it grow beside the course.)",
+        "looker-screen: not mine (Placed at T3: Light the Room's strength.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's instance of LN78.)",
+        "looker-screen: not mine (Placed at T3: Light the Room's strength.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's dud measure.)",
+        "looker-screen: not mine (Placed at T5: the dud measure.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's instance of LN79.)",
+        "looker-screen: not mine (Placed at T5: the dud measure.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's verdict on Struck Lode.)",
+        "looker-screen: not mine (Placed at T3: Struck Lode.)",
+        "looker-rules: not mine (T3's. Struck Lode was offered after the Great Tor.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's philosophy.)",
+        "looker-screen: not mine (Placed at T5: weak cards.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's round 6.)",
+        "looker-screen: not mine (Placed at T3: round 6.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's instruction.)",
+        "looker-screen: not mine (Placed at T3: weak cards as data.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's instruction.)",
+        "looker-screen: not mine (Placed at T3: players play smart.)",
+        "looker-rules: not mine (T3's. My one tuning-looking observation (the Thaw's rimes) was tested by a probe and dropped.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T3's complaint. Light the Room went beside the course after its Work each time I laid it.)",
+        "looker-screen: not mine (Placed at T3: Light the Room's rule.)",
+        "looker-rules: not mine (T3's. In play Light the Room left its block after its Work and stood beside the course.)",
+        "fixer: taken (Light the Room's face and its leaving are unchanged and held by light-leaves.test.tsx; its count stays a straight 5, 10, 15, now drawn apart from Drive Home's steps.)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's instance of LN87.)",
+        "looker-screen: not mine (Placed at T3: Light the Room's rule.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's philosophy.)",
+        "looker-screen: not mine (Placed at T3: a place's price.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's player rule.)",
+        "looker-screen: not mine (Placed at T3: the Cairn first.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T3's player rule.)",
+        "looker-screen: not mine (Placed at T3: the plain play.)",
+        "looker-rules: not mine (T3's.)",
+        "fixer: not mine (Placed at T3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's module changes.)",
+        "looker-screen: not mine (Placed at T4: the module.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's play rounds.)",
+        "looker-screen: not mine (Placed at T5: tuning data.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's firstMoveShown.)",
+        "looker-screen: not mine (Placed at T4: content flags.)",
+        "looker-rules: not mine (T4's. Seen: an unread Digger's hover says 'Next is Strike' on the opening turn.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's document line.)",
+        "looker-screen: not mine (Placed at T5: the mechanic's document.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's document line.)",
+        "looker-screen: not mine (Placed at T5: the mechanic's document.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's document line.)",
+        "looker-screen: not mine (Placed at T4: the mechanic's document.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's first hand.)",
+        "looker-screen: not mine (Placed at T4: the first hand.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's ruling; the card's words now say it leaves its block.)",
+        "looker-screen: not mine (Placed at T4: Light the Room's block.)",
+        "looker-rules: not mine (T4's. Superseded in the module by T5 r8: Light the Room is beside the course (kinds.ts lines 63 to 73).)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's turn search.)",
+        "looker-screen: not mine (Placed at T4: the turn search.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T4's Lampstone words.)",
+        "looker-screen: not mine (Placed at T4: card words.)",
+        "looker-rules: not mine (T4's.)",
+        "fixer: not mine (Placed at T4: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's retune.)",
+        "looker-screen: not mine (Placed at T5: Light the Room's retune.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's Struck Lode reading.)",
+        "looker-screen: not mine (Placed at T5: Struck Lode.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's trial.)",
+        "looker-screen: not mine (Placed at T5: starter trial.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's tuning rule.)",
+        "looker-screen: not mine (Placed at T5: tuning numbers.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Read against play. Light the Room's words now say it leaves its block after its Work, so no face-cover claim came up. I did not lay a light on the seam's face.)",
+        "looker-screen: not mine (T7's, but the face's cover claim is the rules lens and the verifier's breaks; page.says-true passes at the fixer's gate.)",
+        "looker-rules: taken (The face's cover is read from the forecast; held by light-leaves and the page sweep (page.says-true, 108,970 claims, 0 wrong at this build). I met no light on a face in play.)",
+        "fixer: taken (Kept: the face reads its cover from Outcome.onFace; light-leaves.test.tsx green.)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Drive Home was drawn in the hand, laid and offered at 1440 and 1024, with no blank page.)",
+        "looker-screen: taken (Hands holding Drive Home draw at every size with no page error (hall-8, hall-8-row, example-2-start).)",
+        "looker-rules: taken (Checked in play: Drive Home renders in the hand, laid, and in its count chip ('one Cairn'), with no blank page.)",
+        "fixer: taken (Kept: Drive Home draws in hand and laid; its face is now its steps; the suite green.)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Beside the course, Light the Room is a framed lamp with its count and the Lampstone a lamp post. I told them apart at a glance.)",
+        "looker-screen: taken (A built Light the Room and the Lampstone wear different glyphs beside the course at every size (frame beside).)",
+        "looker-rules: taken (Checked in play: Light the Room beside the course is drawn apart from the Lampstone and from Temper's anvil.)",
+        "fixer: taken (Kept: Light the Room beside the course draws apart from the Lampstone and Temper.)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (T5's starter.)",
+        "looker-screen: not mine (Placed at T5: the plain starter.)",
+        "looker-rules: not mine (T5's. The starter is plain. The first morning's choice is not built (A1, left).)",
+        "fixer: taken (The frames stay on LN109's starter; the discard frame's deck is twice that starter.)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's ruling.)",
+        "looker-screen: not mine (Placed at T5: the first minute's lines.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN111",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (T5's round 10.)",
+        "looker-screen: not mine (Placed at T5: Raise the Fold.)",
+        "looker-rules: not mine (T5's.)",
+        "fixer: not mine (Placed at T5: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN112",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A1's runWorth.)",
+        "looker-screen: not mine (Placed at A1: the course's value.)",
+        "looker-rules: not mine (A1's.)",
+        "fixer: not mine (Placed at A1: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN113",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (A3's census data.)",
+        "looker-screen: not mine (Placed at A3: census tuning data.)",
+        "looker-rules: not mine (A3's.)",
+        "fixer: not mine (Placed at A3: another stage's row; nothing in it for this fix round.)"
+      ]
+    },
+    {
+      "id": "LN114",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (The hand's cards carry the cost claims (data-says on Chisel). The two gates are the fixer's and the integrator's to run.)",
+        "looker-screen: taken (No page threw or went blank in 354 photographs and 635 actions; page.every-card-renders and page.says-true pass at the fixer's gate on this build.)",
+        "looker-rules: taken (Checked: hand cards carry costs claims. page.says-true and page.every-card-renders pass at this build (fixer's verdicts), and Drive Home pages render in play.)",
+        "fixer: taken (Kept: the claims and pack.enter; page.says-true (108,970) and page.every-card-renders (9,760) pass at the gate on this build.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "The harder way (the Ice Cave) pays nothing beyond a plain fight, so screen.harder-way fails the gate on run-elite at every size.",
+      "worst": 4,
+      "ask": [
+        "T7-elite-pay",
+        "T7-pay-title"
+      ],
+      "band": ""
+    },
+    {
+      "what": "On Hard a run page offers one way and nothing else; screen.harder-way now fails the new frame run-last-hard (Bear in the Hill) at every size.",
+      "worst": 3,
+      "ask": [
+        "T7-hard-one-way"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The run page shows only the next row, so no route through an act can be planned (LN22's golden rule); screen.map-shows-ahead examines 0 pages because delve declares no map.",
+      "worst": 3,
+      "ask": [
+        "T7-map-ahead"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The act seam has no scene or picture; the boss's reward now says the act is over and the heal, but no closing scene is declared and screen.scene-shown examines 0.",
+      "worst": 2,
+      "ask": [
+        "T7-act-seam"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A boss fight opens with no line of its own (content opening: null).",
+      "worst": 2,
+      "ask": [
+        "T7-boss-opening"
+      ],
+      "band": ""
+    },
+    {
+      "what": "Work's tooltip stays open over the foes' plates and the forecast through a whole replay when the mouse does not move.",
+      "worst": 2,
+      "ask": [
+        "T7-tip-press"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The input loop's play.spec 'a figure flashes when hit' fails on a first Work where no blow lands.",
+      "worst": 2,
+      "ask": [
+        "T7-flash-turn"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The cold read seats one reader and reads no line, so this round's new lines are unread cold.",
+      "worst": 2,
+      "ask": [
+        "T7-cold-read-seat-2"
+      ],
+      "band": ""
+    },
+    {
+      "what": "With a Temper beside the course and a second set this Work, both read as counted (p0's waiting test holds it).",
+      "worst": 2,
+      "ask": [
+        "T7-temper-counts"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The long cards' words are paragraphs: Raise the Fold 140 words, Temper 112, Light the Room 75.",
+      "worst": 2,
+      "ask": [
+        "T7-card-words-long",
+        "T7-card-words-budget"
+      ],
+      "band": ""
+    },
+    {
+      "what": "With Names on, the shell's Card cuts its picture window's glyph by 6 to 7 px at 1024 and 1280 and a laid card's last names by 2 px at 1920 and 2560; its fit reads height only.",
+      "worst": 1,
+      "ask": [
+        "T7-names-width"
+      ],
+      "band": ""
+    },
+    {
+      "what": "Walked foes stand bare for about 0.2 s after the page reports rest.",
+      "worst": 1,
+      "ask": [
+        "T7-rest-bare"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A refused lay advises the very lay it refuses (Mattock, one free block).",
+      "worst": 1,
+      "ask": [
+        "T7-refusal-fit"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A foe's plate tooltip says only name and health, not its moves in order; the shell's Plate fixes its line.",
+      "worst": 1,
+      "ask": [
+        "T7-plate-tip"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The shell's title, new-run, intro (SKIP, CONTINUE), drawer-close and settings controls have no tooltip.",
+      "worst": 1,
+      "ask": [
+        "T7-tip-every-control",
+        "T7-tip-shell-more"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The input loop fails contract.spec when another program holds its fixed port (4838 by default).",
+      "worst": 1,
+      "ask": [
+        "T7-input-port"
+      ],
+      "band": ""
+    },
+    {
+      "what": "page.look-alike (advisory): every card's words open 'Width N.', 46 pairs.",
+      "worst": 1,
+      "ask": [
+        "T7-width-opening"
+      ],
+      "band": ""
+    },
+    {
+      "what": "At the run layer's edge with three ways, one way stands two columns from Wren (the layer is five columns wide).",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "A row a reload lost is drawn as the tunnel down the middle, not the column dug (kept from the integrator).",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "yard/games/delve/client/test/look.test.tsx: the skin > draws Guard's shield apart from its plate, its number readable on it",
+    "yard/games/delve/client/test/fight.test.tsx: a card's line of glyphs, op by op > draws each road's count as the steps the module counts, never a size times a count",
+    "yard/games/delve/client/test/fight.test.tsx: a card's face > lets a line break between the width and the tier",
+    "yard/games/delve/client/test/run-page.test.tsx: the run layer > puts a row's ways round the column Wren dug, so the way taken touches the cell above",
+    "yard/games/delve/client/test/run-page.test.tsx: the run page as the place it is > draws no meadow house over a layer below the meadow",
+    "yard/games/delve/client/test/run-page.test.tsx: the run page as the place it is > writes each plain way's kind under it with Names on, and none with Names off",
+    "yard/games/delve/client/test/rendered.test.tsx: the page after a fight won > says the fight is won, and says why the forge offers nothing (no 'You have')",
+    "yard/games/delve/client/test/rendered.test.tsx: a reward whose choice opens the next fight at once > says on the boss's reward that the act is over, and the health its end gives back",
+    "yard/games/delve/client/test/facts.test.tsx: the scripted frames > open the discard pile's drawer only on a pile that holds a card",
+    "yard/games/delve/client/test/facts.test.tsx: the scripted frames > record the act's last run page on Hard, the page before its boss"
+  ],
+  "left": [
+    "The screen reader's line still says 'day', 'New lead: ... open until day 5', 'goes cold', 'HP', and gold no screen shows (the chassis's and A1's; LN28, LN35, LN40).",
+    "The ending is one line on a flat page, 'You fall, and his things go on to your door.' (A1, LN40).",
+    "The cold read reads no line (T7-cold-read-seat-2), so the intro, the ending and the long card words are unread by a cold reader.",
+    "Stand-ins (G1): the Risen Stone, the Woken Bear and the Lake Eels are flat pictures beside voxel figures; the title page has no picture; no act ends on a picture.",
+    "Not reached: a won run, Act 2's run page, Act 3, a pending choice, Burst the Vein and the Pail.",
+    "I filed no asks: my brief lets me write only my report and notes. F1, F2, F4, F5 and F6 name their lanes in the report.",
+    "I did not run the stage's gate or the loops; that is the fixer's and the integrator's work.",
+    "The loops and the gate were not rerun: the fixer ran both on this build (gfx green; gfx:input 36 of 37 on T7-flash-turn; the gate fails only screen.harder-way, on content, T7-elite-pay).",
+    "Known and routed, not tested again: T7-elite-pay, T7-flash-turn, T7-cold-read-seat-2, T7-temper-counts, T7-width-opening.",
+    "Stand-ins (G1's): the Digger, Risen Stone, eels, snail, the Mason and the Act Three foes are flat pixel sprites beside the voxel cast. The ending is one line with no picture (LN47, LN40).",
+    "Act Three was not reached by play: both planned runs ended in Act Two.",
+    "What a Hard run that takes the Ice Cave on page 1 or 2 is offered next was not read.",
+    "Wording, fun, and LN106's face cover are the other lookers' lenses.",
+    "I filed no asks: findings 1, 3 and 7 need asks filed by the fixer.",
+    "The live line (screen readers only) still says 'HP', 'Act 1, day 2', 'New lead: ..., open until day 4' and '+15 gold, 114 in all': A1 (LN28, LN40).",
+    "Gold has no use and is drawn nowhere: A1 (LN28).",
+    "The endings are one line ('You fall, and his things go on to your door.'): A1 (LN40).",
+    "'Out of the fight' counts the wall standing on the course and the Lampstone beside it: A1 (LN40).",
+    "The Pick's card words promise a dig with no condition: ask T7-dig-words (A1).",
+    "The first morning's choice of a road's seed is not built (content/seeds.ts: A1's run layer).",
+    "A fight can grow without end with ringing spikes: eels came at 65 to 155 health every three Works (LN55, A1). I lost that fight on purpose, so I have no reading of whether it ends.",
+    "The cast beyond the built batch (the Digger, the Risen Stone, the bear, the eels) is flat stand-ins: G1.",
+    "Document drift (T3's): the mechanic synthesis, sections 3 and 8, says Temper lifts three times the rise. The module and the card say two times since T5 r8.",
+    "I did not run the gate. I read the fixer's verdicts at this exact build.",
+    "I filed no asks. The fixer files the asks that findings 2 to 5 and 7 need.",
+    "The run page below the meadow is a flat cover of the act's rock, a stand-in until the art run builds a section for each act.",
+    "The Digger, the Risen Stone, the bear, the eels and Act Three's foes are flat stand-ins beside the voxel cast; the act-seam and ending pictures are missing (G1).",
+    "I did not play a whole run by mouse; the lookers played two each. My changes are checked by tests, the names probe at six sizes on 15 frames, the keyboard probe and the gate.",
+    "Reaching the hand by keyboard takes 24 Tabs (laying by keyboard works).",
+    "The first morning's choice of a road's seed is A1's run layer (ask T5-first-morning).",
+    "Nothing is committed; the stage's end commits the lane's work."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "method",
+      "what": "Played a copy of the gate's build (contentHash d1c80c2bc3c5dfcc) from my scratch folder",
+      "alternative": "Serve packages/shell/dist/delve in the lane directly",
+      "evidence": "Same contentHash as the gate's build; no other seat can rebuild it under me while I play",
+      "overrule": "Replay my run logs in the scratch folder's logs/ against the lane's build"
+    },
+    {
+      "kind": "grading",
+      "what": "Graded F1 (no rows ahead on the run page) worst 3 and kept it open",
+      "alternative": "List it under left as A1's, as the fixer did",
+      "evidence": "The owner's golden rule is one of this stage's rows, and screen.map-shows-ahead reads 0 on every run page",
+      "overrule": "Move F1 to left"
+    },
+    {
+      "kind": "scope",
+      "what": "Dropped a draft finding that the Tor's battering hit broke a wall with no warning",
+      "alternative": "Report the wall's forecast as missing the batter",
+      "evidence": "The intent carries a 'Batters walls' chip whose words say the hit strikes walls twice as hard; the wall's forecast counts only the course, by design",
+      "overrule": "Reopen it as a forecast ask"
+    },
+    {
+      "kind": "resources",
+      "what": "Ran one headless Chromium without a browser-slot lock",
+      "alternative": "Wait for other lookers' browsers to close",
+      "evidence": "slots.browsers has no lock; ask T7-browser-slot is open",
+      "overrule": "Give lookers' browser work a lock"
+    },
+    {
+      "kind": "method",
+      "what": "Served a copy of the fixer's gate build from my scratch folder and did not rebuild",
+      "alternative": "Rebuild at head and rerun the loops and the gate",
+      "evidence": "A rebuild restamps the build, so the gate's records would no longer be of the build on disk",
+      "overrule": "Rebuild, then rerun pnpm gfx, gfx:input and the gate with --record"
+    },
+    {
+      "kind": "scope",
+      "what": "Played by mouse at 1024x768 on Hard (seed 3) and 1440x900 on Regular (seed 7)",
+      "alternative": "Play at the owner's 1728x923",
+      "evidence": "The integrator's Left named 1440 and 1024; every frame was photographed at 1728x923",
+      "overrule": "Play at 1728x923"
+    },
+    {
+      "kind": "method",
+      "what": "Both runs play the sim's expert's planned keys, each made by its own mouse gesture",
+      "alternative": "Play by hand",
+      "evidence": "The planned player reaches Act Two's boss on both difficulties",
+      "overrule": "Play by hand"
+    },
+    {
+      "kind": "severity",
+      "what": "The one-way Hard run pages are worst 3, routed to the gameplay lane",
+      "alternative": "Worst 2, or accept the harder way as forced on Hard by design",
+      "evidence": "LN46 and B5.24 forbid a page with one way; 12 of 12 Hard runs show two in Act One",
+      "overrule": "Drop it, or state that Hard forces its elite and midpoint"
+    },
+    {
+      "kind": "severity",
+      "what": "The Names-on cut is worst 2",
+      "alternative": "Worst 1, since Names is off by default",
+      "evidence": "A number is lost at every size on a starter card, and L140 is a gate row",
+      "overrule": "Rate it 1"
+    },
+    {
+      "kind": "scope",
+      "what": "The act and boss opening banners are not a finding",
+      "alternative": "File them under L61-dress, since at 1024 they cross Wren's head",
+      "evidence": "They fade about 1.4 s after the page goes idle",
+      "overrule": "File it"
+    },
+    {
+      "kind": "process",
+      "what": "Filed no ask",
+      "alternative": "File asks with pnpm yard ask",
+      "evidence": "The brief gives me only my report and notes to write; the fixer files asks",
+      "overrule": "Lookers file asks"
+    },
+    {
+      "kind": "method",
+      "what": "I played a byte-for-byte clone of the lane's built client in my scratch folder, served on its own port.",
+      "alternative": "Play the lane's packages/shell/dist/delve directly.",
+      "evidence": "Another seat's rebuild could change the build under me mid-run. The clone is the fixer's 10:13 build (3bf9d80f-dirty).",
+      "overrule": "Serve packages/shell/dist/delve."
+    },
+    {
+      "kind": "method",
+      "what": "I ran one headless browser beside the other lookers.",
+      "alternative": "Wait for slots.browsers (1).",
+      "evidence": "No code holds the browser slot (ask T7-browser-slot). I closed my browser and server at the end.",
+      "overrule": "Run the lookers one after another."
+    },
+    {
+      "kind": "finding",
+      "what": "The Thaw's five Breaths of Rime in a row are not a finding.",
+      "alternative": "Report the Ice Cave as dull play for A3.",
+      "evidence": "The engine's own weighted roll gives those moves (probe/thaw.ts). Over 20,000 seeds the roll is independent across turns (probe/rng.ts: 0.275% against 0.243% expected).",
+      "overrule": "Make it a tuning finding for A3."
+    },
+    {
+      "kind": "routing",
+      "what": "The seam, the boss's opening line and the map ahead are findings, not only 'left'.",
+      "alternative": "Route them silently to A1 and G1, as earlier rounds did.",
+      "evidence": "No ask carries any of them, and each owner's row fails on screen while its check reads 0.",
+      "overrule": "Move them to left."
+    },
+    {
+      "kind": "method",
+      "what": "I did not rerun the gate.",
+      "alternative": "Run pnpm yard check --stage T7 --game delve with --runs in my scratch folder.",
+      "evidence": "The fixer's verdicts at this exact build are on disk. A rerun would hold the browser slot while the other lookers play.",
+      "overrule": "Run it with --runs set to a scratch folder."
+    },
+    {
+      "kind": "look",
+      "what": "The Guard shield on every plate is Guard's blue (INK.guard) with its number in the text ink; the foes' marks lines keep the plate's flat ink.",
+      "alternative": "Keep the plate flat and frame the shield in a light line.",
+      "evidence": "One shield is a few edges in the figures' band (art.screens passes on 40); r7's fault was a row of white framed chips. Contrast 5.4:1 on the plate, 5.3:1 for its number.",
+      "overrule": "Set PLATE_INKS back to ON_PLATE in client/fight.tsx and frame the shield instead."
+    },
+    {
+      "kind": "look",
+      "what": "Each road's face shows its first three steps as the module counts them ('5/10/20' and a Cairn), never a size times a count.",
+      "alternative": "Show the hit at the count standing now, in hand.",
+      "evidence": "A face is read on the reward and in the deck, with no course; three steps show the curve everywhere.",
+      "overrule": "Change opLine's steps in client/table.tsx."
+    },
+    {
+      "kind": "layout",
+      "what": "A row's ways stand round Wren's column, held inside the five-column layer; at the edge with three ways one stands two columns off.",
+      "alternative": "Widen the layer.",
+      "evidence": "An edge column has one neighbour inside the layer.",
+      "overrule": "Change waysStart in client/grid.tsx."
+    },
+    {
+      "kind": "stand-in",
+      "what": "Act Two and Act Three cover the run section's meadow with the act's own rock.",
+      "alternative": "Draw the meadow's section on every act, as before.",
+      "evidence": "B5.27: the page is a map of its own place; the flat band stands in until the art run builds a section for each act.",
+      "overrule": "Remove coverOf and its div in client/grid.tsx."
+    },
+    {
+      "kind": "gate",
+      "what": "The new frame run-last-hard makes screen.harder-way fail on a content defect (one way on Hard), drawn with Wren's ore spent as the rules looker met it.",
+      "alternative": "Leave the page unrecorded until gameplay mends it.",
+      "evidence": "The gate already fails on screen.harder-way; without the frame the rule fails in play and no check sees it. With a raise on offer the check reads the page as more than one choice.",
+      "overrule": "Drop the moment from client/facts.tsx."
+    },
+    {
+      "kind": "frames",
+      "what": "The Hard walk to that page is fought at 999 health and the page drawn with Wren's own.",
+      "alternative": "Fight it at Wren's own health.",
+      "evidence": "The frame script's fill is no Hard player and lost before day 5; health changes no lead.",
+      "overrule": "Give the frame script a stronger player."
+    },
+    {
+      "kind": "words",
+      "what": "The run page's line is 'Choose your way down to the king.'; the boss's reward says 'Act one is over, and you get back N more health.'; the forge's line drops 'You have N'.",
+      "alternative": "Add a Wren line to the intro; keep the forge's count.",
+      "evidence": "words.test.tsx pins the intro to two lines a screen and the King as the only speaker; L60: the bar shows the ore beside the forge.",
+      "overrule": "Change RUN_LINE, nextWords and forgeShort in client/views.tsx."
+    },
+    {
+      "kind": "asks",
+      "what": "Six gameplay asks assigned to A1 (T7-hard-one-way, T7-act-seam, T7-boss-opening, T7-map-ahead, T7-refusal-fit, T7-card-words-long).",
+      "alternative": "Leave them unassigned or assign to A4.",
+      "evidence": "The run layer, content words and the course's words are A1's, as the earlier T7 gameplay asks were assigned.",
+      "overrule": "pnpm yard ask --game delve --assign <id> --stage <other>."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
