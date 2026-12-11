@@ -4157,10 +4157,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.thin-decks-are-sound",
-      "told": "A small deck being stronger than a large one, and a second copy of a card adding less than the first, is how a deckbuilder plays and no fault: a route is never failed because more copies of its own cards do not lift it."
+      "kind": "check",
+      "id": "balance.growth-pays"
     },
     "proposed": [],
     "otherReading": "Or an example: \"I don't know\", \"generally\" is in the words. Read so, it is loose, built first as given, with no check."
@@ -4190,10 +4188,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.growing-a-deck-pays",
-      "told": "Growing a deck is made worth it by design: the starter's cards are weak basic attacks and blocks that any deck could hold, so a card taken is better than the cards it sits among, and the game holds a means that lessens what a larger deck costs."
+      "kind": "check",
+      "id": "balance.growth-pays"
     },
     "proposed": []
   },

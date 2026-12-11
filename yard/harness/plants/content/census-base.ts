@@ -22,7 +22,7 @@ export function runsOf(mean: number, seed: number, raises = 2, gold = 50): Censu
   return Array.from({ length: RUNS }, (_, i) => {
     const score = Math.max(0, mean + (draw() + draw() + draw() - 1.5));
     const won = score >= 12;
-    return { seed: 1_000_000 + i, result: won ? "won" : "lost", act: won ? 3 : 2, fights: Math.floor(score), score: Math.round(score * 1000) / 1000, acts: [{ act: 1, raises, gold, hp: 40 }], bosses: won ? [1, 2, 3] : [1] };
+    return { seed: 1_000_000 + i, result: won ? "won" : "lost", act: won ? 3 : 2, fights: Math.floor(score), score: Math.round(score * 1000) / 1000, acts: [{ act: 1, raises, gold, hp: 40, maxHp: 80, fights: Math.floor(score / 3) }], bosses: won ? [1, 2, 3] : [1] };
   });
 }
 

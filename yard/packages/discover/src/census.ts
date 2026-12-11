@@ -65,8 +65,8 @@ export type CensusJob = {
   readonly engine: readonly string[];
 };
 
-/** At an act's end: raises (tiers over the starting tier, summed over the deck), gold and health. */
-export type ActEnd = { readonly act: number; readonly raises: number; readonly gold: number; readonly hp: number };
+/** At an act's end: raises (tiers over the starting tier, summed over the deck), gold, health, and the fights won so far. */
+export type ActEnd = { readonly act: number; readonly raises: number; readonly gold: number; readonly hp: number; readonly maxHp: number; readonly fights: number };
 
 export type CensusRun = {
   readonly seed: number;
@@ -221,6 +221,8 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     raises: Object.values(st.run.deck).reduce((n, c) => n + Math.max(0, c.tier - base), 0),
     gold: st.run.gold,
     hp: st.run.hp,
+    maxHp: st.run.maxHp,
+    fights,
   });
   let encKey: string | null = null;
   const opened = (st: GameState): void => {
@@ -348,6 +350,11 @@ export const wonOf = (r: CensusRun): number => (r.result === "won" ? 100 : 0);
 
 /** The raises at the end of act `a` (the last reading for a run that ended in it). */
 export const raisesBy = (a: number) => (r: CensusRun): number => (r.acts.find((x) => x.act === a) ?? r.acts.at(-1))?.raises ?? 0;
+/** The run as it stood at act `a`'s end: fights won by then and the health left as a share of the most (the run's end for one that ended before). */
+export const scoreBy = (a: number) => (r: CensusRun): number => {
+  const x = r.acts.find((y) => y.act === a) ?? r.acts.at(-1);
+  return x === undefined ? 0 : x.fights + x.hp / Math.max(1, x.maxHp);
+};
 export const goldBy = (a: number) => (r: CensusRun): number => (r.acts.find((x) => x.act === a) ?? r.acts.at(-1))?.gold ?? 0;
 
 /** Runs lost in each act. */
