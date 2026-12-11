@@ -119,7 +119,8 @@ async function frameOf<T>(page: Page, kind: string, pick: () => Promise<T | null
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.every((t) => !t.startsWith("drawer:"))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
-    if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== kind) continue;
+    // A page under a panel (a scene the run plays) is not one a player acts on until they go on from it.
+    if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== kind || (await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const found = await pick();
     if (found !== null) return found;
   }

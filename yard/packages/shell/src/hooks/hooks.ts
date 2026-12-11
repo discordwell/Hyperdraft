@@ -155,7 +155,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       // a fight): what the run view draws, from the one place it reads.
       const snap = store.getSnapshot();
       const map = (kind === "run" || drawer) && snap.shell.screen === "game" && snap.model !== null ? game.views.layer(snap.model).map : undefined;
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }) };
+      // The scenes the run plays now, on whatever page of the run the step left.
+      const scenes = obs === null || snap.shell.screen !== "game" ? [] : (game.facts.scenes?.(obs) ?? []);
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(scenes.length === 0 ? {} : { scenes }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

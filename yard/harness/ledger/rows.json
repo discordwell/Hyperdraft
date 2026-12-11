@@ -4059,5 +4059,33 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.14-scene-shown",
+    "date": "2026-12-06",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "A scene the run plays as it comes to a row of its map is drawn on the screen, its picture and its lines, before the player goes on.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.scene-shown"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L57-figure-size",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen draws its figures at a size a player reads at every size of the window: the tallest stands at least half the figure band a composed screen is read by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.figure-size"
+    },
+    "proposed": []
   }
 ]

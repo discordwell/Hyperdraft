@@ -7,7 +7,8 @@
 // Where the player stands and where it may go are plain at every size: the stop it stands on is ringed and marked, the
 // stops it may go to now are the page's actions (buttons in the hot ink, which a key or a tap takes), the way it came
 // is drawn solid and the stops it walked past fade. A stop's tooltip says its kind and what it holds and pays, so a
-// harder fight says what it pays before it is chosen. Any stop ahead can be pressed to plot a course through it, which
+// harder fight says what it pays before it is chosen. A stop walked past that left something a later fight reads is
+// marked as such, and the stop where it waits shows how many (`MapStopFacts.left`, `.waits`). Any stop ahead can be pressed to plot a course through it, which
 // is drawn over the paths (BRIEF 5.27: "plot your way out"); a course is the player's own and changes nothing of the run.
 //
 // Its look is the game's: a picture of the place under it (`backdrop`, an art key: the act's place drawn as a thing of
@@ -40,6 +41,11 @@ export type RunMapProps = {
   readonly here?: string;
   /** How much of the skin's ink veils the picture under the map, from 0 (none) to 1; absent, 0.35. */
   readonly veil?: number;
+  /**
+   * The glyphs of the marks a stop carries (page.ts `MapStopFacts.left`, `.waits`): a stop walked past that left something
+   * a later fight reads, and the stop where it waits. The game's own glyphs (a chalked arrow); absent, `left` and `waits`.
+   */
+  readonly marks?: { readonly left: string; readonly waits: string };
   readonly style?: CSSProperties;
 };
 
@@ -116,7 +122,15 @@ export function RunMap(props: RunMapProps) {
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
-  const kinds = [...new Set(map.stops.map((s) => s.kind))];
+  // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry.
+  // A word's glyph is the one ahead first: a stop hidden on purpose and one of its kind behind, shown as it was, share it.
+  const worded = new Set<string>();
+  const kinds = [...map.stops.filter((s) => s.been === undefined), ...map.stops.filter((s) => s.been !== undefined)].flatMap((s) => {
+    const word = map.kinds[s.kind] ?? s.kind;
+    if (worded.has(word)) return [];
+    worded.add(word);
+    return [s.kind];
+  });
   const unit = stop / 56;
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
@@ -153,12 +167,46 @@ export function RunMap(props: RunMapProps) {
         const p = px(s.id);
         return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} />;
       })}
+      {/* What a route left behind, drawn beside the stops, never faded with a stop walked past (BRIEF 5.27). */}
+      {map.stops.flatMap((s) => {
+        const p = px(s.id);
+        const marks = props.marks ?? { left: "left", waits: "waits" };
+        return [
+          ...(s.left === undefined ? [] : [<StopMark key={`${s.id}:left`} stop={s.id} mark="left" glyph={marks.left} n={null} says={s.left.says} x={p.x} y={p.y} size={stop} />]),
+          ...(s.waits === undefined ? [] : [<StopMark key={`${s.id}:waits`} stop={s.id} mark="waits" glyph={marks.waits} n={s.waits.n} says={s.waits.says} x={p.x} y={p.y} size={stop} />]),
+        ];
+      })}
       <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
         {kinds.map((k) => (
           <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * A mark on a stop (page.ts `ATTR.stopMark`): a stop walked past that left something a later fight reads (`left`), or
+ * the stop where it waits, with how many (`waits`). Its glyph is the game's; it says what it marks when pointed at, in
+ * the game's words, as the stop's own tooltip does.
+ */
+function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits"; readonly glyph: string; readonly n: number | null; readonly says: string; readonly x: number; readonly y: number; readonly size: number }) {
+  const tip = useTip({ title: props.says, line: "" }, { focusable: false });
+  const g = Math.round(props.size * 0.34);
+  return (
+    <span
+      {...tip}
+      role="img"
+      aria-label={props.says}
+      data-stop-mark={props.mark}
+      data-mark-of={props.stop}
+      {...(props.n === null ? {} : { "data-mark-n": String(props.n) })}
+      className="display"
+      style={{ position: "absolute", left: props.x + props.size * 0.22, top: props.y - props.size * 0.78, display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap" }}
+    >
+      <Glyph name={props.glyph} size={g} />
+      {props.n !== null && <span>{props.n}</span>}
+    </span>
   );
 }
 
@@ -187,7 +235,9 @@ function Stop(props: {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
-  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line: s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "") });
+  // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story.
+  const line = [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").join(" ");
+  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
   const open = props.actionKey !== undefined;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
