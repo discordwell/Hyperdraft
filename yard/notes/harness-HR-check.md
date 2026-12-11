@@ -54,10 +54,12 @@ Each has a test that failed before the fix and passes after (the seventh is a te
    job again and exits at once. The line now says to start it once `advance` has read the first job. Test:
    `harness/test/job-wait.test.ts`.
 
-7. **The intake suite failed two tests at the trunk** (8c35c9ff7). `bind.test.ts` gives its probe note the
-   id LN90 and reads every LN90 row and carry entry in copies of the real ledger and carry map. On 2026-12-11 the trunk
-   wrote a real LN90 (the second game's), so both tests read four rows and five stages where they expect three and one.
-   The copies now leave out the real LN90. Both tests failed at the trunk itself and at the merged head, and pass now.
+7. **The intake suite failed two tests at the trunk.** `bind.test.ts` gave its probe note the id LN90 and read every
+   LN90 row and carry entry in copies of the real ledger and carry map. On 2026-12-11 the trunk wrote a real LN90
+   (the second game's), so both tests read four rows and five stages where they expect three and one. I confirmed
+   both fail at the trunk itself and fixed them here (8c35c9ff7). The trunk fixed the same tests meanwhile, by moving
+   the note to LN9090 (60fdbd276), so the merge keeps the trunk's file and puts C's three new tests on its ids. The
+   intake suite passes 127 of 127.
 
 ## 1. The third game's mechanic on a scratch game
 

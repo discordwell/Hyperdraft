@@ -92,7 +92,8 @@ Not answered, left open:
   - the trace gate runs on any game;
   - a caging game's room line says its own verb (`Words.beat`);
   - `yard wait` tells the session to advance before waiting again;
-  - the intake suite's two tests that failed at the trunk once the ledger held a real LN90 pass again.
+  - the intake suite's two tests that failed at the trunk once the ledger held a real LN90 pass again (the trunk's
+    own fix kept at the merge).
 
 ## Not built
 
