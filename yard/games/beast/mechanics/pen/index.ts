@@ -7,7 +7,7 @@
 // statement of what a card grows with (words.ts, scales.ts: unit "words"); its port onto the fight, its data and check,
 // its value (port.ts, data.ts, value.ts: this unit).
 
-import type { CardFace, EncSim, EnemyState, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyState, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { caseDef, changeStacks, drawCards, faceOf, gainGold } from "../../../../packages/core/src/index.ts";
 import { RILED, trophyId } from "../../content/keys.ts";
 import { PLEASER } from "../dare/index.ts";
@@ -110,10 +110,13 @@ function nearest(es: EncSim, pen: PenState): number | null {
   return best?.uid ?? null;
 }
 
-/** A card's word to the pen (11.1; types.ts `PenCardEv`): what it does to the pen's state and the fight. */
-function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: number | null): void {
+/**
+ * A card's word to the pen (11.1; types.ts `PenCardEv`): what it does to the pen's state and the fight. The nerve it
+ * takes is named as `card`'s work (LN115).
+ */
+function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: number | null, card: CardUid): void {
   const t = penTuning(es.game);
-  const port = penPort(es, pen);
+  const port = penPort(es, pen, { src: "card", card, attack: false });
   // What a card puts into the pen is told once, with the new count, as Block is (T5 r2, S4), and a trophy that doubled
   // it by its name (T5 r4, S25).
   const put = (ev2: "barsUp" | "daysUp" | "potUp" | "hypeUp", by: number, trophy?: TrophyKey): void => port.emit(ev2, by, undefined, trophy);
@@ -346,7 +349,7 @@ export const pen: Mechanic = {
     turnEnd: (es, s, end) => void press(penOf(s), doorOf(end.payload), penPort(es, penOf(s)), penTuning(es.game), pressRules(es)),
   },
   cardOp: {
-    apply: (es, s, ev, n, at) => applyCard(es, penOf(s), ev as PenCardEv, n, at.target),
+    apply: (es, s, ev, n, at) => applyCard(es, penOf(s), ev as PenCardEv, n, at.target, at.card),
     text: penCardOpText,
   },
   enemyOp: {

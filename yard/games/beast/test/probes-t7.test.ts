@@ -404,3 +404,29 @@ describe("M10: a dare's stakes are on the card before it is played", () => {
     expect(text("bet_i_can")).toMatch(/for 10 gold, or lose 7 health/);
   });
 });
+
+// ---- LN115: the nerve a card takes is named as that card's work ------------------------------------------------------------
+
+/** Every `hp` event of a step's log, depth first. */
+function hpEvents(entries: readonly unknown[]): { readonly cause: string; readonly by?: { readonly src: string; readonly card?: number; readonly attack?: boolean } }[] {
+  const out: { cause: string; by?: { src: string; card?: number; attack?: boolean } }[] = [];
+  for (const x of entries as readonly Record<string, unknown>[]) {
+    if ("block" in x) out.push(...hpEvents(x["children"] as readonly unknown[]));
+    else if (x["e"] === "hp") out.push(x as unknown as { cause: string; by?: { src: string; card?: number; attack?: boolean } });
+  }
+  return out;
+}
+
+describe("LN115: the pen names the card whose word takes a thing's nerve", () => {
+  it("a scare and its Loud number lose a thing's nerve as the played card's work, never as Bleeding with no source", () => {
+    const s = packFight("moths", kinds(["surprise", "surprise", "surprise", "surprise", "surprise"]));
+    const play = legalActions(pack, s).find((l) => l.action.t === "play" && l.action.target !== null)!;
+    const card = (play.action as { readonly card: CardUid }).card as unknown as number;
+    const r = step(pack, s, play.action);
+    expect(r.ok).toBe(true);
+    const lost = hpEvents(r.ok ? (r.events as readonly unknown[]) : []).filter((e) => e.cause === "bleeding");
+    // The scare on its thing and the Loud number on every loose thing: four landings, each this card's.
+    expect(lost.length).toBeGreaterThan(1);
+    for (const e of lost) expect(e.by).toEqual({ src: "card", card, attack: false });
+  });
+});

@@ -1,7 +1,7 @@
 // The press's port onto the fight (types.ts `PressPort`), over core's exported verbs: the one way the press reads and
 // writes the encounter. Owned by the T4 unit "pen".
 
-import type { EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks } from "../../../../packages/core/src/index.ts";
+import type { EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks } from "../../../../packages/core/src/index.ts";
 import { changeStacks, defeatEnemies, emitMech, enemyDef, healEnemy, hesitate, loseHp } from "../../../../packages/core/src/index.ts";
 import { RILED, SHAKEN } from "../../content/keys.ts";
 import type { PenState, PressPort, ThingData, ThingView } from "../types.ts";
@@ -70,9 +70,12 @@ function shownAttack(es: EncSim, e: EnemyState): number {
  * (`changeStacks`); `cage` by `defeatEnemies(es, uids, "caged")`, one batch; `emit` by `emitMech` with `about.foe` and
  * the pen's words naming the things each event is about (`words.ts penSayIn`).
  *
- * `pen` is the state whose panic `things` reads: the fight's own, or a copy a forecast runs the press on.
+ * `pen` is the state whose panic `things` reads: the fight's own, or a copy a forecast runs the press on. `by` is the card
+ * whose word to the pen this port carries (a scare, a Loud number): the nerve it takes is that card's work, so core's
+ * `loseHp` names it, and the strength measure and the balance page credit the card, not Bleeding (LN115, the maintainer
+ * 2026-12-11). A port with no card (the press, a trophy, a dare's cheer) names none.
  */
-export function penPort(es: EncSim, pen: PenState = penIn(es)): PressPort {
+export function penPort(es: EncSim, pen: PenState = penIn(es), by?: EffectSource): PressPort {
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   return {
     things: () => es.enc.enemies.map((e) => viewOf(es, pen, e)),
@@ -80,7 +83,7 @@ export function penPort(es: EncSim, pen: PenState = penIn(es)): PressPort {
       const e = find(uid);
       if (e === undefined || n <= 0) return 0;
       const took = Math.min(n, e.hp);
-      if (took > 0) loseHp(es, unit(uid), took);
+      if (took > 0) loseHp(es, unit(uid), took, by);
       return took;
     },
     restoreNerve: (uid, left) => {
