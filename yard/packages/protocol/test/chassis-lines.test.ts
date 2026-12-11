@@ -121,3 +121,29 @@ describe("the hidden stops the map counts (ask beast T5-unknown-passed)", () => 
     expect(mapLines({ ...map, at: "1b", stops: map.stops.map((s) => (s.id === "1b" ? { ...s, been: "taken" } : s.id === "2a" ? { ...s, kind: "fight", says: "a card" } : s)) } as never).join("\n")).not.toContain("unknown until reached");
   });
 });
+
+describe("the hero's way in (ask beast T5-wayin-case)", () => {
+  it("leads with the hero's name in a capital, as a scene line does, and leaves another speaker's as written", () => {
+    const at = (who: unknown, name: string) => {
+      const o = fight({ hero: "the Beast" }) as Observation & { screen: EncounterView };
+      (o.screen as { stage: EncounterView["stage"] }).stage = { ...o.screen.stage, line: { who, name, says: "There are moths as big as dogs." } as never };
+      return renderObservation(o).split("\n").find((l) => l.includes("moths as big as dogs"));
+    };
+    expect(at({ by: "augie" }, "the Beast")).toBe("The Beast: “There are moths as big as dogs.”");
+    expect(at({ by: "person", person: "nan" }, "the landlady")).toBe("the landlady: “There are moths as big as dogs.”");
+  });
+});
+
+describe("a hidden foe whose next move the screen names (ask delve T5-hidden-incoming)", () => {
+  it("is said in Incoming by its move, and the hidden-intents clause covers only the foes nothing names", () => {
+    const incoming = (shown: boolean) => {
+      const o = fight({ foeNumbers: "every" }) as Observation & { screen: EncounterView };
+      const [a, b] = o.screen.enemies;
+      const moves = { opener: ["Strike"], then: { kind: "cycle", order: ["Bite"] }, ...(shown ? { next: 0 } : {}) } as const;
+      (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...a!, intentHidden: true, moves }, b!];
+      return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
+    };
+    expect(incoming(true)).toBe("Incoming: 3, 3 after Block; Sewer Rat 1 will Strike");
+    expect(incoming(false)).toBe("Incoming: 3, 3 after Block, and what the hidden intents bring");
+  });
+});

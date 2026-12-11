@@ -195,7 +195,8 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
 function stageLines(v: EncounterView, w: Words): string[] {
   const out: string[] = [];
   const st = v.stage;
-  if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
+  // The hero's name leads the line with a capital, as a scene line's does (ask beast T5-wayin-case: "the Beast: ...").
+  if (st.line !== null) out.push(`${st.line.who.by === "augie" ? capital(st.line.name) : st.line.name}: “${st.line.says}”`);
   if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")}${rule(w, 184)}.`);
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
@@ -307,7 +308,17 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
   const allHidden = v.intentsHidden || v.enemies.every((e) => e.intentHidden === true);
-  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // A foe whose intent is hidden while the screen names its next move: Incoming says the move, and the hidden-intents
+  // clause covers only the foes nothing names (ask delve T5-hidden-incoming: "and what the hidden intents bring" left
+  // out a Digger whose Strike the screen named).
+  const hidden = v.enemies.filter((e) => e.intentHidden === true);
+  const named = hidden.flatMap((e) => {
+    const m = e.moves;
+    const next = m === undefined || m.next === undefined ? undefined : [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])][m.next];
+    return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
+  });
+  const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
+  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
