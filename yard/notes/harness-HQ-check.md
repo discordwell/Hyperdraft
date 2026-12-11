@@ -118,10 +118,11 @@ at a load of 13 to 24. On a pool this size the measure costs more than the secon
 |---|---|---|---|
 | The second game as he played it | 3, 4 (and the builder's 1, 2) | fail, fail (fail, fail): the work +29.9, +32.0 (+30.1, +30.3) | no |
 | The second game on the trunk | 3, 4 (1, 2) | fail, fail (fail, fail): +24.3, +25.3 (+23.9, +24.7) | no |
-| The second game's next build (round 6, as T5 round 8 will gate it) | 1, 2, 3, 4 | pass, pass, fail (Cairn), pass | **yes** |
+| The second game's next build (round 6 at 6d5fb4f52, as T5 round 8 would have gated it at 21:50) | 1, 2, 3, 4 | pass, pass, fail (Cairn), pass | **yes** |
+| The second game on the trunk now (round 6 at 0ef57c4f9) | 1, 3 | fail, fail: Drive Home +25.9, +21.9 | no |
 | The first game | 3, 4 (1, 2) | pass, pass (pass, pass): Jab +10.2, +11.4; the slot 1.1 and 1.0 times | no |
 | The third game (the template, on the trunk) | 3, 4 | pass, pass | no |
-| The third game as its T4 wires it (lane, uncommitted) | 3 | untrusted (as built: pass, the work unread) | one pool read |
+| The third game as its T4 wires it (lane at 22:00, then the trunk's checkpoint of 22:59) | 3, 4; 1 | untrusted on each (as built: pass, the work unread) | no |
 | My sixteen fixture cases | 6, 10 | one turns: two half-height Last Words, pass then a false fail on Deflect | one of sixteen |
 
 **Twenty seeds of the tool's own randomness on the fixture** (seeds 14 to 90 in steps of 4, which share no fight; the
@@ -197,12 +198,17 @@ owner plays, then A3.
 | | 3 | 41% for 25%, +16.2 [14.7, 17.7] | Cairn, 1.7 times (bound 1.3) | **fail, Cairn** |
 | | 4 | 40% for 25%, +15.1 | Cairn, 1.5 times (bound 1.0) | pass |
 | The same, a search six times as wide | 1 | 48% for 28%, +20.7 [19.1, 22.1] | Cairn, 1.3 times | **fail, Drive Home** |
+| The trunk now (T4 round 4's checkpoint 0ef57c4f9, 23:09, merged into this branch) | 1 (the gate's own) | 55% for 29%, +25.9 [24.2, 27.3] | Cairn 14.8 and Drystone Wall 14.3: 1.0 times | **fail, Drive Home** |
+| | 3 | 51% for 30%, +21.9 [20.0, 23.9] | Cairn, 1.1 times | **fail, Drive Home** |
 
-Today, on the trunk's build, it fails Drive Home, and rightly: the referee's tables put Drive Home at about 61% of the
-strongest player's damage on that build.
+On round 4's build it failed Drive Home, and rightly: the referee's tables put Drive Home at about 61% of the strongest
+player's damage on that build.
 
-On the build T5 round 8 will gate, the gate's own seed passes it, one seed of four fails it, and a stronger player fails
-it. Round 6 makes Drive Home count Cairns standing and lets the Cairn lift every card to its right. The work reading puts
+T4 round 4 moved under me. At 21:50 (6d5fb4f52) the gate's own seed passed its build, one seed of four failed it, and a
+stronger player failed it. Its checkpoint at 23:09 (0ef57c4f9, now on the trunk) fails Drive Home on both seeds I read,
++25.9 and +21.9, and LN71 says why that is right: in the sixth play round all five winning runs were Drive Home's, at 69
+to 91% of the damage. What follows is the 21:50 build, and it holds for the 23:09 one where the readings sit near the
+line. Round 6 makes Drive Home count Cairns standing and lets the Cairn lift every card to its right. The work reading puts
 Drive Home just under the line with the lab's player (+15 to +16) and over it with a wider search (+20.7). The slot puts
 the Cairn 1.5 to 1.7 times the next card, either side of the line by the seed. (The merged core plays these fights as the
 lane's own did: seed 3 reads the same to the digit on both.) A Cairn that lifts any row with nothing arranged but its
@@ -213,11 +219,14 @@ And the card the T3 round 6 referee named far ahead of every other ability (find
 wins 72.2% of whole runs against 13.5% for the bare starter, by the strong player) reads 20th of 22 here at the gate's own
 seed, -2.0 [-5.8, +1.2], and at the median with the wide search. The lab's player does not build round it (LN90: a
 measure by a player who misses the play is not trusted), and a single fight entered at full health does not see what it
-saves over a run. So at T5 round 8 the check will most likely pass the build, miss the Fold, and have read Drive Home and
-the Cairn within the noise of the line. That is not right, and it is not the stage's to mend: it is the reading's
-(not held, 2).
+saves over a run; on the 23:09 build it reads at the median, 0.0 [-4.9, +3.9]. So at T5 round 8 the check, as the
+trunk stands, fails Drive Home, rightly, and misses the Fold, whatever the referee's whole runs say of it; and between
+two commits of one round its verdict moved from a pass to a fail with readings near the line. Missing the Fold is the
+reading's fault, not the stage's to mend (not held, 2).
 
-**The third game (beast).** T4 round 1 is being built in the harness lane; T5 round 1 meets this check next. On the
+**The third game (beast).** T4 round 1 passed (its checkpoint at 22:59) and T5 round 1 is running now, on a trunk that does not hold this
+check yet: its gate meets the check only if this branch reaches the trunk before that gate runs, else at its next T5
+round or at A3. On the
 trunk the game is still the template's: it passes with nothing to read (the scaffold's Strike does all the damage, every
 card within a point of the median, seeds 3 and 4), which is right. At 22:00 the lane wired its two modules into the
 content, uncommitted; I measured that copy on the merged head (seed 3; 32 cards, 0.19 thread-hours). Every point of the
@@ -225,7 +234,9 @@ starter's damage is the pen's Fright, taken with core `loseHp`, and the log cred
 is credited with any. The slot reads a smooth top (Lean on It +7.8, Put Up Bars +6.5, Steel Bars +3.9: 1.2 times). As
 built, the check **passes** it with the starter's work unread. With defect 7 fixed it reads **`untrusted`**: shown as such,
 no change made from it, until the harness credits lost health to the card a module's event names (not held, 3). A Drive
-Home in the third game's starter would be seen today only if the slot saw it.
+Home in the third game's starter would be seen today only if the slot saw it. On the trunk now (T4 round 1's checkpoint), the
+gate's own seed reads the same: the slot's top Lean on It 1.4 times (bound 0.7), no starter card credited with any damage;
+as built a pass, with the fixes `untrusted`.
 
 **The first game (four-dollars)** is finished and has no stage left to meet the check.
 

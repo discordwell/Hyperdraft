@@ -23,7 +23,8 @@ needs its partners passes, however strong it is beside them.
 starter's damage for 28% of the effort. Your first game's pool passes. Not yet for every case:
 
 - A reward card about as strong as Drive Home, one you pick up rather than start with, slips through.
-- On the second game's next build the verdict depends on the seed.
+- On the second game's next build it fails Drive Home, rightly, but its readings sit near the line, and an earlier commit
+  of the same round passed on most seeds.
 - It does not see Raise the Fold, which the last mechanic referee called far ahead of everything else.
 
 What it reads of each game today:
@@ -32,9 +33,9 @@ What it reads of each game today:
 |---|---|---|
 | The second game as you played it | **fails Drive Home** | 58% of the starter's damage for 28% of the effort |
 | The second game on the trunk (round 4) | **fails Drive Home** | about half the damage for a quarter of the effort |
-| The second game as its next stage will see it (round 6, being built now) | passes, but turns with the seed | Cairn far ahead on one set of seeds in four; Drive Home just under the line with the lab's player, over it with a stronger one; the Fold reads as worth nothing |
+| The second game as its next stage will see it (round 6, on the trunk now) | **fails Drive Home** | still about half the starter's damage for under a third of the effort; an earlier commit of the same round passed on most seeds, so the readings sit near the line; the Fold reads as worth nothing |
 | The first game | passes | no card stands out: its top three cards within a few points of each other, Jab well under the work line |
-| The third game | passes on the trunk: nothing to read yet; on the module its next stage is wiring, **untrusted** | its module's damage reaches no card in the game's log, so the starter's half cannot be read; the other half sees nothing far ahead |
+| The third game (its first module, just built) | **untrusted** | its module's damage reaches no card in the game's log, so the starter's half cannot be read; the other half sees nothing far ahead |
 
 **The line, and how you move it.** You gave no number, so two are proposed:
 
@@ -60,8 +61,8 @@ listed on the stop page. It never blocks a merge.
 
 | Game | Next stage that meets it | Today | Right? |
 |---|---|---|---|
-| delve | T5 round 8, after T4 round 4 (running; its gates passed at 21:38) | on the trunk's build: fails Drive Home, 51% of the damage for 26% of the effort, +24 to +25 points against a line of 18. On the lane's round 6 build: passes on the gate's own seed; fails the Cairn on one seed of four; fails Drive Home with a stronger player; reads the Fold at nothing | the trunk's fail is right; on round 6 the verdict is noise on Cairn and blind to the Fold |
-| beast | T5 round 1, after T4 round 1 (in the harness lane) | on the trunk passes, nothing to read; on the lane's wired module (uncommitted, 22:00) `untrusted`: all the starter's damage is the pen's lost health, which the log credits to no card (as built it passed unread) | right: the reading is blind there and says so; it needs the harness to credit lost health to a card |
+| delve | T5 round 8, after T4 round 4 (running; its 23:09 checkpoint is on the trunk) | fails Drive Home: 55% of the damage for 29% of the effort, +25.9 at the gate's own seed, +21.9 at another, against a line of 18. The 21:50 commit of the same round passed at the gate's seed and failed the Cairn on one seed of four | the fail is right (LN71: Drive Home took 69 to 91% of the damage in every winning run of the sixth play round); the Fold, which the round 6 referee put far ahead, reads at the median: missed |
+| beast | T5 round 1, running now on a trunk without this check: its gate meets it only if this branch merges first, else its next T5 round or A3 | `untrusted` (as built, a pass with the starter's work unread): all the starter's damage is the pen's lost health, which the log credits to no card; the slot sees nothing far ahead | right: the reading is blind there and now says so; it needs the harness to credit lost health to a card |
 | four-dollars | none: finished | passes on four pools | right: the pool the owner accepted |
 
 T5's job now writes the measure into the run folder, where the gate reads it, so the gate does not measure twice.
