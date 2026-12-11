@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
-import { clientAtEnd, failedTests, rulesChanged } from "../run/client-suite.ts";
+import { carryClientRed, clientAtEnd, failedTests, nextDrawingStage, rulesChanged } from "../run/client-suite.ts";
+import { readLateNotes } from "../brief/late-notes.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 
@@ -59,7 +60,7 @@ function repo(ops: readonly string[], known: readonly string[]): { readonly wt: 
   return { wt, trunk: git(wt, "rev-parse", "HEAD") };
 }
 
-const end = (wt: string, trunk: string, gfx = false) => clientAtEnd({ wt, game: "g", trunk, gfx, report: join(root!, "report.json"), limitMs: 120_000 });
+const end = (wt: string, trunk: string, gfx = false, writes = true) => clientAtEnd({ wt, game: "g", trunk, gfx, writes, report: join(root!, "report.json"), limitMs: 120_000 });
 
 describe("the client at a stage's end", () => {
   it("refuses a stage whose rules add an operation the client has no line for, naming it", async () => {
@@ -72,6 +73,30 @@ describe("the client at a stage's end", () => {
     expect(r.fault?.message).toMatch(/"hitStanding"/);
     expect(r.fault?.message).toMatch(/yard\/games\/g\/client|client\/index\.tsx/);
     // The lane is as the stage left it: the trunk's rules were put back as HEAD holds them.
+    expect(git(wt, "status", "--porcelain")).toBe("");
+  }, 180_000);
+
+  // Regression (HS check, 2026-12-11): a gameplay stage was refused for client red it cannot mend: the client is the
+  // graphics lane's, and the stage that draws the game comes after it. The second game's slice lane left 42 tests red.
+  it("carries the red of a stage that cannot write the client to the next stage that draws the game, once, and merges", async () => {
+    const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
+    write(wt, "yard/games/g/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
+    git(wt, "commit", "-qam", "the stage: a new operation");
+    const r = await end(wt, trunk, false, false);
+    expect(r.fault).toBeNull();
+    expect(r.carried?.length).toBeGreaterThan(0);
+    expect(r.lines.join(" ")).toMatch(/cannot write the client, so they are carried to the next stage that draws the game/);
+    expect(nextDrawingStage("T5")).toBe("T7");
+    const runDir = join(root!, "runs", "g");
+    mkdirSync(runDir, { recursive: true });
+    const first = carryClientRed(runDir, "g", "T5", r.carried!, "2026-12-11T00:00:00.000Z");
+    const again = carryClientRed(runDir, "g", "T5", r.carried!, "2026-12-11T01:00:00.000Z");
+    expect(first?.stage).toBe("T7");
+    expect(again?.note.id).toBe(first?.note.id);
+    const notes = readLateNotes(runDir);
+    expect(notes.length).toBe(1);
+    expect(notes[0]!.rule).toMatch(/^The g client is mended for the rules T5 merged: \d+ of its typecheck lines and tests are red with them and green with the rules before \(.*hitStanding/);
+    expect(notes[0]!.placed).toBe("T7");
     expect(git(wt, "status", "--porcelain")).toBe("");
   }, 180_000);
 

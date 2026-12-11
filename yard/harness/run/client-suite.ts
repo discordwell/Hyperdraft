@@ -14,9 +14,18 @@
 // what is red with the stage's rules and green with the trunk's refuses the merge. So a client already red on the trunk
 // (the second game's, until its next screen stage) never strands a stage before that screen stage, and a stage that
 // makes it redder is still refused, with the lines that name what the client does not know.
+//
+// Unless the stage cannot write the client: a game's client is the graphics lane's (lanes.ts), so a gameplay stage
+// refused for it could mend nothing in its own lane, and the screen stage that can comes after it (the HS check,
+// 2026-12-11: the second game's slice lane, at its rules of that day, left 42 tests red that the trunk's rules left
+// green; refused, it would have waited on its own next stage). Such a stage merges, and its red is carried as a late
+// note placed at the next stage that draws the game, whose pnpm gfx refuses a red client, naming each red line.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
+import type { LateRow } from "../brief/late-notes.ts";
+import { STAGES } from "../graph.ts";
 import * as L from "./lanes.ts";
 import { runTimed } from "./push.ts";
 import type { Fault } from "./guard.ts";
@@ -131,14 +140,37 @@ async function withTrunkRules<T>(wt: string, trunk: string, files: readonly stri
   }
 }
 
-export type ClientAtEnd = { readonly fault: Fault | null; readonly lines: readonly string[] };
+/** `carried`: the stage's own red, when the stage cannot write the client and its merge goes on (carryClientRed). */
+export type ClientAtEnd = { readonly fault: Fault | null; readonly lines: readonly string[]; readonly carried?: readonly Red[] };
+
+/** The first stage after `from` in the graph's order that holds the graphics lane: the one that can mend the client. */
+export function nextDrawingStage(from: string): string | null {
+  const i = STAGES.findIndex((g) => g.id === from);
+  if (i < 0) return null;
+  return STAGES.slice(i + 1).find((g) => g.lanes.includes("graphics"))?.id ?? null;
+}
+
+/**
+ * The stage's own client red, carried as a maintainer's late note placed at the next stage that draws the game, in the
+ * run folder `runDir`; written once (the same words placed at the same stage are the note already there). Null when no
+ * later stage draws the game: the red then refuses the merge as before.
+ */
+export function carryClientRed(runDir: string, game: string, from: string, reds: readonly Red[], now: string): { readonly stage: string; readonly note: LateRow } | null {
+  const stage = nextDrawingStage(from);
+  if (stage === null) return null;
+  const shown = reds.slice(0, 6).map((r) => r.line.replace(/\s+/g, " ").slice(0, 160)).join("; ");
+  const rule = `The ${game} client is mended for the rules ${from} merged: ${reds.length} of its typecheck lines and tests are red with them and green with the rules before (${shown}${reds.length > 6 ? `; and ${reds.length - 6} more` : ""}), and ${from}'s lanes could not write the client.`;
+  const flat = (x: string) => x.replace(/\s+/g, " ").trim();
+  const again = readLateNotes(runDir).find((n) => n.by === "maintainer" && n.placed === stage && flat(n.rule) === flat(rule));
+  return { stage, note: again ?? appendLateNote(runDir, game, { at: now, by: "maintainer", rule, quote: null, mark: null, binding: null, placed: stage }) };
+}
 
 /**
  * At a stage's end, at the merged head in the lane's worktree `wt`: the client's typecheck and suite when the merge
  * changes the game's rules (above). A fault refuses the merge (`client.red`), naming what is red with the stage's rules
  * and green with the trunk's; the lines say what ran, or why nothing did.
  */
-export async function clientAtEnd(a: { readonly wt: string; readonly game: string; readonly trunk: string; readonly gfx: boolean; readonly report: string; readonly limitMs: number }): Promise<ClientAtEnd> {
+export async function clientAtEnd(a: { readonly wt: string; readonly game: string; readonly trunk: string; readonly gfx: boolean; readonly writes: boolean; readonly report: string; readonly limitMs: number }): Promise<ClientAtEnd> {
   const client = clientFolder(a.wt, a.game);
   if (client === null) return { fault: null, lines: [] };
   if (a.gfx) return { fault: null, lines: [] };
@@ -154,6 +186,7 @@ export async function clientAtEnd(a: { readonly wt: string; readonly game: strin
   const mine = head.red.filter((r) => !before.has(r.id));
   if (mine.length === 0)
     return { fault: null, lines: [`${what}: ${head.red.length} red at the merged head, all red with the trunk's rules too: the client was red before this stage, and a screen stage mends it (its pnpm gfx refuses a red client); this merge is not refused for it. The first: ${head.red[0]!.line}`] };
+  if (!a.writes) return { fault: null, lines: [`${what}: ${mine.length} red at the merged head where the trunk's rules leave them green; this stage's lanes cannot write the client, so they are carried to the next stage that draws the game`], carried: mine };
   const shown = mine.slice(0, 4).map((r) => r.line);
   return {
     fault: { code: "client.red", path: client, message: `${what} are red at the merged head where they are green with the trunk's rules (${mine.length} red of the stage's own${base.red.length > 0 ? `, beside ${base.red.length} the trunk had already` : ""}): ${shown.join("; ")}${mine.length > shown.length ? `; and ${mine.length - shown.length} more` : ""}. The client does not know what the stage's rules now hold: give it a line for each operation and kind the rules have` },

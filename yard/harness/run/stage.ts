@@ -39,7 +39,7 @@ import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
-import { clientAtEnd } from "./client-suite.ts";
+import { carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
 
@@ -691,10 +691,15 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
   if (!L.isHarnessStage(a.stage) && trunkAt !== null) {
     const began = Date.now();
     const gfx = loopsOf(c, lanes).some((l) => l.cmd.join(" ") === "pnpm gfx");
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: LIMITS["loop.game"].value * 1000 });
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: LIMITS["loop.game"].value * 1000 });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return cl.fault;
+    if (cl.carried !== undefined && runs !== null) {
+      const carried = carryClientRed(join(runs, a.game), a.game, a.stage, cl.carried, new Date().toISOString());
+      if (carried === null) return { code: "client.red", path: a.game, message: `the ${a.game} client is red where the trunk's rules leave it green (${cl.carried.length} lines), and no later stage draws the game to mend it` };
+      lines.push(`the client's red is carried as ${carried.note.id}, placed at ${carried.stage}`);
+    }
   }
   if (L.isHarnessStage(a.stage)) {
     for (const cmd of ["selftest", "backtest"]) {
