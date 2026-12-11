@@ -10,5 +10,11 @@
     "why": "the harness now lets the session withdraw its own judgment (trunk 12265e3b0): round 3's fail read findings that the referee says are not the gate's words, against LN85",
     "at": "2026-12-11T02:06:29.977Z",
     "trunk": "12265e3b0aa986421ddba1658f96354cd9c3b1fb"
+  },
+  {
+    "round": 3,
+    "why": "the stage's end was refused for a process an earlier round's agent left running in the lane (pid 63152, a simulation read from standard input, orphaned for five and a half hours); it was this session's and is stopped",
+    "at": "2026-12-11T02:07:23.855Z",
+    "trunk": "f1c2b751ba815e90f99cb362b230fa105641b0d8"
   }
 ]
