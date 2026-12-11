@@ -1743,10 +1743,11 @@ starter's and the reward pool's, none excused for being in the starter, on
 every case of every act entered at full health on Hard, by the lab's pilot.
 Cards are played as the game deals them, and the stand-in for a card is the
 game's own dead card, so the slot sees whatever a module does with a card. The
-starter's work sees only what the log credits: a hit a module tells with no
-card fails as hidden (`strength.unnamed`), but one it tells as another card's,
-or deals as lost health (which the log names Bleeding), reads as that card's
-or as no card's, and the slot alone reads it.
+starter's work sees only what the log credits. Past `strength.unnamed`, a hit
+a module tells with no card fails as hidden, and health it takes as lost
+health (which the log names Bleeding, whatever card its event names) leaves
+the verdict untrusted. A hit it tells as another card's reads as that card's:
+the slot alone sees it.
 
 - **The slot.** A card's worth in a deck is the deck with it against the same
   deck with the game's junk in that slot, paired fight by fight; its excess is
@@ -1754,9 +1755,10 @@ or as no card's, and the slot alone reads it.
   excess is at least `strength.times` the next strongest card's (the resampled
   bound at least `strength.bound`) and at least `strength.share` of the
   starting health a fight, one card at a time (`strength.group`): two cards
-  that far above the rest together hide each other here. Random drafts are read and printed beside it and decide
-  nothing: which drafts are drawn moves them, and a fight entered at full
-  health does not see what a card costs a run.
+  that far above the rest together hide each other here. Random drafts are
+  read and printed beside it and decide nothing: which drafts are drawn moves
+  them, and a fight entered at full health does not see what a card costs a
+  run.
 - **The starter's work.** The starter's fights are played again step by step,
   each hit on a foe credited as the balance read credits a person's run (a
   hit inside a card's play, or after a module's event naming a card, is that
