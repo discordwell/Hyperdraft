@@ -11,7 +11,11 @@ import { coursePort } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 import { work } from "./work.ts";
 
-/** One fire the Work would make: its block (from 0), the card's uid, the tier it fires at, and which fire of the card it is this Work (from 1). */
+/**
+ * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
+ * T4 round 4, Temper), the card's uid, the tier it fires at, and which fire of the card it is this
+ * Work (from 1). An edge's tier holds Temper's lift (promise 30).
+ */
 export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number };
 
 /**

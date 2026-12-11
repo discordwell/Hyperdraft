@@ -1,0 +1,7 @@
+routes: delve_burst (course:ore dug this fight): alone 1.26, filler 1.36 (0 of 24 hands clear the line), partners [] 1.26 (without it 1.29), beside delve_lode 4.41; 
+routes: delve_drive (course:Cairns standing on the course): alone 1.81, filler 1.97 (16 of 96 hands clear the line), partners [delve_cairn, delve_cairn, delve_cairn] 15.05 (without it 1.03); pays turn 1
+routes: delve_fold (course:drystone walls standing on the course): alone 1.58, filler 1.84 (1 of 24 hands clear the line), partners [delve_wall, delve_wall, delve_wall] 3.70 (without it 0.80); pays turn 2
+routes: delve_lightroom (turns): alone 6.43, filler 6.67 (22 of 24 hands clear the line), partners [delve_lode] 13.55 (without it 4.00); pays turn 2
+routes: delve_lode (turns): alone 4.00, filler 4.54 (22 of 24 hands clear the line), partners [delve_lightroom, delve_burst, delve_burst] 14.92 (without it 6.41); pays turn 2
+routes: delve_temper (course:edges above stone laid this Work): alone 1.32, filler 1.41 (0 of 24 hands clear the line), partners [] 1.32 (without it 1.29), beside delve_lightroom 6.57; 
+routes: delve_topple (course:health of the walls to its left): alone 1.28, filler 1.40 (0 of 24 hands clear the line), partners [] 1.28 (without it 1.29), beside delve_lightroom 6.48; 

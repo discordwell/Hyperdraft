@@ -1,0 +1,47 @@
+{
+ "seeds": 40,
+ "cfgs": {
+  "held": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "days"
+   ],
+   "players": [
+    "stall",
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats"
+   ],
+   "TURN_CAP": 400
+  },
+  "held, act 2": {
+   "labels": [
+    "act 2"
+   ],
+   "decks": [
+    "plain",
+    "days"
+   ],
+   "players": [
+    "stall",
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats"
+   ],
+   "TURN_CAP": 400
+  }
+ }
+}

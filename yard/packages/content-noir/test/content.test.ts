@@ -31,8 +31,9 @@ const cases = Object.values(content.cases);
 const enemies = Object.values(content.enemies);
 const leads = Object.values(content.leads);
 
-function patternEffects(where: string, pattern: PatternDef | null): Located[] {
-  return pattern === null ? [] : pattern.actions.map((a) => ({ where: `${where} ${a.id}`, slot: "intent", effect: a.effect }));
+/** A pattern's actions: an enemy's are its intents; a Scene's use OPS_ALLOWED_IN.scene (an enemy's and rule 60's drain). */
+function patternEffects(where: string, pattern: PatternDef | null, slot: "intent" | "scene" = "intent"): Located[] {
+  return pattern === null ? [] : pattern.actions.map((a) => ({ where: `${where} ${a.id}`, slot, effect: a.effect }));
 }
 
 function stepEffects(where: string, s: StepDef): Located[] {
@@ -58,7 +59,7 @@ function allEffects(): Located[] {
     for (const t of e.triggers) out.push({ where: `enemy ${e.id} ${t.on}`, slot: "intent", effect: t.effect });
   }
   for (const c of cases) {
-    out.push(...patternEffects(`case ${c.id} scene`, c.scene.pattern));
+    out.push(...patternEffects(`case ${c.id} scene`, c.scene.pattern, "scene"));
     for (const s of caseSteps(c)) out.push(...stepEffects(`case ${c.id} step ${s.key}`, s));
     if (c.optional !== null) out.push({ where: `case ${c.id} optional`, slot: "caseEffect", effect: c.optional.reward });
     if (c.rival !== null) out.push({ where: `case ${c.id} rival`, slot: "caseEffect", effect: c.rival.result });
@@ -491,6 +492,9 @@ describe("authoring lints (part 1 section 5)", () => {
   const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {
     "dot_willing @ case the_long_stair optional": "STORY.md 6.3 cuts Talk Dot down",
     "dot_willing @ case the_spur optional": "STORY.md 6.3 cuts the Spur form",
+    // Story v2 C6 (Her Mark 4b): two exhibits Act 2 sets for the Ball's Serve the papers, which C8 builds in Act 3.
+    "hill_signed @ case the_hill_account onClose": "story v2 C8: the Ball's Serve the papers starts with it",
+    "coyle_pages @ case the_deacons_furnace onClose": "story v2 C8: the Ball's Serve the papers starts with it",
   };
   const awaitsTheStoryBuild = (write: string): boolean => write in UNREAD_UNTIL_THE_STORY_BUILD;
   const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write);

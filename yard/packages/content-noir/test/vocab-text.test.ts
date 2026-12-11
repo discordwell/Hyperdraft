@@ -440,3 +440,48 @@ describe("no string a player reads says a choice does nothing", () => {
     expect(found(sourceStrings(YARD, [dir]))).toEqual([]);
   });
 });
+
+// Story v2 C2 (Her Mark 4b): Act 2 is set at the Hale Colliery's Number Nine, a coal mine, not a subway dig, and the
+// union's lawyers, not the Treasury, are after Coyle's books. No string a player reads in Act 2 says "Crown Line",
+// "subway", "sandhog" or "Treasury", in any case: the census's own walk of the game (tools/words), built rows of Act 2,
+// and the names of the kinds and people Act 2's cases show. Ids and art keys are not strings a player reads (the kinds
+// keep the ids `sandhog` and `picket_captain`, the split's ruling 3). "Tunnel" is not banned: the table keeps "Shore up
+// the tunnel".
+describe("Act 2's setting words: no Crown Line, subway, sandhog or Treasury", () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  const OLD_SETTING = /crown\s+line|subways?|sandhogs?|treasury/i;
+  const act2Rows = async (game = noir) => {
+    const { Rows } = await import("../../../tools/words/rows.ts");
+    const { walkClient } = await import("../../../tools/words/client.ts");
+    const { walkContent, walkNames, walkWiki } = await import("../../../tools/words/content.ts");
+    const { pictures } = await import("../../../tools/words/pictures.ts");
+    const docs = `${YARD}../docs/yard/noir/story-v3/`;
+    const ctx = { rows: new Rows(), game, story: contentNoir.noirStory, pics: pictures(`${docs}STORY.md`, `${docs}art-list.md`) };
+    await walkClient(ctx.rows, YARD);
+    walkContent(ctx);
+    walkNames(ctx);
+    walkWiki(ctx);
+    const act2 = Object.values(game.content.cases).filter((c) => c.act === 2);
+    const shown = new Set([
+      ...act2.flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => `content.enemies[${s.enemy}].name`)),
+      ...act2.flatMap((c) => [...c.people, ...c.beats.flatMap((b) => b.people ?? [])].map((p) => `content.people[${p.who}].name`)),
+    ]);
+    return ctx.rows.all.filter((r) => r.status === "built" && (r.act === 2 || shown.has(r.key)));
+  };
+  const said = (rows: readonly { readonly key: string; readonly text: string }[]) => rows.filter((r) => OLD_SETTING.test(r.text)).map((r) => `${r.key}: ${r.text}`);
+
+  it("finds a planted sandhog in an Act 2 string, and passes the tunnel and the kinds' names", async () => {
+    const mine = contentNoir.noir.content.enemies["sandhog" as never]!;
+    const planted = { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [mine.id]: { ...mine, name: "Sandhog" } } } };
+    expect(said(await act2Rows(planted))).toEqual(["content.enemies[sandhog].name: Sandhog"]);
+    expect(said([{ key: "k", text: "Shore up the tunnel" }, { key: "k", text: "Number Nine" }])).toEqual([]);
+    // The kinds keep their ids (the split's ruling 3); the census reads names, never ids.
+    expect((await act2Rows()).some((r) => r.key === "content.enemies[sandhog].name" && r.text === "Miner")).toBe(true);
+  }, 60_000);
+
+  it("is in no string of Act 2", async () => {
+    const rows = await act2Rows();
+    expect(rows.length).toBeGreaterThan(200);
+    expect(said(rows)).toEqual([]);
+  }, 60_000);
+});

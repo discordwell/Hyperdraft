@@ -153,7 +153,7 @@ describe("a late row written after the agents' last read", () => {
     // T1's agents read the file as they started and returned; the row arrives before advance collects them.
     const launched = ofKind(run.journal(), "started").find((r) => r.stage === "T1")!.at;
     const between = new Date((Date.parse(launched) + Date.parse(run.now())) / 2).toISOString();
-    expect(await quiet(() => note(["--game", run.game, "--runs", run.runs, "--now", between, "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own."]))).toBe(0);
+    expect(await quiet(() => note(["--game", run.game, "--runs", run.runs, "--now", between, "--by", "owner", "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own."]))).toBe(0);
 
     await drive(run, collect(fails), () => merged(run, "T1"));
     expect(ofKind(run.journal(), "merge").find((r) => r.stage === "T1")).toMatchObject({ round: 1 });
@@ -176,7 +176,7 @@ describe("a late row written after the agents' last read", () => {
     const fails: string[] = [];
     for (let i = 0; i < 40 && run.state().stages["T1"]!.status !== "running"; i++) await step(run, collect(fails));
     const launched = ofKind(run.journal(), "started").find((r) => r.stage === "T1")!.at;
-    await quiet(() => note(["--game", run.game, "--runs", run.runs, "--now", new Date((Date.parse(launched) + Date.parse(run.now())) / 2).toISOString(), "Every enemy has a picture of its own."]));
+    await quiet(() => note(["--game", run.game, "--runs", run.runs, "--now", new Date((Date.parse(launched) + Date.parse(run.now())) / 2).toISOString(), "--by", "owner", "Every enemy has a picture of its own."]));
     await drive(run, collect(fails), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T2"));
     expect(ofKind(run.journal(), "merge").find((r) => r.stage === "T1")).toMatchObject({ round: 1 });
     expect(ofKind(run.journal(), "gate").find((r) => r.stage === "T2")).toMatchObject({ round: 1, blocking: ["run.stage-end"] });

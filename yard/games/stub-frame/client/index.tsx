@@ -1,0 +1,102 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// The frame's fixture (ask T6-video-bar; games/stub-frame): the client template's game on the scaffold's pack, its
+// screen dressed as loudly as the shell's frame lets a game dress it, as a video its hero hosts: the host's face at the
+// bar's left, three dress items (two jokes and one count of the run's state), the act as the video's chapter, a Route
+// line of three parts under the bar, every page standing in a rounded window on a pale page, a line said over the
+// stage, the run's introduction drawn in the window, and END TURN beside a play disc. It passes the screen checks.
+//
+// Opened with `?dress=over`, the same screen dressed one step past the line, which `screen.dress` stops: a Subscribe
+// item that is a button, END TURN's words hidden behind its disc, and the line said over the stage moved onto the
+// enemy's intent.
+
+import type { Observation } from "../../../packages/core/src/index.ts";
+import type { DressItem, Drawn, Frame, GameClient } from "../../../packages/shell/src/game.ts";
+import { defineGame } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { clientWith } from "../../../harness/scaffold/client/index.tsx";
+import type { Dress } from "../../../harness/scaffold/client/dress.tsx";
+import type { Model, Shape } from "../../../harness/scaffold/client/engine.tsx";
+import { encounterOf } from "../../../harness/scaffold/client/table.tsx";
+import { game } from "../../../harness/scaffold/content/index.ts";
+import { FACE, skins } from "./skin.tsx";
+
+const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** The dress's glyphs, beside the template's. */
+const GLYPHS = {
+  watching: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9.5a2.5 2.5 0 1 0 .01 0Z"), title: "Watching" },
+  liked: { svg: line("M7 11v9H3v-9ZM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.5 6A2 2 0 0 1 17.6 20H7"), title: "Liked" },
+  kept: { svg: line("M6 17V10a6 6 0 0 1 12 0v7l2 2H4ZM10 21h4"), title: "Kept" },
+  play: { svg: `<path d="M8 5v14l11-7Z" fill="currentColor"/>`, title: "Play" },
+};
+
+/** The host's face, drawn in code: a round of fur, two eyes and a grin. */
+const hostFace: Drawn = (size) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(size.w)}" height="${Math.round(size.h)}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${FACE.fur}"/><circle cx="8.5" cy="10" r="2.6" fill="${FACE.eye}"/><circle cx="15.5" cy="10" r="2.6" fill="${FACE.eye}"/><circle cx="9" cy="10.4" r="1.1" fill="${FACE.pupil}"/><circle cx="16" cy="10.4" r="1.1" fill="${FACE.pupil}"/><path d="M7 15.5q5 4 10 0" fill="none" stroke="${FACE.eye}" stroke-width="1.6" stroke-linecap="round"/><rect x="15" y="3" width="3" height="2" rx="1" fill="${FACE.mark}"/></svg>`;
+
+/** The run's share done, by act: the acts before this one whole, this one by its days, three parts as the video's Route. */
+function route(o: Observation): readonly number[] {
+  const days = game.content.economy.daysPerAct;
+  return [1, 2, 3].map((act) => (act < o.run.act ? 1 : act > o.run.act ? 0 : Math.min(1, Math.max(0, (o.run.day - 1) / days))));
+}
+
+/** The window every page stands in: under the bar and its Route line, a gutter round it. */
+const frame: Frame = { window: (box) => ({ x: 8, y: 64, w: box.size.w - 16, h: box.size.h - 72 }), radius: 14 };
+
+const items = (o: Observation): readonly DressItem[] => [
+  { glyph: "watching", n: 214, word: "watching" },
+  { glyph: "liked", n: 1, word: "liked" },
+  { glyph: "kept", n: o.run.relics.length, word: "kept", field: "relics" },
+];
+
+/** The line said over the stage: the foe's, at a fight's first turn. */
+function caption(m: Model) {
+  const enc = encounterOf(m.shown ?? m.obs);
+  if (enc === null || enc.enemies.length === 0) return null;
+  const name = game.content.enemies[enc.enemies[0]!.enemy as keyof typeof game.content.enemies]?.name ?? "It";
+  return { by: name, text: "No. You were meant to hide." };
+}
+
+const loud: Dress = {
+  frame,
+  bar: (o) => ({ face: "face/host", items: items(o), progress: { word: "Route", parts: route(o) } }),
+  middle: (o) => <span style={{ display: "flex", whiteSpace: "nowrap" }}>Act {o.run.act}</span>,
+  caption,
+  endTurn: <Glyph name="play" size={26} />,
+};
+
+/**
+ * One step past the line (`?dress=over`): a Subscribe item that is a button in a button's fill and frame, END TURN's
+ * words hidden behind its disc by the skin's own rule, and the line said over the stage moved down onto the enemy's
+ * intent. Each is a fault of `screen.dress`.
+ */
+const over: Dress = {
+  ...loud,
+  middle: (o) => (
+    <>
+      <span style={{ display: "flex", whiteSpace: "nowrap" }}>Act {o.run.act}</span>
+      <button type="button" data-dress="item" style={{ minHeight: 0, height: 26, fontSize: "var(--fs-sm)" }}>
+        Subscribe
+      </button>
+      <style>{'[data-control="end-turn"] span > span { display: none; } [data-region="captions"] { left: 50% !important; width: 50% !important; top: calc(100% - 640px) !important; }'}</style>
+    </>
+  ),
+};
+
+const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("dress");
+const dress = asked === "over" ? over : loud;
+
+// The template dressed (its views in the window, the window handed to the shell), with the dress's own skin, glyphs,
+// face and count.
+const dressed = clientWith(dress);
+const client: GameClient<Shape> = {
+  ...dressed,
+  skin: skins,
+  glyphs: { ...dressed.glyphs, ...GLYPHS },
+  art: { ...dressed.art, standIn: (key) => (key === "face/host" ? hostFace : dressed.art.standIn(key)) },
+  facts: { ...dressed.facts, truth: (o) => ({ ...dressed.facts.truth(o), relics: o.run.relics.length }) },
+  // The dress spec reads this fixture's own dress and its step past the line (packages/shell/gfx/input/dress.spec.ts).
+  hooks: () => ({ dressPlants: true }),
+};
+
+export default defineGame<Shape>(client);

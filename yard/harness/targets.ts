@@ -70,7 +70,7 @@ export const GOES_OFF = {
   run: "A run went off when either measure clears its line in at least one boss or elite fight.",
   // 2026-12-10, BRIEF 5.24 (the owner: "you don't want something where it's just 'use it by itself' or like the card that
   // gets more powerful when you just place it at the end"): a spike is proved with its partners, never alone.
-  spike: "A spike is a scaler whose route clears the growth line with the partners it names; one that clears it alone or among filler is self-starting, a fault.",
+  spike: "A spike is a scaler whose route clears the growth line with the partners it names; one that clears it alone or among filler is self-starting, a fault; one that hands of three cards drawn at random from the pool take over the line in a share not shown under `bold.spike-proved`'s is pool-fed, a fault: its partners are any cards.",
   route: "A route is a scaler (an effect that grows with a count the game keeps) with what feeds it; two that need the same partners are one.",
 } as const;
 
@@ -146,15 +146,15 @@ export const TARGETS = {
   },
   "bold.spike-proved": {
     what: "A spike proved with its partners: every scaler that clears the growth line (`routes.line`) clears it only with the partners it names",
-    line: "no scaler clears the line alone (the starter and it, read at up to the lab's three copies) or among filler drawn at random from the pool",
-    value: null,
-    unit: null,
+    line: "no scaler clears the line alone (the starter and it, read at up to the lab's three copies) or among filler drawn at random from the pool, pooled; and the share of hands of three drawn at random from the pool that take a scaler over the line is shown under this value (the high end of its 90% interval)",
+    value: 0.2,
+    unit: "of hands",
     cls: "band",
     source: "owner",
     quote: "And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end. / you don't have to do much to set it up. It just kind of happens.",
     rows: ["L124", "B5.24-routes"],
     on: { player: "lab", difficulty: "hard" },
-    note: "Until 2026-12-10 it read 'the starter deck plus one card clears the growth line', which rewarded exactly the card that needs nothing beside it (BRIEF 5.24). The owner's earlier asks stand: power that spikes (L124) and comes from things that combine; the fix for a self-starting scaler is a count the player has to arrange, never a cap (L125). Read by `bold.spike-proved` from `pnpm discover:routes`; its plant is a scaler that clears the line among filler.",
+    note: "Until 2026-12-10 it read 'the starter deck plus one card clears the growth line', which rewarded exactly the card that needs nothing beside it (BRIEF 5.24). The owner's earlier asks stand: power that spikes (L124) and comes from things that combine; the fix for a self-starting scaler is a count the player has to arrange, never a cap (L125). Read by `bold.spike-proved` from `pnpm discover:routes`; its plants are a scaler that clears the line among filler and one that only some hands start. The share (harness unit HP-A, 2026-12-10): filler was one draw of four hands, so a scaler whose count the pool's common cards feed read arranged or self-starting by the tool's seed (the second game's T3 r4, referee.md finding 1). It is read over many hands now, and the line is the owner's 'it just kind of happens' put as more runs than not: a deck that adds three such hands holds one that starts it with chance 1 - (1 - p)^3, which passes a half at p = 0.21, a fifth. A scaler shown under it needs what it names; one over it, or not shown under, has partners the pool hands out.",
   },
   "bold.growth-ratio": {
     what: "The ledger's figure for damage that grows through a fight",
@@ -214,6 +214,18 @@ export const TARGETS = {
     rows: ["L114", "L124"],
     on: { player: "lab", difficulty: "hard" },
     note: "Measured 2026-12-10 (harness unit HJ-A) in `pnpm discover:routes`'s lab shape (LIMITS `routes.*`): the first game at the trunk's head (8ae48b859), its 15 bosses and elites on Hard, 60 fights an arm read to turn 9 with every enemy's health and the player's times 10, the t2 pilot; 90% intervals by resampling fights. Every fight reached turn 9. The Demon Form control reads 4.19 on its own deck's ratio, where the research's fight model gives the reference game's 4.11. The line is the geometric mean of the higher failing reading and the lower passing one (1.59 and 4.05: 2.54), rounded to a tenth; the gap between their intervals is 1.72 to 3.75. Growth is read against the base's early turns, not the deck's own: a scaler whose count starts again each turn (the cards fired before it) multiplies from the first turn, and a deck's own ratio cancels it. To move it: measure the controls again (`packages/discover/test/routes.soak.test.ts` reads them) after the measure changes, and set the line in the new gap. Never move it for one game's result.",
+  },
+  "map.route-gain": {
+    what: "On a map of branching paths, how much a route the player plans beats one taken at random: the same Hard seeds played both ways by the reference player, paired by seed (`pnpm sim:route-gain`)",
+    line: "the paired gain in runs won, or in the health the act's last fight starts with, has its 95% interval above this value",
+    value: 0,
+    unit: "points of runs won, or health",
+    cls: "band",
+    source: "owner",
+    quote: "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    rows: ["B5.27-route-matters"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "The rule's point is that a route can be planned; a plan that wins no more than going at random, and arrives at the last fight no healthier, makes the map's choices idle (harness unit HP-A, 2026-12-10). The line is the least a choice can be worth and still matter, so it carries no free number: shown above nothing. Health counts beside wins because a game whose strong player wins nearly every run on its map, or loses nearly every one, can still show its route in the health it ends on. Measured by HO-C on the map's fixture with fights that hurt (the dummy's Swing at 12, Hard, 100 seeds): 56% against 25%, 31.0 points [20.0, 42.0], 5.8 [3.5, 8.0] more health; on the fixture as it is, whose row before the last fight is all rests, 0: its choices do not matter, which the band fails. Read by `content.route-gain`; its plant is a result whose two arms are the same.",
   },
   "routes.count": {
     what: "Separate arranged routes that clear the growth line: two that need the same partners, or where one feeds the other, are one",
@@ -867,8 +879,13 @@ export const LIMITS = {
   "routes.windows": { what: "The scaling measure's early and late windows, turns from 1", value: [1, 3, 7, 9], unit: "turns", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE; a fight is read to the late window's last turn and stopped.", note: "The research's reading of DESIGN 5.5's growth for a nine-turn fight (docs/yard/research/reference-spikes.md section 3, G9). Single turns (turn 8 against turn 2) read zero on a turn a room brings its next wave." },
   "routes.stress": { what: "Every enemy's health, and the health the player enters with, in the scaling measure's fights", value: 10, unit: "times", from: "measured", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE.", note: "Measured 2026-12-10: at 10 every fight of the first game's controls (300) reached turn 9, and 35 of 36 of the second game's in a probe of its six bosses and elites (the starter less Drive Home, and with Temper; one won on turn 8), every hit landing as the game deals it and the pilot weighing it as it does. Raising enemy health alone, with hits cut to a quarter, let 7 and 11 of 18 of those second-game fights end in a death before turn 9 (its foes' Rise and snaps are not hits a shape scales), and the late window then read only the fights a deck survived. What a deck deals, as the research's fight model reads it; what arranging costs is read apart on the fights as they stand." },
   "routes.fights": { what: "Fights an arm in the scaling measure, and in its partner search's first look", value: [48, 12], unit: "fights", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE; `--fights` and `--quick` change them for one run, and the result records what it ran." },
-  "routes.search": { what: "Partners a route names at most, the shortlist they are grown from, and the filler draws", value: [3, 6, 4], unit: "cards, cards, draws", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE.", note: "\"A small set, named\" (the unit's ask). A partner joins only when what it adds beyond its own worth has a 95% interval above zero." },
+  "routes.search": { what: "Partners a route names at most, and the shortlist they are grown from", value: [3, 6], unit: "cards, cards", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE.", note: "\"A small set, named\" (the unit's ask). A partner joins only when what it adds beyond its own worth has a 95% interval above zero." },
+  "routes.hands": { what: "Filler hands of three a scaler is read among: at first, at most, and those the cost of arranging reads", value: [24, 96, 4], unit: "hands", from: "design", proposed: false, section: "5.5", heldBy: "discover's ROUTE_SHAPE; `--hands` changes the first for one run.", note: "Each hand on the quick fights; hands are added 24 at a time while the share that start a scaler is not shown on one side of `bold.spike-proved`'s line. At 24 hands none or one clearing is shown under a fifth (the interval's high end 10% and 17%); a share of a third is shown over it by 72. One draw of four hands, the measure before, read the second game's starter scaler as arranged or self-starting by the seed (HP-A)." },
   "routes.least-decks": { what: "Read decks under which no route's share of the strongest player's wins fails a pool", value: 10, unit: "decks", from: "design", proposed: false, section: "5.5", heldBy: "`bold.one-route`.", note: "At 10 of 10 a share's 95% Wilson interval starts at 0.72, above the reference game's median most-held scaling card (61%, `routes.share-reference`); at 6 of 6 it starts at 0.61." },
+  // A map of branching paths, made from a game's rules (`content.map-made`; core run/map.ts)
+  "map.seeds": { what: "Runs whose act maps `content.map-made` makes and reads, each act of each", value: 500, unit: "runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "A map is made in about a millisecond, so 500 runs of three acts cost about two seconds; at 500 a rule that fails one map in a hundred is seen with near certainty (1 - 0.99^500)." },
+  "map.route-seeds": { what: "Paired seeds the route gain is read on for `content.route-gain`", value: 100, unit: "seeds", from: "design", proposed: false, section: "6.5", heldBy: "`content.route-gain`; `pnpm sim:route-gain --runs`.", note: "HO-C's measure on the map's fixture: at 100 paired seeds a gain of 31 points read [20, 42], and one of 8 read [2.7, 13.3], each shown above nothing." },
+  "map.kind-met": { what: "The share of runs whose act maps hold each kind of stop a game names", value: 0.5, unit: "of runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "Most runs: a kind under it is one a player plans a route for and seldom finds on the map. The map's fixture and its settled plan put every kind on 82% to 100% of runs (2026-12-10); a kind of weight 0 with no row of its own, or a pool with no case, stands on none." },
   "lab.pair-fights": { what: "Fights for a pair claim", value: 100, unit: "fights, at least", from: "design", proposed: false, section: "5.5", heldBy: "The lab." },
   "agent.stage-expected": { what: "An agent stage, expected", value: 90, unit: "minutes", from: "estimate", proposed: false, section: "2.5", heldBy: "Not a kill switch. A quiet agent is never stopped for being quiet." },
   "agent.stage-flagged": { what: "An agent stage, flagged in STATUS.md", value: 3, unit: "hours", from: "design", proposed: false, section: "2.5", heldBy: "STATUS.md flags it." },

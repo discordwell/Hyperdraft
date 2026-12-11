@@ -1,0 +1,21 @@
+# T4 r4 p0 unit-5-forks: notes
+
+- Started. Read worker.md, brief, architect report, late notes LN1 to LN93 (93 rows).
+- Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T4/r4/p0/unit-5-forks.
+- My paths (games/delve/): players/forks.ts, measures.ts, decks.ts, record.ts, players/runs.ts (new); test/forks.test.ts, test/runs.test.ts (new).
+- Read: forks.ts, measures.ts, decks.ts, record.ts, forks.test.ts, forks.json (3 new forks), notes drive.ts, r6 probe.patch (drive.ts part), r6 y.sh/arm.py, synthesis 13.15 and 16.4.
+- tsc errors in my files at start: decks.ts x2 (cairn missing in ARCHETYPES records), record.ts x1 (workRules starterTier).
+- Plan: runs.ts = whole-run driver (seat, plan: road seed + grants + forge order + worked cap; record per fight: works with stood/beside/walls/laid/held, dealt by card via `fired` told name (about.card first), noise from dug/rang events). forks.ts: Unit union with kind "run", pop.plans, player "strong" (t2 beam 60, ore at 3), Hard. measures.ts: masonBlow, temperStep, lightRoom.
+- Decisions: smith in mason-blow and light-room = worked cap 2 (mason-blow's own words); temper-step smith = no cap. Forge orders = r6 y.sh FD/FF/FS. Walls standing for mason-blow (b) = things with wall data on the course (Fold + Drystone), not flat. Stall at 60 Works (drive.ts).
+- Wrote runs.ts (whole-run driver), measures (masonBlow, temperStep, lightRoom, damageShares, noiseAnAct, roadOfKind), forks.ts (Unit union with RunUnit, plans, strong player, oreAt moved to runs.ts), decks.ts (PlaceArchetype, seedDeck), record.ts (starterTier, rowFacts shared).
+- tsc: my players/ files clean; forks.test.ts has 4 errors (oreAt import, Unit narrowing) to fix.
+- One dev seed as-decided through the CLI under the lock (1 slot): mason-blow 3 runs 1.4 s; temper-step 3 runs 1.3 s; light-room 6 runs 2.7 s. All Hard, strong player. Outputs in scratch (*-as-decided-0-1.json).
+- Greedy whole run ~0.2-0.3 s; greedy wins whole runs on dev seed 0 for all three roads.
+- Next: forks.test.ts fixes + new tests; runs.test.ts.
+- Tests: runs.test.ts 16 pass; forks.test.ts 50 pass + 1 sweep (every whole-run arm, 45 greedy runs, 7.9 s; tagged sweep, fast sample = the three as-decided arms).
+- Every whole-run arm once on dev seed 0 with the strong player through the CLI under the lock: all 13 ran, Hard, 1.3-2.6 s a chunk. Outputs in scratch arms/.
+- Found: mason-blow arm topple-fold reads Topple but no deck of the population holds one (starter has none, seed is the Fold, grants are walls, no reward taken): it plays as as-decided by construction (identical measures on seed 0). Contract issue -> report.
+- Found: job chunkThreadSeconds 15 vs measured ~28 s (mason-blow, temper-step) and ~52 s (light-room) a 20-seed chunk. Contract issue -> report.
+- Late notes: 94 rows now (LN94 added: firstMoveShown, course.test, plan scalesSaid; not mine).
+- Full delve fast suite at my last run: 489 pass, 1 fail (course.test.ts, unit course's).
+- Report written: results/T4/r4/p0/unit-5-forks.md. Late notes at last read: 94 rows (LN1-LN94).

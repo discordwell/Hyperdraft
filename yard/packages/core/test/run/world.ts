@@ -171,6 +171,8 @@ export type ActOpts = {
   readonly elites?: readonly string[];
   readonly pool?: readonly string[];
   readonly street?: readonly string[];
+  /** Rule 107: the act's late case, on day 11. */
+  readonly lateCase?: string;
 };
 
 export function mkAct(o: ActOpts = {}): ActDef {
@@ -186,6 +188,7 @@ export function mkAct(o: ActOpts = {}): ActDef {
     elites: [elites[0]!, ...elites.slice(1)],
     pool: (o.pool ?? []).map(leadId),
     street: [street[0]!, ...street.slice(1)],
+    ...(o.lateCase === undefined ? {} : { lateCase: caseId(o.lateCase) }),
   };
 }
 

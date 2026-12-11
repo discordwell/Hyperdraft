@@ -3,6 +3,7 @@
 // and dark. No script, style, font or picture is fetched: everything is inside the file.
 
 import type { Decision } from "../run/decisions.ts";
+import { THE_REST, balanceGlance, balanceParts } from "./balance.ts";
 import type { StopData } from "./read.ts";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -37,6 +38,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
 section h2{margin:0 0 10px;font-size:18px}
 section p{margin:6px 0}
 .muted{color:var(--muted)}
+.indent{margin:2px 0 2px 1.5em}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px}
 .card a.go{display:inline-block;background:var(--accent);color:var(--panel);padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:600}
@@ -121,6 +123,26 @@ function play(d: StopData): string {
   // The slice may draw a picture not made yet as its stand-in; the page names each (T7.md, HO 2026-12-10).
   const intro = d.intro === null ? "" : d.intro.standIns.length === 0 ? `<p class="muted">The intro's ${d.intro.screens} screens are drawn with the game's own pictures.</p>` : `<p class="missing">The intro's ${d.intro.screens} screens draw ${d.intro.standIns.length === 1 ? "one picture" : `${d.intro.standIns.length} pictures`} not made yet as ${d.intro.standIns.length === 1 ? "a stand-in" : "stand-ins"}: ${esc(d.intro.standIns.map((x) => `screen ${x.screen}${x.picture ? ` (${x.picture})` : ""}`).join(", "))}.</p>`;
   return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>${intro}`);
+}
+
+/**
+ * The balance read of the owner's recorded runs (BRIEF 5.23, 5.24; balance.ts), in plain words and few numbers: a
+ * reading, never a gate. Its first screen shows, and the rest is folded behind it (harness unit HR-C: the owner reads
+ * by eye and wants few words). Its ids and files are in the maintainer's part.
+ */
+function yourPlay(d: StopData): string {
+  const p = d.yourPlay;
+  if ("missing" in p) return section("your-play", "Your play", `<p class="muted">${esc(p.missing)}</p>`);
+  const glance = balanceGlance(p).map((l) => (l.startsWith("  ") ? `<p class="indent">${esc(l.trim())}</p>` : `<p>${esc(l)}</p>`)).join("");
+  const parts = p.runs.length === 0 && p.refused.length === 0 ? [] : balanceParts(p, { ids: false });
+  const rest = parts.length === 0 ? "" : `<details><summary>${esc(THE_REST)}</summary>${parts.map((x) => `<h3>${esc(x.title)}</h3>${list(x.lines.map(esc), "")}`).join("")}</details>`;
+  return section("your-play", "Your play", `${glance}${rest}`);
+}
+
+/** What the owner's parts leave out for the maintainer (ids, files, a speaker's workshop id), folded shut. */
+function maintainer(d: StopData): string {
+  if (d.maintainer.length === 0) return "";
+  return section("maintainer", "For the maintainer", d.maintainer.map((m) => `<details><summary>${esc(m.title)}</summary>${list(m.lines.map(esc), "")}</details>`).join(""));
 }
 
 function grade(d: StopData): string {
@@ -257,14 +279,14 @@ function onePage(d: StopData): string {
 }
 
 /**
- * The story as a run tells it, every line with who says it, as plain text the owner writes over (BRIEF 5.22). A line
- * whose speaker the cast does not name is said under it, never inside it.
+ * The story as a run tells it, every line with who says it, as plain text the owner writes over (BRIEF 5.22). A speaker
+ * the game gives no name is shown by where they first speak; their workshop ids are in the maintainer's part.
  */
 function told(d: StopData): string {
   const t = d.story.told;
   if ("missing" in t) return section("told", "The story, as it is told", `<p class="muted">${esc(t.missing)}</p>`);
   const rows = Math.min(40, t.text.split("\n").length + 1);
-  const unnamed = t.unnamed.length ? `<p class="missing">Not shown with a name: ${esc(t.unnamed.join("; "))}.</p>` : "";
+  const unnamed = t.speakers.some((x) => x.from === "where they speak") ? '<p class="muted">A speaker the game gives no name is shown by where they first speak.</p>' : "";
   return section(
     "told",
     "The story, as it is told",
@@ -305,6 +327,7 @@ export function renderStopPage(d: StopData): string {
     tiles(d),
     strip(d),
     play(d),
+    yourPlay(d),
     grade(d),
     changes(d),
     readAs(d),
@@ -315,6 +338,7 @@ export function renderStopPage(d: StopData): string {
     questions(d),
     goBack(d),
     spoilers(d),
+    maintainer(d),
   ];
   return [
     "<!doctype html>",

@@ -121,6 +121,11 @@ This is the slice stage's recipe (`harness/stages/T7.md`); X5b (`notes/harness-X
    - `index.tsx`: the gestures: a click, a drag from a card to its target, or a key.
    A game whose only new page is its fight may keep the template's other pages by reading its model as the template's,
    as the bench fixture does (`packages/shell/test/bench/views.tsx`).
+   The template draws a scene the run plays as it reaches a row of its map (`Views.over`, the shell's `ScenePanel`), a
+   hand too large for one row (`handRow` and its peek), a relic offered (`ThingOffer`), what a route left behind
+   (`RunMap.marks`) and a dressed window (`clientWith(dress)`): keep each when you replace the part that draws it
+   (harness unit HR-B; `screen.scene-shown` fails a map's scene not drawn, `screen.map-shows-ahead` a walked-past stop
+   not marked, and the input spec `hand.spec.ts` a hand whose cards are cut or hidden).
 7. Play it: `pnpm gfx:input --game <id>`. This runs the build and the resize sweep, which writes the record the gate
    reads. Then the input specs:
    - `contract`: the walker on the contract page.

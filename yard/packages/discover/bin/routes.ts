@@ -1,8 +1,9 @@
 // pnpm discover:routes --game <id>|<module>#<export> [--regular] [--out FILE] [--scales <module>#<export>]
-//                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--partners N] [--seed N] [--line X] [--cache DIR]
+//                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--partners N] [--hands N] [--seed N] [--line X] [--cache DIR]
 //
 // The scaling measure (BRIEF 5.24; src/routes.ts): every scaler in the pool read alone, with the partners that feed it
-// best and among filler, on every boss and elite of the game on Hard, by the lab's pilot; then the routes, and each
+// best and among filler (hand by hand, the share of hands that start it beside the hands pooled), on every boss and
+// elite of the game on Hard, by the lab's pilot; then the routes, and each
 // one's share of the strongest player's whole runs (the reference, or a line drafted by the lab's card values when that
 // wins more). Writes FILE (default <runs>/<game>/lab/routes.json for a game id, packages/discover/out/<export>-routes.json
 // otherwise), the raw readings a check reads, and FILE with .md: the judgement at the line, scaler by scaler.
@@ -19,7 +20,7 @@ import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import type { Fight, Gauntlet, Guide, ModuleScales, Pilot, RoutesMeasured, RunRecord } from "../src/index.ts";
-import { DiskCache, Lab, Pool, ROUTE_SHAPE, add, bossesOf, describeCards, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
+import { DiskCache, Lab, Pool, ROUTE_SHAPE, add, bossesOf, describeCards, drawGrowsWithDeck, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
 import { renderRoutes } from "../src/routes-report.ts";
 
 const argv = process.argv.slice(2);
@@ -35,8 +36,9 @@ const difficulty: Difficulty = has("--regular") ? "regular" : "hard";
 const workers = Number(flag("--workers") ?? 2);
 const runsEach = Number(flag("--runs") ?? 40);
 const seed = Number(flag("--seed") ?? 1);
-const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick), shortlist: Number(flag("--shortlist") ?? ROUTE_SHAPE.shortlist), partners: Number(flag("--partners") ?? ROUTE_SHAPE.partners) };
+const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick), shortlist: Number(flag("--shortlist") ?? ROUTE_SHAPE.shortlist), partners: Number(flag("--partners") ?? ROUTE_SHAPE.partners), hands: Number(flag("--hands") ?? ROUTE_SHAPE.hands) };
 const line = Number(flag("--line") ?? TARGETS["routes.line"].value);
+const startsShare = TARGETS["bold.spike-proved"].value;
 const LEAST = LIMITS["routes.least-decks"].value;
 const out = resolve(flag("--out") ?? (isId ? join("runs", gameArg, "lab", "routes.json") : join("packages", "discover", "out", `${ref.export}-routes.json`)));
 const cacheDir = flag("--cache") ?? join(dirname(out), "routes-cache");
@@ -77,6 +79,7 @@ const log = (l: string): void => console.log(l);
 log(`routes: ${ref.export} on ${difficulty}; ${census.scalers.length} scalers (${census.scalers.map((s) => s.id).join(", ")}); ${census.unread.length} module cards unread; fights ${fightIds.join(" ")}; the line ${line}`);
 if (census.unread.length > 0) log(`routes: no module statement reaches ${census.unread.join(", ")}: their effects are the module's data, which the lab cannot read (the contract member \`scales\`)`);
 
+const drawGrows = drawGrowsWithDeck(game, difficulty);
 const measured = await measureScalers({
   game,
   gameId: gameArg,
@@ -94,8 +97,11 @@ const measured = await measureScalers({
   candidates: (s) => (s.by === "module" ? [] : touching(game, pool, [...s.reads, ...s.adds], scales)),
   shape,
   line,
+  startsShare,
   seed,
   log,
+  // Ask T3-routes-size: a game whose hand grows with its deck reads each deck against a base of its own size.
+  drawGrows,
 });
 
 // Whole runs: the reference, and a line drafted by the lab's card values in the starter, on fresh seeds; the stronger reads.
@@ -133,10 +139,12 @@ const result: RoutesMeasured = {
   base: measured.base,
   reads: measured.reads,
   runs,
+  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : "health",
+  ...(drawGrows ? { sized: true as const } : {}),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result, null, 1)}\n`);
-writeFileSync(out.replace(/\.json$/, ".md"), renderRoutes(result, judge(result, line, LEAST), { ...(game.content.relics as Record<string, { readonly name: string }>), ...(game.content.cards as Record<string, CardDef>) }));
+writeFileSync(out.replace(/\.json$/, ".md"), renderRoutes(result, judge(result, line, LEAST, startsShare), { ...(game.content.relics as Record<string, { readonly name: string }>), ...(game.content.cards as Record<string, CardDef>) }));
 log(`routes: wrote ${out} and its .md (${describeCards(starterCards)})`);
 await runPool.close();
 void add;

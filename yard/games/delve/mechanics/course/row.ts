@@ -110,6 +110,38 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
 }
 
 /**
+ * Every row that lays one more hand card on any free block the row leaves open: before, between or after the cards
+ * already laid, each legal and each distinct (two copies of one card at one tier at one block grow one row). The turn
+ * search grows rows by this, not by `grown`: a row fires left to right, so a card that changes the cards to its right
+ * (a Cairn, Read the Grain, Swing Through, a Chisel) pays only through cards laid after it, and grown right to left of
+ * nothing it was pruned before they came. LN100 (2026-12-11, the maintainer; yard/notes/delve-why/WHY.md): the strong
+ * player, Hard, the starter, 61.0% of runs won growing rightward and 88.5% growing by insertion (55 gained, 0 lost).
+ */
+export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
+  if (rowProblem(v, row) !== null) return [];
+  const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
+  const taken = new Array<boolean>(v.len).fill(false);
+  for (const l of row) for (let b = l.at; b < l.at + width(l.uid); b++) taken[b] = true;
+  const laid = new Set(row.map((l) => l.uid));
+  const out: Laid[][] = [];
+  const seen = new Set<string>();
+  for (const card of v.hand) {
+    if (laid.has(card.uid)) continue;
+    for (let at = 0; at + card.width <= v.len; at++) {
+      let open = true;
+      for (let b = at; b < at + card.width; b++) if (!v.free[b] || taken[b]) open = false;
+      if (!open) continue;
+      const next = [...row, { uid: card.uid, at }].sort((a, b) => a.at - b.at);
+      const key = next.map((l) => `${v.hand.find((h) => h.uid === l.uid)!.card}:${v.hand.find((h) => h.uid === l.uid)!.tier}@${l.at}`).join(",");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(next);
+    }
+  }
+  return out;
+}
+
+/**
  * The row's name in the text game and the client: "Work: Pick on 2, Chisel on 3", or "Work, laying no card". The empty
  * row was "Work an empty course" while things stood on it and fired (T5 r3 looker-screen S1); the old words are still read.
  */

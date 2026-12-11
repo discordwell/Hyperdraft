@@ -322,7 +322,7 @@ export const boss: RunExample = {
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 25 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "hp", is: 70 }, { check: "screen", is: "encounter" }, { check: "playing", case: caseId("last_call_at_the_gilded_bell") }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "hp", is: 70 }, { check: "screen", is: "encounter" }, { check: "playing", case: caseId("section_four") }, { check: "card", card: "Rare", inDeck: true }),
   ],
 };
 

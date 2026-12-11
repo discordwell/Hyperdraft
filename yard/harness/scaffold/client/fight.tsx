@@ -2,9 +2,12 @@
 // (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the hand
 // along the bottom, the energy, the piles and END TURN. A card with one way to play it is a button that plays it; a
 // card with a target is picked up, then its target's plate plays it, or it is dragged onto the target. Words at rest
-// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips.
+// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A game with dress (dress.tsx) stands the
+// fight in its window, dresses the bar, says its line over the stage and draws END TURN beside its own drawing.
 
 import type { PointerEvent } from "react";
+import { useRef, useState } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -15,11 +18,17 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
-import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import type { Layout } from "./table.tsx";
+import { BehindItem } from "./grid.tsx";
+import type { HandCard } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -60,8 +69,45 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-export function Fight(props: Props) {
+/** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
+export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
+  if (dress === null) return null;
+  return { window: dress.frame.window(box), bar: BAR_H + (dress.bar(o).progress === undefined ? 0 : PROGRESS_H) };
+}
+
+/** The relics the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
+export function Held(props: { readonly o: Observation }) {
+  if (props.o.run.relics.length === 0) return null;
+  return (
+    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+      {props.o.run.relics.map((r) => (
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+      ))}
+    </span>
+  );
+}
+
+/** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
+const PEEK_LIFT = 44;
+
+/**
+ * A fanned card's whole face, drawn above its slot over the row while it is pointed at, focused or picked: its name,
+ * its picture and its text, which its spine leaves out. It takes no pointer, so the row under it is pressed as before.
+ */
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
+  const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
+  return (
+    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+    </div>
+  );
+}
+
+export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
+  const [peek, setPeek] = useState<number | null>(null);
+  const touched = useRef(false);
+  const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -69,7 +115,8 @@ export function Fight(props: Props) {
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -100,6 +147,11 @@ export function Fight(props: Props) {
     });
   };
   const hero = placed(HERO);
+  // The row's slots, and the card shown whole above a fanned row: the one pointed at or focused, else the one picked.
+  const slots = l.slots(held.hand.length);
+  const peekUid = peek ?? aim;
+  const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
+  const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
@@ -107,10 +159,13 @@ export function Fight(props: Props) {
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar) }}
+        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
           <>
             <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+            <Held o={o} />
+            <BehindItem o={o} />
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />}
           </>
         }
@@ -132,38 +187,71 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+      {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
+      <div
+        data-region="band"
+        style={
+          dress === null
+            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
+            : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
+        }
+      >
         <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
           {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />}
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
         </div>
-        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h }}>
-          {l.slots(held.hand.length).map((r, i) => {
+        {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x - (dress === null ? 0 : l.window.x), top: 18, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+          {slots.map((r, i) => {
             const h = held.hand[i];
-            const style = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const at = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
-            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...at, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={CARD.w} h={CARD.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
-            if (choice !== null)
-              return (
-                <ActionButton key={h.uid} actionKey={chosen} style={style}>
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
+            const fan = { "data-fan": "hand" };
+            const control =
+              choice !== null ? (
+                <ActionButton actionKey={chosen} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
+              ) : plays.length === 1 ? (
+                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                  {face}
+                </ActionButton>
+              ) : (
+                <UiButton control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
+                  {face}
+                </UiButton>
               );
-            return plays.length === 1 ? (
-              <ActionButton key={h.uid} actionKey={plays[0]!.key} style={style}>
-                {face}
-              </ActionButton>
-            ) : (
-              <UiButton key={h.uid} control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style}>
-                {face}
-              </UiButton>
+            // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a
+            // finger sees the card before a second touch plays it.
+            return (
+              <div
+                key={h.uid}
+                style={at}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
+                onFocus={() => setPeek(h.uid)}
+                onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
+                onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
+                onClickCapture={(e) => {
+                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  send({ kind: "local", msg: { t: "aim", card: h.uid } });
+                }}
+              >
+                {control}
+              </div>
             );
           })}
+          {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
@@ -174,7 +262,15 @@ export function Fight(props: Props) {
             </ActionButton>
           ) : (
             <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              END TURN
+              {dress?.endTurn === undefined ? (
+                "END TURN"
+              ) : (
+                // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
+                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+                  {dress.endTurn}
+                  <span>END TURN</span>
+                </span>
+              )}
             </ActionButton>
           )}
         </div>

@@ -5,6 +5,7 @@
 // its prompt above DONE, which takes FIRE's place. Words at rest are few: numbers and glyphs, their words in tooltips.
 
 import type { PointerEvent } from "react";
+import { useState } from "react";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -17,6 +18,8 @@ import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
+import { Peek } from "../../../../harness/scaffold/client/fight.tsx";
 import { END_COLUMN, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "../../../../harness/scaffold/client/table.tsx";
 import type { Bench, Shape } from "./engine.tsx";
 import { SLOTS, widthOf } from "./engine.tsx";
@@ -45,6 +48,7 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
 }
 
 export function Fight(props: Props) {
+  const [peek, setPeek] = useState<number | null>(null);
   const { model: m, send, box } = props;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o?.inner ?? null);
@@ -66,7 +70,9 @@ export function Fight(props: Props) {
   });
   const handX = wellAt(SLOTS).x + 24;
   const handW = box.size.w - handX - END_COLUMN;
-  const step = hand.length <= 1 ? 0 : Math.min(HAND.w + 8, (handW - HAND.w) / (hand.length - 1));
+  // The hand in a row: whole while it fits, else fanned by spines (the shell's ui/hand.ts), its card shown whole when pointed at.
+  const row = handRow(hand.length, handW, HAND, 8);
+  const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
   // The piles before the fight's first turn has folded in are not dealt yet: blank, not 0.
   const dealt = v !== null && v.turn > 0;
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -125,22 +131,25 @@ export function Fight(props: Props) {
             );
           })}
         </div>
-        <div data-zone="hand" style={{ position: "absolute", left: handX, top: 30, width: handW, height: HAND.h }}>
+        <div data-zone="hand" style={{ position: "absolute", left: handX, top: 30, width: handW, height: HAND.h, isolation: "isolate" }}>
           {hand.map((c, k) => {
             const uid = c.uid as unknown as number;
+            const r = row[k]!;
             const placeable = m.legal.some((x) => x.action.t === "place" && x.action.card === uid);
-            const face = <Card face={{ ...faceOf(c), cost: null }} w={HAND.w} h={HAND.h} zone="hand" kindWord={false} tips onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
-            const style = { position: "absolute", left: k * step, top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const face = <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
+            const style = { position: "absolute", left: r.x, top: r.y, zIndex: k + 1, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const hover = { onPointerEnter: () => setPeek(uid), onPointerLeave: () => setPeek((p) => (p === uid ? null : p)) };
             return choice === null ? (
-              <div key={uid} style={style}>
+              <div key={uid} style={style} {...hover}>
                 {face}
               </div>
             ) : (
-              <ActionButton key={uid} actionKey={chosen(uid)} style={style}>
+              <ActionButton key={uid} actionKey={chosen(uid)} style={style} attrs={{ "data-fan": "hand" }}>
                 {face}
               </ActionButton>
             );
           })}
+          {peekAt >= 0 && row[peekAt]?.spine === true && <Peek card={{ ...hand[peekAt]!, uid: peek!, playable: true }} slot={row[peekAt]!} room={handW} />}
         </div>
         <div className="row" style={{ position: "absolute", right: 20, top: 18, gap: 18 }}>
           <Counter glyph="draw" n={dealt ? (v?.unseen.length ?? enc.unseenCount) : null} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />

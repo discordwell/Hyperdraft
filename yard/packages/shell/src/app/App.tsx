@@ -3,7 +3,9 @@
 // from `views.stage`, lays the panel, the drawer, the tooltip layer and the live region over the page, routes keys, and
 // turns a press during a replay the player did not start into a skip, so it never lands on a new control. Keys go
 // where keys.ts says. It writes
-// what the page is on `<body>` (page.ts: the page kind, the panel over it, the pending choice, busy and inert).
+// what the page is on `<body>` (page.ts: the page kind, the panel over it, the pending choice, busy and inert). A game
+// with a frame (game.ts `Frame`) has its pages drawn on the frame's page, the stage clipped to the window and its line
+// over the stage, and the run's introduction drawn in the window.
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
@@ -17,6 +19,8 @@ import { TipLayer } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
+import type { WindowAt } from "../ui/Frame.tsx";
+import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
 import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
@@ -80,7 +84,7 @@ export function Page(props: { readonly box: DesignBox }) {
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
-function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean }) {
+function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean; readonly frame: WindowAt | null }) {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
@@ -89,7 +93,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   if (Stage === null) return null;
   const skin = store.skin;
   return (
-    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)" }}>
+    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)", ...(props.frame === null ? {} : { clipPath: windowClip(props.frame, props.box.size) }) }}>
       <Stage
         scene={props.scene}
         table={store.game.stage}
@@ -185,16 +189,22 @@ export function App() {
     );
   const f = fit.box;
   const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
+  // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
+  const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
   const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
-  // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys).
+  // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
+  // under a panel over the page (a scene the run plays): a key or a tab reaches the panel's controls alone.
   const under = intro !== null;
+  const panelled = under || Over !== undefined;
   const layers: ReactNode = (
     <>
-      {scene !== null && <StageLayer box={f} scene={scene} inert={under} />}
-      <div inert={under} style={{ position: "absolute", inset: 0 }}>
+      {frame !== null && <FramePage at={frame} />}
+      {scene !== null && <StageLayer box={f} scene={scene} inert={panelled} frame={frame} />}
+      {frame !== null && <FrameLine at={frame} />}
+      <div inert={panelled} style={{ position: "absolute", inset: 0 }}>
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
@@ -212,7 +222,7 @@ export function App() {
       )}
       {intro !== null && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
+          <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} frame={frame} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && <DrawerLayer box={f} name={s.drawer} />}

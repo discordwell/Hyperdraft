@@ -258,10 +258,14 @@ function planned(md: string, pics: Pictures): Planned[] {
  *  apply.ts rewrote is read by its old text and the plan's rows do not change when the table is applied. A string that
  *  shows neither (a branch wrote another line at its key: yard-story built the plan's day-off lines over the ones the
  *  table cut) is read as it stands. */
-export function walkPlan(rows: Rows, storyMd: string, pics: Pictures): void {
+export function walkPlan(rows: Rows, storyMd: string, pics: Pictures, names: readonly Row[] = []): void {
   const keys = new Set(rows.all.map((r) => r.key));
   const built = [
     ...rows.all.filter((r: Row) => r.status === "built").map((r) => norm(asMade(r.key, r.text))),
+    // The names (enemies, their moves, people, flags, and the rules text a trait carries), walked after the plan, read
+    // first by census.ts: a plan line built as a name is left out as any other built line is (Her Mark 4b: Hale's and the
+    // Divers' moves, the traits' words). Before, a built name stayed planned.
+    ...names.filter((r) => r.status === "built" || r.status === "rules").map((r) => norm(asMade(r.key, r.text))),
     // A string of the story or a case that apply.ts took out (the table cut it) still holds the plan line it held. The
     // names are walked after the plan, so only these keys are known missing here.
     ...[...oldOf].filter(([k]) => /^(noirStory|leadHooks|content\.(cases|leads|acts))[.[]/.test(k) && !keys.has(k)).map(([, o]) => norm(o)),

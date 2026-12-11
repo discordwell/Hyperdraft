@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-10T17:01:12.192Z",
+  "at": "2026-12-11T02:45:32.667Z",
   "machine": {
-    "mechanicsHash": "ca8154b4af322a2c",
-    "contentHash": "bcb6d3d98d2a7de2",
-    "commit": "b357c55c0f83",
-    "load": 10.63
+    "mechanicsHash": "7d1ae292035022e0",
+    "contentHash": "84636afeef3892df",
+    "commit": "28e5cf21149b",
+    "load": 36.02
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -20,7 +20,7 @@
       "archetypes": 4,
       "spikes": 4,
       "seamsPerFight": 1,
-      "promises": 26
+      "promises": 27
     },
     "mechanics": {
       "defining": "course",
@@ -29,8 +29,8 @@
     "growth": [
       "the course's length: four, five, six blocks by place, and props in a fight",
       "the ladder: a card's tier, raised at the forge, the last step a jump",
-      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
-      "what stands: walls, hones and spikes firing at every Work",
+      "the row: next and to the right, fire twice and gain a tier",
+      "what stands: walls, cairns, hones and spikes firing at every Work, and the starter's hit that grows with each thing standing, each worth more than the last",
       "keepsakes and the house"
     ],
     "archetypes": [
@@ -42,15 +42,15 @@
     "hub": [
       "the bunk",
       "the forge",
-      "the counter",
-      "the thing raised on the house"
+      "Tansy at the door",
+      "the thing built on the house"
     ],
     "promises": [
       "The course fires from left to right, laid cards and built things alike.",
       "A card's width is its only cost; there is no energy.",
-      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
       "\"Gains a tier\" lasts this Work, stacks, and has no top.",
-      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights, in every place.",
       "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
       "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
       "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
@@ -59,19 +59,20 @@
       "`noise` writes none of `course`'s state, and charges once.",
       "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
       "The draw is two more than the course's blocks.",
-      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
       "Everything heard goes on to the act's count: what was dug and what a spike rang.",
       "`progress` never falls.",
-      "Each piece of the morning takes one thing off Stowe's side.",
+      "Each keeper's thing takes one thing off the King's side.",
       "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
       "A thing built on the last block covers the face.",
       "A fight's first hand holds up to two built things, in the shuffle's order.",
-      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
       "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
       "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
       "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
-      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
-      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+      "Drive Home hits its size once for the first thing standing on the course as it fires, twice more for the second, three times more for the third (1, 3, 6, 10 sizes), and never less than once; nothing else adds to it, and Temper does not raise it.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
+      "The dark hides a foe's next move and never the order of its moves."
     ]
   },
   "classes": {
@@ -87,12 +88,12 @@
         "difficulty": "-",
         "acts": "-",
         "seeds": "-",
-        "mechanicsHash": "ca8154b4af322a2c",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "b357c55c0f83",
-        "load": 10.63
+        "mechanicsHash": "7d1ae292035022e0",
+        "contentHash": "84636afeef3892df",
+        "commit": "28e5cf21149b",
+        "load": 36.02
       },
-      "evidence": "judged by the session, by hand: The gate's three parts are met (the referee read the contract fits, five growth systems, the risk module writes none of the defining module's state). Round 3's finding 1 is fixed in design: Drive Home's count is things standing, 1, 3, 6, 10 times its size, and by pnpm discover:routes it reads under the line alone (2.01 to 2.12 at twelve seeds) and 16.81 with partners, arranged, where it read self-starting. Not fixed and carried by name: among filler it reads self-starting at 4 of the tool's 12 seeds because the pool's common cards are built things (LN63, A3), the measure counts one arranged route where LN62 asked for more (LN44 places them at A3; LN63), the order line needs the leaf T4 builds (LN64, LN65), Act 1 is about a point harder for the strong player on unseen seeds (LN65), Hard is harder for the best play (LN66). Passed by hand, by the maintainer, on the referee's replayed numbers."
+      "evidence": "judged by the session, by hand: By the gate's own words, which the referee reads as met: the contract fits with no member added, five growth systems are named, and the risk module writes none of the course's state. The round's numbers are run and reproduced to the digit on seeds it did not use. What stands against it is tuning and four decisions that LN73 to LN91 overtook three minutes after the round ended (Struck Lode and Light the Room withdrawn, promise 34, Temper's wait): these go to the module stage as LN92 and to the slice as LN93 with their theories, under LN85: the round is kept."
     }
   ],
   "refused": [],

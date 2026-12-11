@@ -73,7 +73,7 @@ function Tail(props: { readonly slot: WaySlot; readonly u: number; readonly of: 
   const to = slot.spot;
   const line = `M${slot.over} ${slot.foot} L${to.x} ${to.y}`;
   return (
-    <svg data-way-tail={props.of} data-room-tail={props.of === "room" ? `${Math.round(to.x)},${Math.round(to.y)}` : undefined} aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>
+    <svg data-way-tail={props.of} data-room-tail={props.of === "room" ? `${Math.round(to.x)},${Math.round(to.y)}` : undefined} data-wave-tail={props.of === "room" ? undefined : props.of} aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>
       <path d={line} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 6 * u, strokeLinecap: "round", opacity: 0.7 }} />
       <path d={line} style={{ fill: "none", stroke: "var(--chip-board-rim)", strokeWidth: 2.4 * u, strokeLinecap: "round", strokeDasharray: `${6 * u} ${4 * u}` }} />
       <ellipse cx={to.x} cy={to.y} rx={10 * u} ry={4 * u} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 5 * u, opacity: 0.7 }} />

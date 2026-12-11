@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
-import { LAST_STOP, SYMBOLS } from "@yard/core";
+import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import { LAST_STOP, SYMBOLS, kindPools } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -396,6 +396,8 @@ export type BoardInput = {
   readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
   /** The act's map, for a run travelled on one (core run/map.ts `MapView`): what `travel` is scored by. */
   readonly map?: MapView;
+  /** The act the run is in: whose last fight a stop walked past may add to (`routeFeatures`). Absent: the first act. */
+  readonly act?: number;
 };
 
 export function boardInput(obs: Observation): BoardInput {
@@ -404,7 +406,7 @@ export function boardInput(obs: Observation): BoardInput {
     day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
     offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
-    ...(obs.run.map === undefined ? {} : { map: obs.run.map }),
+    ...(obs.run.map === undefined ? {} : { map: obs.run.map, act: obs.run.act }),
   };
 }
 
@@ -520,29 +522,100 @@ function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows
       x["fence"] = 1;
       scaled(fenceFeatures(game, at, p), 1, x);
       return { x, hp };
+    case "prize":
+      // No fight, so no HP spent: what its relics give, scored as an elite's relic is.
+      x["prize"] = 1;
+      if ((def.does.relics ?? 0) > 0) scaled(eliteRelicFeatures(game, at, p), 1, x);
+      return { x, hp };
   }
+}
+
+/**
+ * The HP an enemy costs in a fight: its moves' hits on the mean, each turn of a fight as long as the census's (PlayRates
+ * `turns`). What a flag adds to a later fight is priced so, from the content's own numbers.
+ */
+function enemyCost(game: Game, enemy: string, rates: PlayRates): number {
+  const def = game.content.enemies[enemy as keyof typeof game.content.enemies];
+  if (def === undefined || def.pattern.actions.length === 0) return 0;
+  const hits = (effect: Effect): number =>
+    effect.reduce((t, op) => t + (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? op.amount * op.times : op.op === "if" ? Math.max(hits(op.then), hits(op.else)) : 0), 0);
+  return (def.pattern.actions.reduce((t, a) => t + hits(a.effect), 0) / def.pattern.actions.length) * rates.turns;
+}
+
+/**
+ * What walking past a stop of `kind` costs the act's last fight (harness unit HR-A: on the map's fixture plan each hard
+ * fight walked past is one more enemy at the boss, and a planner that scored only the stops it took routed round them
+ * and lost 48% of Hard runs where a random route lost 28%): the enemies the `passed` flag of its case adds to the act's
+ * boss (a slot of its, or of a wave's, held by the flag, rule 105), priced by `enemyCost`, on the mean over the cases
+ * the kind deals. Nothing for a kind whose cases set no flag a boss reads.
+ */
+function passedCost(game: Game, act: number, kind: string, rates: PlayRates): number {
+  const rules = game.content.map;
+  const d = rules?.kinds[kind];
+  if (rules?.passed === undefined || d === undefined || d.does.does !== "fight") return 0;
+  const pool = kindPools(game, act as ActNo, rules).get(kind) ?? [];
+  const a = game.content.acts.find((x) => x.act === act);
+  if (pool.length === 0 || a === undefined) return 0;
+  const bosses = [a.boss.fallback, ...a.boss.variants.map((v) => v.case)].flatMap((c) => (game.content.cases[c] === undefined ? [] : [game.content.cases[c]!]));
+  const adds = (flag: string): number =>
+    Math.max(0, ...bosses.map((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].filter((slot) => slot.ifFlag === flag).reduce((t, slot) => t + enemyCost(game, slot.enemy, rates), 0)));
+  return pool.reduce((t, c) => t + (rules.passed![c] === undefined ? 0 : adds(rules.passed![c]!)), 0) / pool.length;
+}
+
+/**
+ * What walking past stops costs as the route walks past them: the HP their flags add to the act's last fight
+ * (`passedCost`), read as an elite lead's risk is (eliteRisk's cost, and the death it adds), on the census's last fights
+ * at the HP the route has there, with what earlier stops of the route already added. Nothing when nothing is added, so
+ * a map whose stops set no flag a boss reads is planned as before.
+ */
+function passingFeatures(hp: number, before: number, extra: number, rates: PlayRates): Features {
+  if (extra <= 0) return {};
+  const q = rates.loss?.["boss"];
+  const loss = q === undefined || q.length === 0 ? [0] : q;
+  const death = (added: number): number => loss.filter((x) => x + added >= hp).length / loss.length;
+  return { eliteCost: extra / 10, eliteDeath: death(before + extra) - death(before) };
 }
 
 /**
  * Going on to `stop`: its own features, then the best route on from it to the last fight, each row on counted by
  * `ROUTE_AHEAD` (a route is scored by the policy's weights, so the bot weighs the whole act ahead as it weighs a day's
- * leads). The HP each stop is met with is carried along the route (`stopFeatures`). Routes are walked once a stop and
- * an HP, so a long map costs no more than its stops times its HP.
+ * leads). The HP each stop is met with is carried along the route (`stopFeatures`), and so is what the stops a route
+ * walks past add to the act's last fight (`passedCost`), scored at the step that walks past them
+ * (`passingFeatures`). Routes are walked once a stop, an HP and an added cost, so a long map costs no more than its
+ * stops times those.
  */
 export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: string, p: RunPolicy): Features {
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const onFrom = new Map<string, string[]>();
   for (const [a, c] of map.paths) onFrom.set(a, [...(onFrom.get(a) ?? []), c]);
+  const cost = new Map<string, number>();
+  const passing = (kind: string): number => {
+    let c = cost.get(kind);
+    if (c === undefined) cost.set(kind, (c = passedCost(game, b.act ?? game.content.acts[0].act, kind, p.rates)));
+    return c;
+  };
+  // Going to `id` walks past the rest of its row, each stop not yet behind the player.
+  const walkedPast = (id: string): number => {
+    const s = byId.get(id);
+    return s === undefined ? 0 : map.stops.filter((o) => o.row === s.row && o.id !== id && o.been === undefined).reduce((t, o) => t + passing(o.kind), 0);
+  };
   const memo = new Map<string, { readonly x: Features; readonly v: number }>();
-  const best = (id: string, hp: number): { readonly x: Features; readonly v: number } => {
-    const key = `${id}@${Math.round(hp)}`;
+  /** The route on through `id`, reached at `hp` with `added` already added to the last fight, and walking past `extra` more to reach it. */
+  const via = (id: string, hp: number, added: number, extra: number): { readonly x: Features; readonly v: number } => {
+    const c = best(id, hp, added + extra);
+    const x = { ...c.x };
+    scaled(passingFeatures(hp, added, extra, p.rates), 1, x);
+    return { x, v: dot(p.weights, x) };
+  };
+  const best = (id: string, hp: number, added: number): { readonly x: Features; readonly v: number } => {
+    const key = `${id}@${Math.round(hp)}@${Math.round(added)}`;
     const known = memo.get(key);
     if (known !== undefined) return known;
     const s = byId.get(id)!;
     const here = stopFeatures(game, b, s.kind, s.row, map.rows, hp, p);
     let on: { readonly x: Features; readonly v: number } | null = null;
     for (const n of onFrom.get(id) ?? []) {
-      const c = best(n, here.hp);
+      const c = via(n, here.hp, added, walkedPast(n));
       if (on === null || c.v > on.v) on = c;
     }
     const x = { ...here.x };
@@ -551,7 +624,7 @@ export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: str
     memo.set(key, out);
     return out;
   };
-  return byId.has(stop) ? best(stop, b.hp).x : {};
+  return byId.has(stop) ? via(stop, b.hp, 0, walkedPast(stop)).x : {};
 }
 
 /**

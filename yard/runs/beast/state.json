@@ -156,25 +156,25 @@
       }
     },
     "T3": {
-      "status": "running",
-      "round": 2,
+      "status": "done",
+      "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.)",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts fit by their words, on six open asks of core. But rows this stage must meet are contradicted in the document's own simulation: a deck of plain cards of a route deck's size beats every route deck on fights, bosses, health and crowds at Act 2's and Act 3's sizes, and the player who plays every card wins 95 to 99% with it, so no route breaks the game and quiet is not scarce once a deck holds bars (finding 1; LN13, B5.16-own-turn); one card, Steel Bars, lifts the starter far more than any other; holding a whole room and pressing play thirty times earns a trophy (finding 2; L76); a card that draws is worth less than a card that does nothing (finding 3; L26). Round 3 is LN32's.)",
       "work": [
         "several"
       ],
-      "run": "wf_ac25d5cc-88f",
-      "started": "2026-12-10T19:08:48.444Z",
-      "progress": "2026-12-10T19:08:48.444Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-10T22:15:41.462Z",
+      "progress": "2026-12-11T02:07:38.977Z",
+      "merged": "ad4099f204dd99ab3fcb1dd9c68c71445b545363",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -194,7 +194,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -202,15 +202,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_d8a25220-761",
+      "started": "2026-12-11T03:16:13.980Z",
+      "progress": "2026-12-11T04:59:30.960Z",
+      "merged": "760c3c57170d47f0f5b45057bca8087109e56e19",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -221,35 +221,37 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-11T03:16:13.980Z",
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (1)"
+        ]
       }
     },
     "T5": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_5b239ded-bfa",
+      "started": "2026-12-11T05:01:08.538Z",
+      "progress": "2026-12-11T05:12:19.050Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

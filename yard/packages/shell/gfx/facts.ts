@@ -10,7 +10,7 @@
 // `page.evaluate` sends its source into the page. Everything else here is a pure function of a fact file: the verdicts
 // the frames pass prints and the screen checks read (harness/checks/screen/screen.ts reads version 1 and 2 alike).
 
-import type { GamePageFacts, PageKind, WordKind } from "../src/page.ts";
+import type { GamePageFacts, PageKind, StageProbe, WordKind } from "../src/page.ts";
 
 /** Bumped when the shape of a fact file or what the walker reads changes; part of every cache key. */
 export const FACTS_VERSION = 2;
@@ -95,6 +95,11 @@ export type ControlFact = {
   readonly why: readonly string[] | null;
   /** Its words' drawn size in window pixels, or null with no words. */
   readonly font: number | null;
+  /**
+   * The words a player reads on it: its own visible text runs, a screen reader's left out (a label clipped to a pixel is
+   * not seen). Absent in a file read before the walker read it.
+   */
+  readonly said?: string;
 };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
@@ -213,7 +218,33 @@ export type MapPartFact = {
   readonly shown: boolean;
   /** A box that clips it scrolls: the player can move the map to it. */
   readonly scrolls: boolean;
+  /**
+   * A stop's marks as drawn (page.ts `ATTR.stopMark`, by `ATTR.markOf`): what each marks (`left`, `waits`), the count it
+   * shows, whether it is seen (shown and inside the window), and its words. Absent on a path, and in a file read before
+   * the walker read them.
+   */
+  readonly marks?: readonly { readonly mark: string; readonly n: number | null; readonly seen: boolean; readonly words: string }[];
 };
+
+/**
+ * A part of the frame's dress as drawn (page.ts `ATTR.dress`): which part, where, the words a player reads on it and the
+ * kinds the word counter files them under, and each way it would pass for something to press: it is a control or holds
+ * one, the pointer turns to a hand over it, or it is drawn in a control's own fill and frame.
+ */
+export type DressFact = {
+  readonly part: string;
+  readonly box: Box;
+  readonly shown: boolean;
+  readonly words: string;
+  readonly kinds: readonly string[];
+  readonly pressable: readonly string[];
+};
+
+/**
+ * A line said over the stage (page.ts `ATTR.caption`): its words, how many, its box, and what of the fight it stands
+ * over: `intent:<figure>`, `status:<figure>`, `plate:<figure>`, `card:<uid>`, `control:<id>`.
+ */
+export type CaptionFact = { readonly words: string; readonly tokens: number; readonly box: Box; readonly over: readonly string[] };
 
 /** What the walker reads off one page. */
 export type PageRead = {
@@ -230,7 +261,19 @@ export type PageRead = {
   readonly numbers: readonly NumberFact[];
   /** The run's map as drawn: every element that draws a stop or a path. Absent in a file read before the walker read it. */
   readonly map?: { readonly stops: readonly MapPartFact[]; readonly paths: readonly MapPartFact[] };
+  /** The frame's dress and the lines said over the stage, as drawn. Absent in a file read before the walker read them. */
+  readonly dress?: readonly DressFact[];
+  readonly captions?: readonly CaptionFact[];
+  /**
+   * The figures the stage draws now (`__yard.stage()`): each by its id and pose, its drawn height in window pixels (its
+   * picture's own outline, the breath it is drawn at included, times every scale round the page) and how opaque it is.
+   * Absent on a page with no stage, and in a file read before the walker read them.
+   */
+  readonly stage?: { readonly figures: readonly StageFigureFact[] };
 };
+
+/** A figure the stage draws, as `PageRead.stage` holds it. */
+export type StageFigureFact = { readonly id: string; readonly pose: string; readonly h: number; readonly alpha: number };
 
 /** One fact file: one frame at one size of the grid. */
 export type FrameFacts = PageRead & {
@@ -463,7 +506,13 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const eOwn = eh !== null && el.contains(eh);
     const edge = { at: [ex, ey] as const, by: hitOf(eh, eOwn || eh === null || eh.closest("[data-veil]") !== null ? null : { id: covered, el }), own: eOwn };
     const mh = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const mOwn = mh !== null && el.contains(mh);
+    // A card of its own row laid over its middle is a fan, not a cover: the row leaves each card's edge in sight.
+    const mine = el.getAttribute("data-card-zone");
+    const ofRow = (h: Element | null) => {
+      const c = h?.closest("[data-card-uid]") ?? null;
+      return c !== null && c !== el && c.getAttribute("data-card-zone") === mine;
+    };
+    const mOwn = mh !== null && (el.contains(mh) || (edge.own && ofRow(mh)));
     const coveredBy: Hit[] = [];
     if (!edge.own && edge.by !== null && !edge.by.veil) pushHit(coveredBy, edge.by);
     if (!mOwn && mh !== null && mh.closest("[data-veil]") === null) pushHit(coveredBy, hitOf(mh, { id: covered, el })!);
@@ -742,12 +791,98 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     // A straight path drawn in SVG has no width or no height: its geometry, not its stroke, is its box.
     return { id, kind, words: cut(words, 120), box: boxOf(r), clip: clipName(c.byWindow, c.byAncestor), shown: shownOf(el) && r.width + r.height > 0, scrolls };
   };
+  // A stop's marks are drawn beside it (a stop walked past fades, its mark does not): read by the stop they name.
+  const marksOf = (id: string) =>
+    [...document.querySelectorAll("[data-stop-mark]")]
+      .filter((el) => el.getAttribute("data-mark-of") === id)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        const c = clipOf(r, el);
+        const n = el.getAttribute("data-mark-n");
+        return { mark: el.getAttribute("data-stop-mark") ?? "", n: n === null ? null : Number(n), seen: shownOf(el) && r.width * r.height > 0 && clipName(c.byWindow, c.byAncestor) === "none", words: cut(squash([el.textContent ?? "", el.getAttribute("aria-label") ?? "", el.getAttribute("data-tip") ?? ""].join(" ")), 120) };
+      });
   const map = {
-    stops: [...document.querySelectorAll("[data-stop]")].map((el) => mapPart(el, el.getAttribute("data-stop")!, el.getAttribute("data-stop-kind"))),
+    stops: [...document.querySelectorAll("[data-stop]")].map((el) => {
+      const id = el.getAttribute("data-stop")!;
+      const marks = marksOf(id);
+      return { ...mapPart(el, id, el.getAttribute("data-stop-kind")), ...(marks.length === 0 ? {} : { marks }) };
+    }),
     paths: [...document.querySelectorAll("[data-path]")].map((el) => mapPart(el, el.getAttribute("data-path")!, null)),
   };
 
-  return { page, game, controls, cards, text, overlays, intents, statuses, plates, numbers, map };
+  // ---- The words a player reads on each control: its own visible runs (page.ts; `screen.dress` reads a fight's). A run
+  // in clear ink, or ink nearly clear, is on the page and read by no one (the HP check: END TURN's words made
+  // transparent beside its picture passed as said).
+  const clearInk = (c: string): boolean => {
+    const m = c.match(/[\d.]+/g);
+    return /^rgba/.test(c) && m !== null && m.length >= 4 && Number(m[3]) < 0.25;
+  };
+  const saidOf = controls.map((): string[] => []);
+  text.forEach((t, j) => {
+    const at = controlOf(textEls[j]!);
+    if (at !== null && t.tokens.length > 0 && !clearInk(t.colour)) saidOf[at]!.push(t.text);
+  });
+  const controlsSaid = controls.map((c, i) => ({ ...c, said: cut(saidOf[i]!.join(" "), 60) }));
+
+  // ---- The frame's dress and the lines said over the stage (page.ts ATTR.dress, ATTR.caption).
+  const paint = (el: Element) => {
+    const st = getComputedStyle(el);
+    const clear = (c: string) => c === "transparent" || /rgba\([^)]*,\s*0\)$/.test(c);
+    return { fill: clear(st.backgroundColor) ? null : st.backgroundColor, frame: parseFloat(st.borderTopWidth) > 0 && st.borderTopStyle !== "none" && !clear(st.borderTopColor) ? st.borderTopColor : null, cursor: st.cursor };
+  };
+  // A control's own look, from every enabled control drawn with a fill and a frame (none of the dress).
+  const looks = new Set<string>();
+  for (const el of controlEls) {
+    if (el.closest("[data-dress]") !== null || (el as HTMLButtonElement).disabled === true) continue;
+    const p = paint(el);
+    if (p.fill !== null && p.frame !== null) looks.add(`${p.fill}|${p.frame}`);
+  }
+  const textOf = (el: Element): readonly number[] => text.flatMap((_, j) => (el.contains(textEls[j]!) ? [j] : []));
+  const dress = [...document.querySelectorAll("[data-dress]")].map((el) => {
+    const runs = textOf(el);
+    const pressable: string[] = [];
+    if (controlOf(el) !== null || el.querySelector(CONTROL) !== null) pressable.push("it is a control, or holds one");
+    for (const e of [el, ...el.querySelectorAll("*")]) {
+      const p = paint(e);
+      if (p.cursor === "pointer" && !pressable.includes("the pointer turns to a hand over it")) pressable.push("the pointer turns to a hand over it");
+      if (p.fill !== null && p.frame !== null && looks.has(`${p.fill}|${p.frame}`) && !pressable.includes("it is drawn in a control's fill and frame")) pressable.push("it is drawn in a control's fill and frame");
+    }
+    return {
+      part: el.getAttribute("data-dress") ?? "",
+      box: boxOf(el.getBoundingClientRect()),
+      shown: shownOf(el),
+      words: cut(runs.map((j) => text[j]!.text).join(" "), 80),
+      kinds: [...new Set(runs.filter((j) => text[j]!.tokens.length > 0).map((j) => String(text[j]!.kind)))],
+      pressable,
+    };
+  });
+  const meets = (a: Box, b: Box) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  const fightParts: { readonly id: string; readonly box: Box }[] = [
+    ...intents.map((x) => ({ id: `intent:${x.of}`, box: x.box })),
+    ...statuses.map((x) => ({ id: `status:${x.owner}`, box: x.box })),
+    ...plates.map((x) => ({ id: `plate:${x.of}`, box: x.box })),
+    ...cards.filter((x) => x.rendered && !x.ghost).map((x) => ({ id: `card:${x.uid}`, box: x.box })),
+    ...controls.filter((x) => x.shown && x.rendered && x.box.w > 0).map((x) => ({ id: `control:${x.id}`, box: x.box })),
+  ];
+  const captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")].filter(shownOf).map((el) => {
+    const box = boxOf(el.getBoundingClientRect());
+    const runs = textOf(el);
+    return { words: cut(runs.map((j) => text[j]!.text).join(" "), 120), tokens: runs.reduce((n, j) => n + text[j]!.tokens.length, 0), box, over: [...new Set(fightParts.filter((x) => meets(x.box, box)).map((x) => x.id))] };
+  });
+
+  // ---- The stage's figures as drawn now: their heights, from the stage's own probe (its boxes are in design pixels).
+  const stage = ((): { figures: StageFigureFact[] } | null => {
+    try {
+      const probe = (window as unknown as { __yard?: { stage?: () => StageProbe | null } }).__yard?.stage?.() ?? null;
+      if (probe === null) return null;
+      const k = page.app?.k ?? 1;
+      return { figures: probe.figures.flatMap((f) => (f.box === null ? [] : [{ id: f.id, pose: f.pose, h: Math.round(f.box.h * k * 10) / 10, alpha: f.alpha }])) };
+    } catch {
+      return null;
+    }
+  })();
+
+  return { page, game, controls: controlsSaid, cards, text, overlays, intents, statuses, plates, numbers, map, dress, captions, ...(stage === null ? {} : { stage }) };
 }
 
 // ---------------------------------------------------------------------------

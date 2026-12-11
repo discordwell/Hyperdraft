@@ -1,6 +1,7 @@
-// Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09; round 3, 2026-12-10). `course` is the
-// defining module and `noise` the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract
-// is docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
+// Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09; round 3, 2026-12-10; round 4,
+// 2026-12-10, which builds T3's rounds 5 and 6 with LN92's five changes). `course` is the defining module and `noise`
+// the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract is
+// docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
 //
 // Keys keep the last story's words (`fell`, `salt`, `hall`, `stowe`, a tuning's `fellDark`): no player reads a key, and
 // LN12 keeps the title and the hook out of every identifier. What a player reads takes this world's words (synthesis,
@@ -39,14 +40,35 @@ export const TIER_NAMES = ["wood", "stone", "bluesilver", "lake-iron", "roots-me
 // ---- a card's course data: `mech.course` on a card definition (section 3) ---------------------------------------
 
 /**
- * What a card is on the course. `stands` and `spike` are built when the Work reaches them and keep their block. An
- * `edge` is what Temper raises (a tool that hits: Pick, Mattock, Sledge, Chisel); Drive Home is a `move` from round 4,
- * so Temper does not raise it.
+ * What a card is on the course. `stands` and `spike` are built when the Work reaches them and keep their block (one with
+ * `beside` keeps it only for the Work it is built in). An `edge` is what Temper raises (a tool that hits: Pick, Mattock,
+ * Sledge, Chisel); Drive Home is a `move` from round 4, so Temper does not raise it.
  */
 export type CourseKind = "edge" | "move" | "stands" | "spike";
 
-/** The plan's archetypes (section 8). Core's `Archetype` names the first game's, so delve's is course data. */
-export type DelveArchetype = "edge" | "mason" | "lamplight" | "lode";
+/**
+ * The plan's archetypes (section 8, 17.2). Core's `Archetype` names the first game's, so delve's is course data. Three
+ * hold a road (`Road`): `cairn` (Drive Home and the Cairn, round 5), `mason` (Raise the Fold and the Drystone Wall),
+ * `edge` (Temper and the worked edges). `lamplight` and `lode` hold cards and no road.
+ */
+export type DelveArchetype = "cairn" | "edge" | "mason" | "lamplight" | "lode";
+export const DELVE_ARCHETYPES: readonly DelveArchetype[] = ["cairn", "edge", "mason", "lamplight", "lode"];
+
+/** The three roads (round 5; LN44, LN71, LN73): each a scaler whose count is a kind the player lays. */
+export type Road = Extract<DelveArchetype, "cairn" | "mason" | "edge">;
+export const ROADS: readonly Road[] = ["cairn", "mason", "edge"];
+
+/**
+ * A kind of thing a road's scaler counts while it stands on the course (round 5, 2.4, 6.1): a card says which it is by
+ * `feeds` (the Cairn `cairn`, the Drystone Wall `wall`), and a scaler's op names the kind it reads by `count`. So A3 can
+ * add a second card to a kind with no change to the Work. Temper's count is no fed kind: it is the worked edges laid in
+ * a Work (`WORKED`).
+ */
+export type FeedKind = "cairn" | "wall";
+export const FEED_KINDS: readonly FeedKind[] = ["cairn", "wall"];
+
+/** Temper's count (round 5): edges laid in the Work whose instance tier is above the starter's (standing.ts `isWorked`). */
+export const WORKED = "worked";
 
 /** Where a card reaches on the course (2.4): the block after its last block, or every block to its right. Nothing points left. */
 export type Where = "next" | "right";
@@ -68,12 +90,13 @@ export type CourseOp =
   /** Hit foes for a size. */
   | { readonly op: "hit"; readonly who: Who; readonly size: Size }
   /**
-   * Hit foes for a size, `risingTimes(n)` times, where n is the things standing on the course as it fires
-   * (`standingCount`, course/standing.ts): once for the first thing, twice more for the second, three times more for the
-   * third (1, 3, 6, 10 sizes), never less than once (Drive Home; synthesis 2.4, 6.1, promise 25; T3 round 4, LN44,
-   * LN62). Nothing else adds to it: not a card laid before it, not the row's length.
+   * Hit foes for a size, `base + rise(c)` times, where c is the things of kind `count` standing on the course as it
+   * fires (course/standing.ts `driveTimes`): Drive Home is `{ count: "cairn", base: 1 }`, so 1, 2, 4, 7, 11 sizes for
+   * 0 to 4 Cairns (round 5; synthesis 2.4, 6.1, promise 25; LN44, LN71). A thing built to its left in the same Work
+   * counts; one laid to its right does not yet. Nothing else adds to it: not a card laid before it, not the row's length,
+   * not any other thing standing.
    */
-  | { readonly op: "hitStanding"; readonly who: Who; readonly size: Size }
+  | { readonly op: "hitStanding"; readonly who: Who; readonly size: Size; readonly count: FeedKind; readonly base: number }
   /** Hit foes for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number }
   /** Wren gains Guard. */
@@ -92,10 +115,22 @@ export type CourseOp =
   | { readonly op: "stone"; readonly who: Who; readonly size: Size }
   /** While this stands, every foe is lit (Lampstone, Light the Room). */
   | { readonly op: "light" }
-  /** Edges there fire the spike's own number times `per` tiers higher (Temper). */
-  | { readonly op: "edgeTier"; readonly at: Where; readonly per: number }
-  /** Every wall mends the spike's own number times `per` more, and hits `who` for what it mends (Raise the Fold). */
-  | { readonly op: "foldMend"; readonly per: number; readonly who: Who }
+  /**
+   * Temper (round 5, round 6, LN92 (4); synthesis 2.4, 6.1, promise 29): edges fire `temperTiers` higher, read from the
+   * worked edges laid this Work (`count` is always `WORKED`). In the Work it is set it stands on its block and reads and
+   * raises the edges to its right, by the tuning's `temperSet`; from the next Work it stands beside the course (its card's
+   * `beside`) and, as each Work starts, reads every worked edge laid in the row and raises every edge laid. One Temper
+   * counts, the largest; it grows by nothing (`SpikeData.grows` 0). Its reach is where it stands, so the op names none.
+   */
+  | { readonly op: "edgeTier"; readonly count: typeof WORKED }
+  /**
+   * Raise the Fold (round 5, round 6; synthesis 2.4, 6.1, promise 28): while it stands on the course, not flat, every
+   * wall mends `foldSteps` times the Fold's own M more and strikes `who` for what it mends; `count` is the kind it
+   * reads (`wall`) and `from` the wall its count pays from (2: steps 0, 1, 3, 6 for 1 to 4 walls). A drystone wall built
+   * to its right while it stands strikes at once (the tuning's `foldFresh`). One Fold counts, the largest; it grows by
+   * nothing (`SpikeData.grows` 0).
+   */
+  | { readonly op: "foldMend"; readonly who: Who; readonly count: FeedKind; readonly from: number }
   /** `n` ore is shaken loose into the pack: ore dug, not the seam's (Struck Lode). */
   | { readonly op: "loose"; readonly n: number }
   /** While this stands, each ore dug from the seam also hits `who` for `per` (Struck Lode). */
@@ -105,8 +140,12 @@ export type CourseOp =
 export type WallData = { readonly health: Size; readonly mend: Size };
 
 /**
- * A spike (section 8): it stands, fires at every Work with no further act, adds `grows` to its own number with no top,
- * and rings. Its ring is one noise a Work (`ring`), or the loose ore it shakes loose (`ore`, Struck Lode).
+ * A spike (section 8): it stands (on its block, or beside the course), fires at every Work with no further act, has no
+ * top, and rings. A spike either grows or counts, never both and never neither (round 5; `check` holds it): Light the
+ * Room and Struck Lode add `grows` (1) to their own number at every fire; Raise the Fold and Temper have `grows` 0 and an
+ * op that reads a count (`foldMend`, `edgeTier`). Its ring is one noise (`ring`), or the loose ore it shakes loose
+ * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper when
+ * set and in each later Work it raises an edge (the tuning's `temperRings`).
  */
 export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" };
 
@@ -114,6 +153,15 @@ export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" 
 export type CourseCardData = {
   readonly kind: CourseKind;
   readonly arch?: DelveArchetype;
+  /** The kind a road counts this card as while it stands (round 5): the Cairn `cairn`, the Drystone Wall `wall`. */
+  readonly feeds?: FeedKind;
+  /**
+   * After the Work it is built in, it stands beside the course: it holds no block, still lights if it is a light, and
+   * fires as each later Work starts, before block 1 (standing.ts `goesBeside`). The Lampstone (T5 r1; every place's
+   * from T3 round 3) and Temper (round 5). Light the Room keeps its block (LN99, 2026-12-11: measured against LN88, its
+   * block is not what it costs). `false` says the same as absent.
+   */
+  readonly beside?: boolean;
   /** On the seam's face it digs this many times D in place of its ops (Pick 1, Mattock 2). */
   readonly digs?: number;
   /** It leaves the fight when it fires (2.6). */
@@ -165,7 +213,7 @@ export type Built = {
   readonly card: string;
   /** Its instance tier as it was built. */
   readonly tier: Tier;
-  /** Its first block; -1 once it stands beside the course and holds no block (a Lampstone after the Work it is laid, in every place under `lampFree`). */
+  /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone and Temper after the Work they are set). */
   at: number;
   /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
   width: number;
@@ -173,7 +221,11 @@ export type Built = {
   health: number;
   /** A wall at no health lies flat (2.5); what its block does then is the tuning's `wallFlat`. */
   flat: boolean;
-  /** A spike's number (Temper, Fold, Shine, Lode); 0 for anything else. */
+  /**
+   * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
+   * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldSteps`), so its `n` stays 0. 0 for
+   * anything else.
+   */
   n: number;
 };
 
@@ -282,8 +334,9 @@ export type WorkPort = {
   readonly emit: (ev: CourseEvent, n: number, about?: About) => void;
   /**
    * The Work fired the card `card` (a uid) standing or laid at block `at`, at tier `tier`, for its `times`th time this
-   * Work (from 1). Called once a fire, in block order. The forecast (each block's "what fires here, at which tier",
-   * promise 3) and the text game read it from a dry run; the real port ignores it.
+   * Work (from 1). Called once a fire, in block order; a thing beside the course fires first, as the Work starts, with
+   * `at` -1 (round 4 of T4: Temper and Light the Room fire from there). The forecast (each block's "what fires here, at
+   * which tier", promises 3 and 30) and the text game read it from a dry run; the real port ignores it.
    */
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
@@ -293,11 +346,15 @@ export type WorkPort = {
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
 export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
 
-/** What the Work reads besides the state, the row and the port: the place, the tuning and each card's course data. */
+/**
+ * What the Work reads besides the state, the row and the port: the place, the tuning, each card's course data, and the
+ * starter's tier (core `Tuning.starterTier`), above which an edge is worked (Temper's count, round 5).
+ */
 export type WorkRules = {
   readonly place: Place;
   readonly t: CourseTuning;
   readonly data: (card: string) => CourseCardData;
+  readonly starterTier: Tier;
 };
 
 /** The Work: fires the course once, left to right, laid cards and built things alike (2.3). Mutates `c`. */
@@ -324,6 +381,7 @@ export const COURSE_EVENTS = {
   widened: "the course gained blocks (n: how many)",
   rimed: "blocks froze (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
+  beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
   nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
@@ -394,7 +452,7 @@ export type CourseTuning = {
   readonly draw: "over" | "fixed";
   readonly drawOver: number;
   readonly drawFixed: number;
-  /** Built things drawn first into a fight's first hand, in the shuffle's order (2.12; LN23 (1), F7). */
+  /** Built things drawn first into a fight's first hand: a spike before any other, then the shuffle's order (2.12, round 6; LN23 (1), F7). */
   readonly firstHand: number;
   /** A flat wall "keeps" its block, "leaves" the course (round 1), or keeps it "open" to be laid over (LN23 (1), F9). */
   readonly wallFlat: "keeps" | "leaves" | "open";
@@ -421,7 +479,9 @@ export type CourseTuning = {
   /**
    * A built Lampstone frees its block from the next turn and stands beside the course, still lighting: the light costs no
    * course block after its Work (LN23 (2)'s bolder arm, which T5 r1 closed fork fell-light on; every place's rule from
-   * T3 round 3, LN53, so it asks no place). False: it keeps its block, fork fell-light's arm lamp-keeps-its-block.
+   * T3 round 3, LN53, so it asks no place). False: it keeps its block, fork fell-light's arm lamp-keeps-its-block. It
+   * reads a thing that stands with `beside` (the Lampstone); a spike's `beside` (Temper) is its card's
+   * alone (standing.ts `goesBeside`).
    */
   readonly lampFree: boolean;
   /** A hit on a lit foe fires this many tiers higher (LN23 (2), a bolder arm; 0 as decided). */
@@ -432,6 +492,28 @@ export type CourseTuning = {
   readonly forgeOre: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
+  // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
+  /**
+   * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step
+   * ("whole", as decided), for its own base mend ("base", arm strike-base), or not at all ("none", round 6's reading).
+   */
+  readonly foldFresh: "whole" | "base" | "none";
+  /** The Fold's steps for its counted walls k: "rising" k(k+1)/2 (as decided), "square" k*k (arm fold-squares). */
+  readonly foldShape: "rising" | "square";
+  /** While a Fold stands, Topple hits for the walls' health times (1 + this times the walls thrown): 0 as decided (arm topple-fold: 1). */
+  readonly toppleFold: number;
+  /** Temper's tiers a step: an edge fires `temperPer` times rise(k) higher (3 as decided; arm two-a-step: 2). */
+  readonly temperPer: number;
+  /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
+  readonly temperRings: boolean;
+  /** An edge is worked above the starter's tier ("worked", as decided) or at the place's own metal or better ("place", arm bar-by-place). */
+  readonly temperBar: "worked" | "place";
+  /**
+   * What Temper lifts in the Work it is set, k the worked edges to its right (LN92 (4); LN74: a first-Work kill is
+   * allowed, stays rare, and no rule forbids it): "fewer" one step fewer, rise(k - 1) (as decided, between the two
+   * read); "waits" nothing (round 6; never); "whole" rise(k) (round 5; often).
+   */
+  readonly temperSet: "fewer" | "waits" | "whole";
 };
 
 export type NoiseTuning = {

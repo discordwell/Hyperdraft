@@ -9,13 +9,17 @@
 // holder `--held` names; `--bind` writes or rebinds the row of a note already in the file, or of a part of one. A
 // note written with no holder says that it has no row and how to give it one.
 //
+// Whose note it is has no default (harness unit HR-C): `--by owner` or `--by maintainer`, or nothing is written. It
+// defaulted to the owner, so the merge's maintainer's notes in a report's command list (harness-HP.md: the beast's T3
+// and T7 steps) were written as the owner's words. Refused, the command is printed back whole, with `--by maintainer`.
+//
 // A row is every game's lesson unless `--alone` says why it is this game's alone (BRIEF 5.27, row LN20). And the
 // owner's words a maintainer files have no place but a row: `--by maintainer` with `--quote` must give `--mark` and
 // `--held`, and its row is every game's; a maintainer's note that cites the owner with no `--quote` is refused. The
 // third game's LN13 and LN14 carried the second game's scaling words into it as late notes alone, so no later game
 // had them.
 //
-//   pnpm yard note --game <id> [--by owner|maintainer] [--quote "<the owner's words about the game>"]
+//   pnpm yard note --game <id> --by owner|maintainer [--quote "<the owner's words about the game>"]
 //                  [--mark <mark> [--held "<holder>" [--carry <stage>,<stage>]]] [--binding kept|loose]
 //                  [--alone "<why it is this game's alone>"] [--placed <stage, check or path>] [--id <row id>]
 //                  "<the row, one sentence>"
@@ -69,6 +73,18 @@ export function maintainerRefusal(n: { readonly by: string; readonly quote: stri
   return null;
 }
 
+/**
+ * Why a note with no `--by` is refused, with its command made whole: there is no default, since a maintainer's note
+ * taken as the owner's reads as his words (a stop page's "you said", a send-back's warrant) and nothing says otherwise.
+ */
+export function byRefusal(argv: readonly string[]): string {
+  const quoted = (a: string): string => (/^[\w@%+=:,./-]+$/.test(a) ? a : `"${a.replace(/(["\\$`])/g, "\\$1")}"`);
+  const at = argv.indexOf("--game");
+  const cut = at < 0 ? 0 : Math.min(argv.length, at + 2);
+  const whole = ["pnpm", "yard", "note", ...argv.slice(0, cut), "--by", "maintainer", ...argv.slice(cut)].map(quoted).join(" ");
+  return `say whose note this is with --by: --by maintainer for yours (a step for a stage, or with --mark and --held a row for every game), --by owner for his own words, which go through intake (pnpm yard note apply). There is no default: it was the owner, and the maintainer's notes of a report's commands were written as his words. Yours, made whole: ${whole}`;
+}
+
 export async function main(argv: readonly string[]): Promise<number> {
   if (argv[0] === "apply") return ((await import("../intake/cli.ts")) as { main(a: readonly string[]): Promise<number> }).main(argv.slice(1));
   const { values, positionals } = parseArgs({
@@ -76,7 +92,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     allowPositionals: true,
     options: {
       game: { type: "string" },
-      by: { type: "string", default: "owner" },
+      by: { type: "string" },
       quote: { type: "string" },
       mark: { type: "string" },
       binding: { type: "string" },
@@ -96,7 +112,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const usage = () => {
-    console.error('usage: pnpm yard note --game <id> [--by owner|maintainer] [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --list');
+    console.error('usage: pnpm yard note --game <id> --by owner|maintainer [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --list');
     return 2;
   };
   const game = values.game;
@@ -155,6 +171,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     const rule = positionals.join(" ").trim();
     if (!rule) return usage();
+    if (values.by === undefined) {
+      console.error(`yard note: ${byRefusal(argv)}; nothing was written`);
+      return 2;
+    }
     if (values.held !== undefined && mark === undefined) {
       console.error("yard note: --held binds a row, which needs its --mark");
       return 2;
@@ -192,6 +212,15 @@ export async function main(argv: readonly string[]): Promise<number> {
         console.error(`yard note: ${(e as Error).message}; nothing was written`);
         return 2;
       }
+    }
+    // A late note written again to the same stage, in the same words, is the note already there: a second was read twice
+    // by every running stage and carried twice by every pending brief (the HP check).
+    const flat = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g, " ").trim();
+    const again = values.id === undefined ? readLateNotes(dir).find((n) => n.by === values.by && flat(n.rule) === flat(rule) && flat(n.quote) === flat(values.quote) && (n.mark ?? null) === (values.mark ?? null) && (n.placed ?? null) === (values.placed ?? null)) : undefined;
+    if (again !== undefined) {
+      if (!values.json) console.log(`yard note: ${again.id} is this note already, in the same words and placed the same; nothing was written`);
+      if (values.held !== undefined) await bound(again.id, undefined);
+      return 0;
     }
     const row = appendLateNote(dir, game, {
       ...(values.id ? { id: values.id } : {}),

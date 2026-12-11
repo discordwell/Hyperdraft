@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cardLabel, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -32,8 +32,12 @@ type Names = {
   flagName(id: string): string | null;
 };
 
-/** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
-function leadGone(title: string, why: string): string {
+/**
+ * "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122),
+ * whose reason is told in the game's words for a fight won (ask delve T5-chassis-words-r6: "its case is already closed"
+ * was the first game's word on the second game's board).
+ */
+function leadGone(title: string, why: string, w: Words): string {
   switch (why) {
     case "vanish":
       return `${title} goes cold and is gone.`;
@@ -42,7 +46,7 @@ function leadGone(title: string, why: string): string {
     case "consequence":
       return `${title} goes cold, with a consequence.`;
     case "closedRoute":
-      return `${title} is gone: its case is already closed.`;
+      return `${title} is gone: its ${w.fight} is already ${w.passed}.`;
     case "pushedOut":
       return `${title} is pushed off the full board.`;
     default:
@@ -135,6 +139,13 @@ function said(line: Line, before: Observation, after: Observation, w: Words): st
   }
   const who = line.who;
   return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
+}
+
+/** Rule 184: the bystanders who leave, named as the screen before named them. */
+function leaving(who: readonly string[], before: Observation): string {
+  const people = before.screen.view === "encounter" ? before.screen.stage.people : [];
+  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? p);
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
 /** Rules 176, 180, 182: why a wave comes in, in a few words. */
@@ -426,9 +437,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.line !== null) lines.push(said(e.line, before, after, w));
         break;
       }
-      case "defeated":
-        lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
+      case "defeated": {
+        const how = defeatHow(e);
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
         break;
+      }
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
@@ -454,9 +467,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
         else if (e.added < 0 && !inSpend) heldOut = true;
         break;
-      case "stepFilled":
+      case "stepFilled": {
         lines.push(`${n.step(e.step)} is filled.`);
+        // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
+        if (e.line !== undefined) lines.push(said(e.line, before, after, w));
+        // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
+        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before)}.`);
         break;
+      }
       case "rewritten":
         lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
@@ -501,10 +519,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "day":
+        // A map's scenes of the row the day comes to are said by the screen after this step, which shows them (text.ts).
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;
       case "leadGone":
-        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why));
+        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why, w));
         break;
       case "runEnded":
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");

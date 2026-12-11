@@ -92,3 +92,40 @@ describe("a game's words for the chassis's text", () => {
     expect(storyStartsWord({ storyStarts: "once the first fight is won" })).toBe("once the first fight is won");
   });
 });
+
+describe("the second game's sixth round of chassis words (asks delve T5-chassis-words-r6)", () => {
+  it("says why a lead is gone in the game's own words for a fight won, and the first game's as before", async () => {
+    const { noirWords } = await import("@yard/content-noir");
+    const gone = [{ e: "leadGone", lead: "his_folk", title: "His Folk", why: "closedRoute" }] as never;
+    const told = (words: Partial<Words>) => {
+      const before = fight(words);
+      return narrate(gone, before, copy(before));
+    };
+    expect(told({ fight: "fight", passed: "won" })).toEqual(["“His Folk” is gone: its fight is already won."]);
+    expect(told(noirWords)).toEqual(["“His Folk” is gone: its case is already closed."]);
+  });
+
+  it("names the move a held piece stops and says what stops it, never quoting the move whole", async () => {
+    const { game: scaffold } = await import("../../../harness/scaffold/content/index.ts");
+    const { actionId, flagId, newRun, observe, seed } = await import("@yard/core");
+    const shield = flagId("scaffold_shield");
+    const dummy = Object.values(scaffold.content.enemies)[0]!;
+    const blow = { op: "attack", amount: 6, times: 1 } as const;
+    const swing = { id: actionId("swing"), name: "Swing", effect: [{ op: "if", cond: { cond: "flag", flag: shield, set: true }, then: [], else: [blow] }], how: "fist" } as const;
+    const g = {
+      ...scaffold,
+      content: {
+        ...scaffold.content,
+        flags: { [shield]: { id: shield, name: "The shield", meaning: "You have the shield that takes the Dummy's swing." } },
+        enemies: { ...scaffold.content.enemies, [dummy.id]: { ...dummy, pattern: { ...dummy.pattern, actions: [swing, dummy.pattern.actions[1]!], opener: [], then: { kind: "cycle", order: [swing.id] } } } },
+      },
+    } as never as typeof scaffold;
+    const state = newRun(g, { seed: seed(4), difficulty: "regular" });
+    const held = { ...state, run: { ...state.run, flags: [shield] } };
+    const line = renderObservation(observe(g, held)).split("\n").find((l) => l.startsWith("  Scaffold Dummy"))!;
+    expect(line).toMatch(/; Swing does nothing now: you have the shield that takes the Dummy's swing$/);
+    expect(line).not.toContain("“");
+    // Without the piece the move is told as before.
+    expect(renderObservation(observe(g, state))).toContain("intends Swing: 6 damage, unless you have the shield");
+  });
+});

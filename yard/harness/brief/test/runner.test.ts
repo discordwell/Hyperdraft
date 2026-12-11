@@ -158,7 +158,7 @@ describe.skipIf(!existsSync(WF_REVIVE))("a stage through the runner, with stub a
       rerun.workflow.args,
       agent({
         // The owner says something while the integrator works; the integrator reads the file before it finishes.
-        before: (c) => void (nameOf(c) === "integrator" && yardNote(2.75, "--mark", "instruction", "--binding", "kept", "Every unit's paths are named in its commit.")),
+        before: (c) => void (nameOf(c) === "integrator" && yardNote(2.75, "--by", "owner", "--mark", "instruction", "--binding", "kept", "Every unit's paths are named in its commit.")),
         takes: (row, c) => row === "LN1" && nameOf(c) === "integrator",
       }),
     );
@@ -183,7 +183,7 @@ describe.skipIf(!existsSync(WF_REVIVE))("a stage through the runner, with stub a
     const t2 = workflowOf((await advance(3)).launches.find((l) => l.stage === "T2")!);
     const third = stub.nextRunId();
     await advance(4, { launched: [["T2", third]] });
-    await yardNote(4.5, "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own.");
+    await yardNote(4.5, "--by", "owner", "--mark", "instruction", "--binding", "kept", "Every enemy has a picture of its own.");
     expect((await advance(4.75)).notes).toEqual([]);
     expect(await advanceExit(4.75)).toBe(0);
 

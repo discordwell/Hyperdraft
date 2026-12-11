@@ -4,11 +4,11 @@
 // (game.soak.test.ts) plays whole runs by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, newRun, observe, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
+import type { CardDef, Difficulty, EventBlock, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cloneState, foundTier, legalAction, newRun, observe, rollCardOffer, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
-import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
@@ -16,14 +16,15 @@ import { FIGHTS, fightId } from "../content/fights.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
+import { SEEDS } from "../content/seeds.ts";
 import { isNight } from "../mechanics/course/data.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { courseText } from "../mechanics/course/words.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
-import type { CourseCaseData, NoiseCaseData, Place } from "../mechanics/types.ts";
-import { TIER_NAMES } from "../mechanics/types.ts";
+import type { CourseCaseData, CourseCardData, CourseState, NoiseCaseData, Place, Road } from "../mechanics/types.ts";
+import { COURSE, ROADS, TIER_NAMES } from "../mechanics/types.ts";
 
 /** A small seeded generator: the same seed types the same commands. */
 function typist(n: number): () => number {
@@ -285,4 +286,104 @@ describe("the probe pack", () => {
     }
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
   });
+});
+
+// T4 round 4 (T3 rounds 5 and 6 with LN92; synthesis 16.0 items 9 and 14, 16.2 promises 31, 33 and 34): the first
+// morning's seeds as data, the two growing spikes offered again, and the whole-run reading that waits on T5.
+
+/** What each road's scaler counts (types.ts `FeedKind` and `WORKED`): the Cairns, the drystone walls, the worked edges. */
+const ROAD_COUNT: Readonly<Record<Road, string>> = { cairn: "cairn", mason: "wall", edge: "worked" };
+
+/**
+ * The rolls promise 33 reads on each difficulty: over a thousand, the count 16.0 item 14 names (LN92 (1) turned its
+ * reading: both are offered).
+ */
+const OFFER_ROLLS = 1200;
+const OFFER_TIERS = ["normal", "elite", "boss"] as const;
+
+/**
+ * Promise 33's offer, as a function of the game: how often each card is offered over `OFFER_ROLLS` reward rolls on a
+ * difficulty, a third each at a fight's, an elite's and a boss's tier, on one run's state, as a fight's close rolls them.
+ */
+function offered(g: Game, difficulty: Difficulty): ReadonlyMap<string, number> {
+  const run = cloneState(newRun(g, { seed: seed(33), difficulty })).run;
+  const seen = new Map<string, number>();
+  for (let i = 0; i < OFFER_ROLLS; i++)
+    for (const o of rollCardOffer(g, run, `offer/promise33-${difficulty}-${i}` as RngKey, OFFER_TIERS[i % OFFER_TIERS.length]!)) seen.set(o.card, (seen.get(o.card) ?? 0) + 1);
+  return seen;
+}
+
+/** The two growing spikes' offers on each difficulty, `[difficulty, card, times offered]`. */
+const spikesOffered = (g: Game) =>
+  (["regular", "hard"] as const).flatMap((d) => {
+    const seen = offered(g, d);
+    return (["lightroom", "lode"] as const).map((k) => [d, k, seen.get(kindId(k)) ?? 0] as const);
+  });
+
+/** A copy of the pack whose two growing spikes take the rarity no reward offers (core's `special`): round 6's rule. */
+function withdrawn(g: Game): Game {
+  const cards = { ...g.content.cards };
+  for (const k of ["lightroom", "lode"] as const) cards[kindId(k)] = { ...cards[kindId(k)]!, rarity: "special" } as CardDef;
+  return { ...g, content: { ...g.content, cards } };
+}
+
+const flatEvents = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flatEvents(x.children) : [x]));
+
+/** One Work through the engine on the pack: `payload` is the row as the text game types it after `endTurn:`. */
+function worked(s: GameState, payload: string): { readonly state: GameState; readonly events: readonly GameEvent[] } {
+  const l = legalAction(game, s, `endTurn:${payload}`);
+  if (l === null) throw new Error(`endTurn:${payload} is not legal`);
+  const r = step(game, s, l.action, { events: true });
+  if (!r.ok) throw new Error(r.rejected.reason);
+  return { state: r.state, events: flatEvents(r.events as readonly EventBlock[]) };
+}
+
+describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 5 and 6, LN92)", () => {
+  it("promise 31: the first morning's three seeds are a Drive Home, Raise the Fold and Temper, in that order, one a road, each its road's scaler, at the starter's tier", () => {
+    expect(SEEDS.map((sd) => [sd.road, sd.cards])).toEqual([["cairn", ["drive"]], ["mason", ["fold"]], ["edge", ["temper"]]]);
+    expect([...SEEDS.map((sd) => sd.road)].sort()).toEqual([...ROADS].sort());
+    for (const sd of SEEDS)
+      for (const k of sd.cards) {
+        const data = (game.content.cards[kindId(k)] as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[COURSE] as CourseCardData;
+        // Its road is its archetype, and one of its operations reads the road's count.
+        expect([sd.road, k, data.arch, data.ops.some((op) => "count" in op && op.count === ROAD_COUNT[sd.road])]).toEqual([sd.road, k, sd.road, true]);
+      }
+    // A seed is given at the starter's tier, as every card a run finds is (core `foundTier`).
+    expect(foundTier(game)).toBe(game.content.tuning.starterTier);
+  });
+
+  it.todo("promise 31: the choice itself, after the first fight won: Keld offers the three seeds, Wren takes one, and its card is in the deck at the next fight (waits on A1's run layer)");
+
+  it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {
+    for (const [d, k, n] of spikesOffered(game)) expect([d, k, n > 0]).toEqual([d, k, true]);
+  });
+
+  // Regression: round 6 of the mechanic withdrew both from the rewards; LN92 (1) puts them back as round 5 built them.
+  it("break: a pack whose two growing spikes take the rarity no reward offers (round 6's rule), caught by promise 33's offer example", () => {
+    const planted = spikesOffered(withdrawn(game));
+    expect(planted.map(([d, k, n]) => [d, k, n])).toEqual([["regular", "lightroom", 0], ["regular", "lode", 0], ["hard", "lightroom", 0], ["hard", "lode", 0]]);
+  });
+
+  // Section 3's row, as round 5 built it (LN80: Struck Lode stays as it is): at each Work Lode +1, every foe takes 3 for
+  // each point, one ore is shaken loose, and its ring is that ore falling. Laid on the Great Tor's course, then left to
+  // fire on its own.
+  it("promise 33: a deck that takes Struck Lode plays it as round 5 built it: at each Work its number rises by one, every foe takes 3 a point, one ore falls loose and rings", () => {
+    let s = encounterState(game, { caseId: fightId(7), difficulty: "regular", soured: false, deck: (["lode", "brace", "brace", "brace", "brace", "brace"] as const).map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, 7);
+    if (s.screen.screen !== "encounter") throw new Error("fight 7 did not open");
+    const lode = s.screen.enc.piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("lode"))!.uid;
+    const seen: (readonly [number, number, number, readonly number[], number])[] = [];
+    for (let w = 1; w <= 3; w++) {
+      const r = worked(s, w === 1 ? `${lode}@0` : "");
+      s = r.state;
+      if (s.screen.screen !== "encounter") throw new Error(`the fight ended at Work ${w}`);
+      const c = s.screen.enc.mech![COURSE] as unknown as CourseState;
+      const own = c.built.find((b) => b.uid === lode)!;
+      const onFoes = [...new Set(r.events.flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : [])))];
+      const rang = r.events.filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "rang").length;
+      seen.push([w, own.n, c.loose, onFoes, rang]);
+    }
+    expect(seen).toEqual([1, 2, 3].map((w) => [w, w, w, [3 * w], 1]));
+  });
+
+  it.todo("promise 34: a road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken (LN84), and no test fails a road because more copies of its own kind do not lift it (LN75). A whole-run reading and no unit test: waits on T5, which reads it on the built module");
 });

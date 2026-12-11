@@ -2288,19 +2288,19 @@
    "why": "the plan retires this flag (STORY.md 6.3, 8.4); the run's kit reads the pieces instead; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:22",
+   "key": "yard/packages/client/src/run/Ledger.tsx:48",
    "old": "THE HARROW LEDGER",
    "new": "THE HARROW LEDGER",
    "why": "the newspaper's masthead, taught on the cobbler's paper in Act 1"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:14",
+   "key": "yard/packages/client/src/run/Ledger.tsx:17",
    "old": "MAYOR HALE DEAD AT 71",
    "new": "ASHWORTH TRUST CLOSES ITS DOORS",
    "why": "the plan's headline (STORY.md 7.4), set on the painted band"
   },
   {
-   "key": "yard/packages/client/src/run/Ledger.tsx:14:2",
+   "key": "yard/packages/client/src/run/Ledger.tsx:17:2",
    "old": "HEART FAILURE",
    "new": "ALDERMAN ASHWORTH MISSING",
    "why": "the second line under the headline: what the plan's 'Nobody found Ashworth' said, in a newspaper's words; the boss's close shows his gloves in the dust"
@@ -2462,7 +2462,7 @@
    "why": "Ashworth's move that fills the rival (the plan's 'The Long Night'), named to match the rival His reflection steps out"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:300",
+   "key": "yard/packages/client/src/run/set-words.ts:367",
    "old": null,
    "new": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
    "why": "painted on the roll in front at the Reading Room's close: Dot on it, unpaid, and Augie as her witness, legible at a glance (STORY.md 5.3)"
@@ -2474,7 +2474,7 @@
    "why": "painted at the foot of every October page in the Recorder's ledger as the second beat opens; the Recorder says whose it is"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:296",
+   "key": "yard/packages/client/src/run/set-words.ts:363",
    "old": null,
    "new": "LOTTIE BRANDT",
    "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close"

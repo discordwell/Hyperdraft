@@ -167,7 +167,10 @@ export type DelayOp = { readonly op: "delay"; readonly effect: Effect };
 export type TopdeckOp = { readonly op: "topdeck"; readonly n: number };
 /** V13: you choose up to n cards from your hand, one at a time, and each is Exhausted (rule 6). Pauses. */
 export type ExhaustFromHandOp = { readonly op: "exhaustFromHand"; readonly n: number };
-/** V14: takes n boxes off the rival's meter, never below 0; nothing with no meter or a full one (rule 61). */
+/**
+ * V14: takes n boxes off the rival's meter, never below 0; nothing with no meter. A full meter goes down too, and its
+ * result never happens again (rule 61; Her Mark 4b ruling 9). A card's, or a Scene's drain (rule 60, OPS_ALLOWED_IN.scene).
+ */
 export type MeterOp = { readonly op: "meter"; readonly n: number };
 /** V16: the next card you play this turn has Both (rule 7) for that play. */
 export type GiveBothOp = { readonly op: "giveBoth" };
@@ -183,10 +186,13 @@ export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; r
  */
 export type MendOp = { readonly op: "mend"; readonly amount: Amount; readonly target: SelOf<"self" | "named"> };
 /**
- * An enemy's word to a game's module (X4b; mechanic.ts Mechanic.enemyOp): `ev` and `n` are the module's, which does
- * them and words them ("rimes 1 block"). The engine names none. A move need not hit to reach a module.
+ * A word to a game's module: an enemy's (X4b; mechanic.ts Mechanic.enemyOp), or a card's (ask T3-card-mech;
+ * Mechanic.cardOp). `ev` and `n` are the module's, which does them and words them ("rimes 1 block", "put up 3 bars").
+ * The engine names none. A move need not hit to reach a module. On a card, `n` may grow with a count core keeps (an
+ * enemy's takes a whole number), and `target` makes the card aimed (rule 71): it needs a target, the module hears it,
+ * and the operation does nothing once that enemy is gone (rule 70).
  */
-export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: number };
+export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: Amount; readonly target?: SelOf<"chosen"> };
 /**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
@@ -285,6 +291,11 @@ const PASSIVE = [
   "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols",
 ] as const satisfies readonly OpKind[];
 
+/** An enemy's intent's operations (a Scene's are these and `meter`). */
+const INTENT = [
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if",
+] as const satisfies readonly OpKind[];
+
 /**
  * Which slot of content may use which operations. The type system does not
  * enforce this (an `if` holds any Effect); the content lint does, using this
@@ -295,11 +306,13 @@ const PASSIVE = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
   ],
   passive: PASSIVE,
   spent: PASSIVE,
-  intent: ["attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if"],
+  intent: INTENT,
+  /** A Scene's actions: an enemy's, and `meter`, rule 60's drain (Sluice Gate Nine's water going down). */
+  scene: [...INTENT, "meter"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

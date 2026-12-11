@@ -1,0 +1,71 @@
+-- Turn 1 (Wren 70); hand: wall, wall, chisel, drive, mattock, grain, lamp
+   Block 1: Drystone Wall fires at bluesilver.
+   Drystone Wall stands on block 1.
+   Block 2: Drystone Wall fires at bluesilver.
+   Drystone Wall stands on block 2.
+   Block 3: Mattock fires at bluesilver.
+   The Mason 1 takes 18.
+   Block 5: Chisel fires at bluesilver.
+   Chisel on block 5: nothing is in the next block for it to change.
+   The Mason 1 takes 8.
+   The Mason 1: you take 14.
+   The Mason 1: you take 14.
+   Turn 2.
+   You draw Pick (bluesilver), Raise the Fold (bluesilver), Brace (bluesilver), Rubble, Cairn (stone), Drystone Wall (bluesilver), Swing Through (stone).
+-- Turn 2 (Wren 42); hand: pick, fold, brace, rubble, cairn, wall, swing
+   Block 1: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 1 mends 8.
+   Block 2: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 2 mends 8.
+   Block 3: Raise the Fold fires at bluesilver.
+   Raise the Fold stands on block 3.
+   Raise the Fold on block 3 rings: 1 noise.
+   Block 4: Swing Through fires.
+   Block 5: Drystone Wall fires at bluesilver.
+   Drystone Wall stands on block 5.
+   The Mason 1 takes 56.
+   Block 5: Drystone Wall fires again at bluesilver.
+   Drystone Wall on block 5 mends 56.
+   The Mason 1 takes 56.
+   The Mason 1: Stair Watch 2 arrives (HP 65).
+   Turn 3.
+   You draw Pick (bluesilver).
+   The discard pile is shuffled into a new draw pile of 10.
+   You draw Rubble, Swing Through (stone), Read the Grain (stone), Lampstone (stone), Drive Home (bluesilver), Cairn (stone).
+-- Turn 3 (Wren 42); hand: pick, rubble, swing, grain, lamp, drive, cairn
+   Block 1: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 1 mends 56.
+   The Mason 1 takes 56.
+   Block 2: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 2 mends 56.
+   The Mason 1 takes 56.
+   Block 3: Raise the Fold fires at bluesilver.
+   Raise the Fold on block 3 rings: 1 noise.
+   Raise the Fold on block 3 mends 56.
+   The Mason 1 takes 56.
+   Block 4: Swing Through fires.
+   Block 5: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 5 mends 56.
+   The Mason 1 takes 56.
+   Block 5: Drystone Wall fires again at bluesilver.
+   Drystone Wall on block 5 mends 56.
+   The Mason 1 takes 56.
+   The Mason 1 is defeated.
+   Drystone Wall on block 5 takes 14.
+   Stair Watch 2: you take nothing of 14: 0 into Guard, 14 taken by your walls, 0 off your HP.
+   Turn 4.
+   You draw Chisel (bluesilver), Brace (bluesilver), Mattock (bluesilver), Pick (bluesilver).
+   The discard pile is shuffled into a new draw pile of 7.
+   You draw Drive Home (bluesilver), Lampstone (stone), Cairn (stone).
+-- Turn 4 (Wren 42); hand: chisel, brace, mattock, pick, drive, lamp, cairn
+   Block 1: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 1 mends 56.
+   Stair Watch 2 takes 56.
+   Block 2: Drystone Wall fires at bluesilver.
+   Drystone Wall on block 2 mends 56.
+   Stair Watch 2 takes 56.
+   Stair Watch 2 is defeated.
+   Fight won on turn 4.
+   You heal 12, to 54.
+   +100 gold, 100 in all.
+== ended on screen reward, Wren 54

@@ -5,13 +5,13 @@
 // Fighter style, where you have your status conditions under your
 // character"). No names and no words: each part's words are its tooltip.
 
-import type { Statuses } from "@yard/core";
+import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
-import { STATUS_CHIP_H, StatusChip, Sym } from "../shared/ui/Sym.tsx";
+import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { blockTip, statusKind } from "./chips.ts";
@@ -90,6 +90,13 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
   );
 }
 
+/** Rule 188: an enemy's trait in its status row (Her Mark 4b, K5), from turn 1: its glyph, its name and meaning the tooltip. */
+function TraitPart(props: { readonly trait: TraitView; readonly u: number; readonly reduced: boolean }) {
+  const t = props.trait;
+  const tip = useTip({ title: t.name, line: t.says }, { reduced: props.reduced });
+  return <TraitChip id={t.id} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
+}
+
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
 export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
@@ -104,10 +111,13 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
  * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
  * chip it changes. `extra` follows (Augie's Drunk chip and marks).
  */
-export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean }) {
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly traits?: readonly TraitView[] }) {
   const ghost = props.ghost ?? {};
   return (
     <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: STATUS_CHIP_H * props.u, alignItems: "center" }}>
+      {(props.traits ?? []).map((t) => (
+        <TraitPart key={`trait-${t.id}`} trait={t} u={props.u} reduced={props.reduced} />
+      ))}
       {STATUSES.flatMap((s) => {
         const now = props.statuses[s];
         const then = ghost[s];

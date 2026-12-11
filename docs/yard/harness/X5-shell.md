@@ -126,6 +126,62 @@ did not start skips instead.
 - **The title and new-run pages.** No CONTINUE for a run that has ended; each difficulty has its tooltip; the new-run
   page says when a new run gives up a saved one. The run bar's settings button has its tooltip.
 
+**Grown at the third game's style (HP-B, 2026-12-10): the frame and its dress** (ask T6-video-bar; the third game's
+screen is dressed as a video its hero hosts).
+
+Which part is whose, by one rule a later game applies: **what a screen check must read is the shell's part, or is
+declared to the shell; pure dress is the skin's and the client's.** A check reads numbers, words at rest, controls, lines
+said over the fight and the window a stage or a scene stands in, so those are drawn by the shell's parts from what the
+game declares. A picture, a colour, a shape, a ruled line and a control's own drawing carry none of these, so the skin
+and the client draw them as they like, in the shell's slots.
+
+| What the third game's frame shows | Whose | How |
+|---|---|---|
+| The host's face at the bar's left | the shell's slot, the game's picture | `BarDress.face`, an art key (a stand-in until painted), ringed in the frame's mark |
+| Dress items: a glyph, a number, one short word | the shell's | `BarDress.items` (`DressItem`): each its own block of words, counted at rest, no tooltip, no focus, nothing to press; a number that counts the run's state names its engine field (`field`), held to `FactsTable.truth` |
+| The act as the video's chapter | the game's | `RunBar.middle`, any node |
+| The Route line of three parts | the shell's | `BarDress.progress` (`ProgressLine`): one word and its parts, each filled by its share of the run; it fires nothing |
+| The stage in a rounded window on a page | the shell's, declared by the game | `GameClient.frame` (`Frame`: the window's rect at each box, its radius): the shell draws the page and the window's line in the skin's frame inks and clips the stage to it; the game lays its pages out inside it |
+| A scene's picture and lines in that window | the shell's | `SceneWindow` (ui/Frame.tsx): the picture over its lines as captions; the run's introduction is drawn in it when the game has a frame, and a game's own panel (an act's close) may use it |
+| A caption over the stage | the shell's | `Captions` (ui/Caption.tsx, game.ts `Caption`): who says it, then the line, a line of words (`data-words="line"`, as the first game's line bubble), at most `CAPTION_WORDS` |
+| End turn as the game's own drawing, with the plain words End turn | the drawing is the skin's, the words the control's | the control stays an `ActionButton` whose words a player reads; the template draws `Dress.endTurn` over its words |
+| The frame's inks | the skin's | `ShellTokens.frame` (optional): the page, the window's line, the mark, the progress trough, the caption's fill and text |
+
+What the checks read of it (`screen.dress`, row L61-dress, at T7, G2, G4, J1, F1 and F6): every dress part carries
+`data-dress` (`face`, `item`, `progress`) and every caption `data-caption`; the facts walker reads each part's words, the
+kinds the counter files them under and each way it would pass for a control (it is one or holds one, the pointer is a
+hand over it, it is drawn in a control's own fill and frame), each caption's words and what of the fight it covers, and
+each control's own words. The check fails a dress part that passes for a control, a dress word the words at rest do not
+count, a caption over an intent, a status, a plate, a card or a control or longer than twelve words, and an enabled
+control that moves a fight on with no words of its own. A dress word counts toward the fight's words at rest like any
+screen word; the progress line is no control, so nothing fires from it.
+
+How far a skin may go before a check stops it: any picture in the face's slot, any glyphs and jokes in the dress items,
+any inks, any radius and gutter of the window, captions anywhere clear of the fight's parts, and the end-turn control
+drawn as anything with its words on it. Stopped: a dress item drawn or made as a button (`screen.dress-pressable`), its
+word filed where the counter skips it (`screen.dress-uncounted`), a caption on an intent or a card or past twelve words
+(`screen.caption-over`, `screen.caption-long`), the end turn's words hidden behind its drawing
+(`screen.unsaid-control`). Both are shown on the frame's fixture game, `games/stub-frame`, dressed loudly and, with
+`?dress=over`, one step past the line (`packages/shell/gfx/input/dress.spec.ts`).
+
+A game without a frame or dress is drawn as before, markup for markup: the template reads `harness/scaffold/client/dress.tsx`
+(`DRESS = null`), and `viewsOf(dress)` gives a game's pages dressed. A control drawn outside the dress that takes no
+action is not caught by these checks: the dress is what a game declares.
+
+**Grown for the third game's map and hand (HR-B, 2026-12-10).** Each part is the shell's or the template's, and each is
+shown on a fixture: `games/stub-plan` is the map fixture's settled plan (`games/stub-map/content/plan.ts`: scenes by
+row, a prize stop, hard fights that leave a flag the last fight reads) drawn by the client template itself.
+
+| What | Whose | How |
+|---|---|---|
+| A scene the run plays as it comes to a row of its map | the template, with the shell's `ScenePanel` (ui/Frame.tsx) | `Views.over` while the observation holds `run.map.scenes`: one picture at a time in the frame's window (or the page under the bar), its lines by who says them, CONTINUE; the slice counts the pictures gone on from and every step starts again; the page under any panel is inert. `FactsTable.scenes` states them (page.ts `SceneFacts`); `screen.scene-shown` (row B5.14-scene-shown) fails a stated scene not drawn and a game whose content declares scenes and records no page that plays one |
+| What a route left behind | the shell's `RunMap`, the template's `behind.ts` | `MapStopFacts.left` on a stop walked past whose case set a flag a fight reads, `.waits` (a count) on the act's last fight, from the map's `been`, the case's name and the run's flags; drawn beside the stop (`data-stop-mark`, `data-mark-of`, `data-mark-n`) in the game's glyphs (`RunMap.marks`), never faded with it; the count stands in the run bar (`left-behind`). `screen.map-shows-ahead` reads the marks, and the game's content against the declared map |
+| A relic offered and held | the shell's `ThingOffer`, `ThingHeld` (ui/Offer.tsx) | its picture (`relic/<id>`), its name and what it does, the button that takes it, LEAVE beside; held relics stand in both run bars |
+| A hand larger than a row of whole cards | the shell's `handRow` (ui/hand.ts), Card `spine` | past what stands side by side the row fans: every card but the last by its spine (cost and glyph, no word), at least `SPINE_LEAST` wide, the cards narrower only past what the row holds (eighteen at 1024 by 768 in the template); the whole face over the row while pointed at, focused or picked (the template's peek); a first touch on a spine picks the card, a second plays it. The gesture driver presses a control where it is seen (gfx/drive.ts `seenPoint`) |
+| A stage too small to read | the walker, `screen.figure-size` | the walker records the stage's figures' drawn heights (`PageRead.stage`); the tallest on a fight stands at least half the art check's figure band (rows 430 to 880 of 1080), 20.8% of the screen (row L57-figure-size) |
+| A filled dress | the template's `clientWith(dress)` | a game that fills `DRESS` gets its pages dressed and its window handed to the shell (`GameClient.frame`) |
+| The input loop on a new game's slice | the shell's specs | `dress.spec` reads any framed game's own dress (the frame fixture's exact dress and its `?dress=over` only where the game says it plants them, `__yard.game.dressPlants`); a scene may follow the introduction; no spec acts on a page under a panel (it goes on from it, or picks another frame) |
+
 ## 3. What T7 of a game does
 
 The recipe a game's graphics stage follows once X5 has landed:
@@ -138,7 +194,9 @@ The recipe a game's graphics stage follows once X5 has landed:
    pages and its fight on a row draw the game's pack with stand-ins.
 4. Fill the views, one at a time, each drawn by `pnpm gfx --game <id>`: the fight's table (its own layout, from the
    shell's cards, plates, chips and drag), the run layer, the stage scene, the beats of the game's own events, the
-   skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page.
+   skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page. A game whose
+   screen is dressed (a video, a stage play) fills `DRESS` in its copy of `dress.tsx` and gives its skin the frame's
+   inks; `games/stub-frame/client/index.tsx` is the worked example.
 5. Gate on the six screen checks: `pnpm gfx:input --game <id>` writes the resize record, then
    `pnpm yard check --stage T7 --game <id>`.
 

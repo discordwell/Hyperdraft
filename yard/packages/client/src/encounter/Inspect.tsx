@@ -80,7 +80,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
         <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
           {e.hp}/{e.maxHp}
         </span>
-        <StatusRow statuses={e.statuses} u={u} reduced exposedFresh={e.exposedFresh} />
+        <StatusRow statuses={e.statuses} u={u} reduced exposedFresh={e.exposedFresh} traits={e.traits ?? []} />
       </div>
       {i !== null && (
         <div data-inspect-now="true" style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>

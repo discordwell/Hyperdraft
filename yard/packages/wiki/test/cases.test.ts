@@ -121,6 +121,14 @@ describe("case facts", () => {
   });
 });
 
+describe("the late case's page (rule 107; Her Mark 4b, R2)", () => {
+  it("says it is reached as Act 2's late case on day 11, and by no lead", () => {
+    const late = noir.content.acts.find((a) => a.act === 2)?.lateCase;
+    expect(late).toBeDefined();
+    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107)."]);
+  });
+});
+
 describe("flag facts", () => {
   const facts = new Map(flagFacts(noir).map((f) => [f.id as string, f]));
 

@@ -161,7 +161,9 @@ export const told: Readonly<Record<string, Told>> = {
   },
   "a2.down-nine": {
     opening: { by: "nell", text: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives." },
-    lines: [],
+    lines: [
+      { by: "miner", text: "Turn that lamp out. They don't like the light down here." },
+    ],
     close: { by: "narrator", text: "" },
   },
   "a2.day5": {
@@ -213,7 +215,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a2.rosa": {
     opening: { by: "rosa", text: "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?" },
     lines: [],
-    close: { by: "rosa", text: "The city pays those special police double what strikebreakers get." },
+    close: { by: "rosa", text: "That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get." },
   },
   "a2.hill-account": {
     opening: { by: "dot", text: "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who." },
@@ -221,8 +223,10 @@ export const told: Readonly<Record<string, Told>> = {
     close: { by: "night_man", text: "It all goes out again on Monday, to the mayor's campaign." },
   },
   "a2.last-call": {
-    opening: { by: "bouncer", text: "Coat room's closed, pal." },
-    lines: [],
+    opening: { by: "rosa", text: "Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do." },
+    lines: [
+      { by: "bouncer", text: "Coat room's closed, pal." },
+    ],
     close: { by: "rosa", text: "Take it with you. I never saw it." },
   },
   "a2.furnace": {

@@ -9,7 +9,7 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
@@ -82,7 +82,15 @@ export type GameEvent =
    * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge.
    */
   | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null }
-  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /**
+   * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
+   * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
+   * drawn down where it stood, as a kill is, and told apart from one by this field, the narration (`Words.caged`) and the
+   * observation (`EncounterView.caged`). Read the three ways back with `defeatHow`. A field and not a third `how`, so a
+   * client whose tables name the two ways is unchanged (the first game's).
+   */
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled"; readonly caged?: undefined }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged: true }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
@@ -107,7 +115,11 @@ export type GameEvent =
    * out to be placed as the next beat opens), and the held symbols after, real ones in rule 1's order and wilds.
    */
   | { readonly e: "held"; readonly added: number; readonly symbols: readonly Sym[]; readonly wilds: number }
-  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
+  /**
+   * `line`: the step's own line (rule 175, CaseStepDef.line), said as it fills, absent when it has none or its enemy
+   * speaker is gone. `leaves`: the bystanders whose `until` is this step, who leave the picture now (rule 184).
+   */
+  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly line?: Line; readonly leaves?: readonly PersonId[] }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   /**
    * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2
@@ -132,7 +144,8 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
-  | { readonly e: "day"; readonly act: ActNo; readonly day: number }
+  /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
+  | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }
   /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
   /** `title`: the lead as the board showed it, for narration after it has left the board. */
@@ -151,6 +164,13 @@ export type GameEvent =
   | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
 
 /**
+ * A scene of an act's map (content `MapRules.scenes`) as it plays: the run has come to its row, and it plays there
+ * whatever stop is taken, these pictures as the flags chose them. Carried on the row's `day` event, so a client's table
+ * of event kinds needs no new row.
+ */
+export type MapSceneShown = { readonly scene: string; readonly panels: readonly EndingPanel[] };
+
+/**
  * A picture of a cutscene as chosen (ActDef.closing, opening or ending), and its lines in order (none, one or two), each with its speaker
  * named as the screen names them. A line of the hero's is his narration (`narrated`), shown plain as the intro's
  * panels show theirs, not quoted as a speaker's (Her Mark's court: "I swore to what I'd witnessed...").
@@ -158,6 +178,12 @@ export type GameEvent =
 export type EndingPanel = { readonly panel: string; readonly lines: readonly { readonly name: string; readonly says: string; readonly narrated?: true }[] };
 
 export type GameEventKind = GameEvent["e"];
+
+/** The three ways an enemy leaves a fight (rule 58; ask T3-caged): killed at 0, fled, or caged alive by a module. */
+export type DefeatHow = "killed" | "fled" | "caged";
+
+/** A `defeated` event's way: its `how`, or "caged" for one a module caged. */
+export const defeatHow = (e: Extract<GameEvent, { readonly e: "defeated" }>): DefeatHow => (e.caged === true ? "caged" : e.how);
 
 export type BlockKind =
   | "play"

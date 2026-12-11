@@ -96,20 +96,22 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
   const ring = withNamedTuning(pack, "ring-and-a-half");
   const temper = pack.content.cards[kindId("temper")] as CardDef;
 
+  // Temper's ring words are T4 round 4's (it rings as it is laid, and at each later Work it lifts an edge); the merge of
+  // the trunk into the T5 lane (2026-12-11) moved these tests from round 3's "It makes 1 noise at every Work" to them.
   it("F4's guard: as decided, Temper's words and its ring line say 1 noise", () => {
-    expect(cardText(pack, temper, 1)).toContain("It makes 1 noise at every Work");
+    expect(cardText(pack, temper, 1)).toContain("It makes 1 noise when you lay it");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"]);
     expect(workLines(s, `${inHand(s, "temper", pack)[0]}@0`, pack)).toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring line do not say 1 noise", () => {
-    expect(cardText(ring, temper, 1)).not.toContain("It makes 1 noise at every Work");
+    expect(cardText(ring, temper, 1)).not.toContain("It makes 1 noise when you lay it");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     expect(workLines(s, `${inHand(s, "temper", ring)[0]}@0`, ring)).not.toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring say one and a half, and the count after its ring says 1.5", () => {
-    expect(cardText(ring, temper, 1)).toContain("It makes 1.5 noise at every Work.");
+    expect(cardText(ring, temper, 1)).toContain("It makes 1.5 noise when you lay it");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     const payload = `${inHand(s, "temper", ring)[0]}@0`;
     expect(workLines(s, payload, ring)).toContain("Temper on block 1 rings: 1.5 noise.");
@@ -118,8 +120,8 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
 
   it("F4: under ring-and-a-half, Struck Lode's falling ore is not said to be heard as dug ore is", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
-    expect(cardText(pack, lode, 1)).toContain("That ore makes 1 noise, as dug ore does.");
-    expect(cardText(ring, lode, 1)).toContain("That ore makes 1.5 noise.");
+    expect(cardText(pack, lode, 1)).toContain("The ore it shakes loose makes 1 noise, as dug ore does.");
+    expect(cardText(ring, lode, 1)).toContain("The ore it shakes loose makes 1.5 noise.");
   });
 });
 
@@ -190,28 +192,22 @@ describe("F6: every lead the board lists can be followed", () => {
 
 // Players model-b (A L64, L70, L79), model-c (finding 3), model-d (lines 15, 16, 66, 67) and first-timer-a (surprise
 // 10): synthesis 2.11 says a foe that repeats its moves opens every fight on the first of them, so a first turn in the
-// dark can be answered by a player who looks; nothing on the screen says so. The moves line's "which is next is not
-// seen" is the chassis's (ask T5-moves-first-turn); the dark's own line is the module's.
+// dark can be answered by a player who looks; nothing on the screen said so. The lane mended it with a sentence under the
+// dark's line; the trunk mended it in the chassis (LN94: the content's `firstMoveShown`, ask T5-moves-first-turn), whose
+// moves line marks the first move next on the opening turn, so the merge of 2026-12-11 dropped the sentence and these
+// tests read the mark. After the opening turn the mark is course.test's (promise 27, the text game's half).
 describe("F7: the first turn in the dark says which move comes first", () => {
   const hisFolk = FIGHTS.find((f) => f.place === "hall")!;
 
   it("F7's guard: His Folk opens in the Old Country's dim starlight with every intent hidden and the moves listed in order", () => {
     const text = screen(packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard"), pack);
     expect(text).toContain("intent hidden");
-    expect(text).toContain("Moves: Strike, Two Blows, Close Ranks over and over");
+    expect(text).toMatch(/Moves: Strike( \(next\))?, Two Blows, Close Ranks over and over/);
   });
 
-  it("F7: on His Folk's first turn with no light, the screen says that a foe whose moves repeat starts with the first of them", () => {
+  it("F7: on His Folk's first turn with no light, the moves line marks Strike as the next move", () => {
     const text = screen(packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard"), pack);
-    const says = /\b(opens?|starts?|begins?)\b[^.\n]*\bfirst\b/i.test(text) || /(next|first)(:| is| comes)\s*Strike|Strike (is next|comes first)/i.test(text);
-    expect(says).toBe(true);
-  });
-
-  it("F7's guard: the line is the first turn's, and only where a foe in the dark repeats its moves", () => {
-    const opens = "A foe whose moves repeat starts every fight with the first of them.";
-    const s = packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard");
-    expect(screen(work(s, `${inHand(s, "brace", pack)[0]}@0`, pack).state, pack)).not.toContain(opens);
-    // Wolves at the Door: the wolf behind the front picks its moves at random.
-    expect(screen(packFight(1, ["brace", "brace", "brace", "brace", "brace", "brace"]), pack)).not.toContain(opens);
+    expect(text).toContain("Moves: Strike (next), Two Blows, Close Ranks over and over");
+    expect(text).not.toContain("which is next is not seen");
   });
 });

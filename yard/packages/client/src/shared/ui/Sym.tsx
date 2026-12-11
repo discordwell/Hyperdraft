@@ -174,6 +174,37 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 }
 
 /**
+ * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
+ * Diving Dress, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
+ */
+const TRAIT_GLYPH: Readonly<Record<string, string>> = {
+  // A hand, fingers spread, the webbing between them filled to the second knuckle.
+  amphibious:
+    '<path d="M6 21.5 C5 18 5.2 15 6 12.5 L3.4 5.6 C3.1 4.7 4.3 4.1 4.9 4.9 L8.3 10.6 L8.6 3 C8.7 2 10.1 2 10.2 3 L11 10 L13.3 2.8 C13.6 1.9 15 2.2 14.9 3.2 L13.9 10.4 L18.2 5.4 C18.9 4.7 20 5.5 19.4 6.3 L16.4 12.6 L20.2 11 C21.1 10.7 21.6 11.9 20.8 12.4 L16.8 15.6 C16.2 18.4 15.6 20.3 15 21.5 Z"/>' +
+    '<path d="M4.4 6.8 L8.4 7.4 L9 4.4 L12.2 6.2 L14.2 4.6 L15.6 7.8 L18.6 6.4 L16.6 11.4 L8 12 Z" opacity="0.45"/>',
+  // A brass diving helmet: the dome, its barred faceplate and side ports cut through, on the bolted breastplate.
+  diving_dress:
+    '<path fill-rule="evenodd" d="M12 1.8 C7.4 1.8 4.4 5.2 4.4 9.6 C4.4 12.2 5.5 14.2 7.2 15.4 L4.2 16.6 L4.2 19.6 L19.8 19.6 L19.8 16.6 L16.8 15.4 C18.5 14.2 19.6 12.2 19.6 9.6 C19.6 5.2 16.6 1.8 12 1.8 Z M12 5.6 C9.8 5.6 8.2 7.3 8.2 9.6 C8.2 11.9 9.8 13.6 12 13.6 C14.2 13.6 15.8 11.9 15.8 9.6 C15.8 7.3 14.2 5.6 12 5.6 Z M5.2 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z M16.6 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z"/>' +
+    '<path d="M8.4 9.2 h7.2 v0.9 h-7.2 Z M11.55 5.8 h0.9 v7.6 h-0.9 Z"/><path d="M3 20.4 h18 v1.8 h-18 Z"/><circle cx="7" cy="18.1" r="0.8" opacity="0.45"/><circle cx="17" cy="18.1" r="0.8" opacity="0.45"/>',
+};
+
+/**
+ * Rule 188: a trait an enemy carries, drawn where statuses sit (Her Mark 4b, K5): its glyph and no count, its name and
+ * what it means (`says`, the rules' text) its tooltip and its accessible name.
+ */
+export function TraitChip(props: { readonly id: string; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+  const u = props.scale ?? 1;
+  const glyph = TRAIT_GLYPH[props.id] ?? '<circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/>';
+  return (
+    <span data-trait={props.id} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("board"), display: "inline-flex", alignItems: "center", height: STATUS_CHIP_H * u, padding: `0 ${4 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap" }}>
+      <svg data-trait-glyph={props.id} width={21 * u} height={21 * u} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", color: "var(--glyph)" }}>
+        <g fill="currentColor" dangerouslySetInnerHTML={{ __html: glyph }} />
+      </svg>
+    </span>
+  );
+}
+
+/**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
  * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.

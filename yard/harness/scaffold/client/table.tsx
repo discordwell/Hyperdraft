@@ -5,6 +5,8 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
+import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 
 export const HERO: FigureId = "hero";
@@ -15,12 +17,17 @@ export type Placed = { readonly id: FigureId; readonly feet: Point; readonly hei
 
 export type Layout = {
   readonly bar: Rect;
+  /** Where the page's parts stand: the frame's window, or the whole page under the bar. */
+  readonly window: Rect;
   readonly stage: Rect;
   /** Where the hand's band starts. */
   readonly bandTop: number;
   readonly hand: Rect;
-  /** The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn). */
-  slots(n: number): readonly Rect[];
+  /**
+   * The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn):
+   * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
+   */
+  slots(n: number): readonly HandSlot[];
   readonly figures: readonly Placed[];
 };
 
@@ -37,12 +44,20 @@ const PLATE_W = 230;
 const GAP = 12;
 const EDGE = 16;
 
-/** The fight's layout for a box and the enemies standing now, left to right. */
-export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
-  const { w, h } = box.size;
-  const bar: Rect = { x: 0, y: 0, w, h: 36 };
-  const bandTop = h - 214;
-  const stage: Rect = { x: 0, y: bar.h, w, h: bandTop - bar.h - 96 };
+/** The run bar's height on a page with no dress. */
+export const BAR_H = 36;
+
+/**
+ * The fight's layout for a box and the enemies standing now, left to right. `framed`: the window the page stands in and
+ * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar.
+ */
+export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+  const { w: W, h: H } = box.size;
+  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
+  const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
+  const { w } = win;
+  const bandTop = win.y + win.h - 214;
+  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
   const ground = stage.y + stage.h - 8;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
@@ -53,24 +68,18 @@ export function layoutOf(box: DesignBox, enemies: readonly number[]): Layout {
   });
   // The enemies share the stage's right part, side by side: their plates narrow to fit, whole inside the box.
   const n = Math.max(1, enemies.length);
-  const from = w * 0.42;
-  const to = w - EDGE;
+  const from = win.x + w * 0.42;
+  const to = win.x + w - EDGE;
   const plateW = Math.min(PLATE_W, (to - from - GAP * (n - 1)) / n);
   const first = from + (to - from - (n * plateW + (n - 1) * GAP)) / 2 + plateW / 2;
   return {
     bar,
+    window: win,
     stage,
     bandTop,
-    hand: { x: HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    slots: (count) => {
-      const k = Math.max(SLOTS, count);
-      const room = w - HAND_X - END_COLUMN;
-      // A hand wider than the table overlaps its slots, as a fan does, so every card stays on the table.
-      const step = Math.min(SLOT.w + SLOT.gap, (room - SLOT.w) / Math.max(1, k - 1));
-      const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);
-      return Array.from({ length: k }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: SLOT.w, h: SLOT.h }));
-    },
-    figures: [place(HERO, w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
+    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS),
+    figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
 

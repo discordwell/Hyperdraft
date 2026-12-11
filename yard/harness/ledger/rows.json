@@ -413,8 +413,8 @@
     "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.promise-examples",
+      "unit": "harness",
+      "then": "check:band:stack.second-use",
       "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
@@ -664,10 +664,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints",
-      "told": "Death restarts the whole run."
+      "kind": "default",
+      "path": "packages/core/src/engine/encounter.ts",
+      "example": "a fight lost ends the run on the screen over (rule 99), and the next run starts from its seed at the first act; the core keeps no checkpoint and no game declares one"
     },
     "proposed": []
   },
@@ -816,9 +815,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.text-from-data"
+      "kind": "check",
+      "id": "engine.text-from-data"
     },
     "proposed": []
   },
@@ -2203,10 +2201,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice",
-      "told": "A choice among several cards shows them all at once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 86: a scry reveals all its cards at once and waits for one answer that arranges them (packages/core/test/scry.test.ts); core's other card choices pick from the hand, shown whole"
     },
     "proposed": []
   },
@@ -2219,10 +2216,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.scry-property",
-      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 87, the owner's example: scry 3, keep two, scry 3 again shows five cards, the first two in their places (packages/core/test/scry.test.ts)"
     },
     "proposed": []
   },
@@ -3028,10 +3024,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
-      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+      "kind": "stop",
+      "part": "Your play"
     },
     "proposed": []
   },
@@ -3449,7 +3443,7 @@
     "alone": "the third game's place, the Site; the lesson for every game is LN22",
     "holder": {
       "kind": "brief",
-      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the hard rooms walked past as flags, the scenes by row, the Stores room as a prize with no fight, Fight and Unknown dealt as the player enters with each piece's row and its follow-ups); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`: `scenes`, `does: \"prize\"`, `dealt`, `caseRows`, `follows`; the worked example of the whole plan is yard/games/stub-map/content/plan.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`) and each row's scene in the frame's window.",
       "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
     },
     "proposed": []
@@ -3965,6 +3959,48 @@
     "proposed": []
   },
   {
+    "id": "B5.27-map-made",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "A map of branching paths is made from the game's own rules on every seed and act: no fault of its own, every stop on a way to the last fight, a real choice on every route, and every kind the game names on the maps of most runs.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.map-made"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.27-route-matters",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "On a map of branching paths the route a player plans beats a random one on Hard, in runs won or in the health the act's last fight starts with: a map whose choices do not matter makes the plan idle.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.route-gain"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L61-dress",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Dress round a screen (a picture, counts, a progress line, the lines said over the stage, the window it stands in) never passes for a control, never makes the fight harder to read, and leaves the control that ends the turn its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN71",
     "date": "2026-12-10",
     "quote": "",
@@ -3976,6 +4012,505 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: round 5's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN32",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 3 keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the dares and the map of section 10.6, tries more than one answer in the simulation before it picks, and settles in the rules what keeps quiet scarce for a deck that has grown and what a route gives that plain cards do not, proved in fights beside a plain deck of each route deck's own size at Act 2's and Act 3's sizes (run/results/T3/r2/p0/referee.md, findings 1 to 5): the player who plays every card loses with any deck, each route deck beats the plain deck of its size, no one card lifts the starter far more than the next, a held room earns nothing by waiting, and a card that draws is worth more than a card that does nothing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's third mechanic round from its second round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 3's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN24-controls",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The video dress never passes for a control, and the control that ends the turn keeps its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's dress, a made-up video site's",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN72",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Round 6 of the mechanic keeps round 5's three counts and their proofs and settles in whole runs on Hard, each arm printed beside its road's first-morning seed alone and paired by seed, that a road is built during the run and not won by its seed (the seed alone wins markedly less than the road built on it, and each further card of the road's own kind up to the third gains more seeds than it loses, read with a player that plans the road so the pilot is ruled out as the cause), that Light the Room and Struck Lode each either win runs with their partners or stop being offered as rewards that lower a run, and that no road fells any boss on its first Work in more than a few runs of a hundred, with every sentence the referee's finding 7 lists corrected.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it settles the second game's own three roads after round 5's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-scene-shown",
+    "date": "2026-12-06",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "A scene the run plays as it comes to a row of its map is drawn on the screen, its picture and its lines, before the player goes on.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.scene-shown"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L57-figure-size",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen draws its figures at a size a player reads at every size of the window: the tallest stands at least half the figure band a composed screen is read by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.figure-size"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-scales-said",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "What a card grows with, as its module states it for the scaling measure, is what the card's own words say it grows with, at every tier: a count its words name is stated, and no count is stated that its words do not name.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "mechanic.scales-said"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L52-examples",
+    "date": "2026-12-10",
+    "quote": "a lot of the mechanics, when built, simply didn't work as promised ... pick something so that mechanics are likely to work as described",
+    "rule": "Every promise a game's plan makes has an example among its tests that plays it and names it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "engine.promise-examples"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN73",
+    "date": "2026-12-11",
+    "quote": "Okay that's totally fine to have Mason and Smith. If you have other roots that are winning, rival roots that are winning, that's acceptable.",
+    "rule": "The mason's and the smith's routes winning beside Drive Home's answer the ask for more than one way to break the game: rival routes that win are what is wanted, and no further count of them is asked.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "a verdict on this game's own three routes as round 5 of its mechanic measured them",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.rival-routes-accepted",
+      "told": "The mason's and the smith's routes winning beside Drive Home's answer the ask for more than one way to break the game: rival routes that win are what is wanted, and no further count of them is asked."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN74",
+    "date": "2026-12-11",
+    "quote": "When I said the last boss must act, if you have a super powerful deck and you're able to win first turn, awesome. It should be rare but awesome. It means that he should be doing something. Instead he basically pauses for two turns and then he doesn't do stuff. He can give you time to get set up and then he just starts ramping up the damage. Or better yet he just starts. Maybe he's like a slow burn, maybe he increases the danger, or he just does final boss things. If you're kicking the rule that he must act, it does not mean that he can't die first turn. It means that he has to do things to threaten you, the player.",
+    "rule": "A boss that must act is a boss that threatens the player on his own turns (he starts at once, or gives a short time to set up and then ramps his damage, burns slowly or raises the danger, and never idles), and a very strong deck may still fell him on the first turn, which is rare and welcome: no rule or check forbids a first-turn kill.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.boss-threatens-census",
+      "told": "A boss that must act is a boss that threatens the player on his own turns (he starts at once, or gives a short time to set up and then ramps his damage, burns slowly or raises the danger, and never idles), and a very strong deck may still fell him on the first turn, which is rare and welcome: no rule or check forbids a first-turn kill."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN75",
+    "date": "2026-12-11",
+    "quote": "That's drafting more of Roots' own cards. That's actually totally fine. If you look at Slay the Spire, I don't know. You might want to do research on this but generally small decks are stronger because they are more consistent. It's better to have one copy of each card than two copies of each card.",
+    "rule": "A small deck being stronger than a large one, and a second copy of a card adding less than the first, is how a deckbuilder plays and no fault: a route is never failed because more copies of its own cards do not lift it.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.thin-decks-are-sound",
+      "told": "A small deck being stronger than a large one, and a second copy of a card adding less than the first, is how a deckbuilder plays and no fault: a route is never failed because more copies of its own cards do not lift it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"I don't know\", \"generally\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN76",
+    "date": "2026-12-11",
+    "quote": "You might want to do research on this",
+    "rule": "The research on the reference games reads how they make a growing deck worth building against a thin deck's consistency.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.research-deck-size-census",
+      "told": "The research on the reference games reads how they make a growing deck worth building against a thin deck's consistency."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN77",
+    "date": "2026-12-11",
+    "quote": "To compensate for this and to force players to do things, this is why you have empty rubbles so the effect is lessened when you increase your deck size. This is also why the starter cards, at least inspired, are weak attacks and blocks that are sort of the basic for any deck.",
+    "rule": "Growing a deck is made worth it by design: the starter's cards are weak basic attacks and blocks that any deck could hold, so a card taken is better than the cards it sits among, and the game holds a means that lessens what a larger deck costs.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.growing-a-deck-pays",
+      "told": "Growing a deck is made worth it by design: the starter's cards are weak basic attacks and blocks that any deck could hold, so a card taken is better than the cards it sits among, and the game holds a means that lessens what a larger deck costs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN78",
+    "date": "2026-12-11",
+    "quote": "Light the Room just kind of sucks. Light the Room is a shit card.",
+    "rule": "Light the Room is too weak to be worth taking and is made a card a deck wants.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it names one card of this game's own pool",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.light-the-room-weak-census",
+      "told": "Light the Room is too weak to be worth taking and is made a card a deck wants."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN79",
+    "date": "2026-12-11",
+    "quote": "Light the Room just kind of sucks. Light the Room is a shit card.",
+    "rule": "No card offered to the player is a dud: a measure adds each offered card to the decks it is meant for and fails the build when a card lowers every one of them.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.no-dud-cards-census",
+      "told": "No card offered to the player is a dud: a measure adds each offered card to the decks it is meant for and fails the build when a card lowers every one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN80",
+    "date": "2026-12-11",
+    "quote": "Struck Load is weak but it's okay because it gives you a source of ore so it's kind of a play when you're ahead, to be able to upgrade your cards.",
+    "rule": "Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead so that cards can be raised.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it names one card of this game's own pool",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.struck-lode-stands",
+      "told": "Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead so that cards can be raised."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN81",
+    "date": "2026-12-11",
+    "quote": "Struck Load is weak but it's okay because it gives you a source of ore so it's kind of a play when you're ahead, to be able to upgrade your cards.",
+    "rule": "A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead: a measure of weak cards counts what that resource buys before it calls the card a dud.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.play-when-ahead-cards",
+      "told": "A card that is weak in a fight is sound when it gives the run a resource and is a play for a player who is ahead: a measure of weak cards counts what that resource buys before it calls the card a dud."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN84",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "LN72 is changed by LN73 to LN81 and round 6 works to this in its place: the mason's and the smith's routes stand as accepted (LN73); no test asks that more copies of a route's own kind lift it (LN75); what is read in whole runs instead is that a deck which takes rewards beats the same route's first-morning card with no reward ever taken, by cards other than copies, for each of the three routes, with the starter's cards weak enough that a card taken is better than the cards it sits among (LN77); Struck Lode stays as it is and is not withdrawn (LN80); Light the Room is made a card a deck wants and is proved in whole runs (LN78); a boss felled on the first Work is allowed and stays rare, read and printed for each route with no cap that forbids it, and what a boss does on its own turns to threaten is the content stages' (LN74); and the sentences of the referee's finding 7 are corrected.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it changes the maintainer's own note LN72 for the second game's round 6 after LN73 to LN81",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN85",
+    "date": "2026-12-11",
+    "quote": "So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.",
+    "rule": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.weak-card-is-data-census",
+      "told": "A card found weak in play or by a measure is data: the card is retuned and the cause of its weakness is found, and the round that found it is kept, never thrown out for it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN86",
+    "date": "2026-12-11",
+    "quote": "Play smart. Try to figure out a theory for why this stuff does it.",
+    "rule": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.theory-of-why-census",
+      "told": "The harness's players play smart, and a finding that a card or a route is weak or strong comes with a theory of why (what it costs, what it gives, where its play goes wrong) that is then tested, not with the number alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN87",
+    "date": "2026-12-11",
+    "quote": "For example, Light the Room seemed kind of broken. It didn't disappear sometimes and even when it did it's still largely a dud. It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    "rule": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it reports one card of this game's own pool as he played it",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.light-the-room-broken-census",
+      "told": "Light the Room sometimes did not go away when it should have, which is found and held by a test, and when it works it still does little for the place it takes in the row."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN88",
+    "date": "2026-12-11",
+    "quote": "It's still not doing that much and it's taking up space. Something that's taking up space is not great.",
+    "rule": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.a-place-is-a-cost",
+      "told": "A card that takes up a place (a slot of the row, the hand or the board) is weighed against what else that place would have held: a card that holds a place and does little is a fault."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN89",
+    "date": "2026-12-11",
+    "quote": "Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?",
+    "rule": "The harness's players lay a Cairn in the first place of the row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it names one card of this game and its row",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cairn-first-census",
+      "told": "The harness's players lay a Cairn in the first place of the row."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN90",
+    "date": "2026-12-11",
+    "quote": "Also when you're playing Cairn, that had better fucking be in the very first position because otherwise what are you even doing?",
+    "rule": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-make-the-plain-play-census",
+      "told": "The harness's players make the play a person sees at once (a card that lifts everything after it goes first), and a measure taken by a player who misses such a play is not trusted until the play is mended."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN35",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Round 4 keeps round 3 whole (the pen, its door, the cage, the hundred days, the dares, the map, panic, the hand of half the deck) and does three things, each with a theory of its cause written first and then tested in the simulation: it gives panic its path through the contract (the referee's finding 3: the pen counts Fright past a thing's nerve by a member or an ask that exists or is filed); it settles what a deck of only quiet bars and Block pays, since bars pile with no top while the pen stands open and nothing takes a bar from an empty pen (finding 2's cause), trying more than one answer and reading the player who plays every card with decks built to dodge the price at seventeen and twenty-four cards; and it mends the simulation's play of Found You! and of any card its pilot plays worse than no card before it reads a route, then reads each route beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards and says what the route gives that they do not, with a weak card retuned and explained and never a reason to redo the round, with a small deck being stronger than a large one counted as no fault, and with the three plain finds cut by a quarter given back unless the reading with them cut shows what the cut bought.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the third game's round 4 of its mechanic from round 3's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN36",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "LN35 is withdrawn as round 4's brief (the round is kept, LN85), and its first part is the module stage's: panic gets its path through the contract by making every scare and every Loud number the pen's own event (the asks T3-card-mech and T3-card-aim), so the pen writes a thing's health itself and counts the Fright that runs past its nerve as strain, with promise 24's test proving it (the referee's finding 3 of round 3).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it gives the third game's panic its path through the contract, from round 3's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN37",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The slice's play rounds take round 3's referee's findings 1, 2, 4 and 5 of the mechanic as tuning data, each with its cause written and then tested (LN85, LN86): a deck of only quiet bars and Block wins for a player who plays every card because bars pile with no top while the pen stands open and nothing takes a bar from an empty pen, so what such a deck pays is settled in the pen's rules with more than one answer tried; the players' play of Found You! and of any card played worse than no card is mended before a route is read (LN90); each route is read beside the strongest plain decks of its size and beside its own deck with the scalers swapped for plain cards, with a small deck being stronger than a large one counted as no fault (LN75); and the three plain finds cut by a quarter are given back unless a reading shows what the cut bought.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it carries round 3's tuning findings of the third game's mechanic to its slice",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN92",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The module stage builds round 6's document with five changes, since the round ended three minutes before LN73 to LN91 were filed: Struck Lode is offered again as round 5 built it (LN80); Light the Room is offered again, and whether it keeps its block for the fight or leaves it as a Lampstone does is settled against LN88 and held by a test (LN78, LN87); promise 34 becomes LN84's test (a deck that takes rewards beats its road's first card alone, by cards other than copies) and no test fails a road because copies do not lift it (LN75); Temper's wait, which forbids a kill on the first Work, is one arm of a fork whose other arms lie between never and often, with no rule that forbids the kill (LN74); and the leaf gains by behaviour the example that with two Cairns and a Drive Home in hand and three blocks free the row is Cairn, Cairn, Drive Home (LN89).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries what LN74 to LN89 change in the second game's round 6 document to its module stage",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN93",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The slice's play rounds take findings 1, 3, 5 and 7 of round 6's referee (run/results/T3/r6/p0/referee.md) as tuning data, each with its theory tested before a number moves (LN85, LN86): almost no reward card is worth taking and a deck that takes every first offer wins 0% to 1%, the theory being that the starter already holds the row's movers so a card taken is a second copy, which is read by trying a starter of weak basic hits and guards (LN77); Raise the Fold taken alone on the first morning wins 72% of Hard runs where the other first cards win 24% and 0%, so the Fold is given a cost of its own and never a cap; Temper's size is set between felling a boss on the first Work in 43% of fights and never, so that it is rare (LN74); Light the Room is retuned from its tested cause (LN78); and no number of the cairn road is trusted until the players lay a Cairn in the first place of the row (LN89, LN90).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries round 6's tuning findings of the second game's mechanic to its slice",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN98",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The first hand that T4 builds from round 6's 2.12 ('two built things, a spike first') does not deal Light the Room or Struck Lode first, because with the insertion search Light the Room dealt into the opening hand by the trunk's rule costs the starter 14.5 and 18.0 points of Hard runs won on two seed sets and dealt like any other card costs 0.0 and 5.0, Struck Lode gets 11.5 points back the same way, and a spike-first rule would deal them into every opening hand they reach (LN78, LN88, LN92).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN100",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The course module's turn search grows a row by laying the next card on any free block, before, between or after the cards laid (grownInto in yard/notes/delve-why/insertion-search.patch), since growth along one order prunes a set-up card before the cards it lifts are laid; with the strong player on Hard it takes the starter from 61.0% to 88.5% of runs won (55 gained, 0 lost) and leaves a deck with no set-up card as it was, and its regression test is that on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1, where the search as built keeps it in hand (LN89, LN90).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN106",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The fight page reads what will stand on the seam's face from the forecast's own Work, through a new Outcome.onFace, and keeps no copy of which light leaves its block, so Light the Room laid on the meadow's face is said to cover it and a Lampstone laid there in any place is said to leave it open; the fix is yard/notes/delve-why/fix-face-cover.patch and its regression test is client/test/light-leaves.test.tsx from yard/notes/delve-why/test-light-leaves.patch, red 3 of 6 on the trunk and green 6 of 6 with the fix (LN87).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN107",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The fight page renders a hand that holds Drive Home again: client/table.tsx opLine has no case for the hitStanding op that T4 round 3 gave Drive Home (bbf921057), so the page goes blank whenever Drive Home is drawn, and 44 of the delve client suite's 268 tests fail on the trunk at 9cbd0289a, those 44 being its regression test.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is a finding about the second game's own cards, players and page (yard/notes/delve-why/WHY.md)",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: session"
     },
     "proposed": []
   }
