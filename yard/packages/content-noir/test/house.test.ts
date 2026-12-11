@@ -91,7 +91,7 @@ describe("the glass opens (rule 183): beat 2 brings Ashworth through it", () => 
     expect(e.enemies.map((x) => x.enemy)).toEqual(["ashworth"]);
     expect(e.scene?.intent?.action ?? null).toBe("the_glass_stands_open");
     const def = content.cases[houseId(["bell", "chant"])]!;
-    expect(def.beats[1]!.line).toEqual({ who: { by: "enemy", enemy: "ashworth" }, says: "Come in, Mr. Sloane. That one is yours." });
+    expect(def.beats[1]!.line).toEqual({ who: { by: "enemy", enemy: "ashworth" }, says: "Come in, Mr. Sloane. One of those windows is yours." });
     expect([def.beats[1]!.panel, def.beats[1]!.place?.mirror]).toEqual(["panel.mirror_open", true]);
   });
 

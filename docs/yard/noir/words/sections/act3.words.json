@@ -1,7 +1,7 @@
 {
  "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
  "section": "act3",
- "rows": 546,
+ "rows": 545,
  "words": {
   "before": 3724,
   "after": 1787
@@ -236,12 +236,6 @@
    "why": "the case card is not a screen (VOICE: what each screen carries); the lead card and the fight's first frame carry the case"
   },
   {
-   "key": "content.cases[every_death_in_harrow].opening.says",
-   "old": "Office is closed, sir. Death keeps regular hours.",
-   "new": null,
-   "why": "cut: Doc's card already says the office shuts at six (cold2/act3.r2.md: could go)"
-  },
-  {
    "key": "content.cases[every_death_in_harrow].beats[0].steps[the_october_ledgers].name",
    "old": "The October ledgers",
    "new": "Find the October books",
@@ -260,10 +254,10 @@
    "why": "the lamps the Lamplighters light, drawn on the rival track"
   },
   {
-   "key": "content.cases[every_death_in_harrow].beats[1].line.says",
+   "key": "content.cases[every_death_in_harrow].opening.says",
    "old": "Same hand since 1849. Ambrose Hale, every October.",
    "new": "Mr. Ashworth has signed the October pages himself for eighty-two years.",
-   "why": "the Recorder, proud of it, over the painted «C. Ashworth»: the act's reveal said whole, with no sum left to the player ('signed every October ... since 1849' read as a typo; cold2/act3.r2.md, among its five worst)"
+   "why": "the Recorder, proud of it, over the painted «C. Ashworth»: the act's reveal said whole, with no sum left to the player ('signed every October ... since 1849' read as a typo; cold2/act3.r2.md, among its five worst); said as the fight opens, not as its second beat does (the Her Mark 4c look, finding 2: he stands from turn 1, the expert put him down before the October books were found, and the line was never said)"
   },
   {
    "key": "content.cases[every_death_in_harrow].beats[1].steps[the_signature].name",
@@ -694,8 +688,8 @@
   {
    "key": "leadHooks[a3_1b_tuesdays_tally]",
    "old": "Tuesday says a man he buried is standing under the Viaduct.",
-   "new": "There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone.",
-   "why": "Tuesday's own speech, his face in the corner (VOICE: Old Tuesday); 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)"
+   "new": "There's a fellow standing under the Viaduct who won't come to the fire. I ain't sleeping there till he's gone.",
+   "why": "Tuesday's own speech, his face in the corner (VOICE: Old Tuesday); 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line). He has not looked close yet: at his fire he knows him (\"That's Whistling Joe.\"), so the card no longer says the man won't say his name (the Her Mark 4c look, finding 7: he brought a man he could not name, then named him on sight)"
   },
   {
    "key": "content.leads[a3_1b_tuesdays_tally].text",
@@ -1318,8 +1312,8 @@
   {
    "key": "leadHooks[street_paddy_wagon_act3]",
    "old": "A black wagon, and a drifter with a chalked hand.",
-   "new": "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.",
-   "why": "Editor (notes/editor.md): F12: Act 1's drifter, on a run that met him, already said \"I never knew you, Mr. Sloane\"; the card no longer repeats his claim"
+   "new": "There's a fellow with chalk on his hand, and a black wagon's backing up to him. He's yelling for you.",
+   "why": "Editor (notes/editor.md): F12: Act 1's drifter, on a run that met him, already said \"I never knew you, Mr. Sloane\"; the card no longer repeats his claim. 'at the rail yards' went: the fight's plate is a street of row houses in the rain (the Her Mark 4c look, finding 7)"
   },
   {
    "key": "content.leads[street_paddy_wagon_act3].text",
@@ -1816,8 +1810,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_candle].beats[1].line.says",
    "old": "Come in, Mr. Sloane. You witnessed their notes. One window is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "Ashworth as the beat behind the glass opens, courteous, his gray-gloved hand pointing at the one empty window (act3.pictures.md); 'kept a window for you' was a figure nobody says and 'their notes' had no owner (the cold read (cold2/act3.r1.md)); his name beside Dot's is the Reading Room's close"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "Ashworth as the beat behind the glass opens, courteous, the house of windows in the opened glass behind Augie; 'kept a window for you' was a figure nobody says and 'their notes' had no owner (the cold read (cold2/act3.r1.md)); his name beside Dot's is the Reading Room's close. 'That one is yours.' pointed at a window no picture showed (the pointing picture was never painted, and every window holds a silhouette): the Her Mark 4c look, finding 1, so the line names the windows"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_candle].beats[1].steps[open_the_windows].name",
@@ -2602,8 +2596,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_chant].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_chant].beats[2].steps[back_through_the_glass].name",
@@ -2674,8 +2668,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_chalk].beats[2].steps[back_through_the_glass].name",
@@ -2752,8 +2746,8 @@
   {
    "key": "content.cases[the_ashworth_house_candle_chant].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_candle_chant].beats[2].steps[back_through_the_glass].name",
@@ -2830,8 +2824,8 @@
   {
    "key": "content.cases[the_ashworth_house_candle_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_candle_chalk].beats[2].steps[back_through_the_glass].name",
@@ -2908,8 +2902,8 @@
   {
    "key": "content.cases[the_ashworth_house_chant_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_chant_chalk].beats[2].steps[back_through_the_glass].name",
@@ -2992,8 +2986,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_candle_chant].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_candle_chant].beats[2].steps[back_through_the_glass].name",
@@ -3076,8 +3070,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_candle_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_candle_chalk].beats[2].steps[back_through_the_glass].name",
@@ -3160,8 +3154,8 @@
   {
    "key": "content.cases[the_ashworth_house_bell_chant_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_bell_chant_chalk].beats[2].steps[back_through_the_glass].name",
@@ -3244,8 +3238,8 @@
   {
    "key": "content.cases[the_ashworth_house_candle_chant_chalk].beats[1].line.says",
    "old": "Come in, Mr. Sloane. That one is yours.",
-   "new": "Come in, Mr. Sloane. That one is yours.",
-   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. That one is yours.»"
+   "new": "Come in, Mr. Sloane. One of those windows is yours.",
+   "why": "one of the ten house cases (C10; the split's ruling 15): the same words as the first house case's, «Come in, Mr. Sloane. One of those windows is yours.»"
   },
   {
    "key": "content.cases[the_ashworth_house_candle_chant_chalk].beats[2].steps[back_through_the_glass].name",

@@ -360,7 +360,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a3.house": {
     opening: { by: "narrator", text: "The Ashworth House" },
     lines: [
-      { by: "ashworth", text: "Come in, Mr. Sloane. That one is yours." },
+      { by: "ashworth", text: "Come in, Mr. Sloane. One of those windows is yours." },
     ],
     close: { by: "narrator", text: "" },
   },

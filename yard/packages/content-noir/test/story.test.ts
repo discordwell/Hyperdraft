@@ -555,11 +555,11 @@ describe("the speakers", () => {
       "the_civic_improvement_ball: person ashworth: Thank you, Mr. Sloane. I'll read every word.",
       "the_reading_room: person dot: They've come to burn the books. Don't let them near the table.",
       "ashworths_mirrors: enemy graves: Mr. Ashworth is not at home, sir.",
-      "the_ashworth_house_bell_candle: enemy ashworth: Come in, Mr. Sloane. That one is yours.",
+      "the_ashworth_house_bell_candle: enemy ashworth: Come in, Mr. Sloane. One of those windows is yours.",
     ]);
     const houses = Object.values(content.cases).filter((c) => c.act === 3 && c.tier === "boss");
     expect(houses).toHaveLength(10);
-    expect(new Set(houses.map((c) => JSON.stringify(said(c).map((l) => l.slice(l.indexOf(":"))))))).toEqual(new Set([JSON.stringify([": enemy ashworth: Come in, Mr. Sloane. That one is yours."])]));
+    expect(new Set(houses.map((c) => JSON.stringify(said(c).map((l) => l.slice(l.indexOf(":"))))))).toEqual(new Set([JSON.stringify([": enemy ashworth: Come in, Mr. Sloane. One of those windows is yours."])]));
   });
 
   it("let Augie say no fight line, step line either, and of the seams only closing Act 1's panel 3 and the ending's court line", () => {

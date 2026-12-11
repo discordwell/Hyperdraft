@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 558 | 558 | 1134 | 1134 |
+| story (narration and speech) | 186 | 186 | 558 | 558 | 1136 | 1136 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 866 | 859 |
 | card and relic text | 113 | 113 | 436 | 436 | 869 | 869 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3143** | **3032** |
+| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3145** | **3034** |
 | Distinct strings | 107 | 103 | 261 | 249 | 538 | 509 |
-| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4487 | 4364 |
+| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4489 | 4366 |
 | Screens | 39 | 36 | 115 | 103 | 318 | 282 |
 | Screens with no words | 9 | 9 | 24 | 22 | 76 | 69 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,134, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,136, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -33,9 +33,9 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | seams | 13 | 25 | 10 | 2 | 322 | 226 |
 | act1 | 221 | 149 | 9 | 1 | 2444 | 2303 |
 | act2 | 160 | 139 | 20 | 3 | 1754 | 1429 |
-| act3 | 248 | 134 | 22 | 1 | 2151 | 1787 |
+| act3 | 239 | 143 | 22 | 1 | 2165 | 1801 |
 | chrome | 878 | 279 | 0 | 0 | 5335 | 5346 |
-| **All** | **1520** | **726** | **61** | **7** | **12006** | **11091** |
+| **All** | **1511** | **735** | **61** | **7** | **12020** | **11105** |
 
 ## The story, in play order
 
@@ -1801,6 +1801,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Every Death in Harrow | *kept* |
 | lead card | Somebody writes the same cause of death on paupers every October. | Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six. |
+| case line | Same hand since 1849. Ambrose Hale, every October. | Mr. Ashworth has signed the October pages himself for eighty-two years. |
 | step name | The October ledgers | Find the October books |
 | step name | The office lamps | *kept* |
 
@@ -1817,7 +1818,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | enemy name | the night clerk | *kept* |
 | step name | The signature | Compare the signatures |
 | step name | Defeat the Recorder | *kept* |
-| case line | Same hand since 1849. Ambrose Hale, every October. | Mr. Ashworth has signed the October pages himself for eighty-two years. |
 
 ## Act 3, day 7
 
@@ -1901,7 +1901,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | His reflection steps out | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 
 ## Act 3, not on the walk
@@ -1943,7 +1943,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | label |  | Yellow chalk |
 | case close | I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was. | You never said his name, Sloane. His mark stays on my pillar. |
 | lead card | Tuesday's Tally | The Man in the Rain |
-| lead card | Tuesday says a man he buried is standing under the Viaduct. | There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone. |
+| lead card | Tuesday says a man he buried is standing under the Viaduct. | There's a fellow standing under the Viaduct who won't come to the fire. I ain't sleeping there till he's gone. |
 
 ### The New Lamp
 
@@ -2070,7 +2070,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Paddy Wagon | *kept* |
-| lead card | A black wagon, and a drifter with a chalked hand. | There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you. |
+| lead card | A black wagon, and a drifter with a chalked hand. | There's a fellow with chalk on his hand, and a black wagon's backing up to him. He's yelling for you. |
 | case card | The Paddy Wagon | *kept* |
 | case line | Sloane! They chalked my hand! Don't let 'em take me! | *kept* |
 | room name | The Black Wagon | *kept* |
@@ -2155,7 +2155,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Light the candle | *kept* |
 | step name | Defeat Mayor Hale | Defeat Alderman Ashworth |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. You witnessed their notes. One window is yours. | Come in, Mr. Sloane. That one is yours. |
+| case line | Come in, Mr. Sloane. You witnessed their notes. One window is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Shut the door | Back through the glass |
 | step name | The Long Night | His reflection steps out |
 | case card | The Ashworth House | *kept* |
@@ -2168,7 +2168,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Say the words | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2181,7 +2181,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Draw the door | Chalk a door |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2194,7 +2194,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Say the words | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2207,7 +2207,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Chalk a door | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2220,7 +2220,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Chalk a door | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2234,7 +2234,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Say the words | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | room name | The Mirror | *kept* |
@@ -2252,7 +2252,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Chalk a door | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 | case card | The Ashworth House | *kept* |
@@ -2266,7 +2266,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Chalk a door | *kept* |
 | step name | Defeat Alderman Ashworth | *kept* |
 | step name | Open the windows | *kept* |
-| case line | Come in, Mr. Sloane. That one is yours. | *kept* |
+| case line | Come in, Mr. Sloane. That one is yours. | Come in, Mr. Sloane. One of those windows is yours. |
 | step name | Back through the glass | *kept* |
 | step name | His reflection steps out | *kept* |
 

@@ -14,11 +14,11 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 |---|---:|---:|---:|---:|---:|
 | [act1](act1.keys.json) | 366 / 2237 | 13 / 214 | 379 / 2451 | 90 | 90 |
 | [act2](act2.keys.json) | 299 / 1423 | 21 / 342 | 320 / 1765 | 93 | 0 |
-| [act3](act3.keys.json) | 382 / 1783 | 22 / 368 | 404 / 2151 | 81 | 0 |
+| [act3](act3.keys.json) | 382 / 1797 | 22 / 368 | 404 / 2165 | 81 | 0 |
 | [seams](seams.keys.json) | 38 / 220 | 5 / 72 | 43 / 292 | 12 | 10 |
 | [chrome](chrome.keys.json) | 1161 / 5347 | 0 / 0 | 1161 / 5347 | 140 | 92 |
-| **All five** | **2246 / 11010** | **61 / 996** | **2307 / 12006** | **416** | **192** |
-| Rules and glossary, in none | | | 758 / 11253 | | |
+| **All five** | **2246 / 11024** | **61 / 996** | **2307 / 12020** | **416** | **192** |
+| Rules and glossary, in none | | | 758 / 11280 | | |
 
 ## How a row is placed
 
@@ -232,8 +232,8 @@ Act 3 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 3, day 8 | 274–283 | a passage; The New Lamp | 6 | 0 | 51 |
 | Act 3, day 10 | 289–299 | a passage; Ashworth's Mirrors | 9 | 0 | 41 |
 | Act 3, day 11 | 300–309 | a passage; The Reading Room | 10 | 0 | 77 |
-| Act 3, day 12 | 310–313 | The Ashworth House | 10 | 0 | 37 |
-| Act 3, not on the walk |  | not on the walk | 0 | 315 | 1577 |
+| Act 3, day 12 | 310–313 | The Ashworth House | 10 | 0 | 39 |
+| Act 3, not on the walk |  | not on the walk | 0 | 315 | 1589 |
 | The ending | 314–317 | the ending's panels | 6 | 2 | 54 |
 | After the run | 318 | the summary of a won run | 0 | 6 | 71 |
 
@@ -245,7 +245,7 @@ Not met on the walk, by what each row is part of (323 rows):
 | Act 3's kit: the pieces it starts with and the boss's top-up | Act 3, not on the walk | 6 | 21 |
 | Case: The Civic Improvement Ball | Act 3, not on the walk | 3 | 15 |
 | Case: The Man in the Rain | Act 3, not on the walk | 4 | 22 |
-| Lead: The Man in the Rain | Act 3, not on the walk | 2 | 27 |
+| Lead: The Man in the Rain | Act 3, not on the walk | 2 | 25 |
 | Lead: The New Lamp | Act 3, not on the walk | 1 | 24 |
 | Case: The New Lamp | Act 3, not on the walk | 5 | 17 |
 | Case: Stop the Presses | Act 3, not on the walk | 3 | 9 |
@@ -262,14 +262,14 @@ Not met on the walk, by what each row is part of (323 rows):
 | Case: A Truck Off Pier Nine | Act 3, not on the walk | 9 | 46 |
 | Lead: Two Drunks Swinging | Act 3, not on the walk | 2 | 21 |
 | Case: Two Drunks Swinging | Act 3, not on the walk | 10 | 34 |
-| Lead: The Paddy Wagon | Act 3, not on the walk | 2 | 27 |
+| Lead: The Paddy Wagon | Act 3, not on the walk | 2 | 23 |
 | Case: The Paddy Wagon | Act 3, not on the walk | 7 | 27 |
 | Lead: The Dead Cart | Act 3, not on the walk | 2 | 26 |
 | Case: The Dead Cart | Act 3, not on the walk | 8 | 28 |
 | Lead: Coffee in the Jungle | Act 3, not on the walk | 2 | 25 |
 | Case: Coffee in the Jungle | Act 3, not on the walk | 7 | 27 |
 | Case: The Last Car Up the Hill | Act 3, not on the walk | 4 | 16 |
-| Case: The Ashworth House | Act 3, not on the walk | 124 | 445 |
+| Case: The Ashworth House | Act 3, not on the walk | 124 | 463 |
 | STORY.md §5.3, planned | Act 3, not on the walk | 15 | 250 |
 | STORY.md §6.5, planned | Act 3, not on the walk | 2 | 68 |
 | STORY.md §8.2, planned | Act 3, not on the walk | 2 | 17 |

@@ -282,19 +282,19 @@
   "why": "passes: first-run.new.md screen 11"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:50",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:52",
   "old": "Fill the lit step with these symbols.",
   "new": "Fill the steps to close the case.",
   "why": "cold read r1: «Cards you spend fill this step with their symbols» left spend, symbols and which step unknown; the pencil arrow and the first fight's demonstration show the step and a spent card's symbols landing on it, so the note says only what filling is for (in place of first-run.new.md 11's line)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:51",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:53",
   "old": "Spend a card for its symbols instead.",
   "new": "Drag a card here to spend it instead of playing it.",
   "why": "cold read r2 called it button language; it stands: a note in the game's own words speaks plainly to you (VOICE rule 7), the reader understood it and would miss it, and first-run.new.md 11 has it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:55",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:57",
   "old": "More are coming. Here, next turn.",
   "new": "Another one comes in next turn.",
   "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one"
@@ -324,7 +324,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 13"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:178",
+  "key": "yard/packages/client/src/run/Reward.tsx:191",
   "old": "SKIP",
   "new": "SKIP",
   "why": "passes: first-run.new.md screen 13"
@@ -384,19 +384,19 @@
   "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:443",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:457",
   "old": "THE MAP",
   "new": "THE MAP",
   "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:456",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:477",
   "old": "GO OUT",
   "new": "GO OUT",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:458",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:479",
   "old": "CALENDAR",
   "new": "CALENDAR",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
@@ -408,37 +408,37 @@
   "why": "first-run.new.md screen 18: a padlock on the desk lamp, its reason under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:463",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:484",
   "old": "DECK",
   "new": "DECK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:465",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:486",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:466",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:487",
   "old": "CASE FILE",
   "new": "TODAY'S LEADS",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:546",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:567",
   "old": "A. SLOANE",
   "new": "A. SLOANE",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:547",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:568",
   "old": "INQUIRIES",
   "new": "INQUIRIES",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
   "old": "The map is the way out.",
   "new": "Press the map to go out.",
   "why": "first-run.new.md screen 18; \"The map is the way out.\" is VOICE rule 7's example of a wrong note"
@@ -486,13 +486,13 @@
   "why": "passes: first-run.new.md screen 19"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:41",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
   "old": "Each pin is a lead. One a day.",
   "new": "Each pin is a lead. You can follow one a day.",
   "why": "first-run.new.md screen 19; a pencil note, once a profile: one plain sentence to you (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:42",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:44",
   "old": "Red pencil: a hard case. Pays a relic.",
   "new": "Leads ringed in red are harder and pay a relic.",
   "why": "cold read r1 asked; it stands: the pin shows the relic among its pay, and the reward screen says «A relic works for the rest of the run.»"
@@ -510,7 +510,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 22"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:56",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:58",
   "old": "If this fills first, it costs you.",
   "new": "Close the case before this fills.",
   "why": "first-run.new.md screen 22; VOICE rule 7's own example"
@@ -540,25 +540,25 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 24"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:461",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:482",
   "old": "REST",
   "new": "REST",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:462",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:483",
   "old": "STUDY",
   "new": "STUDY",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:51",
   "old": "A day off: rest, study or shop.",
   "new": "Instead of a case today, you can rest, study or shop.",
   "why": "cold read r1 asked; it stands: the desk lamp's tooltip says «Upgrade 2 cards»"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:40",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:42",
   "old": "Last day. Tomorrow it goes cold.",
   "new": "This one goes cold after today.",
   "why": "cold read r1 asked; it stands: the reader took «goes cold» to mean it expires, which is right"
@@ -636,7 +636,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 47"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:57",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:59",
   "old": "Optional. Fill it for a bonus.",
   "new": "This one is optional. It pays if you fill it.",
   "why": "first-run.new.md screen 47: the dotted frame with its pay drawn on it carries \"a bonus\""
@@ -732,7 +732,7 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 69"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:44",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:46",
   "old": "One case, two ways in. Follow one.",
   "new": "Both pins lead to the same case, so you can only follow one.",
   "why": "cold read r1: the line did not say why it matters; following one leaves the other with no case (account.ts «is gone: its case is already closed»), and that is the choice the red string marks (in place of first-run.new.md 74's line)"
@@ -3114,31 +3114,31 @@
   "why": "on the reward's receipt, the gold is plainly what the case paid"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:141",
+  "key": "yard/packages/client/src/run/Reward.tsx:154",
   "old": "Take {props.face.name}",
   "new": "Take {props.face.name}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:155",
+  "key": "yard/packages/client/src/run/Reward.tsx:168",
   "old": "Take {props.name}",
   "new": "Take {props.name}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:155:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:168:2",
   "old": "A relic works for the rest of the run.",
   "new": "A relic works for the rest of the run.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:176",
+  "key": "yard/packages/client/src/run/Reward.tsx:189",
   "old": "Skip",
   "new": "Skip",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:176:2",
+  "key": "yard/packages/client/src/run/Reward.tsx:189:2",
   "old": "Take none of these cards.",
   "new": "Take none of these cards.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3480,25 +3480,25 @@
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
   "old": "No lead open: walk the beat.",
   "new": "No leads today. Go out anyway and you'll find a case.",
   "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); says what pressing the door does"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:45",
   "old": "Gone sour: harder, and no card.",
   "new": "This lead went sour. It's harder now and pays no card.",
   "why": "cold read r1 asked; it stands: it is the note that teaches sour, on the soured pin itself"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:176",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:177",
   "old": "{d.title}: closed today",
   "new": "{d.title}: closed today",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:187",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:188",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
   "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
   "why": "cold read r1: «Look in.» meant nothing; it says what the press does (a screen reader's name)"
@@ -3510,97 +3510,91 @@
   "why": "first-run.new.md screen 18: a padlock in place of the word, its reason under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:177",
-  "old": "OF {DAYS_PER_ACT}",
-  "new": null,
-  "why": "first-run.new.md screen 18: the calendar's strip of twelve squares under the number says \"of 12\""
- },
- {
   "key": "yard/packages/client/src/run/hub/Office.tsx:204",
   "old": "Next page",
   "new": null,
   "why": "Words build W4 (2026-12-09): the office's page of words is gone (arrivals are pictures, nothing waits for a click), and with it the page's name for a screen reader."
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:275",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:281",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:277",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:283",
   "old": "The case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:277:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:283:2",
   "old": "Today's leads. Follow one, or go out to the map.",
   "new": "Follow one, or go out to the map.",
   "why": "the title now says what they are"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:295",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:301",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
   "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:443:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:457:2",
   "old": "The map",
   "new": "The map",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:452",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:260",
   "old": "WALK THE BEAT",
   "new": "GO OUT",
   "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:456:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:477:2",
   "old": "Go out",
   "new": "Go out",
   "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:463:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:484:2",
   "old": "Deck",
   "new": "Deck",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:465:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:486:2",
   "old": "Notebook",
   "new": "Notebook",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:466:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:487:2",
   "old": "Case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:491",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:512",
   "old": "Put the calendar back",
   "new": "Put the calendar back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:492",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:513",
   "old": "The calendar",
   "new": "The calendar",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:626",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:647",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:627",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:648",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
@@ -5256,49 +5250,49 @@
   "why": "the mark is the picture, and «Rare» says seldom; the one thing the picture cannot say"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:657",
+  "key": "yard/packages/core/src/observe.ts:671",
   "old": "Plays this turn: {played} of {limit}",
   "new": "Plays this turn: {played} of {limit}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:856",
+  "key": "yard/packages/core/src/observe.ts:871",
   "old": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
   "new": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:861",
+  "key": "yard/packages/core/src/observe.ts:876",
   "old": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
   "new": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:876",
+  "key": "yard/packages/core/src/observe.ts:891",
   "old": "the {w.fight} is {w.passed}",
   "new": "the {w.fight} is {w.passed}",
   "why": "as Reward.tsx:32. The trunk's X4c reads the game's word for passed here (noirWords.passed, which the table words «closed»), so the line shows «the case is closed» as decided, and core keeps its own words for the other games"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:876:2",
+  "key": "yard/packages/core/src/observe.ts:891:2",
   "old": "the {w.fight} is cracked",
   "new": "the {w.fight} is closed",
   "why": "one name for one outcome: the game says a case is closed everywhere else (rule 5); the trunk's X4c wrote {w.fight} for {fight}"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:887",
+  "key": "yard/packages/core/src/observe.ts:902",
   "old": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
   "new": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:931",
+  "key": "yard/packages/core/src/observe.ts:951",
   "old": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
   "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
   "why": "cold read r2: a long rule; the same shape as Drunk's tooltip (symbols.ts:193)"
  },
  {
-  "key": "yard/packages/core/src/observe.ts:1043",
+  "key": "yard/packages/core/src/observe.ts:1067",
   "old": "When it fills, {clauses(tc, all)}.",
   "new": "When it fills, {clauses(tc, all)}.",
   "why": "passes: a plain label for what it marks (rule 7)"
@@ -5904,277 +5898,277 @@
   "why": "cold read r1: ««write»rites» was a word spliced in two; written whole, and Casebook as the run bar names it"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:39",
+  "key": "yard/packages/protocol/src/narrate.ts:43",
   "old": "{title} goes cold and is gone.",
   "new": "{title} goes cold and is gone.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:41",
+  "key": "yard/packages/protocol/src/narrate.ts:45",
   "old": "{title} goes cold: its case sours.",
   "new": "{title} goes cold: its case sours.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:43",
+  "key": "yard/packages/protocol/src/narrate.ts:47",
   "old": "{title} goes cold, with a consequence.",
   "new": "{title} goes cold, with a consequence.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:45",
-  "old": "{title} is gone: its case is already closed.",
-  "new": "{title} is gone: its case is already closed.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "key": "yard/packages/protocol/src/narrate.ts:49",
+  "old": "{title} is gone: its {w.fight} is already {w.passed}.",
+  "new": "{title} is gone: its {w.fight} is already {w.passed}.",
+  "why": "the trunk's (ask delve T5-chassis-words-r6): the reason told in the game's own words for a fight won, \"its case is already closed\" in this game; a plain line in the log, shared by every game"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:47",
+  "key": "yard/packages/protocol/src/narrate.ts:51",
   "old": "{title} is pushed off the full board.",
   "new": "{title} is pushed off the map by a new lead.",
   "why": "the leads are pins on the map; \"the full board\" is never shown (rule 5)"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:149",
+  "key": "yard/packages/protocol/src/narrate.ts:153",
   "old": "More come in.",
   "new": "More come in.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:150",
+  "key": "yard/packages/protocol/src/narrate.ts:154",
   "old": "More are called in.",
   "new": "More are called in.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:151",
+  "key": "yard/packages/protocol/src/narrate.ts:155",
   "old": "The room is cleared: more come in.",
   "new": "The room is cleared: more come in.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:152",
+  "key": "yard/packages/protocol/src/narrate.ts:156",
   "old": "The room is cleared: they come back.",
   "new": "The room is cleared: they come back.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:184",
+  "key": "yard/packages/protocol/src/narrate.ts:188",
   "old": "{what} lost: no step could take {n === 1 ? \"it\" : \"them\"}.",
   "new": "No step could take {what}, so {n === 1 ? \"it is\" : \"they are\"} lost.",
   "why": "cold read r2: ««what» lost:» opened on a fragment; a whole sentence in ordinary order"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:277",
+  "key": "yard/packages/protocol/src/narrate.ts:281",
   "old": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, the rest of the text happens.",
   "new": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, but the rest of the card still happens.",
   "why": "\"the rest of the text happens\" said of the card"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:278",
+  "key": "yard/packages/protocol/src/narrate.ts:282",
   "old": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
   "new": "{names(paid)} would miss this turn, so {each(paid, \"it costs\", \"they cost\")} {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
   "why": "cold read r1: «marked to miss» was a machine's"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:281",
+  "key": "yard/packages/protocol/src/narrate.ts:285",
   "old": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
   "new": "{names(dead)} {each(dead, \"has\", \"have\")} no symbols this turn: {spend}.",
   "why": "cold read r1: «dead symbols» is the workshop's; the stamp says «No symbols this turn»"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:316",
+  "key": "yard/packages/protocol/src/narrate.ts:320",
   "old": "You draw {drawn.join(\", \")}.",
   "new": "You draw {drawn.join(\", \")}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:364",
+  "key": "yard/packages/protocol/src/narrate.ts:368",
   "old": "Your deck is shuffled into a draw pile of {e.order.length}.",
   "new": "Your deck is shuffled into a draw pile of {e.order.length}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:364:2",
+  "key": "yard/packages/protocol/src/narrate.ts:368:2",
   "old": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
   "new": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:372",
+  "key": "yard/packages/protocol/src/narrate.ts:376",
   "old": "{n.card(e.card)} gets its symbols back.",
   "new": "{n.card(e.card)} gets its symbols back.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:375",
+  "key": "yard/packages/protocol/src/narrate.ts:379",
   "old": "Your hand is full.",
   "new": "Your hand is full.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:380",
+  "key": "yard/packages/protocol/src/narrate.ts:384",
   "old": "(not an attack)",
   "new": "(not an attack)",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:390",
+  "key": "yard/packages/protocol/src/narrate.ts:394",
   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too."
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:393",
+  "key": "yard/packages/protocol/src/narrate.ts:397",
   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {healthWord(w)} lost.",
   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No {healthWord(w)} lost.",
   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too."
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:394",
+  "key": "yard/packages/protocol/src/narrate.ts:398",
   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too."
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:399",
+  "key": "yard/packages/protocol/src/narrate.ts:403",
   "old": "You heal {e.delta}, to {e.after}.",
   "new": "You heal {e.delta} and have {e.after} HP.",
   "why": "cold read r2: «, to «after»» read as a template's tail"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:411",
+  "key": "yard/packages/protocol/src/narrate.ts:415",
   "old": "Drunk {e.after}.",
   "new": "Your Drunk is {e.after}.",
   "why": "cold read r2: «Drunk 3.» is a label, not a log's sentence; the card text's own words («Your Drunk becomes 0»)"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:414",
+  "key": "yard/packages/protocol/src/narrate.ts:418",
   "old": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
   "new": "You can spend {Math.abs(e.delta)} {e.delta > 0 ? \"more\" : \"fewer\"} {Math.abs(e.delta) === 1 ? \"card\" : \"cards\"} this {e.lasts}.",
   "why": "cold read r1: «Spend limit +«delta»» was a receipt"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:441",
+  "key": "yard/packages/protocol/src/narrate.ts:447",
   "old": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
   "new": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:445",
+  "key": "yard/packages/protocol/src/narrate.ts:451",
   "old": "Hunch: {e.wilds} wild.",
   "new": "Hunch: {e.wilds} wild.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:449",
+  "key": "yard/packages/protocol/src/narrate.ts:455",
   "old": "The Floor: {e.wilds} wild.",
   "new": "Bad hand: {e.wilds} wild.",
   "why": "as SpendClip.tsx:333, the log's line beside «Hunch: 1 wild.»"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:461",
+  "key": "yard/packages/protocol/src/narrate.ts:467",
   "old": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
   "new": "{e.added} saved for the next steps.",
   "why": "cold read r2: «(«…» in all)» read as generated; the spend's «Saved for the next steps» chip shows what is held, so the log says what was added"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:473",
+  "key": "yard/packages/protocol/src/narrate.ts:479",
   "old": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
   "new": "{n.step(e.step)} turns into {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
   "why": "cold read r1: «is Rewritten to» was a machine's; the words of symbols.ts:325"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:476",
+  "key": "yard/packages/protocol/src/narrate.ts:482",
   "old": "The rival's meter: {e.after}.",
   "new": "The red track is at {e.after}.",
   "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:479",
+  "key": "yard/packages/protocol/src/narrate.ts:485",
   "old": "The rival's meter is full.",
   "new": "The red track is full.",
   "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:485",
+  "key": "yard/packages/protocol/src/narrate.ts:491",
   "old": "Turn {e.turn}.",
   "new": "Turn {e.turn}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:490",
+  "key": "yard/packages/protocol/src/narrate.ts:496",
   "old": "You go down{when}.",
   "new": "You go down{when}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:494",
+  "key": "yard/packages/protocol/src/narrate.ts:500",
   "old": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
   "new": "{e.delta >= 0 ? \"You get\" : \"You pay\"} {Math.abs(e.delta)} gold and have {e.after}.",
   "why": "cold read r2: «, «after» in all» read as generated; a sentence, the way the heal's now reads"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:507",
+  "key": "yard/packages/protocol/src/narrate.ts:513",
   "old": "Relic, drawn at random: {n.relic(e.relic)}.",
   "new": "Relic, drawn at random: {n.relic(e.relic)}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:507:2",
+  "key": "yard/packages/protocol/src/narrate.ts:513:2",
   "old": "Relic: {n.relic(e.relic)}.",
   "new": "Relic: {n.relic(e.relic)}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:510",
+  "key": "yard/packages/protocol/src/narrate.ts:516",
   "old": "(it leaves at the end of the {e.lifetime})",
   "new": "(it leaves at the end of the {e.lifetime})",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:512",
+  "key": "yard/packages/protocol/src/narrate.ts:518",
   "old": "{by}{n.card(e.card)} joins your deck{leaves}.",
   "new": "{by}{n.card(e.card)} joins your deck{leaves}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:517",
+  "key": "yard/packages/protocol/src/narrate.ts:523",
   "old": "Act {e.act}, day {e.day}.",
   "new": "Act {e.act}, day {e.day}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:523",
+  "key": "yard/packages/protocol/src/narrate.ts:529",
   "old": "The run is won.",
   "new": "The run is won.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:523:2",
+  "key": "yard/packages/protocol/src/narrate.ts:529:2",
   "old": "The run is over.",
   "new": "The run is over.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:543",
+  "key": "yard/packages/protocol/src/narrate.ts:549",
   "old": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
   "new": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
   "why": "Words build (2026-12-09): a line every game shares; HG put the total's form in the game's words (Words.totals), so the cold read's fix (no brackets) is noirWords.totals «to»: «you gain 3 Block, to 8.»"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:546",
+  "key": "yard/packages/protocol/src/narrate.ts:552",
   "old": "You gain {e.delta} energy ({e.after}).",
   "new": "You gain {e.delta} energy and have {e.after}.",
   "why": "as narrate.ts:465"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:570",
+  "key": "yard/packages/protocol/src/narrate.ts:576",
   "old": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
   "new": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:573",
+  "key": "yard/packages/protocol/src/narrate.ts:579",
   "old": "{n.card(e.card)} leaves your deck.",
   "new": "{n.card(e.card)} leaves your deck.",
   "why": "passes: a plain line in the log, which a player opens to check what happened"
@@ -7242,7 +7236,7 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the second line of Act 2's closing headline (Ledger.tsx:13)"
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:114",
+  "key": "yard/packages/client/src/run/Reward.tsx:127",
   "old": "{props.name} · optional",
   "new": "{props.name} · optional",
   "why": "Words build (2026-12-09), a string stage 4a added: the receipt's optional pay, named as the band names the step (band.ts:248)"
@@ -7296,37 +7290,37 @@
   "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:247",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:248",
   "old": "Scenes",
   "new": "Scenes",
   "why": "Words build (2026-12-09), a string stage 4a added: the case file's list of seen cutscenes; plain, under the pointer only (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:247:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:248:2",
   "old": "The scenes between the acts, to watch again.",
   "new": "Watch the scenes between the acts again.",
   "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:656",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:677",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:658",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:679",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:470",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:491",
   "old": "A card in the door",
   "new": "A card in the door",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:471",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:492",
   "old": "A handbill",
   "new": "A handbill",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)"
@@ -7350,19 +7344,19 @@
   "why": "Words build (2026-12-09), a string stage 4a added: what the symbol pays, as a whole sentence to you (rule 7); the screens call an elite lead ringed in red (LeadCard, the map's notes)"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:389",
+  "key": "yard/packages/protocol/src/narrate.ts:393",
   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too."
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:535",
+  "key": "yard/packages/protocol/src/narrate.ts:541",
   "old": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
   "new": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
   "why": "Words build (2026-12-09), a string stage 4a added: the act card in the log (rule 186); a line every game shares, kept. It reads the act's name, which the table cuts (content.acts[*].name): W3, which takes the name off the act card, takes it off this line too. the fixer (2026-12-09), the words build's lookers: the log printed the cut name, «ACT TWO: BLACK WATER.»; a game whose words say `actNames: false` (Her Mark's) prints the act's number alone, as its act card does"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:579",
+  "key": "yard/packages/protocol/src/narrate.ts:585",
   "old": "{raised.name} is raised to {raised.tierMark.word}.",
   "new": "{raised.name} is raised to {raised.tierMark.word}.",
   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a card raised to a tier the game names; a line every game shares, kept"
@@ -7428,37 +7422,37 @@
   "why": "Her Mark 4b (screen's K5), a string the screen adds: Advance's line with its meter ('{p.n} more if you end now') the other way."
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:469",
+  "key": "yard/packages/protocol/src/narrate.ts:475",
   "old": "Out of the picture: {leaving(e.leaves, before)}.",
   "new": "Out of the picture: {leaving(e.leaves, before)}.",
   "why": "Her Mark 4b (engine's R6), a log line the text game adds: a bystander who leaves the picture when a step fills (the strikers climbing out at Sluice Gate Nine), named as the log names who comes in."
  },
  {
-  "key": "yard/packages/client/src/run/Reward.tsx:97",
+  "key": "yard/packages/client/src/run/Reward.tsx:107",
   "old": "{f.gold} gold",
   "new": "{f.gold} gold",
   "why": "kept as written (screen, Her Mark 4c, K4): the receipt's tooltip on a refused find's gold, a number and the word"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:589",
+  "key": "yard/packages/protocol/src/narrate.ts:595",
   "old": "Kit: {e.piece.name}.",
   "new": "Kit: {e.piece.name}.",
   "why": "engine, Her Mark 4c (rule 190), written under VOICE.md and read aloud: a piece goes into the kit (a find, the carried chalk, the boss's top-up), said as the log says a relic; the game's own plain words"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:589:2",
+  "key": "yard/packages/protocol/src/narrate.ts:595:2",
   "old": "Kit: {e.piece.name}, in place of {e.replaced.name}.",
   "new": "Kit: {e.piece.name}, in place of {e.replaced.name}.",
   "why": "engine, Her Mark 4c (rule 191), written under VOICE.md and read aloud: an elite's piece puts out the one it replaces; the game's own plain words"
  },
  {
-  "key": "yard/packages/protocol/src/narrate.ts:593",
+  "key": "yard/packages/protocol/src/narrate.ts:599",
   "old": "Your kit has no room for {e.find.name}.",
   "new": "Your kit has no room for {e.find.name}.",
   "why": "engine, Her Mark 4c (rule 190), written under VOICE.md and read aloud: a find the kit did not take; the 15 gold line follows; the game's own plain words"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Margin.tsx:46",
+  "key": "yard/packages/client/src/run/hub/Margin.tsx:48",
   "old": null,
   "new": "You'll need these in the last case, and you can carry four.",
   "why": "a pencil note beside the run bar's kit, once a profile, the first time a piece lands there: the cold read (cold2/act3.r2.md) did not know what the book, bell, candle and hymn were for until the boss, or why a new one pushed an old one out; the game's own words to 'you' (VOICE 7), one plain sentence. Her Mark 4c: built by screen in the office's margin, so chrome holds it beside the other pencil notes (its act3 entry, new:run-bar:kit:note, moved here)"

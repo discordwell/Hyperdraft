@@ -115,7 +115,7 @@ export function houseFor(kinds: readonly HouseKind[]): CaseDef {
           { op: "swapAction", actor: { actor: "scene" }, from: somethingReachesOut.id, to: theGlassStandsOpen.id },
           { op: "swapAction", actor: { actor: "scene" }, from: aGuestStepsOut.id, to: theGlassStandsOpen.id },
         ],
-        line: { who: { by: "enemy", enemy: ASHWORTH }, says: "Come in, Mr. Sloane. That one is yours." },
+        line: { who: { by: "enemy", enemy: ASHWORTH }, says: "Come in, Mr. Sloane. One of those windows is yours." },
       },
       together(step("back_through_the_glass", "Back through the glass", [symbols(4, "boot", "key")], {
         at: 0.22, pose: "force", faces: "left", subject: { thing: "the mirror", at: THE_GLASS_REVERSED },
