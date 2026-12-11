@@ -50,7 +50,7 @@ const check: Check = {
         faults.push({
           code: "content.dud-card",
           path: c.card,
-          message: `${c.name} takes a place and pays nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
+          message: `${c.name} takes a place and pays little or nothing for it: with it in the starter the ${c.player} player's runs come to ${est(c.pay)} fights a run against a card that is never played (runs won ${c.payWins.mean >= 0 ? "+" : ""}${c.payWins.mean.toFixed(1)} points), not above the line of ${line.pay} (census.pay-line, proposed: move it in targets.ts); a place costs ${est(first.price)}. Why, as measured: ${why}`,
           row: ROW,
           fix: `retune ${c.name} from its cause (LN85): ${causeOf(c)}. Keep the card and the round: never drop it or redo the round for it. Then run ${cmd} again`,
         });

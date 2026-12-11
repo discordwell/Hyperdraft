@@ -39,7 +39,7 @@ describe("content.dud-census", () => {
     expect(codes(v)).toEqual(["content.dud-card"]);
     const f = v.faults![0]!;
     expect(f.path).toBe(await first());
-    expect(f.message).toMatch(/takes a place and pays nothing for it: .* -0\.35 \[-0\.35, -0\.35\] fights a run against a card that is never played/);
+    expect(f.message).toMatch(/takes a place and pays little or nothing for it: .* -0\.35 \[-0\.35, -0\.35\] fights a run against a card that is never played/);
     expect(f.message).toMatch(/Why, as measured: it is in the first hand in 25% of fights, about what an even deal gives \(25%\); it adds .* damage a turn up to turn 3/);
     expect(f.fix).toMatch(/Keep the card and the round: never drop it or redo the round for it/);
   });
