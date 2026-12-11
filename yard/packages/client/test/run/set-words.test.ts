@@ -3,9 +3,9 @@
 // check (gfx/input/set-words.spec.ts) holds each drawn word inside its block at three window sizes.
 
 import { describe, expect, it } from "vitest";
-import { noirStory } from "@yard/content-noir";
+import { noir, noirStory } from "@yard/content-noir";
 import type { PictureWords, Quad, WordBlock } from "../../src/run/set-words.ts";
-import { SET_WORDS, artOf, dayWords, laid, leadWords, quadBox, wordsOf } from "../../src/run/set-words.ts";
+import { SET_WORDS, WALT_HOME_CRATES, artOf, dayWords, laid, leadWords, quadBox, wordsOf } from "../../src/run/set-words.ts";
 import { LEDGER_BANDS, LEDGER_PAGES, ledgerWords } from "../../src/run/Ledger.tsx";
 import { papersToday } from "../../src/run/hub/Office.tsx";
 
@@ -163,8 +163,29 @@ describe("Act 2's words set on pictures", () => {
       expect(x + w).toBeLessThanOrEqual(x1);
       expect(y + h).toBeLessThanOrEqual(y1);
     }
-    // The walt_home picture has no crates.
-    expect(SET_WORDS["close/down_number_nine.walt_home"]).toBeUndefined();
+  });
+
+  // Her Mark 4c, item 5 (the split's ruling 25): the walt_home close paints no crates, so two are drawn in code by the
+  // track and the same string is set on them, two lines a crate.
+  it("stencils the two crates drawn on the walt_home close, each line inside its crate's blank, clear of Nell", () => {
+    const home = SET_WORDS["close/down_number_nine.walt_home"]!;
+    expect(home.blocks.map((b) => b.lines.map((l) => l[0]!.text))).toEqual([["Consigned to", "C. Ashworth"], ["Civic Improvement League", "Crown Hill"]]);
+    expect(wordsOf(home)).toBe(wordsOf(SET_WORDS["close/down_number_nine"]!));
+    expect(home.drawn).toContain("<rect");
+    home.blocks.forEach((b, i) => {
+      const [x, y, w, h] = b.box;
+      const crate = WALT_HOME_CRATES[i]!;
+      const [px, py, pw, ph] = crate.panel;
+      expect(x >= px && y >= py && x + w <= px + pw && y + h <= py + ph, `block ${i} in its blank`).toBe(true);
+      const [ex, ey, ew, eh] = crate.end;
+      expect(px >= ex && py >= ey && px + pw <= ex + ew && py + ph <= ey + eh, `blank ${i} on its crate`).toBe(true);
+      // Nell's coat reaches x 1335 below y 650 (measured on the painting); the tunnel's floor runs to the frame's edge.
+      expect(ex).toBeGreaterThan(1340);
+      expect(ex + ew).toBeLessThanOrEqual(1672);
+      expect(ey + eh).toBeLessThanOrEqual(941);
+      // At a 1024-wide window the close's found thing is about 900 px wide: every word at 13.5 px or more.
+      expect(b.print * (900 / 1672)).toBeGreaterThanOrEqual(13.5);
+    });
   });
 
   // Regression (the Her Mark 4b look, finding 4): the rally's three portraits of one face carried no years, so the family
@@ -247,5 +268,17 @@ describe("Act 2's words set on pictures", () => {
     expect(below!.box[1]).toBeGreaterThan(head!.box[1] + head!.box[3] - 2);
     // At a 1024-wide window the closing's panel is about 901 px wide: the smaller line at 13.5 px or more.
     expect(below!.lines[0]![0]!.size! * (901 / 1672)).toBeGreaterThanOrEqual(13.5);
+  });
+});
+
+// Her Mark 4c (W11 for Act 3): Act 3's set pictures checked where the built Act 3 shows them: every close the table's
+// words are set on is a picture some case's close shows (Stop Press's proof with the fire unanswered, the Reading Room's
+// row, Every Death's two signatures; Down Number Nine's two), and the opening's carbon a panel of Act 3's opening.
+describe("Act 3's words set on pictures", () => {
+  it("sets words only on closes the built game shows, and on the carbon Act 3's opening shows", () => {
+    const shown = new Set(noirStory.cases.flatMap((c) => [c.picture?.cracked, c.picture?.passed, ...(c.picture?.when ?? []).map((w) => w.then)]).filter((k): k is string => k !== undefined));
+    for (const key of Object.keys(SET_WORDS).filter((k) => k.startsWith("close/"))) expect(shown, key).toContain(artOf(key));
+    for (const k of ["close/stop_press.fire_unanswered", "close/reading_room", "close/every_death", "close/down_number_nine", "close/down_number_nine.walt_home"]) expect(SET_WORDS[k], k).toBeDefined();
+    expect(JSON.stringify(noir.content.acts.find((a) => a.act === 3)!.opening)).toContain("a3.carbon");
   });
 });

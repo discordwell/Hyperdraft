@@ -65,6 +65,8 @@ export function WordsOn(props: { readonly set: PictureWords; readonly id: string
       preserveAspectRatio={props.fit === "cover" ? "xMidYMid slice" : "none"}
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }}
     >
+      {/* A stand-in for what the painting lacks, under the words set on it (set-words.ts `drawn`). */}
+      {set.drawn !== undefined && <g data-stand-in={props.id} dangerouslySetInnerHTML={{ __html: set.drawn }} />}
       {set.blocks.map((b, i) => {
         const [x, y, w, h] = b.box;
         const name = props.names?.[i] ?? null;

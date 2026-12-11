@@ -166,6 +166,32 @@ function noteSheetSvg(): string {
   return svg(600, 512, `<g transform="rotate(-4 300 256)"><path d="M${torn} L550 482 L50 482 Z" fill="${P.cream}" stroke="${P.ink}" stroke-width="3" stroke-linejoin="round"/>${rules}<path d="M110 34 V482" stroke="${P.red}" stroke-width="3"/><path d="M300 34 V482" stroke="${P.page}" stroke-width="4" opacity="0.8"/></g>`);
 }
 
+type Box4 = readonly [number, number, number, number];
+
+/**
+ * Crate ends drawn into a painting that lacks them (Her Mark 4c, item 5: Down Number Nine's walt_home close), an SVG
+ * fragment in the painting's pixels: each crate's planks in a darker frame, iron corners, and its stencil's blank left
+ * clean for the words set in code (set-words.ts). Warm wood dimmed toward the mine's light, so the crates sit in the
+ * picture and their blanks still read. A stand-in until the art run repaints the close with the crates in it.
+ */
+export function crateEndsSvg(crates: readonly { readonly end: Box4; readonly panel: Box4 }[]): string {
+  const out: string[] = [];
+  const last = crates.at(-1);
+  if (last !== undefined) out.push(`<ellipse cx="${last.end[0] + last.end[2] / 2}" cy="${last.end[1] + last.end[3]}" rx="${last.end[2] * 0.56}" ry="12" fill="${P.black}" opacity="0.45"/>`);
+  for (const { end: [x, y, w, h], panel: [px, py, pw, ph] } of crates) {
+    const rail = 22;
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.desk}" stroke="${P.ink}" stroke-width="5"/>`);
+    for (let k = 1; k < 4; k++) out.push(`<path d="M${x} ${y + (h * k) / 4} h${w}" stroke="${P.trench}" stroke-width="3" opacity="0.7"/>`);
+    out.push(`<rect x="${x}" y="${y}" width="${rail}" height="${h}" fill="${P.timber}" stroke="${P.ink}" stroke-width="3"/><rect x="${x + w - rail}" y="${y}" width="${rail}" height="${h}" fill="${P.timber}" stroke="${P.ink}" stroke-width="3"/>`);
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${rail - 6}" fill="${P.timber}" stroke="${P.ink}" stroke-width="3"/><rect x="${x}" y="${y + h - rail + 6}" width="${w}" height="${rail - 6}" fill="${P.timber}" stroke="${P.ink}" stroke-width="3"/>`);
+    for (const [cx, cy] of [[x, y], [x + w - 30, y], [x, y + h - 30], [x + w - 30, y + h - 30]] as const) out.push(`<rect x="${cx}" y="${cy}" width="30" height="30" fill="${P.charcoal}" stroke="${P.ink}" stroke-width="2"/><circle cx="${cx + 15}" cy="${cy + 15}" r="4" fill="${P.grey}"/>`);
+    // The mine's teal light over the wood, not over the blank.
+    out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.narrowsGround}" opacity="0.35"/>`);
+    out.push(`<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="${P.page}" stroke="${P.ink}" stroke-width="2" opacity="0.92"/>`);
+  }
+  return out.join("");
+}
+
 /** A small office prop or a silhouette behind the door's glass. */
 function propSvg(id: string): string {
   if (id === "note.pour_night") return noteSheetSvg();

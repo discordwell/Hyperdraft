@@ -5,10 +5,10 @@
 // intro, then the fight with the case's name over it (W3).
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, LeadId } from "@yard/core";
+import type { ActNo, FlagId, LeadId } from "@yard/core";
 import { newRun, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
-import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
+import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
@@ -209,6 +209,23 @@ describe("the close in the new words", () => {
     expect(section(markup, `data-lead-id="${A1_6}"`, "</article>")).toContain("Want a tip? Costs a dollar.");
     expect(section(markup, `data-lead-id="${A1_3}"`, "</article>")).toContain('data-said-by="bust/road_kid"');
     expect(section(markup, `data-lead-id="${A1_3}"`, "</article>")).toContain("Old Tuesday sent me.");
+  });
+
+  // Regression (the Her Mark 4b look, finding 6; Her Mark 4c, item 5): with Walt home, Down Number Nine's close showed
+  // Walt and Nell and no crates, so the midpoint's hint («Consigned to C. Ashworth») never showed on that run. Both
+  // closes carry the stencil: on the walt_home close, two crates drawn in code by the track.
+  it("shows Down Number Nine's stencilled crates on both of its closes, Walt home or not", async () => {
+    await paintedCloses();
+    for (const [flags, picture] of [[[], "close/down_number_nine"], [["walt_home" as FlagId], "close/down_number_nine.walt_home"]] as const) {
+      const told = tell(noirStory, { kind: "case", case: DOWN_NUMBER_NINE, way: "cracked" }, [], flags, 2, 10);
+      expect(told.scene?.picture).toBe(picture);
+      const { store } = boardAfter(told, "bg/case/down_number_nine", []);
+      store.goHub({ at: "close" });
+      const found = section(render(store), `data-region="close-found"`, "</svg>");
+      expect(found, picture).toContain(`data-set-words="${picture}"`);
+      const set = [...found.matchAll(/data-set-word="([^"]+)"/g)].map((m) => m[1]);
+      expect(set, picture).toEqual(["Consigned to", "C. Ashworth", "Civic Improvement League", "Crown Hill"]);
+    }
   });
 
   it("sizes the found thing to the frame above its card, never cropped, at every size the game plays", () => {

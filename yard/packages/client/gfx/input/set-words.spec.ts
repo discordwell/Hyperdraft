@@ -188,10 +188,11 @@ test("the opening's beats, every run's black with no words and the panels with t
 // papers opened large, Sal's card at OPEN_W and the handbill at 0.62 of it by its shape (Office.tsx PropOpens).
 // Her Mark 4b (W11, 2026-12-10): Act 2's Ledger pages at the cutscene's width (a key a page's own: Ledger.tsx
 // ledgerKey), Down Number Nine's crates, and Act 2 day 5's toe tag and Pour Night's note opened large at OPEN_W.
+// Her Mark 4c (item 5): the crates drawn in code on Down Number Nine's walt_home close.
 const PLAYED: readonly { readonly key: string; readonly at1024: number; readonly at1440: number }[] = [
   { key: "panel/intro/stove", at1024: 922, at1440: 1100 },
   ...["panel/a1.pages", "panel/a2.pithead", "panel/a3.carbon", "panel/ledger@2-closing", "panel/ledger@ending"].map((key) => ({ key, at1024: 901, at1440: 1262 })),
-  ...["jungle", "study", "anchor", "under_the_pier", "sal", "last_call", "bennys_envelope", "coyles_furnace", "last_rally", "sluice_gate", "hill_account", "stewards_report", "glass_plates", "numbers_man", "bag_man", "down_number_nine", "stop_press.fire_unanswered", "reading_room", "every_death"].map((c) => ({ key: `close/${c}`, at1024: 900, at1440: 1200 })),
+  ...["jungle", "study", "anchor", "under_the_pier", "sal", "last_call", "bennys_envelope", "coyles_furnace", "last_rally", "sluice_gate", "hill_account", "stewards_report", "glass_plates", "numbers_man", "bag_man", "down_number_nine", "down_number_nine.walt_home", "stop_press.fire_unanswered", "reading_room", "every_death"].map((c) => ({ key: `close/${c}`, at1024: 900, at1440: 1200 })),
   { key: "office/prop/sal_card", at1024: 520, at1440: 520 },
   { key: "office/prop/handbill", at1024: 300, at1440: 300 },
   { key: "office/prop/tag@act2-day5", at1024: 520, at1440: 520 },

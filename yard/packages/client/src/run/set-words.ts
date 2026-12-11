@@ -7,6 +7,7 @@
 // (docs/yard/noir/words/words.json), written here once, whole, so the census reads it at one key. SetWords.tsx draws them.
 
 import type { Ink } from "../shared/theme/hand.ts";
+import { crateEndsSvg } from "../shared/assets/draw/hub.ts";
 
 /** A run of words on one line: printed, or written in a hand's ink; `size` overrides its block's for this run. */
 export type Run = { readonly text: string; readonly ink: Ink; readonly size?: number };
@@ -33,6 +34,11 @@ export type PictureWords = {
   /** The painting's size in pixels, the box's frame. */
   readonly size: readonly [number, number];
   readonly blocks: readonly WordBlock[];
+  /**
+   * What the words go on where the painting lacks it, an SVG fragment drawn in code under them in the painting's pixels:
+   * a stand-in until the art run repaints the picture. Absent: the painting holds every blank.
+   */
+  readonly drawn?: string;
 };
 
 type Pt = readonly [number, number];
@@ -41,6 +47,9 @@ type Pt = readonly [number, number];
 export type Quad = readonly [Pt, Pt, Pt, Pt];
 
 const tenth = (v: number): number => Math.round(v * 10) / 10;
+
+/** A box `n` px inside `b` on every side. */
+const within = (b: Box, n: number): Box => [b[0] + n, b[1] + n, b[2] - 2 * n, b[3] - 2 * n];
 
 /**
  * A quad's blank as a block's box and turn (W11: most painted blanks tilt or stand in perspective,
@@ -125,6 +134,19 @@ const STENCIL: Run = { text: "CIVIC IMPROVEMENT LEAGUE · CROWN HILL", ink: "pri
 const SIGNATURE: Run = { text: "C. Ashworth", ink: "pen" };
 /** The paymaster's two pages at Sluice Gate Nine. */
 const TRUST: Run = { text: "Ashworth Trust", ink: "print" };
+/** The stencil on Down Number Nine's two crates, on both of its closes. */
+const CRATES: Run = { text: "Consigned to C. Ashworth · Civic Improvement League · Crown Hill", ink: "print" };
+
+/**
+ * Down Number Nine's two crates on its walt_home close (Her Mark 4c, item 5; the split's ruling 25): the painting shows
+ * Walt and Nell at the cage and no crates, so the hint the other close carries (whose crates go up the shaft) is drawn in
+ * code, two crate ends stacked by the track at the right, clear of Nell's coat (x 1335 and less below y 650), each with
+ * a blank for its half of the stencil. `end` and `panel` in the painting's pixels (1672 x 941).
+ */
+export const WALT_HOME_CRATES: readonly { readonly end: Box; readonly panel: Box }[] = [
+  { end: [1356, 622, 304, 152], panel: [1380, 650, 256, 96] },
+  { end: [1348, 780, 318, 156], panel: [1374, 808, 266, 100] },
+];
 
 const PAINTING = [1672, 941] as const;
 
@@ -329,14 +351,21 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
     blocks: laid({ text: "Deposit · Hale-for-Mayor Committee", ink: "pen" }, [{ at: [[527, 528], [1061, 414], [1089, 546], [555, 660]], inset: 8, lines: [{ n: 1, ink: "print", size: 48 }, 3], size: 42 }]),
   },
   // Down Number Nine (Her Mark 4b, W11): the stencil on the two crates going up the shaft, two lines a crate, on the
-  // panels words-art-report.md measured (blank.py's clear boxes, 4 px inside each painted panel; blanks.jsonl). The
-  // walt_home picture has no crates.
+  // panels words-art-report.md measured (blank.py's clear boxes, 4 px inside each painted panel; blanks.jsonl).
   "close/down_number_nine": {
     size: PAINTING,
-    blocks: laid({ text: "Consigned to C. Ashworth · Civic Improvement League · Crown Hill", ink: "print" }, [
+    blocks: laid(CRATES, [
       { at: [[762, 294], [1204, 294], [1204, 394], [762, 394]], inset: 4, lines: [2, 3], size: 40 },
       { at: [[758, 570], [1216, 570], [1216, 672], [758, 672]], inset: 4, lines: [3, 3], size: 40 },
     ]),
+  },
+  // With Walt home the close has no crates: the two are drawn in code by the track (WALT_HOME_CRATES), the same stencil
+  // on their blanks, two lines a crate, at 30 so a word stands at about 16 px in a 1024 window (the close 900 wide). For
+  // the art run: a repaint of this close with the two crates at the cage beside Walt and Nell, their panels blank.
+  "close/down_number_nine.walt_home": {
+    size: PAINTING,
+    drawn: crateEndsSvg(WALT_HOME_CRATES),
+    blocks: laid(CRATES, WALT_HOME_CRATES.map((c, i) => ({ at: within(c.panel, 4), lines: i === 0 ? [2, 3] : [3, 3], size: 30 }))),
   },
 
   // --- Act 2's office (Her Mark 4b, W11). Day 5: Doc's toe tag through the slot, opened large, in pencil, on the tag's
