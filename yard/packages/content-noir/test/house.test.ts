@@ -53,6 +53,11 @@ describe("the ten forms (rules 107, 193)", () => {
       // Along the dais from the book toward the glass.
       const xs = rite.map((s) => (typeof s.at === "number" ? s.at : s.at.x));
       expect([...xs].sort((a, b) => a - b), def.id).toEqual(xs);
+      // Regression (Her Mark 4c, the integrator's graphics loop): with the last spot at 0.52, Augie working a step with
+      // the key and the first Usher painted over each other; his reach with the key is the widest a rite step takes.
+      expect(Math.max(...xs), def.id).toBeLessThanOrEqual(0.46);
+      // The pieces stand on the dais's front, which starts near 0.35 of the plate (each set 0.035 toward the glass).
+      expect(Math.min(...xs) + 0.035, def.id).toBeGreaterThanOrEqual(0.34);
     }
     const names = Object.fromEntries(caseSteps(houseFor(["bell", "candle", "chant"])).concat(caseSteps(houseFor(["chalk", "bell"]))).map((s) => [s.key, s.name]));
     expect(names).toMatchObject({ read_the_names: "Read the names", ring_the_bell: "Ring the bell", light_the_candle: "Light the candle", say_the_words: "Say the words", chalk_a_door: "Chalk a door" });

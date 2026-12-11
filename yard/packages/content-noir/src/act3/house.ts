@@ -58,12 +58,13 @@ const PIECE_STEP: Readonly<Record<PieceKind, { readonly key: string; readonly na
  * The first beat (story v2 C10): one step per piece, all open together, eight symbols in all. With three pieces they
  * ask 3, 3 and 2, the book's the 2; with four, 2 each. Augie works them along the dais from the book to the glass, the
  * book first and the others in rule 1's order, so a chalked door stands nearest the glass. The dais runs 0.38 to 0.67
- * of the plate and each piece is set a little toward the glass from Augie's spot (the client's PIECE_ASIDE), so his
- * spots start near the dais's front; the last stays clear left of the first fighter by his width (lint 20).
+ * of the plate and each piece is set a little toward the glass from Augie's spot (the client's PIECE_ASIDE), so the
+ * pieces stand along the dais's front; his last spot stays at 0.46, where his reach with the key keeps clear of the
+ * first Usher (at 0.52 they painted over each other in the graphics loop).
  */
 function theRite(kinds: readonly HouseKind[]): BeatDef {
   const pieces: readonly PieceKind[] = ["book", ...HOUSE_KINDS.filter((k) => kinds.includes(k))];
-  const marks = pieces.length === 3 ? [0.38, 0.45, 0.52] : [0.34, 0.4, 0.46, 0.52];
+  const marks = pieces.length === 3 ? [0.36, 0.41, 0.46] : [0.31, 0.36, 0.41, 0.46];
   const [first, ...rest] = pieces.map((kind, i): CaseStepDef => {
     const p = PIECE_STEP[kind];
     const asks = pieces.length === 4 ? 2 : kind === "book" ? 2 : 3;
