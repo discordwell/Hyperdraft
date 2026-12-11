@@ -183,7 +183,7 @@ export function speakerSvg(loud: number): string {
  * alone; a card with no cost draws nothing. Its tooltip says what the number does, in the pen's own words
  * (mechanics/pen/words.ts: "Loud is a card's noise").
  */
-function Loud(props: { readonly face: CardFace }) {
+export function Loud(props: { readonly face: CardFace }) {
   const n = props.face.cost;
   const quiet = n !== null && n <= 0;
   const tip = useTip(quiet ? { title: "Quiet", line: "Playing it frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `As it is played, every loose thing takes ${n ?? 0} Fright.` }, { focusable: false });

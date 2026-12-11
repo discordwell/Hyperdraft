@@ -249,14 +249,26 @@ describe("the drawings made in code", () => {
     expect(who("scene/a1-shut-out")).toEqual(["keeper", "player", "speaker"]);
     expect(who("scene/a1-late")).toEqual(["keeper", "player"]);
     expect(who("scene/a1-mid")).toEqual(["player"]);
-    expect(art.picture("scene/a1-call")).not.toBeNull();
-    expect(art.picture("scene/a1-call")).toBe(art.picture(ART.intro(3)));
+  });
+
+  // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the
+  // lost ending grinned behind its padlock, though each is painted (char.trader.idle, char.keeper.idle, char.player.host,
+  // char.player.defeat).
+  it("stands the painted figures in a scene's stand-in and the lost ending: Nan, Ruth, him with his camera, him sulking", () => {
+    const painted = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who-painted="([a-z]+)"/g)].map((m) => m[1]!).sort();
+    const held = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="data:image\/webp;base64,/g)].map((m) => m[0]);
+    expect(painted("scene/a1-home")).toEqual(["player", "trader"]);
+    expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
+    expect(held("scene/a1-home")).toHaveLength(2);
+    expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
+    // The intro's second keeps its Porter at the door and him drawn small beside it, until it is painted.
+    expect(painted(ART.intro(2))).toEqual([]);
   });
 
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known"].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.face, ART.intro(2), "scene/a1-call", "card/beast_surprise", "relic/beast_padlock", "relic/beast_ceiling", "relic/beast_tally_stick", "relic/beast_biscuit", "relic/beast_bullhorn", "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.face, ART.intro(2), "scene/a1-home", "card/beast_surprise", "relic/beast_padlock", "relic/beast_ceiling", "relic/beast_tally_stick", "relic/beast_biscuit", "relic/beast_bullhorn", "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.heldDoor, 160, 220),
       draw(look.tally(12), 120, 40),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),

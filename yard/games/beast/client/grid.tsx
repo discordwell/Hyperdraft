@@ -346,16 +346,39 @@ const INK = {
   faded: PALETTE.steelDark,
 } as const;
 
-/** A corridor between two rooms as the plan draws it: up out of the lower room, across, and up into the upper. */
-function corridor(a: Room, b: Room): string {
+/**
+ * A corridor between two rooms as the plan draws it: a short stub up out of the lower room's door on the side toward the
+ * upper, one straight run to the upper room's door, and a short stub into it. Each corridor has a run of its own, so two
+ * corridors meet only at a room they share. Regression (the first-timer, T7 r2): every corridor between two rows ran
+ * across one middle line, so a corridor that crossed sideways lay on its neighbours and read as reaching every room it
+ * passed under, and the player plotted a course along links the plan does not have.
+ */
+export function corridor(a: Room, b: Room): readonly (readonly [number, number])[] {
   const clampX = (x: number, r: Room) => Math.min(r.box.x + r.box.w - 6, Math.max(r.box.x + 6, x));
   const xa = clampX(b.cx, a);
   const xb = clampX(a.cx, b);
   const ya = a.box.y;
   const yb = b.box.y + b.box.h;
-  const ym = Math.round((ya + yb) / 2);
-  return `${xa},${ya} ${xa},${ym} ${xb},${ym} ${xb},${yb}`;
+  const stub = Math.max(0, Math.min(CORRIDOR_STUB, (ya - yb) / 4));
+  return [
+    [xa, ya],
+    [xa, ya - stub],
+    [xb, yb + stub],
+    [xb, yb],
+  ];
 }
+
+/** How far a corridor runs straight out of a room's door before it turns for the room it goes to, in design px. */
+export const CORRIDOR_STUB = 6;
+
+/**
+ * A corridor's print, its pale tint inside it, and his chalk along it, in design px: thin enough that two runs that
+ * leave one door side by side read as two corridors (a stores room on a row of three reached all four rooms of the row
+ * of four above it, and at 9 px the four runs merged into one band).
+ */
+const CORRIDOR_W = { print: 6, tint: 3, chalk: 2.5 } as const;
+
+const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.map(([x, y]) => `${x},${y}`).join(" ");
 
 /**
  * The kinds the key names, once a word, in the plan's own order (content `MapRules.kinds`, the stair last): each kind
@@ -383,6 +406,7 @@ export function keyKinds(map: MapFacts, g: Game = game): readonly { readonly kin
 /** The key's index card: each kind on the plan by its mark and word, then how the plan draws the ways. */
 function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<string, GlyphName>>; readonly w: number }) {
   const kinds = keyKinds(props.map);
+  const marks = keyMarks(props.map);
   const swatch = (style: CSSProperties) => <span aria-hidden="true" style={{ width: 26, height: 14, flex: "none", border: `1.5px solid ${INK.print}`, ...style }} />;
   const row: CSSProperties = { display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" };
   return (
@@ -409,9 +433,54 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
         <span aria-hidden="true" style={{ width: 26, flex: "none", borderTop: `3px dashed ${INK.chalk}` }} />
         <span>Your route</span>
       </span>
+      {marks.cleared && (
+        <span style={row} data-key-mark="cleared">
+          <span aria-hidden="true" style={{ width: 26, flex: "none", display: "flex", justifyContent: "center" }}>
+            <span style={{ width: 3, height: 14, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)" }} />
+          </span>
+          <span>Cleared</span>
+        </span>
+      )}
+      {marks.passed && (
+        <span style={row} data-key-mark="passed">
+          <span aria-hidden="true" style={{ width: 26, height: 14, flex: "none", display: "flex", alignItems: "flex-end" }}>
+            <span style={{ width: "100%", height: 3, borderRadius: 2, background: INK.chalk }} />
+          </span>
+          <span>Walked past</span>
+        </span>
+      )}
+      {marks.left && (
+        <span style={row} data-key-mark="left">
+          <Glyph name={MARKS.left} size={22} />
+          <span>Got out, waits ahead</span>
+        </span>
+      )}
+      {marks.pays && (
+        <span style={row} data-key-mark="pays">
+          <Glyph name="trophy" size={22} />
+          <span>Pays a trophy</span>
+        </span>
+      )}
     </div>
   );
 }
+
+/**
+ * The marks the key names on this plan, each only where the plan draws it: his tally on a room cleared, his bar under a
+ * room walked past, his arrow where what was in it got out, a trophy on a room that pays one. Regression (the lookers,
+ * T7 r2, 2026-12-11): the key named neither the pink underline, the pink arrow nor the pink tally.
+ */
+export function keyMarks(map: MapFacts): { readonly cleared: boolean; readonly passed: boolean; readonly left: boolean; readonly pays: boolean } {
+  return {
+    cleared: map.stops.some((s) => s.been === "taken" && s.id !== map.at),
+    passed: map.stops.some((s) => s.been === "passed"),
+    left: map.stops.some((s) => s.left !== undefined),
+    pays: map.stops.some(paysTrophy),
+  };
+}
+
+/** A harder fight ahead that pays a trophy beyond a plain fight's card (the Stores' trophy is its kind's own mark). */
+export const paysTrophy = (s: MapStopFacts): boolean => s.been === undefined && s.pays?.relic === true && mapGlyphs()[s.kind] === "hard";
 
 /** A mark beside a room (page.ts `ATTR.stopMark`): his chalk arrow at a room walked past that left something, or the count where it waits. */
 function RoomMark(props: { readonly stop: string; readonly mark: "left" | "waits"; readonly n: number | null; readonly says: string; readonly room: Room; readonly middle: number }) {
@@ -433,6 +502,15 @@ function RoomMark(props: { readonly stop: string; readonly mark: "left" | "waits
     >
       <Glyph name={props.mark === "left" ? MARKS.left : MARKS.waits} size={size} />
       {props.n !== null && <span>{props.n}</span>}
+    </span>
+  );
+}
+
+/** The trophy a room pays, on its top corner: a picture of the pay its tooltip says. */
+function PayMark(props: { readonly size: number }) {
+  return (
+    <span aria-hidden="true" data-stop-pays="trophy" style={{ position: "absolute", right: -Math.round(props.size * 0.45), top: -Math.round(props.size * 0.45), width: props.size, height: props.size, borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 1.5px ${INK.print}`, display: "grid", placeItems: "center", pointerEvents: "none" }}>
+      <Glyph name="trophy" size={Math.round(props.size * 0.8)} />
     </span>
   );
 }
@@ -465,7 +543,16 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     boxShadow: props.planned ? `0 0 0 3px ${INK.chalk}` : undefined,
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const glyph = <Glyph name={props.glyph} size={Math.max(14, Math.round(b.h * 0.72))} title={word} />;
+  // What a harder room pays beyond a plain one, drawn on it before it is chosen (B5.24-harder-shown): a trophy on its
+  // corner. Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed the guards' ringed cross and nothing
+  // else; "win a trophy and a card" was in its tooltip alone.
+  const pays = paysTrophy(s) ? <PayMark size={Math.max(14, Math.round(b.h * 0.62))} /> : null;
+  const glyph = (
+    <>
+      <Glyph name={props.glyph} size={Math.max(14, Math.round(b.h * 0.72))} title={word} />
+      {pays}
+    </>
+  );
   // His chalk on the door: one tally on a room he cleared, a bar across the foot of one he walked past.
   const chalk = props.state === "taken" || s.been === "passed" ? <span aria-hidden="true" style={{ position: "absolute", left: props.state === "taken" ? b.x + b.w - 10 : b.x + 4, top: props.state === "taken" ? b.y + 3 : b.y + b.h - 2, width: props.state === "taken" ? 3 : b.w - 8, height: props.state === "taken" ? b.h - 6 : 3, borderRadius: 2, background: INK.chalk, transform: props.state === "taken" ? "rotate(12deg)" : undefined, pointerEvents: "none" }} /> : null;
   const label = props.here ? `You are here: ${word}` : word;
@@ -527,14 +614,14 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
             const rb = sheet.rooms.get(b);
             if (ra === undefined || rb === undefined) return null;
             const shut = state(a) === "shut" || state(b) === "shut";
-            return <polyline key={`edge:${a}>${b}`} points={corridor(ra, rb)} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={9} strokeLinejoin="round" strokeLinecap="round" opacity={shut ? 0.35 : 1} />;
+            return <polyline key={`edge:${a}>${b}`} points={pointsOf(corridor(ra, rb))} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={CORRIDOR_W.print} strokeLinejoin="round" strokeLinecap="round" opacity={shut ? 0.35 : 1} />;
           })}
           {map.paths.map(([a, b]) => {
             const ra = sheet.rooms.get(a);
             const rb = sheet.rooms.get(b);
             if (ra === undefined || rb === undefined) return null;
             const shut = state(a) === "shut" || state(b) === "shut";
-            return <polyline key={`${a}>${b}`} data-path={`${a}>${b}`} points={corridor(ra, rb)} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />;
+            return <polyline key={`${a}>${b}`} data-path={`${a}>${b}`} points={pointsOf(corridor(ra, rb))} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={CORRIDOR_W.tint} strokeLinejoin="round" strokeLinecap="round" />;
           })}
           {/* The way taken in his chalk, and the course he plots in chalk dashes. */}
           {map.paths.map(([a, b]) => {
@@ -544,7 +631,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
             const walked = byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
             const plotted = !walked && onCourse(a, b);
             if (!walked && !plotted) return null;
-            return <polyline key={`chalk:${a}>${b}`} points={corridor(ra, rb)} fill="none" stroke={INK.chalk} strokeWidth={3} strokeDasharray={plotted ? "8 6" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
+            return <polyline key={`chalk:${a}>${b}`} points={pointsOf(corridor(ra, rb))} fill="none" stroke={INK.chalk} strokeWidth={CORRIDOR_W.chalk} strokeDasharray={plotted ? "8 6" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
           })}
         </svg>
         {map.stops.map((s) => {

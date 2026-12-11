@@ -314,9 +314,13 @@ describe("S6 and L6: a thing's row and its pen line count its nerve one way", ()
 });
 
 describe("S8 and L14: a scene's lines are said one a line, by name, with no picture's key", () => {
-  it("the run's first screen prints no scene key, and every scene line starts with a capital", async () => {
+  it("a screen with a row's scene prints no scene key, and every scene line starts with a capital", async () => {
     const { newRun } = await import("../../../packages/core/src/index.ts");
-    const obs = observe(pack, newRun(pack, { seed: seed(1), difficulty: "hard" }));
+    // The run's first screen plays no scene since the call is the intro's alone (LN119, T7 r2): Cell One's is set on it,
+    // as the core sets a row's scenes when he comes to its row.
+    const s = newRun(pack, { seed: seed(1), difficulty: "hard" });
+    (s.run.map as unknown as { scenes?: string[] }).scenes = ["a1-home"];
+    const obs = observe(pack, s);
     const first = renderObservation(obs).split("\n");
     const said = (obs.run.map?.scenes ?? []).flatMap((x) => x.panels.flatMap((p) => p.lines));
     expect(said.length).toBeGreaterThan(1);

@@ -28,6 +28,7 @@ import { PEN } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
+import { endingPages } from "./views.tsx";
 import type { BeastObs, BeastState, Composed, DareView, Door, GlyphName, PenShown, SceneShown, Shape, ThingLine } from "./shape.tsx";
 import { COMPOSED, HERO, KEY, SCENES_SHOWN, VALUE, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 
@@ -460,6 +461,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     scenesSeen.add(sc.id);
     for (let k = 0; k < sc.pictures; k++) push(`scene-${sc.id}${k === 0 ? "" : `-${k + 1}`}`, s, [`${SCENE_PAST_TAG}:${k}`]);
   };
+  /**
+   * An ending's frames, a page each (views.tsx `endingPages`): the won ending stands over Act 1's close, painted, its
+   * first page a picture shown whole, composed into the art run's scenes; its later pages placed past the first.
+   */
+  const pushEnding = (s: S): void => {
+    const won = s.inner.screen.screen === "over" && s.inner.screen.result === "won";
+    const id = won ? "ending-won" : "ending-lost";
+    endingPages(won).forEach((_, k) => push(k === 0 ? id : `${id}-${k + 1}`, s, k === 0 ? (won ? [sceneTag("act1-close")] : []) : [`${SCENE_PAST_TAG}:${k}`]));
+  };
   const newRunOf = (seedN: number): S => engine.newRun({ seed: seedN, difficulty: "regular", variant }, engine.profiles.fresh);
 
   // The opening, as a new run opens it: the Hall Moths, with the call playing over it. The resize sweep drags the first
@@ -526,7 +536,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       s = press(s, choiceOf(o, route));
     }
     if (s.inner.screen.screen !== "over") throw new Missed("the run did not end");
-    push(`ending-${s.inner.screen.result}`, s);
+    pushEnding(s);
   });
   /** The rest page over the plan, with what the Rest stop healed (slice.tsx `rested`, views.tsx `route`). */
   const pushRest = (rested: S, before: S) => out.push({ id: "rest", tags: ["page:rest", `${REST_TAG}:${rested.inner.run.hp - before.inner.run.hp}`], save: pastScenes(rested) });
@@ -552,8 +562,8 @@ export function script(variant: string | null = null): { readonly frames: readon
   else (plan.frame.tags as string[]).push(composeTag("run"));
 
   // The endings the run did not reach.
-  moment("the ending, lost", () => void (out.some((f) => f.id === "ending-lost") || push("ending-lost", endingLost(variant))));
-  moment("the ending, won", () => void (out.some((f) => f.id === "ending-won") || push("ending-won", endingWon(variant))));
+  moment("the ending, lost", () => void (out.some((f) => f.id === "ending-lost") || pushEnding(endingLost(variant))));
+  moment("the ending, won", () => void (out.some((f) => f.id === "ending-won") || pushEnding(endingWon(variant))));
 
   // Synthesis 9, turn by turn, on the real module.
   moment("the worked example", () => {

@@ -78,6 +78,7 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | The chapter | *Act 1: The Deep Cells* in the middle, said in one run; the place alone on a narrow screen | The act and place as the video's chapter. Drawn apart, *Act 1 ·* read cold as nobody's words (T7, the fixer) |
 | The dress | An eye and *214 watching*; his furry thumbs-up with chalk on its tip and *1*; a bell and *12 subscribed* | LN17's references to like and subscribe, each true in the story: the staff watch from the shelters, Ruth is his one viewer, and what he has caged is subscribed. None is a resource or a control, and the 214 never moves with danger. On a narrow screen the words drop and the numbers stay |
 | The Route bar | *Route*, then three plain steel parts, one an act, filled in his chalk as far as he has got | Story 5.4: no clock, no knob, no red; it cannot be dragged and fires nothing. No names and no ticks on it: the chapter says where he is |
+| The room's progress bar | In a fight, a thin steel bar along the foot of the picture, above the hand, filled in his chalk as far as the room is caged | LN26: the fight reads as a video being watched, and a video's picture has its bar along its foot. A plain progress bar is anyone's (LN24): no knob, no scrubber, no time, no number, no word, and it fires nothing (T7 r2, the fixer) |
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
 | His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
@@ -159,8 +160,10 @@ The rule is the story's (5.5): the old thing tries its worst, he answers as a ho
   every eye snapped wide open and staring at him, white, iris and pupil, under a flat frowning lid. Dread is silence
   and closeness: a roar with arms flung up read as a cartoon shout, and arms raised over him as a reach (T7's verifier
   and fixer); lids pulled down to a glare read as every eye shut, and the Counting Man's round startled eyes as the
-  idle's fright (T7 r1 p1's looker-rules): its attack's eyes are hard slits under a lowered brow, its mouth a flat
-  slot. Its idle and its hit stay afraid
+  idle's fright (T7 r1 p1's looker-rules); then slits and a lid over each eye's top quarter read sleepy (T7 r2's
+  lookers): the Counting Man's eyes are wide and fixed, white all round a pinpoint, under a brow knotted into a deep V,
+  its mouth a flat slot; every one of the thousand eyes is round and wide with its lid folded back, a pinpoint pupil and
+  a short angry brow over it. The sleepy pair is kept aside as `rejected/gloss/*.sleepy.png`. Its idle and its hit stay afraid
   of him, so the fight cuts between the horror and the joke. The style stage's two attacks came back afraid because
   each colour line said "it is frightened" to every pose, the attack's too; the lines now say it of every pose but
   the attack, and the first attacks are kept aside in `rejected/gloss/` as `*.afraid.png`.
@@ -218,9 +221,11 @@ you.") and third (draft-2's), and Act 1's close (this round's). Three trophies (
 **Still stand-ins** (T7; no picture yet, drawn by the client in the packet's inks as an organic silhouette): the
 office chair, the rat swarm and the Hall Monitor. They are G1's to paint. Caged, a stand-in has no caged pose, so the
 fight draws section 9's cage over it (steel top and base, four bars, his pink tag), as it draws over any figure whose
-`defeat` is not painted yet. A story picture not painted yet is the hall with the Beast and whoever speaks in the
-scene (Nan, Ruth, the Director's loudspeaker); the call is the intro's third painting; the lost ending is him behind a
-locked cage. Each is a stand-in until G1 paints it.
+`defeat` is not painted yet. A story picture not painted yet is the hall with whoever speaks in the scene, each
+painted where the style kept them (Nan in her armchair, Ruth with the book, him as the host with his camera and his
+thumb up; the Director's voice on the wall's loudspeaker); the lost ending is him sat sulking, painted, behind a locked
+cage drawn in code. Each is a stand-in until G1 paints it. The call is told once, as the intro's third painting (LN119:
+no row's scene says it again), and the won ending stands over Act 1's close, painted, with its exchange (T7 r2).
 
 **The thing with a thousand eyes** is a tall soft sack of chalk-white hide stood on end, with dozens of almond eyes
 in emerald lids and two long thin arms. It is held off the Thing from the Bottom by its shape (tall and narrow, never
@@ -483,6 +488,8 @@ Decided at T7, the slice (2026-12-11):
     face. To overrule: put the `*.afraid.png` in `rejected/gloss/` back in `raw/gloss` and run `pnpm art:finals`. The
     fixer's: the Counting Man looms silent over him and the thousand eyes closes round him; to overrule, put the
     `*.roar.png` and `*.reach.png` back the same way.
+    T7 r2: both attacks painted again, the eyes wide and glaring under angry brows (the lookers read the slits and
+    half-lids as sleepy); to overrule, put the `*.sleepy.png` back the same way.
 12. **The thing with a thousand eyes is a tall sack of chalk-white hide with emerald lids.** To overrule: its `look`
     in the art tables and its colour line, then its four pictures.
 13. **The drain hands are four slate-teal arms out of one drain, and are not afraid of him.** To overrule: the same.

@@ -55,19 +55,27 @@ describe("an old thing's attack is its worst (LN28)", () => {
 });
 
 // Regression (T7 r1 p1's looker-rules, 2026-12-11): the thousand eyes attacked with every lid down, as in its idle (packet
-// section 5: "its attack opens every eye at once"), and the Counting Man with the idle's round startled eyes.
+// section 5: "its attack opens every eye at once"), and the Counting Man with the idle's round startled eyes; then (T7 r2,
+// 2026-12-11) both repaints read sleepy.
 describe("an old thing's attack shows its worst face (LN28)", () => {
-  it("the thousand eyes opens every eye, its white and iris shown, never shut or half-shut", () => {
+  // T7 r2's lookers (2026-12-11): the repaint's lids still came down over half of every eye and read sleepy: the lid is
+  // folded back, each eye wide round a pinpoint, the glare an angry brow.
+  it("the thousand eyes opens every eye wide round a pinpoint, its lid folded back, an angry brow above, never half-lidded", () => {
     const p = prompt("char/thousand_eyes/attack");
     expect(p).toMatch(/snapped wide open at once/);
-    expect(p).toMatch(/the white shows big and plain, with a small emerald iris/);
-    expect(p).toMatch(/never shut, never half-shut/);
-    expect(p).not.toMatch(/narrow, hard glare/);
+    expect(p).toMatch(/lid folded right back out of sight/);
+    expect(p).toMatch(/pinpoint pupil/);
+    expect(p).toMatch(/angry eyebrow/);
+    expect(p).toMatch(/No eye is shut, drooping, sleepy or half-lidded/);
+    expect(p).not.toMatch(/covering only the top quarter/);
   });
-  it("the Counting Man's eyes are hard slits and his mouth a flat slot, never round and startled", () => {
+  // T7 r2's lookers (2026-12-11): the slits drooped half shut and read sleepy; the stare is wide and fixed under a V.
+  it("the Counting Man stares wide and fixed under a brow knotted into a V, his mouth a flat slot, never sleepy", () => {
     const p = prompt("char/boss_1/attack");
-    expect(p).toMatch(/narrowed to two thin, hard, flat slits/);
-    expect(p).toMatch(/No round eyes and no round 'o' mouth/);
+    expect(p).toMatch(/wide open and fixed, the white showing all the way round/);
+    expect(p).toMatch(/knotted down hard into a deep, sharp V/);
+    expect(p).toMatch(/No drooping or half-shut lids, no round 'o' mouth/);
+    expect(p).not.toMatch(/slits/);
   });
 });
 

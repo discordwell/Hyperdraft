@@ -11,7 +11,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, caption, captionsOf, route, speakerName } from "../dress.tsx";
+import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
@@ -113,13 +113,18 @@ describe("the chapter", () => {
 describe("the lines said over a fight", () => {
   it("are each twelve words or fewer, who says it included", () => {
     expect(FIGHT_LINES.size).toBeGreaterThan(0);
-    for (const [room, lines] of FIGHT_LINES)
-      for (const l of lines) expect(`${room}: ${tokens(`${l.by} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
+    for (const [room, beats] of FIGHT_LINES)
+      for (const beat of beats)
+        for (const l of beat) expect(`${room}: ${tokens(`${l.by ?? ""} ${l.text}`).length > CAPTION_WORDS ? `${l.by} ${l.text}` : "ok"}`).toBe(`${room}: ok`);
   });
-  it("say a line too long for one caption in its whole sentences, one a turn", () => {
+  it("say a line too long for one caption in captions stacked at once, its speaker named on the first", () => {
     const room = FIGHT_LINES.get(pieceCaseId({ key: "fire_door" }))!;
-    expect(room.slice(-3).map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
-    expect(new Set(room.slice(-3).map((l) => l.by))).toEqual(new Set(["Ruth"]));
+    expect(room.at(-1)!.map((l) => l.text)).toEqual(["We kept the Porter in a room with no door.", "Last month somebody put in a fire door.", "Every room has to have one."]);
+    expect(room.at(-1)!.map((l) => l.by)).toEqual(["Ruth", null, null]);
+    // A line of more captions than stand at once is said a sentence a turn.
+    const long = "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls.";
+    expect(beatsOf("The Beast", long).map((b) => b.map((l) => l.text).join(" "))).toEqual(["Something's tapping inside the wall of this empty cell, very softly.", "It wants to know if it can have the one with the felt on the walls."]);
+    for (const b of FIGHT_LINES.values()) for (const beat of b) expect(beat.length).toBeLessThanOrEqual(CAPTION_LINES);
   });
   // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a room's way in and way out reached only the hidden log, so the
   // moths' "There are moths as big as dogs on my block" was never on the screen.
@@ -127,12 +132,19 @@ describe("the lines said over a fight", () => {
     let rooms = 0;
     for (const p of PIECES.filter((x) => !SAID_BY_ROW.includes(x.kind))) {
       const scene = sceneOf(p.scene);
-      const lines = FIGHT_LINES.get(pieceCaseId(p))!;
+      const beats = FIGHT_LINES.get(pieceCaseId(p))!;
       if (scene.opening !== undefined) {
         rooms++;
-        const way = captionsOf(speakerName(scene.opening.by), scene.opening.text);
-        expect(lines.slice(0, way.length), p.key).toEqual(way);
-        expect(way.map((l) => l.text).join(" "), p.key).toBe(scene.opening.text);
+        const way = beatsOf(speakerName(scene.opening.by), scene.opening.text);
+        expect(beats.slice(0, way.length), p.key).toEqual(way);
+        expect(way.flat().map((l) => l.text).join(" "), p.key).toBe(scene.opening.text);
+      }
+      // Regression (the looker-rules and the first-timer, T7 r2, 2026-12-11): the way in was said a clause a turn, so a
+      // caption began in lower case and ended on a comma. Every turn's captions say whole sentences.
+      for (const beat of beats) {
+        const said = beat.map((l) => l.text).join(" ");
+        expect(said, p.key).toMatch(/^["'\p{Lu}\d]/u);
+        expect(said, p.key).toMatch(/[.!?]["']?$/);
       }
       if (scene.close !== undefined) expect(FIGHT_CLOSES.get(pieceCaseId(p))!.map((l) => l.text).join(" "), p.key).toBe(scene.close.text);
     }
@@ -145,30 +157,32 @@ describe("the lines said over a fight", () => {
     expect(captionsOf("The Beast", "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles.").map((l) => l.text)).toEqual(["There are grey hands coming up", "out of the drain in my floor,", "and they're feeling for ankles."]);
   });
   it("name each speaker as a person would, never by the bible's key", () => {
-    for (const lines of FIGHT_LINES.values()) for (const l of lines) expect(l.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
+    for (const beats of FIGHT_LINES.values()) for (const beat of beats) expect(beat[0]!.by).not.toMatch(/^[a-z]+(-\d+)?$|^player$/);
   });
   it("play the room's way in, then its exchange, one line a turn, and hold the last (LN19)", () => {
     const boss = inRoom(opening(), "boss");
     const way = FIGHT_LINES.get(boss.screen.view === "encounter" ? (boss.screen.case.id as string) : "")!.length - 3;
     expect(way).toBeGreaterThan(0);
-    expect([1, 2, 3].map((t) => caption(at(boss, way + t)))).toEqual([
-      { by: "The Counting Man", text: "Ninety-nine." },
-      { by: "The Beast", text: "One hundred! Found you!" },
-      { by: "The Counting Man", text: "No. You're meant to hide." },
+    expect([1, 2, 3].map((t) => captions(at(boss, way + t)))).toEqual([
+      [{ by: "The Counting Man", text: "Ninety-nine." }],
+      [{ by: "The Beast", text: "One hundred! Found you!" }],
+      [{ by: "The Counting Man", text: "No. You're meant to hide." }],
     ]);
-    expect(caption(at(boss, way + 9))).toEqual({ by: "The Counting Man", text: "No. You're meant to hide." });
-    expect(caption(at(boss, 1))?.by).toBe("The Beast");
+    expect(captions(at(boss, way + 9))).toEqual([{ by: "The Counting Man", text: "No. You're meant to hide." }]);
+    // The way in is said whole on the first turn.
+    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("It's at the end of the block with its face to the wall, and it's nearly done.");
+    expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
     const guards = FIGHT_LINES.get(opening().screen.view === "encounter" ? (opening().screen as { case: { id: string } }).case.id : "")!;
-    expect(guards.at(-1)).toEqual({ by: "The Beast", text: "You first." });
+    expect(guards.at(-1)).toEqual([{ by: "The Beast", text: "You first." }]);
   });
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
     const o = opening();
-    expect(caption(at(o, 0))).toBeNull();
-    expect(caption({ obs: o, shown: o, view: null })).toBeNull();
-    expect(caption(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toBeNull();
+    expect(captions(at(o, 0))).toEqual([]);
+    expect(captions({ obs: o, shown: o, view: null })).toEqual([]);
+    expect(captions(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toEqual([]);
     const byRow = PIECES.filter((p) => SAID_BY_ROW.includes(p.kind));
     expect(byRow.length).toBeGreaterThan(0);
-    for (const p of byRow) expect(caption(at(inRoom(o, p.key), 1))).toBeNull();
+    for (const p of byRow) expect(captions(at(inRoom(o, p.key), 1))).toEqual([]);
   });
 });
 

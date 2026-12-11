@@ -9,13 +9,14 @@
 // line's ink, which is his), the Site's steel as a button's own inks.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect } from "react";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/pen/words.ts";
 import { look } from "./art.tsx";
 import type { DareView, Door, DoorPlan, GlyphName, PenShown, PenTurn, PlayPreview, Shape } from "./shape.tsx";
@@ -36,13 +37,15 @@ const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
  * names as a person says it, things of one name counted once. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the
  * play disc said "Night Guard and Night Guard run into the pen".
  */
-export function namesSaid(names: readonly string[]): string {
+export function namesSaid(names: readonly string[], onBoard: ReadonlyMap<string, number> = new Map()): string {
   if (names.length === 0) return "";
   if (names.length > 3) return `${numberWord(names.length)} things`;
   const counts = new Map<string, number>();
   for (const x of names) counts.set(x, (counts.get(x) ?? 0) + 1);
   const plural = (x: string): string => (/s$/i.test(x) ? x : `${x}s`);
-  const said = [...counts].map(([x, k]) => (k === 1 ? x : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
+  // Some of several of one name are said as some of them: "one of the Hall Moths". Regression (the looker-rules, T7 r2,
+  // 2026-12-11): with two moths alike, "Hall Moth runs into the pen" did not say which, nor that the other did not.
+  const said = [...counts].map(([x, k]) => ((onBoard.get(x) ?? k) > k ? `${numberWord(k)} of the ${plural(x)}` : k === 1 ? x : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
   return said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]!}`;
 }
 
@@ -63,14 +66,14 @@ export const DANGER: CSSProperties = { background: "var(--hot)", color: "var(--o
  * the NAMES setting on, the glyph's name stands under it, as the shell's intent and status chips do. Regression (the
  * first-timer, T7 r1 p1, 2026-12-11): with NAMES on, the pen's row, the class marks and the ticks stayed unnamed.
  */
-export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly danger?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode }) {
+export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly danger?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode; readonly size?: number }) {
   const tip = useTip(props.tip);
   const labels = useSnap().shell.settings.labels;
   const title = useGlyphTitle(props.glyph);
   const label = props.n === null ? props.tip.title : `${props.tip.title}. ${props.tip.line}`;
   const chip = (
     <span {...(labels ? {} : { ...tip, ...props.attrs, role: "img", "aria-label": label })} data-danger-chip={props.danger === true ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", color: props.hot === true ? CHALK : "inherit", ...(props.danger === true ? DANGER : {}) }}>
-      {props.lead ?? <Glyph name={props.glyph} size={20} />}
+      {props.lead ?? <Glyph name={props.glyph} size={props.size ?? 20} />}
       {props.n !== null && <span data-value-of={props.field}>{props.n}</span>}
       {props.ghost !== undefined && props.ghost !== null && <Ghost n={props.ghost} />}
     </span>
@@ -79,6 +82,25 @@ export function Count(props: { readonly glyph: GlyphName; readonly n: number | s
   return (
     <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
       {chip}
+      <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+        {title}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A count's glyph name written under it while the NAMES setting is on, as `Count` writes its own: the piles, the cards
+ * played and the hits coming. Regression (the looker-screen and the first-timer, T7 r2, 2026-12-11): with NAMES on,
+ * the pen's counts were named and the piles and the hits coming were not.
+ */
+export function NamedUnder(props: { readonly glyph: GlyphName; readonly children: ReactNode }) {
+  const labels = useSnap().shell.settings.labels;
+  const title = useGlyphTitle(props.glyph);
+  if (!labels) return <>{props.children}</>;
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
+      {props.children}
       <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap" }}>
         {title}
       </span>
@@ -98,19 +120,22 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
 // ---- the press, in words ---------------------------------------------------------------------------------------------
 
 /** What the press will do with a door, in a sentence or two, for the play disc's tooltip: who runs, the pen, the door, the hits. */
-export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut">, nameOf: (uid: number) => string): string {
+export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map()): string {
   const out: string[] = [];
+  const namesSaid$ = (xs: readonly string[]) => namesSaid(xs, onBoard);
   const runs = plan.runs.filter((u) => !plan.lured.includes(u)).map(nameOf);
-  if (runs.length > 0) out.push(`${cap(namesSaid(runs))} ${runs.length === 1 ? "runs" : "run"} into the pen.`);
-  if (plan.lured.length > 0) out.push(`The pot brings in ${namesSaid(plan.lured.map(nameOf))}.`);
+  if (runs.length > 0) out.push(`${cap(namesSaid$(runs))} ${runs.length === 1 ? "runs" : "run"} into the pen.`);
+  if (plan.lured.length > 0) out.push(`The pot brings in ${namesSaid$(plan.lured.map(nameOf))}.`);
   if (plan.locks) out.push("The door has a hundred days on it, so it locks by itself.");
   else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}, and everything in it gets out.`);
   else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}.`);
   else if (plan.runs.length + plan.held.length + plan.caught.length > 0) out.push(`The pen holds: ${pen.holds} ${bars(pen.holds)} against a push of ${pen.pushAtPress}.`);
-  if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
-  if (plan.held.length > 0) out.push(`${cap(namesSaid(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
+  if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid$(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
+  if (plan.held.length > 0) out.push(`${cap(namesSaid$(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
   if (plan.clears) out.push("That clears the room.");
   else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits, "Then they"));
+  const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }) : null;
+  if (scare !== null) out.push(scare);
   return out.length === 0 ? "Nothing runs in, and nothing is in the pen." : out.join(" ");
 }
 
@@ -141,10 +166,21 @@ export const DOOR: Readonly<Record<Door, { readonly word: string; readonly glyph
   shut: { word: "Shut door", glyph: "shut", tip: { title: "Shut the door", line: "Everything in the pen is locked in a cell, out of the fight for good. Its bars go with it, and a new pen starts with none." } },
 };
 
-/** A setting's words for this pen: a shut says whether its bars go with the cell (M3: said before the shut). */
+/**
+ * With the door held, what is in the pen scares every loose thing at the next turn's start (the pen's scarecrow rule,
+ * `PenView.scareNext`), or null when it gives none. Regression (the first-timer, T7 r2, 2026-12-11): a loose thing went
+ * from 7 to 8 Fright with nothing played and ran in at the next press, and no word on the screen said why.
+ */
+export function scareLine(pen: Pick<PenShown, "scareNext">): string | null {
+  const n = pen.scareNext ?? 0;
+  return n > 0 ? `What's in the pen scares the rest: at your next turn, every loose thing takes ${n} Fright.` : null;
+}
+
+/** A setting's words for this pen: a shut says whether its bars go with the cell (M3: said before the shut); a hold, what the pen scares. */
 export function doorTip(door: Door, pen: PenShown & PenAhead): TipWords {
   if (door === "shut" && pen.shutKeepsBars === true) return { title: DOOR.shut.tip.title, line: "Everything in the pen is caught as one cell. The Old Padlock keeps its bars standing for the next pen." };
-  return DOOR[door].tip;
+  const scare = door === "hold" ? scareLine(pen) : null;
+  return scare === null ? DOOR[door].tip : { title: DOOR.hold.tip.title, line: `${DOOR.hold.tip.line} ${scare}` };
 }
 
 /** With the door held, what the things' turn does to the bars before your next turn (M5), or null when the pen does not say. */
@@ -187,6 +223,20 @@ export function outcomeOf(pen: Pick<PenShown, "short" | "walksOut">, plan: DoorP
  * as his tally, the pot and Hype once the deck names them, the powers down, the cells shut, the bursts so far, and what
  * the press does. A card held or pointed at shows what it would make the bars and the push (`preview`).
  */
+/**
+ * Whether the pen's plate holds more counts than stand in one row at their full size (the bars and the push, the days,
+ * and three more): then its counts are drawn smaller, closer, and in two rows where one does not hold them. Regression
+ * (the looker-screen, T7 r2, 2026-12-11): with the bars at two digits and the pot, Everybody Back In or the bursts up,
+ * the row was 303 to 339 px wide in a 294 px plate, its last count drawn past the plate's edge, dark on the dark green.
+ */
+export function penDense(p: PenShown, outcome: boolean): boolean {
+  const optional = [p.pot > 0 || p.potNamed, p.hype > 0 || p.hypeNamed, p.megaphone, p.chain > 0, p.still, p.cells > 0, (p.burstsSoFar ?? 0) > 0, outcome].filter(Boolean).length;
+  return optional >= PEN_ROOM_MORE;
+}
+
+/** How many counts past the bars, the push and the days the plate holds in one row at full size. */
+const PEN_ROOM_MORE = 2;
+
 export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPlan | null; readonly preview: PlayPreview | null; readonly spot: Rect }) {
   const p = props.pen;
   const pv = props.preview;
@@ -196,26 +246,28 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
   const ahead = (props.plan?.door ?? "hold") === "hold" && !bursting ? nextTurnLine(p) : null;
   const out = outcomeOf(p, props.plan, pv);
   const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days add a bar that can't be knocked off.` : p.days >= p.lockAt ? "When you end the turn, the door locks by itself on whatever is in the pen." : `At ${p.lockAt} days, the door locks by itself on whatever is in the pen.`;
+  const dense = penDense(p, out !== null);
+  const size = dense ? 16 : 20;
   return (
-    <div data-region="pen" role="group" aria-label="The pen" className="plate" style={{ ...at(props.spot), display: "flex", alignItems: "center", gap: 14, padding: "4px 12px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: "var(--radius)", fontSize: "var(--fs-lg)", zIndex: "var(--z-live)" }}>
+    <div data-region="pen" data-pen-dense={dense ? "" : undefined} role="group" aria-label="The pen" className="plate" style={{ ...at(props.spot), display: "flex", alignItems: "center", alignContent: "center", flexWrap: dense ? "wrap" : "nowrap", gap: dense ? "0 8px" : 14, padding: dense ? "2px 8px" : "4px 12px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: "var(--radius)", fontSize: dense ? "var(--fs-md)" : "var(--fs-lg)", zIndex: "var(--z-live)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-        <Count glyph="bars" n={p.bars} field={VALUE.bars} ghost={ghost(p.bars, pv?.bars)} tip={{ title: `Bars: ${p.bars}`, line: `The pen holds as long as its bars are at least as strong as the push of what's inside.${holdsMore}${ahead === null ? "" : ` ${ahead}`}` }} />
+        <Count size={size} glyph="bars" n={p.bars} field={VALUE.bars} ghost={ghost(p.bars, pv?.bars)} tip={{ title: `Bars: ${p.bars}`, line: `The pen holds as long as its bars are at least as strong as the push of what's inside.${holdsMore}${ahead === null ? "" : ` ${ahead}`}` }} />
         <span aria-hidden="true" style={{ opacity: 0.6 }}>
           /
         </span>
-        <Count glyph="push" n={p.pushAtPress} field={VALUE.pushAtPress} danger={bursting} ghost={ghost(p.pushAtPress, pv?.pushAtPress)} tip={{ title: `Push when you end the turn: ${p.pushAtPress}`, line: `How hard everything in the pen will push on the bars once you end the turn: ${p.push} now, plus whatever runs in.` }} />
+        <Count size={size} glyph="push" n={p.pushAtPress} field={VALUE.pushAtPress} danger={bursting} ghost={ghost(p.pushAtPress, pv?.pushAtPress)} tip={{ title: `Push when you end the turn: ${p.pushAtPress}`, line: `How hard everything in the pen will push on the bars once you end the turn: ${p.push} now, plus whatever runs in.` }} />
       </span>
-      <Count glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `Days on the door: ${p.days}`, line: `You chalk a day on the door for each bar a thing in the pen knocks off. ${lockSaid}` }} />
-      {(p.pot > 0 || p.potNamed) && <Count glyph="pot" n={p.pot} field={VALUE.pot} tip={{ title: `The pot: ${p.pot}`, line: "When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." }} />}
-      {(p.hype > 0 || p.hypeNamed) && <Count glyph="hype" n={p.hype} field={VALUE.hype} tip={{ title: `Hype: ${p.hype}`, line: "The cards that read Hype grow with it." }} />}
-      {p.megaphone && <Count glyph="megaphone" n={null} tip={{ title: "Megaphone", line: "For the rest of the fight, each card you aim at a thing also frightens it by your Hype." }} />}
-      {p.chain > 0 && <Count glyph="chain" n={p.chain} tip={{ title: "Everybody Back In", line: `For the rest of the fight, each thing that runs in frightens every loose thing ${p.chain} for each thing in the pen.` }} />}
-      {p.still && <Count glyph="still" n={null} tip={{ title: "Hold the Door", line: "Nothing rattles this turn." }} />}
-      {p.cells > 0 && <Count glyph="cage" n={p.cells} field={VALUE.cells} tip={{ title: `Cells locked this fight: ${p.cells}`, line: `Things locked up in them: ${p.caught}.` }} />}
-      {p.burstsSoFar !== undefined && p.burstsSoFar > 0 && <Count glyph="burst" n={p.burstsSoFar} field={VALUE.bursts} attrs={{ "data-bursts": String(p.burstsSoFar) }} tip={{ title: `The pen has burst ${p.burstsSoFar === 1 ? "once" : `${numberWord(p.burstsSoFar)} times`}`, line: burstCostLine(p.burstsSoFar) }} />}
+      <Count size={size} glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `Days on the door: ${p.days}`, line: `You chalk a day on the door for each bar a thing in the pen knocks off. ${lockSaid}` }} />
+      {(p.pot > 0 || p.potNamed) && <Count size={size} glyph="pot" n={p.pot} field={VALUE.pot} tip={{ title: `The pot: ${p.pot}`, line: "When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." }} />}
+      {(p.hype > 0 || p.hypeNamed) && <Count size={size} glyph="hype" n={p.hype} field={VALUE.hype} tip={{ title: `Hype: ${p.hype}`, line: "A card that says \"gain Hype\" adds to it, and it lasts the fight. The cards that read Hype grow with it." }} />}
+      {p.megaphone && <Count size={size} glyph="megaphone" n={null} tip={{ title: "Megaphone", line: "For the rest of the fight, each card you aim at a thing also frightens it by your Hype." }} />}
+      {p.chain > 0 && <Count size={size} glyph="chain" n={p.chain} tip={{ title: "Everybody Back In", line: `For the rest of the fight, each thing that runs in frightens every loose thing ${p.chain} for each thing in the pen.` }} />}
+      {p.still && <Count size={size} glyph="still" n={null} tip={{ title: "Hold the Door", line: "Nothing rattles this turn." }} />}
+      {p.cells > 0 && <Count size={size} glyph="cage" n={p.cells} field={VALUE.cells} tip={{ title: `Cells locked this fight: ${p.cells}`, line: `Things locked up in them: ${p.caught}.` }} />}
+      {p.burstsSoFar !== undefined && p.burstsSoFar > 0 && <Count size={size} glyph="burst" n={p.burstsSoFar} field={VALUE.bursts} attrs={{ "data-bursts": String(p.burstsSoFar) }} tip={{ title: `The pen has burst ${p.burstsSoFar === 1 ? "once" : `${numberWord(p.burstsSoFar)} times`}`, line: burstCostLine(p.burstsSoFar) }} />}
       {out !== null && (
         <span style={{ marginLeft: "auto" }}>
-          <Count glyph={out.glyph} n={null} hot={out.glyph === "lock"} danger={out.glyph === "burst"} attrs={{ "data-at-press": out.glyph }} tip={out.tip} />
+          <Count size={size} glyph={out.glyph} n={null} hot={out.glyph === "lock"} danger={out.glyph === "burst"} attrs={{ "data-at-press": out.glyph }} tip={out.tip} />
         </span>
       )}
     </div>
@@ -319,9 +371,21 @@ export function DiscFace(props: { readonly size: number }) {
  */
 export const discTipAnchor = (): HTMLElement | null => (typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="pen"]'));
 
-export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly plan: DoorPlan | null; readonly line: string; readonly disc: Rect; readonly label: Rect; readonly face?: ReactNode }) {
+/**
+ * The play disc. `quiet` while the press plays out: its tooltip closes and opens no more until the turn is the player's
+ * again. Regression (the lookers, T7 r2, 2026-12-11): with the pointer left on the disc after END TURN, its tooltip stood
+ * over the thing being caged and the plates through the things' turn, so the turn's climax was hidden.
+ */
+export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly plan: DoorPlan | null; readonly line: string; readonly disc: Rect; readonly label: Rect; readonly face?: ReactNode; readonly quiet?: boolean }) {
   const name = props.plan?.name ?? "End turn";
-  const tip = useTip({ title: name, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
+  const words = useTip({ title: name, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
+  const quiet = props.quiet === true;
+  useEffect(() => {
+    if (!quiet) return;
+    const open = tips.get();
+    if (open !== null && open.el.closest(`[data-control="${CONTROL.endTurn}"]`) !== null) tips.hide(open.id);
+  }, [quiet]);
+  const tip = quiet ? undefined : words;
   const box: Rect = { x: Math.min(props.disc.x, props.label.x), y: props.disc.y, w: Math.max(props.disc.w, props.label.w), h: props.label.y + props.label.h - props.disc.y };
   const size = Math.min(props.disc.w, props.disc.h);
   return (
@@ -339,7 +403,9 @@ export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect 
   if (props.plan.clears) return null;
   return (
     <span {...tip} data-region="hits" role="img" aria-label={hitsLine(h)} className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
-      <Glyph name="hit" size={20} />
+      <NamedUnder glyph="hit">
+        <Glyph name="hit" size={20} />
+      </NamedUnder>
       <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>
       {h.afterBlock !== h.total && (
         <span style={{ fontSize: "0.75em", opacity: 0.8 }}>

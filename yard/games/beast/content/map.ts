@@ -47,9 +47,9 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 // ---- the scenes by row -----------------------------------------------------------------------------------------------
 
 /**
- * The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. The call (0.5) plays
- * as he comes to the cold open's row, *Cell One* (1.5) to the first row he chooses on, *Shut Out* (3) to the bible's
- * row 3; the middle room's (6) and the last guard post's (10) to their own rows.
+ * The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. *Cell One* (1.5)
+ * plays as he comes to the first row he chooses on, *Shut Out* (3) to the bible's row 3; the middle room's (6) and the
+ * last guard post's (10) to their own rows.
  */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
@@ -60,9 +60,14 @@ function beforeTheFight(s: Scene): StoryLine[] {
   return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
 }
 
-/** The bible's Act 1 scenes between fights (the call and the home scenes), and the middle room's and the guard post's. */
+/**
+ * The bible's Act 1 home scenes between fights, and the middle room's and the guard post's. The call is not among them:
+ * the bible tells it once, as the intro's third picture (story 8; client/intro.ts), so no row's scene says it again.
+ * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
+ * the first row's scene does not say it again."
+ */
 const SCENE_SOURCES: readonly (readonly [Scene, readonly StoryLine[]])[] = [
-  ...story.scenes.filter((s) => s.act === 1 && (s.slot === "call" || s.slot === "office")).map((s) => [s, s.lines ?? []] as const),
+  ...story.scenes.filter((s) => s.act === 1 && s.slot === "office").map((s) => [s, s.lines ?? []] as const),
   ...PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).map((p) => sceneOf(p.scene)).map((s) => [s, beforeTheFight(s)] as const),
 ];
 

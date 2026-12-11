@@ -28,10 +28,11 @@ import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunB
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
+import { story } from "../bible/story.ts";
 import { closing, speakerName } from "./dress.tsx";
-import { Fight, fightKeys } from "./fight.tsx";
+import { DECK_LINE, Fight, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys } from "./fight.tsx";
 import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
-import type { BeastObs, Model, Shape } from "./shape.tsx";
+import type { BeastObs, GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, CONTROL, DROP, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -82,7 +83,7 @@ export function Trophies(props: { readonly o: Observation }) {
 /** Opens the plan over the page (the map drawer), from any page of the run. */
 export function MapButton(props: { readonly send: Props["send"] }) {
   // `valueOf` stated: left out, the prop reads as Object's own method and fails the type.
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every room on this floor, and the ways between them." }} />;
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />;
 }
 
 /** The run bar on a page between fights, under the video's dress: health, prize money, trophies, the deck, the hard rooms walked past, the plan. */
@@ -98,9 +99,9 @@ function Bar(props: Dressed) {
       left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: "Every door you shut pays it, more the more it holds. Spend it at a shop." }} />
+          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
           <Trophies o={o} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: DECK_LINE }} />
           <BehindItem o={o} />
           <OwedItem o={o as BeastObs} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
@@ -161,7 +162,9 @@ function nameOf(k: string): string {
     case "leaveFence":
       return "LEAVE";
     case "finishStudy":
-      return "DONE";
+      // Ruth's page makes a card better and goes on; leaving it unused is a skip (the first-timer, T7 r2: DONE read as
+      // finishing).
+      return "SKIP";
     default:
       return (t ?? k).toUpperCase();
   }
@@ -325,13 +328,13 @@ function Run(props: Dressed) {
         <>
           <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
           {heal !== null && (
-            <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, height: line, flex: "none", fontSize: "var(--fs-title)" }}>
+            <span role="img" aria-label={`Slept, and healed ${heal}`} className="display" style={{ ...RESTED_CHIP, gap: 12, height: line, padding: "0 18px", fontSize: "var(--fs-title)" }}>
               <Glyph name="rest" size={44} />
               <span>+{heal}</span>
             </span>
           )}
           {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
-          <Plan model={props.model} w={room.w} h={heal === null ? room.h : room.h - line - GAP} open legend={props.model.scene >= scenePictures(pageObs(props.model)).length} />
+          <Plan model={props.model} w={room.w} h={heal === null ? room.h : room.h - line - GAP} open legend={props.model.scene >= scenesNow(props.model).length} />
         </>
       )}
     </Page>
@@ -376,18 +379,26 @@ function StoryLine(props: { readonly line: { readonly by: string; readonly text:
 }
 
 /**
- * A Rest the step passed on its way to this page (slice.tsx `restOf`): what it healed, over the page. The run page draws
- * its own; a reward or Nan's hatch the core went on to through a one-way Rest draws this.
+ * A page between fights' heading: what the page is, in a few plain words, by its kind's mark. Regression (the
+ * first-timer, T7 r2, 2026-12-11): the reward pages had no heading, and the Stores' trophy, with no name, read as a
+ * bonus for the fight before it.
  */
-function RestedNote(props: { readonly heal: number | null }) {
-  const tip = useTip({ title: "You slept", line: `You passed a bunk room on the way and slept: +${props.heal ?? 0} health.` });
-  if (props.heal === null) return null;
+export function Heading(props: { readonly glyph: GlyphName; readonly words: string }) {
   return (
-    <span {...tip} data-rested={String(props.heal)} role="img" aria-label={`Slept, and healed ${props.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "none", fontSize: "var(--fs-lg)" }}>
-      <Glyph name="rest" size={26} />
-      <span>+{props.heal}</span>
-    </span>
+    <h2 data-heading="" className="display" style={{ margin: 0, flex: "none", display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)", fontWeight: "normal" }}>
+      <Glyph name={props.glyph} size={30} />
+      <span>{props.words}</span>
+    </h2>
   );
+}
+
+/** A reward page's heading by what it offers: a card, a fight's trophy, or the Stores' trophy (no fight's). */
+export function rewardHeading(o: Observation | null): { readonly glyph: GlyphName; readonly words: string } | null {
+  if (o === null || o.screen.view !== "reward") return null;
+  const c = o.screen.choice.choice;
+  if (c === "card") return { glyph: "deck", words: "Pick a card" };
+  if (c === "prizeRelic") return { glyph: "stores", words: "The Stores: pick a trophy" };
+  return { glyph: "trophy", words: "Pick a trophy" };
 }
 
 function Reward(props: Dressed) {
@@ -395,11 +406,13 @@ function Reward(props: Dressed) {
   // The room's way out, said over the reward page as the video's captions (the looker-rules, T7 r1 p1, 2026-12-11: no
   // fight's close reached the screen).
   const close = closing(pageObs(props.model) as BeastObs | null);
+  const head = rewardHeading(pageObs(props.model));
   return (
     <Page {...props} region="reward">
       {() => (
         <>
           {close !== null && <StoryLine line={close} />}
+          {head !== null && <Heading glyph={head.glyph} words={head.words} />}
           <RestedNote heal={props.model.rest?.heal ?? null} />
           {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={pageObs(props.model)} cards={parts.cards} size={{ ...CARD, perRow: parts.cards.length }} />}
           {parts.trophies.length > 0 && (
@@ -440,8 +453,23 @@ const notNow = (sold: boolean): string => (sold ? "Sold." : "Not enough prize mo
 function TrophySale(props: { readonly t: TrophyForSale }) {
   const t = props.t;
   const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
+  // One that cannot be bought says why behind a hover on it, as a card for sale does: a disabled button takes no hover in
+  // some browsers. Regression (the first-timer, T7 r2, 2026-12-11): a trophy he could not afford was dashed, and its
+  // hover said nothing of why.
+  if (t.k === null)
+    return (
+      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${notNow(t.sold)} ${t.text}`}>
+        <TrophySaleButton t={t} tip={undefined} />
+      </NotNow>
+    );
+  return <TrophySaleButton t={t} tip={tip} />;
+}
+
+function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined }) {
+  const t = props.t;
+  const tip = props.tip;
   return (
-    <ActionButton actionKey={t.k} reason={notNow(t.sold)} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+    <ActionButton actionKey={t.k} reason={notNow(t.sold)} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: 220, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
         <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
       </span>
@@ -565,13 +593,35 @@ export function studyParts(m: Model): { readonly cards: readonly Offered[]; read
   return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
+/**
+ * What a card on Ruth's page is now, for its hover beside what it will be: its face in the deck. Regression (the lookers,
+ * T7 r2, 2026-12-11): the page drew each card only as it would become ("Surprise!+ ... Frighten it 7"), with nothing
+ * saying it was 5.
+ */
+export function wasOf(o: Observation | null, uid: number): { readonly title: string; readonly line: string } | null {
+  const now = o?.run.deck.find((c) => c.uid === uid);
+  if (now === undefined) return null;
+  const face = faceOf(now, uid, o);
+  return { title: `Now: ${face.title}`, line: face.text };
+}
+
 function Study(props: Dressed) {
   const parts = studyParts(props.model);
+  const o = pageObs(props.model);
   return (
     <Page {...props} region="study">
       {(room) => (
         <>
-          <CardRows zone="study" o={pageObs(props.model)} cards={parts.cards} size={fitCards(parts.cards.length, room.w, room.h - 44 - GAP, CARD.w)} />
+          <Heading glyph="page" words="Make one card better" />
+          <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", gap: 8, flex: "none", flexWrap: "wrap", maxWidth: room.w }}>
+            {(() => {
+              const size = fitCards(parts.cards.length, room.w, room.h - 44 - 40 - 3 * GAP, CARD.w);
+              return parts.cards.map((c) => {
+                const was = wasOf(o, c.uid);
+                return <StudyCard key={c.uid} face={faceOf(c.card, c.uid, o)} k={c.k} w={size.w} h={size.h} was={was} />;
+              });
+            })()}
+          </div>
           <Plain legal={parts.plain} />
         </>
       )}
@@ -579,19 +629,51 @@ function Study(props: Dressed) {
   );
 }
 
+/** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover. */
+function StudyCard(props: { readonly face: CardFace; readonly k: ActionKey | null; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
+  const tip = useTip(props.was === null ? { title: props.face.title, line: props.face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${props.face.text}` });
+  return (
+    <ActionButton actionKey={props.k} tip={tip} attrs={props.was === null ? {} : { "data-was": props.was.title }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
+    </ActionButton>
+  );
+}
+
 // ---- the ending ---------------------------------------------------------------------------------------------------------
+
+/** The act whose close the won ending plays: the slice's run is won at Act 1's stair. */
+const CLOSE_SCENE = "a1-close";
 
 /**
  * The ending's words: the story's own (bible/story.ts). Lost, the Site's report and his one line (`loss/report`,
- * `loss/line`); won, his first line of the act's close (`a1-close`): the night's first day done. The report is said a sentence a line, its
- * second sentence as two: a line over the picture holds at most twelve words (screen.dress), and the story's second
- * sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report to the story's lane). His own lines carry
- * his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the telling's own.
+ * `loss/line`); won, the act's close (`a1-close`) as the bible writes it, each line by its speaker: his day done, Ruth on
+ * what Keter means, the Thing from the Bottom afraid of him in the stair (LN19), and his prize. The report is said a
+ * sentence a line, its second sentence as two: a line over the picture holds at most twelve words (screen.dress), and
+ * the story's second sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report to the story's lane). His
+ * own lines carry his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the telling's own.
+ * Regression (the looker-rules, T7 r2, 2026-12-11): the won ending said his first line alone over his empty block, and
+ * dropped the close's exchange and its painting.
  */
 export function endingLines(won: boolean): readonly { readonly by: string | null; readonly text: string }[] {
   const him = speakerName("player");
-  if (won) return [{ by: him, text: "That's day one. Ninety-nine to go." }];
+  if (won) return (story.scenes.find((x) => x.key === CLOSE_SCENE)?.lines ?? []).map((l) => ({ by: speakerName(l.by), text: l.text }));
   return [...["Incident closed.", "The Beast is back in his cell.", "This time it has a lock."].map((text) => ({ by: null, text })), { by: him, text: "Hey! Who locked this?" }];
+}
+
+/** What the won ending says it is, plainly, beside what he locked up: the run is over, and won. */
+export const WON_WORDS = "You won the run!";
+
+/**
+ * The ending's pages, each the lines said over its picture: won, the act's close two lines a page as a scene says them
+ * (content/map.ts `panelsOf`), then a page with no line for what the run did and the way to the title; lost, its report
+ * and his line on one page. Said on one page, the close and the run's end held 53 words against the ending's 30.
+ */
+export function endingPages(won: boolean): readonly (readonly { readonly by: string | null; readonly text: string }[])[] {
+  const lines = endingLines(won);
+  if (!won) return [lines];
+  const pages: { readonly by: string | null; readonly text: string }[][] = [];
+  for (let i = 0; i < lines.length; i += 2) pages.push(lines.slice(i, i + 2));
+  return [...pages, []];
 }
 
 /**
@@ -617,15 +699,44 @@ function Ending(props: Dressed) {
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const rect = windowOf(props.dress, props.box, o);
+  // The pages are gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run).
+  const pages = endingPages(won);
+  const n = Math.min(props.model.scene, pages.length - 1);
+  const last = n === pages.length - 1;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={won ? ART.home : ART.lost} lines={endingLines(won)} words="story">
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={won ? ART.close(1) : ART.lost} lines={pages[n]!} words="story">
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-          {o !== null ? <Caged o={o as BeastObs} /> : <span />}
-          <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
-            TITLE SCREEN
-          </button>
+          {last ? (
+            <>
+              {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
+                  2026-12-11). The left of the row always holds something, so TITLE SCREEN stands at the right on every
+                  ending (the looker-screen). */}
+              <span className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
+                {won && (
+                  <span data-ending="won" className="display" style={{ fontSize: "var(--fs-lg)" }}>
+                    {WON_WORDS}
+                  </span>
+                )}
+                {o !== null && <Caged o={o as BeastObs} />}
+              </span>
+              <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+                TITLE SCREEN
+              </button>
+            </>
+          ) : (
+            <>
+              <span aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+                {pages.map((_, i) => (
+                  <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+                ))}
+              </span>
+              <button type="button" data-control="ending-continue" data-move-on="scene" onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+                CONTINUE
+              </button>
+            </>
+          )}
         </div>
       </SceneWindow>
     </div>
@@ -644,13 +755,37 @@ export const deckFit = (n: number, boxH: number) => fitCards(n, DECK_W, Math.max
 const DECK_W = 320;
 const DECK_HEAD = 150;
 
+/**
+ * The deck as the drawer shows it: each card once, with how many copies he holds, in the deck's order. Regression (the
+ * looker-screen, T7 r2, 2026-12-11): the starter's twenty faces stood at 72 px at 1024 by 768, where "EVERYBODY" broke
+ * mid-word ("EVERYB / ODY"); one face a card stands at 96 px.
+ */
+export function deckGroups<C extends { readonly card: string; readonly tier: number; readonly uid: number }>(deck: readonly C[]): readonly { readonly card: C; readonly n: number }[] {
+  const out: { card: C; n: number }[] = [];
+  for (const c of deck) {
+    const same = out.find((g) => g.card.card === c.card && g.card.tier === c.tier);
+    if (same === undefined) out.push({ card: c, n: 1 });
+    else same.n++;
+  }
+  return out;
+}
+
 function Deck(props: Props) {
   const o = props.model.obs;
-  const cards = o?.run.deck ?? [];
-  const size = deckFit(cards.length, props.box.size.h);
+  const groups = deckGroups(o?.run.deck ?? []);
+  const size = deckFit(groups.length, props.box.size.h);
   return (
-    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: Math.min(cards.length, size.perRow) * (size.w + 6) - 6 }}>
-      {cards.map((c) => (size.w < HAND_W ? <SmallFace key={c.uid} face={faceOf(c, c.uid, o)} w={size.w} h={size.h} zone={ZONE.deck} /> : <Card key={c.uid} face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />))}
+    <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: Math.min(groups.length, size.perRow) * (size.w + 6) - 6 }}>
+      {groups.map(({ card: c, n }) => (
+        <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
+          {size.w < HAND_W ? <SmallFace face={faceOf(c, c.uid, o)} w={size.w} h={size.h} zone={ZONE.deck} /> : <Card face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />}
+          {n > 1 && (
+            <span className="display" aria-label={`${n} copies`} style={{ position: "absolute", right: -4, bottom: -4, minWidth: 26, height: 26, padding: "0 6px", boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 13, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-md)", lineHeight: 1 }}>
+              ×{n}
+            </span>
+          )}
+        </span>
+      ))}
     </div>
   );
 }
@@ -672,13 +807,26 @@ export function scenePictures(o: Observation | null): readonly ScenePicture[] {
 }
 
 /**
+ * The pictures of the scenes playing on the page now: the presented observation's, while they are the newest
+ * observation's too. A step that leaves a scene behind replays from the observation before it, which still holds the
+ * scene the player went on from, and a step that comes to a scene shows it once the page has reached it. Regression (the
+ * looker-screen, T7 r2, 2026-12-11): the first step after every row scene drew that scene's picture over the fight again
+ * for about a second, since each step counted its scenes from 0 while the page still showed the observation before it.
+ */
+export function scenesNow(m: Model): readonly ScenePicture[] {
+  const shown = pageObs(m);
+  const ids = (o: Observation | null): string => (o?.run.map?.scenes ?? []).map((x) => x.id).join("+");
+  return ids(shown) === ids(m.obs) ? scenePictures(shown) : [];
+}
+
+/**
  * A scene the run plays as it comes to a row of the plan, over the page the step left, one picture at a time, in the
  * window; CONTINUE goes on, and after the last the page is the player's. The core keeps the scene until the player's
  * next action, so a save taken on it opens on it again (LN40: the template's, kept).
  */
 function SceneOver(props: Dressed) {
   const m = props.model;
-  const pictures = scenePictures(pageObs(m));
+  const pictures = scenesNow(m);
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
   if (picture === undefined) return null;
@@ -724,7 +872,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { deck: Deck, map: MapDrawer },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
-    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.scene < scenesNow(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: sceneOf,
     // The fight's keys (E presses), on the fight alone.
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

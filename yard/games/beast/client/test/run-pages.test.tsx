@@ -13,10 +13,10 @@ import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/i
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { behindCount, behindOf } from "../behind.ts";
-import { PLAN_COLS, PLAN_ROWS, keyKinds, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
+import { CORRIDOR_STUB, PLAN_COLS, PLAN_ROWS, corridor, keyKinds, keyMarks, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { NARROW_FACE, deckFit, endingLines, fitCards, rewardParts, route, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
+import { NARROW_FACE, deckFit, deckGroups, endingLines, fitCards, rewardHeading, rewardParts, route, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { gestures } from "../gestures.tsx";
 import { DROP } from "../shape.tsx";
 import type { BeastState } from "../shape.tsx";
-import { FIGHT_CLOSES } from "../dress.tsx";
+import { FIGHT_CLOSES, closing } from "../dress.tsx";
 import { DARE } from "../../mechanics/types.ts";
 
 const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -186,6 +186,45 @@ describe("the run on the Site's plan", () => {
     expect([PLAN_ROWS, PLAN_COLS]).toEqual([13, 7]);
   });
 
+  // Regression (the first-timer, T7 r2, 2026-12-11): every corridor between two rows ran across one middle line, so a
+  // corridor that crossed sideways lay along its neighbours and read as reaching rooms it does not reach.
+  it("draws each corridor on a run of its own: two corridors touch only at a room they share, on every seed's plan", () => {
+    type P = readonly [number, number];
+    const cross = (p: P, q: P, r: P): number => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const on = (p: P, q: P, r: P): boolean => Math.min(p[0], q[0]) - 0.5 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 0.5 && Math.min(p[1], q[1]) - 0.5 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 0.5;
+    /** Whether two segments meet: cross, touch or lie along each other. */
+    const meet = (a: P, b: P, c: P, d: P): boolean => {
+      const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+      return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b)) || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
+    };
+    const segs = (pts: readonly P[]): [P, P][] => pts.slice(1).map((q, i) => [pts[i]!, q]);
+    let pairs = 0;
+    for (let n = 1; n <= 24; n++) {
+      const map = planOf(obsOf(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
+      for (const [w, h] of [[758, 662], [320, 628]] as const) {
+        const sheet = sheetOf(map, w, h);
+        const drawn = map.paths.flatMap(([a, b]) => {
+          const ra = sheet.rooms.get(a), rb = sheet.rooms.get(b);
+          return ra === undefined || rb === undefined ? [] : [{ a, b, pts: corridor(ra, rb) }];
+        });
+        for (const x of drawn)
+          for (const y of drawn) {
+            if (`${x.a}>${x.b}` >= `${y.a}>${y.b}`) continue;
+            const shared = [x.a, x.b].filter((id) => id === y.a || id === y.b);
+            // Two corridors of one room may share its stub; past the stub their runs are their own.
+            const run = (c: typeof x): [P, P] => [c.pts[1]!, c.pts[2]!];
+            const [xa, xb] = run(x), [ya, yb] = run(y);
+            const touch = shared.length === 0 ? segs(x.pts).some(([p, q]) => segs(y.pts).some(([r, s]) => meet(p, q, r, s))) : meet(xa, xb, ya, yb) && !(shared.length > 0 && [xa, xb].some((p) => [ya, yb].some((q) => p[0] === q[0] && p[1] === q[1])));
+            pairs++;
+            expect(touch, `seed ${n} at ${w}x${h}: ${x.a}>${x.b} and ${y.a}>${y.b}`).toBe(false);
+          }
+      }
+    }
+    expect(pairs).toBeGreaterThan(1000);
+    expect(CORRIDOR_STUB).toBeGreaterThan(0);
+  });
+
   it("draws the rooms open now, ahead, stood in and shut as the plan's key says", () => {
     const o = page("walkedHard");
     const map = planOf(o)!;
@@ -214,6 +253,33 @@ describe("the run on the Site's plan", () => {
     expect(key.map((k) => k.word)).not.toContain("Guard post");
     expect(key[key.length - 1]!.kind).toBe(LAST_STOP);
     expect(key[0]!.word).toBe("Fight");
+  });
+
+  // Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed its ringed cross and nothing else, its pay in
+  // its tooltip alone; and the lookers: the key named neither the pink underline, the arrow nor the tally.
+  it("draws a trophy on every room ahead that pays one, and names in the key each mark the plan draws", () => {
+    const board = PAGES.get("board")!;
+    const map = planOf(obsOf(board))!;
+    const paying = map.stops.filter((s) => s.been === undefined && s.kind === "hard");
+    expect(paying.length).toBeGreaterThan(0);
+    expect(paying.every((s) => s.pays?.relic === true)).toBe(true);
+    // The key stands beside the plan once no scene plays over it.
+    const bare = (x: GameState): GameState => {
+      const c = JSON.parse(JSON.stringify(x)) as GameState;
+      if (c.run.map !== undefined) delete (c.run.map as { scenes?: unknown }).scenes;
+      return c;
+    };
+    const markup = renderPage(bare(board));
+    expect(markup.split('data-stop-pays="trophy"').length - 1).toBe(paying.length);
+    expect(keyMarks(map).pays).toBe(true);
+    expect(markup).toContain('data-key-mark="pays"');
+    expect(markup).toContain(">Pays a trophy<");
+    const walked = planOf(obsOf(PAGES.get("walkedHard")!))!;
+    expect(keyMarks(walked)).toMatchObject({ passed: true, cleared: true });
+    const drawn = renderPage(bare(PAGES.get("walkedHard")!));
+    expect(drawn).toContain('data-key-mark="passed"');
+    expect(drawn).toContain('data-key-mark="cleared"');
+    expect(keyMarks(walked).left).toBe(walked.stops.some((s) => s.left !== undefined));
   });
 
   it("says what an Unknown room may hold, from the act's own Unknown rooms", () => {
@@ -294,9 +360,13 @@ describe("the pages between fights", () => {
     const broke = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     broke.run.gold = 0;
     const markup = renderPage(broke);
-    const n = shopParts(modelOf(obsOf(broke))).cards.filter((c) => !c.sold).length;
+    const parts = shopParts(modelOf(obsOf(broke)));
+    const n = parts.cards.filter((c) => !c.sold).length;
     expect(n).toBeGreaterThan(0);
-    expect([...markup.matchAll(/data-not-now=""/g)].length).toBeGreaterThanOrEqual(n);
+    // A trophy he cannot afford says why too (the first-timer, T7 r2, 2026-12-11).
+    const t = parts.trophies.filter((x) => !x.sold).length;
+    expect([...markup.matchAll(/data-not-now=""/g)].length).toBe(n + t);
+    for (const x of parts.trophies.filter((y) => !y.sold)) expect(markup).toContain(`data-tip="${html(`${x.name}: ${x.price} prize money`)}" data-not-now=""`);
     const after = markup.split('data-not-now=""')[1]!;
     expect(after.slice(0, after.indexOf("</button>"))).toMatch(/<button[^>]*opacity:0.5/);
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
@@ -374,6 +444,27 @@ describe("the pages between fights", () => {
     each(parts.cards.map((c) => c.k), parts.plain, m);
   });
 
+  // Regression (the lookers, T7 r2, 2026-12-11): Ruth's page drew each card only as it would be, with no heading and no
+  // "was", and its DONE read as finishing; the reward pages had no heading; the Stores read as the last fight's bonus.
+  it("heads each page between fights by what it offers, and says on Ruth's page what each card is now", () => {
+    expect(rewardHeading(page("card"))?.words).toBe("Pick a card");
+    expect(rewardHeading(page("eliteRelic"))?.words).toBe("Pick a trophy");
+    expect(rewardHeading(page("prizeRelic"))?.words).toBe("The Stores: pick a trophy");
+    expect(closing({ ...page("prizeRelic"), wonLast: "beast_moths" })).toBeNull();
+    const study = PAGES.get("study")!;
+    const o = page("study");
+    const parts = studyParts(modelOf(o));
+    for (const c of parts.cards) {
+      const was = wasOf(o, c.uid)!;
+      expect(was.title, String(c.uid)).toBe(`Now: ${o.run.deck.find((d) => d.uid === c.uid)!.name}`);
+    }
+    const markup = renderPage(study);
+    expect(markup).toContain(">Make one card better<");
+    expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);
+    expect(markup).toContain(">SKIP<");
+    expect(markup).not.toContain(">DONE<");
+  });
+
   it("lays any deck the shop shows inside the room it has, never wider than asked", () => {
     for (const n of [1, 10, 20, 30, 40]) {
       const f = fitCards(n, 972, 373, 96);
@@ -393,6 +484,17 @@ describe("the pages between fights", () => {
         expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
         expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - 150));
       }
+  });
+
+  // Regression (the looker-screen, T7 r2, 2026-12-11): the starter's twenty faces stood at 72 px in the deck drawer at
+  // 1024 by 768, where "EVERYBODY" broke mid-word.
+  it("shows each card of the deck once in the drawer, with its copies, at a face wide enough for its name", () => {
+    const deck = page("board").run.deck;
+    const groups = deckGroups(deck);
+    expect(groups.reduce((a, g) => a + g.n, 0)).toBe(deck.length);
+    expect(new Set(groups.map((g) => `${g.card.card}:${g.card.tier}`)).size).toBe(groups.length);
+    expect(groups.length).toBeLessThan(deck.length);
+    for (const [, h] of SIZE_GRID) expect(deckFit(groups.length, h).w, `at ${h}`).toBeGreaterThanOrEqual(96);
   });
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): a scene dropped the Beast's name from his lines, so in Cell One "I
@@ -416,7 +518,9 @@ describe("the pages between fights", () => {
     expect(words(lost.slice(0, -1).join(" "))).toEqual(words(said.get("loss/report")!));
     expect(lost.at(-1)).toBe(said.get("loss/line"));
     for (const l of lost) expect(l.split(" ").length, l).toBeLessThanOrEqual(CAPTION_WORDS);
+    // Won: Act 1's close as the bible writes it, line by line.
     const close = story.scenes.find((x) => x.key === "a1-close")!;
-    expect(endingLines(true).map((l) => l.text)).toEqual([close.lines![0]!.text]);
+    expect(endingLines(true).map((l) => l.text)).toEqual(close.lines!.map((l) => l.text));
+    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "The Thing from the Bottom", "The Beast"]);
   });
 });

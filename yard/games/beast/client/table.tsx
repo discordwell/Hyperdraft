@@ -491,6 +491,13 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
   if (evs.includes("days") || evs.includes("daysDouble")) return "days";
   if (evs.includes("pot") || evs.includes("potDouble")) return "pot";
   if (evs.includes("hype")) return "hype";
+  // A power wears its own mark, as the pen draws it once it is down; a card that draws wears the draw pile's. Each wore
+  // Hello, Everybody!'s speaker, so Read Me the Rules (draw 2, no Loud) and Megaphone read as the same kind of card as a
+  // Loud 4 (the first-timer, T7 r2, 2026-12-11).
+  if (evs.includes("megaphone")) return "megaphone";
+  if (evs.includes("chain")) return "chain";
+  if (evs.includes("still")) return "still";
+  if (evs.includes("drawByHeld") || face.effect.some((op) => op.op === "draw")) return "draw";
   return "loud";
 }
 
@@ -573,23 +580,29 @@ const PEN_INTENT: Readonly<Record<string, GlyphName>> = { cut: "cut", shut: "shu
  * T7 r1 p1, 2026-12-11): a moth's hit went 5, 3, 6 and 10 while its tooltip only ever said "Batter: it hits you for 10.",
  * so a burst's cost and a scare's softening were never said.
  */
-export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[]): string {
-  const why = byThen.flatMap((b) => {
+export function hitWhy(byThen: readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now: Readonly<Record<string, number>> = {}): string {
+  // A status the hit counts that is on it now (its chip under it) counts as much as one it will have by then: core's
+  // `byThen` lists only what the screen does not show yet. Regression (the lookers, T7 r2, 2026-12-11): with a Shaken
+  // chip under it, a moth's hit said "it hits you for 5" and nothing of why its 7 was 5.
+  const shown = Object.entries(now).filter(([k, n]) => n > 0 && !byThen.some((b) => b.on === "it" && b.status === k)).map(([status, stacks]) => ({ status, on: "it", stacks, shown: true }));
+  const why = [...shown, ...byThen.map((b) => ({ ...b, shown: false }))].flatMap((b) => {
     if (b.on !== "it" || b.stacks <= 0) return [];
     const def = (game.statuses ?? []).find((d) => d.id === b.status);
     const name = def?.name ?? b.status;
-    if (def?.behaviour === "dealsLess") return [`It's ${name}, so it hits a quarter softer.`];
-    if (def?.behaviour === "hitBonus") return [`It will be ${name} ${b.stacks}, so each hit lands ${b.stacks} harder.`];
+    if (def?.behaviour === "dealsLess") return [b.shown ? `It's ${name}, so it hits a quarter softer.` : `Its Fright is at half its nerve, so it will be ${name} and hit a quarter softer.`];
+    // Riled comes from a burst alone (content/statuses.ts): the cause is said before its cost. Regression (the
+    // first-timer, T7 r2, 2026-12-11): "It will be Riled 3, so each hit lands 3 harder." with nothing saying why.
+    if (def?.behaviour === "hitBonus") return [b.shown ? `It's ${name} ${b.stacks}, so each hit lands ${b.stacks} harder.` : `The pen bursts when you end the turn, and it gets out ${name} ${b.stacks}: each hit lands ${b.stacks} harder.`];
     return [];
   });
   return why.join(" ");
 }
 
-export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">): IntentChip[] {
+export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
-      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[]);
+      const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each` : `it hits you for ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status":
@@ -611,13 +624,14 @@ export const LOST_TIP = "It does nothing on its next turn.";
  * behind the door shows its rattle where its intent was; one that loses its next move (core's Hesitate) a move lost; else
  * each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden">, line: ThingLine | null): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses">>, line: ThingLine | null): Intent | null {
   if (e.intentHidden === true) return { chips: [], unread: true };
   if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `It's held in the pen, so on its turn it does nothing but knock ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off, and you chalk a day on the door for each one.` }], unread: false };
   const i = e.intent;
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_TIP }], unread: false };
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+  const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now)), unread: false };
 }
 
 /** The presented numbers of the fight. */

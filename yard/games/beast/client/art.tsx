@@ -52,6 +52,17 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
     }
   | undefined;
 
+/**
+ * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each held
+ * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
+ */
+const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
+  // Him with his camera and his thumb up, him sulking, Nan, Ruth: the glob names each, so no other picture is held.
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+    ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
+  ),
+);
+
 /** The final id a figure key draws: `hero` is the Beast's; `enemy/<id>` is a thing's art id, or its content id's. */
 function finalOf(key: string): string | null {
   if (key === "hero") return HERO_ART;
@@ -460,6 +471,31 @@ function person(who: string, x: number, foot: number, s: number): string {
   return `<g data-who="${who}">${coat + head + hair}</g>`;
 }
 
+/**
+ * A painted figure stood in a story picture drawn in code: its picture held whole, its feet at (`x`, `foot`), at `s`
+ * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
+ * the figure is not painted: the drawing in code stands for it.
+ */
+function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
+  const href = INLINE[`char.${id}.${pose}`];
+  const c = MANIFEST?.characters?.[id];
+  const perUnit = MANIFEST?.stage?.spritePxPerUnit;
+  if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
+  const k = s / perUnit;
+  const [cw, ch] = c.canvas;
+  const base = (c as { readonly baseline?: number }).baseline ?? ch;
+  const facesRight = (c as { readonly facing?: string }).facing !== "left";
+  const flip = left === facesRight;
+  const img = `<image href="${href}" x="${n(-c.anchor * k)}" y="${n(-base * k)}" width="${n(cw * k)}" height="${n(ch * k)}" preserveAspectRatio="none"/>`;
+  return `<g data-who-painted="${id}" transform="translate(${n(x)} ${n(foot)})${flip ? " scale(-1 1)" : ""}">${img}</g>`;
+}
+
+/** How many drawing units a unit of the style's stage is in a story picture `h` tall: he stands at `share` of it. */
+function storyScale(h: number, share: number): number {
+  const hero = MANIFEST?.characters?.[HERO_ART]?.height;
+  return hero === undefined || hero <= 0 ? 0 : (h * share) / hero;
+}
+
 /** The Site's loudspeaker on the wall, for a voice heard over it (the Director's, from the shelters). */
 function loudspeaker(x: number, y: number, s: number): string {
   return `<g data-who="speaker">${inked(`M${n(x - 10 * s)} ${n(y - 6 * s)}h${n(8 * s)}l${n(12 * s)} ${n(-8 * s)}v${n(28 * s)}l${n(-12 * s)} ${n(-8 * s)}h${n(-8 * s)}Z`, PALETTE.steel, 2)}</g>`;
@@ -493,11 +529,19 @@ function panel(key: string): Drawn {
     const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
     let out = inner(ground(size));
     if (key === ART.intro(2)) out += porter(w * 0.36, h * 0.86, h / 160);
-    here.people.forEach((p, i) => (out += person(p, w * (0.58 + i * 0.16), h * 0.9, h / 150)));
+    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book), turned to him.
+    // Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a blue one, though both are painted.
+    const s = storyScale(h, 0.56);
+    here.people.forEach((p, i) => {
+      const x = w * (0.6 + i * 0.18);
+      out += `<g data-who="${p}">${painted(p, "idle", x, h * 0.92, s, true) ?? person(p, x, h * 0.9, h / 150)}</g>`;
+    });
     if (here.voice) out += loudspeaker(w * 0.86, h * 0.2, h / 160);
     const fh = h * 0.56;
     const fx = key === ART.intro(2) ? w * 0.68 : here.people.length > 0 ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
-    out += `<g data-who="player" transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`;
+    // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted.
+    const host = key === ART.intro(2) ? null : painted(HERO_ART, "host", fx, h * 0.92, s);
+    out += `<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
@@ -513,7 +557,10 @@ const lostPanel: Drawn = (size) => {
   let out = inner(hall("panel-loss")(size));
   const fh = h * 0.56;
   const fx = w * 0.5;
-  out += `<g data-who="player" transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`;
+  // Him sat on the floor of the cell, sulking, as the style painted him (packet section 7). Regression (the
+  // looker-rules, T7 r2, 2026-12-11): the drawing in code grinned behind the padlock under "Hey! Who locked this?".
+  const sulk = painted(HERO_ART, "defeat", fx - fh * 0.12, h * 0.92, storyScale(h, 0.5));
+  out += `<g data-who="player">${sulk ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`}</g>`;
   const cw = fh * 0.9;
   out += `<g data-lock="" transform="translate(${n(fx - cw / 2)} ${n(h * 0.92 - fh * 1.04)})">${inner(cage({ w: cw, h: fh * 1.04 }))}</g>`;
   const lx = fx + cw * 0.08;
@@ -522,12 +569,6 @@ const lostPanel: Drawn = (size) => {
   out += stroke(`M${n(lx - 6 * s)} ${n(ly)}V${n(ly - 7 * s)}a${n(6 * s)} ${n(6 * s)} 0 0 1 ${n(12 * s)} 0V${n(ly)}`, PALETTE.steelDark, 3 * s) + inked(box(lx - 9 * s, ly, 18 * s, 14 * s), PALETTE.steel, 1.6 * s);
   return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
-
-/**
- * The story pictures one painting stands for: the call, as the run plays it on its row, is the intro's third painting
- * (story 8: "the call is the third"). Regression (the looker-rules, T7 r1 p1): it drew the stand-in of the hall.
- */
-const PAINTED_AS: Readonly<Record<string, string>> = { "scene/a1-call": ART.intro(3) };
 
 /** A card's picture not painted yet: his chalk on the Site's green paint, a tally of one to five (kit.py `card`). */
 function cardStandIn(key: string): Drawn {
@@ -551,7 +592,9 @@ function trophy(key: string): Drawn {
         : id === "biscuit"
           ? inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark)
           : id === "bullhorn" || id === "indoor"
-            ? inked("M16 44h14l40-20v56L30 60H16Z", PALETTE.steel) + stroke("M30 60l6 20h10l-4-18", PALETTE.ink, 3)
+            ? // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the
+              // looker-screen, T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
+              inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3)
             : inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + ribbon;
   return (size) => svg(size, body, "0 0 100 100", "xMidYMid meet");
 }
@@ -650,7 +693,7 @@ const camera: Drawn = (size) => {
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PAINTED_AS[key] ?? key).replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {

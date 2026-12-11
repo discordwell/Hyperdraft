@@ -266,7 +266,11 @@ describe("the door", () => {
   // a door step never calls, so a door set after the scene's pictures were gone through showed the scene again (the
   // slice counts the pictures from 0 after every step).
   it("passes the row's scenes, as any action of the player's does", () => {
-    const s0 = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    // The run's first row plays no scene since the call is the intro's alone (LN119): a row's scene is set on it as the
+    // core sets one when he comes to a row (Cell One's).
+    const fresh = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const s0 = JSON.parse(JSON.stringify(fresh)) as typeof fresh;
+    (s0.inner.run.map as unknown as { scenes?: string[] }).scenes = ["a1-home"];
     expect(engine.observe(s0).run.map?.scenes?.length).toBeGreaterThan(0);
     const s = edited(s0, (enc, p) => {
       enc.enemies[0]!.hp = 0;

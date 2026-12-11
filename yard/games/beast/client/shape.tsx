@@ -329,6 +329,8 @@ export const ART = {
   post: "bg/cells/post",
   home: "bg/block/home",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
+  /** An act's close, painted (`panel.act1_close`): Ruth with the book, him chalking the door, the old thing in the stair. */
+  close: (act: number) => `panel/act${act}_close`,
   /** The lost ending: him back in his cell, its door locked on him (story `loss/report`); drawn in code until painted. */
   lost: "panel/loss",
 } as const;
@@ -349,7 +351,7 @@ export const SCENE_TAG = "scene";
 export const COMPOSED = ["cells", "eyes", "caged", "boss", "run"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
-export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3"] as const;
+export const SCENES_SHOWN = ["intro-1", "intro-2", "intro-3", "act1-close"] as const;
 export type SceneShown = (typeof SCENES_SHOWN)[number];
 export const sceneTag = (name: SceneShown): string => `${SCENE_TAG}:${name}`;
 

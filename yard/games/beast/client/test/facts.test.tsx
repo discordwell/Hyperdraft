@@ -13,7 +13,8 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import { AIM_TAG, EXAMPLE_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
-import type { BeastObs, BeastState, Msg } from "../shape.tsx";
+import type { BeastObs, BeastState, Model, Msg } from "../shape.tsx";
+import { viewsOf } from "../views.tsx";
 import { COMPOSED, HERO, SCENES_SHOWN, VALUE, composeTag, sceneTag, thingFigure } from "../shape.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
@@ -328,10 +329,26 @@ describe("the facts", () => {
   });
 
   it("state the scenes the run plays now, each with its lines", () => {
-    const o = obsOf("scene-a1-call");
-    expect(facts.scenes!(o).map((x) => x.id)).toEqual(["a1-call"]);
+    const o = obsOf("scene-a1-home");
+    expect(facts.scenes!(o).map((x) => x.id)).toEqual(["a1-home"]);
     expect(facts.scenes!(o)[0]!.lines.length).toBeGreaterThan(0);
     expect(facts.scenes!(obsOf("fight"))).toEqual([]);
+  });
+
+  // Regression (the looker-screen, T7 r2, 2026-12-11): the first step after a row's scene replays from the observation
+  // before it, which still holds the scene, and the scene's first picture flashed back over the fight for a second.
+  it("draw a row's scene over the page only while the page shows the newest observation's scenes", () => {
+    const over = viewsOf(null).over!;
+    const withScene = obsOf("scene-a1-home");
+    const without = obsOf("run-1a");
+    const m = (obs: BeastObs, shown: BeastObs) => ({ obs, shown, view: null, legal: [], aim: null, rest: null, scene: 0, shell: {} }) as unknown as Model;
+    expect(withScene.run.map?.scenes?.length).toBeGreaterThan(0);
+    expect(over(m(withScene, withScene))).not.toBeNull();
+    // The step on from the scene, replaying from the observation before it: no scene over the page.
+    expect(over(m(without, withScene))).toBeNull();
+    // A step that comes to a scene shows it once the page has reached it.
+    expect(over(m(withScene, without))).toBeNull();
+    expect(over(m(without, without))).toBeNull();
   });
 
   it("place a frame past its save as its tags say: a rest healed, pictures gone on from, a card picked up", () => {

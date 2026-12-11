@@ -38,8 +38,13 @@ export type Dress = {
   bar(o: Observation): BarDress;
   /** What stands in the bar's middle (the act as a chapter), or none. */
   middle?(o: Observation): ReactNode;
-  /** The line said over the stage now, or null. */
-  caption?(m: Model): Caption | null;
+  /** The lines said over the stage now, one sentence or one short line whole, top to bottom; none, empty. */
+  captions?(m: Model): readonly Said[];
+  /**
+   * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
+   * (`share`, 0 to 1). A picture with no words that takes no pointer.
+   */
+  timeline?(share: number, width: number): ReactNode;
   /** The end-turn control's own drawing, drawn inside the control beside its plain words. It has no words of its own. */
   readonly endTurn?: ReactNode;
   /**
@@ -175,8 +180,11 @@ function Chapter(props: { readonly act: number }) {
 
 // ---- the captions ---------------------------------------------------------------------------------------------------------
 
-/** A line as the caption draws it: who says it, by the name a caption gives them, and the line. */
-type Said = Caption;
+/** A line as the caption draws it: who says it, by the name a caption gives them (null: the line above's), and the line. */
+export type Said = { readonly by: string | null; readonly text: string };
+
+/** A line as one caption says it, its speaker named. */
+type Named = Caption;
 
 /**
  * The names a caption gives the people who speak in a fight, where the bible's name is too long to stand before its
@@ -207,10 +215,29 @@ const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.tes
  * clauses, as many to a caption as stand in CAPTION_WORDS ("There are moths as big as dogs on my block," then "and
  * they're going for every light."). A clause too long alone is said in as few even pieces as stand in it.
  */
-export function captionsOf(by: string, text: string): readonly Said[] {
+export function captionsOf(by: string, text: string): readonly Named[] {
   const room = CAPTION_WORDS - wordsIn(by);
   if (wordsIn(text) <= room) return [{ by, text }];
-  return text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
+  return sentencesOf(text).flatMap((sentence) => piecesOf(sentence, room).map((piece) => ({ by, text: piece })));
+}
+
+const sentencesOf = (text: string): readonly string[] => text.split(/(?<=[.!?])\s+(?=["'\p{Lu}])/u);
+
+/** How many captions stand stacked over the stage at once: a video's subtitles, two or three lines. */
+export const CAPTION_LINES = 3;
+
+/**
+ * A line as the fight says it, a turn a beat: the whole line in its captions stacked at once where they stand in
+ * CAPTION_LINES, else a sentence a beat; its speaker named on a beat's first caption. Regression (the looker-rules and
+ * the first-timer, T7 r2, 2026-12-11): a way in was said a clause a turn ("There are grey hands coming up", then "out of
+ * the drain in my floor,"), so a fight won in two turns never finished its first sentence, and a caption began in lower
+ * case and ended on a comma.
+ */
+export function beatsOf(by: string, text: string): readonly (readonly Said[])[] {
+  const named = (pieces: readonly Named[]): readonly Said[] => pieces.map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text }));
+  const whole = captionsOf(by, text);
+  if (whole.length <= CAPTION_LINES) return [named(whole)];
+  return sentencesOf(text).map((sentence) => named(captionsOf(by, sentence)));
 }
 
 /** The small words a long clause is cut before, where a reader takes a breath: "coming up / out of the drain". */
@@ -250,13 +277,13 @@ function piecesOf(sentence: string, room: number): readonly string[] {
  * its fight. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the way in reached only the hidden log, so the moths'
  * "There are moths as big as dogs on my block" was never on the screen.
  */
-export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
+export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = new Map(
   PIECES.filter((p) => !SAID_BY_ROW.includes(p.kind)).map((p) => {
     const scene = sceneOf(p.scene);
     const lines = scene.lines ?? [];
     const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
     const said = [...(scene.opening === undefined ? [] : [scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-    return [pieceCaseId(p) as string, said.flatMap((l) => captionsOf(speakerName(l.by), l.text))] as const;
+    return [pieceCaseId(p) as string, said.flatMap((l) => beatsOf(speakerName(l.by), l.text))] as const;
   }),
 );
 
@@ -264,7 +291,7 @@ export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
  * Each room's way out, by its case id: its scene's `close` ("Every moth's in a cage, and they're all still looking at the
  * light."), said over the reward page after the fight is won. The same looker found no close drawn anywhere.
  */
-export const FIGHT_CLOSES: ReadonlyMap<string, readonly Said[]> = new Map(
+export const FIGHT_CLOSES: ReadonlyMap<string, readonly Named[]> = new Map(
   PIECES.flatMap((p) => {
     const close = sceneOf(p.scene).close;
     return close === undefined ? [] : [[pieceCaseId(p) as string, captionsOf(speakerName(close.by), close.text)] as const];
@@ -273,24 +300,26 @@ export const FIGHT_CLOSES: ReadonlyMap<string, readonly Said[]> = new Map(
 
 /** The line said over the reward page: the way out of the fight just won, whole, by its speaker; null on any other page. */
 export function closing(o: BeastObs | null): { readonly by: string; readonly text: string } | null {
-  if (o === null || o.screen.view !== "reward" || o.wonLast === null) return null;
+  // The Stores' trophy is no fight's reward: the way out of the fight before it is not said over it. Regression (the
+  // first-timer, T7 r2, 2026-12-11): the Stores stood under "I've shut the fire door..." and read as that fight's bonus.
+  if (o === null || o.screen.view !== "reward" || o.wonLast === null || o.screen.choice.choice === "prizeRelic") return null;
   const pieces = FIGHT_CLOSES.get(o.wonLast) ?? [];
   if (pieces.length === 0) return null;
   return { by: pieces[0]!.by ?? speakerName("player"), text: pieces.map((p) => p.text).join(" ") };
 }
 
 /**
- * The line said over the fight now: the room's lines one a turn, from its first turn, the last held to the fight's end
- * (the Counting Man's "Ninety-nine.", his "One hundred! Found you!", then "No. You're meant to hide."). None before the
- * fight's first turn has folded in, and none off a fight.
+ * The lines said over the fight now: the room's beats one a turn, from its first turn, the way in whole, the last beat
+ * held to the fight's end (the Counting Man's "Ninety-nine.", his "One hundred! Found you!", then "No. You're meant to
+ * hide."). None before the fight's first turn has folded in, and none off a fight.
  */
-export function caption(m: Pick<Model, "obs" | "shown" | "view">): Caption | null {
+export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
-  if (o === null || o.screen.view !== "encounter") return null;
+  if (o === null || o.screen.view !== "encounter") return [];
   const turn = m.view?.encounter?.turn ?? 0;
-  const lines = FIGHT_LINES.get(o.screen.case.id) ?? [];
-  if (turn < 1 || lines.length === 0) return null;
-  return lines[Math.min(turn, lines.length) - 1]!;
+  const beats = FIGHT_LINES.get(o.screen.case.id) ?? [];
+  if (turn < 1 || beats.length === 0) return [];
+  return beats[Math.min(turn, beats.length) - 1]!;
 }
 
 // ---- the end-turn control's drawing, and the joke by it -----------------------------------------------------------------
@@ -326,6 +355,27 @@ export function PlayDisc(props: { readonly size: number }) {
   );
 }
 
+/**
+ * The video's progress bar (LN26: the fight reads at a glance as a video being watched, louder than a thin line and one
+ * bar): a track across the window's foot, above the hand, played in his pink chalk as far as the room is caged. A plain
+ * progress bar is anyone's (LN24); no knob and no scrubber (packet section 2, "Nobody's site": the real site's player is
+ * a bar with a scrubber), no time and no number on it (the owner: no timer), no word, no pointer: it is dress, never a
+ * control. Regression (the first-timer, T7 r2, 2026-12-11): "I read 'a game with a site's counters', not 'a video'":
+ * nothing ran along the foot of the picture as a video's does.
+ */
+export function Timeline(props: { readonly share: number; readonly width: number }) {
+  const share = Math.min(1, Math.max(0, props.share));
+  const played = Math.round(props.width * share);
+  return (
+    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing }}>
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
+    </span>
+  );
+}
+
+/** The progress bar's height, in design px. */
+const TIMELINE_H = 5;
+
 /** The play disc's size in the end-turn control, in design px. */
 export const DISC = 44;
 
@@ -357,7 +407,8 @@ export const DRESS: Dress = {
   frame,
   bar: (o) => ({ face: ART.face, items: items(o), progress: route(o) }),
   middle: (o) => <Chapter act={o.run.act} />,
-  caption,
+  captions,
+  timeline: (share, width) => <Timeline share={share} width={width} />,
   endTurn: <PlayDisc size={DISC} />,
   byEndTurn: <SubscribeJoke />,
 };

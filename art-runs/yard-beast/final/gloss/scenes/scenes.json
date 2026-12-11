@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/beast (index.html d01073ce20a2)",
- "at": "2026-12-11T20:14:05.962Z",
+ "build": "packages/shell/dist/beast (index.html 53c59f1d611f)",
+ "at": "2026-12-11T22:54:33.501Z",
  "screens": [
   {
    "file": "intro-1-1024x768.png",
@@ -118,6 +118,46 @@
    "file": "intro-3-2560x1440.png",
    "mask": null,
    "frame": "intro-3",
+   "size": "2560x1440",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1024x768.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1024x768",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1280x720.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1280x720",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1440x900.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1440x900",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1920x1080.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1920x1080",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-2560x1440.png",
+   "mask": null,
+   "frame": "ending-won",
    "size": "2560x1440",
    "figures": [],
    "problems": []

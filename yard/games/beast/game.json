@@ -26,6 +26,7 @@
       "yard/games/beast/mechanics/**",
       "yard/games/beast/content/statuses.ts",
       "yard/games/beast/content/relics.ts",
+      "yard/games/beast/content/map.ts",
       "yard/games/beast/test/**"
     ],
     "words": [

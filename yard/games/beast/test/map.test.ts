@@ -209,15 +209,25 @@ describe("Act 1's cases", () => {
 });
 
 describe("the scenes by row (story 7.1)", () => {
-  it("play the call as he comes to the cold open, Cell One to the first row he chooses on, Shut Out to the bible's row 3, and the middle room's and the guard post's to their rows", () => {
+  it("play Cell One as he comes to the first row he chooses on, Shut Out to the bible's row 3, and the middle room's and the guard post's to their rows", () => {
     expect(SCENES.map((s) => [s.id, s.row])).toEqual([
-      ["a1-call", 0],
       ["a1-home", 1],
       ["a1-shut-out", 2],
       ["a1-mid", 5],
       ["a1-late", 9],
     ]);
     expect(PLAN.scenes).toBe(SCENES);
+  });
+
+  // 2026-12-11, beast LN119: the call is told once, as the intro's third picture; no row's scene says it again.
+  it("tell the call nowhere on the plan: it is the intro's third picture, so no row's scene says its lines again", () => {
+    const call = story.scenes.find((s) => s.key === "a1-call")!;
+    expect(SCENES.map((s) => s.id)).not.toContain("a1-call");
+    const said = SCENES.flatMap((s) => s.panels.flatMap((slot) => {
+      const says = slot[0].says;
+      return says === null ? [] : "who" in says ? [says.says] : says.map((l) => l.says);
+    }));
+    for (const l of call.lines!) expect(said, l.text).not.toContain(l.text);
   });
 
   it("say the bible's lines in order, two to a picture, each by its speaker; the middle room's stop before the fight", () => {
@@ -228,7 +238,6 @@ describe("the scenes by row (story 7.1)", () => {
     const home = story.scenes.find((s) => s.key === "a1-home")!;
     expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
     expect(said("a1-home").map((l) => l.who)).toEqual(home.lines!.map((l) => (l.by === "player" ? HOST : { by: "person", person: `beast_${l.by}` })));
-    expect(said("a1-call")[1]).toEqual({ who: { by: "enemy", enemy: thingId("counting") }, says: "One. Two. Three." });
     const mid = story.scenes.find((s) => s.key === "a1-mid")!;
     expect(said("a1-mid").map((l) => l.says)).toEqual([mid.opening!.text]);
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
