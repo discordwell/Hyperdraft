@@ -117,3 +117,13 @@ Scratch: yard-ht-scratch/check/.
   0905f7872 (only core/text, protocol text words and the bible), so A's trace reading stands (1 item moved, by HS's
   stall cap meeting Act 3, a pre-existing record).
 - 4dda163c7: the player-cause listing names its mend (the beam file) at every stage it gates; T5's text alone did.
+- Census READ (trunk delve T5 r10, the measuring player only, 100 runs an arm, 4,000 runs, 1.277 thread-hours, 2,312 s):
+  starter 0 of 100; a place costs +1.92 [+1.41, +2.43] fights a run. Fail (dud): Raise the Fold -2.01 (dealt as any
+  other card -3.42; dealt first is +1.41 better, so the first-hand rule is not its cause; 53 more runs lost in act 1),
+  Hone -0.90 (dealt any other -0.94; -2.0 damage a turn to turn 6; 26 more lost in act 1), Lampstone -0.23
+  [-0.56, +0.10], Topple -0.20 [-0.53, +0.13], Sledge -0.14 [-0.44, +0.16] (these three reach the line inside their
+  interval). Pass in a grown deck: Burst the Vein, Set a Prop. Pays: Struck Lode +4.75 and +13.0 points of runs won
+  [+6.4, +19.6] (the only card that wins runs), Light the Room +3.93, False Dawn, Swing Through, Muffle, Read the Grain,
+  Cairn, Temper +2.99 (dealt first lowers the deck by 3.57: the first-hand rule hurts it), Chisel, Wall, Brace,
+  Mattock +0.58, Pick +0.56, Dazzle, Drive Home +0.33. Theory: place 0.5-1.5 (wrong: 1.92), 3-6 fail (right: 5),
+  Light the Room fails (WRONG: it pays second best; T5 retuned it, LN78), Lode stands by feeding (half: it pays outright).
