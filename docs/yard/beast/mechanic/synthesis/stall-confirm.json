@@ -1,0 +1,1285 @@
+{
+ "pool": "confirm",
+ "seeds": 40,
+ "spec": {
+  "seeds": 40,
+  "cfgs": {
+   "held": {
+    "labels": [
+     "act 1"
+    ],
+    "decks": [
+     "starter",
+     "days"
+    ],
+    "players": [
+     "stall",
+     "search"
+    ],
+    "fights": [
+     "moths",
+     "guards",
+     "drain",
+     "chairs",
+     "rats"
+    ],
+    "TURN_CAP": 400
+   },
+   "held, act 2": {
+    "labels": [
+     "act 2"
+    ],
+    "decks": [
+     "plain",
+     "days"
+    ],
+    "players": [
+     "stall",
+     "search"
+    ],
+    "fights": [
+     "moths",
+     "guards",
+     "drain",
+     "chairs",
+     "rats"
+    ],
+    "TURN_CAP": 400
+   }
+  }
+ },
+ "rows": {
+  "held": {
+   "act 1": {
+    "starter": {
+     "search": {
+      "fights": 200,
+      "won": 200,
+      "win_rate": 1.0,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 6.3,
+      "turns_won": 3.8,
+      "turns_most": 8,
+      "bursts": 9,
+      "held_back_share": 0.82,
+      "hold_share": 0.39,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 4.62,
+      "stalled": 0,
+      "hand_most": 5,
+      "plays_a_turn": 2.8,
+      "by_fight": {
+       "guards": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 6,
+        "turns_won": 3.0,
+        "turns_most": 4,
+        "bursts": 0,
+        "held_back_share": 0.71,
+        "hold_share": 0.43,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 3.65,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 3.3
+       },
+       "moths": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 7.6,
+        "turns_won": 4.5,
+        "turns_most": 6,
+        "bursts": 2,
+        "held_back_share": 0.9,
+        "hold_share": 0.27,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 5.5,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.4
+       },
+       "drain": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 6.9,
+        "turns_won": 4.5,
+        "turns_most": 8,
+        "bursts": 7,
+        "held_back_share": 0.82,
+        "hold_share": 0.3,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 5.1,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.6
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 5.8,
+        "turns_won": 3.5,
+        "turns_most": 4,
+        "bursts": 0,
+        "held_back_share": 0.84,
+        "hold_share": 0.27,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 5.15,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 3.0
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 5.0,
+        "turns_won": 3.6,
+        "turns_most": 6,
+        "bursts": 0,
+        "held_back_share": 0.79,
+        "hold_share": 0.64,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 3.7,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.9
+       }
+      }
+     },
+     "stall": {
+      "fights": 200,
+      "won": 136,
+      "win_rate": 0.68,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 13.8,
+      "turns_won": 32.0,
+      "turns_most": 44,
+      "bursts": 189,
+      "held_back_share": 0.96,
+      "hold_share": 0.97,
+      "fights_locked": 136,
+      "locks_past_bars": 0,
+      "haul": 4.14,
+      "stalled": 0,
+      "hand_most": 5,
+      "plays_a_turn": 2.6,
+      "by_fight": {
+       "moths": {
+        "fights": 40,
+        "won": 15,
+        "win_rate": 0.375,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 13.9,
+        "turns_won": 37.6,
+        "turns_most": 44,
+        "bursts": 80,
+        "held_back_share": 0.96,
+        "hold_share": 0.98,
+        "fights_locked": 15,
+        "locks_past_bars": 0,
+        "haul": 3.38,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.4
+       },
+       "guards": {
+        "fights": 40,
+        "won": 39,
+        "win_rate": 0.975,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 10.4,
+        "turns_won": 28.2,
+        "turns_most": 31,
+        "bursts": 5,
+        "held_back_share": 0.97,
+        "hold_share": 0.96,
+        "fights_locked": 39,
+        "locks_past_bars": 0,
+        "haul": 3.9,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.7
+       },
+       "drain": {
+        "fights": 40,
+        "won": 7,
+        "win_rate": 0.175,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 19.6,
+        "turns_won": 24.4,
+        "turns_most": 29,
+        "bursts": 81,
+        "held_back_share": 0.91,
+        "hold_share": 0.98,
+        "fights_locked": 7,
+        "locks_past_bars": 0,
+        "haul": 1.57,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.4
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 35,
+        "win_rate": 0.875,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 17.0,
+        "turns_won": 29.0,
+        "turns_most": 32,
+        "bursts": 14,
+        "held_back_share": 0.97,
+        "hold_share": 0.97,
+        "fights_locked": 35,
+        "locks_past_bars": 0,
+        "haul": 7.88,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.6
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 13.5,
+        "turns_won": 37.5,
+        "turns_most": 43,
+        "bursts": 9,
+        "held_back_share": 0.96,
+        "hold_share": 0.97,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 5,
+        "plays_a_turn": 2.6
+       }
+      }
+     }
+    },
+    "days": {
+     "search": {
+      "fights": 200,
+      "won": 200,
+      "win_rate": 1.0,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 0,
+      "turns_won": 1.9,
+      "turns_most": 2,
+      "bursts": 0,
+      "held_back_share": 0.99,
+      "hold_share": 0.43,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 7,
+      "stalled": 0,
+      "hand_most": 8,
+      "plays_a_turn": 4.5,
+      "by_fight": {
+       "guards": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0,
+        "turns_won": 1.8,
+        "turns_most": 2,
+        "bursts": 0,
+        "held_back_share": 0.97,
+        "hold_share": 0.35,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 8,
+        "plays_a_turn": 4.8
+       },
+       "moths": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0,
+        "turns_won": 1.8,
+        "turns_most": 2,
+        "bursts": 0,
+        "held_back_share": 1.0,
+        "hold_share": 0.43,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 9,
+        "stalled": 0,
+        "hand_most": 8,
+        "plays_a_turn": 3.9
+       },
+       "drain": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0,
+        "turns_won": 2,
+        "turns_most": 2,
+        "bursts": 0,
+        "held_back_share": 1.0,
+        "hold_share": 0.49,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 9,
+        "stalled": 0,
+        "hand_most": 8,
+        "plays_a_turn": 4.1
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0,
+        "turns_won": 1.8,
+        "turns_most": 2,
+        "bursts": 0,
+        "held_back_share": 0.99,
+        "hold_share": 0.43,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 8,
+        "plays_a_turn": 4.8
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0,
+        "turns_won": 1.9,
+        "turns_most": 2,
+        "bursts": 0,
+        "held_back_share": 1.0,
+        "hold_share": 0.45,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 9,
+        "stalled": 0,
+        "hand_most": 8,
+        "plays_a_turn": 4.6
+       }
+      }
+     },
+     "stall": {
+      "fights": 200,
+      "won": 197,
+      "win_rate": 0.985,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 3.4,
+      "turns_won": 4.8,
+      "turns_most": 12,
+      "bursts": 40,
+      "held_back_share": 0.83,
+      "hold_share": 0.78,
+      "fights_locked": 197,
+      "locks_past_bars": 0,
+      "haul": 6.87,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 6.1,
+      "by_fight": {
+       "moths": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 4.9,
+        "turns_won": 5.0,
+        "turns_most": 9,
+        "bursts": 10,
+        "held_back_share": 0.9,
+        "hold_share": 0.78,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 9,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.7
+       },
+       "guards": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 1.2,
+        "turns_won": 4.5,
+        "turns_most": 7,
+        "bursts": 2,
+        "held_back_share": 0.76,
+        "hold_share": 0.76,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.5
+       },
+       "drain": {
+        "fights": 40,
+        "won": 37,
+        "win_rate": 0.925,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 5.3,
+        "turns_won": 5.1,
+        "turns_most": 12,
+        "bursts": 19,
+        "held_back_share": 0.9,
+        "hold_share": 0.8,
+        "fights_locked": 37,
+        "locks_past_bars": 0,
+        "haul": 8.32,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.6
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 0.5,
+        "turns_won": 4.3,
+        "turns_most": 6,
+        "bursts": 0,
+        "held_back_share": 0.75,
+        "hold_share": 0.77,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.6
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 5.5,
+        "turns_won": 5.0,
+        "turns_most": 10,
+        "bursts": 9,
+        "held_back_share": 0.82,
+        "hold_share": 0.78,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 9,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.3
+       }
+      }
+     }
+    }
+   }
+  },
+  "held, act 2": {
+   "act 2": {
+    "plain": {
+     "search": {
+      "fights": 200,
+      "won": 200,
+      "win_rate": 1.0,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 4.2,
+      "turns_won": 5.7,
+      "turns_most": 16,
+      "bursts": 0,
+      "held_back_share": 0.78,
+      "hold_share": 0.47,
+      "fights_locked": 0,
+      "locks_past_bars": 0,
+      "haul": 4.58,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 4.8,
+      "by_fight": {
+       "guards": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 2.4,
+        "turns_won": 3.7,
+        "turns_most": 4,
+        "bursts": 0,
+        "held_back_share": 0.6,
+        "hold_share": 0.59,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.5
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 3.5,
+        "turns_won": 4.1,
+        "turns_most": 7,
+        "bursts": 0,
+        "held_back_share": 0.67,
+        "hold_share": 0.26,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 5.05,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.9
+       },
+       "drain": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 9.0,
+        "turns_won": 7.9,
+        "turns_most": 16,
+        "bursts": 0,
+        "held_back_share": 0.8,
+        "hold_share": 0.45,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 4.85,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 4.1
+       },
+       "moths": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 4,
+        "turns_won": 8.8,
+        "turns_most": 13,
+        "bursts": 0,
+        "held_back_share": 0.92,
+        "hold_share": 0.43,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 5.15,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 3.6
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 2.1,
+        "turns_won": 3.9,
+        "turns_most": 12,
+        "bursts": 0,
+        "held_back_share": 0.71,
+        "hold_share": 0.63,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 3.85,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.0
+       }
+      }
+     },
+     "stall": {
+      "fights": 200,
+      "won": 120,
+      "win_rate": 0.6,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 10.8,
+      "turns_won": 32.1,
+      "turns_most": 45,
+      "bursts": 218,
+      "held_back_share": 0.92,
+      "hold_share": 0.97,
+      "fights_locked": 120,
+      "locks_past_bars": 0,
+      "haul": 3.58,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 5.3,
+      "by_fight": {
+       "moths": {
+        "fights": 40,
+        "won": 10,
+        "win_rate": 0.25,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 4.7,
+        "turns_won": 37.1,
+        "turns_most": 40,
+        "bursts": 90,
+        "held_back_share": 0.94,
+        "hold_share": 0.98,
+        "fights_locked": 10,
+        "locks_past_bars": 0,
+        "haul": 2.25,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 4.9
+       },
+       "guards": {
+        "fights": 40,
+        "won": 37,
+        "win_rate": 0.925,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 13.5,
+        "turns_won": 29.1,
+        "turns_most": 35,
+        "bursts": 20,
+        "held_back_share": 0.9,
+        "hold_share": 0.96,
+        "fights_locked": 37,
+        "locks_past_bars": 0,
+        "haul": 3.7,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.4
+       },
+       "drain": {
+        "fights": 40,
+        "won": 12,
+        "win_rate": 0.3,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 13.2,
+        "turns_won": 24.4,
+        "turns_most": 28,
+        "bursts": 56,
+        "held_back_share": 0.92,
+        "hold_share": 0.97,
+        "fights_locked": 12,
+        "locks_past_bars": 0,
+        "haul": 2.7,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.2
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 25,
+        "win_rate": 0.625,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 17.8,
+        "turns_won": 30.0,
+        "turns_most": 36,
+        "bursts": 39,
+        "held_back_share": 0.92,
+        "hold_share": 0.97,
+        "fights_locked": 25,
+        "locks_past_bars": 0,
+        "haul": 5.62,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.4
+       },
+       "rats": {
+        "fights": 40,
+        "won": 36,
+        "win_rate": 0.9,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 4.1,
+        "turns_won": 37.8,
+        "turns_most": 45,
+        "bursts": 13,
+        "held_back_share": 0.94,
+        "hold_share": 0.97,
+        "fights_locked": 36,
+        "locks_past_bars": 0,
+        "haul": 3.6,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.3
+       }
+      }
+     }
+    },
+    "days": {
+     "search": {
+      "fights": 200,
+      "won": 200,
+      "win_rate": 1.0,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 8.1,
+      "turns_won": 5.4,
+      "turns_most": 13,
+      "bursts": 5,
+      "held_back_share": 0.82,
+      "hold_share": 0.62,
+      "fights_locked": 29,
+      "locks_past_bars": 29,
+      "haul": 6.18,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 5.4,
+      "by_fight": {
+       "guards": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 9.0,
+        "turns_won": 4,
+        "turns_most": 4,
+        "bursts": 0,
+        "held_back_share": 0.75,
+        "hold_share": 0.39,
+        "fights_locked": 0,
+        "locks_past_bars": 0,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.8
+       },
+       "moths": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 5.2,
+        "turns_won": 7.1,
+        "turns_most": 13,
+        "bursts": 3,
+        "held_back_share": 0.88,
+        "hold_share": 0.61,
+        "fights_locked": 5,
+        "locks_past_bars": 5,
+        "haul": 7.3,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 4.4
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 8.3,
+        "turns_won": 4.5,
+        "turns_most": 8,
+        "bursts": 1,
+        "held_back_share": 0.77,
+        "hold_share": 0.69,
+        "fights_locked": 8,
+        "locks_past_bars": 8,
+        "haul": 8.7,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.1
+       },
+       "drain": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 13.5,
+        "turns_won": 7.5,
+        "turns_most": 13,
+        "bursts": 1,
+        "held_back_share": 0.86,
+        "hold_share": 0.63,
+        "fights_locked": 14,
+        "locks_past_bars": 14,
+        "haul": 6.9,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 4.6
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 4.4,
+        "turns_won": 4.0,
+        "turns_most": 5,
+        "bursts": 0,
+        "held_back_share": 0.76,
+        "hold_share": 0.68,
+        "fights_locked": 2,
+        "locks_past_bars": 2,
+        "haul": 4,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.6
+       }
+      }
+     },
+     "stall": {
+      "fights": 200,
+      "won": 141,
+      "win_rate": 0.705,
+      "boss": [
+       0,
+       0
+      ],
+      "hard": [
+       0,
+       0
+      ],
+      "hp_lost_won": 22.7,
+      "turns_won": 8.8,
+      "turns_most": 21,
+      "bursts": 182,
+      "held_back_share": 0.69,
+      "hold_share": 0.8,
+      "fights_locked": 146,
+      "locks_past_bars": 2,
+      "haul": 3.38,
+      "stalled": 0,
+      "hand_most": 9,
+      "plays_a_turn": 5.8,
+      "by_fight": {
+       "moths": {
+        "fights": 40,
+        "won": 18,
+        "win_rate": 0.45,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 45.7,
+        "turns_won": 14.8,
+        "turns_most": 21,
+        "bursts": 84,
+        "held_back_share": 0.82,
+        "hold_share": 0.88,
+        "fights_locked": 18,
+        "locks_past_bars": 2,
+        "haul": 3,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 4.7
+       },
+       "guards": {
+        "fights": 40,
+        "won": 37,
+        "win_rate": 0.925,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 14.5,
+        "turns_won": 6.8,
+        "turns_most": 15,
+        "bursts": 9,
+        "held_back_share": 0.46,
+        "hold_share": 0.78,
+        "fights_locked": 37,
+        "locks_past_bars": 0,
+        "haul": 3.65,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 7.1
+       },
+       "drain": {
+        "fights": 40,
+        "won": 12,
+        "win_rate": 0.3,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 39.4,
+        "turns_won": 12,
+        "turns_most": 18,
+        "bursts": 56,
+        "held_back_share": 0.77,
+        "hold_share": 0.86,
+        "fights_locked": 17,
+        "locks_past_bars": 0,
+        "haul": 1.73,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 5.2
+       },
+       "chairs": {
+        "fights": 40,
+        "won": 34,
+        "win_rate": 0.85,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 28.8,
+        "turns_won": 9.2,
+        "turns_most": 14,
+        "bursts": 27,
+        "held_back_share": 0.72,
+        "hold_share": 0.72,
+        "fights_locked": 34,
+        "locks_past_bars": 0,
+        "haul": 4.9,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 6.0
+       },
+       "rats": {
+        "fights": 40,
+        "won": 40,
+        "win_rate": 1.0,
+        "boss": [
+         0,
+         0
+        ],
+        "hard": [
+         0,
+         0
+        ],
+        "hp_lost_won": 9.7,
+        "turns_won": 6.5,
+        "turns_most": 14,
+        "bursts": 6,
+        "held_back_share": 0.51,
+        "hold_share": 0.75,
+        "fights_locked": 40,
+        "locks_past_bars": 0,
+        "haul": 3.65,
+        "stalled": 0,
+        "hand_most": 9,
+        "plays_a_turn": 7.2
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

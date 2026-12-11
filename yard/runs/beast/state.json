@@ -156,7 +156,7 @@
       }
     },
     "T3": {
-      "status": "running",
+      "status": "done",
       "round": 3,
       "part": 0,
       "role": "revise",
@@ -164,11 +164,11 @@
       "work": [
         "several"
       ],
-      "run": "wf_dd06f1e9-aa2",
+      "run": null,
       "started": "2026-12-10T22:15:41.462Z",
-      "progress": "2026-12-10T22:15:41.462Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-11T02:07:38.977Z",
+      "merged": "ad4099f204dd99ab3fcb1dd9c68c71445b545363",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -194,7 +194,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -210,7 +210,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
