@@ -7,8 +7,9 @@ catalog finds it by its name, and reads the prompt blocks at its end from the fe
 
 It was picked in the style stage's fourth round, after the owner's words of 2026-12-10: "Maybe we should have the
 characters look like the visual voxel style ... I just expected more Minecraft reference." The print it replaces is
-recorded in `packet.md` and `packet-print.md`; the slice's client draws from the print's finals until the slice goes
-round.
+recorded in `packet.md` and `packet-print.md`. Since the slice's ninth round the client draws this packet: its skin,
+glyphs and drawings are `yard/games/delve/client/skin.tsx`, `glyphs.tsx` and `art.tsx`, and it serves every final of
+`final/voxel` by its name.
 
 ## 1. The look
 
@@ -160,6 +161,37 @@ Every part of a fight stands where the game's own layout puts it (`fightLayout` 
   door and the forge, and Keld past the anvil.
 
 The cards' words on the composed screens are stand-ins for the mechanic stage's.
+
+**What the slice's client adds** (round 9, 2026-12-11). Each is drawn in code in this palette, with the keyline round
+it, and each tells at a glance from the others:
+
+- **What a fight builds**, on its block or beside the course:
+  - a drystone wall: blocks laid with no mortar in three courses; knocked flat, one low course;
+  - a Lampstone: a block of lampstone with a moss heart, on a short post;
+  - Light the Room, the light that grows: a pane of lampstone in a frame of four posts, its rays out past the frame,
+    never the Lampstone's block on a post;
+  - Temper: a grindstone of cubes on a wooden frame, a bluesilver blade laid to it;
+  - Struck Lode: a pillar of ore blocks, rose and bluesilver, with no top, loose ore at its foot;
+  - any other spike: a shard of pale violet ore narrowing as it rises, on a block of stone;
+  - a Cairn or a prop: stones stacked smaller up, a cube of lampstone on top.
+- **A frozen block**: a toothed cap of rime along its top and a six-armed frost star.
+- **The seam's vein** carries its metal's own ink, lit pale along its top, with the keyline round it and its shadow on
+  the rock, so lake-iron still reads on the Stair's teal.
+- **The noise**: rings round the seam's face, each heard ring rose, a part ring as its arc, a ring still to come a faint
+  dashed line.
+- **The roads' marks**: a Cairn standing (three stones stacked), a worked edge (a bluesilver blade), Light the Room's
+  growing light (the framed pane); between fights, shut rock (a dark block barred) and a relic (a keystone).
+- **Buttons**: every button in Wren's mustard with its word in the text's ink, as Work and "Dig on" are.
+- **Health**: one rose bar for every figure, on the flat dark plate.
+- **Rarity**: the shell's printed corner, in azure for an uncommon card and rose for a rare one. The lozenges of the
+  composed screens wait on a card face that knows its metal.
+- **Letters**: Arial Rounded MT Bold for titles, numbers and Work, its line box set to hold its capitals; Avenir Next
+  for words.
+- **A hit and a fall**: a struck figure flashes toward pale rime. A figure falls into its built defeat pose, then a
+  stone thing turns back to stone and the rest fade.
+- **A figure not built yet** stands in as cubes in this palette, its head a rounded mass with its eyes in relief: a
+  person, a beast, a bear, a crag, a thaw, a serpent, a shell-beast, a crawler. The style's built figure replaces it as
+  soon as its final is in `final/voxel`.
 
 ## 9. Motion
 
