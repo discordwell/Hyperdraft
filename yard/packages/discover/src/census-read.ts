@@ -150,7 +150,7 @@ export type CardRead = {
   readonly parts: Parts | null;
 };
 
-export type RuleRead = { readonly card: string; readonly name: string; readonly inStarter: boolean; readonly first: number; readonly even: number; readonly effect: Est; readonly lowers: boolean };
+export type RuleRead = { readonly card: string; readonly name: string; readonly inStarter: boolean; /** Read on the starter as dealt, or with the card added to it. */ readonly deck: "starter" | "added"; readonly first: number; readonly even: number; readonly effect: Est; readonly lowers: boolean };
 
 export type CensusJudged = {
   readonly players: readonly { readonly name: string; readonly what: string; readonly won: number; readonly runs: number; readonly price: Est; readonly priceWins: Est }[];
@@ -262,11 +262,12 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
     for (const a of m.arms) {
       if (a.arm.player !== first || a.arm.dealAny.length !== 1) continue;
       const card = a.arm.dealAny[0]!;
-      const built = a.arm.id === armId(first, `base:dealt-any:${card}`) ? base : byId.get(armId(first, `card:${card}`));
+      const deck = a.arm.id === armId(first, `base:dealt-any:${card}`) ? "starter" : "added";
+      const built = deck === "starter" ? base : byId.get(armId(first, `card:${card}`));
       if (built === undefined) continue;
       const effect = pairBy(built, a, scoreOf);
       const fights = Math.max(1, built.agg.fights);
-      rules.push({ card, name: nameOf.get(card) ?? card, inStarter: m.starter.includes(card), first: Math.round((100 * built.agg.firstWith) / fights) / 100, even: Math.round((100 * built.agg.firstExpected) / fights) / 100, effect, lowers: effect.n >= 2 && effect.hi < 0 });
+      rules.push({ card, name: nameOf.get(card) ?? card, inStarter: m.starter.includes(card), deck, first: Math.round((100 * built.agg.firstWith) / fights) / 100, even: Math.round((100 * built.agg.firstExpected) / fights) / 100, effect, lowers: effect.n >= 2 && effect.hi < 0 });
     }
   }
   return { players, cards, duds, flips, rules };
@@ -311,7 +312,7 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   L.push("## A card whose pay changes sign between the players", "");
   L.push(j.flips.length === 0 ? "None." : j.flips.map((f) => `- ${f.name}: ${est(f.a)} and ${est(f.b)}`).join("\n"), "");
   L.push("## Rules that deal cards first", "");
-  L.push(j.rules.length === 0 ? "No module reordered the draw pile before a first hand." : j.rules.map((r) => `- ${r.name}${r.inStarter ? " (the starter's)" : ""}: in the first hand in ${pct(r.first)} of fights, an even deal ${pct(r.even)}; dealt first against dealt as any other card ${est(r.effect)}${r.lowers ? ": the rule lowers the deck" : ""}`).join("\n"), "");
+  L.push(j.rules.length === 0 ? "No module reordered the draw pile before a first hand." : j.rules.map((r) => `- ${r.name} (${r.deck === "starter" ? "the starter's own" : "one more added"}): in the first hand in ${pct(r.first)} of fights, an even deal ${pct(r.even)}; dealt first against dealt as any other card ${est(r.effect)}${r.lowers ? ": the rule lowers the deck" : ""}`).join("\n"), "");
   return `${L.join("\n")}\n`;
 }
 

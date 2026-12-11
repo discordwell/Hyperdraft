@@ -58,7 +58,7 @@ const check: Check = {
         faults.push({
           code: "content.first-hand-rule",
           path: rule.card,
-          message: `a rule that deals cards first lowers the deck when it deals ${rule.name}${rule.inStarter ? " (a starter card)" : ""}: in the first hand in ${Math.round(100 * rule.first)}% of fights where an even deal gives ${Math.round(100 * rule.even)}%, and dealt first against dealt as any other card ${est(rule.effect)} fights a run, below the noise (census.first-hand-rule)`,
+          message: `a rule that deals cards first lowers the deck when it deals ${rule.name}${rule.deck === "starter" ? " (the starter's own)" : ""}: in the first hand in ${Math.round(100 * rule.first)}% of fights where an even deal gives ${Math.round(100 * rule.even)}%, and dealt first against dealt as any other card ${est(rule.effect)} fights a run, below the noise (census.first-hand-rule)`,
           row: "LN88",
           fix: `the rule names the cards it deals first and leaves ${rule.name} out, or ${rule.name} is made to pay from the first hand; then run ${cmd} again`,
         });
@@ -73,7 +73,7 @@ const check: Check = {
             `${j.cards.filter((c) => c.player === first?.name && c.verdict === "pays").length} cards pay, ${j.duds.length} fail, ${j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").length} feed the run`,
             ...j.cards.filter((c) => c.player === first?.name && c.verdict === "feeds").map((c) => `${c.name} feeds the run (LN81): its pay ${est(c.pay)}, and at act ${c.feeds!.act}'s end ${est(c.feeds!.raises)} raises over the dead card, gold ${est(c.feeds!.gold)}`),
             j.flips.length === 0 ? "no card's pay changes sign between the players" : `the stage explains before any number moves: ${j.flips.map((f) => `${f.name} pays ${est(f.a)} for ${m!.players[0]!.name} and ${est(f.b)} for ${m!.players[1]!.name}`).join("; ")}`,
-            j.rules.length === 0 ? "no rule deals cards first" : `a rule deals cards first: ${j.rules.map((x) => `${x.name} ${est(x.effect)}`).join(", ")}`,
+            j.rules.length === 0 ? "no rule deals cards first" : `a rule deals cards first, each card dealt first against dealt as any other: ${j.rules.map((x) => `${x.name}${x.deck === "starter" ? " (the starter's)" : " (one added)"} ${est(x.effect)}`).join(", ")}`,
           ];
     return {
       check: check.id,
