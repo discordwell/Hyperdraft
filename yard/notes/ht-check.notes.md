@@ -16,3 +16,21 @@ Scratch: yard-ht-scratch/check/.
 - A's left change: Words.opening titles the run's own first choice (0dcc15118); absent prints nothing.
 - Either-stop words: already the game's (Words.dayOffAction, protocol names.ts). Nothing to do.
 - FightOut cut (A's note to B): not built; LabOut carries it, consumers read a cut fight as not won.
+- Suites at cdd3a45ca+ (before my state/stale fixes): harness/test 487/487, brief 91, story 53+1 skipped, intake 129,
+  stage 69, lanes-run 25, screen 235. harness/stop/test is in no vitest config here (the root config's projects leave
+  it out): to run by --root.
+- Item 3, patterns (tools/item3.ts, read/item3-patterns.json): Stowe as the owner met him (one person's fight, turn 3 a
+  blow worn on a standing wall) FAILS 1 of 1; pauses then nothing (50 fights) fails 300/300; sets up two then ramps
+  with one first-turn kill in 50 passes 0/196; slow burn all blocked passes; felled first turn 10 of 50 passes. A raise
+  on turn 3 the player's kill on turn 4 never lets land (every fight) FAILS 50/50: defensible (a third turn of set-up,
+  past boss.setup 2), noted. People's verdict rests on one turn of one fight.
+- Item 6 (tools/item6.ts, read/item6.json): noteExcuses catches the beast fixer's three own phrasings; five of my eight
+  paraphrases pass unrefused ("Out of scope ... per LN42", "Per LN42 this round does one thing", "LN42 says this round
+  only reads", "Not addressed this round (LN42)", "Waiting on LN42's routes work"). DEFECT 1. A worst-4 item that names
+  an open ask is placed `waiting`: listed, never the fix ladder, the stage passes. DEFECT 2 (the "never only listed"
+  promise). Both fixed after the dry run finishes (patch-state.py).
+- DEFECT 3: player-cause.json and fight-ends.json are stale by content only. A rule mended in a module's code (or a
+  changed measuring player) leaves the old reading read as the tree's: at A1 a mended loop is failed on the old
+  reading for good (stranding), a broken one passes. Fix drafted (patch-stale.py): a `code` stamp (engine, players,
+  measuring flags), written by the gate's makers and T5's chunks (cause-chunk.ts, ends-chunk.ts), compared on read.
+  readLab also compares the strongest player's `what` (flags), which playerHash does not see.
