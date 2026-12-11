@@ -54,8 +54,11 @@ describe("the watched player: each turn read again by a search five times as wid
     const t = read(watched(upward, 1));
     expect(t.read).toBeGreaterThan(10);
     expect(t.share).toBeGreaterThan(PLAYER_CAUSE_LIMITS.turnShare);
-    // The wider search's row lays a guard under the strikes the narrow one stacked guards on.
-    expect(t.worst[0]!.wider).toMatch(/^stack Scaffold Guard/);
+    // The wider search's row is another stack of the same hand, the narrow one's grown a stone at a time on top. (Before
+    // the kill probe and the loss plateau's ranking, HT-a, its worst was a guard laid under the strikes; both widths
+    // now find that row more often, and the worst left is another order of guards and strikes.)
+    expect(t.worst[0]!.wider).toMatch(/^stack /);
+    expect(t.worst[0]!.wider).not.toBe(t.worst[0]!.made);
     expect(judgePlayerCause(t, pairedHeadline("a fight's value", [1, 2], [1, 2])).verdict).toBe("player");
   });
 

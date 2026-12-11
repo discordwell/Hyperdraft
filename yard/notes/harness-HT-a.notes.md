@@ -121,3 +121,38 @@ discover's strength*.ts, lab.ts, harvest.ts, and their tests. Scratch: `yard-ht-
   worst turns are still "laying no card" (or one wall) against a row with Drive Home: rows that live because they fell
   the foe before it hits. Every short row loses by the same blow, so the shortfall ties, and the kill probe sent every
   losing row to the bottom. Mend: the kill probe ranks a losing row by the foes' health too.
+- READ sim:ends beast, Hard, dev 200 to 229, the search rung (t2 --policy prior): 215 fights, ordinary ones end by
+  turn 3 (quartiles 2 and 4), fence 10; 8 long: 6 slow (Cell Nine lost in 25 on 1001557, the Barricade 24, A Thousand
+  Eyes 22, the Counting Man 13 to 15), 2 the player's (the Night Shift's Lockers lost in 28 where the wider won in 3; the
+  Counting Man 11 against 8); verdict slow; 120 s. That rung dies at the Lockers on 1001515 and never meets Cell Nine.
+- READ sim:ends beast on 1001515 alone, the expert (t2), the looker's player: Cell Nine CANNOT END: both players still
+  going at turn 100, no health lost in the last ten (3 in all), and the board at turn 84 is the board at turn 82 (the
+  burst lets them out with their Fright kept, they run straight back in at the next press against 0 bars). 2339 s (the
+  wider replay). Theory: cannot end, no-health and a state kept: right but for no-health (3 health moved early).
+- READ HS's boss reading again with the census player (scratch bins/boss.ts, zdelve4, 24 confirm runs, 3 shuffles; 98 s
+  on 1 worker): 372 fights (HS: 264); idle after set-up: Ice Cave 0%, Great Tor 0%, Thing in the Lake 0%, Mason 0%,
+  Shield-bearer 6%, King 1% (HS: every one 0%, the King 4% in the lab). Drive Home felled the Ice Cave on the first turn
+  4 of 72. Theory (about 0%, more fights): right.
+- READ sim:ends four-dollars, Regular, dev 0 to 9, the expert (3204 s on 1 worker; the wider replays are most of it):
+  217 fights, ordinary ones end by turn 4 (quartiles 3 and 5), fence 11; 8 long. Ashworth's Mirrors (Graves's case) on
+  1000052 CANNOT END: both players still going at turn 100, no health lost; why: the Faceless Guest's health keeps
+  coming back (3 to 26, 17 times). Its board: Graves is defeated, "Look in the mirror: 4 of lens or book, 3 of 4" and
+  "Break it: 0 of 4" open, "Clear the room and 2 Faceless Guests come in again (rule 182)", the player at Grit 798.
+  The Ashworth House slow on five seeds (20 to 69 turns for the expert, 18 to 56 wider); the Ragman's Loft slow at 13;
+  Ashworth's Mirrors on 1000066 the player's (18 against 8). Theory: Graves cannot end with a count that comes back,
+  Ashworth slow: right (the count is the Guest's health, not Graves's Block: Graves is already down).
+- READ growth / census with the census player: running.
+- READ HS's census again with the census player, three cards (scratch bins/census.ts, zdelve4, 100 runs an arm,
+  strongest only; 800 runs, 0.406 thread-hours, 1462 s on 1 worker): the starter wins 47 of 100; a place costs +1.98
+  [+1.24, +2.72] fights a run and +23.0 [+13.4, +32.6] points of runs won (HS digging: 9.5 points). Light the Room:
+  DUD, -1.07 [-1.83, -0.31] fights, -8.0 points (HS digging: passed the fights line, +0.24). Struck Lode: pay -2.79,
+  runs won -20.0, stands as feeding (act 1 raises +0.37) (HS: the same verdict, pay -0.24). Pick: PAYS +0.12 [-0.43,
+  +0.67] (HS digging: failed, -1.88). The first-hand rule lowers the deck for the Lampstone (-1.98). Theory: 44% (47:
+  right), a place 10 to 15 points (23: wrong, dearer), Light the Room fails (right), Lode stands feeding (right), Pick
+  passes as feeding (half right: it pays, by a hair).
+- READ HS's growth reading again with the census player (scratch bins/growth.ts, zdelve4, 100 runs an arm, 1000 runs,
+  1.168 thread-hours, 4204 s on 1 worker): FAILS, "No drafter beats taking none by the act's end". Taking none: act 2's
+  boss beaten 73%, runs won 47%; every first offer 28% / 3% (-1.88 [-2.39, -1.36] fights by act 2's end); at random 43%
+  / 6%; the table took nothing (no census of this content). The next card costs +1.98 fights dead, +1.56 live; five
+  +9.33 dead, +1.09 live. HS digging: fails too (none 40.5% / 12.5%, first 17.5% / 0.5%). Theory: fails, none 44%, first
+  10%, random 20%: the verdict and none right; first and random lower than I said.
