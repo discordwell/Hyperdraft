@@ -102,6 +102,17 @@ export const ROAD_BONUS = 15;
  */
 export const CAIRN_PLACE = 1;
 
+/**
+ * The health a wall standing holds past what its own tier builds it with (T5 r9 looker-rules R1; LN90), outside the
+ * mend's cap, at this weight a point. Read the Grain laid before a wall builds it a tier up, with more health; the wall
+ * mends at its own tier after, so that health is the whole difference, and the leaf, which counts a wall's health only
+ * against the coming hit, priced "Cairn, Grain, wall, Pick" and "Cairn, wall, Grain, Pick" alike (53.8 and 53.8). Like
+ * `CAIRN_PLACE` it reads no foe, so a hit never lowers it, and it only orders rows the leaf otherwise prices alike: a
+ * wall built at its own tier holds nothing past it, so no wall is laid for the term (a term on all of a wall's health,
+ * at a tenth or a hundredth, built walls no Fold reads and laid a Fold as filler).
+ */
+export const WALL_HOLD = 0.01;
+
 /** The leaf's sizes. The module's are `LEAF`; a planted copy (a break's test) sets them otherwise. */
 export type Leaf = {
   /** `STAND_CAP`; `Infinity` is no cap (the leaf as round 2 built it). */
@@ -113,6 +124,8 @@ export type Leaf = {
   /** `ROAD_BONUS` for each road; 0 is a leaf blind to that road's kind and scaler standing. */
   readonly roadBonus: Readonly<Record<Road, number>>;
   readonly cairnPlace: number;
+  /** `WALL_HOLD`; 0 is a leaf that prices a wall's health against the coming hit alone. */
+  readonly wallHold: number;
 };
 export const LEAF: Leaf = {
   standCap: STAND_CAP,
@@ -122,6 +135,7 @@ export const LEAF: Leaf = {
   waveTerm: WAVE_TERM,
   roadBonus: { cairn: ROAD_BONUS, mason: ROAD_BONUS, edge: ROAD_BONUS },
   cairnPlace: CAIRN_PLACE,
+  wallHold: WALL_HOLD,
 };
 
 /** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
@@ -402,15 +416,25 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   }
 
   // Round 6's road term, outside the cap: each road's kind and scaler standing, while the road's other half is in the deck.
+  // A road's scaler is paid once, as the Work counts one (T5 r9 looker-rules R2: two Folds standing were paid twice, so
+  // the search laid a second Fold that does nothing in 28% of a two-Fold mason's Works; "Two Folds do not add up").
   let road = 0;
+  let foldPaid = false;
+  let temperPaid = false;
   for (const thing of c.built) {
     if (thing.flat) continue;
     const d = data(thing.card);
     const kind = d.feeds;
     if (kind !== undefined && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
     const fed = foldOf(d);
-    if (fed !== undefined && deckHolds(es, (cd) => cd.feeds === fed.count)) road += 2 * leaf.roadBonus.mason;
-    if (d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked)) road += 2 * leaf.roadBonus.edge;
+    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {
+      road += 2 * leaf.roadBonus.mason;
+      foldPaid = true;
+    }
+    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked)) {
+      road += 2 * leaf.roadBonus.edge;
+      temperPaid = true;
+    }
   }
 
   // Where a thing that raises the cards after it stands (a Cairn, a Hone), outside the cap: its tier for the blocks it
@@ -419,6 +443,12 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   for (const thing of c.built)
     if (onCourse(thing)) for (const op of data(thing.card).ops) if (op.op === "tier") place += FOE_HP * op.n * b.step * reached(op.at, thing, c.len);
 
+  // The health the walls hold past what their own tier builds them with, outside the cap.
+  const held = c.built.reduce((a, w) => {
+    const wall = data(w.card).wall;
+    return a + (onCourse(w) && wall !== undefined ? Math.max(0, w.health - sizeAt(t, wall.health, w.tier)) : 0);
+  }, 0);
+
   // The mend: what stands is worth at most a share of the foes' health.
-  return paid + road + leaf.cairnPlace * place + Math.min(stands, leaf.standCap * FOE_HP * foeHp);
+  return paid + road + leaf.cairnPlace * place + leaf.wallHold * held + Math.min(stands, leaf.standCap * FOE_HP * foeHp);
 }

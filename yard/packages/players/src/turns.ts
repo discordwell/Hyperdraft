@@ -6,6 +6,7 @@
 //   D<day> <case> (<tier>) HP <hp>, relics <...>
 //   T<n> HP <hp> B<block> E<energy>/<per turn> D<drunk> [your statuses] | case: <open steps, placed/size> | held ...
 //      foes: <name> <hp>/<max> +<block>b [statuses] -> <intent as it lands> ; ... | incoming <total>/<after Block>
+//      mech: <the modules' own lines, notes left out, one after another> (a game whose modules say nothing has none)
 //      hand: <card>(<cost> <symbols>)P paired, M marked to miss, X dead symbols   (the turn's options)
 //      did: <what was done, in order, with the HP each blow took>
 //      then: <what the spend placed>; <what landed on you>
@@ -48,6 +49,22 @@ function foesLine(v: EncounterView): string {
   return `${v.enemies.map(one).join("; ") || "none"} | incoming ${v.incoming.total}/${v.incoming.afterBlock}`;
 }
 
+/**
+ * The modules' own lines (core mechanic.ts narrate, as the screen prints them), notes left out: a game's state that the
+ * chassis's lines do not carry (beast T5 r2, S12: its turn blocks had no bars, Fright, push or who was held). Null when
+ * its modules say nothing.
+ */
+function mechLine(v: EncounterView): string | null {
+  const said = (v.mechLines ?? []).map((l) => l.trim()).filter((l) => l !== "" && !l.startsWith("Note:"));
+  return said.length === 0 ? null : said.join(" | ");
+}
+
+/** A turn block's state lines: the status line, the foes, the modules' line where they have one, the hand. */
+function stateLines(v: EncounterView, hp: number): string[] {
+  const m = mechLine(v);
+  return [statusLine(v, hp), `   foes: ${foesLine(v)}`, ...(m === null ? [] : [`   mech: ${m}`]), `   hand: ${handLine(v)}`];
+}
+
 function handLine(v: EncounterView): string {
   return v.hand.map((h) => `${cardLabel(h)}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}${h.miss !== null ? "M" : ""}${h.deadSymbols.length > 0 ? "X" : ""}`).join(" ");
 }
@@ -62,7 +79,7 @@ export function turnRecord(base: Game, meta: SessionMeta, lines: readonly LogLin
   const header = (s: GameState, v: EncounterView, tier: string): boolean => {
     out.push(`D${s.run.day} ${v.case.name} (${tier}) HP ${s.run.hp}, relics ${s.run.relics.join(", ") || "none"}`);
     const show = opts.tiers === undefined || opts.tiers.has(tier);
-    if (show) out.push(statusLine(v, s.run.hp), `   foes: ${foesLine(v)}`, `   hand: ${handLine(v)}`);
+    if (show) out.push(...stateLines(v, s.run.hp));
     return show;
   };
   let show = true;
@@ -92,7 +109,7 @@ export function turnRecord(base: Game, meta: SessionMeta, lines: readonly LogLin
         const spends = uses(vb, "spendLimit");
         const then = spends ? `${placed || "nothing placed"}${took === "" ? "" : `; ${took}`}` : took;
         out.push(`   did: ${did.join(" · ")}`, ...(then === "" ? [] : [`   then: ${then}`]));
-        if (va !== null) out.push(statusLine(va, after.run.hp), `   foes: ${foesLine(va)}`, `   hand: ${handLine(va)}`);
+        if (va !== null) out.push(...stateLines(va, after.run.hp));
       }
       did = [];
       if (va === null) out.push(`   END: ${line.happened.filter((h) => /Case closed|Case passed|heal|run is lost|You go down/.test(h)).join(" ")}`);

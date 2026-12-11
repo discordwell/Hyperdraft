@@ -156,4 +156,17 @@ describe("step", () => {
     walk(s, cloneState(s), "state");
     expect(sharedPaths.filter((p) => !/^state\.run\.forced$|^state\.run\.deck\.\d+$|\.def$/.test(p))).toEqual([]);
   });
+
+  // Regression (beast T5 r1, F1; ask T5-out-shared): the copy shared turnState.out (Tuning.playedStaysOut), so the
+  // second card played in a turn pushed into the state the first play's step returned, and every replay and search
+  // that stepped from it saw a card it had not played.
+  it("a copy shares no turnState.out with its state", () => {
+    const s = fight();
+    if (s.screen.screen !== "encounter") throw new Error();
+    s.screen.enc.turnState.out = [uid(1)];
+    const copy = cloneState(s);
+    if (copy.screen.screen !== "encounter") throw new Error();
+    copy.screen.enc.turnState.out!.push(uid(2));
+    expect(s.screen.enc.turnState.out).toEqual([uid(1)]);
+  });
 });

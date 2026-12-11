@@ -1,6 +1,6 @@
 # The course: delve's mechanic, decided
 
-Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10, as T4 round 4 built it.
+Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10, as T4 round 4 built it and T5 round 8 changed it.
 
 **T4 round 4 built rounds 5 and 6 with LN92** (2026-12-10). Round 6 ended three minutes before the owner's rows LN73
 to LN91 were filed. By LN84 they change LN72, and LN84 is the round's fence in its place: the mason's and the smith's
@@ -24,6 +24,88 @@ printed with no cap (LN74). LN92 brings round 6 to it in five places:
 it. No other reading of rounds 5 and 6 is reopened. The maintainer's LN94, placed at T4 as the round ran, adds two
 things beside them: a repeating foe's first move is marked on a fight's opening turn (2.11), and the plan gives the
 words a card says each count with (`scalesSaid`, 17.2).
+
+**T5 round 8's fixer took LN109, LN95, LN96 and LN102** (2026-12-11). Every number below is whole Hard runs of the
+strong player (beam 60, ore at 3, the insertion search; LN105), 200 dev seeds a road, paired by seed, unless it says
+otherwise; the run's `results/T5/r8/p1/fixer.md` holds the tables and the scratch files.
+
+- **The starter is plain hits and guards (LN109).** Three Picks, a Mattock, a Chisel, three Braces, a Drystone Wall
+  and a Lampstone (section 3). Drive Home, the Cairn, Read the Grain and Swing Through are rewards, and Drive Home is
+  still the cairn road's first-morning card. `bold.far-stronger` passes: the starter's top card is the Pick (+4.3
+  points of damage over effort, against Drive Home's +25.7 before), and no card carries a deck with nothing arranged.
+- **LN95: the run grows at the forge.** On LN109's starter a road's first-morning card with no reward wins no Hard run
+  (the cairn road 0%, dying at the meadow's fifth fight on average; the mason 0%; the smith with no edge worked 0%),
+  and the same deck that takes its road's cards wins 81.5% (two Cairns), 80.0% (two drystone walls). The smith takes
+  no card and wins 97.5% once the forge works every edge it draws: the forge is its road.
+- **LN96: the starter is no longer the row's engine.** Before LN109 five of its ten cards raised, doubled or counted
+  the others, so a card taken was a second copy of the starter's own movers and cost a deck place (LN104). Now one card
+  (the Chisel) changes another, and a card taken is better than the cards it sits among for the cairn road and the
+  mason (LN77). For the smith a card taken costs a deck place: two more Picks 85.5%, Read the Grain and Swing Through
+  95.5%, a Sledge and a Hone 89.0%, against 97.5% with none, because the starter's five edges are already Temper's
+  partners once worked. Promise 34 holds for two roads and not for the smith (open).
+- **The first minute's lines break (LN30, LN65).** Order beats a random order in 28.8% of the meadow's turns and a
+  budget turn could stand in for 22.7% (fork `fell-turn`, 20 dev seeds, Regular), and 27.6% and 25.4% on confirm seeds
+  100 to 299 on Hard, against at least 44.8% and under 8%. Both lines held while the starter was the row's engine. No
+  arm of the fork, no snap on every meadow foe (up to 10), lit-takes-a-tier, a Hone for a Brace and no size of the
+  first hand reaches them (best: 38.9% and 13.6% on five blocks). The meadow's decks alone also no longer beat the Great
+  Tor (the reference player 14% at Regular, none on Hard); the roads built clear Act 1 in 93.5% to 100% of runs.
+- **LN102: Light the Room leaves its block after the Work it is set** (promise 33). Keeping its block it lowered every
+  road (cairn 81.5% to 67.0%, mason 89.5% to 80.0%, smith with two worked edges 49.0% to 24.0%), and a card waited in
+  hand with no block free in 54% to 81% of the Works after it was set: on LN109's starter its block is its cost
+  (LN88), where LN99 read none on the old one. Standing beside the course after its Work, as Temper does, it reads
+  -1.0, +3.0 and -2.5 points on the forks as written back. A Guard at every Work lifted every road (Guard 6: +3.5,
+  +13.5, +5.0) and carried the starter with nothing arranged (+23.6 health a fight, 2.1 times the Cairn; Guard 3, 1.8
+  times), so it is not taken (LN44, LN70).
+- **Forks mason-blow and temper-step are written back** on strike-base and two-a-step (promises 28 and 29; the rules
+  `course.fold-strike` and `course.temper-row`). Read again on LN109's starter: the mason 83.0% and 1.5 points over the
+  cairn road; the smith with every edge worked 97.5%, the three bosses felled on their first Work in 5.5%, 3.0% and 0%
+  of runs.
+
+**T5 round 9's fixer took the lookers' findings and LN110** (2026-12-11; the run's `results/T5/r9/p0/fixer.md`).
+Numbers are whole Hard runs of the strong player, 200 dev seeds a plan, paired by seed, against the lane before the
+round.
+
+- **The first hand (promise 20, rule `course.first-hand`).** A counting spike comes first only where the deck holds
+  what it counts (a drystone wall for the Fold; an edge above the starter's tier for Temper), the one whose kind the
+  deck holds more of; the Fold comes with a wall; no second of its kind; and no light where it would light nothing (on
+  the meadow with one foe, in the caves with no night thing, in a fight already lit). A Fold with no wall to count
+  stands as a wall; a Temper with nothing to count comes as any card. Before, the shuffle's first spike was dealt
+  whatever the deck was built on: a mason that took Temper opened without its Fold in 451 of 1,444 fights, a second
+  Fold was dealt in the wall's place, and the starter's Lampstone took a place in every one-foe meadow fight.
+- **The leaf pays a road's scaler once** ("two Folds do not add up"), and prices the health a wall holds past its
+  own tier's at a hundredth of a point (`WALL_HOLD`), which orders "Read the Grain, wall" before "wall, Read the
+  Grain", the leaf otherwise blind to it under the cap.
+- **The turn search tries a card that lifts the cards to its right before one it lifts** (row.ts `liftedFirst`),
+  since growth by insertion never moves a card already laid: a Fold laid first on block 2 had kept it, and the wall
+  went to its left.
+- **Read together:** the cairn road 81.5% to 92.0% (+10.5), with Read the Grain 88.0% to 91.5%, the mason 80.0% to
+  78.0% (-2.0, inside the noise), a mason given a second Fold 6.0% to 21.5%, a mason given Temper 58.0% to 61.5%; the
+  smith 7.5% to 10.0% with two worked edges at most and 97.5% to 98.0% with every edge worked.
+- **A spike rings each time it fires** (rule `noise.heard`): a Swing Through before a standing Fold rings it twice,
+  and the card says so.
+- **Fork mason-blow is written back on strike-whole** (promise 28, rule `course.fold-strike`), read again with the
+  mended player (LN90): strike-base left the mason at 79.0%, 13 points under the cairn road's 92.0%, and strike-whole
+  holds it at 90.0%, 2 under, with 30.9% of its Works at height laying no card against 28.1%. Neither arm holds the
+  direction's clause (a); strike-whole keeps the mason a rival road that wins (LN73). Fork temper-step holds on
+  two-a-step: the smith 98.0%, the three bosses felled on their first Work in 4.5%, 2.0% and 0% of runs.
+- **LN110: the first minute is read on the deck of the second fight** (the starter with Drive Home and a Cairn, with
+  the Fold and a wall, with Temper and a Pick). On the meadow's fights, Hard, confirm seeds 100 to 299: order beats a
+  random order in 28.2% of turns and a budget turn could replace 12.8% (the cairn road's 30.3% and 0.3%, the mason's
+  29.5% and 2.0%, the smith's 25.5% and 30.7%; the bare starter 22.2% and 23.6%). The order line is not reached: ask
+  `T5-first-minute` to A3.
+
+**T5 round 10's fixer took LN111 and the lookers' findings** (2026-12-11; the run's `results/T5/r10/p0/fixer.md`).
+Numbers are whole Hard runs of the strong player, 100 seeds a plan, paired by seed.
+
+- **A second Raise the Fold (LN111).** It took the mason from 90% to 50% of runs (dev seeds; 91% to 51% on confirm
+  seeds), where a Pick in its place costs 8 points. One probe per theory: the deck place costs 8; the search never
+  standing two Folds brings back 15; the forge raising only one Fold brings back nothing until the first hand deals
+  the larger; a second Fold that rings nothing brings back 22, the most of any one change. The cause is a rule working
+  against itself: a Fold that the Work does not count still rang at every fire, the spike's bill for a count it does
+  not make, while a second Temper was already silent. Now it rings nothing (rule `course.fold-strike`, `noise.heard`),
+  and the first hand deals the larger of two Folds (rule `course.first-hand`). The mason with a second Fold: 78% on dev
+  seeds and 75% on confirm seeds, 4 points under a Pick in its place on both, inside the noise; the mason and every
+  deck with one Fold play exactly as before.
 
 **T4 round 4's fixer took the maintainer's LN97 to LN101** (2026-12-11), placed at T4 as it worked, from the
 maintainer's reading of why delve played as it did (`yard/notes/delve-why/WHY.md`). Each was measured with the strong
@@ -123,7 +205,9 @@ same round corrected three sentences of round 4 that said more than its runs giv
 
 - With walls as its partners Drive Home reads on the line, not over it, and with Hones it reads over the line only
   with the leaf's term (8, 13.13).
-- Act 1 is about a point harder for the strong player on seeds not used to size it, at the Ice Cave (3, 13.13).
+- Act 1 was about a point harder for the strong player on seeds not used to size it, at the Ice Cave (3, 13.13). T5
+  round 6 sized the Thaw at 0.9 of its health on dev seeds and confirmed it on unseen confirm seeds: Act 1 is back
+  inside the noise of as built (13.13).
 - The first minute's order line is under its line with the leaf as built, and holds only with the leaf T4 builds
   (13.13).
 
@@ -518,7 +602,7 @@ a longer seam, and plain ground has the place's plain one.
 ### 2.10 Noise
 
 - **What is heard.** Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise at
-  every Work it fires. Struck Lode's ring is the ore it shakes loose: one noise a Work, heard as ore is (section 8).
+  every Work it fires, but a Raise the Fold beside a larger one rings nothing (T5 r10). Struck Lode's ring is the ore it shakes loose: one noise a Work, heard as ore is (section 8).
   Temper, which stands beside the course from round 5, rings in the Work it is set and in each later Work it raises
   an edge. Light the Room rings at every Work, from beside the course too (LN92).
 - **Marks.** Each time the fight's noise reaches a multiple of three, the dark has heard: a mark. The fight's **noise
@@ -559,12 +643,16 @@ lamp-eaters are not. A false dawn stops only night things, only night things go 
 **What the dark never hides (round 3, LN53; rule `light.order`).** The dark hides the move a foe will make next. It
 does not hide the order of the moves a foe repeats: a foe's plate lists its moves in order, lit or not, and a foe
 that repeats its moves opens every fight on the first of them. A foe that picks its move at random says so on its
-plate (the lamp-eater is the pack's one). A foe that loses a move (it shies, or a false dawn stops it) skips that
-move and its order runs on: its next move is the one after the move it lost (the chassis's rule 56), so a counting
-player counts the lost move too. So a first turn in the dark can be answered by a player who looks, and a
-light is what lets the player stop counting. The balance read found the fault this answers: every point the owner
-lost in the last act came from foes he could not read, 189 of 249 of them on a first turn, and nothing on the screen
-said that a foe opens on its first move.
+plate. Six do: the meadow's wolves, risen stones and the Thaw, the caves' eels and crawlers, and the Old Country's
+lamp-eaters (T5 r6 F9: this sentence named the lamp-eater alone). A foe that loses a move (it shies, or a false dawn
+stops it) skips that move and its order runs on: its next move is the one after the move it lost (the chassis's rule
+56), so a counting player counts the lost move too. So a first turn in the dark can be answered by a player who
+looks wherever the foes repeat their moves, and a light is what lets the player stop counting. Where they pick at
+random, as the wolves and risen stones behind the meadow's front foe do, nothing can be counted, and a light or a wall
+is the answer. On a fight's opening turn such a foe's list marks its first move as next (LN94, below), which mends T5
+r6's F7: no line said that a foe starts with the first of its moves. The balance read found the fault this
+answers: every point the owner lost in the last act came from foes he could not read, 189 of 249 of them on a first
+turn, and nothing on the screen then said that a foe opens on its first move.
 
 **The first move marked (LN94, 2026-12-11).** On a fight's opening turn, before a foe that repeats its moves has
 moved, its list marks the first of them as next, read or not: the content's `firstMoveShown` (harness unit HR-A;
@@ -581,7 +669,9 @@ discard pile is shuffled in. Nothing stays in the hand between turns.
 
 **The first hand.** A fight's first hand holds Wren's built things first: up to two of the cards that stand are
 drawn before the rest, a spike first and then in the order the shuffle gave them (round 6). A spike stands, so it
-counts as one of the two (section 8). So every fight opens on the course's own question: what
+counts as one of the two (section 8). Since T5 round 9 a spike that counts comes first only where the deck holds what
+it counts, the one whose kind the deck holds more of, and the Fold with a wall; no second of its kind comes in the
+first hand, and no light where it would light nothing (promise 20's T5 r9 row). So every fight opens on the course's own question: what
 to build, and where it will stand for the fight.
 
 **Left as it is in rounds 3 and 4 (LN52).** The balance read measured the first Work: 60% of the health the owner
@@ -681,8 +771,9 @@ alone with the starter's wall won 94% of the planning player's Hard runs (13.15)
   struck by themselves and the row stood empty (the judges' reading of four drafts). With it, laying a wall is the
   mason's hit, a full course lets a wall be laid over a wall (2.2), and Topple throws walls down to be built again.
   It is also what makes the road win: 53.0% of the strong player's Hard runs with it, 21.0% without (13.14).
-- *Two Folds do not add up.* The walls mend by one Fold, the largest: a second Fold is a second wall that strikes.
-  The count is the walls, not the Folds (8.1 gives this limit its job).
+- *Two Folds do not add up.* The walls mend by one Fold, the largest: a second Fold is a second wall that strikes,
+  and rings nothing (T5 r10, LN111), as a second Temper does not. The count is the walls, not the Folds (8.1 gives
+  this limit its job). A fight's first hand deals the larger of two.
 - *Its cost is its own.* Each wall holds a block for the fight; the Fold rings at every Work; a battering foe strikes
   walls twice as hard and takes a step off the count with each wall it knocks down; a hit that reaches passes them.
 
@@ -732,7 +823,14 @@ stands after the Work it is set (LN92 (2); 2.5). Topple keeps its rule; a larger
 under a Fold is a fork for T5 (16.4). The meadow's foes, the first hand, the snap, the Lampstone's rule and the
 forge's prices are as built.
 
-**The starter.** Two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
+**The starter, since T5 round 8 (LN109).** Three Picks, a Mattock, a Chisel, three Braces, a Drystone Wall and a
+Lampstone, all stone: plain hits and guards. One card changes the card to its right (the Chisel) and two stand (the
+wall; the Lampstone for its Work). Drive Home, the Cairn, Read the Grain and Swing Through left it for the rewards and
+the first morning's choice: with them the starter carried Drive Home into every deck (`bold.far-stronger`: 55% of the
+starter's damage for 30% of the effort) and no reward was worth taking (LN93, LN96). The paragraph below is the
+starter it replaced, kept as the record; the measures are in "T5 round 8's fixer" at the head of this file.
+
+**The starter, T5 round 2 to T5 round 8.** Two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
 Drystone Wall and a Lampstone, all stone: ten cards on a four-block course, six drawn a turn. Four change the cards to
 their right (the Cairn every Work it stands), one reads what stands on the course, one is two blocks wide, and three
 stand, two of them for the fight (the Lampstone leaves its block after the Work it is laid). The first hand of every fight holds two of the three built things (2.12), so the first turn of the first fight
@@ -763,8 +861,11 @@ first fights: every meadow foe but the boss at its place's health, the four that
 Great Tor at 0.95 of its health, striking 1.25 as hard. On the seeds it was sized on, the strong player clears Act 1
 in 98.2% of 500 confirm runs against 99.4% as built, and in 98.5% against 98.0% on the dev pool. On 1,000 confirm
 seeds not used to size it (500 to 1499) it clears Act 1 in 97.7% against 98.9%: 23 runs lost against 11, 15 of them
-at the Ice Cave against 5 (13.13). So Act 1 is about a point harder for one who knows the game. Sizing the Ice Cave is T5's
-(LN65). Act 1 is easier for the two shipped players, as it was under round 3: they clear it in 63.0% and 69.8% of
+at the Ice Cave against 5 (13.13). **T5 round 6 sized the Ice Cave** (LN65): the Thaw at 0.9 of its health (70), its
+hits as round 4 set them. On dev seeds 0 to 5999 the strong player's losses there fall from 45 to 23 of 6,000 and Act
+1 rises from 98.1% to 98.8%. On confirm seeds 1500 to 5499, which no round has used, they fall from 26 to 15 of 4,000
+(0.38%, against 0.5% as built) and Act 1 rises from 98.1% to 98.7%, 30 seeds gained and 5 lost. Act 1 is inside the
+noise of 98.9% as built. Act 1 is easier for the two shipped players, as it was under round 3: they clear it in 63.0% and 69.8% of
 runs against 54.6% and 58.2%.
 
 ## 4. What is built in a fight, and what is made from what was found
@@ -2232,8 +2333,10 @@ with the leaf's term, the rows before them without it):
 
   Paired by seed, Act 1: 7 gained, 19 lost, which the exact sign test puts at 3 in 100; over all 1,500 confirm seeds,
   10 gained and 28 lost, 5 in 1,000. It is the Ice Cave, not the Tor. Act 1 is still a walk for one who knows the
-  game, but not inside the noise (LN43). Sizing the Ice Cave on dev seeds and confirming it on seeds not used to find
-  it is T5's (LN65).
+  game, but not inside the noise (LN43). T5 round 6 sized the Ice Cave on dev seeds and confirmed it on seeds not
+  used to find it (LN65): the Thaw at 0.9 of its health clears Act 1 in 98.7% of 4,000 confirm runs (1500 to 5499)
+  against 98.1%, its losses at the Ice Cave 15 against 26; the first minute's lines read 50.0% and 4.6% after it, 46.2%
+  and 4.6% on Hard (20 dev seeds).
 - **What it costs.** The two shipped players clear Act 1 more often than as built, by 8 and 12 points. With the
   mended leaf they read 66.8% and 66.4%, against 56.4% and 48.0% as built with the same mend: the mend alone takes
   10 points off the shipped expert. A3 sizes the meadow for them; the owner's row is about the one who knows the game.
@@ -2265,8 +2368,9 @@ with the leaf's term, the rows before them without it):
   With the leaf as built the rule reads under the line on the largest pool, 43.7%, and 44.1% over the three pools.
   With the leaf T4 builds it holds on all three, by 1.1 to 2.1 points, 46.2% over the three. The rule costs order
   under either leaf: 3 points with the leaf as built, 4 with the mend. The rule did not buy the margin. The mend did,
-  and T4 built the mend (6.1) before any gate reads this player. T5 reads the line again on confirm seeds 100 to 299
-  with the leaf as T4 built it, and where it is under the line the first foes ask for an order (LN65).
+  and T4 built the mend (6.1) before any gate reads this player. T5 round 6 read the line again on confirm seeds 100
+  to 299 with the leaf as T4 built it (LN65): 49.1% and 5.4% at Regular, 45.9% and 5.3% on Hard, 7,000 fights each.
+  It holds, so the first foes stay as they are.
 - **The first fight got its order back.** With the bare starter its share is 47.0% with the leaf as built, where
   round 3 read 33.7% and as built 45.9%: a wall laid after the hit now costs a snap and the kill (9.1).
 - **A budget turn could stand in for 3.6% to 5.0% of turns** under round 4, and for 3.9% and 5.3% on the third
@@ -3378,9 +3482,10 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 32 (T4 round 4) | Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again. | Drive Home with one, two and three Cairns: 2M, 4M, 7M. The Fold's steps with one, two and three walls: 0, 1, 3. Temper with one, two and three worked edges: 3, 9, 18. Two Swing Throughs before a card: three fires. A `stacks` entry. The deck-manipulation case (two removals at Tansy's, 7.1) is an `it.todo` that waits on A1. | `work.test` |
 | 33 (LN92) | Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block only for the Work it is set, then stands beside the course, where it still lights every foe and at each later Work adds one to its number, rings and strikes every foe. | Over a thousand reward rolls on each difficulty, each is offered, and Struck Lode plays as round 5 built it. Light the Room set on Work 1 frees its block and emits `beside`, and on Work 2 fires from beside the course with number 2. In each of the three places it leaves its block, still lights every foe, and strikes from beside the course at the next Work, and the text game says where it went. | `pack.test`, the offer; `work.test`, the Work's part and the break that keeps its block (LN87); `course.test`, through the engine |
 | 34 (LN92) | A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it. | LN84's whole-run reading, for each of the three roads, with the starter's cards weak enough that a card taken is better than the cards it sits among (LN77). No unit test. | an `it.todo` in `pack.test` that waits on T5 |
+| 20 (T5 r9) | A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; Light the Room and Struck Lode come as any other card. | A deck with the Fold and four other built things opens with the Fold and its wall in every one of twenty shuffles; a mason's deck that took Temper opens with its Fold and a wall; a deck with two Folds opens with one and the wall; a Temper with no worked edge comes as any card; on the meadow against one foe and in a fight the sack lights, no light is dealt first. | `course.test` |
 
 Where a row above and a row marked round 6 differ, the round 6 row holds; where either and a row marked LN92 or T4
-round 4 differ, that row holds. `bible/plan.ts` holds each promise's words as built: there 12, 20, 25, 28 and 31 are
+round 4 differ, that row holds; a row marked T5 r9 holds over all of them. `bible/plan.ts` holds each promise's words as built: there 12, 20, 25, 28 and 31 are
 the latest rows above with their rounds' marks dropped. Promise 12's row stands: the two growing spikes are cards a
 deck may hold and a reward offers (LN92).
 
@@ -3672,7 +3777,7 @@ Section 15.0 holds the ones that answer a judge. The probe's switch for each is 
 | Drive Home's count rises: 1, 3, 6, 10 times M, never under M | M and M a thing, with the meadow sized for it (the referee's candidate); doubled after the first; M and 2M a thing after the first | 13.13: each reads arranged. M a thing is the card cut down (6.81 with its best partners against 15.50; 7M at six things against 21M), and LN58 and L133 speak against that. Doubling breaks Act 1 further (57.0%) | The patch's `driveShape` and `drivePer` play each |
 | Drive Home is no edge: Temper does not raise it | Keep it an edge | 13.13: as an edge Temper names it as its partner, the measure joins the two, and no arranged route is left. Temper alone reads 8.07 where it read 14.99 | The patch's `driveEdge` true |
 | A spike standing is counted | Leave spikes out of the count | 13.13: no reading moved. One rule for every thing that stands | The patch's `driveSpikes` false |
-| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of the 500 confirm runs the Tor was sized on, against 99.4%; on 1,000 confirm seeds not used to size it, 97.7% against 98.9%, about a point harder, at the Ice Cave (T5's, LN65) | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
+| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of the 500 confirm runs the Tor was sized on, against 99.4%; on 1,000 confirm seeds not used to size it, 97.7% against 98.9%, about a point harder, at the Ice Cave. T5 round 6 (LN65): the Thaw at 0.9 of its health, 98.7% against 98.1% on 4,000 unseen confirm seeds | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
 | The reference player's `value` gets a term for Drive Home's count, at a quarter weight | No term (the pilot finds no partner but Cairns); a half; the whole | 13.13: at a quarter Hones read over the line and walls on it, and the first minute and the shipped players' Act 1 hold; at the whole the expert's Act 1 reads 42.2% | The patch's `driveLeaf`. A2 fits the leaf |
 | The first hand stays at two built things | Every built thing the deck holds, below the meadow | 13.13: it puts the bare starter at 63.0% and a drafted Cairn at 74.0%, and round 3's reason against it is gone. Not taken because LN62 holds the round to the findings and LN45 (2) gives A4 the choice | The patch's `firstHandBy` [2, 9, 9] |
 | "More than one arranged route" is answered as far as Drive Home goes: one route by the tool's count, with partners of three kinds (Cairns over the line; Hones over it only with the leaf's term; walls on it, which the tool reads self-starting) | Change Temper's or another spike's count in this round, so the tool counts two | LN62: nothing else changes. LN44 places the two more routes at A3, and the referee's reading 9 left the spikes there | Send the spikes' counts to this stage |
@@ -3872,14 +3977,14 @@ again (items 8 and 5 above); 5 to 8 stand.*
    it.
 4. **The order line's margin is the mended leaf's** (13.13). With the leaf T4 builds it reads 46.2%, 46.9% and 45.9%
    on three pools. With the leaf as built it reads 45.3%, 44.8% and 43.7%, 44.1% over the three, under the line of
-   44.8%. T4 round 3 built the leaf (6.1). T5 reads the line again on confirm seeds 100 to 299 with the leaf as T4
-   built it, and where it is under the line the first foes ask for an order (LN65).
-5. **Act 1 is about a point harder for the strong player on seeds not used to size it**, and 8 and 12 points easier
+   44.8%. T4 round 3 built the leaf (6.1). T5 round 6 read the line on confirm seeds 100 to 299 with the leaf as T4
+   built it (LN65): 45.9% on Hard and 49.1% at Regular. It holds, and the first foes stay as they are.
+5. **Act 1 was about a point harder for the strong player on seeds not used to size it** (T5 round 6 sized the Ice
+   Cave: the Thaw at 0.9 of its health, 98.7% against 98.1% on 4,000 unseen confirm seeds, 13.13), and 8 and 12 points easier
    for the shipped newcomer and expert (63.0% and 69.8% against 54.6% and 58.2%). On the 500 confirm seeds the Tor
    was sized on the strong player clears it in 98.2% against 99.4%. On 1,000 confirm seeds not used (500 to 1499) it
-   clears it in 97.7% against 98.9%, 19 seeds lost and 7 gained, most of the losses at the Ice Cave (13.13). Sizing
-   the Ice Cave on dev seeds and confirming it on unseen seeds is T5's (LN65). A3 sizes the meadow for the shipped
-   players.
+   clears it in 97.7% against 98.9%, 19 seeds lost and 7 gained, most of the losses at the Ice Cave (13.13). A3 sizes
+   the meadow for the shipped players.
 6. **A light in the Old Country is laid and buys nothing measured**, under either leaf (13.12). Whether its dark
    should cost something a light answers is the referee's reading 5.
 7. **`light.order` and the Lampstone beside the row are on no screen and in no line of the text game** (asks

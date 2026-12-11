@@ -124,8 +124,9 @@ describe("the narration's lines and the door's names", () => {
     expect(penTell({ by: PEN, ev: "ran", n: 9, about: { foe: 1 as never } }, w)).toBe("A thing runs into the pen, pushing 9.");
     expect(penTell({ by: PEN, ev: "shut", n: 3 }, w)).toBe("The door shuts on three.");
     expect(penTell({ by: PEN, ev: "burst", n: 2 }, w)).toBe("The pen bursts, and the two in it get out.");
-    expect(penTell({ by: PEN, ev: "chalked", n: 40 }, w)).toBe("Day forty.");
-    expect(penTell({ by: PEN, ev: "chalked", n: 100 }, w)).toBe("Day one hundred.");
+    // The door's days, never "Day forty." (T5 r2, S9 and L13: it read as the run's day beside "Act 1, day 1").
+    expect(penTell({ by: PEN, ev: "chalked", n: 40 }, w)).toBe("The door has 40 days on it.");
+    expect(penTell({ by: PEN, ev: "chalked", n: 1 }, w)).toBe("The door has 1 day on it.");
     expect(penTell({ by: DARE, ev: "shut", n: 2 }, w)).toBeNull();
   });
 
@@ -147,10 +148,16 @@ describe("the narration's lines and the door's names", () => {
       enc: { enemies: [{ uid: 1, enemy: "beast_chair", cast: null }, { uid: 2, enemy: "beast_chair", cast: null }, { uid: 3, enemy: "beast_guard", cast: null }] },
     } as never;
     const p = penWith({ inside: [1, 3] });
+    // A lone thing is named as the Enemies list names it, under the game's "twins" (T5 r2, L17); twins keep their numbers.
+    const twins = { ...(es as { game: object }), game: { ...(es as { game: object }).game, rules: { mechanics: {} }, words: { foeNumbers: "twins" } } } as never;
     expect(penSayIn(es, p, "ran", 8, 2)).toBe("Chair 2 runs into the pen, pushing 8.");
     expect(penSayIn(es, p, "shut", 2)).toBe("The door shuts on two: Chair 1 and Night Guard 3.");
+    expect(penSayIn(twins, p, "shut", 2)).toBe("The door shuts on two: Chair 1 and Night Guard.");
     expect(penSayIn(es, p, "locked", 2)).toBe("The door locks by itself on Chair 1 and Night Guard 3.");
-    expect(penSayIn(es, p, "chalked", 12)).toBe("Day twelve.");
+    expect(penSayIn(es, p, "chalked", 12)).toBe("The door has 12 days on it.");
+    // What a card puts into the pen is told with its new total (T5 r2, S4).
+    expect(penSayIn(es, penWith({ bars: 20 }), "barsUp", 6)).toBe("You put up 6 bars, to 20.");
+    expect(penSayIn(es, penWith({ days: 0 }), "daysUp", 0)).toBe("Nobody is behind the door, so no day is chalked.");
     expect(penSayIn(es, p, "held", 1, 9)).toBe("thing 9 behind the door loses its next move.");
   });
 
@@ -231,14 +238,19 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     const lines = penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Pen: 12 bars; one in it, pushing 5.",
-      "  At the press: two run in; the push will be 18 against 12 bars: it bursts.",
-      "  Door: 30 days chalked; at 100 it locks by itself. Pot: 5. Hype: 0.",
-      "  For now: each card you aim at a thing also frightens it by your Hype; nothing rattles this turn.",
-      "  Shut this fight: one cell, 2 caught.",
-      "  Hall Moth 1 (Safe): Fright 11 of nerve 8, 3 past it; pushes 9; runs in at the press.",
-      "  Chair 2 (Safe): Fright 8 of nerve 8; pushes 5; in the pen.",
-      "  Night Guard 3 (Euclid): Fright 10 of nerve 14; pushes 4; comes in at the press for the prize, taking 4.",
-      "  Chair 4 (Safe): Fright 2 of nerve 8; pushes 5; loose.",
+      "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut.",
+      "  Door: 30 days chalked; at 100 it locks by itself.",
+      "  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.",
+      "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.",
+      "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared.",
+      "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
+      "  For the rest of the fight: each card you aim at a thing also frightens it by your Hype.",
+      "  This turn: nothing rattles.",
+      "  Caught this fight: 2, in one cell.",
+      "  Hall Moth 1 (Safe, rattles 0): Fright 11 of nerve 8, 3 past it; runs in at the press, pushing 9.",
+      "  Chair 2 (Safe, rattles 0): Fright 8 of nerve 8; in the pen, pushing 5.",
+      "  Night Guard 3 (Euclid, rattles 0): Fright 10 of nerve 14; comes in at the press for 4 of the prize, pushing 4.",
+      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; loose; it would push 5 in the pen.",
     ]);
   });
 
@@ -252,7 +264,7 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     expect(penView(held.things, held.names, held.pen, PEN_TUNING, NO_TROPHIES).caughtAtPress).toBe(0);
     const short = room({ bars: 12, forcedShut: true });
     const sv = penView(short.things, short.names, short.pen, PEN_TUNING, NO_TROPHIES);
-    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts."]);
+    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut."]);
   });
 
   it("Indoor Voice's price is in the view: every loose thing takes one more Fright before the run, and the text game says so", () => {
@@ -261,7 +273,7 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     // The guard, one nearer its nerve, takes 3 of the pot where it took 4.
     expect(v.things.find((x) => x.uid === 3)?.took).toBe(3);
     expect(v.louder).toBe(1);
-    expect(penNarrate(v as never, CHASSIS_WORDS)).toContain("  For now: your last card is one louder, so as the turn ends every loose thing takes 1 more Fright.");
+    expect(penNarrate(v as never, CHASSIS_WORDS)).toContain("  This turn: Indoor Voice makes your last card one louder, so as the turn ends every loose thing takes 1 more Fright.");
     expect(penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, CHASSIS_WORDS).join("\n")).not.toContain("louder");
   });
 
@@ -269,8 +281,9 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     const empty: PenView = penView([thing(1, 8, 6, 0)], new Map([[1, "Hall Moth 1"]]), penWith({ days: 25 }), { ...PEN_TUNING, hundredDays: "count-up" }, NO_TROPHIES);
     expect(penNarrate(empty as never, CHASSIS_WORDS)).toEqual([
       "Pen: 0 bars, and 2 more the rattle cannot take; nothing in it.",
-      "  Door: 25 days chalked. Pot: 0. Hype: 0.",
-      "  Hall Moth 1 (Safe): Fright 0 of nerve 8; pushes 6; loose.",
+      "  Door: 25 days chalked, which make 2 bars the rattle cannot take.",
+      "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
+      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; loose; it would push 6 in the pen.",
     ]);
   });
 });
@@ -291,7 +304,10 @@ describe("in a fight of the probe pack", () => {
     expect([view.bars, view.days, view.pot, view.hype, view.things.length > 0]).toEqual([0, 0, 0, 0, true]);
     const text = renderObservation(obs);
     expect(text).toContain("Pen: 0 bars; nothing in it.");
-    expect(text).toContain("Door: 0 days chalked; at 100 it locks by itself. Pot: 0. Hype: 0.");
+    expect(text).toContain("Door: 0 days chalked; at 100 it locks by itself.");
+    // A count at 0 is not shown, and the pen's terms carry their notes (T5 r2, S11 and L10).
+    expect(text).not.toContain("Pot: 0");
+    expect(text).toContain("Note: Loud is a card's noise");
     for (const x of view.things) expect(text).toContain(`${x.name} (`);
   });
 });

@@ -303,12 +303,14 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  * pack as untrusted until the harness credits a module's damage to a card, the round's one such item failed the round,
  * and a fix round was opened on nothing a lane could fix).
  */
-export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands"> & Partial<Pick<Reading, "frozen">>, classes: Readonly<Record<string, string>>): Placed {
+export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
   const failing = new Set(reading.bands.map((b) => b.check));
-  const unread = new Set(reading.frozen ?? []);
-  /** A band this gate could not read, named beside the open asks it waits on. */
-  const blindOnAsks = (d: OpenItem): boolean => d.band !== null && unread.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
+  /**
+   * A band this gate could not read, or one it passed that the item says cannot see the defect, named beside the open
+   * asks it waits on. A band that was read and failed is the band round's work, so asks beside it stay two defects.
+   */
+  const blindOnAsks = (d: OpenItem): boolean => d.band !== null && !failing.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
   const wrong = sorted.flatMap((d) => [
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),

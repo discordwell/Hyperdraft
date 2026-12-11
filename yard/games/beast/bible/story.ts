@@ -234,8 +234,9 @@ const act1: Scene[] = [
   fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side."), host("They're in a cell with the door shut."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
   { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
-  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room.
-  fight("a1-barricade", 1, 3, "The Barricade", host("Four night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("They've each got a cell of their own, and one of them asked if he could keep his helmet on."),
+  // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, as the room
+  // holds (content/fights.ts: four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
+  fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("They've each got a cell of their own, and one of them asked if he could keep his helmet on."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),

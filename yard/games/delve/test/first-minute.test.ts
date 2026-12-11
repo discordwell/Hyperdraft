@@ -19,7 +19,7 @@ import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { courseValue } from "../mechanics/course/value.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseState } from "../mechanics/types.ts";
-import { FIRST_MINUTE, fellRecords, firstMinute } from "./helpers/first-minute.ts";
+import { FIRST_MINUTE, SECOND_FIGHT_DECKS, fellRecords, firstMinute } from "./helpers/first-minute.ts";
 import { BLUESILVER, STARTER_TIER, STONE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
 
 const M = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
@@ -147,23 +147,50 @@ describe("the leaf's worth of a thing that stands reads where it stands", () => 
 });
 
 describe("the first fight the owner plays asks for an order (fork fell-turn's lines, LN20 (1), LN23 (1))", () => {
-  it("the starter holds a card that changes the cards to its right, a thing that stands, and a hit that grows with what stands", () => {
+  // LN109 (2026-12-11, the maintainer): the starter is plain hits and guards. It still holds a card that changes the card
+  // to its right (the Chisel) and two things that stand (LN20 (1)), and no road's scaler or a card a scaler counts, so no
+  // card of it carries a deck (bold.far-stronger: Drive Home took 55% of the starter's damage for 30% of the effort while
+  // the starter held it, its Cairn, Read the Grain and Swing Through).
+  it("the starter holds a card that changes the next card and two things that stand, and no road's scaler or anything a scaler counts", () => {
     const ops = STARTER.flatMap((k) => KINDS[k].course.ops.map((o) => o.op));
-    expect(ops).toEqual(expect.arrayContaining(["tier", "twice", "hitStanding"]));
+    expect(ops).toEqual(expect.arrayContaining(["tier", "guard"]));
     expect(STARTER.filter((k) => KINDS[k].course.kind === "stands").length).toBeGreaterThanOrEqual(2);
+    expect(STARTER.filter((k) => ["drive", "cairn", "grain", "swing", "fold", "temper"].includes(k))).toEqual([]);
+    expect(ops.filter((o) => o === "hitStanding" || o === "twice" || o === "foldMend" || o === "edgeTier")).toEqual([]);
   });
 
-  it(`Wolves at the Door with the bare starter, 20 dev seeds, the reference player: order beats a random order in at least ${(FIRST_MINUTE.order * 100).toFixed(1)}% of turns, and a budget turn could replace under ${(FIRST_MINUTE.budget * 100).toFixed(1)}%`, async () => {
-    const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20 });
+  // LN110 (2026-12-11, the maintainer's ruling for T5 round 9): the lines are read on the deck a player holds from the
+  // second fight on (helpers/first-minute.ts SECOND_FIGHT_DECKS: the starter with each road's first-morning card and its
+  // first reward not a copy), not on LN109's bare starter, whose plain hits and guards cannot care for their order. T5 r9
+  // fixer, 20 dev seeds, the reference player, on Wolves at the Door: order beats a random order in 31.2% of turns at
+  // Regular and 35.4% on Hard (the cairn road's deck 37.7% and 43.5%, the mason's 30.0% and 24.6%, the smith's 28.6% and
+  // 36.8%), and a budget turn could replace 6.7% and 9.2% (the cairn road and the mason 0%: a Cairn or the Fold and a
+  // wall stand from the first hand; the smith's 13.5% and 18.8%: its Temper has no worked edge to count yet). The bare
+  // starter, beside them as information: 30.5% and 14.4% at Regular, 27.9% and 13.9% on Hard. The order line is not
+  // reached; by LN110 it goes to A3 by ask T5-first-minute, with its cause, and is no open item of this stage. Held as a
+  // known failure, so the test turns red when the lines are reached and is then made a plain test again.
+  it.fails(`Wolves at the Door with the second fight's decks, 20 dev seeds, the reference player: order beats a random order in at least ${(FIRST_MINUTE.order * 100).toFixed(1)}% of turns, and a budget turn could replace under ${(FIRST_MINUTE.budget * 100).toFixed(1)}%`, async () => {
+    const m = await firstMinute({ fights: [fightId(1)], decks: SECOND_FIGHT_DECKS, seeds: 20 });
+    expect(m.fights).toBe(60);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 60_000);
 
   // T5 r3 looker-rules R3: the owner plays the meadow on Hard first, and the lines were read on Regular alone.
-  it("on Hard, as the owner plays it first, the first fight with the bare starter and Hard's Rubble holds the same two lines", async () => {
-    const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty: "hard" });
+  it.fails("on Hard, as the owner plays it first, the first fight with the second fight's decks and Hard's Rubble holds the same two lines", async () => {
+    const m = await firstMinute({ fights: [fightId(1)], decks: SECOND_FIGHT_DECKS, seeds: 20, difficulty: "hard" });
+    expect(m.fights).toBe(60);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
+  }, 60_000);
+
+  // LN110: the cairn road's and the mason's second-fight decks open with a thing standing, so no turn of theirs is one a
+  // budget turn could replace; the line LN110 moves to them holds there.
+  it("the cairn road's and the mason's second-fight decks have no turn a budget turn could replace on Wolves at the Door, at Regular and Hard", async () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const m = await firstMinute({ fights: [fightId(1)], decks: ["starter+drive+cairn", "starter+fold+wall"], seeds: 20, difficulty });
+      expect([difficulty, m.budgetTurn]).toEqual([difficulty, 0]);
+    }
   }, 60_000);
 
   // Regression (LN32 (1)): the reference player won the first fight (then Wolves at the Fold) on turn 1 with the bare

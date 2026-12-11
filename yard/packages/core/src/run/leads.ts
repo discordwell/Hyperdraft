@@ -364,8 +364,8 @@ export function leadsGoCold(sim: Sim): void {
 
 /**
  * Rule 149: a lead from the act's pool not yet offered (and whose case can
- * still be played, rule 122), else a street lead not already on the board.
- * A pool lead whose case is already on the board, under another of its texts,
+ * still be played, rule 122), else a street lead not already on the board
+ * whose case can still be played. A pool lead whose case is already on the board, under another of its texts,
  * is not drawn: the day's lead is a street lead in its place (act1-rulings
  * item 18: two texts of one case shared the board on a fifth of days, and the
  * act's ten pool texts for five cases left the street cases almost never
@@ -382,7 +382,13 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
   const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
   const drawn = draw(pool) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
-  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id)).map((id) => leadDef(game.content, id));
+  // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
+  // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case
+  // of the first game is playable at all times, so its draw is unchanged.
+  const street = act.street
+    .filter((id) => !run.leads.some((l) => l.lead === id))
+    .map((id) => leadDef(game.content, id))
+    .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
   return draw(street) ?? null;
 }
 

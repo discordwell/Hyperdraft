@@ -158,8 +158,8 @@ export type CourseCardData = {
   /**
    * After the Work it is built in, it stands beside the course: it holds no block, still lights if it is a light, and
    * fires as each later Work starts, before block 1 (standing.ts `goesBeside`). The Lampstone (T5 r1; every place's
-   * from T3 round 3) and Temper (round 5). Light the Room keeps its block (LN99, 2026-12-11: measured against LN88, its
-   * block is not what it costs). `false` says the same as absent.
+   * from T3 round 3), Temper (round 5) and Light the Room (T5 r8: on LN109's starter its block was what it cost, LN88;
+   * LN99 had kept it on its block). `false` says the same as absent.
    */
   readonly beside?: boolean;
   /** On the seam's face it digs this many times D in place of its ops (Pick 1, Mattock 2). */
@@ -371,6 +371,7 @@ export const COURSE_EVENTS = {
   dug: "seam ore dug, and heard (n: ore)",
   quiet: "ore dug or shaken loose with a Muffle to its left, or loose ore while `lodeHeard` is false: no noise (n: ore)",
   rang: "a spike rang (n: 1). Struck Lode's ring is the ore it shook loose falling: heard as ore is, so a Muffle to its left quiets it",
+  loosed: "Struck Lode shook ore loose where it is heard, said before its ring (n: ore); the noise hears the ring, not this (T5 r8 F4)",
   walled: "a wall took a hit (n: what it took)",
   flat: "a spike that is a wall lay flat (n: 1)",
   broke: "a drystone wall at no health went to the discard pile, freeing its block (n: 1)",
@@ -385,7 +386,7 @@ export const COURSE_EVENTS = {
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
   nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
-  alone: "a card's word for every block to its right found nothing there, so it did nothing (n: 1)",
+  alone: "a card's word for every block to its right found no card it changes there, so it did nothing (n: the cards to its right, 0 when none)",
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
 } as const;
@@ -495,7 +496,8 @@ export type CourseTuning = {
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
   /**
    * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step
-   * ("whole", as decided), for its own base mend ("base", arm strike-base), or not at all ("none", round 6's reading).
+   * ("whole", as decided since T5 r9), for its own base mend ("base", arm strike-base, decided in T5 r8), or not at all
+   * ("none", round 6's reading).
    */
   readonly foldFresh: "whole" | "base" | "none";
   /** The Fold's steps for its counted walls k: "rising" k(k+1)/2 (as decided), "square" k*k (arm fold-squares). */

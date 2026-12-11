@@ -298,3 +298,24 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: Round 3's fixer leaves no item open that another round of this stage cannot mend: a line the chassis prints for every game (the way-in line's lower case, 'Clear the room' beside 'The last of them are in', 'counts its Shaken 1 by then', a Hard fight's trophy offer with no leave, the Fright told as Bleeding) is filed as an ask to the harness and named in the item's ask field so it waits; what belongs to a later stage's content (Nan's opening choice, a walked-past Hard room's consequence, the Barricade's close, Gus named before he is met) is filed as an ask to gameplay assigned to that stage and named the same way; and what is this stage's own (each route read beside the strongest plain decks of its size and beside its own deck with the scalers swapped, Tally's reading in the starter and in its days deck, the words left from S13) is done in this round, each finding with its cause tested (LN37, LN85, LN86).
 - placed: T5
+
+## LN42
+
+- at: 2026-12-11T10:26:52.715Z
+- by: maintainer
+- rule: Round 4 does one thing in the game and files one ask: it reads the route decks a strong player builds against the strongest plain decks of their size and retunes until each route gives something those decks do not, with the cause of each change written and tested and never a cap on a plain card (LN85, LN86, LN37); and the pot deck's bursts from a turn search that drops the lines which put the bars up first are the search's fault and not the deck's, so they are filed as an ask to the harness with the seeds and named in the item's ask field so the item waits (the harness's players are being given a search that grows a line through more than one order).
+- placed: T5
+
+## LN43
+
+- at: 2026-12-11T12:05:22.464Z
+- by: maintainer
+- rule: T5 ended at its ceiling with defects in the pen's rules, words and menu that round 4 left because the maintainer's LN42 said the round did one thing; that was the note's fault, and they are wrong on any screen, so T7 mends each at its cause in the game's module, with a regression test, before the page shows it. First, S21: a fight must end by its own rules. Cell Nine on Hard seed 1001515 bursts every turn from turn 2 with Fright kept and Block covering every hit, and neither side can finish; the mend makes each burst cost more than the last without limit (what bursts out hits harder or holds harder every time), so a deck that cannot cage loses, and is never a turn limit, a cap, or a button that skips the fight. Then the lines and menu: S22, S23, S24, S25, S26, S28, S29, M1, M2, M3, M4, M5, M6, M10, M11, as T5's round 4 reports word them (runs/beast/results/T5/r4/p0). S27, M9's chassis half and M12 are the shared engine's lines and are filed as asks to the harness.
+- placed: T7
+
+## LN44
+
+- at: 2026-12-11T12:05:22.826Z
+- by: maintainer
+- rule: Tuning data carried from T5's round 4, each with its cause still to be found and tested before any change (LN85, LN86): the hundred days' scalers are dead until a thing is held, which comes halfway through a fight of two or three things (best days deck loses 10.16 health a fight at Act 2's size against the quiet Block deck's 4.34), and no card number moved it; the pot loses 1.6 to 1.9 more health a fight than the quiet Block deck and pays only at the Act 3 boss; a card that draws leads the reference player into a burst (Tally Stick 143 fights against a dead card's 150) and the cause is not found; the starter's Fright cards mostly stay in hand (Surprise! played 40% of the time); Everybody Back In reads level with a dead card in the starter; the last boss cost a new player's two winning decks 0 and 1 health, which is a boss that does not threaten (LN74).
+- placed: A2

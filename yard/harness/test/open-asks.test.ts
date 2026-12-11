@@ -141,6 +141,15 @@ describe("a band this gate could not read, waiting on an ask", () => {
     expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-card-name-ink)`]);
   });
 
+  // Regression (the second game's slice, 2026-12-11): the band passed, and the item said the check behind it cannot see
+  // the defect until the harness is mended. It failed the round as "both on one item" and opened a round on nothing.
+  it("waits the same way when the band passed and the item says its check cannot see the defect", async () => {
+    const { s } = await gate([item], { band: null });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status]).toEqual([1, "done"]);
+    expect(st.listed.defects).toEqual([`${item.what} (waits on ask T7-card-name-ink)`]);
+  });
+
   it("still fails the round when the band was read and failed, or the ask is answered", async () => {
     const failed = await gate([item], { band: 14 });
     expect(failed.s.stages[ID]!.why).toBe(`open items name what is not there: ${item.what} (names both asks and a band: one defect an item)`);

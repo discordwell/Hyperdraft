@@ -96,10 +96,11 @@ const SIM_FELL_HIT = 1.25;
 /**
  * 2026-12-10, T3 round 4 (synthesis 16.1 item 7; content/foes.ts FELL_SIZE): the meadow's foes on the real module. Every
  * one but the boss at its place's health, the Great Tor at 0.95; the wolves' bite as it is, the Tor 1.25 as hard, the
- * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.)
+ * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.) 2026-12-10, T5 round 6 (LN65; the run's
+ * results/T5/r6/p1/fixer.md): the Thaw at 0.9 of its health, sized on dev seeds and confirmed on unseen confirm seeds.
  */
 const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw" | "tor", { readonly hp: number; readonly hit: number }>> = {
-  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 1, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
+  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 0.9, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
 };
 /** sim.ts `FOES`: each meadow foe's first hitting move, its name and its hit at draft-1's size. */
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
@@ -256,7 +257,9 @@ describe("the probe pack", () => {
       // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
       // Drive Home is a move from T3 round 4, so Temper names four edges (synthesis 16.1 item 2).
       const edges = "Pick, Mattock, Sledge or Chisel";
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}`]);
+      // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
+      const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}${unseen}`]);
     }
   });
 
@@ -384,5 +387,5 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
     expect(seen).toEqual([1, 2, 3].map((w) => [w, w, w, [3 * w], 1]));
   });
 
-  it.todo("promise 34: a road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken (LN84), and no test fails a road because more copies of its own kind do not lift it (LN75). A whole-run reading and no unit test: waits on T5, which reads it on the built module");
+  it.todo("promise 34: a road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken (LN84), and no test fails a road because more copies of its own kind do not lift it (LN75). A whole-run reading and no unit test. T5 r8 read it on LN109's starter (the run's results/T5/r8/p1/fixer.md): it holds for the cairn road (0% alone, 81.5% with two Cairns) and the mason (0%, 80.0% with two walls), and not for the smith, which wins 97.5% with the forge alone and less with any card taken");
 });

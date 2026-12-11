@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -317,7 +317,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     lines.push(...marksLines(after.screen, n.card));
   };
   const flushDraws = () => {
-    if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
+    // A card whose name holds a comma ("Hello, Everybody!") is told apart by semicolons (beast T5 r3, S13: "You draw Duck,
+    // Hello, Everybody!, Surprise!." read as two cards called Hello and Everybody!); a list with none keeps its commas.
+    if (drawn.length > 0) lines.push(`You draw ${drawn.join(drawn.some((d) => d.includes(",")) ? "; " : ", ")}.`);
     drawn = [];
   };
   // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.
@@ -390,12 +392,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
-          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${healthWord(w)}.`);
-          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${healthWord(w)}.`);
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
         }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
-        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${healthWord(w)} lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${healthWord(w)}.`);
+        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${you ? heroHealthWord(w) : healthWord(w)} lost.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
         break;
       }
       case "hp":

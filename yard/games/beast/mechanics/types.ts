@@ -202,10 +202,18 @@ export type PressPort = {
 };
 
 /** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
-export type PenEvent = "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "rattled" | "chalked" | "walked";
-export const PEN_EVENTS: readonly PenEvent[] = ["ran", "lured", "locked", "burst", "shut", "held", "rattled", "chalked", "walked"];
+export type PenEvent =
+  | "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "short" | "rattled" | "chalked" | "walked" | "cut" | "sagged" | "cheered"
+  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found";
+export const PEN_EVENTS: readonly PenEvent[] = [
+  "ran", "lured", "locked", "burst", "shut", "held", "short", "rattled", "chalked", "walked", "cut", "sagged", "cheered",
+  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found",
+];
 
-/** What one press did, for tests and the forecast: the runners, a lock, a burst's let-out, a cell, the held. */
+/**
+ * What one press did, for tests and the forecast: the runners, a lock, a burst's let-out, a cell, the held, and whether
+ * the pen was short and unburst (The One with the High Ceiling): then nothing in it is held, and each keeps its move.
+ */
 export type PressResult = {
   readonly ran: readonly number[];
   readonly lured: readonly { readonly uid: number; readonly took: number }[];
@@ -213,19 +221,22 @@ export type PressResult = {
   readonly burst: readonly number[];
   readonly cell: readonly number[];
   readonly held: readonly number[];
+  readonly short: boolean;
 };
 
 /**
  * What the run's trophies change in the press and the rattle (7.3), read by the pen from `es.run.relics` at each call:
- * The One with the High Ceiling (the pen never bursts; what the bars cannot hold rattles twice as hard, a short pen
- * cannot be shut, and when the rattle has taken the last bar everything in it walks out at its nerve); The Old Padlock
+ * The One with the High Ceiling (the pen never bursts; what the bars cannot hold stays in, keeps its move and rattles
+ * twice as hard, a short pen cannot be shut, and when the rattle has taken the last bar, or a short pen has none,
+ * everything in it walks out at its nerve); The Old Padlock
  * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
  * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
  * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on
- * a turn he played no card).
+ * a turn he played no card), and its other half (`hushFirst`: no card is played yet this turn, so the next is quiet;
+ * the press reads nothing of it, the screen says it: T5 r3, N2).
  */
-export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number };
-export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0 };
+export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number; readonly hushFirst: boolean };
+export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0, hushFirst: false };
 
 /** The press (2.4): the run, the hundred days, hold or burst, shut or held. Mutates `pen`; writes the fight only through `port`. */
 export type PressFn = (pen: PenState, door: Door, port: PressPort, t: PenTuning, r: PressRules) => PressResult;
@@ -296,6 +307,12 @@ export type PenTuning = {
   readonly tallyStick: Readonly<Record<ThingClass, number>>;
   /** Indoor Voice's price (7.3): his first card each turn is quiet, and his last is this much louder. */
   readonly indoorLast: number;
+  /**
+   * What an empty pen's bars do as the things' turn ends (LN37 (1); T5 r2): "stand" (round 3's: nothing takes a bar
+   * from an empty pen, so bars pile with no top); "sag" (an empty pen loses half its bars, rounded up); "knocked" (each
+   * loose thing knocks its class's rattle off an empty pen). Hold the Door's still stops it as it stops the rattle.
+   */
+  readonly openBars: "stand" | "sag" | "knocked";
 };
 
 /** The dare's numbers (5; fork `dare`). */

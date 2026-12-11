@@ -1,0 +1,4127 @@
+{
+  "shape": "look-fix",
+  "game": "delve",
+  "stage": "T5",
+  "round": 9,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r9/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's run-shape row; no screen part this round"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "T3's mechanic row; outside the screen lens"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's mechanic row"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1's theme row"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "T0, the first game's animations"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2 naming"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2 story"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6 style"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2 story"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2 drafts"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6 drafts"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 round 2"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T3; read: gaps in the harness found here go to asks (V2, V5, V6), none done by hand"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3 judgment"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T8; no stop waits"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3 painting"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4 forks"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 contract"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7 client hooks"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 X4b"
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Its routing still holds: the chassis text and the client's asks are listed as routed in the report's 'Still present', not open"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1 run layer"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3; first-minute lines are outside the screen lens"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7; its asks to graphics are read in V3, V4 and V9 to V11"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5 round 3's work, done"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's checks; the report notes that screen.hand-veiled and text-size read no reward or run frame (V1) and a blank hall-8 (V9)"
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Round 8's F7 refusal read on the fight page against WORDS.md: V7"
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "Open holds only what this round's fixer can fix or must file. Other lanes' defects (V9 to V11, the chassis text) are in left. V1, V2, V5, V6 and V8 are filed as asks"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7 graphics lane"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7 graphics lane"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Read as the send-back. Drive Home's screen state is checked in V9, and Temper's worked-edge screen is shown as holding"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4"
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3/A3 balance"
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3/A2; the first hand's built-things-first is seen on screen and is not faulted"
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3/A1"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4"
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "A3"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "T5's first-minute line; outside the screen lens (fixer, looker-rules)"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1"
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "Read. The gate's bold.far-stronger passes at this head (run/verdicts/T5.json), and my lens moves none of it"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "T3 verdict"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "Carried by this stage; a boss's threat is the fight's content, outside the screen lens"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "Carried; deck-size philosophy, outside the screen lens"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1 research"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "T3; LN109's starter is read on screen in V1"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "T3; Light the Room's screen drawing is read in V3 and V4"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "T3 instance of LN78"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "T5's dud census; outside the screen lens"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "T5 instance; tuning, outside the screen lens"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "T3 verdict; Struck Lode's screen state is seen in V8"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "T5 measure; outside the screen lens"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "Carried; tuning data, outside the screen lens"
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "Carried; players' theory, outside the screen lens"
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "T3. Light the Room leaving is checked on the screen: it moves beside the course and is drawn as the lamp (V4, V11)"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "T3 instance of LN87"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "T3 philosophy"
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "T3 players"
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "T3 players"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "T5 play rounds; tuning, outside the screen lens"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "T5 document line, outside the screen lens"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "T5 document line, outside the screen lens"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "T4. Superseded by round 8. The stale ask it left (T4-lr-keeps) is V3"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "T4; the Lampstone's words read correctly in the text game"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "T5 tuning. V3 notes that the Guard it asked for is not in the card, though ask T5-lightroom-leaves says it is"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "T5 tuning"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "T5 tuning"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "T5 tuning"
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "T7; still present, listed under V11"
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "T7. Still present: V9 has a blank page at all five sizes for tor-flat, hall-8, hall-8-row and my drive-hand state"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "T7; still present, listed under V11"
+        },
+        {
+          "id": "LN109",
+          "status": "taken",
+          "how": "Read for its screen consequences: the client's frames and 39 tests pin the old starter (V1). The plain starter's own pages draw well at all five sizes"
+        },
+        {
+          "id": "LN110",
+          "status": "taken",
+          "how": "Read. The first-minute lines and promise 34 are outside the screen lens, and nothing on screen bears on them"
+        }
+      ],
+      "found": [
+        {
+          "what": "V1: LN109's starter (this lane's round 8) broke delve's client frame script and tests. games/delve/client/facts.tsx pins EXAMPLE_SEED 1000290's T5 r2 first hand, so script() misses 3 moments and drops 15 of 52 frames (fight-aim/deck/draw, fell-row..fell-broken, reward, reward-raised, run, example-*). No reward or run page frame is left, and compose:fell is gone. The client suite goes from 44 to 67 failed of 268: 39 new (facts 12, beats 6, fight 9, rendered 12) and 16 cleared. Graphics' paths: file an ask to graphics",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V2: pnpm game (loops/game.ts) never typechecks or tests games/<id>/client. It compiles only packages/client, packages/shell and harness/scaffold/client. So the gameplay stage end merged V1's 39 failures and the 6 tsc errors in games/delve/client (since T4 r3). The client suite takes 9 to 17 s. File an ask to the harness",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V3: This lane's open asks contradict each other. T4-lr-keeps says Light the Room keeps its block; T5-lightroom-leaves says it leaves. T5-lightroom-leaves also asks graphics to draw 'Guard 6 each time it fires', which kinds.ts lightroom does not give: round 8 rejected the Guard. Withdraw T4-lr-keeps and correct T5-lightroom-leaves",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V4: Things beside the course fire under one fire mark keyed at block -1 (client/table.tsx fireMarks). It reads '1 » ×3' and 'This Work fires it 3 times' for Light the Room, Temper and the Lampstone. Its box starts at x -15 at 1024 and -24 at 1440, cut by the window, and left of the course region at 1280, 1920 and 2560. The beside place (course.tsx Beside) draws one lamp with 'still lights every foe' for Temper too, and no number. Amend ask T4-beside",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V5: The frames pass (packages/shell/gfx/run.ts) reuses a page after an uncaught error. It reports 26 failing frames where a fresh page per frame fails 3 (all from Drive Home's blank page). File an ask to the harness",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V6: offScreenProblems (packages/shell/gfx/facts.ts) reads only buttons, [control] and links, so a tooltip mark at x -24 passes. File an ask to the harness",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V7: Round 8's F7 refusal (mechanics/course/data.ts rowWords holds) is a 3-clause run-on on the fight page and in the text game: 'Mattock is 2 blocks wide, and Drystone Wall stands on block 1, and a card is laid over a thing that stands only when no block is free (blocks 2, 3 and 4 are free)'. Four lines at 1024",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V8: Round 8's new course event 'loosed' has no beat on the fight page (client/beats.tsx mechBeats default), and no ask to graphics was filed for it. The ore '+1' appears with nothing saying that Struck Lode shook it loose",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "V1: the client's frame script and tests pin T5 r2's starter. With LN109's starter, 15 frames (every reward and run frame) and 39 more client tests are lost. An ask to graphics is needed",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V2: pnpm game does not typecheck or test games/<id>/client, so a gameplay change breaks the game's client unseen. An ask to the harness is needed",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V3: open ask T4-lr-keeps contradicts T5-lightroom-leaves, and T5-lightroom-leaves names a Guard 6 the card does not give",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V4: the fire mark for things beside the course merges them ('×3'), stands off the window at 1024 and 1440, and the beside place draws Temper as a lamp. Amend ask T4-beside",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V5: the frames pass reuses a page after an uncaught error and blames the frames after it. An ask to the harness is needed",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V6: the off-window check reads only controls, so an off-window tooltip mark passes. An ask to the harness is needed",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V7: F7's refusal is a 3-clause run-on on the fight page and in the text game",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "V8: the 'loosed' event has no beat on the fight page, and no ask was filed to graphics",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "V9 (LN107, asks T4-drive-op and T4-road-ops; T7): a hand that holds Drive Home is a blank page at all five sizes. The frames tor-flat, hall-8 and hall-8-row are among them, so screen.hand-veiled and art.screens read a blank widest course",
+        "V10 (ask T4-road-ops; T7): Raise the Fold's face reads '+undefined×' at every size. tsc -p games/delve/client has 6 errors",
+        "V11 (asks T3-lamp-beside, T4-beside, T5-lightroom-leaves; LN106, LN108; T7): things that move beside the course do so with no motion, and Temper is drawn as a lamp",
+        "The text game's chassis lines (ask T5-chassis-text): 'Exhausted: 2' counts the course's built things, and 'Clear the room and the fight is won.' stands beside 'The last of them are in'",
+        "Not looked at: the resize sweep, pnpm gfx:input (a run played by mouse) and the art band on composed screens. These are the graphics lane's next T7 round, and all of them read the frames V1 lost"
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Built and photographed the client on a scratch copy of the lane, with node_modules linked from the lane and art-runs/yard-delve/final copied from the graphics lane, because the gameplay lane holds no art",
+          "alternative": "Build in the lane itself (writes dist and caches into the lane) or skip the drawn screen",
+          "evidence": "The lane stayed clean at c50265e35 from start to end. The build and 290 photographs read no art-load error",
+          "overrule": "Rerun scratch/lane/yard/zz-look/shoot.ts against a build made in the graphics lane"
+        },
+        {
+          "kind": "attribution",
+          "what": "Credited V1's 39 failures to round 8 by running the client suite on a second copy that holds 6b5a9ac8d's mechanics and content (pre-round-8)",
+          "alternative": "Report the 67 failures as one count",
+          "evidence": "44 failed pre-round-8 (LN107's count) and 67 failed now: 39 new, 16 cleared",
+          "overrule": "Run both suites from scratch/client-tests*.log on the trunk instead"
+        },
+        {
+          "kind": "method",
+          "what": "Read each frame on a fresh page, and counted the frames pass's 26 failures as 3 real ones (V5)",
+          "alternative": "Take the frames pass's report as given",
+          "evidence": "On fresh pages, only tor-flat, hall-8 and hall-8-row error, at all five sizes. The other 34 frames read clean",
+          "overrule": "Read scratch/shots-frames/results.json"
+        },
+        {
+          "kind": "routing",
+          "what": "Put Drive Home's blank page, the Fold's '+undefined', the beside drawing and the chassis text in left, not open, as LN27 and LN35 route them",
+          "alternative": "List them as open defects of this stage",
+          "evidence": "Each has an open ask to graphics or harness, or a T7 late note (LN106 to LN108)",
+          "overrule": "Move any of V9 to V11 into open if this lane should take the client's op lines"
+        }
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r9/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0: the run's three-act form; nothing to look at here"
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "my play reads a turn as the row's order (walls before hits, light before hidden foes), not a spend-and-end turn; said in the report"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3; I met no symbol-filling rule"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1 theme"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "the first game's animations"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2 names"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2 story"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6 style"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2 story"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2 story drafts"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 ruling"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6 style drafts"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 ruling"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "nothing done by hand; gaps named as asks for the fixer to file (F1, F9)"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3 ruling"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T8 stops"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3 painting"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4 forks"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 contract"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7 client hooks"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 X4b"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5 round 2's work, done"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1 run layer; the leads board and unused gold met again, in Left"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3 pool"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5 round 3's work, done"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7 intro"
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "every line I read held to WORDS.md: F5 to F9"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5 round 4's look; its lens reused here"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1; 'intends Hesitate' met again, in Left"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1; 'Exhausted: N' met again, in Left"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4 voice page"
+        },
+        {
+          "id": "LN42",
+          "status": "taken",
+          "how": "read as a strong human's first runs; my run 1 lost at the Tor the same way and is not called a defect"
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "a blind first run's loss in Act 1 not faulted"
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "F2: Temper's partners come from the forged starter with no choice"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "A4"
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3 and A3"
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "F3 reads the first-hand rule's cost where a dealt light has nothing to light"
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3 and A1; I saw the first move shown on turn 1"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4"
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1"
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "A3"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "the fixer's first-minute measure, changed by LN110; I ran none"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4; seen holding (moves listed in order)"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1"
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "F2: the band passes at this head and cannot see Temper at the tier a run reaches (ask T5-strength-tier)"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN73",
+          "status": "taken",
+          "how": "rival winning roads not faulted; F2 is about Temper needing no arrangement"
+        },
+        {
+          "id": "LN74",
+          "status": "taken",
+          "how": "first-turn kills not faulted"
+        },
+        {
+          "id": "LN75",
+          "status": "taken",
+          "how": "copies adding less not faulted; F4 is about starter copies offered (LN77)"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1 research"
+        },
+        {
+          "id": "LN77",
+          "status": "taken",
+          "how": "F4: a third of reward offers are copies of the plain starter"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "T3 tuning of Light the Room; met in play"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "T3 instance"
+        },
+        {
+          "id": "LN79",
+          "status": "taken",
+          "how": "F4"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "the fixer's instance, done in round 8; I saw Light the Room leave its block"
+        },
+        {
+          "id": "LN80",
+          "status": "taken",
+          "how": "Struck Lode taken in run 1 and not called a dud"
+        },
+        {
+          "id": "LN81",
+          "status": "taken",
+          "how": "as LN80"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "T3"
+        },
+        {
+          "id": "LN85",
+          "status": "taken",
+          "how": "each finding names its cause"
+        },
+        {
+          "id": "LN86",
+          "status": "taken",
+          "how": "each finding carries a theory and what tested it (F2's forge lists, F3's rule, F4's counts)"
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "branch lr: Light the Room leaves its block after its Work; did not recur"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "T3 instance"
+        },
+        {
+          "id": "LN88",
+          "status": "taken",
+          "how": "F3: the Lampstone holds a hand place in one-foe fights and does little"
+        },
+        {
+          "id": "LN89",
+          "status": "taken",
+          "how": "I laid the Cairn on block 1 when I held it (R2[34])"
+        },
+        {
+          "id": "LN90",
+          "status": "taken",
+          "how": "as LN89"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN93",
+          "status": "taken",
+          "how": "F2 and F4 bear on its tuning data on reward worth and Temper"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "T4; seen holding on a hidden Digger"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "a document sentence, the fixer's (written in round 8)"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "a document sentence, the fixer's"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "T4; seen holding (Light the Room not dealt first)"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "T4"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "T4; the Lampstone's words no longer open with 'Stays on its block'"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "the fixer's retune; I verified it leaves its block"
+        },
+        {
+          "id": "LN103",
+          "status": "taken",
+          "how": "Struck Lode not faulted"
+        },
+        {
+          "id": "LN104",
+          "status": "taken",
+          "how": "F4 cites its price of a deck place"
+        },
+        {
+          "id": "LN105",
+          "status": "taken",
+          "how": "no number of mine goes into tuning; the numbers I cite are round 8's strong player with the insertion search"
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "T7"
+        },
+        {
+          "id": "LN109",
+          "status": "taken",
+          "how": "played the plain starter; F1 is its consequence in play"
+        },
+        {
+          "id": "LN110",
+          "status": "taken",
+          "how": "F1: the 'second fight on' deck the line now reads holds a first-morning card that play never deals"
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: the played game has no first morning, so a new player starts with no road; every whole-run measure (players/runs.ts:366 seedDeck) and LN110's deck hold a road card play never deals. Run 1 saw no road card before the Tor and lost it; the three road rares first came as the Act 1 boss reward. T7 builds the owner's slice from this pack next.",
+          "worst": 3
+        },
+        {
+          "what": "F2: Temper with edges any first-timer forges in Act 1 (the forge offers only starter cards) hit 130 and 64 on its second Work (R2[48]); its partners come with no choice. bold.far-stronger passes because it reads cards at the starter's tier.",
+          "worst": 3,
+          "ask": [
+            "T5-strength-tier"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "F3: the first-hand rule deals the starter's Lampstone into every first hand, including one-foe meadow fights (4 of 6 in Act 1) where the lone foe is always lit and it does almost nothing (LN88).",
+          "worst": 2
+        },
+        {
+          "what": "F4: 10 of 36 reward offers were copies of the plain starter (Brace x3, Lampstone x3, Wall x2, Mattock, Chisel), against LN77 and LN79.",
+          "worst": 2
+        },
+        {
+          "what": "F5: Temper's words: '12 tiers up' past a tiers line that names five tiers and never says they go on ('roots-metal +4'); 'and at each Work it lifts a card' reads as a second effect; 113 words.",
+          "worst": 2
+        },
+        {
+          "what": "F6: 'Hit 5' never says it strikes the front foe; a Pick meant for a 4-health wolf behind the Tor hit the Tor's Guard and drew a snap (R2[41]).",
+          "worst": 1
+        },
+        {
+          "what": "F7: a 2-wide Mattock on block 3 plus a card on 4 is refused with 'Mattock is already on block 4' (row.ts:66), naming a block the player did not name.",
+          "worst": 1
+        },
+        {
+          "what": "F8: hidden rules: the forge drops a card at the place's metal without a word (R1[15]); dug ore is not on the top line until the fight is won (R1[13]); the meadow's dark paragraph prints in one-foe fights.",
+          "worst": 1
+        },
+        {
+          "what": "F9: 'Lake Eel 1 has no Ravenous.' when a light settles the eels (chassis status line).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1: no first morning in the played game; a new player starts with no road while every measure starts from a seed. An ask to the harness for a run's opening offer is needed (the fixer files it).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F2: Temper reaches its height with the forged starter edges and no plan; bold.far-stronger cannot read it until it reads cards at the tier a run reaches.",
+          "worst": 3,
+          "ask": [
+            "T5-strength-tier"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "F3: the first hand deals the Lampstone into one-foe fights where it does almost nothing (mechanics/course/index.ts init).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F4: a third of reward offers are copies of the plain starter (pool, A3's; LN79's census unbuilt).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F5: Temper's words (tiers past roots-metal never told; ambiguous last clause; 113 words).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F6: 'Hit N' does not name the front foe.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F7: a wide card's refusal names a block the player did not name (row.ts:66).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F8: the forge's metal cap, ore paid at the fight's end, and the meadow's dark paragraph in one-foe fights are unsaid or unneeded.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F9: 'has no Ravenous' status line (chassis; an ask to the harness).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No ask filed: this brief gives me only the report and the notes to write. The fixer files F1's (a run's opening offer, to the harness) and F9's (the status line, to the harness), and refreshes T5-strength-tier's tier numbers (now 2, 6 and 12).",
+        "A1 (LN28, LN38, LN40, LN46): the leads board with 'Cold: vanishes', the one-choice days 4 and 5, 'intends Hesitate', 'Exhausted: N' counting the things that stand, and gold with no use (289 unspent).",
+        "Chassis lines for the harness: turn 1 tells one wolf twice; 'The Great Tor 1'; 'you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP' (ask T5-take-partial).",
+        "W1: the wiki's front page teaches nothing and fails two checks.",
+        "T7: LN106 to LN108 and ask T5-lightroom-leaves.",
+        "Not run: the gate, any sim, the fork runner, model players, the whole-game loop. Nothing committed; the lane's tree is untouched."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Played two Hard runs by hand plus one branch (run 2 cut at its line 45 to take and lay Light the Room), and no model players or sims",
+          "alternative": "more runs, or a sim of the shipped game's reward-taking player",
+          "evidence": "Two runs covered all six Act 1 fight kinds, a loss and a win at the Tor, all three road rares on offer, and Temper in Act 2; both logs replay clean",
+          "overrule": "run more seeds with pnpm play:session, or pnpm sim:runs --game delve --hard"
+        },
+        {
+          "kind": "routing",
+          "what": "Wrote no ask in run/asks.jsonl and named the asks for the fixer to file",
+          "alternative": "file asks for F1 and F9 myself",
+          "evidence": "The brief's Paths rule limits me to the report and the notes; round 4's looker read it the same way",
+          "overrule": "the fixer or the maintainer files them with pnpm yard ask"
+        },
+        {
+          "kind": "severity",
+          "what": "Rated F1 (no first morning in play) worst 3 and kept it in open instead of Left as A1's",
+          "alternative": "list it in Left as A1's run layer",
+          "evidence": "Since LN109 the shipped pack starts with no road; every measure and LN110's deck hold a seed that play never deals; T7 builds the owner's slice from this pack next",
+          "overrule": "move it to Left if A1 is confirmed to land the first morning before the owner plays the slice"
+        },
+        {
+          "kind": "severity",
+          "what": "Kept F4 (starter copies on offer) as a finding though the pool is A3's",
+          "alternative": "Left only",
+          "evidence": "LN79 and LN77 are this stage's rows; 10 of 36 offers",
+          "overrule": "route it to A3 and drop it from open"
+        },
+        {
+          "kind": "method",
+          "what": "Did not run the gate; read its verdict at this head (pass, 1.37, 22 examined)",
+          "alternative": "run pnpm yard check --stage T5 --game delve",
+          "evidence": "run/verdicts/T5.json at commit c50265e35, the lane's head; the band's blind spot is the reading tier, not the run",
+          "overrule": "run the gate in the lane"
+        }
+      ],
+      "claims": [
+        "Run 1 (dev seed 1006303, Hard) lost to the Great Tor on turn 7; run 2 (dev seed 1006310) won it at 41 and the first Act 2 fight; both replay clean.",
+        "Temper with two forged starter edges hit 130 and 64 on its second Work in Act 2 (R2[48]).",
+        "Light the Room now leaves its block after its Work (branch lr).",
+        "The gate bold.far-stronger passes at c50265e35 per run/verdicts/T5.json."
+      ],
+      "model_runs": 0,
+      "tests": []
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r9/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's: the game's form. Every probe here ran through the harness's own players, module and worker lock."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Its measure, the first minute's two lines, is moved by LN110. R3 says that is not yet done in the build."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "T3's design row. Nothing in this look met a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1's theme row."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "The first game's animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "A naming rule. I name nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 round 2."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every probe used the harness's players, the module's forecast and the worker lock. Harness gaps are named for asks (R5's census range, R6's T5-strength-tier)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's revise round. Its first-minute lines are R3's, by LN110."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T8's stops."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's painting."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks. Their measures stand. R1 says which readings a mended player would move."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5 round 2's work, replaced by LN109 and LN110."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's reads."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool. Its first-minute lines are R3's, by LN110."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Checked that its no-turn-1-win test reads only the first fight, and that no rule forbids a first-Work boss kill (Checked and holding)."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "The words lens. R7 is a rule mismatch between a card's words and what the module does, not a WORDS.md reading."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5 round 4's work, done."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's voice page."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's reading of the owner's runs."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "No finding asks to harden Act 1."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Drive Home's count checked: Cairns standing only, height not cut. R6 notes that the forge-only smith passes the far-stronger check."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "R4: the King idles. Routed to A4 by ask, with numbers."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run page."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures."
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "T6 and T2's look and theme."
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's names."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3 and A3's balance read. R5's census is beside it."
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "R2 keeps a first hand of built things and asks only that a counting spike not take the place of the kind it counts."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "T3 and A1's light."
+        },
+        {
+          "id": "LN54",
+          "status": "taken",
+          "how": "R4: with the whole kit the King deals nothing in most wins (smith 96 of 97, mason 62 of 80)."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's endless-fight fix."
+        },
+        {
+          "id": "LN56",
+          "status": "taken",
+          "how": "R1: the strong player misses plain plays its own leaf prefers, so its measures carry that error."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's scales member."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "T3 round 4."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "A3."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "T4's leaf. R1 and R2 name two leaf defects for this round's fixer."
+        },
+        {
+          "id": "LN65",
+          "status": "taken",
+          "how": "R3: LN110 moves the first minute's lines. The tests still read the bare starter."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "A2's first hand. R2 touches the same rule."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "G1."
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "Read the gate (pass 1.37). R6: the check cannot see the forge-only smith (ask T5-strength-tier; its number is stale)."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "T3 round 5."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "T3 round 6, changed by LN84."
+        },
+        {
+          "id": "LN73",
+          "status": "taken",
+          "how": "No finding faults rival roads for winning."
+        },
+        {
+          "id": "LN74",
+          "status": "taken",
+          "how": "R4. Also checked that nothing forbids a first-Work boss kill: the smith fells the Tor on its first Work in 5 of 100 runs and the Mason in 2."
+        },
+        {
+          "id": "LN75",
+          "status": "taken",
+          "how": "Checked that no test fails a road for copies. R2 faults a second Fold for its causes (the first hand, the leaf), not for failing to lift."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN77",
+          "status": "taken",
+          "how": "R5's census: on the cairn road and the mason, Cairn, Swing Through, Read the Grain, Light the Room, Drive Home, Struck Lode and Set a Prop lift; most commons cost a deck place."
+        },
+        {
+          "id": "LN78",
+          "status": "taken",
+          "how": "R5: Light the Room lifts the mason +10 [+3, +17] and lowers no road."
+        },
+        {
+          "id": "LN82",
+          "status": "taken",
+          "how": "As LN78: R5's whole-run reading of Light the Room."
+        },
+        {
+          "id": "LN79",
+          "status": "taken",
+          "how": "R5: a hand-run census of 22 kinds on three roads. Raise the Fold lowers all three (cause in R2). The smith's population cannot show a drop."
+        },
+        {
+          "id": "LN83",
+          "status": "taken",
+          "how": "R5: Light the Room no longer lowers every road."
+        },
+        {
+          "id": "LN80",
+          "status": "taken",
+          "how": "Struck Lode is unchanged. Census: cairn +9 [+1, +17]."
+        },
+        {
+          "id": "LN81",
+          "status": "taken",
+          "how": "The census plays whole runs with the forge, so Struck Lode's ore is counted by the raises it buys."
+        },
+        {
+          "id": "LN84",
+          "status": "taken",
+          "how": "R3 and R4. First-Work boss kills read per road (only the smith has any). Boss threats go to the content stages."
+        },
+        {
+          "id": "LN85",
+          "status": "taken",
+          "how": "R2 finds the causes of the second Fold's and Temper's drops. R5 names Hone and the Lampstone for the next why."
+        },
+        {
+          "id": "LN86",
+          "status": "taken",
+          "how": "Each weak or strong finding comes with a theory tested by probe: leaf scores, firstHand 0, the road bonus off, the Fold dead."
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "Light the Room leaves its block in five ways it is set (ltr.ts, ltr5.ts). No gameplay defect is left."
+        },
+        {
+          "id": "LN91",
+          "status": "taken",
+          "how": "As LN87."
+        },
+        {
+          "id": "LN88",
+          "status": "taken",
+          "how": "R2: a second Fold or a Temper holds a hand place or a block for nothing. R5: places cost about 10 to 17 points."
+        },
+        {
+          "id": "LN89",
+          "status": "taken",
+          "how": "The Cairn is laid first: right of a card it lifts in only 2 of 2,354 Works."
+        },
+        {
+          "id": "LN90",
+          "status": "taken",
+          "how": "R1: Raise the Fold and Read the Grain are laid after cards they lift. Mending the play moves the mason +2.5 and the cairn road with Grain +1.5."
+        },
+        {
+          "id": "LN92",
+          "status": "taken",
+          "how": "Checked promises 29, 33 and 34 and Temper's wait as built."
+        },
+        {
+          "id": "LN93",
+          "status": "taken",
+          "how": "Temper's first-Work kill is rare (Tor 5%, Mason 2%, King 0%). The Fold's and Light the Room's readings are in R2 and R5."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN95",
+          "status": "taken",
+          "how": "Checked that it is in docs/yard/delve/mechanic/synthesis.md's head. R5's commons' cost agrees."
+        },
+        {
+          "id": "LN96",
+          "status": "taken",
+          "how": "Checked that it is in the document's head, as T5 r8 rewrote it for LN109's starter."
+        },
+        {
+          "id": "LN97",
+          "status": "taken",
+          "how": "R1 reads the wider play it names, for the Fold and Read the Grain."
+        },
+        {
+          "id": "LN98",
+          "status": "taken",
+          "how": "Checked the first-hand rule. R2 extends its mechanism to the counting spikes."
+        },
+        {
+          "id": "LN99",
+          "status": "taken",
+          "how": "Replaced at T5 r8. Checked that Light the Room now leaves its block. R8 flags the stale ask T4-lr-keeps."
+        },
+        {
+          "id": "LN100",
+          "status": "taken",
+          "how": "The insertion search is in row.ts. R1 says where it still misses a row its leaf prefers."
+        },
+        {
+          "id": "LN101",
+          "status": "taken",
+          "how": "Checked the Lampstone's and Light the Room's words. Both say they leave the block."
+        },
+        {
+          "id": "LN102",
+          "status": "taken",
+          "how": "R5 reads Light the Room in whole runs. LN110 routes its tuning to A2 and A3 (R3)."
+        },
+        {
+          "id": "LN103",
+          "status": "taken",
+          "how": "R5 reads Struck Lode with the forge."
+        },
+        {
+          "id": "LN104",
+          "status": "taken",
+          "how": "R5: an added common costs about 10 to 17 points with the insertion search."
+        },
+        {
+          "id": "LN105",
+          "status": "taken",
+          "how": "Every number is read with the insertion search and ore at 3."
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "T7's fight page."
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "T7's client."
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "T7's drawing. R8 notes ask T4-lr-keeps is stale."
+        },
+        {
+          "id": "LN109",
+          "status": "taken",
+          "how": "Checked that the starter and the seeds are as it lists, and that Drive Home's height is not cut."
+        },
+        {
+          "id": "LN110",
+          "status": "taken",
+          "how": "R3: the first-minute tests and the A2 and A3 asks it orders are not yet done in the build."
+        }
+      ],
+      "found": [
+        {
+          "what": "R1 (LN90, LN86): the strong player lays Raise the Fold right of a drystone wall it would strike for (123 of 1,650 Fold Works in 100 mason runs; Fold-first strictly better in 93, 5 to 24 more damage). It lays Read the Grain right of a wall (246 of 1,251 Grain Works; Grain-first strictly better in 186, about 20 more wall health). Causes: the leaf prices no wall health past the coming hit (Grain rows tie, 53.8 and 53.8); the beam's insertion growth never moves a laid card, so the Fold-first row the leaf prefers (27.4 against 25.0) is never scored. A mended player moves the mason 80.0% to 82.5% and the cairn road with Grain 88.0% to 89.5% (200 seeds, paired). Regression test: seed 1000087 mason at Watch on the Shelf lays the Fold first; seed 1000003 cairn road with Grain at the Great Tor lays Grain before the wall. Scratch: grain.ts, leaf.ts, rows.ts MEND=1.",
+          "worst": 6,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R2 (LN79, LN88, LN75): a second Raise the Fold drops the mason from 80% to 3% (-77 [-84, -70]), and Temper given to the mason drops it 23 points. Causes tested: the first hand (index.ts 152-166) deals one counting spike first, so Temper takes the Fold's place (the Fold is in the first row of 993 of 1,444 fights against 1,640 of 1,640). With firstHand 0, Temper lifts the mason +11 and the second Fold's drop halves to -35. The leaf's road term (value.ts 410-413) pays 2 x ROAD_BONUS for every Fold or Temper standing, though two do not add up, so two Folds stand in 28% of Works (5% with the bonus off). Fix: the road term pays once a road; a counting spike is dealt first only as its road's first copy and never in place of the kind it counts. Regression tests for both.",
+          "worst": 6,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R3 (LN110): not done at the lane's head. first-minute.test.ts (lines 166, 174) and first-minute.soak.test.ts (lines 13, 21) still hold LN30's lines as it.fails on the bare starter. They are not rewritten to the starter plus a road's first-morning card and first non-copy reward, with a dated comment. No ask to A2 or A3 is filed for promise 34's smith (97.5% with no card) or Light the Room's reading.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R4 (LN74, LN45, LN54): the King still idles. With the whole kit Wren loses no health in 96 of 97 smith wins over him, 62 of 80 mason wins and 17 of 78 cairn-road wins (100 runs a road). His first hit is his fourth move. A4's by LN84: the fixer files an ask to A4 with these numbers.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R5 (LN79, LN81, LN77): hand-run dud census, 22 kinds x 3 roads x 100 seeds. Raise the Fold lowers every road (cause in R2). Hone (cairn -30, mason -22) and the Lampstone (-25, -12) lower two roads by more than a deck place's cost; both stand and the first hand deals them, so they are the next 'find why'. The smith's populations (4% capped, 97.5% uncapped) cannot show any card lowering or lifting it, so cards meant for the smith (Hone, Sledge, Temper) cannot be judged. The census needs a smith inside the range.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R6 (LN70): bold.far-stronger passes (1.37) but reads every card at the starter's tier, so it cannot see the smith winning 97.5% on the forge alone (ask T5-strength-tier). The ask quotes '9 tiers'; with temperPer 2 it is 12. Mend the number in the ask.",
+          "worst": 4,
+          "ask": [
+            "T5-strength-tier"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "R7: a Swing Through laid just left of a standing Raise the Fold, or of Light the Room as it is set, fires it twice, and it rings twice (2 noise). Both cards say 'It makes 1 noise at every Work', and rule noise.heard says 'one noise at every Work it fires'. Fix the words (each time it fires) or the ring, with a test. Scratch ring.ts.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R8: stale words in the lane's paths. The comment on standing.ts temperTiers says 3, 9, 18 (now 2, 6, 12). Ask T4-lr-keeps (gameplay to graphics, open) still says Light the Room keeps its block, which T5-lightroom-leaves replaced: withdraw it.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "R1: the strong player misses Fold-first and Grain-first plays (LN90). The mason-blow and promise 34 readings are untrusted until mended.",
+          "worst": 6,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R2: the first hand and the leaf's per-Fold road term make a second Fold or an off-road Temper wreck the mason.",
+          "worst": 6,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R3: LN110's first-minute test rewrite and its A2 and A3 asks are not done.",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R4: the King idles with the whole kit. It needs an ask to A4 (LN84).",
+          "worst": 5,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R5: Hone and the Lampstone lower two roads; the smith cannot be read by the census.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R6: the far-stronger check cannot see the forge-only smith.",
+          "worst": 4,
+          "ask": [
+            "T5-strength-tier"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "R7: Raise the Fold's and Light the Room's noise words do not match what the module does when they fire twice.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "R8: a stale comment and the stale ask T4-lr-keeps.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The census was run on 100 dev seeds and the forks' smith plans only. It was not run on 200 seeds, and not on a smith population inside the range (R5).",
+        "R2's second cause beyond the first hand and the road term was not found: with both tested, a second Fold still costs the mason about 35 points.",
+        "I filed no asks: my paths are my report and notes. The fixer files R3's asks to A2 and A3, R4's ask to A4, and mends T5-strength-tier's number.",
+        "I did not check words against WORDS.md (the words lens) or the screen (looker-screen's)."
+      ],
+      "decisions": [
+        {
+          "kind": "measure",
+          "what": "I called a chosen row a missed play only when the lifter-first swap was at least as good on foes' health, Wren's health and walls' health after the forecast Work and the foes' turn, on all three public samples, and strictly better on one.",
+          "alternative": "Judge on the true state, or by whole-run outcomes alone.",
+          "evidence": "186 of 246 Grain cases and 93 of 123 Fold cases were strict. The mended-player runs moved the mason +2.5 [+0.5, +4.5] and the cairn road with Grain +1.5 [+0.5, +3.0].",
+          "overrule": "Re-read on true states (wrap the run loop rather than the bot), or drop R1 if the owner accepts these rows."
+        },
+        {
+          "kind": "scope",
+          "what": "I treated a second Raise the Fold dropping the mason 77 points as a fault despite LN75.",
+          "alternative": "Read it as a copy adding less than the first, which LN75 excuses.",
+          "evidence": "Two tested causes: the first-hand rule (-77 to -35 with it off), and the leaf paying for each Fold standing though two do not add up (two stand in 28% of Works, 5% with the bonus off).",
+          "overrule": "The owner rules that a second copy may wreck its road. R2 then keeps only the leaf's per-Fold payment."
+        },
+        {
+          "kind": "population",
+          "what": "The census used the forks' own road plans (the smith capped at two worked edges), as fork light-room does.",
+          "alternative": "The uncapped smith (SMITH_EVERY_EDGE).",
+          "evidence": "The capped smith wins 4% and the uncapped 97.5%. Neither can show a card's effect, which R5 reports.",
+          "overrule": "Rerun census.ts with a smith plan whose worked-edge cap gives a win rate near one half."
+        },
+        {
+          "kind": "asks",
+          "what": "I filed no asks and left them to the fixer.",
+          "alternative": "File R3's, R4's and R8's asks myself in run/asks.jsonl.",
+          "evidence": "The brief limits my writes to my report and notes.",
+          "overrule": "Let lookers file asks. Each item's text is ready to file as written."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r9/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed T0: the run's shape; nothing for this round."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed T3; its measure is LN30's first minute, which LN110 moved (taken under LN110)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed T3; no rule here completes a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed T0, Four Dollars' animation."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed T2; no new names written."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed T2."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed T2."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed T2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed T3; harness gaps met here were filed as asks (T5-first-morning, T5-client-loop, T5-frames-reload, T5-offscreen-marks, T5-status-zero, T5-census-smith), none done by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed T3; its first-minute lines are read under LN110 (taken there)."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed T8."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed G3."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed T4; fork fell-turn's lines are read under LN110."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Its first-minute lines are now read on LN110's second-fight decks (first-minute.test.ts, soak), measured on the fork's own runner on 20 dev seeds and confirm seeds 100-299; the order line goes to A3 (ask T5-first-minute)."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed A1; the missing first morning is filed as ask T5-first-morning."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed A2."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed A3; the first-minute lines it keeps are read under LN110 and sent to A3 by ask T5-first-minute."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed T7; client findings went to graphics as asks (T5-frames-starter, T5-beside-marks, T5-loosed-beat)."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Its tests kept: no first fight won on turn 1, the careless Tor loses (soak green); refusal and forecast words improved (V7, F7)."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every string changed this round held to WORDS.md: hits name their foe, Temper shorter, two-sentence refusal, no dark paragraph where no foe is behind, forge and seam lines say what a person needs."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "Open holds only this lane's items or items waiting on named asks; other lanes' defects filed as asks and listed in left."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "Placed A1."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "Placed A1."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "Placed A1."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "Placed A4."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "Placed A2."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "Placed A2; respected: no change hardens Act 1 for the expert."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Drive Home's height not cut; rival roads kept by writing mason-blow back on strike-whole (mason 90.0% beside the cairn road's 92.0%); the smith's road that comes with no choice filed as ask T5-smith-forge (A2) and T5-strength-tier refreshed."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "Placed A4; the King idling is filed as ask T5-king-idles (A4)."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "Placed A1."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "Placed G1."
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "Placed T3, A3."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "Placed T3, A2; the first hand changed this round only where it dealt a spike with nothing to count, a second of its kind, or a light that lights nothing."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "Placed T3, A1."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "Placed A4; numbers sent in ask T5-king-idles."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "Placed A1."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "Placed A2."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "Placed A3."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "Placed A2."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "Placed A3."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN65",
+          "status": "taken",
+          "how": "The first minute read again on confirm seeds 100-299 (Hard, the meadow's fights, LN110's decks): 28.2% and 12.8%; the Ice Cave untouched this round."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "Placed A2."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "Placed G1."
+        },
+        {
+          "id": "LN70",
+          "status": "taken",
+          "how": "The gate passes on the final tree (bold.far-stronger 1.2, examined 22); its blindness to cards at a run's tiers is ask T5-strength-tier, corrected to 2/6/12 tiers and the first-timer's 130 hit."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN73",
+          "status": "taken",
+          "how": "Used to settle mason-blow on the mended reading: strike-whole keeps the mason a rival road that wins (90.0% beside 92.0%)."
+        },
+        {
+          "id": "LN74",
+          "status": "taken",
+          "how": "The King's idling filed to A4 (ask T5-king-idles) with numbers; no rule forbids a first-Work kill; temper-step reading prints first-Work kills 4.5/2.0/0%."
+        },
+        {
+          "id": "LN75",
+          "status": "taken",
+          "how": "No test fails a road because copies do not lift it; the second Fold's cost is reported as data, not failed by a test."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "Placed T3; cited in asks T5-pool-copies and T5-lightroom-want."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "Placed T3; Light the Room's reading sent to A3 (ask T5-lightroom-want)."
+        },
+        {
+          "id": "LN79",
+          "status": "taken",
+          "how": "No-dud census is unbuilt (holder ask); this round filed T5-census-smith (a smith population in range) and T5-pool-copies, and read Light the Room on its fork."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "Placed T3; Struck Lode unchanged."
+        },
+        {
+          "id": "LN81",
+          "status": "taken",
+          "how": "Struck Lode's worth via the forge kept as the looker's census counts it; no weak card called a dud without its resource counted."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN83",
+          "status": "taken",
+          "how": "Light the Room read again on the final tree (cairn -5.0, mason +2.5, smith -2.5) and sent to A3 with causes (ask T5-lightroom-want)."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN85",
+          "status": "taken",
+          "how": "Weak readings treated as data with causes found: the Lampstone's first-hand place (fixed), the second Fold (open, partial theory), Light the Room (ask)."
+        },
+        {
+          "id": "LN86",
+          "status": "taken",
+          "how": "Theories tested: ablations split the cairn road's +10.5 (first hand +5, wall term +5, swaps 0); the remaining Fold rows traced to the wall nearest the foes breaking; the first minute read by deck."
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "Light the Room leaves its block in every way it is set (looker checked); client drawing asks corrected (T4-lr-keeps declined, T5-lightroom-leaves fixed)."
+        },
+        {
+          "id": "LN88",
+          "status": "taken",
+          "how": "The first hand no longer gives a place to a light that lights nothing, a spike with nothing to count, or a second Fold; Light the Room's place cost (b) reported."
+        },
+        {
+          "id": "LN89",
+          "status": "taken",
+          "how": "Cairn first holds (looker: 2 of 2,354); the leaf's wall term now orders Cairn before a wall it lifts."
+        },
+        {
+          "id": "LN90",
+          "status": "taken",
+          "how": "Search tries a lifter before the card it lifts (liftedFirst) and the leaf prices lifted wall health; Read the Grain misplays 186 to 22; forks read again with the mended player."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "Placed T3."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN93",
+          "status": "taken",
+          "how": "Carried: the cairn road's numbers read with Cairn first; Temper's first-Work kills rare (4.5/2.0/0%); Light the Room's retune sent to A3."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN95",
+          "status": "taken",
+          "how": "Carried from r8 into synthesis; cited in asks T5-pool-copies, T5-smith-forge, T5-lightroom-want."
+        },
+        {
+          "id": "LN96",
+          "status": "taken",
+          "how": "Carried from r8 into synthesis; unchanged."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "Placed T4; kept: Light the Room and Struck Lode still come as any card in the first hand."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "Placed T4; superseded by T5 r8."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "Placed T4; its insertion search kept and extended with lifter swaps."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN102",
+          "status": "taken",
+          "how": "Light the Room read again; its Act 3 health saving is not met and is sent to A3 (ask T5-lightroom-want)."
+        },
+        {
+          "id": "LN103",
+          "status": "taken",
+          "how": "Struck Lode stays as built; untouched."
+        },
+        {
+          "id": "LN104",
+          "status": "taken",
+          "how": "The deck place's price cited in the pool and Light the Room asks."
+        },
+        {
+          "id": "LN105",
+          "status": "taken",
+          "how": "Every whole-run number read by the strong player with the insertion search and ore at 3."
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "Placed T7; ask T5-lightroom-leaves corrected."
+        },
+        {
+          "id": "LN109",
+          "status": "taken",
+          "how": "The plain starter kept; Drive Home's height not cut; the gate passes on it."
+        },
+        {
+          "id": "LN110",
+          "status": "taken",
+          "how": "first-minute.test.ts and its soak rewritten to SECOND_FIGHT_DECKS with a dated comment and the bare starter's reading beside; asks T5-first-minute (A3), T5-smith-forge (A2), T5-lightroom-want (A3) filed with numbers and causes."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The smith is all forge: with every edge worked it wins 98.0% of Hard runs with no card taken and 10.0% with two worked edges at most, so promise 34 fails for it (LN110 sends it to A2's tuning).",
+          "worst": 3,
+          "ask": [
+            "T5-smith-forge"
+          ],
+          "band": ""
+        },
+        {
+          "what": "bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan).",
+          "worst": 2,
+          "ask": [
+            "T5-strength-tier"
+          ],
+          "band": "bold.far-stronger"
+        },
+        {
+          "what": "The played game has no first morning: the chassis offers no run-start choice, so the road cards every whole-run measure and LN110's deck start with come only as rewards.",
+          "worst": 2,
+          "ask": [
+            "T5-first-morning"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A second Raise the Fold still costs the mason (21.5% against 78.0% on strike-base; 50% against 90% on the final tree, 60 seeds); two Folds stand in 11.6% of its Works; the theory (a Fold the Work does not count holds a wall's block) is not yet tested against the deck place's cost.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Light the Room is a card only the mason wants (mason +2.5, cairn road -5.0, smith -2.5) and saves no health in Act 3 (LN102); its retune is A3's by LN110.",
+          "worst": 1,
+          "ask": [
+            "T5-lightroom-want"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The first minute's order line on LN110's second-fight decks (28.2% against 44.8% on confirm seeds; budget 12.8%) goes to A3 by ask T5-first-minute and is no open item of this stage (LN110).",
+        "The King idles with the whole kit (LN74): ask T5-king-idles, assigned to A4.",
+        "A third of the reward offers are copies of the plain starter: ask T5-pool-copies, assigned to A3.",
+        "The client's frames and tests pin T5 r2's starter, and this round's first hand drops tor-stood: ask T5-frames-starter to graphics. The client suite reads 68 failures of 268 in the lane, the looker's 67 plus tor-stood; 3 more need the graphics lane's art.",
+        "The things beside the course drawn as one mark off the window: ask T5-beside-marks; the loosed event's beat: ask T5-loosed-beat (graphics).",
+        "Harness gaps filed: T5-client-loop, T5-frames-reload, T5-offscreen-marks, T5-status-zero, T5-census-smith.",
+        "The census of Hone and the Lampstone after the first-hand fix (looker-rules R5's next cards) was started and stopped: another game's stage held most of the machine's workers.",
+        "The whole-game loop (pnpm game) was not run; only the integrator runs it.",
+        "Fork temper-step and light-room hold on the mended reading; spike-bill stays open for A2 as before."
+      ],
+      "tests": [
+        "games/delve/test/probes-r9.test.ts: R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls (fixture r9-fold-first.json) + break: the search that grows by insertion alone",
+        "games/delve/test/probes-r9.test.ts: R1: where it laid a wall, then Read the Grain, it lays Read the Grain before the wall (fixture r9-grain-first.json) + break: the leaf with no worth for a wall's health past its own tier's",
+        "games/delve/test/probes-r9.test.ts: R2: a second Fold standing, which the Work does not count, adds at most what any wall standing adds",
+        "games/delve/test/probes-r9.test.ts: R7: with a Swing Through before it the Fold rings twice in one Work, and its words say each time it fires",
+        "games/delve/test/probes-r9.test.ts: F6: every card that hits names the foe it hits",
+        "games/delve/test/probes-r9.test.ts: F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were",
+        "games/delve/test/probes-r9.test.ts: F8: on the meadow with one foe the dark says nothing; F8: the seam line says dug ore is yours when the fight is won; F8: the ore line says how high the forge raises a card with it",
+        "games/delve/test/course.test.ts: R2: a mason's deck that took Temper opens with its Fold and a wall in every one of twenty shuffles",
+        "games/delve/test/course.test.ts: R2: a deck with two Folds opens with one Fold and the wall, never the second Fold in the wall's place",
+        "games/delve/test/course.test.ts: R2: Temper with no worked edge in the deck counts nothing, and is dealt as any other card",
+        "games/delve/test/course.test.ts: F3: a first hand on the meadow against one foe, or in a fight the sack lights, deals no light first",
+        "games/delve/test/row.test.ts: refuses ... blocks taken twice (F7: a wide card takes the next block too); games/delve/test/probes-r2.test.ts: S15 (F7 wording)",
+        "games/delve/test/probes-r4.test.ts: each refusal names the card and what is in its way (V7); games/delve/test/probes-r8.test.ts: F7: the refusal says a card goes over a thing that stands only when no block is free (V7)",
+        "games/delve/test/first-minute.test.ts: the cairn road's and the mason's second-fight decks have no turn a budget turn could replace on Wolves at the Door (LN110)"
+      ],
+      "decisions": [
+        {
+          "kind": "fork",
+          "what": "Fork mason-blow written back on strike-whole (tuning foldFresh 'whole', promise 28, forks.json arm renamed to strike-base, settled re-read).",
+          "alternative": "Keep strike-base, as T5 r8 closed it.",
+          "evidence": "Re-read with the mended player (LN90), 200 dev seeds, Hard: strike-base mason 79.0%, (b) 28.07%, 13 points under the cairn road's 92.0%; strike-whole 90.0%, (b) 30.87%, 2 under. Neither holds clause (a); strike-whole keeps a rival road that wins (LN73), with the larger swing.",
+          "overrule": "Set tuning.mech.course.foldFresh to \"base\" (arm strike-base)."
+        },
+        {
+          "kind": "rule",
+          "what": "The first hand deals one counting spike where the deck holds what it counts (the one whose kind it holds more of), the Fold with a wall, no second of its kind, and no light where it lights nothing; an unfed Fold stands as a wall, an unfed Temper comes as any card.",
+          "alternative": "The looker's narrower fix (only no second Fold, a wall after the Fold), or firstHand 0.",
+          "evidence": "Regression tests on twenty shuffles; taking the change back out drops the cairn road 5.0 points [-9, -1] and moves the mason +1.5 (n.s.); a two-Fold mason 6.0% to 21.5%.",
+          "overrule": "Restore the round-6 block in mechanics/course/index.ts init (rule course.first-hand, promise 20)."
+        },
+        {
+          "kind": "leaf",
+          "what": "WALL_HOLD 0.01 a point on a wall's health above its own tier's, outside the cap, to order a lifter before the wall it lifts.",
+          "alternative": "A term on all of a wall's health (0.1 or 0.01) or inside the cap at one turn of hits.",
+          "evidence": "The alternatives built walls no Fold reads, laid a Fold as filler and hid the Lampstone's worth (value.test). This one: Read the Grain misplays 186 to 22 (looker's probe); taking it back out drops the cairn road 5.0 [-8, -2.5].",
+          "overrule": "Set LEAF.wallHold (WALL_HOLD) to 0 in mechanics/course/value.ts."
+        },
+        {
+          "kind": "search",
+          "what": "Keep the lifter-first swaps (row.ts liftedFirst) in the module's search.grow, though they change no whole run of the cairn and mason plans.",
+          "alternative": "Drop them and save about a tenth of the search's time.",
+          "evidence": "They mend the saved state from dev seed 1000003, where the old search laid 'wall, Fold'. The ablation reads 0 change on 400 runs. Search time is 488 s against 437 s for 1,400 runs.",
+          "overrule": "Return grownInto alone from course.endTurn.search.grow."
+        },
+        {
+          "kind": "judgment",
+          "what": "The Raise the Fold rows the looker counted as missed plays (81 of 120) are left as trades.",
+          "alternative": "Force the Fold before the walls, or change which wall takes hits first.",
+          "evidence": "On three captured states the swap is in the search and the leaf scores it 15 to 18 lower: the drystone wall laid to the Fold's right stands nearest the foes, takes the hits and breaks (rule course.guard-first). The chosen row keeps two walls standing.",
+          "overrule": "Add a planted leaf or rule that orders the Fold first and read the mason in whole runs."
+        },
+        {
+          "kind": "measure",
+          "what": "LN110's second-fight decks: starter + Drive Home + Cairn, + Raise the Fold + drystone wall, + Temper + Pick (each road plan's first reward; for the smith, T5 r8's promise-34 arm).",
+          "alternative": "A Hone or a Sledge as the smith's first reward.",
+          "evidence": "ROAD_PLANS grants and T5 r8's p34 'built' arms; the reading is 28.2%/12.8% on confirm seeds.",
+          "overrule": "Edit SECOND_FIGHT_DECKS in games/delve/test/helpers/first-minute.ts."
+        },
+        {
+          "kind": "scope",
+          "what": "Until a run-start offer exists, the slice deals LN109's plain starter and the road cards come as rewards; the first morning is asked of the harness (T5-first-morning).",
+          "alternative": "Put a road card in the starter, or use a fight's reward to fake the first morning.",
+          "evidence": "The chassis has no run-start choice; a 'power' reward grant offers one power and rares, not the three seeds.",
+          "overrule": "Answer T5-first-morning, or name a seed in content/seeds.ts as part of the starter."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T0's run-shape row; no screen part this round)",
+        "looker-first-timer: not mine (T0: the run's three-act form; nothing to look at here)",
+        "looker-rules: not mine (T0's: the game's form. Every probe here ran through the harness's own players, module and worker lock.)",
+        "fixer: not mine (Placed T0: the run's shape; nothing for this round.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3's mechanic row; outside the screen lens)",
+        "looker-first-timer: taken (my play reads a turn as the row's order (walls before hits, light before hidden foes), not a spend-and-end turn; said in the report)",
+        "looker-rules: taken (Its measure, the first minute's two lines, is moved by LN110. R3 says that is not yet done in the build.)",
+        "fixer: not mine (Placed T3; its measure is LN30's first minute, which LN110 moved (taken under LN110).)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3's mechanic row)",
+        "looker-first-timer: not mine (T3; I met no symbol-filling rule)",
+        "looker-rules: not mine (T3's design row. Nothing in this look met a typed list.)",
+        "fixer: not mine (Placed T3; no rule here completes a typed list.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1's theme row)",
+        "looker-first-timer: not mine (T1 theme)",
+        "looker-rules: not mine (T1's theme row.)",
+        "fixer: not mine (Placed T1.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T0, the first game's animations)",
+        "looker-first-timer: not mine (the first game's animations)",
+        "looker-rules: not mine (The first game's animation.)",
+        "fixer: not mine (Placed T0, Four Dollars' animation.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1 research)",
+        "looker-first-timer: not mine (T1 research)",
+        "looker-rules: not mine (T1's research.)",
+        "fixer: not mine (Placed T1.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 naming)",
+        "looker-first-timer: not mine (T2 names)",
+        "looker-rules: not mine (A naming rule. I name nothing.)",
+        "fixer: not mine (Placed T2; no new names written.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 story)",
+        "looker-first-timer: not mine (T2 story)",
+        "looker-rules: not mine (T2's story.)",
+        "fixer: not mine (Placed T2.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6 style)",
+        "looker-first-timer: not mine (T6 style)",
+        "looker-rules: not mine (T6's look.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3 drafts)",
+        "looker-first-timer: not mine (T3 drafts)",
+        "looker-rules: not mine (T3's drafts.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1 round 2)",
+        "looker-first-timer: not mine (T1 round 2)",
+        "looker-rules: not mine (T1 round 2.)",
+        "fixer: not mine (Placed T1.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 story)",
+        "looker-first-timer: not mine (T2 story)",
+        "looker-rules: not mine (T2's story.)",
+        "fixer: not mine (Placed T2.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 drafts)",
+        "looker-first-timer: not mine (T2 story drafts)",
+        "looker-rules: not mine (T2's drafts.)",
+        "fixer: not mine (Placed T2.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T2 round 2)",
+        "looker-first-timer: not mine (T2 ruling)",
+        "looker-rules: not mine (T2 round 2.)",
+        "fixer: not mine (Placed T2.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6 drafts)",
+        "looker-first-timer: not mine (T6 style drafts)",
+        "looker-rules: not mine (T6's drafts.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6 round 2)",
+        "looker-first-timer: not mine (T6 ruling)",
+        "looker-rules: not mine (T6 round 2.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3; read: gaps in the harness found here go to asks (V2, V5, V6), none done by hand)",
+        "looker-first-timer: taken (nothing done by hand; gaps named as asks for the fixer to file (F1, F9))",
+        "looker-rules: taken (Every probe used the harness's players, the module's forecast and the worker lock. Harness gaps are named for asks (R5's census range, R6's T5-strength-tier).)",
+        "fixer: not mine (Placed T3; harness gaps met here were filed as asks (T5-first-morning, T5-client-loop, T5-frames-reload, T5-offscreen-marks, T5-status-zero, T5-census-smith), none done by hand.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6)",
+        "looker-first-timer: not mine (T6)",
+        "looker-rules: not mine (T6.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3 drafts)",
+        "looker-first-timer: not mine (T3 drafts)",
+        "looker-rules: not mine (T3's drafts.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3 judgment)",
+        "looker-first-timer: not mine (T3 ruling)",
+        "looker-rules: not mine (T3's revise round. Its first-minute lines are R3's, by LN110.)",
+        "fixer: not mine (Placed T3; its first-minute lines are read under LN110 (taken there).)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T8; no stop waits)",
+        "looker-first-timer: not mine (T8 stops)",
+        "looker-rules: not mine (T8's stops.)",
+        "fixer: not mine (Placed T8.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (G3 painting)",
+        "looker-first-timer: not mine (G3 painting)",
+        "looker-rules: not mine (G3's painting.)",
+        "fixer: not mine (Placed G3.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4 forks)",
+        "looker-first-timer: not mine (T4 forks)",
+        "looker-rules: not mine (T4's forks. Their measures stand. R1 says which readings a mended player would move.)",
+        "fixer: not mine (Placed T4; fork fell-turn's lines are read under LN110.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4 contract)",
+        "looker-first-timer: not mine (T4 contract)",
+        "looker-rules: not mine (T4's contract.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7 client hooks)",
+        "looker-first-timer: not mine (T7 client hooks)",
+        "looker-rules: not mine (T7's client hooks.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4 X4b)",
+        "looker-first-timer: not mine (T4 X4b)",
+        "looker-rules: not mine (T4's X4b wiring.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Its routing still holds: the chassis text and the client's asks are listed as routed in the report's 'Still present', not open)",
+        "looker-first-timer: not mine (T5 round 2's work, done)",
+        "looker-rules: not mine (T5 round 2's work, replaced by LN109 and LN110.)",
+        "fixer: taken (Its first-minute lines are now read on LN110's second-fight decks (first-minute.test.ts, soak), measured on the fork's own runner on 20 dev seeds and confirm seeds 100-299; the order line goes to A3 (ask T5-first-minute).)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1 run layer)",
+        "looker-first-timer: not mine (A1 run layer; the leads board and unused gold met again, in Left)",
+        "looker-rules: not mine (A1's run layer.)",
+        "fixer: not mine (Placed A1; the missing first morning is filed as ask T5-first-morning.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: not mine (A2)",
+        "looker-rules: not mine (A2's reads.)",
+        "fixer: not mine (Placed A2.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A3; first-minute lines are outside the screen lens)",
+        "looker-first-timer: not mine (A3 pool)",
+        "looker-rules: not mine (A3's pool. Its first-minute lines are R3's, by LN110.)",
+        "fixer: not mine (Placed A3; the first-minute lines it keeps are read under LN110 and sent to A3 by ask T5-first-minute.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7; its asks to graphics are read in V3, V4 and V9 to V11)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7.)",
+        "fixer: not mine (Placed T7; client findings went to graphics as asks (T5-frames-starter, T5-beside-marks, T5-loosed-beat).)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 round 3's work, done)",
+        "looker-first-timer: not mine (T5 round 3's work, done)",
+        "looker-rules: taken (Checked that its no-turn-1-win test reads only the first fight, and that no rule forbids a first-Work boss kill (Checked and holding).)",
+        "fixer: taken (Its tests kept: no first fight won on turn 1, the careless Tor loses (soak green); refusal and forecast words improved (V7, F7).)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7's checks; the report notes that screen.hand-veiled and text-size read no reward or run frame (V1) and a blank hall-8 (V9))",
+        "looker-first-timer: not mine (T7 intro)",
+        "looker-rules: not mine (T7's intro.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Round 8's F7 refusal read on the fight page against WORDS.md: V7)",
+        "looker-first-timer: taken (every line I read held to WORDS.md: F5 to F9)",
+        "looker-rules: not mine (The words lens. R7 is a rule mismatch between a card's words and what the module does, not a WORDS.md reading.)",
+        "fixer: taken (Every string changed this round held to WORDS.md: hits name their foe, Temper shorter, two-sentence refusal, no dark paragraph where no foe is behind, forge and seam lines say what a person needs.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Open holds only what this round's fixer can fix or must file. Other lanes' defects (V9 to V11, the chassis text) are in left. V1, V2, V5, V6 and V8 are filed as asks)",
+        "looker-first-timer: not mine (T5 round 4's look; its lens reused here)",
+        "looker-rules: not mine (T5 round 4's work, done.)",
+        "fixer: taken (Open holds only this lane's items or items waiting on named asks; other lanes' defects filed as asks and listed in left.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1)",
+        "looker-first-timer: not mine (A1)",
+        "looker-rules: not mine (A1.)",
+        "fixer: not mine (Placed A1.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7 graphics lane)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1)",
+        "looker-first-timer: not mine (A1; 'intends Hesitate' met again, in Left)",
+        "looker-rules: not mine (A1.)",
+        "fixer: not mine (Placed A1.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7 graphics lane)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1)",
+        "looker-first-timer: not mine (A1; 'Exhausted: N' met again, in Left)",
+        "looker-rules: not mine (A1.)",
+        "fixer: not mine (Placed A1.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A4)",
+        "looker-first-timer: not mine (A4 voice page)",
+        "looker-rules: not mine (A4's voice page.)",
+        "fixer: not mine (Placed A4.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: taken (read as a strong human's first runs; my run 1 lost at the Tor the same way and is not called a defect)",
+        "looker-rules: not mine (A2's reading of the owner's runs.)",
+        "fixer: not mine (Placed A2.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: taken (a blind first run's loss in Act 1 not faulted)",
+        "looker-rules: taken (No finding asks to harden Act 1.)",
+        "fixer: not mine (Placed A2; respected: no change hardens Act 1 for the expert.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read as the send-back. Drive Home's screen state is checked in V9, and Temper's worked-edge screen is shown as holding)",
+        "looker-first-timer: taken (F2: Temper's partners come from the forged starter with no choice)",
+        "looker-rules: taken (Drive Home's count checked: Cairns standing only, height not cut. R6 notes that the forge-only smith passes the far-stronger check.)",
+        "fixer: taken (Drive Home's height not cut; rival roads kept by writing mason-blow back on strike-whole (mason 90.0% beside the cairn road's 92.0%); the smith's road that comes with no choice filed as ask T5-smith-forge (A2) and T5-strength-tier refreshed.)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (A4)",
+        "looker-first-timer: not mine (A4)",
+        "looker-rules: taken (R4: the King idles. Routed to A4 by ask, with numbers.)",
+        "fixer: not mine (Placed A4; the King idling is filed as ask T5-king-idles (A4).)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1)",
+        "looker-first-timer: not mine (A1)",
+        "looker-rules: not mine (A1's run page.)",
+        "fixer: not mine (Placed A1.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (G1)",
+        "looker-first-timer: not mine (G1)",
+        "looker-rules: not mine (G1's pictures.)",
+        "fixer: not mine (Placed G1.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6)",
+        "looker-first-timer: not mine (T6)",
+        "looker-rules: not mine (T6 and T2's look and theme.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3)",
+        "looker-first-timer: not mine (T3)",
+        "looker-rules: not mine (T3's names.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3/A3 balance)",
+        "looker-first-timer: not mine (T3 and A3)",
+        "looker-rules: not mine (T3 and A3's balance read. R5's census is beside it.)",
+        "fixer: not mine (Placed T3, A3.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3/A2; the first hand's built-things-first is seen on screen and is not faulted)",
+        "looker-first-timer: taken (F3 reads the first-hand rule's cost where a dealt light has nothing to light)",
+        "looker-rules: taken (R2 keeps a first hand of built things and asks only that a counting spike not take the place of the kind it counts.)",
+        "fixer: not mine (Placed T3, A2; the first hand changed this round only where it dealt a spike with nothing to count, a second of its kind, or a light that lights nothing.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3/A1)",
+        "looker-first-timer: not mine (T3 and A1; I saw the first move shown on turn 1)",
+        "looker-rules: not mine (T3 and A1's light.)",
+        "fixer: not mine (Placed T3, A1.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (A4)",
+        "looker-first-timer: not mine (A4)",
+        "looker-rules: taken (R4: with the whole kit the King deals nothing in most wins (smith 96 of 97, mason 62 of 80).)",
+        "fixer: not mine (Placed A4; numbers sent in ask T5-king-idles.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A1)",
+        "looker-first-timer: not mine (A1)",
+        "looker-rules: not mine (A1's endless-fight fix.)",
+        "fixer: not mine (Placed A1.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: not mine (A2)",
+        "looker-rules: taken (R1: the strong player misses plain plays its own leaf prefers, so its measures carry that error.)",
+        "fixer: not mine (Placed A2.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: not mine (T4's scales member.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A3)",
+        "looker-first-timer: not mine (A3)",
+        "looker-rules: not mine (A3.)",
+        "fixer: not mine (Placed A3.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: not mine (A2)",
+        "looker-rules: not mine (A2.)",
+        "fixer: not mine (Placed A2.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6)",
+        "looker-first-timer: not mine (T6)",
+        "looker-rules: not mine (T6.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6)",
+        "looker-first-timer: not mine (T6)",
+        "looker-rules: not mine (T6.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3)",
+        "looker-first-timer: not mine (T3)",
+        "looker-rules: not mine (T3 round 4.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A3)",
+        "looker-first-timer: not mine (A3)",
+        "looker-rules: not mine (A3.)",
+        "fixer: not mine (Placed A3.)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: not mine (T4's leaf. R1 and R2 name two leaf defects for this round's fixer.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5's first-minute line; outside the screen lens (fixer, looker-rules))",
+        "looker-first-timer: not mine (the fixer's first-minute measure, changed by LN110; I ran none)",
+        "looker-rules: taken (R3: LN110 moves the first minute's lines. The tests still read the bare starter.)",
+        "fixer: taken (The first minute read again on confirm seeds 100-299 (Hard, the meadow's fights, LN110's decks): 28.2% and 12.8%; the Ice Cave untouched this round.)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (A2)",
+        "looker-first-timer: not mine (A2)",
+        "looker-rules: not mine (A2's first hand. R2 touches the same rule.)",
+        "fixer: not mine (Placed A2.)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4; seen holding (moves listed in order))",
+        "looker-rules: not mine (T4.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (G1)",
+        "looker-first-timer: not mine (G1)",
+        "looker-rules: not mine (G1.)",
+        "fixer: not mine (Placed G1.)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read. The gate's bold.far-stronger passes at this head (run/verdicts/T5.json), and my lens moves none of it)",
+        "looker-first-timer: taken (F2: the band passes at this head and cannot see Temper at the tier a run reaches (ask T5-strength-tier))",
+        "looker-rules: taken (Read the gate (pass 1.37). R6: the check cannot see the forge-only smith (ask T5-strength-tier; its number is stale).)",
+        "fixer: taken (The gate passes on the final tree (bold.far-stronger 1.2, examined 22); its blindness to cards at a run's tiers is ask T5-strength-tier, corrected to 2/6/12 tiers and the first-timer's 130 hit.)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3)",
+        "looker-first-timer: not mine (T3)",
+        "looker-rules: not mine (T3 round 5.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T3)",
+        "looker-first-timer: not mine (T3)",
+        "looker-rules: not mine (T3 round 6, changed by LN84.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 verdict)",
+        "looker-first-timer: taken (rival winning roads not faulted; F2 is about Temper needing no arrangement)",
+        "looker-rules: taken (No finding faults rival roads for winning.)",
+        "fixer: taken (Used to settle mason-blow on the mended reading: strike-whole keeps the mason a rival road that wins (90.0% beside 92.0%).)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Carried by this stage; a boss's threat is the fight's content, outside the screen lens)",
+        "looker-first-timer: taken (first-turn kills not faulted)",
+        "looker-rules: taken (R4. Also checked that nothing forbids a first-Work boss kill: the smith fells the Tor on its first Work in 5 of 100 runs and the Mason in 2.)",
+        "fixer: taken (The King's idling filed to A4 (ask T5-king-idles) with numbers; no rule forbids a first-Work kill; temper-step reading prints first-Work kills 4.5/2.0/0%.)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Carried; deck-size philosophy, outside the screen lens)",
+        "looker-first-timer: taken (copies adding less not faulted; F4 is about starter copies offered (LN77))",
+        "looker-rules: taken (Checked that no test fails a road for copies. R2 faults a second Fold for its causes (the first hand, the leaf), not for failing to lift.)",
+        "fixer: taken (No test fails a road because copies do not lift it; the second Fold's cost is reported as data, not failed by a test.)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1 research)",
+        "looker-first-timer: not mine (T1 research)",
+        "looker-rules: not mine (T1's research.)",
+        "fixer: not mine (Placed T1.)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3; LN109's starter is read on screen in V1)",
+        "looker-first-timer: taken (F4: a third of reward offers are copies of the plain starter)",
+        "looker-rules: taken (R5's census: on the cairn road and the mason, Cairn, Swing Through, Read the Grain, Light the Room, Drive Home, Struck Lode and Set a Prop lift; most commons cost a deck place.)",
+        "fixer: not mine (Placed T3; cited in asks T5-pool-copies and T5-lightroom-want.)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3; Light the Room's screen drawing is read in V3 and V4)",
+        "looker-first-timer: not mine (T3 tuning of Light the Room; met in play)",
+        "looker-rules: taken (R5: Light the Room lifts the mason +10 [+3, +17] and lowers no road.)",
+        "fixer: not mine (Placed T3; Light the Room's reading sent to A3 (ask T5-lightroom-want).)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 instance of LN78)",
+        "looker-first-timer: not mine (T3 instance)",
+        "looker-rules: taken (As LN78: R5's whole-run reading of Light the Room.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5's dud census; outside the screen lens)",
+        "looker-first-timer: taken (F4)",
+        "looker-rules: taken (R5: a hand-run census of 22 kinds on three roads. Raise the Fold lowers all three (cause in R2). The smith's population cannot show a drop.)",
+        "fixer: taken (No-dud census is unbuilt (holder ask); this round filed T5-census-smith (a smith population in range) and T5-pool-copies, and read Light the Room on its fork.)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 instance; tuning, outside the screen lens)",
+        "looker-first-timer: not mine (the fixer's instance, done in round 8; I saw Light the Room leave its block)",
+        "looker-rules: taken (R5: Light the Room no longer lowers every road.)",
+        "fixer: taken (Light the Room read again on the final tree (cairn -5.0, mason +2.5, smith -2.5) and sent to A3 with causes (ask T5-lightroom-want).)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 verdict; Struck Lode's screen state is seen in V8)",
+        "looker-first-timer: taken (Struck Lode taken in run 1 and not called a dud)",
+        "looker-rules: taken (Struck Lode is unchanged. Census: cairn +9 [+1, +17].)",
+        "fixer: not mine (Placed T3; Struck Lode unchanged.)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 measure; outside the screen lens)",
+        "looker-first-timer: taken (as LN80)",
+        "looker-rules: taken (The census plays whole runs with the forge, so Struck Lode's ore is counted by the raises it buys.)",
+        "fixer: taken (Struck Lode's worth via the forge kept as the looker's census counts it; no weak card called a dud without its resource counted.)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3)",
+        "looker-first-timer: not mine (T3)",
+        "looker-rules: taken (R3 and R4. First-Work boss kills read per road (only the smith has any). Boss threats go to the content stages.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Carried; tuning data, outside the screen lens)",
+        "looker-first-timer: taken (each finding names its cause)",
+        "looker-rules: taken (R2 finds the causes of the second Fold's and Temper's drops. R5 names Hone and the Lampstone for the next why.)",
+        "fixer: taken (Weak readings treated as data with causes found: the Lampstone's first-hand place (fixed), the second Fold (open, partial theory), Light the Room (ask).)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Carried; players' theory, outside the screen lens)",
+        "looker-first-timer: taken (each finding carries a theory and what tested it (F2's forge lists, F3's rule, F4's counts))",
+        "looker-rules: taken (Each weak or strong finding comes with a theory tested by probe: leaf scores, firstHand 0, the road bonus off, the Fold dead.)",
+        "fixer: taken (Theories tested: ablations split the cairn road's +10.5 (first hand +5, wall term +5, swaps 0); the remaining Fold rows traced to the wall nearest the foes breaking; the first minute read by deck.)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3. Light the Room leaving is checked on the screen: it moves beside the course and is drawn as the lamp (V4, V11))",
+        "looker-first-timer: taken (branch lr: Light the Room leaves its block after its Work; did not recur)",
+        "looker-rules: taken (Light the Room leaves its block in five ways it is set (ltr.ts, ltr5.ts). No gameplay defect is left.)",
+        "fixer: taken (Light the Room leaves its block in every way it is set (looker checked); client drawing asks corrected (T4-lr-keeps declined, T5-lightroom-leaves fixed).)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 instance of LN87)",
+        "looker-first-timer: not mine (T3 instance)",
+        "looker-rules: taken (As LN87.)",
+        "fixer: not mine (Placed T3.)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 philosophy)",
+        "looker-first-timer: taken (F3: the Lampstone holds a hand place in one-foe fights and does little)",
+        "looker-rules: taken (R2: a second Fold or a Temper holds a hand place or a block for nothing. R5: places cost about 10 to 17 points.)",
+        "fixer: taken (The first hand no longer gives a place to a light that lights nothing, a spike with nothing to count, or a second Fold; Light the Room's place cost (b) reported.)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 players)",
+        "looker-first-timer: taken (I laid the Cairn on block 1 when I held it (R2[34]))",
+        "looker-rules: taken (The Cairn is laid first: right of a card it lifts in only 2 of 2,354 Works.)",
+        "fixer: taken (Cairn first holds (looker: 2 of 2,354); the leaf's wall term now orders Cairn before a wall it lifts.)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T3 players)",
+        "looker-first-timer: taken (as LN89)",
+        "looker-rules: taken (R1: Raise the Fold and Read the Grain are laid after cards they lift. Mending the play moves the mason +2.5 and the cairn road with Grain +1.5.)",
+        "fixer: taken (Search tries a lifter before the card it lifts (liftedFirst) and the leaf prices lifted wall health; Read the Grain misplays 186 to 22; forks read again with the mended player.)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: taken (Checked promises 29, 33 and 34 and Temper's wait as built.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 play rounds; tuning, outside the screen lens)",
+        "looker-first-timer: taken (F2 and F4 bear on its tuning data on reward worth and Temper)",
+        "looker-rules: taken (Temper's first-Work kill is rare (Tor 5%, Mason 2%, King 0%). The Fold's and Light the Room's readings are in R2 and R5.)",
+        "fixer: taken (Carried: the cairn road's numbers read with Cairn first; Temper's first-Work kills rare (4.5/2.0/0%); Light the Room's retune sent to A3.)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4; seen holding on a hidden Digger)",
+        "looker-rules: not mine (T4.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 document line, outside the screen lens)",
+        "looker-first-timer: not mine (a document sentence, the fixer's (written in round 8))",
+        "looker-rules: taken (Checked that it is in docs/yard/delve/mechanic/synthesis.md's head. R5's commons' cost agrees.)",
+        "fixer: taken (Carried from r8 into synthesis; cited in asks T5-pool-copies, T5-smith-forge, T5-lightroom-want.)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 document line, outside the screen lens)",
+        "looker-first-timer: not mine (a document sentence, the fixer's)",
+        "looker-rules: taken (Checked that it is in the document's head, as T5 r8 rewrote it for LN109's starter.)",
+        "fixer: taken (Carried from r8 into synthesis; unchanged.)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: taken (R1 reads the wider play it names, for the Fold and Read the Grain.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4; seen holding (Light the Room not dealt first))",
+        "looker-rules: taken (Checked the first-hand rule. R2 extends its mechanism to the counting spikes.)",
+        "fixer: not mine (Placed T4; kept: Light the Room and Struck Lode still come as any card in the first hand.)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4. Superseded by round 8. The stale ask it left (T4-lr-keeps) is V3)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: taken (Replaced at T5 r8. Checked that Light the Room now leaves its block. R8 flags the stale ask T4-lr-keeps.)",
+        "fixer: not mine (Placed T4; superseded by T5 r8.)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4)",
+        "looker-first-timer: not mine (T4)",
+        "looker-rules: taken (The insertion search is in row.ts. R1 says where it still misses a row its leaf prefers.)",
+        "fixer: not mine (Placed T4; its insertion search kept and extended with lifter swaps.)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T4; the Lampstone's words read correctly in the text game)",
+        "looker-first-timer: not mine (T4; the Lampstone's words no longer open with 'Stays on its block')",
+        "looker-rules: taken (Checked the Lampstone's and Light the Room's words. Both say they leave the block.)",
+        "fixer: not mine (Placed T4.)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 tuning. V3 notes that the Guard it asked for is not in the card, though ask T5-lightroom-leaves says it is)",
+        "looker-first-timer: not mine (the fixer's retune; I verified it leaves its block)",
+        "looker-rules: taken (R5 reads Light the Room in whole runs. LN110 routes its tuning to A2 and A3 (R3).)",
+        "fixer: taken (Light the Room read again; its Act 3 health saving is not met and is sent to A3 (ask T5-lightroom-want).)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 tuning)",
+        "looker-first-timer: taken (Struck Lode not faulted)",
+        "looker-rules: taken (R5 reads Struck Lode with the forge.)",
+        "fixer: taken (Struck Lode stays as built; untouched.)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 tuning)",
+        "looker-first-timer: taken (F4 cites its price of a deck place)",
+        "looker-rules: taken (R5: an added common costs about 10 to 17 points with the insertion search.)",
+        "fixer: taken (The deck place's price cited in the pool and Light the Room asks.)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T5 tuning)",
+        "looker-first-timer: taken (no number of mine goes into tuning; the numbers I cite are round 8's strong player with the insertion search)",
+        "looker-rules: taken (Every number is read with the insertion search and ore at 3.)",
+        "fixer: taken (Every whole-run number read by the strong player with the insertion search and ore at 3.)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7; still present, listed under V11)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7's fight page.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7. Still present: V9 has a blank page at all five sizes for tor-flat, hall-8, hall-8-row and my drive-hand state)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7's client.)",
+        "fixer: not mine (Placed T7.)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7; still present, listed under V11)",
+        "looker-first-timer: not mine (T7)",
+        "looker-rules: not mine (T7's drawing. R8 notes ask T4-lr-keeps is stale.)",
+        "fixer: not mine (Placed T7; ask T5-lightroom-leaves corrected.)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read for its screen consequences: the client's frames and 39 tests pin the old starter (V1). The plain starter's own pages draw well at all five sizes)",
+        "looker-first-timer: taken (played the plain starter; F1 is its consequence in play)",
+        "looker-rules: taken (Checked that the starter and the seeds are as it lists, and that Drive Home's height is not cut.)",
+        "fixer: taken (The plain starter kept; Drive Home's height not cut; the gate passes on it.)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read. The first-minute lines and promise 34 are outside the screen lens, and nothing on screen bears on them)",
+        "looker-first-timer: taken (F1: the 'second fight on' deck the line now reads holds a first-morning card that play never deals)",
+        "looker-rules: taken (R3: the first-minute tests and the A2 and A3 asks it orders are not yet done in the build.)",
+        "fixer: taken (first-minute.test.ts and its soak rewritten to SECOND_FIGHT_DECKS with a dated comment and the bare starter's reading beside; asks T5-first-minute (A3), T5-smith-forge (A2), T5-lightroom-want (A3) filed with numbers and causes.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "The smith is all forge: with every edge worked it wins 98.0% of Hard runs with no card taken and 10.0% with two worked edges at most, so promise 34 fails for it (LN110 sends it to A2's tuning).",
+      "worst": 3,
+      "ask": [
+        "T5-smith-forge"
+      ],
+      "band": ""
+    },
+    {
+      "what": "bold.far-stronger reads every card at the starter's tier and cannot see Temper once the forge works the starter's edges (a first-timer hit for 130 with no plan).",
+      "worst": 2,
+      "ask": [
+        "T5-strength-tier"
+      ],
+      "band": "bold.far-stronger"
+    },
+    {
+      "what": "The played game has no first morning: the chassis offers no run-start choice, so the road cards every whole-run measure and LN110's deck start with come only as rewards.",
+      "worst": 2,
+      "ask": [
+        "T5-first-morning"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A second Raise the Fold still costs the mason (21.5% against 78.0% on strike-base; 50% against 90% on the final tree, 60 seeds); two Folds stand in 11.6% of its Works; the theory (a Fold the Work does not count holds a wall's block) is not yet tested against the deck place's cost.",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Light the Room is a card only the mason wants (mason +2.5, cairn road -5.0, smith -2.5) and saves no health in Act 3 (LN102); its retune is A3's by LN110.",
+      "worst": 1,
+      "ask": [
+        "T5-lightroom-want"
+      ],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "games/delve/test/probes-r9.test.ts: R1: where it laid a wall, then Raise the Fold, it lays the Fold before the walls (fixture r9-fold-first.json) + break: the search that grows by insertion alone",
+    "games/delve/test/probes-r9.test.ts: R1: where it laid a wall, then Read the Grain, it lays Read the Grain before the wall (fixture r9-grain-first.json) + break: the leaf with no worth for a wall's health past its own tier's",
+    "games/delve/test/probes-r9.test.ts: R2: a second Fold standing, which the Work does not count, adds at most what any wall standing adds",
+    "games/delve/test/probes-r9.test.ts: R7: with a Swing Through before it the Fold rings twice in one Work, and its words say each time it fires",
+    "games/delve/test/probes-r9.test.ts: F6: every card that hits names the foe it hits",
+    "games/delve/test/probes-r9.test.ts: F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were",
+    "games/delve/test/probes-r9.test.ts: F8: on the meadow with one foe the dark says nothing; F8: the seam line says dug ore is yours when the fight is won; F8: the ore line says how high the forge raises a card with it",
+    "games/delve/test/course.test.ts: R2: a mason's deck that took Temper opens with its Fold and a wall in every one of twenty shuffles",
+    "games/delve/test/course.test.ts: R2: a deck with two Folds opens with one Fold and the wall, never the second Fold in the wall's place",
+    "games/delve/test/course.test.ts: R2: Temper with no worked edge in the deck counts nothing, and is dealt as any other card",
+    "games/delve/test/course.test.ts: F3: a first hand on the meadow against one foe, or in a fight the sack lights, deals no light first",
+    "games/delve/test/row.test.ts: refuses ... blocks taken twice (F7: a wide card takes the next block too); games/delve/test/probes-r2.test.ts: S15 (F7 wording)",
+    "games/delve/test/probes-r4.test.ts: each refusal names the card and what is in its way (V7); games/delve/test/probes-r8.test.ts: F7: the refusal says a card goes over a thing that stands only when no block is free (V7)",
+    "games/delve/test/first-minute.test.ts: the cairn road's and the mason's second-fight decks have no turn a budget turn could replace on Wolves at the Door (LN110)"
+  ],
+  "left": [
+    "V9 (LN107, asks T4-drive-op and T4-road-ops; T7): a hand that holds Drive Home is a blank page at all five sizes. The frames tor-flat, hall-8 and hall-8-row are among them, so screen.hand-veiled and art.screens read a blank widest course",
+    "V10 (ask T4-road-ops; T7): Raise the Fold's face reads '+undefined×' at every size. tsc -p games/delve/client has 6 errors",
+    "V11 (asks T3-lamp-beside, T4-beside, T5-lightroom-leaves; LN106, LN108; T7): things that move beside the course do so with no motion, and Temper is drawn as a lamp",
+    "The text game's chassis lines (ask T5-chassis-text): 'Exhausted: 2' counts the course's built things, and 'Clear the room and the fight is won.' stands beside 'The last of them are in'",
+    "Not looked at: the resize sweep, pnpm gfx:input (a run played by mouse) and the art band on composed screens. These are the graphics lane's next T7 round, and all of them read the frames V1 lost",
+    "No ask filed: this brief gives me only the report and the notes to write. The fixer files F1's (a run's opening offer, to the harness) and F9's (the status line, to the harness), and refreshes T5-strength-tier's tier numbers (now 2, 6 and 12).",
+    "A1 (LN28, LN38, LN40, LN46): the leads board with 'Cold: vanishes', the one-choice days 4 and 5, 'intends Hesitate', 'Exhausted: N' counting the things that stand, and gold with no use (289 unspent).",
+    "Chassis lines for the harness: turn 1 tells one wolf twice; 'The Great Tor 1'; 'you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP' (ask T5-take-partial).",
+    "W1: the wiki's front page teaches nothing and fails two checks.",
+    "T7: LN106 to LN108 and ask T5-lightroom-leaves.",
+    "Not run: the gate, any sim, the fork runner, model players, the whole-game loop. Nothing committed; the lane's tree is untouched.",
+    "The census was run on 100 dev seeds and the forks' smith plans only. It was not run on 200 seeds, and not on a smith population inside the range (R5).",
+    "R2's second cause beyond the first hand and the road term was not found: with both tested, a second Fold still costs the mason about 35 points.",
+    "I filed no asks: my paths are my report and notes. The fixer files R3's asks to A2 and A3, R4's ask to A4, and mends T5-strength-tier's number.",
+    "I did not check words against WORDS.md (the words lens) or the screen (looker-screen's).",
+    "The first minute's order line on LN110's second-fight decks (28.2% against 44.8% on confirm seeds; budget 12.8%) goes to A3 by ask T5-first-minute and is no open item of this stage (LN110).",
+    "The King idles with the whole kit (LN74): ask T5-king-idles, assigned to A4.",
+    "A third of the reward offers are copies of the plain starter: ask T5-pool-copies, assigned to A3.",
+    "The client's frames and tests pin T5 r2's starter, and this round's first hand drops tor-stood: ask T5-frames-starter to graphics. The client suite reads 68 failures of 268 in the lane, the looker's 67 plus tor-stood; 3 more need the graphics lane's art.",
+    "The things beside the course drawn as one mark off the window: ask T5-beside-marks; the loosed event's beat: ask T5-loosed-beat (graphics).",
+    "Harness gaps filed: T5-client-loop, T5-frames-reload, T5-offscreen-marks, T5-status-zero, T5-census-smith.",
+    "The census of Hone and the Lampstone after the first-hand fix (looker-rules R5's next cards) was started and stopped: another game's stage held most of the machine's workers.",
+    "The whole-game loop (pnpm game) was not run; only the integrator runs it.",
+    "Fork temper-step and light-room hold on the mended reading; spike-bill stays open for A2 as before."
+  ],
+  "claims": [
+    "Run 1 (dev seed 1006303, Hard) lost to the Great Tor on turn 7; run 2 (dev seed 1006310) won it at 41 and the first Act 2 fight; both replay clean.",
+    "Temper with two forged starter edges hit 130 and 64 on its second Work in Act 2 (R2[48]).",
+    "Light the Room now leaves its block after its Work (branch lr).",
+    "The gate bold.far-stronger passes at c50265e35 per run/verdicts/T5.json."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "method",
+      "what": "Built and photographed the client on a scratch copy of the lane, with node_modules linked from the lane and art-runs/yard-delve/final copied from the graphics lane, because the gameplay lane holds no art",
+      "alternative": "Build in the lane itself (writes dist and caches into the lane) or skip the drawn screen",
+      "evidence": "The lane stayed clean at c50265e35 from start to end. The build and 290 photographs read no art-load error",
+      "overrule": "Rerun scratch/lane/yard/zz-look/shoot.ts against a build made in the graphics lane"
+    },
+    {
+      "kind": "attribution",
+      "what": "Credited V1's 39 failures to round 8 by running the client suite on a second copy that holds 6b5a9ac8d's mechanics and content (pre-round-8)",
+      "alternative": "Report the 67 failures as one count",
+      "evidence": "44 failed pre-round-8 (LN107's count) and 67 failed now: 39 new, 16 cleared",
+      "overrule": "Run both suites from scratch/client-tests*.log on the trunk instead"
+    },
+    {
+      "kind": "method",
+      "what": "Read each frame on a fresh page, and counted the frames pass's 26 failures as 3 real ones (V5)",
+      "alternative": "Take the frames pass's report as given",
+      "evidence": "On fresh pages, only tor-flat, hall-8 and hall-8-row error, at all five sizes. The other 34 frames read clean",
+      "overrule": "Read scratch/shots-frames/results.json"
+    },
+    {
+      "kind": "routing",
+      "what": "Put Drive Home's blank page, the Fold's '+undefined', the beside drawing and the chassis text in left, not open, as LN27 and LN35 route them",
+      "alternative": "List them as open defects of this stage",
+      "evidence": "Each has an open ask to graphics or harness, or a T7 late note (LN106 to LN108)",
+      "overrule": "Move any of V9 to V11 into open if this lane should take the client's op lines"
+    },
+    {
+      "kind": "method",
+      "what": "Played two Hard runs by hand plus one branch (run 2 cut at its line 45 to take and lay Light the Room), and no model players or sims",
+      "alternative": "more runs, or a sim of the shipped game's reward-taking player",
+      "evidence": "Two runs covered all six Act 1 fight kinds, a loss and a win at the Tor, all three road rares on offer, and Temper in Act 2; both logs replay clean",
+      "overrule": "run more seeds with pnpm play:session, or pnpm sim:runs --game delve --hard"
+    },
+    {
+      "kind": "routing",
+      "what": "Wrote no ask in run/asks.jsonl and named the asks for the fixer to file",
+      "alternative": "file asks for F1 and F9 myself",
+      "evidence": "The brief's Paths rule limits me to the report and the notes; round 4's looker read it the same way",
+      "overrule": "the fixer or the maintainer files them with pnpm yard ask"
+    },
+    {
+      "kind": "severity",
+      "what": "Rated F1 (no first morning in play) worst 3 and kept it in open instead of Left as A1's",
+      "alternative": "list it in Left as A1's run layer",
+      "evidence": "Since LN109 the shipped pack starts with no road; every measure and LN110's deck hold a seed that play never deals; T7 builds the owner's slice from this pack next",
+      "overrule": "move it to Left if A1 is confirmed to land the first morning before the owner plays the slice"
+    },
+    {
+      "kind": "severity",
+      "what": "Kept F4 (starter copies on offer) as a finding though the pool is A3's",
+      "alternative": "Left only",
+      "evidence": "LN79 and LN77 are this stage's rows; 10 of 36 offers",
+      "overrule": "route it to A3 and drop it from open"
+    },
+    {
+      "kind": "method",
+      "what": "Did not run the gate; read its verdict at this head (pass, 1.37, 22 examined)",
+      "alternative": "run pnpm yard check --stage T5 --game delve",
+      "evidence": "run/verdicts/T5.json at commit c50265e35, the lane's head; the band's blind spot is the reading tier, not the run",
+      "overrule": "run the gate in the lane"
+    },
+    {
+      "kind": "measure",
+      "what": "I called a chosen row a missed play only when the lifter-first swap was at least as good on foes' health, Wren's health and walls' health after the forecast Work and the foes' turn, on all three public samples, and strictly better on one.",
+      "alternative": "Judge on the true state, or by whole-run outcomes alone.",
+      "evidence": "186 of 246 Grain cases and 93 of 123 Fold cases were strict. The mended-player runs moved the mason +2.5 [+0.5, +4.5] and the cairn road with Grain +1.5 [+0.5, +3.0].",
+      "overrule": "Re-read on true states (wrap the run loop rather than the bot), or drop R1 if the owner accepts these rows."
+    },
+    {
+      "kind": "scope",
+      "what": "I treated a second Raise the Fold dropping the mason 77 points as a fault despite LN75.",
+      "alternative": "Read it as a copy adding less than the first, which LN75 excuses.",
+      "evidence": "Two tested causes: the first-hand rule (-77 to -35 with it off), and the leaf paying for each Fold standing though two do not add up (two stand in 28% of Works, 5% with the bonus off).",
+      "overrule": "The owner rules that a second copy may wreck its road. R2 then keeps only the leaf's per-Fold payment."
+    },
+    {
+      "kind": "population",
+      "what": "The census used the forks' own road plans (the smith capped at two worked edges), as fork light-room does.",
+      "alternative": "The uncapped smith (SMITH_EVERY_EDGE).",
+      "evidence": "The capped smith wins 4% and the uncapped 97.5%. Neither can show a card's effect, which R5 reports.",
+      "overrule": "Rerun census.ts with a smith plan whose worked-edge cap gives a win rate near one half."
+    },
+    {
+      "kind": "asks",
+      "what": "I filed no asks and left them to the fixer.",
+      "alternative": "File R3's, R4's and R8's asks myself in run/asks.jsonl.",
+      "evidence": "The brief limits my writes to my report and notes.",
+      "overrule": "Let lookers file asks. Each item's text is ready to file as written."
+    },
+    {
+      "kind": "fork",
+      "what": "Fork mason-blow written back on strike-whole (tuning foldFresh 'whole', promise 28, forks.json arm renamed to strike-base, settled re-read).",
+      "alternative": "Keep strike-base, as T5 r8 closed it.",
+      "evidence": "Re-read with the mended player (LN90), 200 dev seeds, Hard: strike-base mason 79.0%, (b) 28.07%, 13 points under the cairn road's 92.0%; strike-whole 90.0%, (b) 30.87%, 2 under. Neither holds clause (a); strike-whole keeps a rival road that wins (LN73), with the larger swing.",
+      "overrule": "Set tuning.mech.course.foldFresh to \"base\" (arm strike-base)."
+    },
+    {
+      "kind": "rule",
+      "what": "The first hand deals one counting spike where the deck holds what it counts (the one whose kind it holds more of), the Fold with a wall, no second of its kind, and no light where it lights nothing; an unfed Fold stands as a wall, an unfed Temper comes as any card.",
+      "alternative": "The looker's narrower fix (only no second Fold, a wall after the Fold), or firstHand 0.",
+      "evidence": "Regression tests on twenty shuffles; taking the change back out drops the cairn road 5.0 points [-9, -1] and moves the mason +1.5 (n.s.); a two-Fold mason 6.0% to 21.5%.",
+      "overrule": "Restore the round-6 block in mechanics/course/index.ts init (rule course.first-hand, promise 20)."
+    },
+    {
+      "kind": "leaf",
+      "what": "WALL_HOLD 0.01 a point on a wall's health above its own tier's, outside the cap, to order a lifter before the wall it lifts.",
+      "alternative": "A term on all of a wall's health (0.1 or 0.01) or inside the cap at one turn of hits.",
+      "evidence": "The alternatives built walls no Fold reads, laid a Fold as filler and hid the Lampstone's worth (value.test). This one: Read the Grain misplays 186 to 22 (looker's probe); taking it back out drops the cairn road 5.0 [-8, -2.5].",
+      "overrule": "Set LEAF.wallHold (WALL_HOLD) to 0 in mechanics/course/value.ts."
+    },
+    {
+      "kind": "search",
+      "what": "Keep the lifter-first swaps (row.ts liftedFirst) in the module's search.grow, though they change no whole run of the cairn and mason plans.",
+      "alternative": "Drop them and save about a tenth of the search's time.",
+      "evidence": "They mend the saved state from dev seed 1000003, where the old search laid 'wall, Fold'. The ablation reads 0 change on 400 runs. Search time is 488 s against 437 s for 1,400 runs.",
+      "overrule": "Return grownInto alone from course.endTurn.search.grow."
+    },
+    {
+      "kind": "judgment",
+      "what": "The Raise the Fold rows the looker counted as missed plays (81 of 120) are left as trades.",
+      "alternative": "Force the Fold before the walls, or change which wall takes hits first.",
+      "evidence": "On three captured states the swap is in the search and the leaf scores it 15 to 18 lower: the drystone wall laid to the Fold's right stands nearest the foes, takes the hits and breaks (rule course.guard-first). The chosen row keeps two walls standing.",
+      "overrule": "Add a planted leaf or rule that orders the Fold first and read the mason in whole runs."
+    },
+    {
+      "kind": "measure",
+      "what": "LN110's second-fight decks: starter + Drive Home + Cairn, + Raise the Fold + drystone wall, + Temper + Pick (each road plan's first reward; for the smith, T5 r8's promise-34 arm).",
+      "alternative": "A Hone or a Sledge as the smith's first reward.",
+      "evidence": "ROAD_PLANS grants and T5 r8's p34 'built' arms; the reading is 28.2%/12.8% on confirm seeds.",
+      "overrule": "Edit SECOND_FIGHT_DECKS in games/delve/test/helpers/first-minute.ts."
+    },
+    {
+      "kind": "scope",
+      "what": "Until a run-start offer exists, the slice deals LN109's plain starter and the road cards come as rewards; the first morning is asked of the harness (T5-first-morning).",
+      "alternative": "Put a road card in the starter, or use a fight's reward to fake the first morning.",
+      "evidence": "The chassis has no run-start choice; a 'power' reward grant offers one power and rares, not the three seeds.",
+      "overrule": "Answer T5-first-morning, or name a seed in content/seeds.ts as part of the starter."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

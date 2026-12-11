@@ -128,8 +128,9 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
     }
   });
 
-  it("Never Seen Anything Like It frightens its target 4 for each different status on it, and 6 on its raised face", () => {
-    for (const [tier, n] of [[0, 4], [1, 6]] as const) {
+  // 6 and 8 since T5 r1's F11 (4 and 6 frightened a Shaken thing less than Surprise!).
+  it("Never Seen Anything Like It frightens its target 6 for each different status on it, and 8 on its raised face", () => {
+    for (const [tier, n] of [[0, 6], [1, 8]] as const) {
       const { s, uid } = one("eyes", "never_seen", tier, (es) => {
         const st = es.enc.enemies[0]!.statuses as unknown as StatusStacks;
         st[SHAKEN] = 1;
@@ -171,7 +172,7 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
 });
 
 describe("the trophies the pen reads in a card's words (synthesis 7.3)", () => {
-  /** The pot after two A Prize Nobody Asked For (5 each), with the trophies given. */
+  /** The pot after two A Prize Nobody Asked For (8 each since T5 r4), with the trophies given. */
   const pot = (trophies: readonly TrophyKey[]): number => {
     const { s, uids } = opening("eyes", [["prize", 0], ["prize", 0]], () => {}, { trophies });
     return penIn(play(play(s, uids[0]!).state, uids[1]!).state).pot;
@@ -183,7 +184,7 @@ describe("the trophies the pen reads in a card's words (synthesis 7.3)", () => {
   };
 
   it("The Biscuit Tin: the first prize each fight counts twice, and only the first", () => {
-    expect([pot([]), pot(["biscuit"])]).toEqual([10, 15]);
+    expect([pot([]), pot(["biscuit"])]).toEqual([16, 24]);
   });
 
   it("The Bullhorn: the first Hype each fight counts twice, and only the first", () => {

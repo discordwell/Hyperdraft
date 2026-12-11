@@ -12,7 +12,7 @@ import type { CaseDef, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, Mech
 import { addEnemy, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, NoiseTuning, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
-import { NOISE_TUNING, noiseTuning } from "./tuning.ts";
+import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
 export const RISE = "rise";
@@ -110,6 +110,11 @@ export type ArrivalView = { readonly kind: string; readonly name: string; readon
  */
 export type NoiseView = {
   readonly rings: number;
+  /**
+   * The noise heard toward the next mark, as a person counts it: `rings` with its part of a noise, where a ring makes one
+   * and a half (T5 r6 F4: under ring-and-a-half the count said 1 of 3 after a ring of 1.5).
+   */
+  readonly heard: number;
   readonly of: number;
   readonly level: number;
   /** The level the fight opened at from the act's count: the noise of the act's earlier fights, carried in. */
@@ -162,6 +167,10 @@ export function arrivalCost(game: Game, run: RunState, kind: string, level: numb
   return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
 }
 
+/** A mark's words: the Work that passed one, or several, which still wake one thing (rule noise.one-a-work). */
+export const markedWords = (passed: number): string =>
+  passed > 1 ? `The dark heard you ${passed === 2 ? "twice" : `${passed} times`} over. One thing wakes for it, and it will come heavier.` : "The dark heard you.";
+
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   told: () => "Something stirs out in the dark, and it is coming.",
@@ -174,7 +183,7 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
 const T = NOISE_TUNING;
 
 const RULES: readonly MechRule[] = [
-  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise at every Work it fires; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
+  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
@@ -221,6 +230,13 @@ export const noise: Mechanic = {
       if (carriesRime(kind)) out.push({ code: "rime", path: `enemies.${kind.id}`, message: `${kind.id}, a kind the noise sends, carries rime, which takes the course's blocks: the noise's bill would land on the course's limit` });
     }
     return out;
+  },
+  // The arrivals told and the one owed that have not come in (HG, LN38; T5 r10 looker-first-timer F2: the screen said "The
+  // last of them are in: beat the 1 standing" beside "A Lake Eel ... is coming"), so it says the room must be cleared
+  // before the one told comes in. The same count as a won fight's `neverCame`.
+  coming: (_es, s) => {
+    const n = st(s);
+    return n.told.length + (n.owed === null ? 0 : 1);
   },
   init: (es, run) => {
     const t = noiseTuning(es.game);
@@ -277,10 +293,13 @@ export const noise: Mechanic = {
       for (const ev of end.heard) n.heard += unitsOf(t, ev);
       const marks = Math.floor(n.heard / markUnits(t));
       if (marks > n.marks) {
+        const passed = marks - n.marks;
         n.marks = marks;
         // One Work wakes one arrival, at the level its marks reached (heavier, not a crowd).
         n.owed = Math.max(n.owed ?? 0, levelOf(n));
-        emit(es, "marked", levelOf(n));
+        // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
+        // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
+        emitMech(es, NOISE, "marked", levelOf(n), () => markedWords(passed));
       }
       if (es.enc.outcome === "victory") {
         const left = n.told.length + (n.owed === null ? 0 : 1);
@@ -295,6 +314,7 @@ export const noise: Mechanic = {
     const spread = t.delay[1]! - t.delay[0]!;
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
+      heard: (n.heard % markUnits(t)) / t.unit,
       of: t.mark,
       level,
       carried: n.level0,
@@ -308,7 +328,7 @@ export const noise: Mechanic = {
     const v = view as unknown as NoiseView;
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
-    const lines = [`Noise: ${v.rings} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
     // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");
