@@ -85,18 +85,19 @@ describe("bold.far-stronger", () => {
     const ids = sound.result.cards.filter((c) => c.inStarter).map((c) => ({ card: c.card, name: c.name, copies: 1 }));
     const v = await farStronger.run(game, plantStrength(ctx, "hidden", { ...sound.result, work: { fights: 40, dealt, effort, cards: ids } }));
     expect(codes(v)).toContain("bold.strength-hidden");
-    expect(v.faults!.find((f) => f.code === "bold.strength-hidden")!.message).toMatch(/^75% of the health the starter takes off foes is put on no card of the starter \(75% in events that name no card/);
+    expect(v.faults!.find((f) => f.code === "bold.strength-hidden")!.message).toMatch(/^75% of the health the starter takes off foes is dealt in events that name no card/);
   });
 
-  it("fails a starter whose damage a module takes as lost health, which the log names Bleeding and puts on no card", async () => {
+  it("never passes a starter whose damage a module takes as lost health, which the log names Bleeding and puts on no card: the work is untrusted", async () => {
     const sound = await soundStrength(game, "stub");
     const [a] = sound.result.cards.filter((c) => c.inStarter).map((c) => c.name) as [string];
     const dealt = Array.from({ length: 40 }, () => ({ [a]: 10, Bleeding: 30 }));
     const effort = Array.from({ length: 40 }, () => ({ [a]: 1 }));
     const ids = sound.result.cards.filter((c) => c.inStarter).map((c) => ({ card: c.card, name: c.name, copies: 1 }));
     const v = await farStronger.run(game, plantStrength(ctx, "lost", { ...sound.result, work: { fights: 40, dealt, effort, cards: ids } }));
-    expect(codes(v)).toEqual(["bold.strength-hidden"]);
-    expect(v.faults![0]!.message).toMatch(/^75% of the health the starter takes off foes is put on no card of the starter \(0% in events that name no card/);
+    expect(codes(v)).toEqual([]);
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/the starter's work is untrusted: 75% of the health it takes off foes is put on no card of the starter \(0% in events that name no card/);
   });
 
   it("names its result from the yard folder, never by an absolute path: a verdict file is in the run's committed record", async () => {
