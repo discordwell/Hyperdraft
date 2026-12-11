@@ -412,8 +412,10 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "engine.promise-examples"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:stack.second-use",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -2199,10 +2201,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice",
-      "told": "A choice among several cards shows them all at once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 86: a scry reveals all its cards at once and waits for one answer that arranges them (packages/core/test/scry.test.ts); core's other card choices pick from the hand, shown whole"
     },
     "proposed": []
   },
@@ -2215,10 +2216,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.scry-property",
-      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 87, the owner's example: scry 3, keep two, scry 3 again shows five cards, the first two in their places (packages/core/test/scry.test.ts)"
     },
     "proposed": []
   },
@@ -4055,6 +4055,62 @@
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-scene-shown",
+    "date": "2026-12-06",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "A scene the run plays as it comes to a row of its map is drawn on the screen, its picture and its lines, before the player goes on.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.scene-shown"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L57-figure-size",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen draws its figures at a size a player reads at every size of the window: the tallest stands at least half the figure band a composed screen is read by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.figure-size"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-scales-said",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "What a card grows with, as its module states it for the scaling measure, is what the card's own words say it grows with, at every tier: a count its words name is stated, and no count is stated that its words do not name.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "mechanic.scales-said"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L52-examples",
+    "date": "2026-12-10",
+    "quote": "a lot of the mechanics, when built, simply didn't work as promised ... pick something so that mechanics are likely to work as described",
+    "rule": "Every promise a game's plan makes has an example among its tests that plays it and names it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },

@@ -9,6 +9,7 @@ import { openHarness } from "../checks/registry.ts";
 import type { Check, Ctx, Game, Plant } from "../checks/types.ts";
 import { loadGame } from "../cmd/check.ts";
 import { fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { bet, herdGame } from "../../packages/sim/test/contract/herd.ts";
 import { YARD } from "./toy.ts";
 
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
@@ -55,5 +56,18 @@ describe("mechanic.scales", async () => {
     expect(codes(await at(() => [""]))).toEqual(["mechanic.scales-words"]);
     expect(codes(await at(() => "turns"))).toEqual(["mechanic.scales-words"]);
     expect(codes(await at(() => { throw new Error("no data"); }))).toEqual(["mechanic.scales-words"]);
+  });
+
+  // A card speaks to a module by a `mech` operation on its face (ask T3-card-mech) and carries no `mech` table: the
+  // scaling measure reads it as module data (discover scalers.ts moduleData), and lists it unread with no statement. The
+  // gate read only the table, so the herd fixture's four module cards passed with nothing stated (HR check, 2026-12-10).
+  it("reads a card whose face speaks to a module, and a statement the risk module gives", async () => {
+    const none = await check.run(herdGame as unknown as Game, ctxOf("herd-fixture"));
+    expect([none.state, codes(none)]).toEqual(["fail", ["mechanic.scales-unstated"]]);
+    expect(none.faults?.[0]?.message).toMatch(/^4 cards carry a module's data .*\(Lasso, Call Out, Holler, Wager\)/);
+    const risk = { ...bet, scales: () => [] };
+    const stated = { ...herdGame, rules: { ...herdGame.rules, mechanics: { ...herdGame.rules.mechanics, risk } } } as unknown as Game;
+    const v = await check.run(stated, ctxOf("herd-fixture"));
+    expect([v.state, v.examined, codes(v)]).toEqual(["pass", 4, []]);
   });
 });

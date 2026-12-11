@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-11T02:36:32.903Z",
+  "at": "2026-12-11T02:45:32.667Z",
   "machine": {
     "mechanicsHash": "7d1ae292035022e0",
     "contentHash": "84636afeef3892df",
-    "commit": "90431e5aaa8b",
-    "load": 39.95
+    "commit": "28e5cf21149b",
+    "load": 36.02
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -76,8 +76,7 @@
     ]
   },
   "classes": {
-    "session.judged": "gate",
-    "run.stage-end": "gate"
+    "session.judged": "gate"
   },
   "verdicts": [
     {
@@ -91,39 +90,12 @@
         "seeds": "-",
         "mechanicsHash": "7d1ae292035022e0",
         "contentHash": "84636afeef3892df",
-        "commit": "90431e5aaa8b",
-        "load": 39.95
+        "commit": "28e5cf21149b",
+        "load": 36.02
       },
       "evidence": "judged by the session, by hand: By the gate's own words, which the referee reads as met: the contract fits with no member added, five growth systems are named, and the risk module writes none of the course's state. The round's numbers are run and reproduced to the digit on seeds it did not use. What stands against it is tuning and four decisions that LN73 to LN91 overtook three minutes after the round ended (Struck Lode and Light the Room withdrawn, promise 34, Temper's wait): these go to the module stage as LN92 and to the slice as LN93 with their theories, under LN85: the round is kept."
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "7d1ae292035022e0",
-        "contentHash": "84636afeef3892df",
-        "commit": "90431e5aaa8b",
-        "load": 39.95
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (47.1 s): Test Files 1 failed | 15 passed (16); Tests 2 failed | 116 passed (118) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

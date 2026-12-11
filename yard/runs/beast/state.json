@@ -194,7 +194,7 @@
       }
     },
     "T4": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -202,9 +202,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d8a25220-761",
+      "started": "2026-12-11T03:16:13.980Z",
+      "progress": "2026-12-11T03:16:13.980Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

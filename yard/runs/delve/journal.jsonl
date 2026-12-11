@@ -846,3 +846,10 @@
 {"at":"2026-12-11T02:36:28.484Z","key":"gate|T3|r6","event":"gate","stage":"T3","round":6,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T3.json"}
 {"at":"2026-12-11T02:36:28.484Z","key":"round|T3|r7","event":"round","stage":"T3","round":7,"role":"revise","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (47.1 s): Test Files 1 failed | 15 passed (16); Tests 2 failed | 116 passed (118) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T3.pnpm-game.log))"}
 {"at":"2026-12-11T02:36:28.484Z","key":"ready|T3|r7|p0","event":"ready","stage":"T3","round":7,"part":0,"work":"several","role":"revise"}
+{"at":"2026-12-11T02:45:29.804Z","key":"by-hand|regate|T3|r6|6","event":"by hand","stage":"T3","round":6,"what":"read T3's round 6 gate again at the trunk 60fdbd276b19, without spending a round of its ceiling (round 7, which that gate opened, was not launched and is withdrawn): the stage's end was refused by a harness test of its own: the bind tests used note ids LN90 to LN92, which the live ledger they copy now holds; mended on the trunk (the commit after 5e1f5c55f)"}
+{"at":"2026-12-11T02:45:29.804Z","key":"load|T3|r6|regate6","event":"load","stage":"T3","round":6,"load":36.02}
+{"at":"2026-12-11T02:45:29.804Z","key":"cell|T3|r6|session.judged|regate6","event":"cell","stage":"T3","round":6,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-11T02:45:29.804Z","key":"gate|T3|r6|regate6","event":"gate","stage":"T3","round":6,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T3.json"}
+{"at":"2026-12-11T02:45:29.804Z","key":"merge|T3|r6|regate6","event":"merge","stage":"T3","round":6,"commit":"28e5cf21149be304d6d9ca79f9f1d11f82219b31","outcome":"passed"}
+{"at":"2026-12-11T02:45:29.804Z","key":"ready|T4|r4|p0","event":"ready","stage":"T4","round":4,"part":0,"work":"build","role":"again"}
+{"at":"2026-12-11T02:48:20.611Z","key":"started|T4|r4|p0|wf_cf48d9ff-68d","event":"started","stage":"T4","round":4,"part":0,"work":"build","run":"wf_cf48d9ff-68d"}

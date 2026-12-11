@@ -4,6 +4,8 @@
 // (`ShellTokens.frame`); where and how round the window is, the game's. A game with no frame draws none of these.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { MotionLevel } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { Art } from "./Art.tsx";
@@ -33,6 +35,45 @@ export function FrameLine(props: { readonly at: WindowAt }) {
 export function windowClip(at: WindowAt, box: { readonly w: number; readonly h: number }): string {
   const r = at.rect;
   return `inset(${r.y}px ${box.w - r.x - r.w}px ${box.h - r.y - r.h}px ${r.x}px round ${at.radius}px)`;
+}
+
+/** One picture of a scene the run plays (page.ts `SCENE_OVER`): its art key (null: none) and the lines said over it. */
+export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[] };
+
+/** How long a picture of a scene takes to come in, by motion level; none at off (the intro's). */
+const SCENE_IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
+const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
+
+/**
+ * A scene the run plays as it comes to a row of its map (core content `MapRules.scenes`), drawn over the page in the
+ * window one picture at a time (page.ts `SCENE_OVER`), as the run's introduction is: the picture over its lines, then
+ * CONTINUE. A press anywhere goes on, and CONTINUE takes the focus as each picture is drawn, so Enter and Space go on
+ * too. A game draws it from `Views.over` while the observation holds a scene, and goes on to the page under it after the
+ * last picture; `screen.scene-shown` holds that a scene the state plays is drawn.
+ */
+export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void }) {
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
+  const ms = SCENE_IN_MS[props.level];
+  return (
+    <div data-region="scene-over" onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
+      {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
+      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} lines={props.picture.lines} words="story" by={{ words: "screen" }} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
+        <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+          {props.of > 1 && (
+            <div aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+              {Array.from({ length: props.of }, (_, i) => (
+                <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === props.n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+              ))}
+            </div>
+          )}
+          <button ref={go} type="button" data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+            CONTINUE
+          </button>
+        </div>
+      </SceneWindow>
+    </div>
+  );
 }
 
 /**

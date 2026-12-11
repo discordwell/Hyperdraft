@@ -1,6 +1,11 @@
 // An example for every promise (the gate of the stage that builds the mechanic in text, T4: "an example for every
-// promise"; row L26, BRIEF 5.12, the owner on scry: "remember that it's stacking", so a promise of stacking is shown
-// used twice). Until this check, nothing read those words: a plan could promise what no test of the game showed.
+// promise"; row L52-examples, the owner's "a lot of the mechanics, when built, simply didn't work as promised"). Until
+// this check, nothing read those words: a plan could promise what no test of the game showed.
+//
+// It held row L26 ("Using deck manipulation twice is better than using it once") until harness unit HR-C: it reads that
+// each promise has an example, never that a second use adds to the first, so a plan with no stacking promise passed it.
+// L26 is told now, in the briefs of the stages that write a mechanic and its examples, until the band that measures a
+// second use against the first (`stack.second-use`) is built.
 //
 // It reads the plan's promises in order (`yard/games/<id>/bible/plan.ts`, `plan.promises`: promise N is the Nth) and the
 // game's tests (`yard/games/<id>/test/`, every `.ts` file), where an example names the promise it shows by its number,
@@ -22,7 +27,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Check, Fault, Verdict } from "../types.ts";
 
-const ROW = "L26";
+const ROW = "L52-examples";
 
 /** The promise numbers a test file's text names: "promise 7", "Promise 7", "promises 1 and 7", "promises 3, 4 and 5". */
 export function promisesNamed(text: string): readonly number[] {
@@ -47,7 +52,7 @@ const check: Check = {
   cls: "gate",
   stages: ["T4", "A1", "A3"],
   plants: ["engine.promise-unshown"],
-  needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts`, and a test in `yard/games/<game>/test/` that shows each and names it in its title by the word promise and its place in that list; a promise of stacking is shown used twice",
+  needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts`, and a test in `yard/games/<game>/test/` that shows each and names it in its title by the word promise and its place in that list",
   async run(_game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { planPath } = await import("../../cmd/check.ts");

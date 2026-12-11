@@ -40,6 +40,8 @@ export function beginScry(es: EncSim, n: number): void {
     if (piles.unseen.length === 0) {
       if (piles.discard.length === 0 || shuffledAt !== null) break;
       shuffleDiscardIntoDraw(es);
+      // Ask T3-played-out: a discard pile of only the cards played this turn shuffles nothing.
+      if (piles.unseen.length === 0) break;
       shuffledAt = revealed.length;
     }
     const card = piles.unseen.shift()!;
