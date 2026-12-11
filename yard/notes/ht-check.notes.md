@@ -132,3 +132,10 @@ Scratch: yard-ht-scratch/check/.
   against 0%; every first offer -0.79 [-1.54, -0.04] fights (boss 10%), at random -0.27 (7%). The next card costs 1.92
   fights dead and 1.45 live; five cost 6.17 dead and 0.87 live. Theory (fails) WRONG: T5 r10's plain starter (LN109)
   makes growing pay where T4 r4's did not (HS's player that digs, A's census player).
+- Boss READ (trunk delve, the measuring player, 24 confirm runs x 3, 258 fights, 35 s): every boss and elite passes:
+  Ice Cave 1%, Great Tor 1%, Thing in the Lake 1%, Mason 0%; Shield-bearer 0% and the King 14% in the lab (no run
+  reached act 3). Theory right (under 15%). B's t2 reading the same within a point.
+- Tiers READ (trunk delve, 42 s): the measuring player's decks at act 2's boss (17 boards of 24 runs; B's t2 reached
+  none and read tiers 2 to 4 off the top) hold tier 2: Temper carries the starter raised to tier 2, +25.5 [+20.3,
+  +31.2] health a fight, 3.4 times Cairn (+7.5), bound 2.5: bold.far-stronger fails it at tier 2. Theory right.
+- games/zdelve4 removed.
