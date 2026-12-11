@@ -239,7 +239,8 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const steps = e.beats.flatMap((b) => b.steps);
     expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
     const tell = e.scene.tell!;
-    expect(tell.text).toContain("; then Rewrite");
+    // Her Mark's Rewrite words (Her Mark 4d, item 3; VOICE.md rule 7): the step by its name and what it turns into.
+    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },

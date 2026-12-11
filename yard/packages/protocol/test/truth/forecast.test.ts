@@ -80,6 +80,7 @@ describe("rule 155: an action that would do nothing shows its glyph with 0 (deci
 
   it("a Rewrite of a step still open shows", () => {
     const s = end(g, start(g, { case: "truth_rewrite", deck: Array<string>(10).fill("truth_blank") }));
-    expect(screen(g, s).scene.intent?.text).toBe("Lights out: Rewrite step 1 to 3 of lens");
+    // Her Mark's words name the step (Words.rewriteBy, 4d item 3); the chassis's "Rewrite step 1 to 3 of lens".
+    expect(screen(g, s).scene.intent?.text).toBe('Lights out: "s1" now asks 3 of lens');
   });
 });

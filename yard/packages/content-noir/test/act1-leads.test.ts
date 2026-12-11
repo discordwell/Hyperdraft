@@ -586,7 +586,7 @@ describe("engine text", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 5 damage to you");
     // Ruling 27 (2026-12-04): the car barn is the motorman's friend's wave's, not the Scene's.
-    expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe("Rewrite step 2 to 5 of key or book");
+    expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe('"Before the next stop" turns into "Off at the car barn" (5 of key or book)');
   });
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");

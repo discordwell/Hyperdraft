@@ -343,7 +343,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(size(s)).toBe(4);
     // The friend's tell says the stop with him, and as he boards the step grows.
     while (screen(s).scene.tell === null) s = end(noir, s, []);
-    expect(screen(s).scene.tell!.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).scene.tell!.text).toBe('1 Goon and 1 Pickpocket come in; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     s = end(noir, s, []);
     expect(onBoard(s)).toContain("the motorman's friend");
     expect(size(s)).toBe(5);
@@ -354,7 +354,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
       const e = enc(c);
       e.enemies = [{ ...e.enemies[0]!, hp: 1 }];
     });
-    expect(screen(s).ifCleared?.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).ifCleared?.text).toBe('1 Goon and 1 Pickpocket come in; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     const after = play(noir, s, 1, enc(s).enemies[0]!.uid);
     expect(onBoard(after)).toEqual(["the motorman's friend", "pickpocket"]);
     expect(screen(after).beats[1]!.steps[0]!.size).toBe(5);

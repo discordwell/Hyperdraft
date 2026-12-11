@@ -325,9 +325,9 @@ const studyRewrite: Example = {
     { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
     { afterEnemyTurn: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "meter", is: 1 }] },
     // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down himself, still feeding the fire.
-    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens' }] },
     endTurn("Snoop"),
-    // The lamps go down: step 1 now takes lens only, and keeps the 1 already on it.
+    // The lamps go down: the search now takes lens only, and keeps the 1 already on it.
     { afterEnemyTurn: [{ check: "case", steps: [[1, 4], [0, 2]] }, { check: "meter", is: 2 }] },
     // Case File shows lens and book; the rewritten step takes the lens, and the book, which no step takes, is lost.
     endTurn("CaseFile"),
