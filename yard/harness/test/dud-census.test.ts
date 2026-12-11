@@ -63,6 +63,13 @@ describe("content.dud-census", () => {
     expect(v.evidence).toMatch(/feeds the run \(LN81\): its pay -0\.20 .* at act 1's end \+3\.00/);
   });
 
+  it("fails a card whose runs end the act with more raises but fewer fights won: the deck did not end the act stronger", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: -0.2, raises: 5, actFights: 3 } : null));
+    const v = await census.run(game, plantLab(ctx, "raises-but-dies", "census", r));
+    expect(codes(v)).toEqual(["content.dud-card"]);
+  });
+
   it("lists a card whose pay changes sign between the players, for the stage to explain, and fails nothing for it", async () => {
     const c = await first();
     const r = await soundCensus(game, "stub", (x, p) => (x === c ? { pay: p === "strongest" ? 0.8 : -0.8 } : null));

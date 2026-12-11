@@ -16,7 +16,7 @@ import type { BotSpec, GameRef, LiftTable } from "@yard/sim";
 import { chunk, seedsOf } from "@yard/sim";
 import type { Difficulty, Game } from "@yard/core";
 import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusPart, CensusRun } from "./census.ts";
-import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreOf, wonOf } from "./census.ts";
+import { CENSUS_DEAD, emptyAgg, goldBy, lostByAct, mergeAgg, pairBy, raisesBy, scoreBy, scoreOf, wonOf } from "./census.ts";
 import type { Pool } from "./pool.ts";
 import type { Est } from "./stats.ts";
 import { moduleScalesOf, scalersOf, touching } from "./scalers.ts";
@@ -203,13 +203,18 @@ export function partsOf(card: ArmResult, dead: ArmResult, asAny: ArmResult | nul
   };
 }
 
-/** LN81: the first act at whose end the card's runs hold more raises than the dead card's, with no more gold left. */
+/**
+ * LN81: the first act at whose end the card's runs hold more raises than the dead card's (the resource it gave, spent),
+ * with no more gold left, and stand no weaker by then (fights won and health). A card whose runs end the act with more
+ * raises and fewer fights won did not leave the deck stronger: more of its runs died before the raises could tell.
+ */
 export function feedsOf(card: ArmResult, dead: ArmResult): CardRead["feeds"] {
   const acts = [...new Set(card.runs.flatMap((r) => r.acts.map((a) => a.act)))].sort((a, b) => a - b);
   for (const a of acts) {
     const raises = pairBy(card, dead, raisesBy(a));
     const gold = pairBy(card, dead, goldBy(a));
-    if (raises.n >= 2 && raises.lo > 0 && gold.lo <= 0) return { act: a, raises, gold };
+    const standing = pairBy(card, dead, scoreBy(a));
+    if (raises.n >= 2 && raises.lo > 0 && gold.lo <= 0 && standing.hi >= 0) return { act: a, raises, gold };
   }
   return null;
 }

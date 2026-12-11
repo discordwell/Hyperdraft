@@ -17,12 +17,12 @@ export const RUNS = 120;
 export const PLAYERS = ["strongest", "expert"] as const;
 
 /** Runs of an arm: a score of `mean` and a spread of one fight, from `seed`; `raises` at act 1's end. */
-export function runsOf(mean: number, seed: number, raises = 2, gold = 50): CensusRun[] {
+export function runsOf(mean: number, seed: number, raises = 2, gold = 50, actFights = 4): CensusRun[] {
   const draw = rng(seed);
   return Array.from({ length: RUNS }, (_, i) => {
     const score = Math.max(0, mean + (draw() + draw() + draw() - 1.5));
     const won = score >= 12;
-    return { seed: 1_000_000 + i, result: won ? "won" : "lost", act: won ? 3 : 2, fights: Math.floor(score), score: Math.round(score * 1000) / 1000, acts: [{ act: 1, raises, gold, hp: 40, maxHp: 80, fights: Math.floor(score / 3) }], bosses: won ? [1, 2, 3] : [1] };
+    return { seed: 1_000_000 + i, result: won ? "won" : "lost", act: won ? 3 : 2, fights: Math.floor(score), score: Math.round(score * 1000) / 1000, acts: [{ act: 1, raises, gold, hp: 40, maxHp: 80, fights: actFights }], bosses: won ? [1, 2, 3] : [1] };
   });
 }
 
@@ -31,7 +31,7 @@ export function aggOf(over: Partial<ArmAgg> = {}, card = ""): ArmAgg {
   return { ...emptyAgg(), fights: 600, first: { [card]: { with: 150, even: 150 } }, dealt: [60, 60, 60, 60, 60, 60].map((x) => x * 100), reach: [100, 100, 100, 100, 100, 100], lengths: [0, 0, 300, 200, 100], ...over };
 }
 
-export type CardPlant = { readonly pay?: number; readonly raises?: number; readonly agg?: Partial<ArmAgg>; readonly asAny?: number };
+export type CardPlant = { readonly pay?: number; readonly raises?: number; readonly actFights?: number; readonly agg?: Partial<ArmAgg>; readonly asAny?: number };
 
 /** The sound census on the game's offered cards; `of(card, player, i)` changes one card's arm for one player. */
 export async function soundCensus(game: Game, gameId: string, of: (card: string, player: string, i: number) => CardPlant | null = () => null): Promise<CensusMeasured> {
@@ -47,7 +47,7 @@ export async function soundCensus(game: Game, gameId: string, of: (card: string,
     offered.forEach((c, i) => {
       const pl = of(c, p, i);
       const pay = pl?.pay ?? 0.5 + (i % 5) * 0.25;
-      arms.push({ arm: arm(p, `card:${c}`, [c]), runs: runsOf(base - 0.5 + pay, 7 + pi, pl?.raises ?? 2), agg: aggOf(pl?.agg ?? {}, c) });
+      arms.push({ arm: arm(p, `card:${c}`, [c]), runs: runsOf(base - 0.5 + pay, 7 + pi, pl?.raises ?? 2, 50, pl?.actFights ?? 4), agg: aggOf(pl?.agg ?? {}, c) });
       if (pl?.asAny !== undefined && pi === 0) arms.push({ arm: arm(p, `card:${c}:dealt-any`, [c], [c]), runs: runsOf(base - 0.5 + pl.asAny, 7 + pi), agg: aggOf() });
     });
   });
