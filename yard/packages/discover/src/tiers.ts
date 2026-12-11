@@ -23,7 +23,7 @@ import { judgeContext } from "./strength.ts";
 import type { Build, FightOut, Gauntlet, Slot } from "./types.ts";
 
 /** Where the tiers read came from: the decks at the second act's boss, or the top where no run reached it. */
-export type TiersFrom = { readonly from: "runs"; readonly runs: number; readonly boards: number; readonly act: number } | { readonly from: "top"; readonly runs: number; readonly act: number };
+export type TiersFrom = { readonly from: "runs"; readonly runs: number; readonly boards: number; readonly act: number } | { readonly from: "top"; readonly runs: number; readonly act: number } | { readonly from: "one-up"; readonly act: number };
 
 /** One tier's reading: every card at that tier in the starter raised to it. */
 export type TierReading = { readonly tier: number; readonly cards: readonly CardStrength[] };
@@ -61,7 +61,7 @@ export async function tiersReached(x: { readonly game: Game; readonly ref: GameR
   const above = (to: number): number[] => Array.from({ length: Math.max(0, to - s) }, (_, i) => s + 1 + i);
   if (top <= s) return { tiers: [], from: { from: "top", runs: 0, act: x.act } };
   // One tier above the starter's is what any upgrade gives: no run need be played to know a run can reach it.
-  if (top === s + 1) return { tiers: [top], from: { from: "top", runs: 0, act: x.act } };
+  if (top === s + 1) return { tiers: [top], from: { from: "one-up", act: x.act } };
   const bosses = new Set(Object.values(x.game.content.cases as Readonly<Record<string, CaseDef>>).filter((c) => c.tier === "boss" && c.act === x.act).map((c) => c.id as string));
   const boards: CaseBoard[] = [];
   if (bosses.size > 0 && x.runs > 0)

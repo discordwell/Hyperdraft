@@ -8,7 +8,7 @@ const f1 = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(1)}`;
 
 export function renderTiers(m: StrengthTiers, judged: readonly { readonly tier: number; readonly judged: ContextJudged }[]): string {
   const L: string[] = [`# Each card at the tiers a run reaches: ${m.game}`, ""];
-  L.push(`${m.difficulty}; the starter's tier ${m.starterTier}, the top ${m.topTier}; ${m.from.from === "runs" ? `the tiers the decks of ${m.from.runs} runs of the strongest player hold at act ${m.from.act}'s boss (${m.from.boards} boards)` : `every tier to the top (no run reached act ${m.from.act}'s boss)`}. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over ${m.fights} fights at full health; content ${m.contentHash}, engine ${m.engineHash}.`, "");
+  L.push(`${m.difficulty}; the starter's tier ${m.starterTier}, the top ${m.topTier}; ${m.from.from === "runs" ? `the tiers the decks of ${m.from.runs} runs of the strongest player hold at act ${m.from.act}'s boss (${m.from.boards} boards)` : m.from.from === "one-up" ? "the one tier above the starter's, which any upgrade reaches" : `every tier to the top (no run reached act ${m.from.act}'s boss)`}. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over ${m.fights} fights at full health; content ${m.contentHash}, engine ${m.engineHash}.`, "");
   if (judged.length === 0) L.push("No tier above the starter's is read: the game raises no card past it.");
   for (const t of judged) {
     const j = t.judged;
