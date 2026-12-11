@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 48.5 of 250 agent-hours planned; 105 model runs (not planned); most: T7 13.4 of 8.9, T3 11.2 of 8.9, T5 7 of 8.9, T4 6 of 8.9, T6 5.5 of 8.9
+Bill: 52.8 of 250 agent-hours planned; 105 model runs (not planned); most: T3 15.5 of 8.9, T7 13.4 of 8.9, T5 7 of 8.9, T4 6 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 71 rows; 62 taken, 9 placed, 0 open, 0 red.
+Late notes: 72 rows; 65 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness n
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
-| T3 | running | 5 | again |  |  |   is stated (13.13 has the reading to match). |
+| T3 | running | 6 | revise |  |  | - DONE. Document: lane docs/yard/delve/mechanic/synthesis.md and synthesis/r5/ (uncommitted). Report |
 | T4 | pending | 4 | again |  | needs T3 | - Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouch |
 | T5 | pending | 8 | again |  | needs T4 | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
 | T7 | pending | 9 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
@@ -44,12 +44,17 @@ Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 3 to the harness, 7 a stage must close, 8 with no stage named, 0 to the owner
+## Open asks: 8 to the harness, 7 a stage must close, 8 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-chassis-words-r6 (to harness, about yard/packages/protocol/src/narrate.ts): Two chassis lines a first-timer met on delve's text screen on Hard (results/T5/r6/p1/player-first-timer-b.md, run seed 10
 - LN70-holder (to harness, about yard/harness/ledger/rows.json): Row LN70 ("A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, a
 - T5-moves-first-turn (to harness, about yard/packages/protocol/src/text.ts): On a fight's first turn, a foe whose intent is unread and whose moves repeat opens on the first of them (delve rule light.or
+- T3-lock-sandbox (to harness, about yard/packages/lock/src/index.ts): Inside a codex exec sandbox (workspace-write) sysctl is not permitted, so the worker lock's machineSlots() falls back to every core
+- T3-filler-partners (to harness, about yard/packages/discover/src/routes.ts): The routes measure's filler (packages/discover/src/routes.ts measureScalers: the pool's cards that are not scalers) holds e
+- T3-greedy-turn (to harness, about yard/packages/sim/src/task.ts): The sim's greedy bot (makeBot bot 'greedy', packages/sim/src/task.ts: SearchBot with its greedy flag) plays exactly the rows its searc
+- T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
+- T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p

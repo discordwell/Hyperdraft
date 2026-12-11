@@ -1,13 +1,13 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 14 of 250 agent-hours planned; 17 model runs (not planned); most: T3 5.7 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T6 1.5 of 8.9, T0 0 of 8.9
+Bill: 17.6 of 250 agent-hours planned; 17 model runs (not planned); most: T3 9.2 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T6 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 27 rows; 20 taken, 7 placed, 0 open, 0 red.
-Lanes: gameplay held by T3, graphics free, words not made yet, harness not made yet.
+Late notes: 32 rows; 22 taken, 10 placed, 0 open, 0 red.
+Lanes: gameplay held by T4, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -15,8 +15,8 @@ Lanes: gameplay held by T3, graphics free, words not made yet, harness not made 
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
 | T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
 | T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | running | 3 | revise |  |  | - Open, for whoever carries on: the pilot's pot on a boss; single finds that read worse than a do-no |
-| T4 | pending | 1 | first |  | needs T3 |  |
+| T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
+| T4 | ready | 1 | first |  |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 10 to the harness, 1 a stage must close, 2 with no stage named, 1 to the owner
+## Open asks: 10 to the harness, 1 a stage must close, 3 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -67,3 +67,4 @@ A stage must close (each blocks that stage's end):
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-pen-screen (to graphics, about docs/yard/beast/style/packet-gloss.md): The fight's screen for beast's mechanic (docs/yard/beast/mechanic/synthesis.md sections 2.4, 2.8 and 11.1), for T7's slice: on
 - T3-pen-cage (to graphics, about docs/yard/beast/style/packet-gloss.md): Adds to T3-pen-screen (beast's mechanic, round 2; docs/yard/beast/mechanic/synthesis.md section 2.8, 'What a caged thing looks l
+- T3-pen-push (to graphics, about docs/yard/beast/style/packet-gloss.md): Adds to T3-pen-screen (beast's mechanic, round 3; docs/yard/beast/mechanic/synthesis.md sections 2.1, 2.3, 2.4 and 2.8). A thing
