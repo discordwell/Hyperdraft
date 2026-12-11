@@ -23,7 +23,7 @@ The lines the builders left for the merge:
 
 ## Defects found and fixed here
 
-Each has a test that failed before the fix and passes after.
+Each has a test that failed before the fix and passes after (the seventh is a test's own fixture).
 
 1. **The scaling gates could not see the third game's cards** (775e43dec, f29bad803, 3f493dddd). `mechanic.scales`
    and `mechanic.scales-said` read only cards with a `mech` table, and only the defining module's statement. A card
@@ -53,6 +53,11 @@ Each has a test that failed before the fix and passes after.
    second job said to start the wait again. A wait started before `advance` has read the job that ended reports that
    job again and exits at once. The line now says to start it once `advance` has read the first job. Test:
    `harness/test/job-wait.test.ts`.
+
+7. **The intake suite failed two tests at the trunk** (8c35c9ff7). `bind.test.ts` gives its probe note the
+   id LN90 and reads every LN90 row and carry entry in copies of the real ledger and carry map. On 2026-12-11 the trunk
+   wrote a real LN90 (the second game's), so both tests read four rows and five stages where they expect three and one.
+   The copies now leave out the real LN90. Both tests failed at the trunk itself and at the merged head, and pass now.
 
 ## 1. The third game's mechanic on a scratch game
 

@@ -83,13 +83,14 @@ Not answered, left open:
   - the gate `mechanic.scales-said`, which reads each scaling card's statement against its own words;
   - the balance read's first screen of at most twelve lines;
   - a note that must say whose it is.
-- **At the check** (`harness-HR-check.md`, defects 1 to 6):
+- **At the check** (`harness-HR-check.md`, defects 1 to 7):
   - the scaling gates read the third game's kind of card;
   - the map key keeps Unknown's own glyph;
   - a fight with no step no longer crashes when soured;
   - the trace gate runs on any game;
   - a caging game's room line says its own verb (`Words.beat`);
-  - `yard wait` tells the session to advance before waiting again.
+  - `yard wait` tells the session to advance before waiting again;
+  - the intake suite's two tests that failed at the trunk once the ledger held a real LN90 pass again.
 
 ## Not built
 
