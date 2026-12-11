@@ -49,7 +49,7 @@ describe("the scaling measure's line, by its controls", () => {
     const plain = new Lab(pool, REF, { fights: fights.map((f) => ({ case: f.case, difficulty: f.difficulty, hp: start.hp })), shuffles: 1, seedBase: 6_501_000, death: 28 }, { bot: { bot: "t2" }, rules: [] });
     const m = await measureScalers({
       game, gameId: "demon", contentHash: contentHash(game.content), difficulty: "hard", stressed: lab, plain, quick, starter, tier: false,
-      census: { scalers: [scaler], unread: [] }, pool: ["jab", "flurry", "duck"], candidates: () => ["flurry"], shape, line: LINE, startsShare: TARGETS["bold.spike-proved"].value, seed: 1, log: () => {},
+      census: { scalers: [scaler], unread: [] }, pool: ["jab", "flurry", "duck"], candidates: () => ["flurry"], shape, line: LINE, startsShare: TARGETS["bold.spike-proved"].value, seed: 1, log: () => {}, drawGrows: false,
     });
     const read: ScalerRead = m.reads[0]!;
     const j = judge({ tool: "discover:routes", game: "demon", line: LINE, contentHash: "", difficulty: "hard", shape, pilot: "t2", fights: ids, census: { scalers: [scaler], unread: [] }, starter: [], base: m.base, reads: m.reads, runs: null }, LINE, 1, TARGETS["bold.spike-proved"].value);

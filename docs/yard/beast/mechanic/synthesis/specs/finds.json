@@ -1,0 +1,97 @@
+{
+ "seeds": 40,
+ "acts": 20,
+ "cfgs": {
+  "act 1": {
+   "labels": [
+    "act 1"
+   ],
+   "decks": [
+    "starter",
+    "+Found You!",
+    "+Steel Bars",
+    "+Take Cover",
+    "+Read Me the Rules",
+    "+Lights Out",
+    "+Hold the Door",
+    "+Squeeze In",
+    "+Head Count",
+    "+Mixed Company",
+    "+A Prize Nobody Asked For",
+    "+Raise the Stakes",
+    "+You Haven't Heard the Prize!",
+    "+A Week Goes By",
+    "+Tally",
+    "+Jump Cut",
+    "+Day One Hundred",
+    "+Turn It Up",
+    "+Hype Man",
+    "+Wait For It",
+    "+Megaphone",
+    "+The Unboxing",
+    "+Crowd Barrier",
+    "+Everybody Back In",
+    "+Room for One More",
+    "+Blank",
+    "+Blank|Blank",
+    "+Blank|Blank|Blank|Blank",
+    "+Blank|Blank|Blank|Blank|Blank|Blank|Blank"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "ACT"
+   ]
+  },
+  "act 2": {
+   "labels": [
+    "act 2"
+   ],
+   "decks": [
+    "starter",
+    "+Found You!",
+    "+Steel Bars",
+    "+Take Cover",
+    "+Read Me the Rules",
+    "+Lights Out",
+    "+Hold the Door",
+    "+Squeeze In",
+    "+Head Count",
+    "+Mixed Company",
+    "+A Prize Nobody Asked For",
+    "+Raise the Stakes",
+    "+You Haven't Heard the Prize!",
+    "+A Week Goes By",
+    "+Tally",
+    "+Jump Cut",
+    "+Day One Hundred",
+    "+Turn It Up",
+    "+Hype Man",
+    "+Wait For It",
+    "+Megaphone",
+    "+The Unboxing",
+    "+Crowd Barrier",
+    "+Everybody Back In",
+    "+Room for One More",
+    "+Blank",
+    "+Blank|Blank",
+    "+Blank|Blank|Blank|Blank",
+    "+Blank|Blank|Blank|Blank|Blank|Blank|Blank"
+   ],
+   "players": [
+    "search"
+   ],
+   "fights": [
+    "moths",
+    "guards",
+    "drain",
+    "chairs",
+    "rats",
+    "eyes",
+    "monitor",
+    "boss"
+   ]
+  }
+ }
+}

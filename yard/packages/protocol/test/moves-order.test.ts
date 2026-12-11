@@ -13,7 +13,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 const DUMMY = Object.keys(scaffold.content.enemies)[0]! as keyof typeof scaffold.content.enemies;
 
 /** The scaffold with its one foe opening on Brace, then Swing and Brace over and over, and the order made public. */
-function withPattern(pattern: (p: PatternDef) => PatternDef, shown = true, relics: readonly RelicDef[] = []): Game {
+function withPattern(pattern: (p: PatternDef) => PatternDef, shown = true, relics: readonly RelicDef[] = [], firstShown = false): Game {
   const dummy = scaffold.content.enemies[DUMMY]!;
   return {
     ...scaffold,
@@ -22,6 +22,7 @@ function withPattern(pattern: (p: PatternDef) => PatternDef, shown = true, relic
       enemies: { ...scaffold.content.enemies, [DUMMY]: { ...dummy, pattern: pattern(dummy.pattern) } },
       relics: Object.fromEntries(relics.map((r) => [r.id, r])),
       ...(shown ? { movesShown: true as const } : {}),
+      ...(firstShown ? { firstMoveShown: true as const } : {}),
     },
   };
 }
@@ -61,6 +62,25 @@ describe("a foe's moves in order in the text game", () => {
     const text = renderObservation(observe(g, newRun(g, { seed: seed(4), difficulty: "regular", relics: [dark.id] })));
     expect(text).toContain("    Moves: Brace once, then Swing, Brace over and over; which is next is not seen");
     expect(text).not.toContain("(next)");
+  });
+
+  it("where the game's rules say a foe opens on its first move, marks it before the foe has moved, unread or not, and none once it has moved unread", () => {
+    // Ask T5-moves-first-turn (delve's rule light.order): a foe opens on the first of its moves, so before it has moved
+    // its next move is known from the order alone, though the dark hides its intent.
+    const dark: RelicDef = { id: relicId("scaffold_dark"), name: "Dark", rarity: "common", passives: { triggers: [], statics: [{ mod: "hideIntents" }] } };
+    for (const pattern of [opening, (p: PatternDef): PatternDef => p]) {
+      const g = withPattern(pattern, true, [dark], true);
+      let state = newRun(g, { seed: seed(4), difficulty: "regular", relics: [dark.id] });
+      const first = renderObservation(observe(g, state));
+      expect(first).toContain(pattern === opening ? "    Moves: Brace (next) once, then Swing, Brace over and over\n" : "    Moves: Swing (next), Brace over and over\n");
+      const end = legalActions(g, state).find((l) => l.action.t === "endTurn")!;
+      const r = step(g, state, end.action);
+      if (!r.ok) throw new Error("refused");
+      state = r.state;
+      const second = renderObservation(observe(g, state));
+      expect(second).toContain("; which is next is not seen");
+      expect(second).not.toContain("(next)");
+    }
   });
 
   it("shows a foe that lost its move at the one after it, since the order runs on", () => {

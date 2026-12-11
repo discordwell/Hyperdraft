@@ -1,0 +1,32 @@
+// The probe pack's statuses (T4 unit pack; synthesis 7.5, 11.1): the two the pen writes, each a behaviour from core's
+// list (core statuses.ts).
+//
+// - Shaken: a thing at half its nerve or more hits a quarter softer (core's `dealsLess` at the content's `shakenBps`,
+//   7500). It never ticks: the pen sets and clears it by each thing's Fright, at a turn's start and again at the press.
+// - Riled: a thing a burst lets out hits half again as hard that turn (`hitBonus`, stacks of half its shown hit, set by
+//   the pen's port). It drops at the end of its side's turn.
+//
+// Hype and Hiding are the pen's own counts, not statuses (7.5: they have no behaviour of their own). Jumpy, Jitters and
+// Netted come with A3's cards that apply them.
+//
+// The classic Grit, Exposed and Bleeding follow, applied by nothing in this game: the turn search's leaf still reads a
+// unit's statuses by the classic four's keys (packages/sim/src/eval.ts `statusValue`), and a table without one makes
+// every leaf value NaN, where the greedy and searching players lose every fight in a turn (ask T4-leaf-statuses).
+// Shaken is this game's own under the classic key. Nothing puts Bleeding on a thing, which the pen's check holds
+// (pen/data.ts `penCheck`).
+
+import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES } from "../../../packages/core/src/index.ts";
+import { RILED, SHAKEN } from "./keys.ts";
+
+const OWN: readonly StatusDef[] = [
+  // Each note opens with its status's name, so two notes under one thing can be told apart.
+  { id: SHAKEN, behaviour: "dealsLess", ticks: "never", name: "Shaken", note: "Shaken: at half its nerve or more, it hits a quarter softer" },
+  { id: RILED, behaviour: "hitBonus", ticks: "sideEnd", name: "Riled", note: "Riled: the pen burst, and it hits half again as hard this turn" },
+];
+
+/** The game's status table: the pen's two, then the classic keys the search's leaf reads. */
+export const STATUSES: StatusTable = [...OWN, ...CLASSIC_STATUSES.filter((d) => !OWN.some((o) => o.id === d.id))];
+
+/** The pen's own statuses, before the leaf's stand-ins. */
+export const OWN_STATUSES: readonly StatusDef[] = OWN;

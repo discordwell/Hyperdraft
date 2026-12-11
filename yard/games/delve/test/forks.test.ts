@@ -1,7 +1,8 @@
 // The forks' runner (players/forks.ts, record.ts, measures.ts, decks.ts) and the job that runs it (bible/forks.json's
 // `job`). The measures are read on made-up records, so each count is checked against its definition in sim.ts and
 // forks.json without playing a fight; the arms are applied to the course's and the noise's tunings as the pack states
-// them; and the last block plays one fight of the pack through the recorder.
+// them; one fight of the pack is played through the recorder; and each whole-run fork (T4 round 4) runs through the
+// chunk command on one seed (players/runs.ts has its own tests in runs.test.ts).
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -15,13 +16,18 @@ import { FOE_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
 import { STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
-import type { CourseCardData, CourseState } from "../mechanics/types.ts";
-import { deckFor, swapped } from "../players/decks.ts";
-import type { Unit } from "../players/forks.ts";
-import { FORKS_FILE, ORE_POLICIES, POPULATIONS, applySets, armGame, fightsOf, forged, oreAt, playUnit, playUnits, readForks, withoutWallAndLight } from "../players/forks.ts";
+import type { CourseCardData, CourseState, Road } from "../mechanics/types.ts";
+import { ROADS } from "../mechanics/types.ts";
+import { SEEDS } from "../content/seeds.ts";
+import { deckFor, seedDeck, swapped } from "../players/decks.ts";
+import type { FightUnit } from "../players/forks.ts";
+import { FORKS_FILE, ORE_POLICIES, POPULATIONS, applySets, armGame, fightsOf, forged, playUnit, playUnits, readForks, runChunk, withoutWallAndLight } from "../players/forks.ts";
+import type { RunFight, WorkRecord } from "../players/runs.ts";
+import { STRONG, STRONG_ORE, oreAt } from "../players/runs.ts";
 import * as M from "../players/measures.ts";
 import type { ActRecord, FightRecord, OrderCard, TurnRecord } from "../players/record.ts";
 import { arrivalsIn, courseData, courseFacts, ordersOf } from "../players/record.ts";
+import { workRules } from "../mechanics/course/data.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
@@ -242,6 +248,16 @@ describe("the decks (sim.ts deckFor, in the kinds' words)", () => {
     expect(() => deckFor("brawler", "fell", 1)).toThrow(/no deck "brawler"/);
     expect(() => deckFor("starter+whet", "fell", 1)).toThrow(/no card kind "whet"/);
   });
+
+  it("a road's deck for a whole run: the starter, then its first-morning seed, each at the starter's tier", () => {
+    for (const s of SEEDS) expect(seedDeck(s.road, 1), s.road).toEqual([...STARTER, ...s.cards].map((key) => ({ key, tier: 1 })));
+    expect(seedDeck("mason", 1).at(-1)).toEqual({ key: "fold", tier: 1 });
+    expect(() => seedDeck("lode" as Road, 1)).toThrow(/no first-morning seed for the road "lode"/);
+  });
+
+  it("the work rules the recorders read carry the starter's tier, above which an edge is worked", () => {
+    expect(workRules(pack, "fell").starterTier).toBe(pack.content.tuning.starterTier);
+  });
 });
 
 describe("bible/forks.json and its job", () => {
@@ -249,18 +265,27 @@ describe("bible/forks.json and its job", () => {
     expect(Object.keys(POPULATIONS).sort()).toEqual(forks.map((f) => f.id).sort());
   });
 
-  it("the job parses as T5 reads it, and runs each arm of each fork once, through players/forks.ts", () => {
+  // T4 round 4: a whole-run fork's arm plays 200 seeds in ten chunks of 20, so an arm is no longer one chunk.
+  it("the job parses as T5 reads it, and runs each arm of each fork through players/forks.ts, its chunks on seeds from 0 with no gap and no overlap", () => {
     const job = parseSpec(forksJob(raw, "forks.json").job, "forks.json");
     const arms = forks.flatMap((f) => f.arms.map((a) => `${f.id}/${a.name}`));
     expect(job.arms).toBe(arms.length);
-    const ran = job.chunks.map((c) => {
+    const ranges = new Map<string, [number, number][]>();
+    for (const c of job.chunks) {
       const cmd = c.cmd ?? job.cmd ?? [];
       expect(cmd.slice(0, 2)).toEqual(["node", "games/delve/players/forks.ts"]);
       expect(cmd).toEqual(expect.arrayContaining(["--pool", "dev", "--from", "{from}", "--to", "{to}", "--workers", "{workers}", "--out", "{out}"]));
-      return `${cmd[cmd.indexOf("--fork") + 1]}/${cmd[cmd.indexOf("--arm") + 1]}`;
-    });
-    expect(ran.sort()).toEqual([...arms].sort());
-    for (const c of job.chunks) expect((c.to ?? 0) - (c.from ?? 0)).toBeGreaterThan(0);
+      const arm = `${cmd[cmd.indexOf("--fork") + 1]}/${cmd[cmd.indexOf("--arm") + 1]}`;
+      expect((c.to ?? 0) - (c.from ?? 0), c.id).toBeGreaterThan(0);
+      ranges.set(arm, [...(ranges.get(arm) ?? []), [c.from ?? 0, c.to ?? 0]]);
+    }
+    expect([...ranges.keys()].sort()).toEqual([...arms].sort());
+    for (const [arm, rs] of ranges) {
+      const sorted = [...rs].sort((a, b) => a[0] - b[0]);
+      expect(sorted[0]![0], arm).toBe(0);
+      sorted.slice(1).forEach(([from], i) => expect(from, arm).toBe(sorted[i]![1]));
+    }
+    for (const f of WHOLE_RUN_FORKS) for (const a of forks.find((x) => x.id === f)!.arms) expect(ranges.get(`${f}/${a.name}`)?.at(-1)?.[1], `${f}/${a.name}`).toBe(200);
   });
 
   // Regression (T4 r2, LN26): dig-price waited on X4b's value and hub, and its chunks wrote "none: it waits".
@@ -361,7 +386,7 @@ describe("one fight of the pack, played and recorded", () => {
     if (pop === undefined) throw new Error("fell-turn has no population");
     const first = fightsOf(pack, "fell")[0];
     expect(first).toBeDefined();
-    const unit: Unit = { kind: "fight", place: "fell", caseId: first!.id, deck: "starter", control: "as-it-is", seed: seedsOf("dev", 1)[0]!, pair: "starter" };
+    const unit: FightUnit = { kind: "fight", place: "fell", caseId: first!.id, deck: "starter", control: "as-it-is", seed: seedsOf("dev", 1)[0]!, pair: "starter" };
     // The greedy player keeps the test fast; the record is the same code the reference player's is.
     const seat = { game: pack, botGame: pack, bot: makeBot(pack, { bot: "greedy" }), params: botOptions({ bot: "t2" }).t2, probes: { order: true, beam: false } };
     const r = playUnit(seat, { name: "as-it-is" }, unit) as FightRecord;
@@ -436,14 +461,14 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
 
   // Regression (T4 r2 verifier, break F5): a deck's four policies must meet the same shuffles, or T5 reads luck as price.
   it("every policy of a deck and seed plays the same fights: one pair key", () => {
-    const units = pop.units(pack, [7, 8]);
+    const units = pop.units(pack, [7, 8]) as FightUnit[];
     expect(units).toHaveLength(2 * 3 * 4 * ORE_POLICIES.length);
     for (const u of units) expect(units.filter((v) => v.seed === u.seed && v.place === u.place && v.deck === u.deck).map((v) => v.pair)).toEqual(ORE_POLICIES.map(() => u.deck));
   });
 
   // The engine's greedy player reads the same leaf as the reference player, and plays a Fell act in a tenth of a second.
   const GREEDY = { bot: "greedy" } as const;
-  const fellAct = (control: string, seed: number): Unit => ({ kind: "act", place: "fell", caseId: null, deck: "edge", control, seed, pair: "edge" });
+  const fellAct = (control: string, seed: number): FightUnit => ({ kind: "act", place: "fell", caseId: null, deck: "edge", control, seed, pair: "edge" });
 
   // Regression (T4 r2 verifier, break F1): a policy's price never reached the player, so the four policies played one.
   it("each policy reaches the player: over three Fell acts the player that prices ore at nothing digs less than the one that prices it twice", () => {
@@ -470,5 +495,160 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
     expect(tiers).toBeGreaterThan(0);
     const bare = playUnits(pack, { ...pop, forge: false }, [fellAct("ore-twice", 1)], GREEDY) as ActRecord[];
     for (const f of bare[0]!.fights) expect([f.forge, f.deckTiers]).toEqual([null, bare[0]!.fights[0]!.deckTiers]);
+  });
+});
+
+// ---- the whole-run forks (T4 round 4: mason-blow, temper-step, light-room) ----------------------------------------
+
+const WHOLE_RUN_FORKS = ["mason-blow", "temper-step", "light-room"] as const;
+
+describe("the whole-run forks' measures on made-up runs", () => {
+  const work = (o: Partial<WorkRecord> = {}): WorkRecord => ({ stood: {}, beside: {}, walls: 0, row: ["pick"], laid: 1, worked: 0, free: 4, widths: 1, layable: 1, held: false, ...o });
+  const rf = (o: Partial<RunFight> = {}): RunFight => ({ fight: "delve_fight_1", name: "Wolves", act: 1, boss: false, won: true, stalled: false, hpStart: 70, hpEnd: 60, noise: 2, dealt: {}, deck: [], works: [work()], ...o });
+  const run = (road: Road, won: boolean, fights: readonly RunFight[] = [rf()], o: Partial<M.ForkRun> = {}): M.ForkRun => ({
+    road, seed: 1, result: won ? "won" : "lost", actsCleared: fights.filter((f) => f.boss && f.won).length, fights, granted: [], raised: [], taken: [], deck: road, control: "as-it-is", ...o,
+  });
+
+  it("each card's road: the cairn road's Drive Home and Cairn, the mason's Fold, walls and Topple, the smith's Temper, Hone and edges; none for the rest", () => {
+    expect(["drive", "cairn", "fold", "wall", "topple", "temper", "hone", "pick", "mattock", "chisel", "sledge"].map(M.roadOfKind)).toEqual(["cairn", "cairn", "mason", "mason", "mason", "edge", "edge", "edge", "edge", "edge", "edge"]);
+    expect(["lightroom", "lode", "brace", "swing", "lamp", "delve_rubble", "other"].map(M.roadOfKind)).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("damage shares: by card and by road, the largest first; health no card's fire took is other's", () => {
+    const d = M.damageShares([run("mason", true, [rf({ dealt: { wall: 50, fold: 20, drive: 10 } }), rf({ dealt: { wall: 10, other: 10 } })])]);
+    expect(d).toEqual({ health: 100, cards: { wall: 0.6, fold: 0.2, drive: 0.1, other: 0.1 }, roads: { mason: 0.8, cairn: 0.1, other: 0.1 } });
+    expect(Object.keys(d.cards)).toEqual(["wall", "fold", "drive", "other"]);
+  });
+
+  it("mason-blow: (a) the mason's runs won; (b) its Works at three walls or more that lay nothing; (c) its lead over the larger rival on the same seeds", () => {
+    const height = (laid: number) => work({ walls: 3, laid, row: laid === 0 ? [] : ["pick"] });
+    const runs = [
+      run("mason", true, [rf({ works: [work({ walls: 2, laid: 0, row: [] }), height(0), height(1), height(0)], dealt: { wall: 30, fold: 10 } })]),
+      run("mason", false, [rf({ works: [work({ walls: 4, laid: 0, row: [] })] })]),
+      run("cairn", true), run("cairn", false),
+      run("edge", false), run("edge", false),
+    ];
+    const m = M.masonBlow(runs);
+    expect([m.a, m.b, m.c, m.worksAtHeight]).toEqual([0.5, 0.75, 0, 4]);
+    expect(m.roads.mason).toMatchObject({ runs: 2, won: 0.5, actsClearedMean: 0, ownShare: 1 });
+    expect(m.roads.cairn).toMatchObject({ runs: 2, won: 0.5, ownShare: null });
+    expect(M.masonBlow(runs.filter((r) => r.road !== "edge")).c).toBeNull();
+  });
+
+  it("temper-step: (a) the smith's runs won; (b) each boss felled on its fight's first Work over all the smith's runs; (c) noise an act by road", () => {
+    const boss = (act: number, works: number, won = true) => rf({ fight: `boss${act}`, name: `Boss ${act}`, act, boss: true, won, works: Array.from({ length: works }, () => work()) });
+    const smith = [
+      run("edge", true, [rf({ noise: 3 }), boss(1, 1), rf({ act: 2, noise: 5 }), boss(2, 2), boss(3, 1)]),
+      run("edge", false, [rf({ noise: 1 }), boss(1, 3, false)]),
+      run("edge", false, [rf({ noise: 2 })]),
+    ];
+    const m = M.temperStep([...smith, run("cairn", true, [rf({ noise: 10 })])]);
+    expect(m.a).toBe(0.3333);
+    expect(m.b).toEqual({ "1": { boss: "Boss 1", firstWork: 0.3333, reached: 2 }, "2": { boss: "Boss 2", firstWork: 0, reached: 1 }, "3": { boss: "Boss 3", firstWork: 0.3333, reached: 1 } });
+    // Noise an act: the smith's first act heard 3 + 2, 1 + 2 and 2; its second 5 + 2; its third 2.
+    expect(m.c.edge).toEqual({ byAct: { "1": 3.3333, "2": 7, "3": 2 }, mean: 3.8 });
+    expect(m.c.cairn).toEqual({ byAct: { "1": 10 }, mean: 10 });
+    expect(m.c.mason).toEqual({ byAct: {}, mean: null });
+    // Every road's row prints its own bosses felled on a first Work (LN84).
+    expect(m.roads.edge.bossFirstWork).toEqual({ "1": 0.3333, "2": 0, "3": 0.3333 });
+    expect(m.roads.cairn.bossFirstWork).toEqual({});
+  });
+
+  // The T4 r4 verifier's break M2: a boss fight that ends on its first Work with Wren fallen is no fall of the boss.
+  it("temper-step: a boss fight lost on its first Work is not a boss felled on its first Work", () => {
+    const lost = rf({ fight: "boss1", name: "Boss 1", act: 1, boss: true, won: false, works: [work()] });
+    const m = M.temperStep([run("edge", false, [lost])]);
+    expect(m.b).toEqual({ "1": { boss: "Boss 1", firstWork: 0, reached: 1 } });
+    expect(m.roads.edge.bossFirstWork).toEqual({ "1": 0 });
+  });
+
+  it("light-room, by road and paired by seed: (a) won with it less without; (b) held blocks in the Works it stood through; (c) its share of the health", () => {
+    const W = "with-light-the-room";
+    const WO = "without-light-the-room";
+    const standing = (held: boolean) => work({ beside: { lightroom: 1 }, held });
+    const runs = [
+      run("cairn", true, [rf({ works: [work({ held: true }), standing(true), work({ stood: { lightroom: 1 }, held: false })], dealt: { drive: 75, lightroom: 25 } })], { seed: 1, control: W }),
+      run("cairn", true, [rf()], { seed: 2, control: W }),
+      run("cairn", false, [rf()], { seed: 1, control: WO }),
+      run("cairn", true, [rf()], { seed: 2, control: WO }),
+      ...(["mason", "edge"] as const).flatMap((road) => [run(road, false, [rf()], { control: W }), run(road, true, [rf()], { control: WO })]),
+    ];
+    const m = M.lightRoom(runs, "lightroom", W, WO);
+    expect(m.roads.cairn).toEqual({ runs: [2, 2], a: 0.5, won: { with: 1, without: 0.5, gained: 1, lost: 0 }, b: 0.5, worksAfter: 2, c: 0.25 });
+    expect(m.roads.mason).toMatchObject({ a: -1, b: null, worksAfter: 0, c: null });
+    expect(m.aSum).toBe(-1.5);
+  });
+});
+
+describe("the whole-run forks' populations", () => {
+  it("every road, arm and control plays the same seeds: the pool's own, for the population's plans", () => {
+    for (const id of WHOLE_RUN_FORKS) {
+      const pop = POPULATIONS[id]!;
+      const units = pop.units(pack, [7, 8]);
+      expect(units.every((u) => u.kind === "run"), id).toBe(true);
+      expect(units, id).toHaveLength(2 * ROADS.length * pop.controls.length);
+      for (const s of [7, 8]) expect(units.filter((u) => u.seed === s).map((u) => `${u.deck}/${u.control}`).sort(), id).toEqual(ROADS.flatMap((r) => pop.controls.map((c) => `${r}/${c.name}`)).sort());
+      for (const u of units) expect(pop.plans?.[u.deck]?.road, id).toBe(u.deck);
+      expect([pop.player, pop.hard], id).toEqual(["strong", true]);
+    }
+  });
+
+  it("each road from its seed with two of its kind after fights 3 and 6 won; the smith works two edges at most, and every edge in temper-step", () => {
+    const after = (id: string, road: Road) => POPULATIONS[id]!.plans![road]!;
+    for (const id of WHOLE_RUN_FORKS) {
+      expect(after(id, "cairn").grants, id).toEqual([{ kind: "cairn", after: 3 }, { kind: "cairn", after: 6 }]);
+      const topple = id === "mason-blow" ? [{ kind: "topple", after: 6 }] : [];
+      expect(after(id, "mason").grants, id).toEqual([{ kind: "wall", after: 3 }, { kind: "wall", after: 6 }, ...topple]);
+      expect(after(id, "edge").grants, id).toEqual([]);
+      expect(after(id, "edge").workedCap, id).toBe(id === "temper-step" ? null : 2);
+    }
+  });
+
+  // The card each road switch is read by (course/work.ts). An arm that sets one plays as as-decided unless a deck of its
+  // population holds that card: mason-blow's topple-fold did, while the mason was granted walls alone (T4 round 4).
+  const READ_BY: Readonly<Record<string, string>> = { foldFresh: "fold", foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
+  it("every whole-run arm's switch is read by a card some deck of its population holds, so no arm plays as as-decided by construction", () => {
+    for (const id of WHOLE_RUN_FORKS) {
+      const pop = POPULATIONS[id]!;
+      const held = new Set<string>([
+        ...STARTER,
+        ...SEEDS.flatMap((s) => [...s.cards, ...pop.plans![s.road]!.grants.map((g) => g.kind)]),
+        ...pop.controls.flatMap((c) => (c.grants ?? []).map((g) => g.kind)),
+      ]);
+      for (const arm of forks.find((f) => f.id === id)!.arms)
+        for (const path of Object.keys(arm.sets)) {
+          const key = /^tuning\.mech\.course\.(\w+)$/.exec(path)?.[1];
+          const kind = key === undefined ? /^cards\.delve_(\w+)\./.exec(path)?.[1] : READ_BY[key];
+          expect(kind !== undefined && held.has(kind), `${id} ${arm.name}: ${path}`).toBe(true);
+        }
+    }
+  });
+
+  it("light-room's card is given after the third fight won, to the control that holds it alone", () => {
+    expect(POPULATIONS["light-room"]!.controls.map((c) => [c.name, c.grants ?? []])).toEqual([["without-light-the-room", []], ["with-light-the-room", [{ kind: "lightroom", after: 3 }]]]);
+  });
+
+  it("the strong player plays them: the searching player at a beam of 60, its ore at three times the leaf's price", () => {
+    expect(STRONG).toEqual({ bot: "t2", t2: { beam: 60 } });
+    expect(STRONG_ORE).toBe(3);
+  });
+
+  // An arm runs once on one seed through the chunk command (forks.json's lookup, the arm's sets, the population, the
+  // measure), by the greedy player: a whole greedy run takes about a quarter of a second, the strong player's about half.
+  const once = async (id: (typeof WHOLE_RUN_FORKS)[number], arm: string): Promise<void> => {
+    const r = await runChunk(id, arm, "dev", 0, 1, 1, "regular", { bot: "greedy" });
+    expect([r.fork, r.arm, r.n, r.difficulty], `${id} ${arm}`).toEqual([id, arm, ROADS.length * POPULATIONS[id]!.controls.length, "hard"]);
+    const m = r.measures as Record<string, unknown>;
+    if (id === "light-room") expect(Object.keys((m as { roads: object }).roads).sort(), `${id} ${arm}`).toEqual([...ROADS].sort());
+    else expect(m, `${id} ${arm}`).toHaveProperty("a");
+  };
+
+  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 60_000 }, async () => {
+    for (const id of WHOLE_RUN_FORKS) await once(id, "as-decided");
+  });
+
+  // The sweep over every arm (45 greedy runs, about 8 s): pnpm game:soak runs it, pnpm game its sample above.
+  it("every arm of each whole-run fork runs once on one seed through players/forks.ts", { tags: ["sweep"], timeout: 300_000 }, async () => {
+    for (const id of WHOLE_RUN_FORKS) for (const arm of forks.find((f) => f.id === id)!.arms) await once(id, arm.name);
   });
 });

@@ -1,0 +1,21 @@
+# T3 r5 p0 draft-2 notes
+
+- 2026-12-10: started. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T3/r5/p0/draft-2.
+- Late notes read at start: LN1..LN71 (587 lines). T3 rows: LN2, LN3, LN10, LN17, LN19, LN20, LN50, LN51, LN52, LN53, LN62, LN71. Send-back: LN44, LN70.
+- Reading: LN48/LN50/LN71 say the course's rules stand; this round renames to the new world and redoes the scaling (Drive Home's count; mason's and Temper's routes win whole runs on Hard).
+- Copy at scratch/copy (lane b466a9722), switches in course module (driveCounts, spikeCount, foldPer, temperPer, foldStack, spikeLeaf, foldSelf, temperSelf, foldViaWalls, spikeLook; env DRAFT2_COURSE, DRAFT2_FELL). Whole runs: probe/run.sh, pol.sh, given.sh; dmg.py, taken.py.
+- As built (100 dev seeds, strong player): bare 30% wins, DH 60% of damage; cairn policy 13%, mason 25%, temper 2%. Given Temper+2 Hones 3%, Fold+2 walls 10%, 2 Cairns 26%.
+- Finding: turn-growth spikes read self-starting in the measure's long fights (Temper 8.07, Fold 5.15 alone) yet lose whole runs (fights last 2-5 Works). Same cause both ways: the number counts Works.
+- DH counting Cairns only (no self): bare 0%, Act 1 66% (dies at Tor). DH counting itself+Cairns: bare 43% (forge-DH-first line stays dominant).
+- Pilot (t2 beam 60) never lays Temper/Hones with 0 partners priced (trace); with lookahead it overbuilds and Act 1 collapses (gT 8%, gF 22%).
+- Meadow size z85 (foes but Tor hp 0.85 hits 1.0, wolf hit 1; Tor hp 0.8 hit 1.1): bare starter Act 1 97% under DH-counts-Cairns.
+- Routes measure t2 (Temper per 2 self stacking; Fold 2M a point via drystone walls, non-stacking; DH Cairns): DH arranged 1.08/1.18/13.77; Fold arranged 1.18/1.94/12.60; Temper self-starting 2.86 (2 copies)/2.51 filler. 2 separate arranged routes.
+- Whole runs, given key cards: Temper needs per>=3 with self for Act 2 >45%; Fold dies at Lamp-eaters (reach) and the Mason. Ring off: Fold Act 1 72->100.
+- Launched routes p10: Temper per 2 self non-stacking.
+- Decided package D3: DH counts Cairns (1,3,6,10 x M); Fold = rising(drystone walls), 2M at its tier a point, strikes through drystone walls only, a wall first standing strikes too, Folds don't add; Temper = rising(itself + Hones) x 2 tiers, Tempers don't add; meadow z85; ring kept; leaf prices the new counts only.
+- Routes measure D3: DH arranged 1.08/1.18/13.77; Fold arranged 1.21/1.97/14.41; Temper self-starting 2.23/2.51[2.33,2.68]/12.66; 2 separate arranged routes. Temper at 1 tier a point: 1.02/1.19, no partners (dead).
+- Whole runs D3 (200 dev): bare 0% (Act1 97.5); cairn 16% (DH 52%); mason 6.5% (mason 55% of damage in wins, DH 4%); temper 0% (Act2 13%). Given: C 24.5%, F 4.5%, T 0%.
+- Sim players Act 1 Hard 200 dev: random 0/0, newcomer 68.0->74.5, expert 69.5->88.0. First minute (20 dev): a 46.2->35.4 (under LN30's line), b 4.6->4.2.
+- Writing doc and report now.
+- Wrote docs/yard/delve/mechanic/draft-2.md (lane, uncommitted) and run/results/T3/r5/p0/draft-2.md. As built 200 dev: bare 33.5%, cairn 36.0%, mason 28.5% (DH 45% of wins' damage), edge 3.5%.
+- Late notes at last read: LN1..LN71. Done.

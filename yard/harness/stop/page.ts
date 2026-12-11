@@ -3,7 +3,7 @@
 // and dark. No script, style, font or picture is fetched: everything is inside the file.
 
 import type { Decision } from "../run/decisions.ts";
-import { balanceParts } from "./balance.ts";
+import { THE_REST, balanceGlance, balanceParts } from "./balance.ts";
 import type { StopData } from "./read.ts";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -38,6 +38,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
 section h2{margin:0 0 10px;font-size:18px}
 section p{margin:6px 0}
 .muted{color:var(--muted)}
+.indent{margin:2px 0 2px 1.5em}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px}
 .card a.go{display:inline-block;background:var(--accent);color:var(--panel);padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:600}
@@ -126,13 +127,16 @@ function play(d: StopData): string {
 
 /**
  * The balance read of the owner's recorded runs (BRIEF 5.23, 5.24; balance.ts), in plain words and few numbers: a
- * reading, never a gate. Its ids and files are in the maintainer's part.
+ * reading, never a gate. Its first screen shows, and the rest is folded behind it (harness unit HR-C: the owner reads
+ * by eye and wants few words). Its ids and files are in the maintainer's part.
  */
 function yourPlay(d: StopData): string {
   const p = d.yourPlay;
   if ("missing" in p) return section("your-play", "Your play", `<p class="muted">${esc(p.missing)}</p>`);
-  const parts = balanceParts(p, { ids: false });
-  return section("your-play", "Your play", `<p class="muted">Your recorded runs, read. A reading, not a gate.</p>${parts.map((x) => `<h3>${esc(x.title)}</h3>${list(x.lines.map(esc), "")}`).join("")}`);
+  const glance = balanceGlance(p).map((l) => (l.startsWith("  ") ? `<p class="indent">${esc(l.trim())}</p>` : `<p>${esc(l)}</p>`)).join("");
+  const parts = p.runs.length === 0 && p.refused.length === 0 ? [] : balanceParts(p, { ids: false });
+  const rest = parts.length === 0 ? "" : `<details><summary>${esc(THE_REST)}</summary>${parts.map((x) => `<h3>${esc(x.title)}</h3>${list(x.lines.map(esc), "")}`).join("")}</details>`;
+  return section("your-play", "Your play", `${glance}${rest}`);
 }
 
 /** What the owner's parts leave out for the maintainer (ids, files, a speaker's workshop id), folded shut. */

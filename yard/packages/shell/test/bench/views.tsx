@@ -12,7 +12,8 @@ import { Fight, fireKey } from "./fight.tsx";
 /** The bench's model as the template's: the chassis's observation and view, and the chassis's own legal actions. */
 export function asTemplate(m: Model): TModel {
   const legal = m.legal.flatMap((l): Legal<TShape>[] => (l.action.t === "inner" ? [{ key: l.key, action: l.action.action }] : []));
-  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, shell: m.shell };
+  // No scene: the bench's run is no map's, and it draws no panel over its pages.
+  return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, shell: m.shell };
 }
 
 /** A template page drawn on the bench's model; what it sends (an action by its key, a drawer, the title) is the same. */

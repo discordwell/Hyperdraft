@@ -4,8 +4,12 @@
 //
 // A share with nothing under it is null, never 0: "no dig was made" is not "no dig was made on a winning turn".
 
-import type { Place } from "../mechanics/types.ts";
+import type { Kind } from "../mechanics/course/kinds.ts";
+import { KINDS } from "../mechanics/course/kinds.ts";
+import type { Place, Road } from "../mechanics/types.ts";
+import { ROADS } from "../mechanics/types.ts";
 import type { ActRecord, FightRecord, TurnRecord } from "./record.ts";
+import type { RunRecord, WorkRecord } from "./runs.ts";
 
 /** forks.json's comparator for order and for the wider beam: "by 5 of Wren's health at the leaf". */
 export const GAP_HP = 5;
@@ -40,11 +44,14 @@ export const budgetTurn = (t: TurnRecord): boolean => !t.standing && !t.builds &
 /** The chosen order beats an order of the same cards taken at random (the mean over every order) by GAP_HP or more. */
 export const orderBeatsRandom = (t: TurnRecord): boolean => t.order !== null && t.order.chosen - t.order.mean >= GAP_HP;
 
-/** Every free block filled and cards left in hand. */
-export const blocksBind = (t: TurnRecord): boolean => t.widths >= t.free && t.layable > t.laid;
+/** What a row took against what the turn offered: the blocks free and the row's, the cards the course could lay and those laid. */
+type RowCounts = Pick<TurnRecord, "free" | "widths" | "layable" | "laid">;
+
+/** Every free block filled and cards left in hand: a card held for want of a block. */
+export const blocksBind = (t: RowCounts): boolean => t.widths >= t.free && t.layable > t.laid;
 
 /** A free block left empty for want of a card: every card the course can lay was laid. */
-export const handShort = (t: TurnRecord): boolean => t.widths < t.free && t.layable === t.laid;
+export const handShort = (t: RowCounts): boolean => t.widths < t.free && t.layable === t.laid;
 
 /** The chosen row is within GAP_HP of the best row the wider beam finds. */
 export const beamWithin = (t: TurnRecord): boolean => t.beam !== null && t.beam.chosen >= t.beam.wide - GAP_HP;
@@ -212,4 +219,149 @@ export function digPrice(acts: readonly ActRecord[], policies: readonly string[]
       return [p as Place, { policies: rows, best: { policy: best.policy, oreShare: best.oreShare, clearedLessNone: less } }];
     }),
   );
+}
+
+// ---- the whole-run forks (T4 round 4: mason-blow, temper-step, light-room; synthesis 16.4) ------------------------
+
+/** A whole run as a fork's chunk played it: its record, the plan it was played on (`deck`) and its control. */
+export type ForkRun = RunRecord & { readonly deck: string; readonly control: string };
+
+const wonRun = (r: RunRecord): boolean => r.result === "won";
+
+/**
+ * The road whose cards a kind is (synthesis 2.4): the cairn road's Drive Home and Cairn, the mason's Raise the Fold,
+ * Drystone Wall and Topple, the smith's Temper, Hone and edges. Null for every other card.
+ */
+export function roadOfKind(key: string): Road | null {
+  const k = (KINDS as Readonly<Record<string, Kind | undefined>>)[key];
+  if (k === undefined) return null;
+  const d = k.course;
+  if (d.kind === "edge" || d.arch === "edge") return "edge";
+  if (d.arch === "mason" || d.feeds === "wall") return "mason";
+  if (d.arch === "cairn" || d.feeds === "cairn") return "cairn";
+  return null;
+}
+
+/** The health runs took off foes, by kind. */
+function dealtBy(runs: readonly RunRecord[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of runs) for (const f of r.fights) for (const [k, n] of Object.entries(f.dealt)) out.set(k, (out.get(k) ?? 0) + n);
+  return out;
+}
+
+/** Each card's share of the health runs took off foes, the largest first, and each road's ("other": a card of no road, or health no card's fire took). */
+export function damageShares(runs: readonly RunRecord[]) {
+  const by = dealtBy(runs);
+  const total = [...by.values()].reduce((a, n) => a + n, 0);
+  const roads = new Map<string, number>();
+  for (const [k, n] of by) roads.set(roadOfKind(k) ?? "other", (roads.get(roadOfKind(k) ?? "other") ?? 0) + n);
+  const shares = (m: Map<string, number>) => Object.fromEntries([...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, share(n, total)]));
+  return { health: total, cards: shares(by), roads: shares(roads) };
+}
+
+/** A boss felled on its fight's first Work. */
+const firstWork = (f: RunRecord["fights"][number]): boolean => f.boss && f.won && f.works.length === 1;
+
+/** By act, the share of the runs in which that act's boss fell on its fight's first Work (LN84: read and printed for each road, never capped). */
+const bossFirstWork = (runs: readonly RunRecord[]): Record<string, Share> => {
+  const acts = [...new Set(runs.flatMap((r) => r.fights.filter((f) => f.boss).map((f) => f.act)))].sort((a, b) => a - b);
+  return Object.fromEntries(acts.map((act) => [String(act), share(count(runs, (r) => r.fights.some((f) => f.act === act && firstWork(f))), runs.length)]));
+};
+
+/**
+ * A road's runs: won, acts cleared, stalls, each boss felled on its first Work, and its own cards' share of the health
+ * taken off foes beside each card's and each road's.
+ */
+function roadRow(runs: readonly RunRecord[], road: Road) {
+  const d = damageShares(runs);
+  return {
+    runs: runs.length,
+    won: share(count(runs, wonRun), runs.length),
+    actsClearedMean: mean(runs.map((r) => r.actsCleared)),
+    stalled: count(runs, (r) => r.result === "stalled"),
+    bossFirstWork: bossFirstWork(runs),
+    ownShare: d.health === 0 ? null : ((d.roads[road] as Share | undefined) ?? 0),
+    roads: d.roads,
+    cards: d.cards,
+  };
+}
+
+const roadsOf = (runs: readonly RunRecord[]) => Object.fromEntries(ROADS.map((road) => [road, roadRow(runs.filter((r) => r.road === road), road)])) as Record<Road, ReturnType<typeof roadRow>>;
+
+const worksOf = (runs: readonly RunRecord[]): WorkRecord[] => runs.flatMap((r) => r.fights.flatMap((f) => [...f.works]));
+
+/**
+ * mason-blow (forks.json): (a) the mason's runs won; (b) the share of the mason's Works with three or more walls
+ * standing as the Work began (the Fold and drystone walls on the course, not flat) in which no card is laid; (c) the
+ * mason's lead, its runs won less the larger of the cairn road's and the smith's on the same seeds; each road's row
+ * beside, with its own cards' share of the health taken off foes.
+ */
+export function masonBlow(runs: readonly RunRecord[]) {
+  const roads = roadsOf(runs);
+  const atHeight = worksOf(runs.filter((r) => r.road === "mason")).filter((w) => w.walls >= 3);
+  const others = [roads.cairn.won, roads.edge.won];
+  const lead = roads.mason.won === null || others.some((x) => x === null) ? null : r4(roads.mason.won - Math.max(...(others as number[])));
+  return { a: roads.mason.won, b: share(count(atHeight, (w) => w.laid === 0), atHeight.length), c: lead, worksAtHeight: atHeight.length, roads };
+}
+
+/** Noise an act for these runs: by act, the mean over the runs that fought in it of the noise its fights heard; and over every act played. */
+export function noiseAnAct(runs: readonly RunRecord[]) {
+  const acts = new Map<number, number[]>();
+  for (const r of runs) {
+    const by = new Map<number, number>();
+    for (const f of r.fights) by.set(f.act, (by.get(f.act) ?? 0) + f.noise);
+    for (const [act, n] of by) acts.set(act, [...(acts.get(act) ?? []), n]);
+  }
+  const sorted = [...acts].sort((a, b) => a[0] - b[0]);
+  return { byAct: Object.fromEntries(sorted.map(([act, ns]) => [String(act), mean(ns)])), mean: mean(sorted.flatMap(([, ns]) => ns)) };
+}
+
+/**
+ * temper-step (forks.json): (a) the smith's runs won; (b) for each boss, by act, the share of the smith's runs in which
+ * it falls on its fight's first Work, with the runs that reached it; (c) noise an act for each road.
+ */
+export function temperStep(runs: readonly RunRecord[]) {
+  const roads = roadsOf(runs);
+  const smith = runs.filter((r) => r.road === "edge");
+  const bosses = new Map<number, { name: string; reached: number; first: number }>();
+  for (const r of smith)
+    for (const f of r.fights) {
+      if (!f.boss) continue;
+      const b = bosses.get(f.act) ?? { name: f.name, reached: 0, first: 0 };
+      bosses.set(f.act, { ...b, reached: b.reached + 1, first: b.first + (firstWork(f) ? 1 : 0) });
+    }
+  const b = Object.fromEntries([...bosses].sort((x, y) => x[0] - y[0]).map(([act, x]) => [String(act), { boss: x.name, firstWork: share(x.first, smith.length), reached: x.reached }]));
+  const c = Object.fromEntries(ROADS.map((road) => [road, noiseAnAct(runs.filter((r) => r.road === road))])) as Record<Road, ReturnType<typeof noiseAnAct>>;
+  return { a: roads.edge.won, b, c, roads };
+}
+
+/**
+ * light-room (forks.json), by road, each paired by seed with and without the card: (a) runs won with it less without
+ * (with the seeds won with it and lost without, and the reverse); (b) the share of the Works the card stood through (on
+ * the course or beside it as the Work began, so after the Work it was set) in which a card was held in hand with no free
+ * block; (c) its share of the health taken off foes in the runs that hold it. `aSum` is (a) over the roads.
+ */
+export function lightRoom(runs: readonly ForkRun[], card: string, withIt: string, without: string) {
+  const byRoad = ROADS.map((road) => {
+    const w = runs.filter((r) => r.road === road && r.control === withIt);
+    const wo = runs.filter((r) => r.road === road && r.control === without);
+    const wonW = share(count(w, wonRun), w.length);
+    const wonWo = share(count(wo, wonRun), wo.length);
+    const seeds = (rs: readonly RunRecord[]) => new Set(rs.filter(wonRun).map((r) => r.seed));
+    const [sw, swo] = [seeds(w), seeds(wo)];
+    const after = worksOf(w).filter((x) => (x.stood[card] ?? 0) + (x.beside[card] ?? 0) > 0);
+    const dealt = dealtBy(w);
+    const total = [...dealt.values()].reduce((a, n) => a + n, 0);
+    return [road, {
+      runs: [w.length, wo.length],
+      a: wonW === null || wonWo === null ? null : r4(wonW - wonWo),
+      won: { with: wonW, without: wonWo, gained: [...sw].filter((s) => !swo.has(s)).length, lost: [...swo].filter((s) => !sw.has(s)).length },
+      b: share(count(after, (x) => x.held), after.length),
+      worksAfter: after.length,
+      c: share(dealt.get(card) ?? 0, total),
+    }] as const;
+  });
+  const as = byRoad.map(([, x]) => x.a);
+  const roads = Object.fromEntries(byRoad) as Record<Road, (typeof byRoad)[number][1]>;
+  return { roads, aSum: as.some((x) => x === null) ? null : r4((as as number[]).reduce((s, x) => s + x, 0)) };
 }

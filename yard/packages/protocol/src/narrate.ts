@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cardLabel, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, playerEvents, statusKit, statusNameIn } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -32,8 +32,12 @@ type Names = {
   flagName(id: string): string | null;
 };
 
-/** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
-function leadGone(title: string, why: string): string {
+/**
+ * "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122),
+ * whose reason is told in the game's words for a fight won (ask delve T5-chassis-words-r6: "its case is already closed"
+ * was the first game's word on the second game's board).
+ */
+function leadGone(title: string, why: string, w: Words): string {
   switch (why) {
     case "vanish":
       return `${title} goes cold and is gone.`;
@@ -42,7 +46,7 @@ function leadGone(title: string, why: string): string {
     case "consequence":
       return `${title} goes cold, with a consequence.`;
     case "closedRoute":
-      return `${title} is gone: its case is already closed.`;
+      return `${title} is gone: its ${w.fight} is already ${w.passed}.`;
     case "pushedOut":
       return `${title} is pushed off the full board.`;
     default:
@@ -433,9 +437,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.line !== null) lines.push(said(e.line, before, after, w));
         break;
       }
-      case "defeated":
-        lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
+      case "defeated": {
+        const how = defeatHow(e);
+        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : "is defeated"}.`);
         break;
+      }
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
@@ -517,7 +523,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;
       case "leadGone":
-        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why));
+        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why, w));
         break;
       case "runEnded":
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");

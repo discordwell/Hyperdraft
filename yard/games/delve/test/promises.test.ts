@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PROMISES } from "../bible/plan.ts";
+import { PROMISES, plan } from "../bible/plan.ts";
 
 const DIR = new URL(".", import.meta.url).pathname;
 
@@ -26,6 +26,13 @@ function named(text: string): Set<number> {
 }
 
 describe("the plan's promises", () => {
+  // T4 round 4: 16.2's thirty-two, round 6's two more, with LN92's changes to 29, 33 and 34 (2026-12-11).
+  it("the plan makes thirty-four, and its count of them is theirs", () => {
+    expect(PROMISES).toHaveLength(34);
+    expect(plan.counts["promises"]).toBe(PROMISES.length);
+    expect(plan.promises).toEqual([...PROMISES]);
+  });
+
   it("each of them is named by a test or a todo in test/", () => {
     const seen = new Set<number>();
     for (const f of testFiles(DIR)) for (const n of named(readFileSync(f, "utf8"))) seen.add(n);

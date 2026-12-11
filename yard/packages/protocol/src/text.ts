@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -162,6 +162,8 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): strin
   if (i === null) return "does nothing";
   // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
   if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
+  // Ask delve T5-chassis-words-r6: a move a held piece stops is named, with what stops it, never quoted whole.
+  if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
   if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses);
@@ -194,8 +196,8 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   const ft = v.fightThrough;
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
-  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: beat the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
-  if (ft !== null && ft.coming !== undefined) out.push(`Beat the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
+  if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: ${beatWord(w)} the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
+  if (ft !== null && ft.coming !== undefined) out.push(`${beatWord(w).replace(/^./, (c) => c.toUpperCase())} the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
   return out;
 }
 
@@ -286,6 +288,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
+  // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
+  for (const c of v.caged ?? []) lines.push(`  ${c.cast ?? c.name} ${cagedWord(w)}.`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).

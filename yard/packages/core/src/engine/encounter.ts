@@ -4,7 +4,8 @@ import { initEncMech, mechRefusal, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
-import type { EncSim, Sim } from "../rules.ts";
+import type { EncSim, Game, Sim } from "../rules.ts";
+import type { DefeatHow } from "../events.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
@@ -221,7 +222,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
-  if (needsTarget(face) && enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
+  if (needsTarget(face) && aimable(es).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
   return mechRefusal(es, uid, face);
 }
 
@@ -319,6 +320,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });
   }
   es.enc.turnState.played += 1;
+  // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
+  if (es.game.content.tuning.playedStaysOut === true) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
   if (drink) es.enc.turnState.drinksPlayed += 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
@@ -334,21 +337,24 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 
 /**
  * Rule 69 after each hit: a player at 0 HP sets outcome "loss" (checked
- * first); enemies at 0 HP are removed (rule 58); then goals.settle fills
- * Defeat steps and checks victory (rule 40); then whether the room is cleared
- * (rules 180-182, engine/waves.ts). Then, on your turn and unless the
- * encounter was won, `enemyDefeated` fires once for each enemy removed here
- * and each in `fled` (V25); the running loop picks the triggers up.
+ * first); enemies at 0 HP are removed (rule 58), unless the defining module
+ * keeps them (`atZero: "stays"`, ask T3-zero-say: it removes them itself);
+ * then goals.settle fills Defeat steps and checks victory (rule 40); then
+ * whether the room is cleared (rules 180-182, engine/waves.ts). Then, on your
+ * turn and unless the encounter was won, `enemyDefeated` fires once for each
+ * enemy removed here and each in `removed` (V25: fled, or a module's batch); the
+ * running loop picks the triggers up.
  */
-export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
+export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   const { enc } = es;
   if (enc.outcome !== null) return;
   if (es.run.hp <= 0) {
     enc.outcome = "loss";
     return;
   }
-  const gone = [...fled];
-  for (const dead of enc.enemies.filter((e) => e.hp <= 0)) {
+  const gone = [...removed];
+  // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
+  for (const dead of staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0)) {
     defeatEnemy(es, dead.uid, "killed");
     gone.push(dead.uid);
   }
@@ -359,13 +365,46 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
   for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });
 }
 
-/** Rule 58: removes the enemy now; fleeing counts as defeated. Emits `defeated`. Does not settle. */
-export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): void {
+/**
+ * Rule 58: removes the enemy now; fleeing and a module's cage count as defeated (ask T3-caged). Emits `defeated`. Does
+ * not settle. Nothing for an enemy no longer on the board.
+ */
+export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
-  es.enc.defeated.push({ enemy: gone!.enemy, cast: gone!.cast });
-  es.log.emit({ e: "defeated", enemy: uid, how });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
+  es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+}
+
+/**
+ * A module's batch (ask T3-caged: a shut door catches everything behind it as one): each enemy of `uids` still on the
+ * board is removed, in that order, and then the fight settles once with all of them, so a room their going clears brings
+ * its wave in after the whole batch (never taken by it), victory is checked once, and `enemyDefeated` fires once for
+ * each (on your turn). Returns the uids removed.
+ */
+export function defeatEnemies(es: EncSim, uids: readonly EnemyUid[], how: DefeatHow): EnemyUid[] {
+  const removed: EnemyUid[] = [];
+  for (const uid of uids) {
+    if (es.enc.outcome !== null || removed.includes(uid) || !es.enc.enemies.some((e) => e.uid === uid)) continue;
+    defeatEnemy(es, uid, how);
+    removed.push(uid);
+  }
+  if (removed.length > 0) settle(es, removed);
+  return removed;
+}
+
+/** Ask T3-zero-say: whether the game's defining module keeps an enemy at 0 on the board until it removes it. */
+export function staysAtZero(game: Game): boolean {
+  return game.rules.mechanics.defining.atZero === "stays";
+}
+
+/**
+ * The enemies a card can aim at now (rule 71): every one on the board, but one a game keeps at 0 (`atZero: "stays"`),
+ * which nothing aims at until its module removes it.
+ */
+export function aimable(es: EncSim): EnemyState[] {
+  return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
 }
 
 /** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */

@@ -18,7 +18,7 @@ import type { CardOffer, EffectCtx, EffectSource, EncounterState, GameState, Kit
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay, settle } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
@@ -132,6 +132,12 @@ export type IntentView = {
   readonly hesitate: boolean;
   /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something, and for Hesitate. */
   readonly nothing: NothingWhy | null;
+  /**
+   * Rule 155's "changes nothing" where a piece the run holds stops the move (ask delve T5-chassis-words-r6): its `if` on
+   * a flag that is set takes the branch that does nothing. The flag's meaning as a clause ("you have the shield that
+   * takes the King's first blow"), so a screen says what stops it. Absent otherwise.
+   */
+  readonly heldBy?: string;
   /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
   readonly parts: readonly PartView[];
 };
@@ -363,6 +369,9 @@ export type DrinkingView = {
   readonly relief: { readonly missPaid: number | null; readonly deadSpendsWild: boolean };
 };
 
+/** An enemy a module caged (ask T3-caged): its uid, its type, its name and its cast name, as an enemy's view gives them. */
+export type CagedView = { readonly uid: EnemyUid; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null };
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -395,6 +404,11 @@ export type EncounterView = {
   readonly standing?: readonly CardUid[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
+  /**
+   * The enemies a module caged this fight (ask T3-caged), in the order caged: no longer in the fight, and drawn in their
+   * cages for the rest of it, so a screen drawn from a save draws them too. Absent when none is.
+   */
+  readonly caged?: readonly CagedView[];
   /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
@@ -841,8 +855,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
   const sim = encSim({ game: es.game, state, log });
   sim.enc.pending = null;
-  for (const e of sim.enc.enemies) e.hp = 0;
-  settle(sim);
+  // Every enemy taken off as killed and the fight settled once: a game that keeps a foe at 0 (ask T3-zero-say) still
+  // reads what a clear brings.
+  defeatEnemies(sim, sim.enc.enemies.map((e) => e.uid), "killed");
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {
@@ -890,6 +905,11 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
 function passFlags(effect: Effect): FlagId[] {
   return effect.flatMap((op): FlagId[] => (op.op === "if" && op.cond.cond === "passed" ? op.then.flatMap((t) => (t.op === "setFlag" ? [t.flag] : [])) : []));
+}
+
+/** The enemies caged this fight (ask T3-caged), in the order caged. */
+function cagedView(es: EncSim): CagedView[] {
+  return es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged, enemy: d.enemy, name: enemyDef(es.game.content, d.enemy).name, cast: d.cast }]));
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -985,10 +1005,14 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
 // Screens
 
 /** A foe's moves in order (`MovesView`), from its pattern and where its cursor stands. */
-function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean): MovesView {
+function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean, firstShown: boolean): MovesView {
   const name = (id: ActionId) => pattern.actions.find((a) => a.id === id)?.name ?? id;
   const opener = pattern.opener.map(name);
   const then = pattern.then.kind === "cycle" ? { kind: "cycle" as const, order: pattern.then.order.map(name) } : { kind: "pick" as const, options: pattern.then.options.map((o) => name(o.action)) };
+  // Ask T5-moves-first-turn (`firstMoveShown`, delve's light.order): a foe whose moves repeat opens on the first of them
+  // (engine/intents.ts nextAction), so before it has moved its next one is known from the order alone, whatever hides
+  // its intent.
+  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === 1 && !e.intent.hesitate) return { opener, then, next: 0 };
   if (unread || e.intent === null || then.kind === "pick") return { opener, then };
   // The shown intent is the cursor's last move; one lost to rule 56 is past, and the order runs on to the one after.
   const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);
@@ -1014,7 +1038,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // Rule 188: its kind's traits, from turn 1, with no count.
     const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
     const hiddenNow = intentHidden(es, e.uid);
-    const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow) } : {};
+    const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
@@ -1132,6 +1156,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
+    ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: sceneMark(kase, open) },
     stage: stageView(es),
     ifCleared: cleared,

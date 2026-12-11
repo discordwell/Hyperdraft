@@ -9,7 +9,8 @@
 
 import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
-import { basename } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { threadId } from "node:worker_threads";
 import { STALE_MS, lockDir, readHolders, removeHolder, withMutex, writeHolder } from "./folder.ts";
 import type { Holder } from "./folder.ts";
@@ -41,18 +42,56 @@ export const COVER_ENV = "YARD_LOCK_COVER";
 
 let fast: number | null = null;
 
+/** The file in the lock's folder that holds the fast cores a process outside a sandbox read (ask delve T3-lock-sandbox). */
+export const CORES_FILE = "fast-cores";
+
+/**
+ * The fast cores, from `read` (the machine's own count; null where the platform has none, so every core counts): what
+ * it reads is written into `dir` for a process that cannot read it. Where `read` throws (a sandbox refuses `sysctl`:
+ * delve's T3 r5 codex seat counted 12 cores where the machine gives 8 slots), the count written there; with none, it
+ * refuses and names YARD_LOCK_SLOTS, never every core.
+ */
+export function countFastCores(read: (() => number) | null, dir: string, every: number): number {
+  if (read === null) return every;
+  const file = join(dir, CORES_FILE);
+  let n: number;
+  try {
+    n = read();
+  } catch (err) {
+    let written = NaN;
+    try {
+      written = Number(readFileSync(file, "utf8").trim());
+    } catch {
+      // none written yet
+    }
+    if (Number.isInteger(written) && written > 0) return written;
+    throw new Error(
+      `the worker lock cannot count this machine's fast cores here (${err instanceof Error ? err.message.split("\n")[0] : String(err)}), and no process outside has written them to ${file}: set YARD_LOCK_SLOTS to the machine's worker slots (slots.sim-workers), or run any lock job outside first`,
+    );
+  }
+  if (!Number.isInteger(n) || n < 1) return every;
+  try {
+    mkdirSync(dir, { recursive: true });
+    if (!existsSync(file) || readFileSync(file, "utf8").trim() !== String(n)) writeFileSync(file, `${n}\n`);
+  } catch {
+    // A folder this process cannot write: the count is still its own.
+  }
+  return n;
+}
+
 /** The machine's fast cores: on Apple silicon its performance cores (sysctl hw.perflevel0), elsewhere every core. */
 export function fastCores(): number {
   if (fast !== null) return fast;
-  let n = 0;
-  if (process.platform === "darwin") {
+  const sysctl = (): number => {
     try {
-      n = Number(execFileSync("sysctl", ["-n", "hw.perflevel0.physicalcpu"], { encoding: "utf8" }).trim());
-    } catch {
-      n = 0;
+      return Number(execFileSync("sysctl", ["-n", "hw.perflevel0.physicalcpu"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim());
+    } catch (err) {
+      // A Mac with no performance levels (an Intel one) has no such count: every core is a fast one.
+      if (String((err as { readonly stderr?: unknown }).stderr ?? "").includes("unknown oid")) return 0;
+      throw err;
     }
-  }
-  fast = Number.isInteger(n) && n > 0 ? n : availableParallelism();
+  };
+  fast = countFastCores(process.platform === "darwin" ? sysctl : null, lockDir(), availableParallelism());
   return fast;
 }
 

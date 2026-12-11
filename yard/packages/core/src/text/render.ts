@@ -167,7 +167,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
  * and a leading article, "Nobody" or "You" in lower case (Her Mark's words table, 2026-12-09, words its meanings to you:
  * "if you took a cufflink", never "if You took").
  */
-function asClause(sentence: string): string {
+/** A sentence as a clause inside another: no full stop, and a leading "The", "You" and the like in lower case. */
+export function asClause(sentence: string): string {
   const bare = sentence.endsWith(".") ? sentence.slice(0, -1) : sentence;
   return ["The ", "A ", "An ", "Nobody ", "Somebody ", "You "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
 }

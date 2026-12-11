@@ -1,4 +1,4 @@
-// engine.promise-examples (T4's gate words, "an example for every promise"; row L26): every promise the plan makes is
+// engine.promise-examples (T4's gate words, "an example for every promise"; row L52-examples): every promise the plan makes is
 // shown by a test of the game that names it by its number. It fails its plant (one more promise, no test), a promise no
 // test names, a plan with no promise and a test naming a promise the plan does not make; passes when every promise is
 // named; and is blind on a game with no plan.

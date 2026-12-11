@@ -9,6 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace } from "./content.ts";
+import type { Amount } from "./ops.ts";
 import type { CardUid, EnemyUid } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
@@ -177,6 +178,24 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
    */
   readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  /**
+   * A card's operation `{ op: "mech", id, ev, n }` naming this module (ask T3-card-mech; ops.ts MechOp): what it does to
+   * the module's state, with `n` read as the card plays (a number, or core's amount `per` a count), the card, and the
+   * enemy the card was aimed at while it stands on the board, else null (ask T3-card-aim: a card aimed by any of its
+   * operations, a mech operation's own `target` included); and its words on the card, a clause ("put up 3 bars"), with
+   * `said` giving the amount as core words every amount ("3 bars", "1 bar, plus 1 for each card played this turn"). A
+   * risk module's runs under the L62 comparison. One card may carry both modules' operations, each firing its own part.
+   */
+  readonly cardOp?: {
+    readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }) => void;
+    readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string) => string;
+  };
+  /**
+   * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
+   * killed, when the chassis settles (rule 58); "stays", it stays on the board at 0, showing its intent, until this
+   * module removes it (core `defeatEnemies`), and no card aims at it meanwhile.
+   */
+  readonly atZero?: "stays";
   /**
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
@@ -481,15 +500,34 @@ function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly
   return { m, op: m.enemyOp };
 }
 
-/** An enemy's `mech` operation, done by the module it names (X4b); a risk module's under the L62 comparison. */
-export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }, by: EnemyUid | null): void {
+/** An enemy's `mech` operation, done by the module it names (X4b), at `n` as read; a risk module's under the L62 comparison. */
+export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid | null): void {
   const { m, op: take } = enemyOpOf(es.game, op.id);
-  guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, op.n, by));
+  guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }): string {
+/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string {
+  if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
   return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+}
+
+/** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */
+function cardOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["cardOp"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.cardOp === undefined) throw new Error(`no module ${id} takes a card's operation`);
+  return { m, op: m.cardOp };
+}
+
+/** A card's `mech` operation, done by the module it names (ask T3-card-mech); a risk module's under the L62 comparison. */
+export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void {
+  const { m, op: take } = cardOpOf(es.game, op.id);
+  guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
+}
+
+/** The module's words for a card's `mech` operation, a clause, its amount said by `said`. */
+export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string): string {
+  return cardOpOf(game, op.id).op.text(op.ev, op.n, said);
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

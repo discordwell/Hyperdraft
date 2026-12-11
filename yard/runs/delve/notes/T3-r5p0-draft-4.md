@@ -1,0 +1,26 @@
+# T3 r5 p0 draft-4: notes
+
+- 2026-12-10 start. No notes file before. Read worker.md, the brief, late-notes (LN1..LN71).
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay (clean at b466a9722).
+- Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/delve/scratch/T3/r5/p0/draft-4
+- Rows that bind this round: LN44 (more than one arranged route; Drive Home's count from something built/chosen), LN48/LN50 (rules stand; new world's names; starter's scaler changed), LN51 (two drafted decks beat bare starter), LN52/53 (first hand, hidden intent), LN70 (one-ability-too-strong check), LN71 (raise mason's + Temper's routes to win whole Hard runs; Drive Home's count changed; share of damage per route printed).
+- Plan: read last result r4, mechanic synthesis.md, T5 r6 triage, delve-balance READ.md, graph.ts gate, targets.ts; then draft + throwaway sim in scratch.
+- Read: r4 revise, T5 r6 triage (5 wins all Drive Home 69-91%), synthesis (rules, 6, 7, 8), routes measure judge, value.ts, work.ts, drive.ts.
+- Design chosen: "each route counts its own kind". Drive Home counts Cairns standing (1 + n(n+1)/2 sizes); Temper grows by the Hones standing at each Work (no growth without one); Raise the Fold: while a Fold stands every wall mends 4 more per drystone wall standing and strikes (not stacked over Folds, no turn growth). Light the Room and Struck Lode: decide after measuring as built (LN71 says every other rule stands).
+- Scratch copy made at $S/copy/yard (lane yard/ minus node_modules, links in). Next: patch switches (driveCount, temperGrows, foldCounts) + T3R5_COURSE env, dmg in drive.ts.
+- Late notes reread at this append: LN1..LN71, none new.
+- 14:30 Scratch patched: tuning keys driveCount/driveShape/temperGrows/foldCounts/foldPer (+ env T3R5_COURSE), standing.ts counts, work.ts, value.ts (leaf prices cairns/hones/walls), drive.ts records dmg by card. probe/: arm.sh, batch1.sh, sum.py, fights.ts (random/greedy/t2 on the 20 fights), scales.ts, routes.sh.
+- As built reproduces r4: bare starter 33.5% Hard (200 dev). ab-drive (cairn take list) 17.5%.
+- Risk to watch (r4 referee finding 1): filler draws that hold a partner (Cairn/Hone/wall) can push a rising count over the line; read routes at seeds 1..12 (LN63).
+- Late notes reread: LN1..LN71, none new.
+- 14:40 Batch 1 (200 dev seeds each, Hard, strong player): as built bare 33.5, drive-take 17.5, mason 41.5 (DH 49% of dmg), temper 1.5. D4 (plus shape, hones, walls/4): bare 0.5 (dies at the Mason, fight 14: 116/200), drive 15.0, mason 4.5, temper 0.0.
+- Cause found in traces: the player never lays Temper without a Hone standing (leaf prices 0 growth); and built things (first hand deals wall+cairn) fill a 4-5 block course so a Temper deck lays one card a Work. Added a player switch temperLeaf (edges expected to its right). Added temperGrows=honesNow (static H(H+1)/2) and driveShape=tri ((n+1)(n+2)/2, the starter's Cairn alone gives 3M as r4's two things did).
+- Batch 2 (routes seeded at start, the opening choice; leaf term on): ab mason 45.5 (DH 46%), ab temper 0.0, ab drive 19.0, plus-bare 0.5; rest pending.
+- 15:10 Batch 2 tri shape (Cairns, (n+1)(n+2)/2): bare 42.0, drive (Cairn seeded) 34.5; mason walls/4 19.5, walls/8 24.0; Temper hones 0.0, honesNow 0.0. Batch 3 (as built): Temper alone in starter 17-25 (< bare 33.5), quiet 21, Temper+edges 0, Fold alone 56. Batch 4 (edgesRight Temper k-1, wallsRising): bare 42, temper-none 4, temper-picks 0 (dies at the Tor: snaps), mason6 24, drive 44 (DH 78%). Batch 5 Temper beside the course with Hones: 0-2.
+- Temper is a trap card for this player in every form so far; batch 7 isolates its costs (dealt-not-laid; ring). Batch 6: Fold rising at 4/10/16 and DH never laid.
+- Note: a --set equal to the default is refused (b4-mason4, b5-beside-turns failed for that reason; rerun).
+- 15:47 Found a measurement artifact: adding any non-defence card to the starter (Pick 7%, Temper never laid 6%) fell from 42% because the forge list (edges before the wall) spends the ore on the new card and the wall reaches the Mason at stone (wall@1 vs wall@3); the Mason (fight 14) decides. Brace added: 62%. So every route arm needs the wall early in its forge list. Batches 9-10 Temper arms used wall-late lists: not comparable. Batch 11 reruns with wall-early lists.
+- Mason rising (wallsRising): F=4 20.5, F=10 32.0, F=16 34.5; with DH never laid 1.5 (Act 1 65.5).
+- Late notes reread: LN1..LN71, none new.
+- 16:40 Decided: Drive Home on Cairns 1+n(n+1)/2; the Fold on drystone walls 32*d(d-1)/2 (first free, reads arranged); Temper on Chisels to its right 3*c(c+1)/2; seeds = routes' seeds. Confirm (200, Hard): bare 14.0 (as built 60.5), cairn 73.5 (69.5), mason 17.0 (47.5; paying Fold 34.0), Temper 22.0 (62.0); DH share in mason/Temper wins 22/17%. Routes measure: DH arranged, Fold arranged at the line, Temper dead, LtR/Lode self-starting; 2 separate arranged routes.
+- Wrote docs/yard/delve/mechanic/draft-4.md (lane) and results/T3/r5/p0/draft-4.md. Late notes at last read: LN1..LN71.

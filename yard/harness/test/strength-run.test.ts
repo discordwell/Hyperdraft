@@ -1,0 +1,32 @@
+// The strength measure's place in a run (2026-12-10). `advance` runs a stage's job in
+// the stage's lane (cmd/advance.ts launchOf) and its gate with `yard check --runs <the run folder>`: T5's measure, left
+// in the lane's own runs folder, was never read by the gate, which measured again. The job now writes where the gate
+// reads. And the measure's cache of fights, megabytes a game, stays out of the run's record, which `advance` commits
+// whole (run/run-folder.ts), while the result itself is kept.
+
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { strengthPath } from "../checks/bold/strength-result.ts";
+import type { Ctx } from "../checks/types.ts";
+import { strengthChunk } from "../jobs/T5.job.ts";
+
+const YARD = resolve(import.meta.dirname, "../..");
+
+describe("the strength measure in a run", () => {
+  it("is written by T5's job where the stage's gate reads it", () => {
+    const runs = resolve("/a/run/folder");
+    const cmd = strengthChunk("g", runs).cmd;
+    expect(cmd).toContain("--out");
+    // The gate's check runs in the lane (its root) and reads the run folder it is given.
+    expect(cmd[cmd.indexOf("--out") + 1]).toBe(strengthPath({ gameId: "g", runs, root: resolve("/the/lane/yard") } as Ctx));
+  });
+
+  it("keeps its cache of fights out of the run's record, and its result in it", () => {
+    const ignored = (p: string): boolean => spawnSync("git", ["check-ignore", "--no-index", "-q", p], { cwd: YARD }).status === 0;
+    expect(ignored("runs/g/lab/strength-cache/cache.jsonl")).toBe(true);
+    expect(ignored("runs/g/lab/routes-cache/cache.jsonl")).toBe(true);
+    expect(ignored("runs/g/lab/strength.json")).toBe(false);
+    expect(ignored("runs/g/lab/strength.md")).toBe(false);
+  });
+});

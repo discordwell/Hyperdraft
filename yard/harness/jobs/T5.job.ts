@@ -39,5 +39,17 @@ export function job(ctx: JobCtx): Record<string, unknown> {
   const shown = `yard/games/${m.id}/bible/forks.json`;
   const f = join(m.root, shown);
   if (!existsSync(f)) throw new Error(`${shown} does not exist: T4 writes each open fork with its named measure and direction, and the job that measures them, before T5 runs`);
-  return forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
+  const spec = forksJob(JSON.parse(readFileSync(f, "utf8")), shown).job;
+  return { ...spec, chunks: [...((spec["chunks"] as readonly unknown[] | undefined) ?? []), strengthChunk(m.id, ctx.runs ?? null)] };
+}
+
+/**
+ * The strength measure (bold.far-stronger, ledger LN70) beside the forks, so the stage reads before its gate whether
+ * one card carries the draft pack's decks. A job runs in the stage's lane and the gate reads the run folder (`yard check
+ * --runs`), so it writes into the run folder: left in the lane's own runs folder, the gate never read it and measured
+ * again (2026-12-10).
+ */
+export function strengthChunk(game: string, runs: string | null): { readonly id: string; readonly cmd: readonly string[] } {
+  const out = runs === null ? [] : ["--out", join(runs, game, "lab", "strength.json")];
+  return { id: "strength", cmd: [process.execPath, "packages/discover/bin/strength.ts", "--game", game, "--workers", "{workers}", ...out, "--summary", "{out}"] };
 }

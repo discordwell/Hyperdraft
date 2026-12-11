@@ -5,6 +5,8 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
+import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 
 export const HERO: FigureId = "hero";
@@ -21,8 +23,11 @@ export type Layout = {
   /** Where the hand's band starts. */
   readonly bandTop: number;
   readonly hand: Rect;
-  /** The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn). */
-  slots(n: number): readonly Rect[];
+  /**
+   * The table's card slots for a hand of `n`, inside `hand` (at least SLOTS, so the table stands the same each turn):
+   * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
+   */
+  slots(n: number): readonly HandSlot[];
   readonly figures: readonly Placed[];
 };
 
@@ -73,14 +78,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    slots: (count) => {
-      const k = Math.max(SLOTS, count);
-      const room = w - HAND_X - END_COLUMN;
-      // A hand wider than the table overlaps its slots, as a fan does, so every card stays on the table.
-      const step = Math.min(SLOT.w + SLOT.gap, (room - SLOT.w) / Math.max(1, k - 1));
-      const x0 = Math.round((room - (step * (k - 1) + SLOT.w)) / 2);
-      return Array.from({ length: k }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w: SLOT.w, h: SLOT.h }));
-    },
+    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS),
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
