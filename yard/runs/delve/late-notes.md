@@ -905,3 +905,24 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: Round 10 has one defect: a second Raise the Fold drops the mason from 78.0% to 21.5%. A second copy need not lift a road (LN75), but a fall that large is a rule working against itself or the player misplaying it, so the fixer tests the cause directly (the Fold the Work does not count holding a wall's block, against the deck place's cost, against the player's order of play) with a probe per theory before any change, and changes the one thing the probe names; if the cause is the player's search, it is filed as an ask and the item waits.
 - placed: T5
+
+## LN112
+
+- at: 2026-12-11T14:05:58.183Z
+- by: maintainer
+- rule: The course's value passes the run's price to its ore (value: (es, s, runWorth) => courseValue(es, s, runWorth ?? 1)) and the content sets tuning.runWorth to 3, so every harness player prices ore as the lane's strong player does: with it the census's player wins 25 of 200 bare Hard runs, where it wins none.
+- placed: A1
+
+## LN113
+
+- at: 2026-12-11T14:05:58.518Z
+- by: maintainer
+- rule: Tuning data from the harness's census, to be read beside T5 round 10's own probes before any change: the first-hand rule deals Raise the Fold first in every fight, where an even deal gives 52%, and the census reads it 0.87 fights a run under a dead card dealt so and 0.50 over one dealt as any other card; the census's player is still far weaker than the lane's strong player, so the reading is held and no card moves from it alone.
+- placed: A3
+
+## LN114
+
+- at: 2026-12-11T14:05:58.857Z
+- by: maintainer
+- rule: The fight page declares what it says with the shell's claim attributes (cost marks, the forecast's words, what stays or leaves), the engine gives pack.enter and its facts a where for laid and standing cards, and client/test/pages.test.tsx comes from the template, so page.says-true and page.every-card-renders can read the page, which today declares no claim and throws on every Drive Home page; both checks gate this stage from this round's gate on.
+- placed: T7
