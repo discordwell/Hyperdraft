@@ -7,13 +7,13 @@ import type { EnemyDef, Game } from "@yard/core";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { idleBosses } from "../../../harness/plants/fights/idle-boss.plant.ts";
 import { overridesOf } from "../../../harness/checks/fights/run.ts";
-import { gameRefOf, judgeBoss, measureBoss } from "../src/index.ts";
+import { Pool, gameRefOf, judgeBoss, measureBoss } from "../src/index.ts";
 
 const longer: Game = { ...scaffold, content: { ...scaffold.content, enemies: Object.fromEntries(Object.entries(scaffold.content.enemies).map(([id, e]) => [id, { ...(e as EnemyDef), hp: (e as EnemyDef).hp * 4 }])) as Game["content"]["enemies"] } };
 const LINE = { setup: 2, idle: 0.25, firstTurn: 0.1 };
 
 async function read(game: Game, runs = 4) {
-  const r = await measureBoss({ game, ref: gameRefOf("stub"), spec: { bot: "t2" }, difficulty: "hard", overrides: { tuning: [], content: overridesOf(scaffold, game) }, runs, shuffles: 2, workers: 0 });
+  const r = await measureBoss({ game, ref: gameRefOf("stub"), spec: { bot: "t2" }, difficulty: "hard", overrides: { tuning: [], content: overridesOf(scaffold, game) }, runs, shuffles: 2, pool: new Pool(0) });
   return judgeBoss({ tool: "discover:boss", game: "stub", contentHash: "t", engineHash: "t", playerHash: "t", difficulty: "hard", players: [], seeds: { pool: "confirm", from: 0, runs: 4 }, shuffles: 2, cases: r.cases, unread: r.unread, spent: { fights: r.fights, threadHours: 0 } }, LINE);
 }
 

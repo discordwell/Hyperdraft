@@ -1,12 +1,13 @@
 // pnpm discover:boss --game <id>|<module>#<export> [--regular] [--runs N] [--shuffles N] [--workers N] [--out FILE] [--summary FILE]
 //
 // What each boss and elite does on its turns (ledger LN74; src/boss.ts): the boards the strongest player's whole runs
-// met each boss and elite on, on confirm seeds, and those people's recorded runs met, each played again on a few shuffles by the same player, every foe turn
-// booked by the sim's fight-asks.ts and read for what it took or threatened. Writes FILE (default
+// met each boss and elite on (confirm seeds) and those people's recorded runs met, each played again on a few shuffles
+// by the same player, every foe turn booked by the sim's fight-asks.ts and read for what it took or threatened beside
+// what stood as the player's turn began; a boss no run reached is fought in the lab. Writes FILE (default
 // <runs>/<game>/lab/boss.json for a game id, packages/discover/out/<export>-boss.json otherwise) and FILE with .md: each
 // boss's turns that did nothing after its set-up, what its turns did, and how often a route felled it on the first
-// turn. The sim's jobs hold their slots of the worker lock. The result is stale when the content, the engine or the
-// players' code changes.
+// turn. The fights are played on the pool's threads, each holding a slot of the worker lock. The result is stale when
+// the content, the engine or the players' code changes.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import type { Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import type { Overrides } from "@yard/sim";
-import { gameRefOf, loadGame } from "../src/index.ts";
+import { Pool, gameRefOf, loadGame } from "../src/index.ts";
 import type { BossMeasured } from "../src/boss.ts";
 import { judgeBoss, measureBoss, renderBoss } from "../src/boss.ts";
 import { engineHash } from "../src/strength.ts";
@@ -50,7 +51,9 @@ const recorded = isId ? await (async () => {
   console.log(`boss: ${r.boards.length} boards from people's recorded runs`);
   return r.boards;
 })() : [];
-const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, workers, recorded });
+const pool = new Pool(workers);
+const read = await measureBoss({ game, ref, spec: strongest!.spec, difficulty, overrides, runs, shuffles, pool, recorded });
+await pool.close();
 console.log(`boss: ${read.fights} fights read`);
 const result: BossMeasured = {
   tool: "discover:boss",
