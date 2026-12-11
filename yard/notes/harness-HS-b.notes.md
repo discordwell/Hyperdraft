@@ -130,3 +130,10 @@ the two players are near one. Boss reading: as predicted, act 1 and 2 read, all 
   nothing. So content.boss-threatens passes the boss the owner called idle; fights.boss-acts (the careless player,
   63%) is what fails him. Not reproduced: the control the line should sit beside. The idle line stays proposed with the
   plants as its only failing controls.
+
+## Done (2026-12-11)
+
+Typecheck clean but games/delve/client (the trunk's). harness/test 435, harness/brief/test 84, harness/checks/story/test
+50 (1 skipped), harness/test/dryrun 33, the discover tests touched 55: all pass. `pnpm yard ledger check`: ok. The trunk
+merged at 31a40cbd1 and again before the end. Scratch caches deleted; the readings stay in yard-hs-scratch/b/read/.
+The report: yard/notes/harness-HS-b.md.
