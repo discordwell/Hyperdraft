@@ -360,3 +360,11 @@
 {"at":"2026-12-11T07:03:26.916Z","key":"note-taken|LN37","event":"note","row":"LN37","state":"taken","by":["T5 r1 p1"]}
 {"at":"2026-12-11T07:03:26.916Z","key":"ready|T5|r2|p0","event":"ready","stage":"T5","round":2,"part":0,"work":"look-fix","role":"look-fix"}
 {"at":"2026-12-11T07:09:00.476Z","key":"started|T5|r2|p0|wf_82224104-f4e","event":"started","stage":"T5","round":2,"part":0,"work":"look-fix","run":"wf_82224104-f4e"}
+{"at":"2026-12-11T07:09:49.088Z","key":"ask|T5-out-shared|closed","event":"ask","ask":"T5-out-shared","to":"harness","status":"closed","by":"harness","how":"the clone of a turn's state copies the list of cards played this turn (core engine/clone.ts), so a step leaves its input as it was; held by herd.test.ts 'a step leaves the state it was given as it was, from the second card of a turn on' (trunk, the commit after 97eb16549's ledger row)"}
+{"at":"2026-12-11T08:23:54.008Z","key":"result|T5|r2|p0","event":"result","stage":"T5","round":2,"part":0,"work":"look-fix","result":"results/T5/r2/p0.json"}
+{"at":"2026-12-11T08:23:54.008Z","key":"hours|T5|r2|p0","event":"agent-hours","stage":"T5","round":2,"hours":1.2444280555555556,"from":"the workflow's wall time"}
+{"at":"2026-12-11T08:23:54.008Z","key":"load|T5|r2","event":"load","stage":"T5","round":2,"load":11.98}
+{"at":"2026-12-11T08:23:54.008Z","key":"cell|T5|r2|bold.far-stronger","event":"cell","stage":"T5","round":2,"check":"bold.far-stronger","cls":"band","state":"untrusted","then":"The number is shown as untrusted. No change may be made from it."}
+{"at":"2026-12-11T08:23:54.008Z","key":"gate|T5|r2","event":"gate","stage":"T5","round":2,"blocking":[],"bands":[],"frozen":["bold.far-stronger"],"verdicts":"verdicts/T5.json"}
+{"at":"2026-12-11T08:23:54.008Z","key":"round|T5|r3","event":"round","stage":"T5","round":3,"role":"fix","why":"open items name what is not there: bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (names both asks and a band: one defect an item)"}
+{"at":"2026-12-11T08:23:54.008Z","key":"ready|T5|r3|p0","event":"ready","stage":"T5","round":3,"part":0,"work":"play","role":"fix"}

@@ -234,17 +234,17 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
-      "role": "look-fix",
-      "why": "8 defects still open: Routes do not beat the plain deck of their size (LN32, LN37 (4)): at Act 2's size the plain deck loses 1 of 160 fights a route deck wins and the Hype deck reads 0.81 of plain; the reading beside each route's own deck with its scalers swapped is for A3/A6.; Nan's opening choice (story 9, synthesis 7.3) has no stop or core run-start offer that pays it (A4).; The dare's risk is thin: dares won 0.94 for the reference player; Last to Leave's bet on one is met by most shuts.; LN37 (1): a deck of only quiet bars and Block is read, not settled; more than one answer is for the next T5 round.; The half hand makes a card's place cost nothing, so the dud and place measures (LN79, LN88) cannot fail a card (A6).; The hidden fork's measure is blind to its arm (0.488 in both) and nothing a hider hides is worth finding at Act 1 (A2, A4).; Unspent prize money: seats ended runs with 45 to 121 gold that bought nothing (LN81; A6).; Smaller content from the triage: The Tenant's scene, Squeeze In and Mixed Company on the turn things run in, Room for One More's bars, Day One Hundred at 0 days.",
+      "role": "fix",
+      "why": "open items name what is not there: bold.far-stronger reads beast's starter work as untrusted (2.44): the balance read credits loseHp with cause 'bleeding' to Bleeding, not to the card in play. (names both asks and a band: one defect an item)",
       "work": [
-        "look-fix"
+        "play"
       ],
-      "run": "wf_82224104-f4e",
-      "started": "2026-12-11T07:09:00.476Z",
-      "progress": "2026-12-11T07:09:00.476Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-11T08:23:54.008Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -252,7 +252,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 1,
         "redo": 0,
