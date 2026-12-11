@@ -90,3 +90,9 @@ split note; every part's work uncommitted in the tree). Scratch:
 - 00:10 the trace gate's own check (`trace.ts --workers 2`) started beside the soak.
 - 00:40 the trace gate's own check: 101 items, 0 differ, identical (1,819.1 s on 2 workers). Soak so far: machine 42,
   stage 65, lanes-run 24, harness dry run 31 pass; the fire census (small) 2,130.7 s, ok.
+- 02:00 `pnpm game:soak --workers 2`: 6 of 8 steps in 7,233 s; red on timeouts only, alone too: the slow tests'
+  ladder.soak "the fallible variant" (750.9 s, alone 681.9 s: it played the expert's three-act runs, now ending in the
+  long house) and the trace gate's two files on one thread. The fallible variant now plays Act 1 as the ladder does
+  (dbe692979): 66 s alone, the whole file 6 of 6 in 270.6 s. The behaviour digest started on 2 trace workers (02:10).
+- 02:47 the behaviour digest soak on two trace workers: timed out at 2,400 s (its comparison did not finish). Report
+  written (her-mark-4c.md); committed and pushed with this log.
