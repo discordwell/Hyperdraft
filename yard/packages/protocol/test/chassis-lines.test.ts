@@ -147,3 +147,15 @@ describe("a hidden foe whose next move the screen names (ask delve T5-hidden-inc
     expect(incoming(false)).toBe("Incoming: 3, 3 after Block, and what the hidden intents bring");
   });
 });
+
+describe("a foe's name through a fight (ask beast T5-foe-names)", () => {
+  it("keeps its number once its twin is caged, on the Enemies list, the caged lines and the narration", () => {
+    const o = fight({ foeNumbers: "twins" }) as Observation & { screen: EncounterView };
+    const [a, b] = o.screen.enemies;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [a!];
+    (o.screen as { caged: EncounterView["caged"] }).caged = [{ uid: b!.uid, enemy: b!.enemy, name: b!.name, cast: null }];
+    const text = renderObservation(o).split("\n");
+    expect(text.filter((l) => l.startsWith("  Sewer Rat"))).toEqual([expect.stringMatching(/^ {2}Sewer Rat 1: /), "  Sewer Rat 2 is caught."]);
+    expect(narrate([{ e: "hit", source: { src: "card", card: uid(1) }, target: { unit: "enemy", uid: 1 }, amount: 6, absorbed: 0, attack: true } as never], o, copy(o))).toEqual(["Sewer Rat 1 takes 6."]);
+  });
+});

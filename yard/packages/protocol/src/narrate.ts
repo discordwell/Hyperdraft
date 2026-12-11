@@ -54,10 +54,15 @@ function leadGone(title: string, why: string, w: Words): string {
   }
 }
 
-/** Every foe either screen stands, once each: whom a foe's name is told apart from (Words.foeNumbers). */
-function standingOf(before: Observation, after: Observation): EncounterView["enemies"] {
-  const out = new Map<number, EncounterView["enemies"][number]>();
-  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) if (!out.has(e.uid)) out.set(e.uid, e);
+/**
+ * Every foe either screen stands, and every foe a module has caged this fight, once each: whom a foe's name is told
+ * apart from (Words.foeNumbers). A caged foe still stands in its cage, so its twin keeps its number, and so does it (ask
+ * beast T5-foe-names: once one Drain Hands was shut in, the other became "Drain Hands" and two shut moths read "Hall
+ * Moth is shut in." twice).
+ */
+function standingOf(before: Observation, after: Observation): readonly { readonly uid: number; readonly name: string; readonly cast: string | null }[] {
+  const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
+  for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
 }
 

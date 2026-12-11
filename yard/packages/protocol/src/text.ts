@@ -287,7 +287,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
     const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
-    const who = foeName(e, v.enemies, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
+    // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
+    const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
@@ -296,7 +297,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
-  for (const c of v.caged ?? []) lines.push(`  ${c.cast ?? c.name} ${cagedWord(w)}.`);
+  for (const c of v.caged ?? []) lines.push(`  ${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
