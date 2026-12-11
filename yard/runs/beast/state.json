@@ -234,7 +234,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -243,9 +243,9 @@
         "job",
         "play"
       ],
-      "run": null,
+      "run": "wf_5b239ded-bfa",
       "started": "2026-12-11T05:01:08.538Z",
-      "progress": "2026-12-11T05:12:05.368Z",
+      "progress": "2026-12-11T05:12:19.050Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
