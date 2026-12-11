@@ -153,7 +153,7 @@ export type CardRead = {
 export type RuleRead = { readonly card: string; readonly name: string; readonly inStarter: boolean; /** Read on the starter as dealt, or with the card added to it. */ readonly deck: "starter" | "added"; readonly first: number; readonly even: number; readonly effect: Est; readonly lowers: boolean };
 
 export type CensusJudged = {
-  readonly players: readonly { readonly name: string; readonly what: string; readonly won: number; readonly runs: number; readonly price: Est; readonly priceWins: Est }[];
+  readonly players: readonly { readonly name: string; readonly what: string; readonly won: number; readonly runs: number; readonly price: Est; readonly priceWins: Est; readonly capped: number }[];
   readonly cards: readonly CardRead[];
   /** The first player's cards that fail. */
   readonly duds: readonly CardRead[];
@@ -226,7 +226,8 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
     const base = byId.get(armId(p.name, "base"));
     const dead = byId.get(armId(p.name, "dead"));
     if (base === undefined || dead === undefined) return [];
-    return [{ name: p.name, what: p.what, won: base.runs.filter((r) => r.result === "won").length, runs: base.runs.length, price: pairBy(base, dead, scoreOf), priceWins: pairBy(base, dead, wonOf) }];
+    const capped = m.arms.filter((a) => a.arm.player === p.name).reduce((n, a) => n + a.runs.filter((r) => r.result === "capped").length, 0);
+    return [{ name: p.name, what: p.what, won: base.runs.filter((r) => r.result === "won").length, runs: base.runs.length, price: pairBy(base, dead, scoreOf), priceWins: pairBy(base, dead, wonOf), capped }];
   });
   const cards: CardRead[] = [];
   for (const p of m.players) {
@@ -306,7 +307,7 @@ export function renderCensus(m: CensusMeasured, j: CensusJudged, line: CensusLin
   L.push(`# The dud census: ${m.game}`, "");
   L.push(`${m.difficulty}, ${m.seeds.runs} runs an arm on ${m.seeds.pool} seeds from ${m.seeds.from}, paired by seed; content ${m.contentHash}, engine ${m.engineHash}, players ${m.playerHash}. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above ${line.pay} (census.pay-line), unless it feeds the run (LN81).`, "");
   L.push("## The players and the price of a place", "");
-  for (const p of j.players) L.push(`- ${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run, ${est(p.priceWins, f1)} points of runs won`);
+  for (const p of j.players) L.push(`- ${p.name} (${p.what}): the starter wins ${p.won} of ${p.runs}; a place costs ${est(p.price)} fights a run, ${est(p.priceWins, f1)} points of runs won; ${p.capped} runs of all its arms stalled (scored as they stood)`);
   L.push("", `The starter's engine as the modules state it: ${m.engine.length === 0 ? "none" : m.engine.join(", ")}.`, "");
   for (const p of m.players) {
     L.push(`## ${p.name}`, "", "| Card | Pay | Runs won | Verdict | Why |", "|---|---|---|---|---|");

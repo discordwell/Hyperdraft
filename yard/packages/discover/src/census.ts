@@ -191,6 +191,13 @@ export function dealShaped(game: Game, keep: ReadonlySet<string>): Game {
 /** Steps a run may take before it counts as capped. */
 export const CENSUS_CAP = 40_000;
 
+/**
+ * Player turns a fight may last before the run counts as capped: a stall, not a loss (the second game's WHY ask 10: a
+ * player waited 57 Works because its leaf priced the next wave lower while it waited). Fights the census has read end
+ * well under it; a run past it would otherwise spend the step cap one slow search at a time.
+ */
+export const CENSUS_FIGHT_TURNS = 100;
+
 const starterTierOf = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
 /** The starting deck: the game's own (Hard's junk included) with `added` after it, every card at the starter's tier. */
@@ -296,6 +303,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
       result = state.screen.result === "won" ? "won" : "lost";
       break;
     }
+    if (state.screen.screen === "encounter" && state.screen.enc.turn > CENSUS_FIGHT_TURNS) break;
     const obs = observe(game, state);
     let key = bot.decide(obs, publicModel(game, state)).key;
     const own = legalAction(game, state, key);
