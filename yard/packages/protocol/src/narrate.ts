@@ -317,7 +317,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     lines.push(...marksLines(after.screen, n.card));
   };
   const flushDraws = () => {
-    if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
+    // A card whose name holds a comma ("Hello, Everybody!") is told apart by semicolons (beast T5 r3, S13: "You draw Duck,
+    // Hello, Everybody!, Surprise!." read as two cards called Hello and Everybody!); a list with none keeps its commas.
+    if (drawn.length > 0) lines.push(`You draw ${drawn.join(drawn.some((d) => d.includes(",")) ? "; " : ", ")}.`);
     drawn = [];
   };
   // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.

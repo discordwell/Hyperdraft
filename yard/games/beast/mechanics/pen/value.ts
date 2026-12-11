@@ -7,12 +7,13 @@
 // size open, the reference is `docs/yard/beast/mechanic/synthesis/sim.py` `value` and `priceOf` (their constants are
 // named below with the sim's names). Checked by behaviour (test/value.test.ts), never by a win rate.
 
-import type { CardFace, EncSim, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { caseDef, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyDef } from "../../../../packages/core/src/index.ts";
+import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { PenCardEv, PenState, PenTuning, ThingView } from "../types.ts";
 import { loudOf, penOps, thingOf } from "./data.ts";
 import { panicOf, pushOf } from "./fright.ts";
+import { handSize } from "./hand.ts";
 import { shownHit, viewOf } from "./port.ts";
 import { pressRules } from "./index.ts";
 import { holdsOf, openLoss, runners } from "./press.ts";
@@ -62,9 +63,10 @@ function defPrice(es: EncSim, def: EnemyDef, t: PenTuning): number {
 
 /**
  * What the deck turns a count into (sim.py `priceOf`): its readers of each count, its day cards, its held-door cards, its
- * bars a turn, and its noise a turn (the Loud numbers of half the deck, the hand a turn draws: promise 22).
+ * bars a turn, its noise a turn (the Loud numbers of half the deck, the hand a turn draws: promise 22), and its aimed
+ * Fright a turn (its scares' numbers, half of them).
  */
-type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly heldCards: number; readonly barsTurn: number; readonly loudTurn: number };
+type Deck = { readonly dayRead: number; readonly dayAdd: number; readonly potRead: number; readonly hypeRead: number; readonly heldCards: number; readonly barsTurn: number; readonly loudTurn: number; readonly scareTurn: number };
 
 const READS: Readonly<Record<"day" | "pot" | "hype" | "held", readonly PenCardEv[]>> = {
   day: ["daysDouble", "frightByDays"],
@@ -81,6 +83,7 @@ function deckOf(es: EncSim): Deck {
   let heldCards = 0;
   let bars = 0;
   let loud = 0;
+  let scare = 0;
   for (const inst of Object.values(es.run.deck)) {
     const def = es.game.content.cards[inst.card];
     if (def === undefined || def.type === "junk") continue;
@@ -93,9 +96,34 @@ function deckOf(es: EncSim): Deck {
     if (has(READS.hype)) hypeRead++;
     if (has(READS.held)) heldCards++;
     for (const o of penOps(face)) if (o.ev === "bars" && typeof o.n === "number") bars += o.n;
+    for (const o of penOps(face)) if (o.ev === "scare" && typeof o.n === "number") scare += o.n;
     loud += loudOf(face);
   }
-  return { dayRead, dayAdd, potRead, hypeRead, heldCards, barsTurn: bars / 2, loudTurn: loud / 2 };
+  return { dayRead, dayAdd, potRead, hypeRead, heldCards, barsTurn: bars / 2, loudTurn: loud / 2, scareTurn: scare / 2 };
+}
+
+/**
+ * The bars the next turn's hand puts up (T5 r3, looker-rules finding 1; LN86, LN90). The next hand is drawn from the
+ * draw pile first, which a player can count, and a reshuffle of the discard pile gives the rest: a deck that has just
+ * played its bars has few left to draw, and half a deck's bars a turn (`Deck.barsTurn`) is not what the next hand holds.
+ * A loud card's noise lands as panic on each thing at its nerve (`atNerve` of them) and pushes the bars as hard, so a
+ * bars card is worth only what it puts up past its own noise: a deck of loud bars cannot hold a room already at its
+ * nerve with them. An expectation over the pile, which a determinized sample's order does not change.
+ */
+function barsNext(es: EncSim, t: PenTuning, atNerve: number): number {
+  const net = (uid: CardUid): number => {
+    const face = faceOf(es.game, es.run, uid);
+    if (face === null) return 0;
+    const bars = penOps(face).reduce((n, o) => n + (o.ev === "bars" && typeof o.n === "number" ? o.n : 0), 0);
+    return Math.max(0, bars - loudOf(face) * atNerve);
+  };
+  const p = es.enc.piles;
+  const pile = [...p.window, ...p.unseen];
+  const rest = [...p.discard, ...p.hand.map((h) => h.uid)];
+  const h = handSize(pile.length + rest.length, es.enc.turn + 1, es.game.content.tuning.draw, t);
+  const sum = (xs: readonly CardUid[]): number => xs.reduce((n, u) => n + net(u), 0);
+  if (pile.length >= h) return pile.length === 0 ? 0 : (sum(pile) * h) / pile.length;
+  return sum(pile) + (rest.length === 0 ? 0 : (sum(rest) * Math.min(h - pile.length, rest.length)) / rest.length);
 }
 
 /**
@@ -145,11 +173,22 @@ export function penValue(es: EncSim, s: PenState): number {
   const rattleNext = s.still ? 0 : inside.length === 0 ? openLoss(s, standing, t) : Math.min(s.bars, inside.reduce((n, x) => n + t.rattle[x.cls], 0));
   const scared = t.scarecrow * inside.length;
   const atNerve = (x: ThingView): number => pushOf(s, { ...x, fright: Math.max(x.fright, x.nerve) }, t);
-  const coming = (x: ThingView): boolean => running.some((r) => r.uid === x.uid) || (scared > 0 && x.nerve - x.fright <= scared);
+  // Who runs in at the next press though he plays nothing loud: the press's own run on the board the scarecrow leaves, the
+  // pot's offer included (T5 r3: a moth 3 short beside a pot of 2 and a scarecrow of 2 was read as staying loose, and the
+  // pen that held two burst when the pot brought it in a turn later).
+  const scaredBoard = standing.map((x) => (s.inside.includes(x.uid) || x.porter ? x : { ...x, fright: x.fright + scared }));
+  const nextRun = new Set([...running.map((x) => x.uid), ...runners(s, scaredBoard, t).map((g) => g.uid)]);
+  const coming = (x: ThingView): boolean => nextRun.has(x.uid);
   const needNext = need + loose.filter((x) => !running.some((r) => r.uid === x.uid) && coming(x)).reduce((n, x) => n + atNerve(x), 0);
-  const biggest = Math.max(0, ...loose.filter((x) => !x.porter && !coming(x)).map(atNerve));
+  // Only a thing a turn can bring to its nerve (the deck's noise and aimed Fright, and the scarecrow) can burst a door
+  // held beside it before he shuts it; one far from its nerve is no reason to take the catch now (T5 r3, looker-rules
+  // finding 3: with the Counting Man loose at Fright 19 of 225, every moth behind the door was a fifth less than caught,
+  // so the reference player shut each one at once, and the days deck's count never rose; LN90).
+  const near = (x: ThingView): boolean => x.nerve - x.fright <= deck.loudTurn + deck.scareTurn + scared;
+  const biggest = Math.max(0, ...loose.filter((x) => !x.porter && !coming(x) && near(x)).map(atNerve));
   const kept = have - rattleNext;
-  const safe = locked || (kept >= needNext && kept + deck.barsTurn >= needNext + biggest);
+  const next = barsNext(es, t, loose.filter((x) => !x.porter && coming(x)).length);
+  const safe = locked || (kept >= needNext && kept + next >= needNext + biggest);
 
   // A held door: while the bars hold and something loose is left for it to frighten (the scarecrow) or to wait for,
   // each thing behind it is a catch, a whole one while the pen is safe to the next press and most of one while it is
@@ -187,7 +226,7 @@ export function penValue(es: EncSim, s: PenState): number {
   // what is coming already, a turn of the deck's bars at a time, each make a turn of the deck's noise. A thing that noise
   // brings to its nerve before the bars are up runs in short and bursts the pen, or he waits under the room's hits,
   // quiet. The worst such thing costs those turns' hits, never more than its burst.
-  const roomFor = kept - needNext + deck.barsTurn;
+  const roomFor = kept - needNext + next;
   const looseHits = loose.reduce((n, x) => n + hitOf(x.uid), 0);
   const insideHits = inside.reduce((n, x) => n + hitOf(x.uid), 0);
   // Under a burst that keeps Fright (`t.burst` "stays"), what bursts runs straight back in at its nerve to a pen of no
@@ -209,12 +248,17 @@ export function penValue(es: EncSim, s: PenState): number {
   }
   v -= worst;
 
-  // A shortfall: more running in than a turn's bars can meet bursts the pen, its bars lost and everything in it out and
-  // riled; a smaller one costs the turn's bars to mend.
-  if (!holds && !es.run.relics.includes(trophyId("ceiling"))) {
-    const short = need - have;
-    if (running.length > 0 && short > deck.barsTurn) v -= loops(need) ? fight : 8 + BAR_HELD * have + [...inside, ...running].reduce((n, x) => n + RILED * hitOf(x.uid), 0);
-    else v -= 6 + 0.4 * short + (running.length > 0 ? 3 * inside.length : 0);
+  // The next press: what is in the pen, what runs in and what the scarecrow brings to its nerve push `needNext`, against
+  // the bars the rattle leaves and the next hand's bars. Short of that the pen bursts at the next press, its bars lost
+  // and everything in it out and riled, and under "stays" a push past every bar the deck holds bursts at every press
+  // after: the fight. A pen that is short now but that the next hand mends costs those bars. Before T5 r3 the bars to
+  // come were half the deck's, and a pen that held now was never short at the next press: the reference player held
+  // three moths at Act 3's size with a draw pile of loud bars to come, and burst at every press after (looker-rules
+  // finding 1, the days deck of twenty-four losing 8 of 20 Hall Moths fights; LN90).
+  if (!locked && !es.run.relics.includes(trophyId("ceiling"))) {
+    const comes = [...inside, ...loose.filter(coming)];
+    if (comes.length > 0 && needNext - kept > next) v -= loops(needNext) ? fight : 8 + BAR_HELD * have + comes.reduce((n, x) => n + RILED * hitOf(x.uid), 0);
+    else if (!holds) v -= 6 + 0.4 * (need - have) + (running.length > 0 ? 3 * inside.length : 0);
   }
 
   // The counts, by what the deck reads them into: the days toward the lock, the pot by the nerve it can cover, Hype.

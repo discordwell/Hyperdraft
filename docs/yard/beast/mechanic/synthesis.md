@@ -90,9 +90,9 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 
 ### 2.1 A thing: its nerve and its class
 
-> **As built (T4).** No card can be aimed at a thing at its nerve (core's `aimable`), so after the card that brings
-> it there, only noise, the scarecrow, Day One Hundred and Everybody Back In drive it further past its nerve; the
-> simulation let a card aim at it.
+> **As built (T5 r2).** A card aims at any thing not behind the door, one at its nerve too (the pen's own `aimable`,
+> T5 r2's finding L1), as the simulation let it: a scare at a thing past its nerve runs on into panic. At T4 core's
+> `aimable` refused every thing at its nerve.
 
 - **Nerve** is how much Fright a thing takes before it runs. It is drawn as a bar that Fright fills, where another
   game shows health emptying (`Words.health`: "nerve"). Fright does not fall in a fight, but for a thing a burst lets
@@ -255,7 +255,14 @@ against the SCP Wiki's entry titles (section 16). Draft numbers.
 A scaler is in bold. "Days" on a card are chalked only while someone is behind the door (section 4.1). Round 3 changed
 six numbers (section 25): the three plain finds are smaller, Read Me the Rules is quiet, A Week Goes By guards him,
 Day One Hundred reads the whole count and Crowd Barrier twice his Hype. The cards of a held door are pool cards and
-no route (7.4):
+no route (7.4).
+
+> **As built (T5).** The pack differs from this table in five numbers: Found You! 12, Steel Bars 13 and Take Cover 12
+> (T5 r1, F10: round 3's quarter cut given back, as no reading showed what it bought; LN37), Never Seen Anything Like
+> It 6 a status (T5 r1, F11: at 4 it frightened a Shaken thing less than Surprise! for the same Loud), and I Bet I
+> Can bars 8 at Loud 4 (T5 r2, R6). The pack's numbers are `yard/games/beast/mechanics/pen/cards.ts`; A3 writes the
+> pool from them.
+
 
 | Group | Card | Format | What it does | Loud |
 |---|---|---|---|---|
@@ -699,6 +706,11 @@ Directions for A4, not simulated but for the first.
 - **The Counting Man** (Keter; the simulation's boss). A big nerve, a strain no starter's bars hold in one turn, a hit
   every fourth turn that Block must meet. Caught by bars built over several turns, by the lock, by a prize it walks
   in for, or by Hype turned into bars.
+  > **As built (T5 r3; LN74).** He acts from his first turn and counts on after every move (Counted, a hit bonus that
+  > never comes off): moves 14, 17, 8 twice and 13, counting 2 a move. At 3 a move (T5 r2) his count, which grows with
+  > the square of a fight's length, left him unbeaten by every deck of seventeen at Act 2's size; at 2 the starter
+  > and three plain finds beat him at Act 1's size 19 times in 20, losing about 16 health, the starter alone 2 in 5,
+  > and decks of seventeen at Act 2's size 1 in 4 (plain) to 4 in 5 (days). `yard/games/beast/content/things.ts`.
 - **The Director** (Safe). She is not afraid of him: her nerve is the highest in the game for her class, and her
   guards cut bars. The book's rule holds her once her guards are in.
 - **The Porter.** He has no nerve and is never frightened. His move *After you* opens the pen (an enemy's word to the

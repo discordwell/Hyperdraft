@@ -9,7 +9,9 @@
 // - `burst` (n the things let out); `held` (about a thing, n 1); `short` (n the things in a short pen that does not
 //   burst, under The One with the High Ceiling: none is held, each keeps its move);
 // - `rattled` (about a thing, n the bars it took); `chalked` (n the days on the door after the chalk);
-// - `walked` (n the things that walk out of a pen with no bars under The One with the High Ceiling).
+// - `walked` (n the things that walk out of a pen with no bars under The One with the High Ceiling);
+// - `scared` (n the Fright the scarecrow gives each loose thing at a turn's start). A lock is `locked` alone: the cell it
+//   makes is not told again as `shut`.
 // Where sim.py and the words differ on a case the words leave open, this follows sim.py and says so.
 
 import { idiv } from "../../../../packages/core/src/index.ts";
@@ -166,7 +168,8 @@ export const press: PressFn = (pen, door, port, t, r) => {
     cell.push(...pen.inside);
     const kinds = [...new Set(inside.map((x) => x.enemy))];
     const made: Cell = { heads: cell.length, kinds, days: pen.days };
-    port.emit("shut", cell.length);
+    // A lock is told once, as `locked` (T5 r3, S19: "The door locks by itself on two" and then "The door shuts on two").
+    if (!locked) port.emit("shut", cell.length);
     port.cage(cell);
     pen.cells.push(made);
     pen.inside = [];
@@ -253,11 +256,17 @@ export function openLoss(pen: PenState, things: readonly ThingView[], t: PenTuni
   return Math.min(pen.bars, down);
 }
 
-/** The scarecrow (2.6, promise 7): each loose thing takes `t.scarecrow` Fright for each thing in the pen. */
+/**
+ * The scarecrow (2.6, promise 7): each loose thing takes `t.scarecrow` Fright for each thing in the pen. Told first
+ * (`scared`, n the Fright each takes), so the Fright lines after it have a cause (T5 r3, S15 and N4).
+ */
 export function scarecrow(pen: PenState, port: PressPort, t: PenTuning): void {
   const n = t.scarecrow * pen.inside.length;
   if (n <= 0) return;
-  for (const x of port.things()) if (!pen.inside.includes(x.uid)) frighten(pen, port, x.uid, n, t);
+  const loose = port.things().filter((x) => !x.porter && !pen.inside.includes(x.uid));
+  if (loose.length === 0) return;
+  port.emit("scared", n);
+  for (const x of loose) frighten(pen, port, x.uid, n, t);
 }
 
 /** Shaken set again from each loose thing's Fright (2.1, promise 10): after the scarecrow, and in the press before the things act. */

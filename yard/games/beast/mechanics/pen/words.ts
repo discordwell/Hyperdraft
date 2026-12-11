@@ -12,6 +12,7 @@ import type { Amount, EncSim, Json, MechEvent, Words } from "../../../../package
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { Door, PenCardEv, PenEvent, PenState, PenTuning, PressPort, PressRules, ThingClass, ThingView } from "../types.ts";
 import { PEN, key } from "../types.ts";
+import { hidersIn } from "./data.ts";
 import { pushOf } from "./fright.ts";
 import { pressRules } from "./index.ts";
 import { penPort } from "./port.ts";
@@ -160,6 +161,13 @@ export function penSay(ev: string, n: number, names: readonly string[] = []): st
       return "Nothing rattles this turn.";
     case "sagged":
       return `With nobody in it, ${n} ${bars(n)} of the pen ${n === 1 ? "comes" : "come"} down.`;
+    // T5 r3: the scarecrow (S15, N4), Indoor Voice's hush (N2) and a hider found (N6) were done with no line.
+    case "scared":
+      return `What is in the pen scares the rest: every loose thing takes ${n} Fright.`;
+    case "hushed":
+      return `Indoor Voice: the first card this turn is quiet, so its Loud ${n} frightens nothing.`;
+    case "found":
+      return `${who ?? "A thing"} ${verb("is", "are")} found, and ${verb("its", "their")} intent shows.`;
     default:
       return null;
   }
@@ -189,7 +197,13 @@ export function penSayIn(es: EncSim, pen: PenState, ev: string, n: number, foe?:
   const line = penSay(ev, n, who.map((u) => thingName(es, u)));
   // A count a card raised is told with its new total, as Block is ("You gain 5 Block, to 5."; T5 r2, S4).
   const total = ev === "barsUp" ? pen.bars : ev === "daysUp" && n > 0 ? pen.days : ev === "potUp" ? pen.pot : ev === "hypeUp" ? pen.hype : null;
-  return line === null || total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
+  const told = line === null || total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
+  // Under the hundred days' variant a chalk says the bars its days make (T5 r3, S18: "ten days make a bar" was said nowhere).
+  if (told === null || ev !== "daysUp" || n <= 0) return told;
+  const t = penTuning(es.game);
+  if (t.hundredDays !== "count-up") return told;
+  const fixed = Math.floor(pen.days / t.countUpEvery);
+  return `${told.slice(0, -1)}: the door holds ${fixed} ${bars(fixed)} the rattle cannot take, one for every ${t.countUpEvery} days.`;
 }
 
 /** The pen's line for one of its events (core `tell`): "A thing runs into the pen, pushing 9." "The door shuts on two." "The pen bursts." "Day forty." Null for another module's. */
@@ -227,8 +241,13 @@ export type ThingLine = {
   readonly inside: boolean;
   /** How it runs in at the next press, or null. */
   readonly runs: Runs | null;
-  /** Its Fright as it runs in at the press, the chain's included (Everybody Back In); its Fright now for any other. */
+  /**
+   * Its Fright at the press: as it runs in, the chain's included (Everybody Back In), or, for one that stays loose, once
+   * the press is done (Indoor Voice's last card and the chain land on it too: T5 r3, N3).
+   */
   readonly frightAtRun: number;
+  /** Its intent is hidden until a card is aimed at it (8, promise 14). */
+  readonly hidden: boolean;
   /** The bars it rattles off as the things' turn ends if it is held: its class's, twice in a short pen under the Ceiling, none under Hold the Door (T5 r2, S1). */
   readonly rattle: number;
   readonly porter: boolean;
@@ -257,9 +276,20 @@ export type PenView = {
   readonly caughtAtPress: number;
   /** Indoor Voice's price: the Fright every loose thing takes as the press begins (0 for none). */
   readonly louder: number;
+  /** Indoor Voice: no card is played yet this turn, so the first will be quiet (T5 r3, N2). */
+  readonly hushFirst: boolean;
+  /** With the door held, the Fright each loose thing takes from the scarecrow at the next turn's start (T5 r3, S15). */
+  readonly scareNext: number;
+  /** Under The One with the High Ceiling, a short pen whose rattle takes its last bar: everything in it walks out (T5 r3, R8). */
+  readonly walksOut: boolean;
+  /** The deck holds a card that names the pot, or Hype: its count is shown at 0 too (T5 r3, N5). */
+  readonly potNamed: boolean;
+  readonly hypeNamed: boolean;
   readonly days: number;
   /** The hundred (as given), or null under the variant, where nothing happens at any number. */
   readonly lockAt: number | null;
+  /** Under the variant, the days that make a bar the rattle cannot take; null as given. */
+  readonly barEvery: number | null;
   readonly pot: number;
   readonly hype: number;
   readonly megaphone: boolean;
@@ -307,13 +337,16 @@ function dryPort(things: readonly ThingView[], pen: PenState, ranWith: Map<numbe
  * press, what they push with and whether the pen holds are read by running the press itself on a copy, the door held,
  * so what is shown is what the press does (2.4, promise 11).
  */
-export function penView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: PenState, t: PenTuning, r: PressRules): PenView {
+export function penView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: PenState, t: PenTuning, r: PressRules, seen: PenSeen = NOTHING_SEEN): PenView {
   const copy = JSON.parse(JSON.stringify(s)) as PenState;
   const ranWith = new Map<number, { readonly push: number; readonly fright: number }>();
   const dry = dryPort(things, copy, ranWith);
   const at = press(copy, "hold", dry, t, r);
+  const after = new Map(dry.things().map((x) => [x.uid, x.fright]));
   const lured = new Map(at.lured.map((l) => [l.uid, l.took]));
   const rattleBy = s.still ? 0 : at.short ? 2 : 1;
+  const looseAfter = things.filter((x) => !x.porter && !copy.inside.includes(x.uid) && !at.cell.includes(x.uid));
+  const rattleAll = copy.inside.reduce((n, u) => n + t.rattle[things.find((x) => x.uid === u)?.cls ?? "safe"] * rattleBy, 0);
   const lines = things.map((x): ThingLine => {
     const prize = lured.get(x.uid);
     const ran = ranWith.get(x.uid);
@@ -333,7 +366,8 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
       push,
       inside,
       runs: ran !== undefined ? "frightened" : prize !== undefined ? "prize" : null,
-      frightAtRun: ran?.fright ?? x.fright,
+      frightAtRun: ran?.fright ?? after.get(x.uid) ?? x.fright,
+      hidden: seen.hidden.has(x.uid),
       rattle: x.porter ? 0 : t.rattle[x.cls] * rattleBy,
       porter: x.porter,
     };
@@ -350,8 +384,14 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
     forcedShut: s.forcedShut,
     caughtAtPress: at.cell.length,
     louder: r.louder,
+    hushFirst: r.hushFirst,
+    scareNext: at.burst.length === 0 && looseAfter.length > 0 ? t.scarecrow * copy.inside.length : 0,
+    walksOut: at.short && rattleBy > 0 && copy.bars <= rattleAll,
+    potNamed: seen.potNamed,
+    hypeNamed: seen.hypeNamed,
     days: s.days,
     lockAt: t.hundredDays === "as-given" ? t.hundred : null,
+    barEvery: t.hundredDays === "count-up" ? t.countUpEvery : null,
     pot: s.pot,
     hype: s.hype,
     megaphone: s.megaphone,
@@ -363,10 +403,30 @@ export function penView(things: readonly ThingView[], names: ReadonlyMap<number,
   };
 }
 
+/** What the screen knows beside the board: the things whose intent is hidden, and whether the deck names the pot or Hype. */
+export type PenSeen = { readonly hidden: ReadonlySet<number>; readonly potNamed: boolean; readonly hypeNamed: boolean };
+export const NOTHING_SEEN: PenSeen = { hidden: new Set(), potNamed: false, hypeNamed: false };
+
+const POT_EVS: readonly string[] = ["pot", "potDouble", "frightByPot"];
+const HYPE_EVS: readonly string[] = ["hype", "megaphone", "frightByHype", "barsByHype"];
+
+/** What the screen knows of this fight beside the board (`PenSeen`). */
+function seenIn(es: EncSim, s: PenState): PenSeen {
+  const evs = new Set<string>();
+  for (const inst of Object.values(es.run.deck)) {
+    const def = es.game.content.cards[inst.card];
+    if (def === undefined || def.type === "junk") continue;
+    for (const f of [def.base, def.upgraded]) for (const o of f.effect) if (o.op === "mech" && o.id === PEN) evs.add(o.ev);
+  }
+  const hiders = penTuning(es.game).hidden === "none" ? new Set<string>() : hidersIn(es.game, es.enc.caseId);
+  const hidden = new Set(es.enc.enemies.filter((e) => hiders.has(e.enemy) && !s.found.includes(e.uid)).map((e) => Number(e.uid)));
+  return { hidden, potNamed: POT_EVS.some((e) => evs.has(e)), hypeNamed: HYPE_EVS.some((e) => evs.has(e)) };
+}
+
 /** What a player sees of the pen (11.1 `observe`): bars over the push inside, the days, the pot, Hype, the powers down, each thing's push and whether it runs at the press. */
 export function penObserve(es: EncSim, s: PenState): Json {
   const names = new Map(es.enc.enemies.map((e) => [Number(e.uid), thingName(es, e.uid)]));
-  return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es)) as unknown as Json;
+  return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es), seenIn(es, s)) as unknown as Json;
 }
 
 /** Whether the coming press finds the pen short and holds it, unburst (The One with the High Ceiling): no shut is offered then. */
@@ -383,26 +443,39 @@ export function burstsAtPress(es: EncSim, s: PenState): boolean {
 
 const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** Where a thing stands and what it does at the press, said for its line. */
-function whereLine(x: ThingLine): string {
-  if (x.inside) return "in the pen";
+/**
+ * What frightens a thing further at the press, named (T5 r3, N3 and S17: "once the chain has frightened it" was said of
+ * Indoor Voice's Fright, and "the chain" named nothing on the screen): Indoor Voice's last card, the others running in
+ * (Everybody Back In), or both.
+ */
+function pressFright(v: PenView): string {
+  const voice = v.louder > 0 ? "Indoor Voice's last card" : null;
+  const chain = v.chain > 0 ? "the others running in" : null;
+  const who = [voice, chain].filter((x): x is string => x !== null);
+  return `once ${who.join(" and ") || "the press"} ${who.length === 1 && chain === null ? "has" : "have"} frightened it`;
+}
+
+/** Where a thing stands and what it does at the press, said for its line, with the push it does it with. */
+function whereLine(x: ThingLine, v: PenView): string {
+  if (x.inside) return `in the pen, pushing ${x.push}`;
   if (x.porter) return x.runs === null ? "loose, and never frightened" : "walks into the empty pen at the press";
-  // Everybody Back In frightens it on as others go in before it: its push is read at that Fright (T5 r2, L9).
-  if (x.runs === "frightened" && x.frightAtRun > x.fright) return `runs in at the press, at Fright ${x.frightAtRun} once the chain has frightened it`;
-  if (x.runs === "frightened") return "runs in at the press";
-  if (x.runs === "prize") return `comes in at the press for the prize, taking ${x.took}`;
-  return "loose";
+  // Its Fright at the press and its push are read at one moment, the run's (T5 r3, N3: the row gave the Fright now and the push at the press).
+  if (x.runs === "frightened" && x.frightAtRun > x.fright) return `runs in at the press at Fright ${x.frightAtRun}, ${pressFright(v)}, pushing ${x.push}`;
+  if (x.runs === "frightened") return `runs in at the press, pushing ${x.push}`;
+  if (x.runs === "prize") return `comes in at the press for ${x.took} of the prize, pushing ${x.push}`;
+  if (x.frightAtRun > x.fright) return `loose, at Fright ${x.frightAtRun} ${pressFright(v)}; it would push ${x.push} in the pen`;
+  return `loose; it would push ${x.push} in the pen`;
 }
 
 /**
- * One thing's line: "Chair 1 (Safe, rattles 1): Fright 11 of nerve 8, 3 past it; pushes 8; runs in at the press." Its
+ * One thing's line: "Chair 1 (Safe, rattles 1): Fright 11 of nerve 8, 3 past it; runs in at the press, pushing 8." Its
  * class says the bars it rattles off a held door (T5 r2, S1: only the class showed, and the bars were told after).
  */
-function thingLine(x: ThingLine, nerve: string): string {
-  if (x.porter) return `${x.name}: ${whereLine(x)}.`;
+function thingLine(x: ThingLine, nerve: string, v: PenView): string {
+  if (x.porter) return `${x.name}: ${whereLine(x, v)}.`;
   const past = x.panic > 0 ? `, ${x.panic} past it` : "";
   const took = x.took > 0 && x.runs !== "prize" ? ` (it took ${x.took} of the prize)` : "";
-  return `${x.name} (${CLASS_NAMES[x.cls]}, rattles ${x.rattle}): Fright ${x.fright} of ${nerve} ${x.nerve}${past}; pushes ${x.push}${took}; ${whereLine(x)}.`;
+  return `${x.name} (${CLASS_NAMES[x.cls]}, rattles ${x.rattle}): Fright ${x.fright} of ${nerve} ${x.nerve}${past}${took}; ${whereLine(x, v)}.`;
 }
 
 /**
@@ -421,16 +494,26 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
   if (inside + coming > 0) {
     // A door a thing has shut catches what a holding pen holds, whatever the player sets (the Hall Monitor).
     const forced = v.forcedShut && v.caughtAtPress > 0 ? `, and the door is shut on ${numberWord(v.caughtAtPress)} whatever you choose` : "";
-    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts" : v.short ? "it is short, so the door cannot be shut, what is in it keeps its move, and it rattles twice as hard" : `it holds${forced}`;
+    // A burst says the door cannot be shut (T5 r3, N8); a short pen whose rattle takes its last bar says what is in it
+    // walks out (R8).
+    const walks = v.walksOut ? "; its rattle takes the last bar, so everything in it walks out as the things' turn ends" : "";
+    const outcome = v.locks ? "the door locks by itself" : v.bursts ? "it bursts, so the door cannot be shut" : v.short ? `it is short, so the door cannot be shut, what is in it keeps its move, and it rattles twice as hard${walks}` : `it holds${forced}`;
     const runs = coming === 0 ? "nothing more runs in" : `${numberWord(coming)} ${coming === 1 ? "runs" : "run"} in`;
     lines.push(`  At the press: ${runs}; the push will be ${v.pushAtPress} against ${v.holds} ${bars(v.holds)}: ${outcome}.`);
   }
   // The pen's own terms are said where they matter, as a status's note is, and a count at 0 is not shown (T5 r2, S11,
   // L10, L11, L19: "Pot: 0. Hype: 0." stood on every screen, and no line said what Loud, the pot, Hype, hold or shut do).
-  const lock = v.lockAt === null ? "" : `; at ${v.lockAt} it locks by itself`;
+  // At the hundred or past it the door says what it does at the press (T5 r3, S19: "160 days chalked; at 100 it locks").
+  // Under the variant it says the bars its days make (S18).
+  const dayBars = v.holds - v.bars;
+  const lock = v.lockAt === null ? (dayBars > 0 ? `, which make ${dayBars} ${bars(dayBars)} the rattle cannot take` : `; every ${v.barEvery} days make a bar the rattle cannot take`) : v.days >= v.lockAt ? `: at the press it locks by itself on whatever is in the pen` : `; at ${v.lockAt} it locks by itself`;
   lines.push(`  Door: ${v.days} ${v.days === 1 ? "day" : "days"} chalked${lock}.`);
-  if (v.pot > 0) lines.push(`  Pot: ${v.pot}. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.`);
-  if (v.hype > 0) lines.push(`  Hype: ${v.hype}. The cards that read Hype grow with it.`);
+  if (v.bursts) lines.push("  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.");
+  // Shown at 0 too once the deck holds a card that names it (T5 r3, N5).
+  if (v.pot > 0 || v.potNamed) lines.push(`  Pot: ${v.pot}. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.`);
+  if (v.hype > 0 || v.hypeNamed) lines.push(`  Hype: ${v.hype}. The cards that read Hype grow with it.`);
+  if (v.scareNext > 0) lines.push(`  At the start of next turn, if the door is held, every loose thing takes ${v.scareNext} Fright from what is in the pen.`);
+  if (v.things.some((x) => x.hidden)) lines.push("  Note: a hidden intent shows once you aim a card at its thing.");
   if (inside + coming > 0) lines.push("  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared.");
   if (v.things.some((x) => !x.inside && !x.porter)) lines.push("  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.");
   // What lasts the fight and what lasts the turn, each said as long as it lasts, and Indoor Voice by its name (T5 r2, S10).
@@ -440,11 +523,12 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
   ].filter((x): x is string => x !== null);
   const turn = [
     v.still ? "nothing rattles" : null,
+    v.hushFirst ? "Indoor Voice makes your first card quiet, and your last one louder" : null,
     v.louder > 0 ? `Indoor Voice makes your last card ${numberWord(v.louder)} louder, so as the turn ends every loose thing takes ${v.louder} more Fright` : null,
   ].filter((x): x is string => x !== null);
   if (fight.length > 0) lines.push(`  For the rest of the fight: ${fight.join("; ")}.`);
   if (turn.length > 0) lines.push(`  This turn: ${turn.join("; ")}.`);
   if (v.cells > 0) lines.push(`  Caught this fight: ${v.caught}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
-  for (const x of v.things) lines.push(`  ${thingLine(x, nerve)}`);
+  for (const x of v.things) lines.push(`  ${thingLine(x, nerve, v)}`);
   return lines;
 }

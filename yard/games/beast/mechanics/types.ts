@@ -204,10 +204,10 @@ export type PressPort = {
 /** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
 export type PenEvent =
   | "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "short" | "rattled" | "chalked" | "walked" | "cut" | "sagged" | "cheered"
-  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still";
+  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found";
 export const PEN_EVENTS: readonly PenEvent[] = [
   "ran", "lured", "locked", "burst", "shut", "held", "short", "rattled", "chalked", "walked", "cut", "sagged", "cheered",
-  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still",
+  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found",
 ];
 
 /**
@@ -232,10 +232,11 @@ export type PressResult = {
  * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
  * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
  * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on
- * a turn he played no card).
+ * a turn he played no card), and its other half (`hushFirst`: no card is played yet this turn, so the next is quiet;
+ * the press reads nothing of it, the screen says it: T5 r3, N2).
  */
-export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number };
-export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0 };
+export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number; readonly hushFirst: boolean };
+export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0, hushFirst: false };
 
 /** The press (2.4): the run, the hundred days, hold or burst, shut or held. Mutates `pen`; writes the fight only through `port`. */
 export type PressFn = (pen: PenState, door: Door, port: PressPort, t: PenTuning, r: PressRules) => PressResult;

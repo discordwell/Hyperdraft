@@ -215,7 +215,7 @@ describe("S1: a held thing's rattle shows before it lands", () => {
         holdIn(es, p, es.enc.enemies[0]!.uid);
         p.bars = bars;
       }, pack);
-    const line = (st: GameState): string => screen(st).find((l) => l.includes("in the pen."))!;
+    const line = (st: GameState): string => screen(st).find((l) => l.includes("in the pen, pushing"))!;
     // Before the fix the line read "Hall Moth 1 (Safe): ..." and the bars were told only after the rattle.
     expect(line(held([], 20))).toMatch(/\(Safe, rattles 1\)/);
     expect(line(held(["ceiling"], 3))).toMatch(/\(Safe, rattles 2\)/);

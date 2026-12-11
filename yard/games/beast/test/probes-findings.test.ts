@@ -87,7 +87,9 @@ describe("T5 r1 findings, each failing until fixed at its cause", () => {
   // Ready or Not's 24: the first three sit under a turn's quiet Block, Shaken takes a quarter off them from half his
   // nerve, and his 24 comes on his fourth move, after a held pen of moths has caged him on turn 3.
   it("F3: the Counting Man threatens a deck of seventeen: the reference player loses nerve to him in most fights at Act 1's size", () => {
-    const fights = referenceFights("plain", [fightId("boss")], 6);
+    // Twenty seeds, not six (T5 r3): with the count of 2 (looker-rules finding 2) a deck of seventeen is hurt in 13 of 20,
+    // and the first six seeds read 2 of 6.
+    const fights = referenceFights("plain", [fightId("boss")], 20);
     const hurt = fights.filter((f) => f.hpEnd < f.hpStart).length;
     expect(hurt).toBeGreaterThan(fights.length / 2);
   });

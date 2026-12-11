@@ -226,10 +226,10 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
 
   it("each card names its own bet, in the Beast's voice, rendered from its data", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe("a dare: the door shuts on two by the end of my next turn");
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: the door shuts on one by the end of my next turn.");
+    expect(betText("bet", 2, said)).toBe("a dare: the door shuts on two by the end of next turn");
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("last_to_leave"), false)).toBe("Put up 10 bars. A dare: the door shuts on one by the end of next turn.");
     // T5 r2 (R6): it carries the bars for the two it bets on.
-    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. A dare: the door shuts on two by the end of my next turn\. /);
+    expect(cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)).toMatch(/^Put up 8 bars\. A dare: the door shuts on two by the end of next turn\. /);
   });
 
   it("a won dare pays gold by its bet, twice under Double or Nothing", () => {
@@ -382,7 +382,7 @@ describe("the dare's worth at the leaf, its view and its words", () => {
       // Each names the forfeit's unit (T5 r2, L16).
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
       "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
-      "The forfeit lands: 7 health.",
+      "The forfeit lands.",
       "The Stunt Mat takes the forfeit of 7 health.",
     ]);
     expect(dareTell({ by: PEN, ev: "shut", n: 2 }, words)).toBeNull();

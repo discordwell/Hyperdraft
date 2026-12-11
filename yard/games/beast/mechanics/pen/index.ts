@@ -36,8 +36,9 @@ export const hasTrophy = (es: Pick<EncSim, "run">, k: TrophyKey): boolean => es.
  * price is read from the cards played this turn: his last card is louder only on a turn he played one.
  */
 export function pressRules(es: Pick<EncSim, "run" | "enc" | "game">): PressRules {
-  const louder = hasTrophy(es, "indoor") && es.enc.turnState.played > 0 ? penTuning(es.game).indoorLast : 0;
-  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick"), louder };
+  const indoor = hasTrophy(es, "indoor");
+  const louder = indoor && es.enc.turnState.played > 0 ? penTuning(es.game).indoorLast : 0;
+  return { ceiling: hasTrophy(es, "ceiling"), padlock: hasTrophy(es, "padlock"), tallyStick: hasTrophy(es, "tally_stick"), louder, hushFirst: indoor && es.enc.turnState.played === 0 };
 }
 
 /** The things the fight writes as it starts: those on the board and every written wave's (progress's denominator). */
@@ -138,17 +139,24 @@ function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: 
 
   switch (ev) {
     case "aimed": {
-      // A hider is found by any card aimed at it (8, promise 14).
-      if (target !== null && hidesHere(es, target) && !pen.found.includes(target)) pen.found.push(target);
+      // A hider is found by any card aimed at it (8, promise 14), and told (T5 r3, N6: its intent showed with no line).
+      if (target !== null && hidesHere(es, target) && !pen.found.includes(target)) {
+        pen.found.push(target);
+        port.emit("found", 0, target);
+      }
       return;
     }
     case "scare":
       if (target !== null) scare(target, n);
       return;
-    case "loud":
+    case "loud": {
       // Indoor Voice (7.3): his first card each turn is quiet (its price, his last one louder, is the press's: press.ts).
-      scareAll(hasTrophy(es, "indoor") && es.enc.turnState.played === 0 ? 0 : n);
+      // Told as it hushes the card (T5 r3, N2: Hello, Everybody! printed nothing and frightened nothing).
+      const hushed = hasTrophy(es, "indoor") && es.enc.turnState.played === 0;
+      if (hushed && n > 0) port.emit("hushed", n);
+      scareAll(hushed ? 0 : n);
       return;
+    }
     case "bars":
       pen.bars += n;
       put("barsUp", n);

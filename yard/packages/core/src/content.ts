@@ -87,6 +87,12 @@ export type RelicDef = {
   readonly name: string;
   readonly rarity: RelicRarity;
   readonly passives: Passives;
+  /**
+   * The relic's words as the pack writes them, for a relic a module reads by its id and whose passives say nothing (ask
+   * T4-relic-words, beast's T5 r3: its ten trophies showed as "Stunt Mat, 30 gold: " in the shop, bought blind). Shown
+   * in place of the words its passives render; a relic without it is rendered from its passives as before.
+   */
+  readonly says?: string;
 };
 
 // ---------------------------------------------------------------------------

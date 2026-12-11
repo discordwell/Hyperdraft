@@ -40,12 +40,16 @@ const lastMoth = (game: Game): GameState =>
     p.bars = 20;
   }, game), game);
 
-/** A moth in a held pen with bars over its push, and the eyes loose at Fright 10: the door's choice, for a deck. */
+/**
+ * A moth in a held pen with bars over its push, and the eyes loose at Fright 14, within a turn of the deck's Fright of
+ * their nerve: the door's choice, for a deck. (At Fright 10 the eyes were out of a turn's reach, and since T5 r3 a thing
+ * out of reach is no reason to shut: looker-rules finding 3.)
+ */
 const mothAndEyes = (deck: readonly Entry[]): GameState =>
   emptyHand(edit(fightOf("eyes", deck), (es, p) => {
     holdIn(es, p, es.enc.enemies[1]!.uid);
     p.bars = 12;
-    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 10;
+    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 14;
   }));
 
 const DAYS_DECK: readonly Entry[] = ["week", "week", "tally", "tally", "jump_cut", "jump_cut", "day_hundred", "lean", "lean", "duck", "put_up_bars", "put_up_bars"];

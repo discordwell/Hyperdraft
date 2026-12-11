@@ -457,7 +457,8 @@ describe("the press's other rules", () => {
     ]);
     const shut = fakeRoom(penWith({ bars: ROOMY, days: 100 }), [{ nerve: 8, strain: 6, fright: 8 }]);
     press(shut.pen, "hold", shut.port, T, NO_TROPHIES);
-    expect(shut.events).toEqual([{ ev: "ran", n: 6, foe: 1 }, { ev: "locked", n: 1 }, { ev: "shut", n: 1 }]);
+    // A lock is told once (T5 r3, S19): no `shut` after it; the dare hears `locked` as a shut.
+    expect(shut.events).toEqual([{ ev: "ran", n: 6, foe: 1 }, { ev: "locked", n: 1 }]);
     const rat = fakeRoom(penWith({ bars: 5, days: 3 }), [{ nerve: 8, strain: 1, fright: 8, cls: "euclid" }], [1]);
     rattle(rat.pen, rat.port, T, NO_TROPHIES);
     expect(rat.events).toEqual([{ ev: "rattled", n: 2, foe: 1 }, { ev: "chalked", n: 5 }]);

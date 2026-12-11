@@ -67,7 +67,7 @@ function behindTheDoor(es: EncSim): readonly number[] {
 
 /** The biggest head count one shut door caught among the pen's events a turn end heard (0 for none). */
 export function biggestShut(heard: readonly MechEvent[]): number {
-  return heard.reduce((best, ev) => (ev.by === PEN && ev.ev === "shut" ? Math.max(best, ev.n) : best), 0);
+  return heard.reduce((best, ev) => (ev.by === PEN && (ev.ev === "shut" || ev.ev === "locked") ? Math.max(best, ev.n) : best), 0);
 }
 
 /**
@@ -207,7 +207,8 @@ export function dareNarrate(view: Json): readonly string[] {
         : `Dare: the door shuts on ${headWord(d.bet)} by the end of ${byText(d.turns)}. Won, it pays ${payText(d.pays, v.pays)}. Lost, a forfeit of ${d.forfeit} health.`,
     );
   for (const n of v.due) lines.push(`A forfeit of ${n} health lands at the start of next turn.`);
-  if (v.mat === true) lines.push("The Stunt Mat takes the first forfeit this fight.");
+  // Said only while a dare is open or a forfeit is due (T5 r3, S20: it stood on fights whose deck held no dare).
+  if (v.mat === true && v.open.length + v.due.length > 0) lines.push("The Stunt Mat takes the first forfeit this fight.");
   if (v.cheer > 0) lines.push(`At the start of next turn every loose thing takes ${v.cheer} Fright from Crowd Pleaser.`);
   return lines;
 }
@@ -219,7 +220,8 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
   owed: (n) => `Dare lost as the room clears: a forfeit of ${n} health is owed at the next fight.`,
-  forfeit: (n) => `The forfeit lands: ${n} health.`,
+  // The chassis says the health it costs on the next line ("You take 10 (not an attack)."; T5 r3, S14).
+  forfeit: () => "The forfeit lands.",
   mat: (n) => `The Stunt Mat takes the forfeit of ${n} health.`,
 };
 
@@ -235,12 +237,12 @@ export function owedText(r: DareRun): string | null {
   return `owes ${r.owed.length} forfeits: ${r.owed.slice(0, -1).join(", ")} and ${r.owed.at(-1)}`;
 }
 
-/** A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of my next turn", in the Beast's voice. */
+/** A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of next turn", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next turn"). */
 export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (ev !== "bet") return `say "${ev}" to the dare`;
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
-  return `a dare: the door shuts on ${heads} by the end of my next turn`;
+  return `a dare: the door shuts on ${heads} by the end of next turn`;
 }
 
 // ---- the module ------------------------------------------------------------------------------------------------------

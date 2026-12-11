@@ -238,18 +238,19 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     const lines = penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Pen: 12 bars; one in it, pushing 5.",
-      "  At the press: two run in; the push will be 18 against 12 bars: it bursts.",
+      "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut.",
       "  Door: 30 days chalked; at 100 it locks by itself.",
+      "  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.",
       "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.",
       "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared.",
       "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
       "  For the rest of the fight: each card you aim at a thing also frightens it by your Hype.",
       "  This turn: nothing rattles.",
       "  Caught this fight: 2, in one cell.",
-      "  Hall Moth 1 (Safe, rattles 0): Fright 11 of nerve 8, 3 past it; pushes 9; runs in at the press.",
-      "  Chair 2 (Safe, rattles 0): Fright 8 of nerve 8; pushes 5; in the pen.",
-      "  Night Guard 3 (Euclid, rattles 0): Fright 10 of nerve 14; pushes 4; comes in at the press for the prize, taking 4.",
-      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; pushes 5; loose.",
+      "  Hall Moth 1 (Safe, rattles 0): Fright 11 of nerve 8, 3 past it; runs in at the press, pushing 9.",
+      "  Chair 2 (Safe, rattles 0): Fright 8 of nerve 8; in the pen, pushing 5.",
+      "  Night Guard 3 (Euclid, rattles 0): Fright 10 of nerve 14; comes in at the press for 4 of the prize, pushing 4.",
+      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; loose; it would push 5 in the pen.",
     ]);
   });
 
@@ -263,7 +264,7 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     expect(penView(held.things, held.names, held.pen, PEN_TUNING, NO_TROPHIES).caughtAtPress).toBe(0);
     const short = room({ bars: 12, forcedShut: true });
     const sv = penView(short.things, short.names, short.pen, PEN_TUNING, NO_TROPHIES);
-    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts."]);
+    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut."]);
   });
 
   it("Indoor Voice's price is in the view: every loose thing takes one more Fright before the run, and the text game says so", () => {
@@ -280,9 +281,9 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     const empty: PenView = penView([thing(1, 8, 6, 0)], new Map([[1, "Hall Moth 1"]]), penWith({ days: 25 }), { ...PEN_TUNING, hundredDays: "count-up" }, NO_TROPHIES);
     expect(penNarrate(empty as never, CHASSIS_WORDS)).toEqual([
       "Pen: 0 bars, and 2 more the rattle cannot take; nothing in it.",
-      "  Door: 25 days chalked.",
+      "  Door: 25 days chalked, which make 2 bars the rattle cannot take.",
       "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
-      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; pushes 6; loose.",
+      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; loose; it would push 6 in the pen.",
     ]);
   });
 });
