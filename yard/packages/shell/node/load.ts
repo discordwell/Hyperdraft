@@ -45,3 +45,42 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
   return client;
 }
+
+
+/** The id a client and a module of the caller's are loaded under together (`loadClientWith`). */
+const WITH = "virtual:yard-client-with";
+
+/**
+ * The game's client module and another module (`other`, an absolute path), loaded through vite's module runner in one
+ * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
+ * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
+ * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
+ * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not).
+ */
+export async function loadClientWith<T, C extends ShellClient = ShellClient>(m: Manifest, other: string): Promise<{ readonly client: C; readonly other: T }> {
+  const c = clientOf(m);
+  if (c?.kind !== "shell") throw new Error(`${m.id}'s client is not a module the shell draws`);
+  const { runnerImport } = await import("vite");
+  const module = join(m.root, c.module);
+  const entry = {
+    name: "yard-client-with",
+    enforce: "pre" as const,
+    resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `export { default as client } from ${JSON.stringify(module)};\nexport * as other from ${JSON.stringify(other)};\n` : null),
+  };
+  const r = await runnerImport<{ readonly client: C; readonly other: T }>(WITH, {
+    root: SHELL,
+    configFile: false,
+    logLevel: "error",
+    plugins: [entry, yardPack(module, m)],
+    resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
+    define: {
+      "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
+      "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
+      "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),
+    },
+    server: { fs: { allow: [YARD] } },
+  });
+  if (r.module.client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${r.module.client.id}`);
+  return { client: r.module.client, other: r.module.other };
+}

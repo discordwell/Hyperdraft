@@ -90,7 +90,44 @@ export const ATTR = {
   caption: "data-caption",
   /** The window a stage and a scene stand in (game.ts `Frame`), on the element that draws its line. */
   frameWindow: "data-frame-window",
+  /**
+   * What the page says an action will do (`Says`), on the element that shows it: a cost mark, a forecast's words, a
+   * tooltip's claim of what stays or leaves. `ATTR.says` is the verb (`SAYS`), `ATTR.saysOf` what it is said of,
+   * `ATTR.saysN` its number and `ATTR.saysOn` the action keys it is said of (`saysOnValue`). The generated sweep
+   * (harness/checks/page/sweep.tsx) takes each of those actions with the engine's own step and holds the claim to what it did.
+   */
+  says: "data-says",
+  saysOf: "data-says-of",
+  saysN: "data-says-n",
+  saysOn: "data-says-on",
 } as const;
+
+/**
+ * What a claim says an action will do (WHY.md ask 7, the second game's light that the page said would leave its block and
+ * the engine kept there): `stays` and `leaves`, of a thing by the id `FactsTable.where` gives it, are read from where it
+ * is before and after the action; `costs`, `hits` and `gains`, of a field of `FactsTable.truth`, from that field before
+ * and after: `costs` and `hits` say it falls by `n`, `gains` that it rises by `n`.
+ */
+export const SAYS = ["stays", "leaves", "costs", "hits", "gains"] as const;
+export type SaysVerb = (typeof SAYS)[number];
+
+/** One claim of the page's, as its attributes say it. */
+export type Says = { readonly what: SaysVerb; readonly of: string; readonly n: number | null; readonly on: readonly string[] };
+
+/** `ATTR.saysOn`'s value for these keys: each key URI-encoded, the keys apart by a space. */
+export const saysOnValue = (keys: readonly string[]): string => keys.map((k) => encodeURIComponent(k)).join(" ");
+
+/** The keys an `ATTR.saysOn` value names. */
+export const saysOnKeys = (value: string): string[] =>
+  value
+    .split(" ")
+    .filter((k) => k !== "")
+    .map((k) => decodeURIComponent(k));
+
+/** A claim's attributes, to spread onto the element that shows it. */
+export function saysAttrs(s: Says): Readonly<Record<string, string>> {
+  return { [ATTR.says]: s.what, [ATTR.saysOf]: s.of, ...(s.n === null ? {} : { [ATTR.saysN]: String(s.n) }), [ATTR.saysOn]: saysOnValue(s.on) };
+}
 
 /** The parts of the frame's dress, as `ATTR.dress` names them: the picture at the bar's left, a dress item, the progress line. */
 export const DRESS_PARTS = ["face", "item", "progress"] as const;
