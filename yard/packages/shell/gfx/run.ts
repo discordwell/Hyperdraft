@@ -22,6 +22,7 @@ import { TARGETS } from "../../../harness/targets.ts";
 import { clientOf, readManifest } from "../../core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";
 import type { ShellHooks } from "../src/page.ts";
+import { MOMENT_TAG } from "../src/page.ts";
 import { collectFacts, pageProblems } from "./facts.ts";
 import type { Frame } from "./frames.ts";
 import { YARD, hasTags, pageFrames, tagValue, writeFrames } from "./frames.ts";
@@ -127,6 +128,20 @@ function controlsMissing(): string[] {
   });
 }
 
+/** A frame held at a step's moment (page.ts MOMENT_TAG): the page draws the numbers the replay has folded by then. */
+export const atMoment = (f: Pick<Frame, "tags">): boolean => f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));
+
+/**
+ * What is wrong with a frame, from what its page said and what the facts read. A frame held at a step's moment is not
+ * held to the step's last observation: its numbers are the replay's by then, and the next turn's controls are not yet
+ * drawn (ask beast T7-moment-truth: every staging frame of a blow that is not its step's last change failed truth and
+ * controls, whatever the page drew). Its truth is read on the frame of the step's end.
+ */
+export function frameProblems(f: Pick<Frame, "tags">, got: { readonly said: readonly string[]; readonly loads: readonly string[]; readonly page: readonly string[]; readonly missing: readonly string[] }): string[] {
+  const moment = atMoment(f);
+  return [...got.said.map((e) => `page: ${e}`), ...got.loads.map((e) => `page: ${e}`), ...got.page.filter((p) => !(moment && p.startsWith("truth: "))), ...(moment ? [] : got.missing.map((m) => `control: ${m}`))];
+}
+
 /** Loads one frame at one size, photographs it, and reads what is wrong with it. */
 async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolean): Promise<Shot> {
   const t0 = performance.now();
@@ -148,8 +163,8 @@ async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolea
     const said = await page.evaluate(() => (window as unknown as Hooks).__yard.errors());
     const read = await page.evaluate(collectFacts, { png: null });
     const loads = w.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"));
-    const missing = await page.evaluate(controlsMissing);
-    const problems = [...said.map((e) => `page: ${e}`), ...loads.map((e) => `page: ${e}`), ...pageProblems(read, fightBudget()), ...missing.map((m) => `control: ${m}`)];
+    const missing = atMoment(f) ? [] : await page.evaluate(controlsMissing);
+    const problems = frameProblems(f, { said, loads, page: pageProblems(read, fightBudget()), missing });
     return { frame: f.id, size: label, file, ms: performance.now() - t0, problems, failed: null };
   } catch (e) {
     return { frame: f.id, size: label, file: null, ms: performance.now() - t0, problems: [], failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };
