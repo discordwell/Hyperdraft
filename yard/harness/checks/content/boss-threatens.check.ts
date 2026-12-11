@@ -1,0 +1,67 @@
+// A boss threatens the player on his own turns (ledger LN74; targets.ts `boss.threatens`). The owner, 2026-12-10: "if
+// you have a super powerful deck and you're able to win first turn, awesome. It should be rare but awesome. It means that
+// he should be doing something. Instead he basically pauses for two turns and then he doesn't do stuff. [...] It means
+// that he has to do things to threaten you, the player." `pnpm discover:boss` reads the strongest player's fights with
+// every boss and elite, turn by turn: what each foe turn took or threatened, a hit the player stopped included.
+//
+// It fails a boss or elite more than `boss.idle-line` of whose turns after its first `boss.setup` do nothing, naming
+// what its turns did and how long it waits before its first threat. It never fails a boss felled on the player's first
+// turn: that fight gave it no turn. How often each route fells it so is printed, and listed where it passes
+// `boss.first-turn-line`: rare and welcome, a finding when common. `fights.boss-acts` (B5.24-boss-acts) reads the quiet
+// a careless player meets beside it.
+
+import { LIMITS } from "../../targets.ts";
+import type { Check, Fault, Verdict } from "../types.ts";
+import { labCommand, labStamp, readOrMake } from "./lab-result.ts";
+
+const ROW = "LN74";
+
+const check: Check = {
+  id: "content.boss-threatens",
+  rows: [ROW],
+  level: "lab",
+  cls: "band",
+  stages: ["T5", "A4", "F1", "F3"],
+  on: { player: "reference", difficulty: "hard", acts: [1, 3] },
+  target: "boss.threatens",
+  plants: ["content.boss-waits"],
+  least: () => 1,
+  needs: "The boss reading's result for the content, engine and players the gate reads (`pnpm discover:boss --game <game>`, the strongest player's fights with every boss and elite); the gate makes it when it is missing or stale.",
+  async run(game, ctx): Promise<Verdict> {
+    const { judgeBoss, kindsSaid } = await import("../../../packages/discover/src/boss.ts");
+    type M = import("../../../packages/discover/src/boss.ts").BossMeasured;
+    const r = await readOrMake<M>(game, ctx, "boss", ROW);
+    const faults: Fault[] = [...r.faults];
+    const m = r.result;
+    const line = { setup: LIMITS["boss.setup"].value, idle: LIMITS["boss.idle-line"].value, firstTurn: LIMITS["boss.first-turn-line"].value };
+    const reads = m === null ? [] : judgeBoss(m, line);
+    const pct = (x: number | null): string => (x === null ? "not read" : `${Math.round(100 * x)}%`);
+    for (const b of reads.filter((x) => x.fails))
+      faults.push({
+        code: "content.boss-idle",
+        path: b.case,
+        message: `${b.name} (act ${b.act}, ${b.tier}) does nothing on ${pct(b.share)} of its turns after its first ${line.setup} (${b.idle} of ${b.turns}, over ${b.fights} fights of the ${m!.players[0]!.name} player), over the line of ${pct(line.idle)} (boss.idle-line, proposed: move it in targets.ts); it waits ${b.waits} turns before its first threat, and its turns did: ${kindsSaid(b.kinds)}`,
+        row: ROW,
+        fix: `give ${b.name} things to threaten the player with on its own turns: start at once, or after a short set-up ramp the damage, burn slowly, raise the danger, call someone in; cut the turns that only wait. Never forbid a strong deck felling it on the first turn (LN74). Then run ${labCommand(ctx, "boss")} again`,
+      });
+    const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
+    const lines = reads.map((b) => `${b.name} (${b.tier}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
+    return {
+      check: check.id,
+      state: faults.length > 0 || reads.length < 1 ? "fail" : "pass",
+      examined: reads.length,
+      stamp: labStamp(ctx, m === null ? null : { ...m, players: m.players }),
+      faults,
+      entries: common.map((c) => ({ path: c.b.case })),
+      evidence: [
+        m === null ? `no result at ${r.shown}` : `the boss reading ${r.shown} (${m.spent.fights} fights)`,
+        `the line: after ${line.setup} turns of set-up (boss.setup†), at most ${pct(line.idle)} of a boss's turns do nothing (boss.idle-line†); felled on the first turn in over ${pct(line.firstTurn)} of a route's fights is listed as common (boss.first-turn-line†), never failed`,
+        ...lines,
+        ...(m?.unread ?? []).map((n) => `${n}: not reached by any run`),
+        common.length === 0 ? "no route fells a boss on the first turn often" : `common first-turn kills, rare and welcome no longer: ${common.map((c) => `${c.b.name} by ${c.x.route} in ${pct(c.x.share)}`).join("; ")}`,
+      ].join("; "),
+    };
+  },
+};
+
+export default check;

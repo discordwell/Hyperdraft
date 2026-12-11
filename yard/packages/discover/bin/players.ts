@@ -8,6 +8,7 @@
 
 import { parseFlags } from "@yard/sim";
 import type { CensusLine, CensusPlayer } from "../src/census-read.ts";
+import type { BossLine } from "../src/boss.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
 export async function censusPlayers(gameId: string | null): Promise<CensusPlayer[]> {
@@ -21,3 +22,5 @@ export async function censusPlayers(gameId: string | null): Promise<CensusPlayer
 }
 
 export const censusLine = (): CensusLine => ({ pay: LIMITS["census.pay-line"].value, flips: true });
+
+export const bossLine = (): BossLine => ({ setup: LIMITS["boss.setup"].value, idle: LIMITS["boss.idle-line"].value, firstTurn: LIMITS["boss.first-turn-line"].value });

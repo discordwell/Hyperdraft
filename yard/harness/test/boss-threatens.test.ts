@@ -1,0 +1,57 @@
+// `content.boss-threatens` (ledger LN74; harness unit HS-B): a boss threatens the player on his own turns. It fails its
+// plant, a boss that waits; it passes a boss that sets up for two turns and then ramps, and a boss a strong deck fells on
+// the player's first turn in one fight of fifty, printing that; it lists a route that fells it so often, and fails
+// nothing for it.
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import type { Ctx, Game, Verdict } from "../checks/types.ts";
+import bossCheck from "../checks/content/boss-threatens.check.ts";
+import waits from "../plants/content/boss-waits.plant.ts";
+import { bossReading, fightOf } from "../plants/content/boss-base.ts";
+import { plantLab } from "../plants/content/census-base.ts";
+import { game as scaffold } from "../scaffold/content/index.ts";
+
+const game = scaffold as unknown as Game;
+const root = mkdtempSync(join(tmpdir(), "yard-boss-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
+const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 1, plant: "test" };
+const codes = (v: Verdict) => (v.faults ?? []).map((f) => f.code).sort();
+
+describe("content.boss-threatens", () => {
+  it("fails a boss that pauses two turns, hits once and then does nothing, saying what its turns did", async () => {
+    const made = await waits.make(game, ctx);
+    const v = await bossCheck.run(made.game, made.ctx);
+    expect(codes(v)).toEqual(["content.boss-idle"]);
+    const f = v.faults![0]!;
+    expect(f.message).toMatch(/does nothing on 80% of its turns after its first 2 \(120 of 150, over 30 fights .*\); it waits 2 turns before its first threat, and its turns did: a hit aimed at the player 30/);
+    expect(f.fix).toMatch(/Never forbid a strong deck felling it on the first turn \(LN74\)/);
+  });
+
+  it("passes a boss that sets up for two turns and then ramps", async () => {
+    const r = bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("--HHHHA")));
+    const v = await bossCheck.run(game, plantLab(ctx, "ramps", "boss", r));
+    expect(codes(v)).toEqual([]);
+    expect(v.state).toBe("pass");
+  });
+
+  it("passes a boss felled on the first turn by one deck in fifty, and prints it", async () => {
+    const fights = [fightOf("", { turns: 1, route: "a strong deck" }), ...Array.from({ length: 49 }, () => fightOf("HHHH", { route: "a strong deck" }))];
+    const v = await bossCheck.run(game, plantLab(ctx, "first-turn", "boss", bossReading(game, "stub", fights)));
+    expect(v.state).toBe("pass");
+    expect(v.entries).toEqual([]);
+    expect(v.evidence).toMatch(/felled on the first turn 1 of 50 \(a strong deck\)/);
+    expect(v.evidence).toMatch(/no route fells a boss on the first turn often/);
+  });
+
+  it("lists a route that fells the boss on the first turn in one fight of three, and fails nothing for it", async () => {
+    const fights = Array.from({ length: 30 }, (_, i) => (i % 3 === 0 ? fightOf("", { turns: 1, route: "the hammer" }) : fightOf("HHHH", { route: "the hammer" })));
+    const v = await bossCheck.run(game, plantLab(ctx, "common", "boss", bossReading(game, "stub", fights)));
+    expect(v.state).toBe("pass");
+    expect(v.entries!.length).toBe(1);
+    expect(v.evidence).toMatch(/common first-turn kills, rare and welcome no longer: .* by the hammer in 33%/);
+  });
+});

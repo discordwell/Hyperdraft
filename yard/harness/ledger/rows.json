@@ -4140,10 +4140,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.boss-threatens-census",
-      "told": "A boss that must act is a boss that threatens the player on his own turns (he starts at once, or gives a short time to set up and then ramps his damage, burns slowly or raises the danger, and never idles), and a very strong deck may still fell him on the first turn, which is rare and welcome: no rule or check forbids a first-turn kill."
+      "kind": "check",
+      "id": "content.boss-threatens"
     },
     "proposed": [],
     "otherReading": "Or an example: \"Maybe\" is in the words. Read so, it is loose, built first as given, with no check."
