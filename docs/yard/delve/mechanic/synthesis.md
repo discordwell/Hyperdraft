@@ -1,11 +1,35 @@
 # The course: delve's mechanic, decided
 
-Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10. Round 6 is the revise of round 5
-(LN72): the session judged round 5's gate failed, because each road was won from its first-morning seed and more of
-a road's own kind added nothing. Round 6 keeps round 5's three counts. It changes what the first morning hands over,
-where the Fold's count starts, what the first hand deals first, what Temper does in the Work it is set, and whether
-the two spikes left are offered. "What round 6 changed" below says what moved and why, section 13.15 holds its
-measures, and `synthesis/r6/` its files.
+Stage T3 (mechanic) of *The King Below* (working id `delve`), round 6, 2026-12-10, as T4 round 4 built it.
+
+**T4 round 4 built rounds 5 and 6 with LN92** (2026-12-10). Round 6 ended three minutes before the owner's rows LN73
+to LN91 were filed. By LN84 they change LN72, and LN84 is the round's fence in its place: the mason's and the smith's
+roads stand (LN73); no test asks that more copies of a road's own kind lift it (LN75); a deck that takes rewards beats
+its road's first-morning card alone, by cards other than copies, with a starter weak enough that a card taken is
+better than the cards it sits among (LN77); a boss felled on the first Work is allowed, stays rare, and is read and
+printed with no cap (LN74). LN92 brings round 6 to it in five places:
+
+1. Struck Lode is offered again, as round 5 built it (LN80).
+2. Light the Room is offered again. It holds its block only for the Work it is set, then stands beside the course
+   as a Lampstone does and fires from there (LN78, LN87, LN88). A test holds it.
+3. Promise 34 is LN84's test. No test fails a road because more copies of its kind do not lift it (LN75).
+4. Temper's wait is one arm of fork `temper-step`. As decided, in the Work it is set Temper lifts the edges to its
+   right one step fewer. No rule forbids a first-Work kill (LN74).
+5. The leaf gains LN89's example: with two Cairns and a Drive Home in hand and three blocks free, the row is Cairn,
+   Cairn, Drive Home.
+
+**Where round 6 and LN92 differ, LN92 holds.** "What LN92 changed" below says where each is built, and 16.1's
+"Rounds 5 and 6 with LN92, as T4 round 4 built them" lists each of 16.0's items with where it lives and what tests
+it. No other reading of rounds 5 and 6 is reopened. The maintainer's LN94, placed at T4 as the round ran, adds two
+things beside them: a repeating foe's first move is marked on a fight's opening turn (2.11), and the plan gives the
+words a card says each count with (`scalesSaid`, 17.2).
+
+Round 6 is the revise of round 5: the session judged round 5's gate failed, because each road was won from its
+first-morning seed and more of a road's own kind added nothing. It worked to LN72's words, which LN84 has since
+changed (above). Round 6 keeps round 5's three counts. It changes what the first morning hands over, where the Fold's
+count starts, what the first hand deals first, what Temper does in the Work it is set, and whether the two spikes
+left are offered (LN92 reverses the last two). "What round 6 changed" below says what moved and why, section 13.15
+holds its measures, and `synthesis/r6/` its files.
 
 **Where an earlier line and round 6 differ, round 6 holds.** Round 6's text is: this paragraph, "What round 6
 changed", the marked lines of "On one page", 2.4, 2.12, 3, 4.3, 7, 8, 9.0, 11 and 12.1, the round 6 table of 6.1,
@@ -93,8 +117,10 @@ A4 and A6 set the game's. No target's number is written here: targets live in `y
   every Work. A drystone wall knocked to no health goes to the discard pile and frees its block (T5 r1). A
   lampstone keeps its block for the Work it is laid, then stands beside the course and still lights (the meadow's
   rule since T5 r1; every place's since round 3). When nothing is left free, a card may be laid over a thing that
-  stands, which goes to the discard pile (T5 r3). Every fight's first hand holds two built things, a spike first (round 6), so every fight
-  opens on what to build and where.
+  stands, which goes to the discard pile (T5 r3). Temper and Light the Room keep their block for the Work they are
+  set, then stand beside the course too, and fire from there as each later Work starts (round 5; LN92). Every
+  fight's first hand holds two built things, a spike first (round 6), so every fight opens on what to build and
+  where.
 - **Three roads, each a kind the player must lay (round 5; LN44, LN71).** A road's scaler reads how many of its own
   kind are there, and the count rises: one, three, six, ten. No road counts another's kind, and none grows with the Works
   that pass. None pays for being laid last in the row; Drive Home still wants the block right of its Cairns, since a
@@ -108,14 +134,16 @@ A4 and A6 set the game's. No target's number is written here: targets live in `y
   - **The smith's road.** Temper is set once and then stands beside the course. In every Work after, each edge laid
     fires tiers higher for the **worked edges** laid in that Work: three with one, nine with two, eighteen with
     three. A worked edge is one of bluesilver or better, so the count is bought at the forge with what was dug, and
-    laid again every Work. In the Work it is set Temper lifts nothing (round 6).
+    laid again every Work. In the Work it is set Temper lifts the edges to its right one step fewer: nothing with
+    one worked edge there, three with two (LN92; round 6 lifted nothing, round 5 the whole count).
 - **The first morning (round 6).** Keld offers three things and Wren takes one. Each is a road's scaler and nothing
   more: a second Drive Home; Raise the Fold; Temper. The kind each counts is built during the run: Cairns and walls
   taken as rewards or made at Keld's bench, edges worked at the forge. A seed alone wins markedly less than the road
   built on it (13.15).
-- **Two spikes wait (round 6).** Light the Room and Struck Lode keep their rules and are not offered as rewards
-  until each has a count that wins runs: held from the first fight each lowered a run. Every spike **rings**, and
-  the ring goes on to the act's count.
+- **Two spikes are offered (LN92; LN78, LN80).** Light the Room and Struck Lode are rare rewards again, as round 5
+  built them. Struck Lode is as it was: weak in a fight, and a source of ore for a player who is ahead. Light the
+  Room holds its block only for the Work it is set, then stands beside the course and strikes from there. Every
+  spike **rings**, and the ring goes on to the act's count.
 - **The dig.** The last block faces the fight's ore seam. A pick laid there digs instead of hitting. Ore goes to the
   pack, is never taken back, and buys tiers at the forge. Digging is heard.
 - **The noise** is the risk module. It counts what was heard, shows what the next mark would wake before you commit,
@@ -129,20 +157,47 @@ A4 and A6 set the game's. No target's number is written here: targets live in `y
   multiply.
 - **How it differs.** There is no energy and no card is played alone. A turn is one arrangement, worked at once.
 
+## What LN92 changed (T4 round 4)
+
+The maintainer's LN92 has the module stage build round 6 with five changes, from the owner's rows filed after it.
+Each row is one change, what is built, where it lives, and what tests it. Paths are under `yard/games/delve/`. No
+change is measured here: the three forks of 16.4 read them in whole runs at T5 (LN93).
+
+| LN92 | What is built | Where it lives | What tests it |
+|---|---|---|---|
+| (1) Struck Lode is offered as round 5 built it (LN80) | Rarity `rare`. Its rule, its ring and its words are as built. Its ore is what it buys: T5's measure of weak cards counts it (LN81). | `mechanics/course/kinds.ts` | `test/pack.test.ts`: over a thousand reward rolls on each difficulty it is offered, and it plays as round 5 built it (promise 33) |
+| (2) Light the Room is offered, and leaves its block (LN78, LN87, LN88) | Rarity `rare`, and `beside` on its card. In the Work it is set it fires in its block as built: it adds one, rings, lights every foe and strikes every foe for its number times 5. After that Work it moves beside the course and holds no block, and the course emits `beside`. As each later Work starts it fires from there (2.5). | `kinds.ts`; `goesBeside` in `mechanics/course/standing.ts`; `mechanics/course/work.ts`; the event `beside` in `mechanics/types.ts` | `test/work.test.ts`: set on Work 1 it frees its block, emits `beside`, and on Work 2 fires from beside the course with number 2; the break, one that keeps its block (LN87). `test/course.test.ts`: the same in each of the three places, through the engine. Fork `light-room` reads both arms in whole runs (16.4) |
+| (3) Promise 34 is LN84's test (LN75, LN77) | Promise 34's words. No test reads whether copies of a road's kind lift it. | `bible/plan.ts` | An `it.todo` in `test/pack.test.ts` that waits on T5 and names LN84's whole-run reading |
+| (4) Temper's wait is a fork's arm (LN74) | The tuning key `temperSet`. As decided, `fewer`: in the Work it is set the edges to its right lift 3 times the rise of k - 1, k the worked edges there (nothing with one, 3 with two, 9 with three). `waits` is round 6's rule (nothing) and `whole` round 5's (3 times the rise of k). | `mechanics/course/tuning.ts`; `temperTiers` in `standing.ts`; `work.ts` | `test/work.test.ts`: promise 29 on each setting; the breaks, the whole count and nothing, each under `fewer`. Fork `temper-step` reads the three (16.4) |
+| (5) The leaf's example (LN89, LN90) | The leaf prices where a Cairn stands, and prices a road's kind only while its scaler is in the deck or stands (the T3 round 6 referee's finding 7) | `mechanics/course/value.ts`; `row.ts` if the search cuts the row | `test/value.test.ts`, by behaviour: two Cairns and a Drive Home in hand, three blocks free: Cairn, Cairn, Drive Home; no wall built for the term with no Fold in the deck; the break, a leaf blind to where a Cairn stands |
+
+**Round 6's lines that LN92 overturns** are corrected where they stand. The two spikes: "On one page", section 3's
+two rows and its paragraphs, 6.1's round 6 rarity row, section 8's first paragraph, table and bullet, 12.1, 16.0
+item 14, promise 33, 17.2 and 17.6. Temper's wait: "On one page", 3, 6.1, 9.0, 13.15, 16.0, promise 29, 16.4 and
+18.
+Promise 34 and 16.0 item 10 follow LN84. So do the sentences the T3 round 6 referee's finding 9 lists: LN84, not
+LN72, is the round's fence (the head and "What round 6 changed"); LN74 allows a first-Work kill (19, item 1); LN73
+closes "three ways, not four" (19, item 4); LN80 and LN78 overturn "neither is offered" (8); and the planning
+player's road term moves the mason by up to fifty points as it is turned on, and nothing between 15 and 30 (13.15;
+19, item 5).
+
 ## What round 6 changed
 
-The session judged round 5's gate failed and the maintainer's note LN72 set this round. Each row is one thing it
-asks, what was decided, and its measure. Section 13.15 holds the tables, and `synthesis/r6/` the files. Every number
-is the strong player's on Hard, on the pack's sizes, 200 confirm seeds an arm. "The planning player" is that
-player with two terms at its leaf (13.15); "round 5's player" is the same player without them.
+The session judged round 5's gate failed and the maintainer's note LN72 set this round. LN84 has since replaced LN72
+as the round's fence, and LN92 changes three of the rows below: the second (promise 34 is LN84's test), the fourth
+(both spikes are offered) and the fifth (Temper's wait is a fork's arm). The rows are round 6's record, and "What
+LN92 changed" holds. Each row is one thing LN72 asks, what was decided, and its measure. Section 13.15 holds the
+tables, and `synthesis/r6/` the files. Every number is the strong player's on Hard, on the pack's sizes, 200 confirm
+seeds an arm. "The planning player" is that player with two terms at its leaf (13.15); "round 5's player" is the
+same player without them.
 
 | Asked by LN72 | What was decided | Measured | Where |
 |---|---|---|---|
 | A road is built during the run and not won by its seed | **Each of Keld's three things is a road's scaler alone**: a second Drive Home; Raise the Fold; Temper. **The Fold's count pays from the second wall** (0, 1, 3, 6). **The first hand deals a spike first.** The three counts are round 5's. | The planning player, the seed alone and then one, two and three more of the road's kind. Cairn road: 22.5%, 63.0%, 74.0%, 75.5%. Mason: 69.0%, 89.0%, 95.0%, 98.0%. Smith, by worked edges (none, one, two, three, every edge): 0.0%, 0.0%, 25.0%, 41.0%, 44.5%. The bare starter: 15.0%. | 2.12, 3, 4.3, 13.15 |
-| Each further card of the road's kind, up to the third, gains more seeds than it loses, paired by seed | Read with cards that join the deck as the run goes (after the third, sixth and twelfth fight won), and for the smith a cap on worked edges at the forge. | Seeds gained and lost by each further card. Cairns: 85 and 4; 34 and 12; 13 and 10. Walls: 53 and 13; 17 and 5; 6 and 0. Worked edges: 0 and 0 (the first wins no run by itself; Act 2 cleared rises from 1.0% to 11.5%); 50 and 0; 39 and 7. | 13.15 |
+| Each further card of the road's kind, up to the third, gains more seeds than it loses, paired by seed | Read with cards that join the deck as the run goes (after the third, sixth and twelfth fight won), and for the smith a cap on worked edges at the forge. **LN92 (3) drops this as a test (LN75): promise 34 is LN84's test.** | Seeds gained and lost by each further card. Cairns: 85 and 4; 34 and 12; 13 and 10. Walls: 53 and 13; 17 and 5; 6 and 0. Worked edges: 0 and 0 (the first wins no run by itself; Act 2 cleared rises from 1.0% to 11.5%); 50 and 0; 39 and 7. | 13.15 |
 | Read with a player that plans the road, so the pilot is ruled out as the cause | **The planning player.** Round 5's player left the Fold and its walls in hand at the Lamp-eaters and stood for sixty Works behind a wall rather than fell the last eel. Two leaf terms mend both; they are the player and no rule. | Round 5's player on the same arms: cairn 18.0%, 60.0%, 65.5%, 67.0%; mason 43.5%, 62.0%, 41.0%, 47.5% (its third wall loses 66 seeds and gains 24); smith 0.0%, 0.0%, 6.5%, 16.0%, 21.5%. | 6.1, 13.15, 16.0 |
-| Light the Room and Struck Lode win runs with their partners or stop being offered as rewards that lower a run | **Neither is offered as a reward** until it has a count that wins runs. Each keeps its card and its rule. | The referee's arms of round 5 stand: 0.0% each added to the starter, 1.5% and 5.5% with their own cards, Act 1 lowered by 8 to 19 points. No count was built for either this round. | 3, 8, 16.0 |
-| No road fells a boss on its first Work in more than a few runs of a hundred | **Temper lifts nothing in the Work it is set.** | The Great Tor, the Mason and the King felled on a first Work, % of runs. Smith: 0, 0, 0 (round 5: 32, 28, 21). Mason: 0, 0, 0. Cairn road with three Cairns: 14.0, 3.0, 1.5. **The Tor is not held**: with a second Cairn in the deck by its fight it falls on the first Work in 14.0% of runs, and in 9.0% when Cairns are taken as the pack offers them (19, item 1). | 3, 13.15, 19 |
+| Light the Room and Struck Lode win runs with their partners or stop being offered as rewards that lower a run | **Neither is offered as a reward** until it has a count that wins runs. Each keeps its card and its rule. **LN92 (1) and (2) overturn this (LN78, LN80): both are offered, and Light the Room leaves its block after the Work it is set.** | The referee's arms of round 5 stand: 0.0% each added to the starter, 1.5% and 5.5% with their own cards, Act 1 lowered by 8 to 19 points. No count was built for either this round. | 3, 8, 16.0 |
+| No road fells a boss on its first Work in more than a few runs of a hundred | **Temper lifts nothing in the Work it is set.** **LN92 (4) makes this one arm of fork `temper-step`: as decided Temper lifts a step fewer that Work, and no rule forbids a first-Work kill (LN74).** | The Great Tor, the Mason and the King felled on a first Work, % of runs. Smith: 0, 0, 0 (round 5: 32, 28, 21). Mason: 0, 0, 0. Cairn road with three Cairns: 14.0, 3.0, 1.5. **The Tor is not held**: with a second Cairn in the deck by its fight it falls on the first Work in 14.0% of runs, and in 9.0% when Cairns are taken as the pack offers them (19, item 1). | 3, 13.15, 19 |
 | Every sentence the referee's finding 7 lists is corrected | Corrected where each stands. | 6.1 (a worked edge, not a Brace); 2.4 and 11 (Temper reads the whole row); "On one page", 8 and 14.0 (Drive Home wants the block right of its Cairns); 7 and 8 (the ladder adds to Temper and does not multiply); 19 (the lead and the trace); 8 (the two spikes lose). The story's line "the four things that stand and grow" is the story's file and is left to it (19). | as named |
 
 **Measured this round and not taken** (13.15 has each): the first hand holding every built thing below the meadow
@@ -152,8 +207,9 @@ at one and a half times their health.
 
 **What round 6 leaves.** The mason is far ahead for a player that plans it (95% to 98% against 74% to 76% and 41%
 to 45%), and its seed alone wins 69.0%. The Great Tor falls on a first Work to two Cairns and a forged Drive Home.
-The cairn road's fourth Cairn gains little. No count was built for the two spikes, so three ways stand where the
-owner's words ask for more than one and the maintainer's reading of them for four (19).
+The cairn road's fourth Cairn gains little. No count was built for the two spikes. Three roads stand, and the owner
+has since said that rival roads that win are what he asked for, with no further count of them (LN73): no fourth is
+owed (19, item 4).
 
 ## What round 5 changed
 
@@ -326,7 +382,8 @@ before the Work moves on.
 
 **What a card counts (round 5).** A card that counts things standing reads the course as it fires: a thing built to
 its left in the same Work counts, and a thing laid to its right in the same Work does not yet. A drystone wall at no
-health has left the course. A Lampstone or a Temper beside the course holds no block and is no road's kind.
+health has left the course. A Lampstone, a Temper or a Light the Room beside the course holds no block and is no
+road's kind.
 
 **The rise.** A count of n becomes n(n+1)/2: one is 1, two is 3, three is 6, four is 10. Every road uses it.
 
@@ -342,14 +399,29 @@ sixth play round all five winning runs were its, at 69 to 91% of the damage (LN7
 ### 2.5 Built things
 
 A card that **stands** is built when the Work reaches it. It keeps its block for the rest of the fight, and its block
-cannot be laid in unless the course is full (2.2). It fires at every Work. Every built thing stands until the fight ends: a lampstone, a hone, a
-cairn, a spike. A drystone wall whose health is gone goes to the discard pile and frees its block (fork fell-turn, T5
-r1); Topple throws one down for its health. A spike that is a wall (Raise the Fold) whose health is gone **lies flat**:
-it takes no hits, it still keeps its block, and it mends at the next Work and stands again. A lampstone keeps its
-block only for the Work it is laid, then stands beside the course and still lights. That was the meadow's rule (fork
-fell-light, T5 r1), and round 3 makes it every place's (LN53; 13.12). A thing beside the course holds no block: it is
-not on the course, and no road counts it. From round 5 Temper does the same: it keeps its block for the Work it is
-set, then stands beside the course for the fight (section 3).
+cannot be laid in unless the course is full (2.2). It fires at every Work. Every built thing stands until the fight
+ends: a hone, a cairn, a spike on the course, and a drystone wall while it has health. A drystone wall whose health
+is gone goes to the discard pile and frees its block (fork fell-turn, T5 r1); Topple throws one down for its health.
+A spike that is a wall (Raise the Fold) whose health is gone **lies flat**: it takes no hits, it still keeps its
+block, and it mends at the next Work and stands again. A lampstone keeps its block only for the Work it is laid,
+then stands beside the course and still lights. That was the meadow's rule (fork fell-light, T5 r1), and round 3
+makes it every place's (LN53; 13.12). From round 5 Temper does the same, and from LN92 Light the Room.
+
+**Beside the course** (round 5; LN92 (2); T4 round 4). Three cards keep their block only for the Work they are set,
+then stand beside the course for the fight: a Lampstone, Temper and Light the Room (their card data says `beside`).
+As that Work ends, each moves off its block and the course says so (its event `beside`): the text game tells it, and
+the fight screen's picture of it waits on ask `T4-beside`.
+A thing beside the course holds no block: it is not on the course, and no road counts it. It still fires: as each
+later Work starts, before block 1, every thing beside the course fires in the order it was set. A Lampstone's fire
+does nothing more, since its light already stands. Temper reads the row as laid (2.4). Light the Room adds one,
+rings, and strikes every foe. A light beside the course still lights every foe.
+
+Light the Room kept its block for the fight until LN92. The owner saw a light "not go away" (LN87). The cause, by the
+T3 round 6 referee's reading: the build of all five of his recorded runs (`2e351b61`, and `3842eef2` of the same
+content) moved a Lampstone off its block on the meadow only, so in the caves and the Old Country it kept its block,
+and Light the Room, a spike, kept its block by rule. It held a block for fights of 2.7 to 4 Works while it grew by
+one a Work (the T3 round 6 referee's finding 2), and a card that holds a place and does little is a fault (LN88). A
+test now holds it off the course in every place (promise 33). Fork `light-room` reads the other arm (16.4).
 
 Round 1 took a broken wall off the course. With that rule nothing stood in a fifth of the meadow's turns (13.2).
 
@@ -421,7 +493,7 @@ a longer seam, and plain ground has the place's plain one.
 - **What is heard.** Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise at
   every Work it fires. Struck Lode's ring is the ore it shakes loose: one noise a Work, heard as ore is (section 8).
   Temper, which stands beside the course from round 5, rings in the Work it is set and in each later Work it raises
-  an edge.
+  an edge. Light the Room rings at every Work, from beside the course too (LN92).
 - **Marks.** Each time the fight's noise reaches a multiple of three, the dark has heard: a mark. The fight's **noise
   level** is its count of marks.
 - **The price is shown first.** The rim of the light shows what the next mark would wake and how heavy it would be,
@@ -444,7 +516,7 @@ a longer seam, and plain ground has the place's plain one.
 ### 2.11 Light, by place
 
 Each place's dark does one thing (story 5.3), and a light set down answers it. A lampstone set down lights every
-foe, on its block for the Work it is laid and from beside the course after it (2.5).
+foe, on its block for the Work it is laid and from beside the course after it (2.5). So does Light the Room (LN92).
 
 | Place | The dark here | Unlit | Lit |
 |---|---|---|---|
@@ -466,6 +538,11 @@ player counts the lost move too. So a first turn in the dark can be answered by 
 light is what lets the player stop counting. The balance read found the fault this answers: every point the owner
 lost in the last act came from foes he could not read, 189 of 249 of them on a first turn, and nothing on the screen
 said that a foe opens on its first move.
+
+**The first move marked (LN94, 2026-12-11).** On a fight's opening turn, before a foe that repeats its moves has
+moved, its list marks the first of them as next, read or not: the content's `firstMoveShown` (harness unit HR-A;
+ask `T5-moves-first-turn`). The rule already made that move public, and now the screen says it. After the opening
+turn the dark hides which move is next, as before.
 
 Round 1's dark on the meadow hid intents and did no more. It cost about one health a fight and nobody laid a light
 against it. What the dark costs now and how often a light is laid are in 13.5.
@@ -528,10 +605,10 @@ in T5 round 4 to `docs/yard/harness/WORDS.md` (LN34, LN35).
 | False Dawn | 1 | move, used up | Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. (It was Pail of Daylight. The module's word for the stop is still `stone`.) |
 | Muffle | 1 | move | Digs to the right make no noise this Work. |
 | Burst the Vein | 1 | move | Hit every foe 1 for each ore dug this fight. |
-| Temper | 1 | spike, set beside | It holds its block for the Work it is set, then stands beside the course for the fight, as a Lampstone does. In each Work, every edge laid (a Pick, Mattock, Sledge or Chisel, named so on the card) fires tiers higher for the worked edges laid in that Work: three with one, nine with two, eighteen with three, thirty with four (3 times the rise). A worked edge is an edge of bluesilver or better. No worked edge laid: nothing. In the Work it is set it lifts nothing (round 6). Two Tempers do not add up. It rings in the Work it is set and in each Work it raises an edge. (Round 5. Until then: Temper +1 at each Work, to the edges to its right.) |
+| Temper | 1 | spike, set beside | It holds its block for the Work it is set, then stands beside the course for the fight, as a Lampstone does. In each Work, every edge laid (a Pick, Mattock, Sledge or Chisel, named so on the card) fires tiers higher for the worked edges laid in that Work: three with one, nine with two, eighteen with three, thirty with four (3 times the rise). A worked edge is an edge of bluesilver or better. No worked edge laid: nothing. In the Work it is set it lifts the edges to its right one step fewer, for the worked edges to its right: nothing with one, three with two, nine with three (LN92 (4); round 6 lifted nothing, round 5 the whole count). Two Tempers do not add up. It rings in the Work it is set and in each Work it raises an edge. (Round 5. Until then: Temper +1 at each Work, to the edges to its right.) |
 | Raise the Fold | 1 | spike, stands | Stands as a wall with health 2M. While it stands, every wall mends more at every Work: with w drystone walls standing, (w-1)w/2 times the Fold's own M more: nothing with one wall, one M with two, three with three, six with four (round 6; round 5 paid from the first wall: 1, 3, 6). Every wall, the Fold among them, hits the front foe for what it mends. A drystone wall built while the Fold stands hits the front foe at once, for what it will mend. Two Folds do not add up: the larger counts. Rings at every Work. (Round 5. Until then: Fold +1 at each Work, 4 more a point.) |
-| Light the Room | 1 | spike, stands | Every foe is lit. At each Work: Shine +1, and every foe takes 5 for each point of Shine. Rings. (Round 6: not offered as a reward until it has a count: section 8.) |
-| Struck Lode | 1 | spike, stands | At each Work: Lode +1; every foe takes 3 for each point of Lode, and it shakes one ore loose, Wren's when the fight is won. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling. (Round 6: not offered as a reward until it has a count: section 8.) |
+| Light the Room | 1 | spike, set beside | Every foe is lit. At each Work: Shine +1, and every foe takes 5 for each point of Shine. Rings. It holds its block for the Work it is set, then stands beside the course for the fight, as a Lampstone does, and fires from there as each later Work starts (LN92 (2), 2.5; until then it kept its block for the fight). A rare reward (LN92 (1); round 6 offered it in no reward). |
+| Struck Lode | 1 | spike, stands | At each Work: Lode +1; every foe takes 3 for each point of Lode, and it shakes one ore loose, Wren's when the fight is won. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling. (A rare reward, as round 5 built it: LN80, LN92 (1); round 6 offered it in no reward.) |
 
 Three rules the first round's text left open, now written (the referee's finding 4):
 
@@ -585,9 +662,14 @@ alone with the starter's wall won 94% of the planning player's Hard runs (13.15)
 **Temper, the smith's road.** It is set once: it holds its block for the Work it is set, then stands beside the
 course for the fight, as a Lampstone does. In each Work it reads the row as laid: with k worked edges laid, every
 edge laid in that Work fires 3k(k+1)/2 tiers higher. A **worked edge** is an edge of bluesilver or better: one Keld
-has raised, or one found a tier up. In the Work it is set it lifts nothing (round 6): it holds its block, rings and takes its place. Round 5 let
-it raise the row to its right in that Work, and the bosses fell on a first Work in 21% to 32% of the smith's runs
-(13.15).
+has raised, or one found a tier up. In the Work it is set it holds its block, rings, and lifts the edges to its
+right one step fewer: 3 times the rise of k - 1, for k worked edges to its right (LN92 (4); tuning `temperSet`
+"fewer"). That lies between the two settings T3 read. Round 5 lifted them by the whole count, and the bosses fell on
+a first Work in 21% to 32% of the smith's runs (13.15). Round 6 lifted nothing, and none fell: the smith won 44.5%.
+Without that wait, every other switch the same, the smith wins 96.0% [92.3, 98.0] and fells the Great Tor, the Mason
+and the King on a first Work in 43.0%, 31.5% and 22.5% of runs (the T3 round 6 referee's finding 5). A first-Work
+kill is allowed, rare and welcome, and no rule forbids it (LN74). The step fewer is not measured: fork
+`temper-step` reads it beside the wait and the whole count (16.4), and T5 sizes it (LN93).
 
 - *The count is bought at the forge and laid again every Work.* The starter's edges are stone, so Temper with the
   starter alone gives nothing. Each worked edge costs ore (3, 4 or 6 of the place's metal a tier), and ore is dug
@@ -615,10 +697,11 @@ it raise the row to its right in that Work, and the bosses fell on a first Work 
 
 **What round 6 decides beside the three counts (LN72; 13.15).** The first hand deals a spike first (2.12). The first
 morning's three things are the scalers alone (4.3). Light the Room and Struck Lode are not offered as rewards
-(section 8).
+(section 8): LN92 (1) and (2) reverse this, and both are offered.
 
 **What does not change.** Light the Room and Struck Lode keep their rules: each adds one to its number at every Work
-(LN71 leaves every other rule as it stands; 19 says what that leaves open). Topple keeps its rule; a larger Topple
+(LN71 leaves every other rule as it stands; 19 says what that leaves open). Light the Room's one change is where it
+stands after the Work it is set (LN92 (2); 2.5). Topple keeps its rule; a larger Topple
 under a Fold is a fork for T5 (16.4). The meadow's foes, the first hand, the snap, the Lampstone's rule and the
 forge's prices are as built.
 
@@ -717,6 +800,7 @@ face (L118).
   Round 5's seeds held a step of the road, and the seed alone won 54% to 68% of Hard runs where the bare starter
   won 14%: the pick was the road (the referee's finding 1). With the scaler alone the seed wins 22.5%, 69.0% and
   0.0% for the planning player, and each further card of the road's kind gains more seeds than it loses (13.15).
+  That is a reading and no longer a test (LN75): the test is LN84's, promise 34.
   Taking one does not lock the run: the other roads' cards still come as rewards. It makes each road reachable in
   every run, where a rare scaler might never be seen. Every road's whole runs in 13.14 start from round 5's seed,
   and in 13.15 from round 6's. Until round 5 the three were keepsakes of section 7's fifth system; those are
@@ -735,7 +819,7 @@ face (L118).
 |---|---|---|---|
 | Dig | Wren's own shaft and tunnels down; the King hears every block she takes out | The seam's face is the course's last block: a pick there digs, and digging is heard. The ore buys tiers at the forge. A strong player takes part of a seam and leaves part (13.4). The Lode archetype digs as its plan. | The row's last block carries the seam, a vein of ore across its face; a dug cell is a block taken out |
 | Craft | Keld makes edges, lights and the things that stand from what was dug | The ladder's tiers, bought with ore between fights and played in the simulation (13.4); a piece's rival uses at the forge; the hone, which sets an edge on the card after it | A card's frame is its metal: wood, stone, bluesilver, lake-iron, roots-metal |
-| Build | The house, one thing built on it an act; walls, cairns and props in a fight | Every built thing keeps its block for the fight: a wall while it has health, a cairn, a hone, a spike. Every fight's first hand holds two of them (2.12). **Two roads are a kind built (round 5): Drive Home counts the Cairns standing, and Raise the Fold the drystone walls, each one a block given up for the fight.** The third road builds nothing: the smith keeps the course free and lays worked edges in the row. | A wall, a cairn or a lampstone stands on its block of the row; a flat spike-wall lies in its block |
+| Build | The house, one thing built on it an act; walls, cairns and props in a fight | Every built thing keeps its block for the fight: a wall while it has health, a cairn, a hone, a spike on the course. A Lampstone, Temper and Light the Room keep it for the Work they are set, then stand beside the course (2.5). Every fight's first hand holds two of them (2.12). **Two roads are a kind built (round 5): Drive Home counts the Cairns standing, and Raise the Fold the drystone walls, each one a block given up for the fight.** The third road builds nothing: the smith keeps the course free and lays worked edges in the row. | A wall, a cairn or a lampstone stands on its block of the row; a flat spike-wall lies in its block |
 | Survive the night | On the meadow every fight is a night; underground it is always night | What the dark of the place does (2.11): on the meadow it strikes past Guard, and a light makes night things shy. What the noise wakes. A light costs a block for one Work. | Each place's dark is drawn by its rule; a shut eye is an intent the dark hides; a Lampstone on the row or beside it answers it |
 
 The screen's column is the style packet's (`docs/yard/delve/style/packet-voxel.md`, sections 6 and 8). The owner's
@@ -758,7 +842,8 @@ reports what does not parse. The shapes are in `yard/games/delve/mechanics/types
 ### 6.1 `course`, the defining module
 
 *The first table is the module as T4 round 3 built it. Round 5's changes are in the second table, "What round 5
-changes in `course`", and hold where the two differ.*
+changes in `course`", and hold where the two differ. Round 6's are in the third. The last table is the module as T4
+round 4 built rounds 5 and 6 with LN92, and it holds where any of them differ.*
 
 | Member | What it is |
 |---|---|
@@ -798,7 +883,8 @@ number, and, from round 3, the things standing on the course. **Drive Home's ope
 `mechanics/course/standing.ts`: the things standing on the course as it fires (built, on a block, not flat). Its
 hits are `risingTimes` there: n things make n(n+1)/2 sizes, never fewer than one. The Work fires it, the leaf prices
 it, and its words say it, all from that one file. Its card is a move, not an edge. A card whose JSON still names
-`follow` is refused as an unknown operation.
+`follow` is refused as an unknown operation. (T4 round 4 deleted `standingCount` and `risingTimes`: Drive Home counts
+the Cairns, by `fedCount` and `driveTimes` in the same file. The last table below.)
 
 **What round 5 changes in `course`** (no member is added to the contract and none is asked of the harness; each
 count is a read of state the course already keeps, or of the row it is handed). Where a row of the table above and
@@ -823,10 +909,31 @@ one differ, this one holds.
 |---|---|---|
 | `init`, the first hand | Up to `firstHand` built things to the top of the pile, in the shuffle's order | The same count, a card of kind `spike` before any other (2.12). |
 | The Fold's op `foldMend` | rise(drystone walls standing) times the Fold's own M | rise(walls standing less one): 0, 1, 3, 6. The op takes `from: 2`, the wall its count pays from. Drive Home's op keeps `base: 1` and no `from`. |
-| Temper's op `edgeTier` | In the Work it is set it reads the worked edges laid to its right and raises the edges to its right | In the Work it is set its number is nothing: it holds its block, rings and moves beside the course. From the next Work it reads the row as before. |
-| Card data of Light the Room and Struck Lode | rarity `rare` | The rarity no reward offers (core's `special`). Their ops, `SpikeData` and words are as built. |
+| Temper's op `edgeTier` | In the Work it is set it reads the worked edges laid to its right and raises the edges to its right | In the Work it is set its number is nothing: it holds its block, rings and moves beside the course. From the next Work it reads the row as before. **LN92 (4): as decided it lifts the edges to its right one step fewer that Work (`temperSet`); the table below.** |
+| Card data of Light the Room and Struck Lode | rarity `rare` | The rarity no reward offers (core's `special`). Their ops, `SpikeData` and words are as built. **LN92 (1) overturns this row: both stay `rare`.** |
 | The seeds (`content/seeds.ts`, 16.0) | a Cairn; the Fold and a wall; Temper and a bluesilver Chisel | a Drive Home; the Fold; Temper. Each at the starter's tier. |
 | `value` (the leaf; the player, not a rule) | The probe's terms for the Fold and Temper at a quarter weight | Two more, by behaviour (16.0): a written wave still to come is priced as foes in the room; a road's kind standing is priced so that the pilot lays the Fold and its walls where walls take no hit. The probe's sizes are in `synthesis/r6/README.md`; A2 fits the leaf. |
+
+**`course` as T4 round 4 built it** (rounds 5 and 6 with LN92; 2026-12-10). No member is added to the contract and
+none is asked of the harness. Where a row of the three tables above and this one differ, this one holds. Paths are
+under `yard/games/delve/`.
+
+| Member or part | As built (T4 round 4) |
+|---|---|
+| Card data (`mechanics/types.ts` `CourseCardData`; the cards in `mechanics/course/kinds.ts`) | `feeds` (`FeedKind`: `cairn` or `wall`) on the Cairn and the Drystone Wall. `beside: true` on the Lampstone, Temper and Light the Room (LN92 (2)). `arch: "cairn"` on Drive Home and the Cairn (`DelveArchetype` gains `cairn`; `ROADS` names the three roads). The Fold, Temper, Light the Room and Struck Lode are `rare`, as round 5 built them (LN92 (1)). |
+| The ops | An op carries only what it counts; the roads' sizes are tuning keys. Drive Home `{ op: "hitStanding", who: "front", size, count: "cairn", base: 1 }`. The Fold `{ op: "foldMend", who: "front", count: "wall", from: 2 }`. Temper `{ op: "edgeTier", count: "worked" }`: its reach is where it stands, so the op names none. Round 5's op fields (`per`, `once`, `fresh`, `at`) are not built, and `check` refuses each as a field the course does not know. |
+| The counts (`mechanics/course/standing.ts`) | One file that the Work, the leaf, the words, the forecast and the client read. `rise(k)` is k(k+1)/2. `onCourse` is a thing on a block, not flat. `fedCount` is a kind standing on the course. `driveTimes` is `base` + rise(Cairns). `foldSteps` is the rise of the walls from the `from`th (squares under `foldShape` "square"). `isWorked` is an edge whose instance tier is above `starterTier` (or at the seam's metal under `temperBar` "place"); a tier gained in the Work does not count. `temperTiers(t, k, set)` is `temperPer` times the rise of k, or of k - 1 in the Work it is set under `temperSet` "fewer". `goesBeside` reads the card's `beside`, and `lampFree` for the Lampstone. `standingCount` and `risingTimes` are deleted, with no shim. |
+| `SpikeData` | Temper and the Fold `grows: 0` beside a counted op; Light the Room and Struck Lode `grows: 1`. `check` faults a spike that neither grows nor counts, and one that does both. |
+| `tuning` (`COURSE_TUNING`, `mechanics/course/tuning.ts`) | Seven keys for the roads, each at its fork's `as-decided` arm (16.4): `foldFresh` "whole", `foldShape` "rising", `toppleFold` 0, `temperPer` 3, `temperRings` true, `temperBar` "worked", and `temperSet` "fewer" (LN92 (4); "waits" is round 6's rule, "whole" round 5's). `check` faults each out of its set. |
+| `WorkRules` | Gains `starterTier`, core's `Tuning.starterTier`, above which an edge is worked. |
+| The Work (`mechanics/course/work.ts`) | As each Work starts, every thing beside the course fires first, in the order it was set, through `port.fired(-1, ...)`: Temper reads every worked edge laid in the row and lifts every edge laid by `temperTiers(t, k, false)`; Light the Room adds one, rings, and strikes every foe; a Lampstone does nothing more. On its block in the Work it is set, Temper lifts the edges to its right by `temperTiers(t, k, true)`. After the Work, each thing built in it that `goesBeside` moves to `at` -1 with width 0, and the course emits `beside`. |
+| Events | `beside` joins `COURSE_EVENTS` (`mechanics/types.ts`): a thing built this Work moved beside the course and holds no block now. `tell` and the narration say it (LN87); the fight screen's picture waits on ask `T4-beside`. |
+| `init` | A card of kind `spike` before any other built thing, then the shuffle's order, `firstHand` in all (round 6). |
+| `rules` (`RULES`, `mechanics/course/index.ts`) | `course.spike` rewritten. `course.count` (stacks), `course.fold-strike` (exact) and `course.temper-row` (exact) added. `course.stands` says what stands beside the course. |
+| `scales` (`SCALES`, `mechanics/course/scales.ts`) | Drive Home `course:Cairns standing on the course`; the Fold `course:drystone walls standing on the course`; Temper `course:worked edges laid this Work`; Light the Room and Struck Lode `turns`; Burst the Vein `course:ore dug this fight`; Topple `course:health of the walls to its left`. No other card states a count. |
+| `cardText` (`mechanics/course/words.ts`) | Each road's card says its count in plain words at its tier (section 3). Light the Room and Temper say that they move beside the course. |
+| `value` (the leaf; `mechanics/course/value.ts`) | `DRIVE_TERM` reads the Cairns standing. `FOLD_TERM` and `TEMPER_TERM` are round 5's probe terms. Round 6's two, at `synthesis/r6/README.md`'s sizes: `WAVE_TERM` (1), a written wave still to come priced as foes in the room; `ROAD_BONUS` (15), a road's kind and scaler standing worth more, so that the pilot lays the Fold and its walls where walls take no hit. A road's kind is priced only while its other half is in the deck or stands (the T3 round 6 referee's finding 7; LN90). `CAIRN_PLACE` prices where a Cairn stands, so one laid first is worth more than one laid last (LN89). Each is a field of `Leaf` (`LEAF` as built), so a break can plant a leaf with one off. `STAND_CAP` and `courseValue(es, c, oreShare)` stand. Each sizes the player, not a rule, so none is a tuning key: A2 fits the leaf. |
+| The seeds (`content/seeds.ts`) | `SEEDS`: a Drive Home, Raise the Fold and Temper, one a road, each at the starter's tier. |
 
 Three members of A.2 are not in the contract, for `course` or for `noise`. No T4 promise needs them:
 
@@ -934,7 +1041,7 @@ Five systems grow a run. The first four multiply each other inside one Work.
    the row (a Swing Through, a raiser to the left) and with the course's length (room for one more of the kind).
    Temper's count multiplies with the row and the length. With the ladder it adds: its lift is tiers past the top,
    ten a tier, so once an edge is worked a forged tier adds ten to a hit of some hundreds (the referee's finding 4).
-   Light the Room and Struck Lode still add one to their number at every Work, and wait for a count (8).
+   Light the Room and Struck Lode still add one to their number at every Work, and are offered as rewards (LN92; 8).
 5. **Keepsakes and the house.** A keepsake changes the course (one block more; the first block fires twice; a hone
    stands in the first block at each fight's start; the face digs one more). The house raises one thing an act (4.3).
 
@@ -979,16 +1086,17 @@ A3 writes the list and its numbers; these are its seeds, one a road and two on t
 
 A **road** is a scaler and the count the player arranges to feed it. Round 5 gives three archetypes a road: no count
 grows with the Works that pass, and none pays for being laid last. (Drive Home still wants the block right of its
-Cairns: a Cairn to its left raises its tier.) Two archetypes keep the spike they had, and from round 6 neither
-spike is offered until it has a count.
+Cairns: a Cairn to its left raises its tier.) Two archetypes keep the spike they had. Round 6 withdrew both spikes
+from the rewards until each had a count; LN92 offers both again, as round 5 built them (LN78, LN80), and Light the
+Room now holds its block only for the Work it is set.
 
 | Archetype | Its scaler | The count the game keeps | What the player arranges | Its height, worked (section 7) | Its own cost |
 |---|---|---|---|---|---|
 | **Cairn road** | **Drive Home**, the starter's card | Cairns standing on the course | Cairns, built; Drive Home raised at the forge; a Swing Through before it | Three Cairns, Drive Home at bluesilver: 238 a fire, twice with a Swing Through | A block a Cairn for the fight, with no defence in it; a Cairn on the last block covers the face |
 | **Mason** | **Raise the Fold** | drystone walls standing | Walls, built and kept standing; the Fold raised at the forge; a wall laid under the Fold as a blow | The Fold at bluesilver and three walls: about 220 a Work, and the walls stand taller for it | A block a wall for the fight; a ring a Work, carried; batter knocks walls and the count down; reach passes them |
 | **Smith** | **Temper** | worked edges laid this Work | Edges raised at the forge with ore that was dug; a thin deck; a row of worked edges, laid again every Work | Three worked edges in a row at bluesilver: about 770 in the Work | The ore; the row's blocks every Work; a ring in each Work it raises an edge, carried; edges have no defence |
-| **Lamplight** | **Light the Room** (a spike, as built) | the Works that pass | Nothing: it grows by itself. In whole runs it wins 0% to 1.5% and lowers Act 1, so it is not offered (round 6) | Shine +1 a Work: every foe is lit and takes 5 a point | A block for the fight; a ring a Work, carried |
-| **Lode** | **Struck Lode** (a spike, as built) | the Works that pass | Nothing: it grows by itself. In whole runs it wins 0% to 5.5% and lowers Act 1, so it is not offered (round 6) | Lode +1 a Work: every foe takes 3 a point; one ore shaken loose | A block for the fight; its ring is that ore, heard as ore and carried |
+| **Lamplight** | **Light the Room** (a spike, set beside the course from LN92) | the Works that pass | Nothing: it grows by itself. In round 5's whole runs it won 0% to 1.5% and lowered Act 1. It is offered (LN92), and made a card a deck wants at T5 (LN78, LN93) | Shine +1 a Work: every foe is lit and takes 5 a point | A block for the Work it is set; a ring a Work, carried |
+| **Lode** | **Struck Lode** (a spike, as built) | the Works that pass | Nothing: it grows by itself. In round 5's whole runs it won 0% to 5.5% and lowered Act 1. It is offered as it is: weak in a fight, and a source of ore for a player who is ahead (LN80, LN81) | Lode +1 a Work: every foe takes 3 a point; one ore shaken loose | A block for the fight; its ring is that ore, heard as ore and carried |
 
 - **Each road needs different partners**, so two strong decks do not look alike (LN44): Cairns drafted and built;
   walls drafted and built; edges forged and laid. No road counts another road's kind, and no road's partner is
@@ -998,23 +1106,30 @@ spike is offered until it has a count.
   worked edge, and neither rare scaler. Drive Home with the starter's own Cairn is 2M. The Fold with the starter's
   own wall is one step. Temper with the starter's stone edges is nothing. Section 13.14 reads each three ways.
 - **A spike is still a spike.** Raise the Fold stands and rings at every Work; Temper is set beside the course and
-  rings in each Work it raises an edge. Light the Room and Struck Lode stand, fire at every Work, add one to their
-  number with no top, and ring. Every ring goes on to the act's count (2.10), which is each spike's bill (P1).
-  Round 1 had the ring heard in its own fight only; carried to the act's count, one noise a Work is the loudest of
-  five settings at which no deck does worse with its spike than without (13.3).
+  rings in each Work it raises an edge. Struck Lode stands, and Light the Room is set beside the course after its
+  first Work (LN92); both fire at every Work, add one to their number with no top, and ring. Every ring goes on to
+  the act's count (2.10), which is each spike's bill (P1). Round 1 had the ring heard in its own fight only;
+  carried to the act's count, one noise a Work is the loudest of five settings at which no deck does worse with its
+  spike than without (13.3).
 - **The first hand deals a spike first** (2.12; round 6), so a mason's fight opens with the Fold in hand and a
   smith's with Temper. Round 5 dealt it as one built thing among the others, in the shuffle's order.
 - **The run's own spike** is the ladder's last step: lake-iron to roots-metal is a jump, twice the tier before (2.7).
   It is the cairn road's and the mason's, whose counts multiply an M. It is least the smith's: Temper lifts an edge
   past the top, where a tier adds ten.
-- **Light the Room and Struck Lode leave the rewards (round 6; LN72).** Each keeps its rule and its card. Neither
-  is a way to win: added to the starter, Light the Room wins 0 of 200 Hard runs and clears Act 1 in 92.0%, and
-  Struck Lode 0 of 200 and 81.0%, where the bare starter clears Act 1 in 100%; with their own cards they win 1.5%
-  and 5.5% (the referee's arms, round 5). A rare reward that lowers a run is a trap, so neither is offered until it
-  has a count that wins runs with its partners. In the pack each takes the rarity no reward offers (16.0). Both
-  still start by themselves by the routes measure (13.14). The count each should read is named by three drafts in the same words and is not
-  built or measured: Light the Room, the lights set down this fight; Struck Lode, the ore dug from the seam this
-  fight, its loose ore falling only in a Work that dug. LN44 places them at A3 (19).
+- **Light the Room and Struck Lode are offered (LN92 (1) and (2); LN78, LN80).** Round 6 took both out of the
+  rewards (LN72), on the referee's arms of round 5: added to the starter, Light the Room won 0 of 200 Hard runs and
+  cleared Act 1 in 92.0%, and Struck Lode 0 of 200 and 81.0%, where the bare starter cleared Act 1 in 100%; with
+  their own cards they won 1.5% and 5.5%. Round 6 called a rare reward that lowers a run a trap. The owner's rows
+  overturn that: Struck Lode stays as it is, weak in a fight and a source of ore, a play for a player who is ahead
+  (LN80), and a measure of weak cards counts what its ore buys before it calls it a dud (LN81). Light the Room is
+  made a card a deck wants, proved in whole runs with its partners (LN78, LN84), and a card found weak is retuned
+  from its cause, not thrown out (LN85). Its cause, as the T3 round 6 referee read it: it adds one a Work from
+  nothing, fights last 2.7 to 4 Works, and it held a block and rang for all of them. LN92 settles the block against
+  LN88: it holds its block only for the Work it is set, then strikes from beside the course (2.5). Its size is T5's
+  (LN93), and fork `light-room` weighs the block in whole runs (16.4). Both still start by themselves by the routes
+  measure (13.14). The count each could read is named by three drafts in the same words and is not built or
+  measured: Light the Room, the lights set down this fight; Struck Lode, the ore dug from the seam this fight, its
+  loose ore falling only in a Work that dug. LN44 places them at A3 (19).
 
 **In whole runs under round 6** (13.15; the planning player, Hard, 200 confirm seeds an arm, the pack's sizes). From
 its scaler alone and then with one, two and three more of its kind the cairn road wins 22.5%, 63.0%, 74.0% and
@@ -1063,6 +1178,12 @@ Chisel and the Pick of turn 1 hit 12 and 24 where the table says 104 and 114, tu
 says, and the Mason, with 55 health left, falls on turn 3. On seed 3 he no longer falls on turn 1. No run of round
 6 fells a boss on its first Work by Temper (13.15). T4 plays each again through the engine as its promise's example
 (16.0).
+
+**LN92 (4) moves the smith's trace again.** As decided Temper lifts a step fewer in the Work it is set. By the rows'
+own arithmetic, not a run: on seed 1 two worked edges lie to its right, three tiers, so turn 1's Chisel fires four
+tiers up at 44 and the Pick five at 54; the Mason, at 277, falls on turn 2 to the Mattock's 190 and the Pick's 94,
+as in round 5. On seed 3 three worked edges lie to its right, nine tiers: the Mattock hits 190 and a Pick 94, and
+he does not fall on turn 1. Promise 29's example plays the rule through the engine (16.0).
 
 Each fight is played on the real module under round 5's rule (13.14 says how), by the reference player (the
 engine's searching player, a beam of 60) on Hard, and told from the engine's own lines. The prints are in the
@@ -1250,9 +1371,9 @@ of the four blocks were held by what stood, so each turn was two cards.
 
 | Part (round 5) | engine-costs row | Size | What changes |
 |---|---|---|---|
-| Two counts of a built kind, read as a card fires | A row of places where things are put and stay (counts of placed things) | **S** | One counter a kind in `course/standing.ts` beside `standingCount`, and the rise; `hitStanding` and `foldMend` read them. No new state: the course already keeps what is built. Card data names the kind (`feeds`). |
+| Two counts of a built kind, read as a card fires | A row of places where things are put and stay (counts of placed things) | **S** | One counter a kind in `course/standing.ts`, and the rise; `hitStanding` and `foldMend` read them. No new state: the course already keeps what is built. Card data names the kind (`feeds`). As built (T4 round 4): `fedCount` and `rise`, with `standingCount` deleted. |
 | A wall that strikes as it is built under a Fold | The same row | **S** | One branch of the wall's first fire in `work.ts`. |
-| Temper beside the course, reading the row as laid | The same row (the Lampstone's move beside it; a reach "course") | **S** | The Lampstone's `lampFree` step applied to a card that says `beside`; one count of the laid row at a Work's start. No new state. |
+| Temper beside the course, reading the row as laid | The same row (the Lampstone's move beside it; a reach "course") | **S** | The Lampstone's `lampFree` step applied to a card that says `beside`; one count of the laid row at a Work's start. No new state. As built (T4 round 4): `goesBeside` in `standing.ts`, for Light the Room too (LN92), and fires from beside the course at a Work's start. |
 | The leaf's price of a partner before its scaler stands | (the leaf) | **S** | Terms in `value.ts` beside `DRIVE_TERM`. The player, not a rule. |
 | The first morning's seeds | A choice between fights | **S** | Three offers of one or two cards; A1's run layer. Until it is built, T4's examples and T5's runs start a road's deck with its seed added, as this round's runs did. |
 | The words | | **S** | `cardText`, `scales`, `RULES`. |
@@ -1342,8 +1463,9 @@ lines on the house and on fighting through. A1 builds it; the amounts are A1's a
   is louder: opening a vein's cell adds two to the act's count where a hollow adds one (2.10).
 - **Fighting every foe is a full way through, with no bonus** (L76). A path of hollows reaches the boss. Nothing pays
   for lingering in a fight on the three roads round 5 changes: none of their counts grows with the Works that pass
-  (section 8). Light the Room and Struck Lode still add one at every Work, and from round 6 neither is offered as
-  a reward, so no run holds a card that pays for lingering (L76).
+  (section 8). Light the Room and Struck Lode still add one at every Work. Round 6 offered neither as a reward, so
+  no run held a card that pays for lingering; LN92 offers both again (LN78, LN80), so a run that takes one is paid
+  a little for a longer fight (L76; 19, from round 5, item 3).
 
 ## 13. The simulation
 
@@ -2455,6 +2577,9 @@ and player).
 | The cairn seed alone | 0% | 0% | 0% | 4.1% | 3.8 |
 
 - **The smith and the mason fell no boss on a first Work.** Temper's Work of setting is the smith's whole change.
+  Without it the smith wins 96.0% and fells the three bosses on a first Work in 43.0%, 31.5% and 22.5% of runs (the
+  T3 round 6 referee's finding 5). LN92 (4) makes the wait one arm of fork `temper-step`, and the step fewer is
+  built as decided (section 3).
 - **The cairn road holds at the Mason and the King and not at the Great Tor.** All 28 runs of 200 that fell the Tor
   on its first Work held both Cairns in that hand, with a Drive Home Keld had raised and a raiser, a Swing Through
   or the second Drive Home: four blocks, and 124 health. With the second Cairn arriving as the pack offers it the
@@ -2503,13 +2628,17 @@ edge wins 0 of 100 dev runs under round 5's rule too, two worked edges 10% and t
 It counts one arranged road where it counted none under round 5: Raise the Fold reads 1.58 alone and 3.70 with
 three walls, and 1 hand of 24 starts it (round 5: 22 of 96). Drive Home reads as before: 1.81 alone, 15.05 with three
 Cairns, pool-fed at 16 of 96 hands. Temper reads dead, since every card is read at stone. Light the Room and Struck
-Lode read self-starting: the tool reads the pack, where both still stand as rewards until T4 builds 16.0.
+Lode read self-starting: the tool reads the pack, where both stand as rewards (LN92 keeps them there).
 
 **What it cannot say.**
 
 - No person has played this rule.
 - The planning player's two terms are a probe's, sized by hand at one value (15) and not fitted. A2 fits the leaf.
-  Every number above moves with it: the mason by fifty points.
+  The road term is a switch more than a dial (the T3 round 6 referee's table, confirm seeds 0 to 199): turned off,
+  the mason reads 44.0% from its seed and 42.5% with three walls; at 15, 69.0% and 95.0%; at 30, 67.5% and 96.5%. The
+  cairn road with three Cairns reads 64.0%, 74.0% and 72.5%, and the smith 21.5%, 44.5% and 48.5%. So the numbers
+  above move with the term's being there, the mason by up to fifty points, and not between 15 and 30. The wave term
+  alone moves nothing.
 - A road's kind arrives on a fixed day in these arms. The bench, the vein and the first morning's choice are not
   built, so no run chose when to make a Cairn or a wall. The three arms that take the kind as the pack offers it
   are the nearest reading.
@@ -2870,6 +2999,37 @@ gate's third part. Here the answer is by rule: the kinds the noise brings carry 
 
 ### 16.0 What T4 builds first in round 5, and how a test proves each promise
 
+**LN92 changes four of round 6's items, and T4 round 4 built them with it** (16.1, "Rounds 5 and 6 with LN92, as T4
+round 4 built them", says where each item lives). Where these and round 6's bullets below differ, these hold:
+
+- *Items 2 to 4, the ops.* As built an op carries only what it counts (6.1's last table). The sizes and switches
+  that round 5's items give as op fields (`per`, `once`, `fresh`, `at`) are the course's tuning keys, which the
+  forks reach by path.
+- *Item 4, Temper.* Its Work of setting is the tuning's `temperSet`: `fewer` as decided (the edges to its right lift
+  3 times the rise of k - 1), `waits` (round 6: nothing) and `whole` (round 5: 3 times the rise of k). No rule forbids
+  a first-Work kill (LN74). Proof: promise 29's row as LN92 writes it (16.2), run on each setting. Two breaks, each
+  under `fewer`: a Temper that lifts by its whole count in the Work it is set, and one that lifts nothing there (the
+  wait made a rule).
+- *Item 8, `value`.* Two more examples by behaviour, each on a position: with two Cairns and a Drive Home in hand and
+  three blocks free, the row is Cairn, Cairn, Drive Home (LN89); with no Fold in the deck the pilot builds no wall
+  for the term (the T3 round 6 referee's finding 7). A road's kind is priced only while its scaler is in the deck or
+  stands. If LN89's example fails because the search's seeds or `grow` cut the row, `row.ts` is mended. Breaks: a
+  leaf blind to the wave, and one blind to where a Cairn stands. No cairn-road number is trusted before both
+  examples pass (LN90).
+- *Item 10, the plan.* `bible/plan.ts`: 34 promises; 5, 29, 32, 33 and 34 as LN92 and T4 round 4 write them (16.2);
+  counts `archetypes` 5, `roads` 3, `spikes` 4, `seeds` 3; growth line 4 is "what a road counts". Promise 34 is
+  LN84's test and no test fails a road on copies (LN75).
+- *Item 14, the two spikes.* Overturned (LN92 (1) and (2)): Light the Room and Struck Lode stay `rare` and are
+  offered, and Light the Room is `beside`. Proof: `test/pack.test.ts`, over a thousand reward rolls on each
+  difficulty each is offered, and Struck Lode plays as round 5 built it (promise 33's offer).
+  `test/work.test.ts`: Light the Room set on Work 1 frees its block, emits `beside`, and on Work 2 fires from beside
+  the course with number 2; the break, a Light the Room that keeps its block (LN87). `test/course.test.ts`: the same
+  in each of the three places through the engine, and the text game says where it went.
+- *Item 11, the forks.* `mason-blow`, `temper-step` and `light-room` as 16.4 writes them for T4 round 4, read in
+  whole runs by `players/runs.ts`.
+- *Item 12, the routes measure.* Light the Room and Struck Lode read self-starting, as round 5 read them: both are
+  offered, and each grows by itself.
+
 **Round 6 changes six of the items below and adds two.** Round 6 too changes this document and no file of the
 game. T4 builds round 5's list with these in it:
 
@@ -2889,9 +3049,9 @@ game. T4 builds round 5's list with these in it:
 - *Item 13 (new), the first hand.* `init` deals a card of kind `spike` before any other built thing, then the
   shuffle's order, `firstHand` in all (promise 20 as round 6 writes it). Proof: `test/course.test.ts`, a deck with
   a Fold and four other built things opens with the Fold in every one of twenty shuffles.
-- *Item 14 (new), the two spikes.* Light the Room and Struck Lode take the rarity no reward offers. Proof:
-  `test/pack.test.ts`: over a thousand reward rolls on each difficulty neither is offered (promise 33). Their
-  module tests stand: the cards still work when a deck holds one.
+- *Item 14 (new), the two spikes* (overturned by LN92: above). Light the Room and Struck Lode take the rarity no
+  reward offers. Proof: `test/pack.test.ts`: over a thousand reward rolls on each difficulty neither is offered
+  (promise 33). Their module tests stand: the cards still work when a deck holds one.
 
 Round 5 of this stage changes this document and no file of the game. T4's next round builds it, in this order.
 Each item says where it lives and what proves it. Paths are under `yard/games/delve/`. 16.1 to 16.4 below are the
@@ -2951,7 +3111,78 @@ was not taken.
 T4 builds the mechanic in the gameplay lane on the contract (X4, and X4b's members, section 6). Round 1's architect
 split the build into six units with no shared path (`results/T4/r1/p0/architect.md` in the run; the first table
 below). Round 3's architect split rounds 3 and 4 into five (`results/T4/r3/p0/architect.md`; the second table).
+Round 4's architect split rounds 5 and 6, with LN92, into six (`results/T4/r4/p0/architect.md`; the third table).
 Paths are under `yard/games/delve/` unless they say otherwise.
+
+**Rounds 5 and 6 with LN92, as T4 round 4 built them** (2026-12-10). Rounds 5 and 6 of this stage changed this
+document and no file of the game. T4 round 4 built 16.0's fourteen items, with LN92's five changes in them. Each says
+where it lives and what tests it. The breaks are in 16.3, and the module's members in 6.1's last table.
+
+1. **The kinds and the rise** (2.4, 6.1). `FeedKind` and `feeds` in `mechanics/types.ts`, on the Cairn and the
+   Drystone Wall in `mechanics/course/kinds.ts`, parsed and checked in `mechanics/course/data.ts`. `rise`, `onCourse`
+   and `fedCount` in `mechanics/course/standing.ts`; `standingCount` and `risingTimes` are deleted. Tests:
+   `test/work.test.ts` (a count read as a card fires: a thing built to its left this Work counts, one to its right not
+   yet, one beside the course or at no health not at all); `test/course-check.test.ts` (`feeds` naming no kind, or on
+   a card that does not stand).
+2. **Drive Home's count** (promise 25). `{ op: "hitStanding", count: "cairn", base: 1 }` in `kinds.ts`; `driveTimes`
+   in `standing.ts`; `work.ts` fires it and `words.ts` says it. Tests: `test/work.test.ts`, every case of promise
+   25's row and its breaks (16.3); `test/first-minute.test.ts`, the starter's Cairn built to its left gives it 2M a
+   tier up, and Swing Through before it twice that.
+3. **The Fold** (promises 28 and 12). `{ op: "foldMend", who: "front", count: "wall", from: 2 }` and `grows: 0` in
+   `kinds.ts`; `foldSteps` in `standing.ts`; the mend, the strike and the first strike in `work.ts`, under the
+   tuning's `foldFresh`, `foldShape` and `toppleFold`. Tests: `test/work.test.ts` (promise 28's round 6 row: 8 and 8,
+   8 and 24, 8 and 48, and the fourth wall strikes 56 as it stands; promise 12: its step at Work 40 is its step at
+   Work 2); `test/course.test.ts`, the mason's example of 9.0 through the engine.
+4. **Temper** (promises 29 and 12; LN92 (4)). `{ op: "edgeTier", count: "worked" }`, `beside` and `grows: 0` in
+   `kinds.ts`; `isWorked` and `temperTiers` in `standing.ts`; `temperSet`, `temperPer`, `temperRings` and
+   `temperBar` in `mechanics/course/tuning.ts`; Temper on its block and beside the course in `work.ts`, with
+   `WorkRules.starterTier`. Tests: `test/work.test.ts` (promise 29 on each `temperSet`; promise 12: forty Works of
+   stone edges lift nothing and ring nothing); `test/course.test.ts`, the smith's example of 9.0 through the engine.
+5. **`check`** (6.1). `mechanics/course/data.ts`. Test: `test/course-check.test.ts`, each fault from planted JSON: a
+   spike that neither grows nor counts, or does both; `feeds` naming no kind, or on a card that does not stand;
+   `beside` on a card that is not built; round 4's `edgeTier` with `at` and `per`, and a `foldMend` with `per`, each
+   a field the course does not know; each of the seven road keys out of its set.
+6. **The forecast** (promise 30). `forecastWork` in `mechanics/course/forecast.ts`, from the Work's own fires, a fire
+   from beside the course (`at` -1) among them. Test: `test/course.test.ts`: the forecast of 9.0's rows equals the
+   Work's lines, and changes when a worked edge is added to the right; the break, a forecast that shows an edge
+   before Temper's lift. The narration shows a fire from beside the course too.
+7. **`scales`, `cardText`, `RULES`** (6.1). `SCALES` and `courseScales` in `mechanics/course/scales.ts`; the words in
+   `mechanics/course/words.ts`, with the `beside` event's line in `tell`; `RULES` in `mechanics/course/index.ts`
+   (`course.spike` and `course.stands` rewritten; `course.count`, `course.fold-strike` and `course.temper-row`
+   added). Tests: `test/scales.test.ts` (each card states what its data reads); `test/course.test.ts` (section 3's
+   card table at stone and at bluesilver).
+8. **`value`** (the player, not a rule). `mechanics/course/value.ts`, and the search's grow in
+   `mechanics/course/row.ts`. Test: `test/value.test.ts`, by behaviour, each on a position: 16.0 item 8's three;
+   round 6's two (the last foe felled with a written wave to come; the Fold and a wall to its right at the
+   Lamp-eaters on the first Work); LN89's (Cairn, Cairn, Drive Home); the T3 round 6 referee's finding 7's (no wall
+   built for the term with no Fold in the deck). `STAND_CAP`'s examples stand.
+9. **The seeds** (promise 31). `SEEDS` in `content/seeds.ts`; `players/decks.ts` builds each road's deck from the
+   starter and its seed. Test: `test/pack.test.ts`, the seeds' data; the choice is an `it.todo` that waits on A1.
+10. **The plan** (section 17). `bible/plan.ts`: 34 promises, the counts, the growth lines and the archetypes as 17
+    gives them. Tests: `test/promises.test.ts` (34 promises, each named); the gate's `engine.promise-examples` and
+    `mechanic.contract`.
+11. **The forks** (16.4). `mason-blow`, `temper-step` and `light-room` in `bible/forks.json`, 13 arms in 130 chunks,
+    and `spike-bill`'s note. Their populations are in `players/forks.ts`, their measures in `players/measures.ts`,
+    and the whole runs in `players/runs.ts`. Tests: `test/forks.test.ts` (the job parses, and each arm runs once on
+    one seed); `test/runs.test.ts` (a whole run ends, a grant joins the deck after its fight, and a boss's
+    first-Work fall and a held block are counted). T5 runs the job.
+12. **The routes measure, run on the module at the join**: `pnpm discover:routes --game delve`, at the tool's own
+    seed. Against 13.15: one arranged road (Raise the Fold, 1 hand of 24); Drive Home pool-fed; Temper dead (every
+    card read at stone); Light the Room and Struck Lode self-starting. The integrator runs it. Seeds 1 to 12 are
+    A3's (LN63).
+13. **The first hand** (promise 20). `init` in `mechanics/course/index.ts`. Test: `test/course.test.ts`, a deck with a
+    Fold and four other built things opens with the Fold in each of twenty shuffles; a deck with no spike opens as
+    before.
+14. **The two spikes, offered; Light the Room beside the course** (promises 33 and 5; LN92 (1) and (2)). `rare` and
+    Light the Room's `beside` in `kinds.ts`; `goesBeside` in `standing.ts`; the fire from beside the course in
+    `work.ts`; the event `beside` in `mechanics/types.ts`. Tests: `test/pack.test.ts` (over a thousand reward rolls on
+    each difficulty each is offered; Struck Lode plays as round 5 built it); `test/work.test.ts` (Light the Room set
+    on Work 1 frees its block, emits `beside`, and fires from beside on Work 2 with number 2; a Lampstone, a Temper and
+    a Light the Room set below the meadow free their blocks at the next Work; the break, a Light the Room that keeps
+    its block, LN87); `test/course.test.ts` (in each of the three places through the engine; the text game says
+    where it went).
+
+Promise 34 (LN92 (3)) is LN84's whole-run reading: an `it.todo` in `test/pack.test.ts` that waits on T5.
 
 **Rounds 3 and 4, as T4 round 3 built them** (2026-12-10). Rounds 3 and 4 of this stage changed this document and
 no file of the game. T4 round 3 built the eight things they owed. Each item says where it lives and what tests it.
@@ -3022,6 +3253,22 @@ Round 3's architect wrote the parts they share: the rename to `hitStanding` in `
 `mechanics/course/standing.ts`, the `SCALES` words and the signature of `courseScales` in `scales.ts`, Drive Home's
 and False Dawn's kinds in `kinds.ts`, `bible/plan.ts`'s 27 promises, and fork `fell-light`'s note.
 
+Round 4's units (rounds 5 and 6 of this stage, with LN92):
+
+| Unit | What it builds | Its paths | Its promises |
+|---|---|---|---|
+| course | The module over the fight: the first hand, its rules, words and data's faults, the forecast and the narration from beside the course | `mechanics/course/index.ts`, `data.ts`, `port.ts`, `words.ts`, `forge.ts`, `forecast.ts`; `test/course.test.ts`, `course-check.test.ts`, `scales.test.ts`, `test/helpers/course-fixture.ts`, and the four `probes-*.test.ts` | 20, 30; 28, 29 and 33 through the engine |
+| work | The Work's three roads, and what stands beside the course | `mechanics/course/work.ts`, `tiers.ts`; `test/work.test.ts`, `first-minute.test.ts`, `test/helpers/fake-port.ts`, `test/helpers/first-minute.ts`, `test/helpers/planted.ts` | 5, 12, 25, 28, 29, 32; 33's Work part |
+| player | The leaf and the turn search | `mechanics/course/value.ts`, `row.ts`; `test/value.test.ts`, `row.test.ts` | none: the leaf is the player, not a rule |
+| pack | The content and the whole game's tests | `content/acts.ts`, `fights.ts`, `foes.ts`, `index.ts`, `kit.ts`, `statuses.ts`; `mechanics/noise/index.ts`, `tuning.ts`; `variants/as-decided.ts`, `index.ts`, `ring-and-a-half.ts`; `test/pack.test.ts`, `game.test.ts`, `pair.test.ts`, `kit.test.ts`, `promises.test.ts`, `game.soak.test.ts`, `first-minute.soak.test.ts`, `noise.test.ts`, `threads.test.ts`, `story.test.ts`, `variants.test.ts`, `test/helpers/noise-fixture.ts` | 31; 33's offer; 34's `it.todo` |
+| forks | Whole runs for the three new forks | `players/forks.ts`, `measures.ts`, `decks.ts`, `record.ts`, `runs.ts`; `test/forks.test.ts`, `runs.test.ts` | none |
+| docs | This document, as built | `docs/yard/delve/mechanic/synthesis.md` | none |
+
+Round 4's architect wrote the contract they share: `mechanics/types.ts` (`cairn`, `Road`, `FeedKind`, `WORKED`, the
+card data's `feeds` and `beside`, the three ops, `WorkRules.starterTier`, the `beside` event, the seven road keys),
+`mechanics/course/kinds.ts`, `tuning.ts`, `standing.ts` and `scales.ts` (each written whole or for the roads),
+`content/seeds.ts`, `bible/plan.ts`'s 34 promises, and the three forks of `bible/forks.json`.
+
 **The probe pack** is at this file's draft numbers. It holds section 3's twenty cards and one junk card, the starter,
 the simulation's seventeen foes and twenty fights (each fight with its place and the kind the noise sends), three
 acts on the chassis's board in place of the run layer, the statuses `rise` and `ravenous`, and the kit's four pieces
@@ -3045,9 +3292,11 @@ step), the starter is stone (`starterTier`), and Wren has 70 health. It replaces
 ### 16.2 The promises, and the test that proves each
 
 Each promise's example is a test in `yard/games/delve/test/` whose title starts `promise N:`. `test/promises.test.ts`
-holds that every promise from 1 to 32 is named by a test or an `it.todo` (27 as built; round 5 rewrites 12 and 25 and adds 28 to 32). An example is written as a function of the
-thing it tests (for example `promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted
-copy and expects it to fail (16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
+holds that every promise from 1 to 34 is named by a test or an `it.todo` (27 as T4 round 3 built them; round 5
+rewrites 12 and 25 and adds 28 to 32; round 6 rewrites 20, 28, 29 and 31 and adds 33 and 34; LN92 and T4 round 4
+rewrite 5, 29, 32, 33 and 34). An example is written as a function of the thing it tests (for example
+`promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted copy and expects it to fail
+(16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
 `PROMISES` in `bible/plan.ts`, in this order. Promises 18 to 23 are round 2's, and 13, 14 and 15 changed in it. T5
 round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26; T5 round 4 widened 3's words. T3 round 3 rewrote 5, 14, 17 and 25 and added 27, and T3 round 4 rewrote 25 again: T4 round 3 wrote their tests.
 
@@ -3079,7 +3328,7 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 24 | A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap. | Two Picks then a wall against a wolf that snaps: two snaps; the wall first: none. A foe the hit fells, or stops still, does not snap. On the pack's fight 1 the snaps are the engine's own hits on Wren. | `first-minute.test` |
 | 25 | Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it. (Round 5, LN44, LN71. Round 4: 1, 3, 6, 10 sizes for the things standing. Round 3: its size and twice its size more a thing. Before: once more for each fire before it this Work.) | No Cairn: M. With the starter's Cairn standing: 2M a tier up, 16 at bluesilver, from any free block to the Cairn's right. With a wall, a Hone and a spike standing beside that Cairn: still 2M. Two Cairns: 4M. Three: 7M. Four: 11M. After Swing Through: twice, the same each. A Cairn built to its left in the same Work counts; one built to its right in the same Work does not yet. A Cairn laid over on a full course no longer counts. A worked edge and a Temper beside the course raise it no tier. | `work.test`: every case of the proof, and the breaks of 16.3, each on a planted copy of the Work; `first-minute.test`: on the pack's first fight, through the engine, the Cairn built to its left gives it 2M a tier up, and Swing Through before it twice that |
 | 26 | A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile. | Four things filling the meadow's four blocks: every block may be laid over, a Pick laid on the Cairn's block sends the Cairn to the discard pile and fires there; with rime on two blocks only the built blocks open; with a block free none does. The caves' first fight with the four spikes and eight more kinds, which never ended, ends inside the turn cap. | `probes-r3.test`, LN32 (2) |
-| 27 | The dark hides a foe's next move and never the order of its moves (round 3, LN53; rule `light.order`). | In the Old Country with no light: a foe's intent is unread, and its plate lists its moves in order with the next one unmarked. Every foe that repeats its moves opens a fight on the first of them, in twenty fights. The lamp-eater's plate says it picks at random. | `course.test`, the module's part: in the Old Country with no light the intent is unread and the foe's content pattern lists its moves in order; every foe of the pack whose pattern repeats opens on its first move, over twenty fights; the lamp-eater picks at random; the break, a planted foe that opens on another move (16.3). The text game's part (LN67): in each Old Country fight, unlit and lit, every foe's line is followed by its moves in the content's order, the first marked next only once its intent is read, and the lamp-eater's says it picks at random; the break, a pack without `movesShown`. The plate on the fight screen is the graphics lane's (ask `T3-moves-order`) |
+| 27 | The dark hides a foe's next move and never the order of its moves (round 3, LN53; rule `light.order`). | In the Old Country with no light: a foe's intent is unread, and its plate lists its moves in order with the next one unmarked. Every foe that repeats its moves opens a fight on the first of them, in twenty fights. The lamp-eater's plate says it picks at random. | `course.test`, the module's part: in the Old Country with no light the intent is unread and the foe's content pattern lists its moves in order; every foe of the pack whose pattern repeats opens on its first move, over twenty fights; the lamp-eater picks at random; the break, a planted foe that opens on another move (16.3). The text game's part (LN67): in each Old Country fight, unlit and lit, every foe's line is followed by its moves in the content's order, the first marked next only once its intent is read, and the lamp-eater's says it picks at random; the break, a pack without `movesShown`. LN94: with `firstMoveShown`, the unlit case marks the first move on the opening turn (2.11). The plate on the fight screen is the graphics lane's (ask `T3-moves-order`) |
 | 28 | While Raise the Fold stands, every wall mends w(w+1)/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up (round 5, LN71). | A bluesilver Fold and one bluesilver wall: each mends 8 and 8 more and strikes 16. Two walls: 8 and 24. Three: 8 and 48, 56 a strike, four strikes a Work. A third wall laid under the Fold strikes 56 as it is built, and 56 again when Swing Through fires it twice. A wall built to the Fold's left in the Work the Fold is built does not strike; one built to its right does. Two Folds: the larger's step, once. A wall knocked to no health leaves, and the step falls from 6 to 3 at the next Work. A wall built while the Fold lies flat does not strike. | `work.test`; `course.test`, the mason's example of 9.0 through the engine; the breaks of 16.3 |
 | 29 | Temper holds its block for the Work it is set, then stands beside the course; in each Work every edge laid fires 3k(k+1)/2 tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it reads only the row to its right; two Tempers do not add up; it rings when set and in each Work it raises an edge (round 5, LN71). | Temper on block 1, then Read the Grain, a bluesilver Chisel and a bluesilver Pick: nine tiers and one, 104 and 114. Its block is free at the next Work. Then a bluesilver Mattock and a bluesilver Pick laid anywhere: nine tiers each, and a ring. Three worked edges: eighteen. A stone Pick beside two worked edges is raised nine and counts for nothing. A row of stone edges: nothing raised, no ring. A worked edge laid to Temper's left in the Work it is set is not counted and not raised. Drive Home is not raised. A second Temper changes nothing. | `work.test`; `course.test`, the smith's example of 9.0 through the engine; the breaks of 16.3 |
 | 30 | The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work (round 5). | For each row of 9.0, `forecastWork` equals the Work's own lines. A row's forecast changes when a worked edge is added to its right. | `course.test` |
@@ -3087,14 +3336,20 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 32 | Doing a thing twice is better than doing it once (L26): every road's count rises, so the second of a kind adds twice what the first did and the third three times. | Drive Home with one, two and three Cairns: 2M, 4M, 7M. The Fold's step with one, two and three walls: 1, 3, 6. Temper with one, two and three worked edges: 3, 9, 18. Two Swing Throughs before a card: three fires. A `stacks` entry. The deck-manipulation case (two removals at Tansy's, section 7.1) is an `it.todo` that waits on A1's door. | `work.test` |
 | 20 (round 6) | A fight's first hand holds up to two built things: a spike first, then the shuffle's order. | A deck with a Fold and four other built things opens with the Fold in every one of twenty shuffles, and with the first other the shuffle gave. A deck with no spike opens as before. An `exact` entry. | `course.test` |
 | 28 (round 6) | While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up. | A bluesilver Fold and one bluesilver wall: each mends 8 and strikes 8. Two walls: 8 and 8. Three: 8 and 24. Four: 8 and 48. The fourth wall laid under the Fold strikes 56 as it stands. | `work.test`, `course.test` |
-| 29 (round 6) | Temper holds its block for the Work it is set and lifts nothing in that Work; then it stands beside the course, and in each Work every edge laid fires 3k(k+1)/2 tiers higher, k the worked edges laid in that Work; two Tempers do not add up; it rings when set and in each Work it raises an edge. | Temper on block 1 with two worked edges to its right: each fires at its own tier, and Temper rings. The next Work, the same two edges laid: nine tiers each. | `work.test`, `course.test` |
+| 29 (round 6; LN92's row below holds) | Temper holds its block for the Work it is set and lifts nothing in that Work; then it stands beside the course, and in each Work every edge laid fires 3k(k+1)/2 tiers higher, k the worked edges laid in that Work; two Tempers do not add up; it rings when set and in each Work it raises an edge. | Temper on block 1 with two worked edges to its right: each fires at its own tier, and Temper rings. The next Work, the same two edges laid: nine tiers each. | `work.test`, `course.test` |
 | 31 (round 6) | On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper (story 6.2). | The pack's three seeds are those cards at the starter's tier. The choice itself waits on A1. | `pack.test`, the seeds' data; the choice is an `it.todo` that waits on A1 |
-| 33 (round 6) | No reward offers Light the Room or Struck Lode. | Over a thousand reward rolls on each difficulty neither is offered; a deck given one still plays it by its rule. | `pack.test` |
-| 34 (round 6) | A road is built during the run: with its scaler alone a road's deck wins markedly fewer Hard runs than with its kind added, and each further card of the kind, up to the third, gains more seeds than it loses (LN72). | 13.15's table. It is a whole-run reading and no unit test: its example is an `it.todo` that names the stage that next reads it on the built module (T5). | an `it.todo` that waits on T5 |
+| 33 (round 6; LN92's row below holds) | No reward offers Light the Room or Struck Lode. | Over a thousand reward rolls on each difficulty neither is offered; a deck given one still plays it by its rule. | `pack.test` |
+| 34 (round 6; LN92's row below holds) | A road is built during the run: with its scaler alone a road's deck wins markedly fewer Hard runs than with its kind added, and each further card of the kind, up to the third, gains more seeds than it loses (LN72). | 13.15's table. It is a whole-run reading and no unit test: its example is an `it.todo` that names the stage that next reads it on the built module (T5). | an `it.todo` that waits on T5 |
+| 5 (LN92) | A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights. | A Lampstone, a Temper and a Light the Room, each set below the meadow: each block is free at the next Work, and a light still lights every foe. The Hone's case stands. | `work.test`; the breaks, a Lampstone that keeps its block below the meadow and a Light the Room that keeps its block (16.3) |
+| 29 (LN92) | Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires 3k(k+1)/2 tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge. | With `temperSet` "fewer", Temper on block 1 with two worked edges to its right lifts them three tiers; with "waits" nothing; with "whole" nine. In the next Work the same two edges laid lift nine each. The example runs on each setting. | `work.test`, with the breaks: the whole count, and nothing, each under "fewer" (16.3); `course.test`, the smith's example of 9.0 through the engine |
+| 32 (T4 round 4) | Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again. | Drive Home with one, two and three Cairns: 2M, 4M, 7M. The Fold's steps with one, two and three walls: 0, 1, 3. Temper with one, two and three worked edges: 3, 9, 18. Two Swing Throughs before a card: three fires. A `stacks` entry. The deck-manipulation case (two removals at Tansy's, 7.1) is an `it.todo` that waits on A1. | `work.test` |
+| 33 (LN92) | Light the Room and Struck Lode are offered as rewards; Light the Room keeps its block only for the Work it is set, then stands beside the course, where it still lights every foe and at each later Work adds one to its number, rings and strikes every foe. | Over a thousand reward rolls on each difficulty, each is offered, and Struck Lode plays as round 5 built it. Light the Room set on Work 1 frees its block and emits `beside`, and on Work 2 fires from beside the course with number 2. In each of the three places it leaves its block, still lights every foe, and strikes from beside the course at the next Work, and the text game says where it went. | `pack.test`, the offer; `work.test`, the Work's part and the break that keeps its block (LN87); `course.test`, through the engine |
+| 34 (LN92) | A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it. | LN84's whole-run reading, for each of the three roads, with the starter's cards weak enough that a card taken is better than the cards it sits among (LN77). No unit test. | an `it.todo` in `pack.test` that waits on T5 |
 
-Where a row above and a row marked round 6 differ, the round 6 row holds. Promise 12's row stands, with one word
-changed by promise 33: the two growing spikes are cards a deck may hold and no reward offers. Promise 32's example
-for the Fold reads 0, 1, 3 where it says 1, 3, 6.
+Where a row above and a row marked round 6 differ, the round 6 row holds; where either and a row marked LN92 or T4
+round 4 differ, that row holds. `bible/plan.ts` holds each promise's words as built: there 12, 20, 25, 28 and 31 are
+the latest rows above with their rounds' marks dropped. Promise 12's row stands: the two growing spikes are cards a
+deck may hold and a reward offers (LN92).
 
 `noise.check` holds that no kind the noise brings has a rime intent (6.2). A4 adds one lint of its own: no foe mends
 more in a turn than the place's starter can deal (the stall lint, draft-2's).
@@ -3130,6 +3385,11 @@ and as a planted copy of the Work for the examples.
 | Round 5: a forecast that shows an edge at its tier before Temper's lift | Promise 30's example | `course.test` |
 | Round 5: a statement that gives Temper or the Fold `turns`, or Drive Home the things standing | The agreement example: each card states what its course data reads | `scales.test` |
 | Round 5: a leaf blind to the Fold's count or to Temper beside the course (the pilot never builds a second wall under a Fold in the deck; never lays two worked edges over a wall with Temper standing) | The value's examples by behaviour, each on a position (16.0 item 8) | `value.test` |
+| Round 6: a Fold that pays from the first wall | Promise 28's example (round 6's row), on a planted copy of the Work | `work.test` |
+| LN92 (4): a Temper that lifts by its whole count in the Work it is set while `temperSet` is "fewer"; one that lifts nothing there under "fewer" (the wait made a rule, LN74) | Promise 29's example, each on a planted copy of the Work | `work.test` |
+| LN92 (2): a Light the Room that keeps its block after the Work it is set (LN87, the regression the owner's complaint asks for) | Promise 33's and promise 5's examples, on a planted copy of the Work | `work.test` |
+| T4 round 4: `feeds` naming no kind, or on a card that does not stand; `beside` on a card that is not built; round 4's `edgeTier` with `at` and `per`, or a `foldMend` with `per`; a road's tuning key out of its set | `course.check`, from planted JSON | `course-check.test` |
+| T4 round 4: a leaf blind to the wave, or to where a Cairn stands (LN89); a leaf that prices walls no Fold reads (the T3 round 6 referee's finding 7) | The value's examples by behaviour, each on a position (16.0 item 8) | `value.test` |
 | Drive Home counting the fires before it; or a Lampstone beside the course; or a wall lying flat (round 3); or paying the same for every thing (round 3's twice its size a thing); or raised by Temper (round 4) | Promise 25's example, each on a planted copy of the Work | `work.test` |
 | A card whose JSON names Drive Home's old operation, `follow` (renamed `hitStanding` in T4 round 3) | `course.check`, as an operation it does not know | `course-check.test` |
 | A course that states no `scales`, or a statement that throws (LN57) | The gate's `mechanic.scales` | `scales.test` |
@@ -3158,7 +3418,8 @@ and as a planted copy of the Work for the examples.
 and its arms, written before anything is measured. None is a win rate alone. An arm's `sets` are content paths, as a
 variant file writes them (core `variant.ts`), so a fork kept open becomes a variant by copying its arm's `sets`. The
 probes stage runs the file's `job` (`harness/jobs/T5.job.ts`), which prints its bill first: 26 arms at 20 dev seeds,
-40 for `fell-light`. The file is the source, and the table below says each fork in short.
+40 for `fell-light`, as round 1 wrote them, and T4 round 4's three forks add 13 arms at 200 (below). The file is the
+source, and the table below says each fork in short.
 
 The first arm of each fork is `as-decided`, with no `sets`. The player is the reference player: the engine's
 searching player (`makeBot` `t2` at the expert's weights), whose leaf adds the modules' `value`. LN23
@@ -3200,15 +3461,33 @@ is T5's standing reading of the three roads, in the form of 13.14's table.
   line is the mason's lead over the cairn road and the smith on the same seeds, lower being better.
 - `temper-step`: its arm `as-decided` now holds "lifts nothing in the Work it is set". Its measure (b), the share
   of runs a boss falls on a first Work, reads 0% for every boss (37%, 28% and 14% under round 5's rule on the same
-  dev seeds), and runs won read 44.5% on confirm seeds.
+  dev seeds), and runs won read 44.5% on confirm seeds. (LN92 (4): that rule is now the arm `waits`, and
+  `as-decided` is the step fewer: the table below.)
+
+**T4 round 4's forks, for T5** (LN92; `bible/forks.json`, written before anything is measured on the built module;
+T5 runs them, LN93). Where these and round 5's rows above differ, these hold. Each is read on whole runs on Hard by
+the planning player of 13.15 (`makeBot` `t2`, the module's leaf with its road and wave terms), drafting and forging by
+the population's lists in `players/runs.ts`, the same 200 dev seeds (0 to 199) for every arm, in ten chunks of 20: 13
+arms, 130 chunks. A win rate alone settles none of them.
+
+| Fork | Its arms | Measure | Direction |
+|---|---|---|---|
+| `mason-blow` | `as-decided` (`foldFresh` "whole"); `strike-base` (`foldFresh` "base"); `strike-none` (`foldFresh` "none"); `fold-squares` (`foldShape` "square"); `topple-fold` (`toppleFold` 1) | Each road from its seed, two of its kind joining the deck after the third and sixth fights won (Drystone Walls, Cairns, two edges worked at the forge), the same seeds: (a) the mason's runs won; (b) the share of the mason's Works with three or more walls standing in which no card is laid; (c) the mason's lead, its runs won less the larger of the other two roads', with each road's share of the health taken off foes beside it | (c) lower (LN70, LN73: rival roads that win, and no one pick far ahead), with (b) not above `as-decided`'s and (a) not below the larger of the other two roads'. Of the arms that hold both, the lowest (c). The Fold's cost of its own is T5's, never a cap (LN93) |
+| `temper-step` | `as-decided` (`temperSet` "fewer": a step fewer in the Work it is set); `waits` ("waits": round 6's rule, never); `whole` ("whole": round 5's, often); `two-a-step` (`temperPer` 2); `quiet` (`temperRings` false); `bar-by-place` (`temperBar` "place") | The smith from Temper with edges worked at the forge, beside the other two roads from their seeds with two of their kind granted, the same seeds: (a) the smith's runs won; (b) the share of the smith's runs in which each boss (the Great Tor, the Mason, the King) falls on its first Work, each printed; (c) noise an act, beside the other two roads' | (b) rare and above none for some boss (LN74: a first-Work kill is allowed, stays rare, and no rule forbids it), with (a) inside the band the other two roads span or above it. Of the arms whose (b) is above none, the lowest (b) whose (a) holds. `waits` holds (b) at none by rule and is read only as the never end. `quiet` is taken only if (a) and (c) show the ring is no bill |
+| `light-room` | `as-decided` (it leaves its block after the Work it is set); `keeps-its-block` (`beside` false on its card) | Each road's deck from its seed with two of its kind granted, with Light the Room given at the starter's tier after the third fight won, against the same deck and seeds without it: (a) runs won with it less without it, by road; (b) the share of the Works after it is set in which a card was left in hand while no block was free (LN88); (c) its share of the health taken off foes in the runs that hold it | (a) higher, and at or above none for at least one road (LN78: a card a deck wants); (b) lower. Of the two arms, the higher (a) summed over the roads; a tie goes to `as-decided`, which holds no block after its Work (LN88) |
+
+`spike-bill`'s note says what changed under its four spikes: the Fold and Temper count a kind and grow by nothing,
+the Fold rings at every Work, Temper when set and in each later Work it raises an edge, and Light the Room rings at
+every Work from beside the course. Its run in order stays A2's (LN29 (3)). The settled forks keep their chunks, so
+they are read again on the fixed tree (LN29 (2)).
 
 ## 17. The plan (what `bible/plan.ts` holds)
 
 The next stage writes this section as data: `yard/games/delve/bible/plan.ts`, whose export `plan` is a `Plan`
 (`yard/harness/checks/types.ts`). It is the one place the checks read the game's plan (`planPath` in
 `yard/harness/cmd/check.ts`), and `mechanic.contract` reads it beside the two modules. T4 round 3 wrote it for round
-4; round 5 changes the rows marked. No identifier carries the title or the hook (LN12): the modules are `course` and
-`noise`.
+4; round 5 changes the rows marked, and T4 round 4 wrote rounds 5 and 6 with LN92. No identifier carries the title or
+the hook (LN12): the modules are `course` and `noise`.
 
 ### 17.1 The modules, the risk resource and the statuses
 
@@ -3227,13 +3506,18 @@ it was "what stands"); keepsakes and the house. The first four multiply in one W
 The roads are not a field of `Plan`. They are read from the cards: each scaler's `scales` words (6.1) and each
 partner's `feeds`. The plan's counts hold how many there are.
 
+**What a card says it grows with** (LN94, 2026-12-11). `plan.scalesSaid` gives, for each count the course's `scales`
+names (6.1's last table), the words a card's text says it grows with that count, read off the cards as they stand
+after round 6. The gate's `mechanic.scales-said` (harness unit HR-C) reads every course card's words, at every
+tier, against what `scales` states for it.
+
 | Road | `plan.archetypes` | Its scaler (`scales`) | Its partners | Its seed (4.3) |
 |---|---|---|---|---|
 | The cairn road | `cairn` (new in round 5) | Drive Home (`course:Cairns standing on the course`) | Cairns (`feeds: "cairn"`) | a Drive Home (round 6; it was a Cairn) |
 | The mason | `mason` | Raise the Fold (`course:drystone walls standing on the course`) | Drystone Walls (`feeds: "wall"`), from the second | Raise the Fold (round 6; it was the Fold and a wall) |
 | The smith | `edge` | Temper (`course:worked edges laid this Work`) | edges above the starter's tier | Temper (round 6; it was Temper and a bluesilver Chisel) |
-| Lamplight | `lamplight` | Light the Room (`turns`, as built; not offered, round 6) | none: it grows by itself, and loses | none |
-| Lode | `lode` | Struck Lode (`turns`, as built; not offered, round 6) | none: it grows by itself, and loses | none |
+| Lamplight | `lamplight` | Light the Room (`turns`, as built; a rare reward, LN92) | none: it grows by itself. It holds its block only for the Work it is set (LN92), and T5 makes it a card a deck wants (LN78, LN93) | none |
+| Lode | `lode` | Struck Lode (`turns`, as built; a rare reward, LN80, LN92) | none: it grows by itself, weak in a fight and a source of ore (LN80, LN81) | none |
 
 A card's archetype is its `mech.course.arch`. Drive Home and the Cairn take `cairn`.
 
@@ -3245,30 +3529,35 @@ Cairn or a wall from stone (12.1); A1 builds the map.
 
 ### 17.4 The promises
 
-`plan.promises`: the 34 of 16.2, from `PROMISES` (promise N is `PROMISES[N - 1]`). Round 6 rewrites 20, 28, 29 and
-31 and adds 33 (the two spikes are not offered) and 34 (a road is built during the run). Round 5 rewrites 12 (a spike
-grows or counts) and 25 (Drive Home's count) and adds 28 (the Fold), 29 (Temper), 30 (the forecast shows Temper's
-lift), 31 (the first morning's seeds) and 32 (twice is better than once, L26). Each is named by a test or an
-`it.todo` that says what it waits on (`engine.promise-examples`).
+`plan.promises`: the 34 of 16.2, from `PROMISES` (promise N is `PROMISES[N - 1]`). LN92 and T4 round 4 rewrite 5
+(what stands beside the course), 29 (Temper lifts a step fewer in the Work it is set, and no rule forbids a
+first-Work kill), 32 (the second of a kind adds more than the first), 33 (the two spikes are offered, and Light the
+Room leaves its block) and 34 (LN84's test). Round 6 rewrites 20, 28, 29 and 31 and adds 33 (the two spikes are
+not offered) and 34 (a road is built during the run). Round 5 rewrites 12 (a spike grows or counts) and 25 (Drive
+Home's count) and adds 28 (the Fold), 29 (Temper), 30 (the forecast shows Temper's lift), 31 (the first morning's
+seeds) and 32 (twice is better than once, L26). Each is named by a test or an `it.todo` that says what it waits on
+(`engine.promise-examples`).
 
 ### 17.5 The forks
 
 Not a field of `Plan`: `bible/forks.json` holds them (16.4), each with its measure and direction written before it
-is measured. Round 5 adds `mason-blow` and `temper-step`, and has `fell-turn` and `spike-bill` read again.
+is measured. Round 5 adds `mason-blow` and `temper-step`, and has `fell-turn` and `spike-bill` read again. T4 round 4
+writes `mason-blow` and `temper-step` for whole runs and adds `light-room` (LN92).
 
 ### 17.6 What a check counts
 
 `plan.counts`. The first block is the mechanic's and is exact. The second is the probe pack's, which T4 builds and
 T5 plays; A3 writes the game's counts when it writes the pool, against the harness's content plan (`content.counts`
-in `yard/harness/targets.ts`).
+in `yard/harness/targets.ts`). As built (T4 rounds 3 and 4), `plan.counts` holds the first block and no `cards`,
+`enemies` or `encounters`: the art checks' least reads `enemies`, and the pool is A3's.
 
 | Count | Value | What it counts |
 |---|---|---|
 | `acts`, `places` | 3, 3 | the meadow, the caves, the Old Country |
 | `people`, `bosses` | as `bible/story.ts` names them | the recurring cast; the three bosses |
-| `archetypes` | 5 | cairn, mason, edge, lamplight, lode (round 5: it was 4). Three hold a road; lamplight and lode hold cards and no offered scaler (round 6) |
+| `archetypes` | 5 | cairn, mason, edge, lamplight, lode (round 5: it was 4). Three hold a road; lamplight and lode hold cards and a spike that grows by itself, offered as a reward (LN92) |
 | `roads` | 3 | scalers whose count the player arranges: Drive Home, Raise the Fold, Temper (new) |
-| `spikes` | 4 | cards of kind `spike`: Temper, Raise the Fold, Light the Room, Struck Lode. Two are offered as rewards (round 6) |
+| `spikes` | 4 | cards of kind `spike`: Temper, Raise the Fold, Light the Room, Struck Lode. All four are offered as rare rewards (LN92; round 6 offered two) |
 | `seeds` | 3 | the first morning's offers (new) |
 | `seamsPerFight` | 1 | the optional objective that always pays |
 | `promises` | `PROMISES.length`, 34 (round 6: it was 32) | 16.2 |
@@ -3295,7 +3584,9 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 
 ### Round 6's
 
-The probe's switch for each is in `synthesis/r6/README.md`, and its numbers in 13.15.
+The probe's switch for each is in `synthesis/r6/README.md`, and its numbers in 13.15. LN92 overturns two rows, each
+marked. T4 round 4's choices in building them are in its architect's report (`results/T4/r4/p0/architect.md` in the
+run), each with how to overrule it.
 
 | Choice | The alternative | Evidence | How to overrule |
 |---|---|---|---|
@@ -3303,8 +3594,8 @@ The probe's switch for each is in `synthesis/r6/README.md`, and its numbers in 1
 | The cairn road's seed is a second Drive Home | A Cairn (the seed alone then wins 64% on dev seeds); a Set a Prop; nothing | It is the road's scaler, as the other two seeds are. It adds to the Tor's first-Work share (9 of the 28 kills held both) | 4.3; 19 item 1 |
 | The Fold's count pays from the second wall (0, 1, 3, 6) | Round 5's (1, 3, 6) | With round 5's count the Fold and the starter's wall win 94% for the planning player | The Fold's `from`; fork `mason-blow` |
 | The first hand deals a spike first, two built things in all | The shuffle's order (round 5); every built thing below the meadow (LN52) | The Fold on the first Work in 92% of fights against 54%. Every built thing: 85% to 100% from a seed on the pack's sizes | 2.12; A2 holds LN52's option (LN66) |
-| Temper lifts nothing in the Work it is set | Round 5's (it raises the row to its right that Work); a smaller step | Bosses on a first Work: 0, 0, 0 against 32, 28, 21. The smith still wins 44.5% | Fork `temper-step` |
-| Light the Room and Struck Lode are not offered as rewards | A count for each (section 8 names it), built and measured now | LN72 gives both ways. No count was built: three roads were the round's work | Send either to this stage by name |
+| Temper lifts nothing in the Work it is set. **Overturned by LN92 (4): one step fewer, as decided; the wait is fork `temper-step`'s arm `waits`** | Round 5's (it raises the row to its right that Work); a smaller step | Bosses on a first Work: 0, 0, 0 against 32, 28, 21. The smith still wins 44.5%. Without the wait it wins 96.0% and the bosses fall on a first Work in 43.0%, 31.5% and 22.5% (the T3 round 6 referee's finding 5) | Fork `temper-step` |
+| Light the Room and Struck Lode are not offered as rewards. **Overturned by LN92 (1) and (2) (LN78, LN80): both are offered, and Light the Room leaves its block** | A count for each (section 8 names it), built and measured now | LN72 gives both ways. No count was built: three roads were the round's work | Send either to this stage by name |
 | Whole runs are read with a planning player beside round 5's | Round 5's player alone | Round 5's player leaves the Fold in hand at the Lamp-eaters and stalls at the third eel; the mason's third wall loses 66 seeds with it and gains 17 with the planning one | 13.15; `T3R6_ROADBONUS`, `T3R6_WAVETERM` |
 | A road's kind is given as a card after the third, sixth and twelfth fight won | Taken from rewards as offered (three arms read so); from the first fight | One card's difference between paired arms; rewards offer a Cairn or a wall in some runs only | `drive.ts --grant` |
 | The Tor's first-Work share is left open, not held by a rule | Drive Home counting only Cairns that stood as the Work began (no boss falls; the road wins 31% to 38%) | The meadow's sizes stand; the rule that holds it halves the road | 19 item 1 |
@@ -3358,7 +3649,7 @@ Section 15.0 holds the ones that answer a judge. The probe's switch for each is 
 | Drive Home keeps its name | *Crosscut*, the story's offer | The owner names the card by it; code and pictures name it; the story says "kept until the mechanic stage changes its rule", and leaves the name to this stage | Rename it with the rest in T4's round |
 | The starter keeps its ten cards | Swap a card for a fourth built thing | The starter already holds the things the scaler counts (two that stay, and the Lampstone for the Work it is laid), and four blocks cannot hold more with a row | A3 sets the starter |
 | A Lampstone leaves its block after its Work in every place | The meadow only (as built) | 13.12: laid in 96.0% of the Old Country's fights against 25.4%, and in 80.2% of the caves' against 58.4%; health a fight not worse. The read: laid in at most 1.2% by any player, and by the owner twice in 40 Works | `lampFree` asking the place again (the patch's `lampFreeAll` false) |
-| The dark never hides the order of a foe's moves | Show every foe's first move as well (the read's change 3) | The read's check: a foe that repeats its moves opens on its first, so the listed order answers the first turn; showing the move too takes away what a counting player reads | Drop rule `light.order`; or A1 adds the first move shown |
+| The dark never hides the order of a foe's moves | Show every foe's first move as well (the read's change 3) | The read's check: a foe that repeats its moves opens on its first, so the listed order answers the first turn; showing the move too takes away what a counting player reads | Drop rule `light.order`; or A1 adds the first move shown. LN94 marks the first move on the opening turn (`firstMoveShown`, 2.11) |
 | The first hand stays at two built things in every place | Three below the meadow; a wall dealt first below the meadow | 13.12: three deals the bare starter its whole count (89.0% of Hard runs won with no card taken); a wall first moves Hard by about 14 points, and LN45 (2) gives A4 the choice between the opening hand and the fights' first moves | The patch's `firstHandBy` and `firstWallFrom`; A2 and A4 hold the numbers |
 | Round 3 is measured on the built module and not in `sim.ts` | Port the Cairn, Drive Home and the snap into the simulation | The simulation is two stages behind the module, and the question is about a card only the module has. The read's own tool was there to use | `synthesis/r3/run.sh` |
 | The strong player's leaf is mended for every measure | Measure with the read's player as it stands | 13.12: as built the mend moves nothing (64.0%, 63.5%); without it a light that stands stalls 40 runs of 200 and a drafted wall reads as a trap | The patch's `standCap` 0 |
@@ -3385,15 +3676,44 @@ Section 15.0 holds the ones that answer a judge. The probe's switch for each is 
 
 ## 19. Open, worst first
 
+### From T4 round 4 (LN92)
+
+Each item names the ask it waits on and the band whose fault it is, where it has one. Round 6's list below stands
+but for its items 1, 4 and 5, which follow LN74, LN73 and the T3 round 6 referee's table.
+
+1. **Temper's step fewer is not measured.** As decided Temper lifts a step fewer in the Work it is set (LN92 (4)).
+   Whether a first-Work kill is then rare and above none (LN74) is fork `temper-step`'s (b), read in whole runs
+   beside the wait and the whole count (16.4). By the rows' arithmetic the Mason no longer falls on seed 3's first
+   Work (9.0). T5's (LN93). Ask: none. Band: none.
+2. **Light the Room's worth is not measured.** It holds its block for one Work now, and still adds one a Work from
+   nothing. Fork `light-room` reads what it adds to each road and what its block costs (LN88). Its retune from a
+   tested cause is T5's (LN78, LN85, LN86, LN93), and so is the check that no offered card is a dud (LN79). Ask:
+   none. Band: none.
+3. **Promise 34 waits on T5.** LN84's reading, for each road, is a whole run: a deck that takes rewards other than
+   copies against its first-morning card alone. On round 6's footing the T3 round 6 referee found it passing on one
+   kind of card a road and the movers lowering every road (its finding 1). T5 tests its theory, that the starter
+   already holds the row's movers, with a starter of weak hits and guards (LN77, LN93). Ask: none. Band: none.
+4. **No cairn-road number is trusted until LN89's example passes** (LN90). The leaf now prices where a Cairn stands
+   (16.0 item 8). 13.15's cairn-road numbers were read with a player that, in 15.8% of its Cairn's lays, laid
+   another card of the same Work to its left (the T3 round 6 referee's finding 4), so each is a floor. The harness's
+   own check of the players is asked as `LN89-holder` and `LN90-holder`. Ask: none. Band: none.
+5. **The cairn road's first-morning card is nearly a blank** (the T3 round 6 referee's finding 8): the seed alone
+   wins 24.5% of 400 runs against the bare starter's 13.5%. Round 6's seed stands, and no stage has been given the
+   finding. Ask: none. Band: none.
+6. **The two spikes pay for lingering again** (round 5's item 3; L76), now that both are offered. Ask: none. Band:
+   `bold.spike-proved`.
+
 ### From round 6
 
 Each item names the ask it waits on and the band whose fault it is, where it has one. Round 5's list below stands
-but for its items 3 (the two spikes: decided, not offered), 6 (Temper's step: decided) and 7 (the lead: it is now
-the mason's, item 2 here).
+but for its items 3 (the two spikes: decided, not offered; LN92 offers them again), 6 (Temper's step: decided; LN92
+makes it a fork's arm) and 7 (the lead: it is now the mason's, item 2 here).
 
 1. **The Great Tor falls on a first Work to the cairn road** in 14.0% of runs that hold a second Cairn by its
-   fight, and in 9.0% when Cairns are taken as the pack offers them (13.15). LN72 asks for no more than a few in a
-   hundred. Every such run held both Cairns, a raised Drive Home and a raiser, a doubler or the second Drive Home on
+   fight, and in 9.0% when Cairns are taken as the pack offers them (13.15). LN74 allows a first-Work kill, rare and
+   welcome, and no rule or check forbids it; LN84 asks that it be read and printed for each road, with no cap.
+   Whether 14.0% is rare is T5's (LN93). Every such run held both Cairns, a raised Drive Home and a raiser, a
+   doubler or the second Drive Home on
    the meadow's four blocks. The Mason and the King hold (3.0% and 0.5% to 3.5%). The meadow's sizes stand, so the
    ways open are: the Tor's first move (a Guard before his first Slam; A3's or A4's); no Cairn offered or made on
    the meadow (A3's pool, A1's bench); or a seed that is no second Drive Home (9 of the 28). A rule that holds it
@@ -3405,20 +3725,24 @@ the mason's, item 2 here).
 3. **The cairn road's fourth Cairn gains little** (13 seeds gained, 10 lost), and under round 5's player its third
    gains 30 and loses 19. The road's height in whole runs is three Cairns. Drive Home's carry adds twelve points
    and no step (13.15). Ask: none. Band: none.
-4. **Three ways stand, not four.** Light the Room and Struck Lode are not offered, and no count was built for
-   either. The owner's words ask for more than one way; the maintainer's reading of them (LN44) asks for two more
-   beside Drive Home and Temper. Section 8 names the count each would read. Ask: none. Band: `bold.routes`.
-5. **The planning player's terms are a probe's.** The mason moves fifty points with them and the smith twenty. T4
-   builds them by behaviour (16.0 item 8); A2 fits the leaf (LN29, LN56). Until then no tuning gate should read
-   the mason or the smith with the shipped pilot. Ask: none. Band: none.
+4. **Closed by LN73: three ways stand, and no fourth is owed.** Round 6 read the maintainer's LN44 as asking for two
+   more roads beside Drive Home and Temper. The owner has since said that the mason's and the smith's roads winning
+   beside Drive Home's are what he asked for, with no further count of them (LN73). Light the Room and Struck Lode
+   are offered again (LN92) and are no road; section 8 names the count each could read. `bold.routes` reads the
+   routes measure, whose limits are item 10's. Ask: none. Band: `bold.routes`.
+5. **The planning player's terms are a probe's.** Turned off, the mason reads up to fifty points lower and the smith
+   twenty; at 15 and at 30 they read alike, so the road term is a switch more than a dial (13.15, the T3 round 6
+   referee's table). T4 builds the terms by behaviour (16.0 item 8); A2 fits the leaf (LN29, LN56). Until then no
+   tuning gate should read the mason or the smith with the shipped pilot. Ask: none. Band: none.
 6. **Hard is to be tuned again** (round 5's item 8): for the planning player the three built roads win 44.5% to
    98.0% and the bare starter 15.0%. The first hand below the meadow (LN52, LN66) waits on it. A2's.
 7. **A road's kind has no place to be made yet.** The bench is not built (12.1), so a run builds its road from
    rewards alone: taken as offered, the cairn road wins 61.0% and the mason 84.0% (13.15). A1's.
 8. **The first minute's order line and the smith's row for order** are as round 5 left them (its item 5; the
    referee's finding 5). T5's by LN65.
-9. **The story's section 12 calls four cards "the four things that stand and grow".** Two are road scalers and two
-   are not offered. The story stage's file.
+9. **The story's section 12 calls four cards "the four things that stand and grow".** Two are road scalers that
+   count, and two are offered spikes that grow (LN92), so the line is less stale than round 6 found it. The story
+   stage's file.
 10. **The bands** (round 5's items 1, 2 and 4) stand: `bold.one-route` by construction (ask `T3-rides-by-damage`);
     the routes measure cannot read the smith (ask `T3-routes-tier`); Drive Home reads pool-fed on the pack (ask
     `T3-filler-partners`). The Fold now reads arranged (13.15).
@@ -3451,6 +3775,7 @@ Each item names the ask it waits on and the band whose fault it is, where it has
 6. **The smith's step is not sized.** Under round 5's rule the smith fells the bosses on a first Work in 32%, 28% and
    21% of runs and wins 40% of its fights below the meadow there (the referee's count, from round 5's own run
    files; this line said "one trace of three"). Round 6 decides it: Temper lifts nothing in the Work it is set.
+   LN92 (4) makes that one arm of fork `temper-step`, with a step fewer as decided (from T4 round 4, item 1).
    Ask: none. Band: none.
 7. **The cairn road's card is in every starter.** Round 5 read the cairn road ten points ahead on one take list and
    forge order; on the best footing the referee found the three were level at 63% to 68%, and under round 6 the
