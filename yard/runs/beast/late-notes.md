@@ -2,7 +2,8 @@
 
 Rows the owner or a maintainer added while the run was going, oldest first, written by `pnpm yard note`.
 Every brief says: read this file before you start, at each append to your notes file, and before you finish.
-Its rows outrank the brief where the two differ. List every row id in your result as `taken` or `not mine`.
+Its rows outrank the brief where the two differ, but a row adds work to a round and never narrows it: every finding
+is still taken. List every row id in your result as `taken` or `not mine`.
 
 ## LN6
 
@@ -340,3 +341,24 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: From round 2: the call told twice (ask T7-call-twice) is mended in this stage and not left to A1, because the page a person plays at the first stop must not open on it. The call is told once, as the intro's third picture, where the bible puts it; the first row's scene does not say it again. Name in games/beast/game.json's lanes the content path this needs (content/map.ts), as the stage named its module. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN124
+
+- at: 2026-12-12T00:57:41.410Z
+- by: maintainer
+- rule: The game's words state money 'prize money', relic 'trophy', outFirst 'it is shut in first', hits 'reached' and statusEnds 'ends', and the run page passes its plan's inks to the shell's RunMap, as its asks T4-money-words, T7-harder-pay-words, T4-cage-words, T5-hit-forms and T7-plan-inks asked (harness HT b81bbda9f, 849d36baf, 230b8e325). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN125
+
+- at: 2026-12-12T00:57:41.715Z
+- by: maintainer
+- rule: Nan's three things are content.firstChoice at firstFight under the game's Words.opening title, and the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in place of two kinds under one word, so the run's first choice and the stop of one thing or another are the chassis's own (asks T3-map-rules and the opening choice; harness HT 9310b95c1, c0fa01840).
+- placed: A1
+
+## LN126
+
+- at: 2026-12-12T00:57:42.034Z
+- by: maintainer
+- rule: The reward page draws a view marked opening as the run's own first choice after the first fight's own rewards, and the map draws a stop of one thing or another as a choice on the board with no path on until it is made (harness HT 9310b95c1, c0fa01840).
+- placed: G4
