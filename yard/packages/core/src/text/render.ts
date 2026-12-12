@@ -31,6 +31,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText } from "../mechanic.ts";
 import { wordsOf } from "./words.ts";
+import { kitHolds } from "../run/kit.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
 function lasts(tc: TextCtx, id: StatusKey): boolean {
@@ -43,7 +44,11 @@ function lasts(tc: TextCtx, id: StatusKey): boolean {
  * by part (a card in hand, text/hand.ts).
  */
 export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: readonly string[]): string {
-  if (def.type === "junk") return junkText(def.leaves, wordsOf(tc.game));
+  if (def.type === "junk") {
+    // The hard setting's junk says why it is in the deck, where the game words it (ask beast T7-junk-words).
+    const w = wordsOf(tc.game);
+    return def.id === tc.game.content.hardJunk && w.hardJunk !== undefined ? w.hardJunk : junkText(def.leaves, w);
+  }
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
   if (face.keywords.includes("both")) parts.push("Both.");
@@ -122,6 +127,8 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
  * the actor does: "gains 10 Block and 1 Grit", "2 damage and 2 Exposed on you".
  */
 export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: boolean } = {}): string {
+  const held = heldNow(tc, effect);
+  if (held !== null) return held;
   const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
   if (voiceOf(tc) === "you" && opts.orders === true && parts.length > 1) return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
   if (voiceOf(tc) === "you") return andList(parts);
@@ -133,6 +140,38 @@ export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: b
 }
 
 const GAINS = "gains ";
+
+/**
+ * An actor's effect whose `if` on a run condition (a flag, a kit piece) stops a part now, read off the fight's state, as
+ * a game whose words say so tells it (Words.heldParts "stopped"; ask delve T5-unless-held): what lands, then the reason
+ * and what it stops ("gains 35 Guard and 4 Rise. The kit holds the bucket, which stops “mends 12”."). Only where the
+ * condition holds and so stops a part: a condition that does not hold is said as before. Null where none is stopped.
+ */
+function heldNow(tc: TextCtx, effect: Effect): string | null {
+  const es = tc.combat?.es;
+  if (es === undefined || tc.combat?.countsUnknown === true || voiceOf(tc) !== "it" || wordsOf(tc.game).heldParts !== "stopped") return null;
+  const at = effect.findIndex((op) => op.op === "if" && runConditionHolds(es, op.cond) !== null);
+  if (at < 0) return null;
+  const op = effect[at] as Extract<Op, { op: "if" }>;
+  const holds = runConditionHolds(es, op.cond)!;
+  // "unless C" holding C stops its `then`; "if C" holding C stops its `else`. The reason is C, said as a statement.
+  const said = conditionText(tc, op.cond);
+  const unless = said.startsWith("unless ");
+  if (!(unless ? !holds : holds)) return null;
+  const stopped = unless ? op.then : op.else;
+  if (stopped.length === 0) return null;
+  const taken = [...effect.slice(0, at), ...(unless ? op.else : op.then), ...effect.slice(at + 1)];
+  const why = capitalize(said.replace(/^(unless|if) /, ""));
+  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken);
+  return `${lands}. ${why}, which stops “${clauses(tc, stopped)}”`;
+}
+
+/** Whether a run condition holds now in the fight's state (a flag set or not, a kit piece held or not); null for any other. */
+function runConditionHolds(es: NonNullable<TextCtx["combat"]>["es"], cond: Condition): boolean | null {
+  if (cond.cond === "flag") return es.run.flags.includes(cond.flag) === cond.set;
+  if (cond.cond === "piece") return kitHolds(es.run.kit, cond.kind) === cond.held;
+  return null;
+}
 
 /** How a condition opens a clause: "if it is turn 2", "unless the letter burned", "Paired:". */
 export function conditionText(tc: TextCtx, cond: Condition): string {
