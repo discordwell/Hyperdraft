@@ -1,9 +1,9 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 81.7 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, A1 7.1 of 8.9
+Bill: 85.8 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, A1 7.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 143 rows; 141 taken, 2 placed, 0 open, 0 red.
@@ -22,13 +22,13 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 1 | first | 1.5 h |  | - Next: StructuredOutput. |
+| A3 | running | 1 | first | 2.1 h |  |   Next: test/pool/contract.test.ts and each part's failing tests. |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | running | 1 | first | 3.6 h (over 3 h) |  | - report written: run/results/G2/r1/p0/verifier.md. Findings 1-8; open 4 items on asks. Late notes r |
+| G2 | ready | 1 | first |  |  | - report written: run/results/G2/r1/p0/verifier.md. Findings 1-8; open 4 items on asks. Late notes r |
 | G3 | pending | 1 | first |  | needs A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 42 to the harness, 4 a stage must close, 9 with no stage named, 0 to the owner
+## Open asks: 40 to the harness, 4 a stage must close, 9 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -78,8 +78,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-keepsake-leave (to harness, about yard/packages/core/src/run/rewards.ts): A boss's relic choice and a harder fight's cannot be left: the core offers leaveRelic only on a prize's relics (packages/co
 - G2-map-key (to harness, about yard/packages/shell/src/ui/RunMap.tsx): The shell's RunMap (packages/shell/src/ui/RunMap.tsx) always draws its key of the kinds under the map (`map-key`, a glyph and a wo
 - G2-map-down (to harness, about yard/packages/shell/src/ui/RunMap.tsx): The shell's RunMap lays a map out as a climb: its first row at the foot and its last (the boss) at the top (packages/shell/src/ui
-- G2-fit-subpixel (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card fit passes a face whose words run up to just under 1 CSS px past their box, and screen.clipping fails the
-- G2-fit-input (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The input loop's two fit specs measure a card's words otherwise than the shell's Card fit does, so delve's hand Drystone Wall
 - A3-block-strip (to harness, about yard/packages/core/src/engine/damage.ts): A core verb that takes Guard (Block) off a unit: a foe's (Break Guard: the front foe loses its Guard, then takes M) and Wren
 - A3-move-foe (to harness, about yard/packages/core/src/engine/lookup.ts): A core verb that moves a foe in the line: the farthest foe comes to the front (Hook, a one-block answer to a caller at the back
 - A3-seeds (to harness, about yard/packages/core/src/content.ts): The run's first choice offers three cards drawn by the run's key from a longer list (delve: three of its six scalers, Drive Home, Raise 
