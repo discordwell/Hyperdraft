@@ -1801,6 +1801,43 @@ it; "pigs and Maddox" is Picks and Mattocks):
   card added to the starting deck against runs with a blank card added, and
   counts fights won.
 
+### 5.32 The owner meets a soft lock in the third game (2026-12-11)
+
+He played a preview of the third game's slice, ahead of its first stop, and
+said:
+
+> Okay problem with Beast. It can be impo. When a monster gets there, there
+> needs to be a way to deal with monsters that get too scared because I had a
+> fight with a Hall moth and it burst the cage. As soon as it did, I was
+> unable to build the cage because it kept going into it, bursting out and
+> reducing my bars, so essentially just soft-locked myself there.
+
+The maintainer's reading (the third game's rows LN152 to LN154; "impo" is
+impossible, cut short by dictation), with his recorded run read turn by turn
+(`yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl`):
+
+- **What happened.** In his second fight he put up 8 bars and frightened a
+  Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. It kept that
+  Fright, the bars went back to none, and a hand raises 8 at most while the
+  card that raises them frightens it 1 more: it pushed 10, 11 and 16 on the
+  next turns, and the last turn offered one way to end it, the burst.
+- **No fight may be left in that state** (a gate): a fight a person can
+  neither win nor get out of stops play.
+- **There has to be a way to deal with a thing that is too scared** (an
+  instruction): a means every deck holds from the first fight, shown on the
+  screen.
+- **For every game: no soft lock.** Any state an enemy can be driven into
+  that undoes the player's work every turn has an answer the player always
+  holds, and the harness finds such a state before a person does.
+
+What the maintainer did with it: the round of the screen stage then running
+was given the diagnosis and mends it in the pen's rules, each candidate rule
+read on his own run; the rule that kept a thing's Fright through a burst had
+been settled on a simulated player that over-frightens in 0.14% of fights,
+where a person does it on the first turn, so the harness is asked for a
+measuring player that plays as a first-time person does and for recorded
+runs that stop inside a fight to be played on.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

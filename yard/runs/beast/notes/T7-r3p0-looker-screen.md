@@ -1,0 +1,40 @@
+# T7 r3 p0 looker-screen notes
+
+- Started 2026-12-11. Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics. Scratch: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T7/r3/p0/looker-screen
+- Late notes read at start: LN6-LN44, LN115, LN116, LN119, LN124, LN125, LN126, LN127 (LN127 added after brief launch).
+- Build: lane dist built from 3c759ab2 (= HEAD 5acbb4e6a code; HEAD adds records only). Served a copy from scratch on port 4877; driver on 4996.
+- Run 1 Regular at 1024x768: title, new run, intro 3 screens, fight 1 (two night guards) won turn 3 by shutting the door, reward (took Tally), Nan's scene (3 pages), the map.
+- Found so far: (a) END TURN tip stays open through the enemy replay when the pointer rests on the disc, covering thing 2's plate (r2 mend 13 does not hold); (b) a held aim card's forecast draws every thing as if each were the target (both plates ->19/->13), and the pen's push/burst is not forecast until the card is dropped; (c) the plan draws "GUARD POST" below row 1 while row 10's room is the Guard post (tip says so, drawn as a Fight X, key has no such kind); (d) 'Hard fight' label overflows its stop box on the plan (textCut, visible); (e) caption widow: "nets," alone on a line at 1280.
+- Late notes reread: no new rows since start (LN127 last).
+- 2D Unknown = The Tenant (moth; known ask T7-tenant-moth). Burst on purpose turn 1. FOUND: the END TURN tip sticks open after a click even when the pointer leaves at once; it stays through the replay and the next turn over the rightmost thing's plate, until the disc is hovered and left again (35-stuck-tip.png).
+- Row 3 auto-advanced into 3C (one way on): Director/Ruth scene then office chair (Unknown). Held a turn (cage drawn round it, days 1), Tally +2 days, shut. Took Day One Hundred. 4G Stores: one trophy, heading 'pick a trophy'; took Indoor Voice; its bar icon is a ringed left horn = reads as a player's back button (r2 S13 class, new trophy).
+- 5F fight (chair, drain hands, moth), auto-advanced. FOUND: push shown vs its tip's sum disagree: moth at 8/8 pushes 7 (kind 6, no reason); at 9/8 the plate says +1 and pushes 8, tip says '6 for its kind, 1 more' (=7). Chair same (7 vs 5+1). Shots 51-5f-mid, 52-5f-mid2.
+- Captions: three stacked captions cover his raised hand and crown at 1024 (41b-caption-over-head.png); captions wrap with one-word widows ('nets,', 'left shoes,', 'them.').
+- Fan at 1024 seen again after a mid-turn draw (known ask T7-fan-names).
+- Push off-by-one again: drain hands 14/10 '+4', push 12, tip '7 for its kind, 4 more' (55b-hands-plate.png). Fight 1 (before Indoor Voice) summed right (guard 10 = 8+2). Suspect Indoor Voice's 'one louder' reaches panic but not the drawn Fright. Stuck END TURN tip every turn.
+- Lockers fight (row 6): cause found by play: with Indoor Voice held, the turn's end adds 1 Fright to everything (the last card one louder), and the forecast (check mark, push, END TURN tip) counts it while every plate and tip does not: moth drawn 7/8 'At 8 it runs into the pen' with the runs-in check; END TURN says both run in (61-lockers-b.png). Same at 9/10 hands (60b, 60c).
+- Open dare shown as a dashed chip by his plate (dice 2, health 7, money 10); tip ok.
+- Lockers won (dare met, +10). Skipped its card. 7A Hard: thousand eyes + moth; won turn 4 with IBIC played on one thing: the END TURN tip said 'The door shuts... That clears the room' and nothing of the dare lost; the run then owes 7 health (bar glyph, 75b-bar.png). FOUND: an action's cost unsaid (B5.29-page-says class).
+- Thousand eyes at 25/29 hits softer (Shaken) with no chip until next turn: r2 open small item, seen again.
+- Trophy offer: no leave (known LN41 / T5-trophy-leave).
+- 8A Rest passed (one way): +18 chip on the map, readable. Bar gains 'Hard rooms walked past' and 'Forfeit owed' glyphs. Two trophies in the bar = two identical ringed left horns side by side, read as a player's rewind (76b-two-horns.png).
+- 9D Shop: no heading; TAKE A CARD OUT disabled looks live (T7-undo-look class); a sold card and an unaffordable one are drawn alike (faded). Took out Duck, bought Lights Out.
+- Cell Nine (rats, hands, moth), Regular. Turn 1 I burst on purpose (IBIC last). Turn 2: hands and moth stay past nerve, so they run in again at every turn's end; best hand makes 8 bars vs 26 push: the pen bursts every turn from here, the 'end turn and watch' loop (r2 S19 class, LN43 S21 now by design: each burst costlier). Pen strip holds '18/26' and hits '15/24' through the whole replay while health falls (89-cell9-burst-sheet.png).
+- Run 1 lost at Cell Nine turn 3 (Regular, 1024x768). Lost ending: him caged, 'Locked up: 12, in 9 cells' = bell 12: matches my count. TITLE SCREEN right. Recorded: runlogs/r-5744ec53-....jsonl. No page errors.
+- Next: Hard run at 1280x720; drawers (deck, map, settings) at all sizes; resize sweep mid-fight; motion off.
+- Title after a loss: NEW RUN only, right. Settings drawer: fixed px; its help lines draw at 11.38 px at 2560x1440, under the 2560 text floor in targets.ts (95-settings-title-sheet.png). Shell's drawer -> harness ask for the fixer.
+- RETRACTED: the settings text-size note. My textsize.js read inline spans unscaled; measured by client rects the help lines draw at 12px x 1.6 = 19 px at 2560. Not a finding.
+- Run 2: Hard at 1280x720 (first try picked Regular: my selector missed; restarted from the title, which warns the save is given up). Hard fight 1 won turn 3 by shutting on two.
+- My zsh loops with `set -- $wh` never split, so shots 110-rs-* (resize) and the first 117 loop stayed at one size: void. Redone with sizes.py.
+- FOUND: NAMES on, 1024x768 and 1280x720: 'CARDS PLAYED THIS TURN' runs under the first hand card (cut to 'CARDS PLAYEI' / 'CARDS PLAYED THIS TU'), and at 1024 its count is hidden (117-names-pile-sheet.png). Fine at 1440+.
+- Motion off: the shut that ends a fight went straight to the reward page in under 26 ms: no frame of the door shutting or the pen's numbers (112-motionoff-sheet.png).
+- Map drawer mid-fight marks the room being fought (2B Laundry) as Cleared (119b-zoom.png). No key in the drawer (r2 open).
+- Hard 2B Laundry (3 moths): t2 held one moth; the pen's scare put the other two at 8/8, forced to run in; push 22-24 vs best 21 bars: burst; after it every turn bursts (bars from 0, max 10 a hand, push 24+): the spiral from row 2 on Hard. Stuck END TURN tip covers the third moth's plate at 1280 with the pointer far off (121-laundry-after-burst-1280.png).
+- Motion off: a moth's attack is a pose swap in place, hit numbers '-0'/'-1' show at his feet (118b-dive.png). Good.
+- Hard run lost at 2B turn 6 (1280x720): lost ending 'Locked up: 2, in 1 cell', bell 2: r2's S11 mended. Runs replay: sim:runlog 3 runs, 166 decisions, 0 refused (runlog-report/).
+- Run 3 Regular 1024: CONFIRMED aim forecast: Surprise! held over guard 1 draws '->6' on BOTH plates (123-aim-held-g1.png); dropped: 6/14 and 1/14 (124b-plates.png).
+- Tooltip audit in fight 1: 33 targets at 1024, 1440, 2560, all open inside the window.
+- Dropped: the plan's 'Hard fight' overflow (it is the trophy pin outside a 30 px button, not text).
+- Browser and server closed. Late notes reread before the report: 46 rows, LN127 last, none new.
+- Writing the report to results/T7/r3/p0/looker-screen.md.
+- 2026-12-12T01:59:02Z report written to results/T7/r3/p0/looker-screen.md; late notes reread at finish: 46 rows, none new.

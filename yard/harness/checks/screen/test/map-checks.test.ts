@@ -124,6 +124,31 @@ describe("screen.harder-way on a map's stops, by their own words", () => {
   });
 });
 
+// Regression (ask beast T7-harder-each, 2026-12-11): a row that offers a Hard room (a trophy and a card), a plain
+// room (a card) and a prize room with no fight (a trophy) read the Hard room as paying nothing beyond a plain way: the
+// prize room's trophy was counted as a plain fight's pay.
+describe("screen.harder-way beside a stop with no fight", () => {
+  const withPrize = (): BaseFrame<FrameFactsV2> => {
+    const f = mapPage({ mark: true, pay: true }) as Mutable<BaseFrame<FrameFactsV2>>;
+    for (const size of GRID_NAMES) {
+      const page = f.pages[size] as Mutable<FrameFactsV2>;
+      const fight = { gold: 0, relic: false, card: true, takes: [] };
+      const stops = page.game!.map!.stops.map((x) => (x.id === "1a" ? { ...x, pays: fight } : x.id === "1b" ? { ...x, pays: { ...fight, relic: true } } : x));
+      page.game = { ...page.game!, map: { ...page.game!.map!, stops: [...stops, { id: "1c", kind: "shop", pays: { gold: 0, relic: true, card: false, takes: [] } }] } };
+      const plain = page.controls.find((c) => c.attrs["stop"] === "1a")! as Control;
+      const prize: Control = { ...plain, i: page.controls.length, id: "stop-1c", aria: "Shop", attrs: { ...plain.attrs, tip: "Shop: take a trophy", control: "stop-1c", stop: "1c", "stop-kind": "shop", "action-key": "travel:1c" }, box: { ...plain.box, x: plain.box.x + 3 * plain.box.w } };
+      page.controls = [...page.controls.map((c) => (c.attrs["stop"] === "1b" ? { ...c, attrs: { ...c.attrs, tip: "Elite fight: win a trophy and a card" } } : c.attrs["stop"] === "1a" ? { ...c, attrs: { ...c.attrs, tip: "Fight: win a card" } } : c)), prize] as Mutable<FrameFactsV2>["controls"];
+    }
+    return f as BaseFrame<FrameFactsV2>;
+  };
+
+  it("reads the harder room's pay against the plain fights, not against a room with no fight", async () => {
+    expect(map.content.map!.kinds["shop"]!.does.does).not.toBe("fight");
+    const trophyGame: Game = { ...map, words: { ...map.words!, relic: "trophy" } };
+    expect(faultsOf(await harderWay.run(trophyGame, plantRoot(t.ctx, "map-prize-beside", [withPrize()])))).toEqual([]);
+  });
+});
+
 describe("screen.map-shows-ahead, a stop hidden", () => {
   /** The contract page's map with stop `c` shown as unknown, its word said. */
   const hidden = (): BaseFrame<FrameFactsV2> =>
