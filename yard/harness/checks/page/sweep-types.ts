@@ -5,7 +5,7 @@ import type { GameClient, GameShape } from "../../../packages/shell/src/game.ts"
 import type { Says } from "../../../packages/shell/src/page.ts";
 
 /** Where a page was drawn: the place (the pack's case), the card kind, how it stood, and the window's size. */
-export type SweepAt = { readonly place: string; readonly kind: string; readonly how: "in hand" | "laid" | "offered"; readonly size: string; readonly step: string | null };
+export type SweepAt = { readonly place: string; readonly kind: string; readonly how: "in hand" | "laid" | "offered" | "scripted"; readonly size: string; readonly step: string | null };
 
 export type RenderFault = SweepAt & { readonly fault: "threw" | "blank" | "card not drawn"; readonly message: string };
 export type SaysFault = SweepAt & { readonly claim: Says; readonly on: string; readonly message: string };
@@ -30,7 +30,7 @@ export type SweepOut = {
  * on it once it is laid or played and stands on the board, and where it is once the turn it was laid or played in has
  * ended (the facts' `where`: "discard", "block:3", "beside"; null when not read, or nothing places it then).
  */
-export type KindSeen = { readonly id: string; readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null };
+export type KindSeen = { readonly id: string; readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null; readonly words?: string | null };
 
 export type SweepOpts = {
   /** Window sizes, as [w, h]; default the narrow and the wide end of the grid. */

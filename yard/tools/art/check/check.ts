@@ -47,6 +47,11 @@ export type ArtCheckInput = {
   readonly accepted?: readonly AcceptedPair[];
   /** The parts to read; by default those of what the batch holds (`defaultParts`), coverage only when a game is named. */
   readonly parts?: readonly Part[];
+  /**
+   * The picked style's kept cast (its finals), for a batch that is not it: the floor of strong colour is read on the kept
+   * cast with the batch in it, each picture of the batch in place of the kept one of its name (rules.ts `vibrancy`).
+   */
+  readonly kept?: Batch | null;
   readonly workers?: number;
 };
 
@@ -77,6 +82,18 @@ export const personOf = (key: string): string => key.split("/")[1] ?? key;
 /** The cast pictures likeness compares: every bust, every bystander's figure, and each character's idle. */
 const likenessPictures = (ps: readonly Picture[]): readonly Picture[] => ps.filter((p) => p.kind === "bust" || p.kind === "person" || (p.kind === "char" && p.pose === "idle"));
 
+/**
+ * The kept cast with the batch in it: the kept cast's pictures the batch does not repaint, measured, and the batch's own
+ * colours. Null with no kept cast, or when the batch is the kept cast.
+ */
+function keptWith(kept: Batch | null, batch: Batch, colours: readonly Colour[], workers: number): readonly Colour[] | null {
+  if (kept === null || kept.dir === batch.dir) return null;
+  const mine = new Set(batch.pictures.map((p) => p.key));
+  const rest = kept.pictures.filter((p) => GROUP[p.kind] === "cast" && !mine.has(p.key));
+  const got = measure(rest.map((p) => ({ path: p.path, kind: MEASURE_KIND[p.kind] })), workers);
+  return [...got.flatMap((m) => (isMeasure(m) && m.colour.pixels > 0 ? [m.colour] : [])), ...colours];
+}
+
 export function artCheck(input: ArtCheckInput): ArtReport {
   const { batch, refs } = input;
   const want = new Set<Part>(input.parts ?? defaultParts(batch, input.wanted !== null));
@@ -98,7 +115,7 @@ export function artCheck(input: ArtCheckInput): ArtReport {
   const parts: Partial<Record<Part, Reading>> = {};
   const noRefs = (part: string): Reading => ({ state: "not read", examined: 0, line: `${part}: the game has no references recorded${input.refsFrom ? ` (${input.refsFrom})` : ""}`, printed: [], faults: [] });
   if (want.has("hue")) parts.hue = refs === null ? noRefs("hue spread") : hueSpread(colours, refs, input.margin);
-  if (want.has("vibrancy")) parts.vibrancy = refs === null ? noRefs("vibrancy") : vibrancy(colours, refs);
+  if (want.has("vibrancy")) parts.vibrancy = refs === null ? noRefs("vibrancy") : vibrancy(colours, refs, keptWith(input.kept ?? null, batch, colours, workers));
   if (want.has("busyness")) {
     const edges = plates.flatMap((p) => {
       const e = byPath.get(p.path)?.edges?.edge_share_band;

@@ -191,9 +191,15 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
 }
 
+/**
+ * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
+ * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
+ */
 export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
-  return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
+  const hp = p?.hp ?? e.hp;
+  const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
 }
 
 /**

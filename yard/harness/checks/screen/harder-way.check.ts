@@ -17,6 +17,11 @@
 //   else legal is a page with one choice. The first game's own client lists nothing legal on its pages, so it is not read
 //   for this.
 //
+// What the content and the core decide is held before T7 (ask delve T7-pay-order), and a fault here names that check
+// where the content is the cause: a harder fight that pays nothing more (`fights.harder-pays`, from T5), a day of the
+// run's own board with one way (`content.board-ways`, from T4), a harder fight the board never offers beside a plain one
+// (the same).
+//
 // A harder way is read on a page that offers it beside a plain one. A game whose content has a harder fight and whose
 // recorded pages never offer one that way has not shown it: that fails too.
 //
@@ -160,6 +165,9 @@ const check: Check = {
       return t?.kind === "case" ? pays.find((x) => x.case === t.case) : undefined;
     };
     const hasHarder = pays.some((p) => p.tier === "elite");
+    // A lead board that shows a day with one way is the content's while it leaves the rule that goes straight on unstated
+    // (core content.ts `oneWay`); a run on a map goes on by its own rule.
+    const oneWayIsContent = game.content.map === undefined && game.content.oneWay !== "on";
     const faults: Fault[] = [];
     let choicePages = 0;
     let harderShown = 0;
@@ -172,7 +180,15 @@ const check: Check = {
       // follow beside the map's pins, so only a shell page is read for one way.
       const legal = "legal" in page.facts && Array.isArray(page.facts.legal) ? page.facts.legal.length : null;
       if (ways.length === 1 && legal !== null && legal <= 1)
-        faults.push(pageFault("screen.one-way", page, `the page offers one way on (${ways[0]!.control.aria ?? ways[0]!.control.text}) and nothing else: a page with one choice`, ROW, "go straight on with no page, or offer another way"));
+        faults.push(
+          pageFault(
+            "screen.one-way",
+            page,
+            `the page offers one way on (${ways[0]!.control.aria ?? ways[0]!.control.text}) and nothing else: a page with one choice${oneWayIsContent ? ", which the run's own board offers (the content's: content.board-ways, held at T4 and T5)" : ""}`,
+            ROW,
+            oneWayIsContent ? 'the content\'s: state oneWay: "on" (core content.ts) so the run goes straight on to the fight, as content.board-ways asks, or keep another way open that day' : "go straight on with no page, or offer another way",
+          ),
+        );
       const plain = ways.filter((w) => !w.harder);
       // A harder way is read where the page offers it beside a plain one: a choice among ways.
       if (plain.length === 0) continue;
@@ -201,13 +217,13 @@ const check: Check = {
         const beyond = [...payWords(game, pay.pay).filter((t) => !plainPays.some((p) => payWords(game, p.pay).includes(t))), ...relics];
         if (beyond.length === 0) {
           const parts = seen(pay.pay);
-          faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} pays nothing beyond a plain way that a word could draw (${Object.entries(parts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"})`, ROW, "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"));
+          faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} pays nothing beyond a plain way that a word could draw (${Object.entries(parts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"}): the content's, which fights.harder-pays holds at T5`, ROW, "the content's: pay the harder fight something a player sees, as fights.harder-pays asks, then draw it on its way"));
         } else if (!beyond.some((t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).every((x) => x === "" || payDrawn.has(x))))
           faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} does not draw what it pays beyond a plain way (${beyond.join(", ")})`, ROW, "draw the pay on the way before it is taken: its number or its name, with a tooltip"));
       }
     }
     if (hasHarder && harderShown === 0)
-      faults.push({ code: "screen.harder-unseen", path: "frames", message: `the game has a harder fight, and none of the ${choicePages} recorded pages that offer ways on offers it`, row: ROW, fix: "record a frame of the run page with the harder way on offer" });
+      faults.push({ code: "screen.harder-unseen", path: "frames", message: `the game has a harder fight, and none of the ${choicePages} recorded pages that offer ways on offers it`, row: ROW, fix: "record a frame of the run page with the harder way on offer beside a plain one; where the run's own board never offers one so, that is the content's (content.board-ways)" });
     const said = [`${choicePages} pages offer ways on; a harder way on ${harderShown} of them`];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: choicePages };
   },

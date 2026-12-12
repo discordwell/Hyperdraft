@@ -1,7 +1,8 @@
 // What a stop page shows first (HA, T2-stop-page; BRIEF 5.17 and LN12, the owner: the story is decided before anything
 // is built on it, and the theme stop's page shows the hook, the title and the villain first): the title and the hook
-// from the game's manifest, the villain from its bible; at the theme, the story's one page and the picked style's
-// composed screens next, before anything else. A game without one of them says so in its place.
+// from the game's manifest under the page's title, and at the theme the villain from its bible; then the first screen
+// (harness unit HU), and the story's one page and the picked style's composed screens folded below it. A game without
+// one of them says so in its place.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,16 +31,17 @@ const part = (html: string, id: string): string => {
   const a = html.indexOf(`<section id="${id}">`);
   return a < 0 ? "" : html.slice(a, html.indexOf("</section>", a));
 };
+const header = (html: string): string => /<header>([\s\S]*?)<\/header>/.exec(html)?.[1] ?? "";
 
 // On the fixture games (harness/test/fixtures/repo): a test pinned to the live second game broke when its style stage
 // ended (ask T6-pinned-tests), so the page is read on a game before its style is picked and on one after it.
 describe("a game's theme page", () => {
-  it("opens on its title, its hook sentence and its villain, then its one page and its screens, then the rest", async () => {
+  it("opens on its title, its hook sentence and its villain, then the first screen, then its one page and its screens", async () => {
     const f = at(1, "lamp");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
     expect(html).toContain("<h1>The Lamp</h1>");
-    expect(sections(html).slice(0, 5)).toEqual(["story", "one-page", "screens", "told", "play"]);
-    const story = part(html, "story");
+    expect(sections(html).slice(0, 4)).toEqual(["first", "one-page", "told", "screens"]);
+    const story = header(html);
     expect(story).toContain('<p class="hook">A lamp goes out, and you must light it.</p>');
     expect(story).toMatch(/The villain:<\/span> <b>Vera Holt<\/b>\. Wants the dark kept/);
     expect(story).toContain("<q>Let it go out.</q>");
@@ -59,7 +61,7 @@ describe("a game's theme page", () => {
     writeFileSync(join(screens, "fight-act1-1440.png"), PNG);
     const f = at(1, "lamp-lit");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp-lit", copy.root) })).file, "utf8");
-    expect(sections(html).slice(0, 5)).toEqual(["story", "one-page", "screens", "told", "play"]);
+    expect(sections(html).slice(0, 4)).toEqual(["first", "one-page", "told", "screens"]);
     expect(part(html, "screens")).toContain("art-runs/yard-lamp-lit/style/print/screens");
     expect(part(html, "screens")).toContain('<img src="data:image/png;base64,');
     expect(part(html, "screens")).not.toContain("No composed screens");
@@ -68,9 +70,10 @@ describe("a game's theme page", () => {
   it("keeps the title, the hook and the villain first at Act 1's stop, with the grade under the title", async () => {
     const f = at(2, "lamp");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
-    expect(sections(html).slice(0, 3)).toEqual(["story", "told", "play"]);
+    expect(sections(html).slice(0, 2)).toEqual(["first", "told"]);
+    expect(header(html)).toContain('<p class="hook">A lamp goes out, and you must light it.</p>');
     expect(html.indexOf("<h1>The Lamp</h1>")).toBeLessThan(html.indexOf("Grade so far:"));
-    expect(html.indexOf("Grade so far:")).toBeLessThan(html.indexOf('<section id="story">'));
+    expect(html.indexOf("Grade so far:")).toBeLessThan(html.indexOf('<section id="first">'));
   });
 });
 
@@ -80,8 +83,8 @@ describe("a game that has not settled its story", () => {
     const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
     const html = readFileSync(w.file, "utf8");
     expect(html).toContain("<h1>The probe pack: the lab's fixed test game</h1>");
-    expect(part(html, "story")).toContain("No hook yet: yard/games/probe/game.json names none (the story stage settles it, beside the title).");
-    expect(part(html, "story")).toContain("No villain yet: yard/games/probe/bible/story.ts does not exist (the story stage writes it).");
+    expect(header(html)).toContain("No hook yet: yard/games/probe/game.json names none (the story stage settles it, beside the title).");
+    expect(header(html)).toContain("No villain yet: yard/games/probe/bible/story.ts does not exist (the story stage writes it).");
     expect(part(html, "one-page")).toContain("No one page: yard/games/probe/game.json names no docs folder.");
   });
 

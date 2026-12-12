@@ -39,7 +39,7 @@ export function Plate(props: {
   const arrived = useArrived(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
-  const tip = useTip({ title: props.name, line: `Health ${health}.` }, { focusable: props.actionKey == null });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null });
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>

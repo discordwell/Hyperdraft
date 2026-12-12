@@ -60,9 +60,15 @@ export function serve(port: number, dir: string): Promise<{ readonly url: string
       .then((body) => res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body))
       .catch(() => res.writeHead(404).end("not found"));
   });
+  // Port 0 takes a free one; a port another program holds is named, never read as a red spec (ask T7-input-port: a play
+  // server another session left on 4838 failed the contract spec with "address already in use").
   return new Promise((done, fail) => {
-    server.once("error", fail);
-    server.listen(port, "127.0.0.1", () => done({ url: `http://127.0.0.1:${port}${SUBPATH}`, close: () => server.close() }));
+    server.once("error", (e: NodeJS.ErrnoException) => fail(e.code === "EADDRINUSE" ? new Error(`port ${port} is taken by another program on this machine: set YARD_GFX_PORT to a free one, or stop that server`) : e));
+    server.listen(port, "127.0.0.1", () => {
+      const at = server.address();
+      const bound = typeof at === "object" && at !== null ? at.port : port;
+      done({ url: `http://127.0.0.1:${bound}${SUBPATH}`, close: () => server.close() });
+    });
   });
 }
 
