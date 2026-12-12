@@ -131,9 +131,36 @@ function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => Tr
 
 type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
 
+/** The relics and Habit cards (either face) with a static of each kind, read once a content. */
+const staticSources = new WeakMap<Content, ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }>>();
+function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }> {
+  let out = staticSources.get(c);
+  if (out === undefined) {
+    const m = new Map<StaticModKind, { relics: Set<string>; cards: Set<string> }>();
+    const at = (k: StaticModKind) => m.get(k) ?? (m.set(k, { relics: new Set(), cards: new Set() }), m.get(k)!);
+    for (const r of Object.values(c.relics)) for (const st of r.passives.statics) at(st.mod).relics.add(r.id as string);
+    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const st of [...d.base.passives.statics, ...d.upgraded.passives.statics]) at(st.mod).cards.add(d.id as string);
+    staticSources.set(c, (out = m));
+  }
+  return out;
+}
+
+/**
+ * Whether anything in play could hold a static of this kind: a relic or Habit whose content has one. Static lookups run
+ * at every leaf of a search and almost always find none, so a run holding no such relic or Habit is answered without
+ * walking every static (Her Mark 5: the trace gate's slowest items spent a tenth of their time walking them).
+ */
+function mayHold(es: EncSim, kind: StaticModKind): boolean {
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return false;
+  const can = staticSourcesOf(es.game.content).get(kind);
+  if (can === undefined) return false;
+  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card));
+}
+
 /** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
 export function staticsWithSource<K extends StaticModKind>(es: EncSim, kind: K): { readonly mod: StaticOf<K>; readonly source: EffectSource }[] {
   const out: { mod: StaticOf<K>; source: EffectSource }[] = [];
+  if (!mayHold(es, kind)) return out;
   forEachPassive(es, (passives, source) => {
     for (const s of passives.statics) {
       if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source: source() });
@@ -149,6 +176,7 @@ export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): StaticO
 
 /** Whether a static modifier of this kind is in force. */
 export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
+  if (!mayHold(es, kind)) return false;
   let found = false;
   forEachPassive(es, (passives) => {
     if (!found && passives.statics.some((s) => s.mod === kind)) found = true;
@@ -184,27 +212,9 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
 
 const NO_SYMBOLS: readonly Sym[] = [];
 
-/** The relics and cards (either face) with a static that makes a symbol wild, read once a content. */
-const wildSources = new WeakMap<Content, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }>();
-function wildSourcesOf(c: Content): { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> } {
-  let out = wildSources.get(c);
-  if (out === undefined) {
-    const wild = (p: Passives | undefined) => p !== undefined && p.statics.some((m) => m.mod === "symbolIsWild");
-    const relics = new Set(Object.values(c.relics).filter((r) => wild(r.passives)).map((r) => r.id as string));
-    const cards = new Set(Object.values(c.cards).filter((d) => d.type === "habit" && (wild(d.base.passives) || wild(d.upgraded.passives))).map((d) => d.id as string));
-    wildSources.set(c, (out = { relics, cards }));
-  }
-  return out;
-}
-
 /** Symbols that count as wild now (Little Black Book). */
 export function wildSymbols(es: EncSim): readonly Sym[] {
-  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force: a run holding no
-  // relic or Habit that can make a symbol wild is answered without walking every static (Her Mark 5: 5% of the trace's
-  // slowest items).
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return NO_SYMBOLS;
-  const can = wildSourcesOf(es.game.content);
-  if (!es.run.relics.some((r) => can.relics.has(r)) && !es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card))) return NO_SYMBOLS;
+  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force (mayHold).
   const mods = staticsOf(es, "symbolIsWild");
   if (mods.length === 0) return NO_SYMBOLS;
   const wild = new Set(mods.map((s) => s.symbol));

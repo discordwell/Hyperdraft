@@ -231,8 +231,12 @@ export function effectWorth(effect: Effect): number {
 
 /** What a face is worth played, net of its energy. Habits get a flat value for their passives. */
 export function faceWorth(face: CardFace, habit: boolean): number {
-  return effectWorth(face.effect) - face.cost * 2.5 + (face.spent === undefined ? 0 : effectWorth(face.spent) * 0.5) + (habit ? 8 : 0);
+  // A face is content, never changed, and is read for every card of every hand a search values: kept by its object.
+  let v = worthOf.get(face);
+  if (v === undefined) worthOf.set(face, (v = effectWorth(face.effect) - face.cost * 2.5 + (face.spent === undefined ? 0 : effectWorth(face.spent) * 0.5)));
+  return v + (habit ? 8 : 0);
 }
+const worthOf = new WeakMap<CardFace, number>();
 
 // ---------------------------------------------------------------------------
 // Windows and hands
