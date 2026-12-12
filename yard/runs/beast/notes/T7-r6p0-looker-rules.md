@@ -1,0 +1,9 @@
+# T7 r6 p0 looker-rules: notes
+
+- 10:27Z Start. Late notes read: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161, LN163 (55 rows; LN163 added after the brief). Scratch: yard-trunk-lanes/beast/scratch/T7/r6/p0/looker-rules/.
+- 10:55Z Build: copy of lane dist/beast (build.json f248720e, index.html e6fd461dd256 = r5 fixer's build), served on 4955 from scratch, driver 4956 (headless, outside the browser slot as the other two lookers this round; decision). Gate verdicts at f248720e: every gate check passes; band art.screens 38 faults; advisory cold-read list fails.
+- Run 1 Regular at 1440: cover/new-run tips ok ("Harder fights and less healing" still: T7-hard-healing). Intro 3 pics, call once. Fight 1 moths: recreated owner's state (8 bars, moth 11/8, push 9): forecast says bursts and back down to half; after press moth 4/8, no relapse; pen burst-count chip "Next time each hits twice as hard". Won t5. Took Lights Out. Nan "Take one." (T5-nan-take). Map: plan sheet, key, kinds; room names their own sentence now. The Tenant: moth 11/8 then Duck -> 8/8, shut, won t1 (Tenant lines name a man: T7-tenant-moth). Ruth scene.
+- 1024: The Coat Rack deals an Office Chair (hider) + 2 moths; lines say coat rack (T7-room-lines class, new instance). Pending aim keeps hand. Hand of 6 narrow faces: Duck's narrow face shows only Block 6, not the calm (LN153 'shown on the screen').
+- New: SKILL kind meaning "something else: bars, Block, cards or Hype" is false for Lights Out and Hello (Loud only = frighten) and Raise the Stakes (pot), Jump Cut (days) -- r5's GameWords.kinds.
+- New: Shop trophy you cannot afford hovers "NOT ENOUGH PRIZE MONEY." only; the NotNow span's line with the trophy text never shows (inner ActionButton reason wins). client/views.tsx 491-502.
+- Duck can be taken out at the shop (removeCard:9 legal); took it out (6 prize money left) to read LN153's claims with no Duck in deck.

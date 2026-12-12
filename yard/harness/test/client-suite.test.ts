@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
 import { carryClientRed, clientAtEnd, failedTests, nextDrawingStage, rulesChanged } from "../run/client-suite.ts";
 import { readLateNotes } from "../brief/late-notes.ts";
+import { MACHINE_FAULTS, clientFaultAt } from "../run/stage.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 
@@ -130,5 +131,18 @@ describe("the client at a stage's end", () => {
       ],
     });
     expect(failedTests(report).map((r) => r.line)).toEqual(["the hand draws Drive Home: TypeError: Cannot read properties of undefined (reading 'replaceAll')", "yard/games/g/client/test/b.test.tsx: Failed to resolve import ../gone.ts"]);
+  });
+  // Regression (the second game's rules stage, 2026-12-12): the client's suite was held to a flat 120 s at a stage's
+  // end, where a loop's budget is scaled for load from outside the harness and a loop past it on a loaded machine is
+  // the machine's fault. The suite passed in 466 s on a machine at a load of 44 to 71, and the end opened a fix round.
+  it("reads a client suite past its time on a machine loaded at the bench's cap as the machine's fault, and no other", () => {
+    const over = { code: "client.over-budget", path: "yard/games/x/client", message: "the x client's typecheck and suite ran past 240 s at the merged head and were stopped" };
+    const loaded = { capped: true, lines: ["the machine: load 61.2 on 16 cores, 0.9 from outside the harness"] };
+    expect(clientFaultAt(over, loaded)).toMatchObject({ code: "machine.loaded", path: "client suite" });
+    expect(clientFaultAt(over, loaded).message).toMatch(/ran past 240 s .* the machine's fault, not the stage's$/);
+    expect(MACHINE_FAULTS.has(clientFaultAt(over, loaded).code)).toBe(true);
+    expect(clientFaultAt(over, { capped: false, lines: [] })).toBe(over);
+    const red = { code: "client.red", path: "x", message: "the x client is red" };
+    expect(clientFaultAt(red, loaded)).toBe(red);
   });
 });

@@ -52,10 +52,94 @@
  "long": [],
  "verdict": "ends",
  "reasons": [],
+ "recorded": {
+  "runs": [
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 0be0e052fd1ca27c, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 99f5eacfa2592d51, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 39a8297afd155954, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 84636afeef3892df, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is 2bd62ee845e09aa4, this build's is 31d4ef022bec6d89"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the run runlog.jsonl",
+    "fights": 0,
+    "unread": "its content hash is b215579ab4b36864, this build's is 791f722418d71e91"
+   },
+   {
+    "run": "the walk run-hard-1000773 (results/T5/r4/p0/looker-screen.md), by the expert",
+    "fights": 3
+   }
+  ],
+  "long": []
+ },
  "contentHash": "791f722418d71e91",
  "code": {
-  "engineHash": "b02cefa6dc0ea358",
-  "playerHash": "509f081c74a66ddb",
+  "engineHash": "46862629e25f0812",
+  "playerHash": "72ddd52fa947b13f",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
  }
 }
