@@ -79,6 +79,13 @@ describe("a card", () => {
     expect(tagsWith(m, { "data-keyword": "Block" })).toHaveLength(1);
   });
 
+  // Regression (ask T7-offer-words, the third game's cold read): the offer's words ran together, "Crowd PleaserAt the start
+  // of your turn ...", as its name and its rules were read in one run.
+  it("reads a thing offered as its name, then what it does, as two sentences", () => {
+    const m = render(testStore().store, createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" } }));
+    expect(m.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toContain("A Tin: Gain 2 Block each fight.");
+  });
+
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
     expect(textParts("Gain {glyph:guard} and blocks. block", { Block: "Off a hit." })).toEqual([
       { t: "text", text: "Gain " },
