@@ -30,7 +30,7 @@ export type SweepOut = {
  * on it once it is laid or played and stands on the board, and where it is once the turn it was laid or played in has
  * ended (the facts' `where`: "discard", "block:3", "beside"; null when not read, or nothing places it then).
  */
-export type KindSeen = { readonly id: string; readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null };
+export type KindSeen = { readonly id: string; readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null; readonly words?: string | null };
 
 export type SweepOpts = {
   /** Window sizes, as [w, h]; default the narrow and the wide end of the grid. */

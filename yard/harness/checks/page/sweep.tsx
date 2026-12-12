@@ -256,12 +256,12 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
     }
   };
 
-  const seenKinds = new Map<string, { id: string; name: string; opening: string | null; board: Set<string>; fate: string | null }>();
+  const seenKinds = new Map<string, { id: string; name: string; opening: string | null; words: string | null; board: Set<string>; fate: string | null }>();
   const where = client.facts.where;
 
   for (const [pi, place] of places.entries()) {
     for (const kind of kinds) {
-      const k = seenKinds.get(kind.id) ?? { id: kind.id, name: kind.name, opening: null, board: new Set<string>(), fate: null };
+      const k = seenKinds.get(kind.id) ?? { id: kind.id, name: kind.name, opening: null, words: null, board: new Set<string>(), fate: null };
       seenKinds.set(kind.id, k);
       for (const upgraded of kind.type === "junk" ? [false] : [false, true]) {
         const pack = fightWith(game, place, kind, upgraded);
@@ -273,7 +273,10 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
         if (m0 !== null) claimsOn(s0, m0, at0);
         if (m0 !== null && k.opening === null && !upgraded) {
           const words = drawnCards(m0).find((c) => c.name.includes(kind.name) && c.text !== "")?.text;
-          if (words !== undefined) k.opening = openingOf(words);
+          if (words !== undefined) {
+            k.opening = openingOf(words);
+            k.words = words;
+          }
         }
         const o0 = engine.observe(s0);
         if (k.fate === null && pi === 0 && !upgraded && where !== undefined) k.fate = fateOf(client, s0, o0, where);
@@ -298,7 +301,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
       }
     }
   }
-  const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, board: [...k.board].sort(), fate: k.fate }));
+  const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, words: k.words, board: [...k.board].sort(), fate: k.fate }));
   return { blind: null, places: places.length, kinds: kinds.length, pages, renders, claims: { read, held, unread, unreadWhy: [...unreadWhy] }, says, seen };
 }
 
