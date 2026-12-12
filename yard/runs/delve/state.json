@@ -409,7 +409,7 @@
       }
     },
     "A2": {
-      "status": "ready",
+      "status": "done",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -420,9 +420,9 @@
       ],
       "run": null,
       "started": "2026-12-12T11:27:19.725Z",
-      "progress": "2026-12-12T11:27:43.151Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-12T13:27:33.850Z",
+      "merged": "f364e58e69df85500d3629573a0d0ca1919afba3",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -437,7 +437,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T11:27:19.725Z",
         "cost": null
       },
       "listed": {
@@ -448,7 +448,7 @@
       }
     },
     "A3": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -457,15 +457,15 @@
         "several",
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_846cac39-f5c",
+      "started": "2026-12-12T13:33:44.656Z",
+      "progress": "2026-12-12T13:33:44.656Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

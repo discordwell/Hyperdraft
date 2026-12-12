@@ -667,6 +667,11 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
   "  for (const thing of c.built) {\n    const d = data(thing.card);\n    const grows",
   "  for (const thing of c.built.filter((x) => x.at >= 0)) {\n    const d = data(thing.card);\n    const grows",
 ];
+/** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
+const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
+  "if (!c.litAlways && c.built.some((x) => data(x.card).ops.some((o) => o.op === \"light\")))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && data(x.card).ops.some((o) => o.op === \"light\")))",
+];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
 
@@ -680,9 +685,9 @@ describe("what stands beside the course at the leaf: it yields at every Work and
   });
 
   it("break: what stands beside the course worth nothing, caught by the Chisel laid where the Lampstone goes and by its value beside", async () => {
-    const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING);
+    const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(laid(planted, lampOrChisel(planted))).toEqual(["chisel"]);
-    const v = await plantedValue(BESIDE_WORTH_NOTHING);
+    const v = await plantedValue(BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(lampStanding(true, v)).toBeLessThan(lampStanding(false, v));
   }, 60_000);
 
