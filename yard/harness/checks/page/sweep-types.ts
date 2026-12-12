@@ -5,7 +5,7 @@ import type { GameClient, GameShape } from "../../../packages/shell/src/game.ts"
 import type { Says } from "../../../packages/shell/src/page.ts";
 
 /** Where a page was drawn: the place (the pack's case), the card kind, how it stood, and the window's size. */
-export type SweepAt = { readonly place: string; readonly kind: string; readonly how: "in hand" | "laid" | "offered"; readonly size: string; readonly step: string | null };
+export type SweepAt = { readonly place: string; readonly kind: string; readonly how: "in hand" | "laid" | "offered" | "scripted"; readonly size: string; readonly step: string | null };
 
 export type RenderFault = SweepAt & { readonly fault: "threw" | "blank" | "card not drawn"; readonly message: string };
 export type SaysFault = SweepAt & { readonly claim: Says; readonly on: string; readonly message: string };

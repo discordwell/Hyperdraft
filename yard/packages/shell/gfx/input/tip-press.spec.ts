@@ -25,7 +25,7 @@ const open = (page: Page) => page.evaluate(() => document.querySelector("[data-t
 
 /** A fight frame at rest whose control that moves the fight on is enabled and anchors a tooltip, and that control. */
 async function fightWithMoveOn(page: Page): Promise<{ readonly save: unknown; readonly at: { readonly x: number; readonly y: number; readonly title: string } }> {
-  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.every((t) => !t.includes(":") || t.startsWith("case:"))).map((f) => f.save));
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene)/.test(t))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "fight" || (await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
