@@ -225,6 +225,26 @@ describe("a card's preview", () => {
   });
 });
 
+describe("Duck's preview (LN153)", () => {
+  // Regression (the owner, T7 r4, 2026-12-12): nothing a player held brought a thing back from past its nerve. Duck now
+  // calms it, and its preview shows the thing's Fright back at its nerve and its push at its strain before it is played.
+  it("held over a moth 3 past its nerve, Duck's preview puts its Fright back at its nerve and its push at its strain", () => {
+    const s = edited(fightOf("moths", STARTER, ["duck", "surprise", "surprise", "put_up_bars", "lean"]), (enc, p) => {
+      const m = enc.enemies[0]!;
+      m.hp = 0;
+      p.past[String(m.uid)] = 3;
+    });
+    const o = engine.observe(s);
+    const moth = encOf(s.inner).enemies[0]!.uid as number;
+    const now = o.turn!.pen.things.find((x) => x.uid === moth)!;
+    expect([now.fright, now.push]).toEqual([11, 9]);
+    const pv = o.turn!.previews[playKey(s, "duck")]!.things[String(moth)]!;
+    expect([pv.fright, pv.push]).toEqual([8, 6]);
+    const a = act(s, playKey(s, "duck"));
+    expect(engine.narrate(a.log, a.before, a.after).some((l) => /calms back down to its nerve, and pushes 3 less\./.test(l))).toBe(true);
+  });
+});
+
 // ---- the door ----------------------------------------------------------------------------------------------------------------
 
 describe("the door", () => {

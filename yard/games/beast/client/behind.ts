@@ -88,3 +88,13 @@ export function behindCount(g: Game, o: Observation | null): number | null {
   const n = behindOf(g, o).left.length;
   return n === 0 ? null : n;
 }
+
+/**
+ * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run goes on, and is
+ * only said to have got out once it is over. Regression (the looker-screen, T7 r4, 2026-12-12): the won ending's bar
+ * still said it "is waiting further on".
+ */
+export function behindTip(n: number, o: Pick<Observation, "screen"> | null): { readonly title: string; readonly line: string } {
+  const what = `What was in ${n === 1 ? "it" : "them"} got out`;
+  return { title: `Hard rooms walked past: ${n}`, line: o?.screen.view === "over" ? `${what}.` : `${what}, and is waiting further on.` };
+}

@@ -54,8 +54,8 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
     expect(VARIANT_FILES.slice(1)).toEqual(open.map((o) => o.name));
   });
 
-  it("count-up plays the pack with no hundred-day lock, and the pack's burst keeps its Fright (fork burst, closed on stays)", () => {
-    expect([penTuning(game).hundredDays, penTuning(game).burst]).toEqual(["as-given", "stays"]);
+  it("count-up plays the pack with no hundred-day lock, and the pack's burst calms what it lets out (fork burst, on half since T7 r4)", () => {
+    expect([penTuning(game).hundredDays, penTuning(game).burst]).toEqual(["as-given", "half"]);
     expect(penTuning(withNamedTuning(game, "count-up")).hundredDays).toBe("count-up");
   });
 });

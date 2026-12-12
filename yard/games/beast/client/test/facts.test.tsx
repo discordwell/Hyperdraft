@@ -123,13 +123,14 @@ describe("the scripted frames", () => {
     expect(thingsOf("cells").some((t) => t.inside)).toBe(true);
     // A cell shut and staying: the moth caged beside the eyes.
     expect(fightOf("example-3").caged?.map((c) => c.name)).toEqual(["Hall Moth"]);
-    // The burst: forecast, and the next turn with every thing loose and its Fright kept.
+    // The burst: forecast, and the next turn with every thing loose at half its nerve.
     expect(obsOf("burst-forecast").turn!.pen.bursts).toBe(true);
     expect(byId("burst").tags).toContain(`${MOMENT_TAG}:endTurn:hold`);
     const scared = thingsOf("burst-forecast").find((t) => t.runs !== null)!;
     const after = thingsOf("burst-after");
     expect(after.some((t) => t.inside)).toBe(false);
-    expect(after.find((t) => t.uid === scared.uid)!.fright).toBeGreaterThanOrEqual(scared.nerve);
+    // Out at half its nerve since T7 r4 (LN156): the burst calms what it lets out, so it does not run straight back in.
+    expect(after.find((t) => t.uid === scared.uid)!.fright).toBe(Math.floor(scared.nerve / 2));
     // S21 (LN43): the pen counts the fight's bursts, which the plate draws.
     expect([obsOf("burst-forecast").turn!.pen.burstsSoFar ?? 0, obsOf("burst-after").turn!.pen.burstsSoFar ?? 1]).toEqual([0, 1]);
     // The Hall Monitor: its intent shuts the door; at the next press the pen offers the shut alone.

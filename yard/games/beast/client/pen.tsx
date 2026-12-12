@@ -130,7 +130,9 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   if (runs.length > 0) out.push(`${cap(namesSaid$(runs))} ${runs.length === 1 ? "runs" : "run"} into the pen.`);
   if (plan.lured.length > 0) out.push(`The pot brings in ${namesSaid$(plan.lured.map(nameOf))}.`);
   if (plan.locks) out.push("The door has a hundred days on it, so it locks by itself.");
-  else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}, and everything in it gets out.`);
+  // What the burst leaves, said before the press (LN156 (3), T7 r4): the bars go, and what gets out is back down to half
+  // its nerve. Regression (the owner, 2026-12-12): "everything in it gets out" left out that the bars go to none.
+  else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. The bars go to none, and everything in it gets out riled, back down to half its nerve.`);
   else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}.`);
   else if (plan.runs.length + plan.held.length + plan.caught.length > 0) out.push(`The pen holds: ${pen.holds} ${bars(pen.holds)} against a push of ${pen.pushAtPress}.`);
   if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid$(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
@@ -238,7 +240,7 @@ export function outcomeOf(pen: Pick<PenShown, "short" | "walksOut">, plan: DoorP
   const locks = preview?.locks ?? plan?.locks ?? false;
   const bursts = preview?.bursts ?? plan?.bursts ?? false;
   if (locks) return { glyph: "lock", tip: { title: "The door locks", line: "It has a hundred days on it: when you end the turn it locks by itself on whatever is in the pen." } };
-  if (bursts) return { glyph: "burst", tip: { title: "The pen breaks open", line: "When you end the turn, the push beats the bars: they break, and everything in the pen gets out, still as frightened as it was." } };
+  if (bursts) return { glyph: "burst", tip: { title: "The pen breaks open", line: "When you end the turn, the push beats the bars: they go to none, and everything in the pen gets out riled, back down to half its nerve." } };
   if (pen.short) return { glyph: "still", tip: { title: "The pen can't hold", line: pen.walksOut ? "It can't hold its push and won't burst. Its rattle takes the last bar, so everything in it walks out." : "It can't hold its push and won't burst: the door can't be shut, and what's in it keeps its move." } };
   if (plan?.clears === true) return { glyph: "cage", tip: { title: "This ends the fight", line: "When you end the turn, the door shuts on the last of them." } };
   return null;
@@ -313,7 +315,7 @@ export function DoorSwitch(props: { readonly turn: PenTurn; readonly legal: read
   const plan = t.plans[t.door] ?? null;
   return (
     <div data-region="door" role="group" aria-label="The door" style={{ ...at(props.spot), display: "flex", flexDirection: "column", gap: 4 }}>
-      {t.menu.length < 2 ? <OneDoor door={t.door} why={oneDoorWhy(t.door, t.pen, plan)} /> : (["hold", "shut"] as const).map((d) => (d === t.door ? <DoorSet key={d} door={d} tip={doorTip(d, t.pen)} /> : <DoorPick key={d} door={d} tip={doorTip(d, t.pen)} legal={props.legal} />))}
+      {t.menu.length < 2 ? <OneDoor door={t.door} why={oneDoorWhy(t.door, t.pen, plan)} bursts={plan?.bursts === true || t.pen.bursts} /> : (["hold", "shut"] as const).map((d) => (d === t.door ? <DoorSet key={d} door={d} tip={doorTip(d, t.pen)} /> : <DoorPick key={d} door={d} tip={doorTip(d, t.pen)} legal={props.legal} />))}
     </div>
   );
 }
@@ -354,14 +356,23 @@ function DoorPick(props: { readonly door: Door; readonly tip: TipWords; readonly
  */
 export const ONE_DOOR_WORD: Readonly<Record<Door, string>> = { hold: "Door stays open", shut: "Door will shut" };
 
+/**
+ * The one setting's words and glyph: the door's state, or, when the press bursts the pen whatever the door, that; its
+ * tooltip is titled with the same words. Regression (the looker-rules, T7 r4, 2026-12-12): at rest it read "Door stays
+ * open" under a tooltip titled "Hold the door", and over a press that bursts the pen it still said "Door stays open".
+ */
+export function oneDoorWord(door: Door, bursts: boolean): { readonly words: string; readonly glyph: GlyphName } {
+  return bursts ? { words: "Pen will burst", glyph: "burst" } : { words: ONE_DOOR_WORD[door], glyph: DOOR[door].glyph };
+}
+
 /** The one setting offered, drawn plain and flat: its glyph and its state, and why behind a hover. */
-function OneDoor(props: { readonly door: Door; readonly why: string }) {
-  const d = DOOR[props.door];
-  const tip = useTip({ title: d.tip.title, line: props.why });
+function OneDoor(props: { readonly door: Door; readonly why: string; readonly bursts: boolean }) {
+  const d = oneDoorWord(props.door, props.bursts);
+  const tip = useTip({ title: d.words, line: props.why });
   return (
     <span {...tip} data-door={props.door} data-door-set="" role="img" aria-label={props.why} className="small" style={{ display: "flex", alignItems: "center", gap: 6, flex: "none", height: 40, padding: "0 4px", fontSize: "var(--fs-md)", border: "none", background: "transparent" }}>
       <Glyph name={d.glyph} size={18} />
-      {ONE_DOOR_WORD[props.door]}
+      {d.words}
     </span>
   );
 }
@@ -471,7 +482,9 @@ const byWords = (turns: number): string => (turns <= 0 ? "this turn" : "next tur
  * Can, "shut the door on two", was taken in a room of one, and nothing said it could not be won.
  */
 export function dareLine(d: DareView["open"][number], pays: DareView["pays"], left = Infinity): { readonly title: string; readonly line: string } {
-  if (d.met) return { title: "Dare met", line: `You shut the door on ${numberWord(d.bet)}. You get ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
+  // The bet, never the count the door shut on, which may be more (the looker-rules, T7 r4, 2026-12-12: "You shut the door
+  // on one" after it shut on two).
+  if (d.met) return { title: "Dare met", line: `You shut the door on ${d.bet === 1 ? "one or more" : `${numberWord(d.bet)} or more`}. You get ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
   if (left < d.bet) return { title: `Dare: shut the door on ${numberWord(d.bet)}`, line: `${leftWords(left)}, so this dare can't be won. You lose ${d.forfeit} health when it ends.` };
   return { title: `Dare: shut the door on ${numberWord(d.bet)} by the end of ${byWords(d.turns)}`, line: `Do it and you get ${payWords(d.pays, pays)}. Miss it and you lose ${d.forfeit} health.` };
 }

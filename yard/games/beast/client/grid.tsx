@@ -33,7 +33,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { behindCount, mapWithBehind } from "./behind.ts";
+import { behindCount, behindTip, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -175,7 +175,7 @@ export function layerOf(m: Model): RunLayer<Place> {
 export function BehindItem(props: { readonly o: Observation | null }) {
   const n = behindCount(game, props.o);
   if (n === null) return null;
-  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={{ title: `Hard rooms walked past: ${n}`, line: `What was in ${n === 1 ? "it" : "them"} got out, and is waiting further on.` }} />;
+  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, props.o)} />;
 }
 
 // ---- the plan of the floor --------------------------------------------------------------------------------------------
@@ -306,15 +306,74 @@ export function sheetSvg(sheet: Sheet, act: number): string {
 }
 
 // The plotted course: the rooms ahead the player pressed, kept for the page's life, by the plan it was plotted on (as
-// the shell's RunMap keeps its own).
+// the shell's RunMap keeps its own). The plan is its rooms and corridors, never their kinds: an Unknown dealt as he
+// enters it, or a fight dealt, changes a room's kind and not the plan. Regression (the lookers, T7 r4, 2026-12-12): the
+// course was kept by every room's kind as well, so it was lost whenever he entered an Unknown or won a fight.
 const plotted = new Map<string, readonly string[]>();
 const listeners = new Set<() => void>();
 const NONE: readonly string[] = [];
-const signature = (map: MapFacts): string => map.stops.map((s) => `${s.id}:${s.kind}`).join(" ");
+export const planKey = (map: Pick<MapFacts, "stops" | "paths">): string => `${map.stops.map((s) => s.id).join(" ")}|${map.paths.map(([a, b]) => `${a}>${b}`).join(" ")}`;
+
+/** The rooms reached from `from` by the paths, fewest rooms first: the way to each, `from` left out. */
+function waysFrom(map: Pick<MapFacts, "paths">, from: string): Map<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
+  const todo: (readonly [string, readonly string[]])[] = [[from, []]];
+  while (todo.length > 0) {
+    const [at, way] = todo.shift()!;
+    for (const [a, b] of map.paths)
+      if (a === at && !out.has(b)) {
+        out.set(b, [...way, b]);
+        todo.push([b, [...way, b]]);
+      }
+  }
+  return out;
+}
+
+/**
+ * The course after `id` is pressed: a walkable chain of rooms from where he stands (`at`; before the act's first room,
+ * from any first room). A room on the course takes it and every room after it off. A room off it is reached from the
+ * furthest room of the course it can be reached from, by the fewest rooms, so the dashes never jump a gap. A room no
+ * room of the course reaches starts the course again from where he stands. Regression (the first-timer, T7 r4,
+ * 2026-12-12): 3C, 4A and 5A were taken as a course with no corridor from 3C to 4A, and drawn with nothing between.
+ */
+export function plotCourse(map: Pick<MapFacts, "paths" | "at" | "stops">, course: readonly string[], id: string): readonly string[] {
+  const i = course.indexOf(id);
+  if (i >= 0) return course.slice(0, i);
+  const starts = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === Math.min(...map.stops.map((x) => x.row ?? 0))).map((s) => s.id) : [map.at];
+  for (let k = course.length; k >= 0; k--) {
+    const from = k === 0 ? null : course[k - 1]!;
+    if (from === null) {
+      if (map.at === null && starts.includes(id)) return [id];
+      for (const st of starts) {
+        const way = waysFrom(map, st).get(id);
+        if (way !== undefined) return map.at === null ? [st, ...way] : way;
+      }
+      return course;
+    }
+    const way = waysFrom(map, from).get(id);
+    if (way !== undefined) return [...course.slice(0, k), ...way];
+  }
+  return course;
+}
+
+/** The course as it stands now: the rooms still ahead of him on it, in order, while they still follow one another. */
+export function courseNow(map: Pick<MapFacts, "paths" | "at">, course: readonly string[]): readonly string[] {
+  const at = map.at;
+  const ahead = at !== null && course.includes(at) ? course.slice(course.indexOf(at) + 1) : course;
+  const out: string[] = [];
+  let from = at;
+  for (const id of ahead) {
+    const follows = from === null ? out.length === 0 : map.paths.some(([a, b]) => a === from && b === id);
+    if (!follows) break;
+    out.push(id);
+    from = id;
+  }
+  return out;
+}
 
 function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => void] {
-  const key = signature(map);
-  const course = useSyncExternalStore(
+  const key = planKey(map);
+  const kept = useSyncExternalStore(
     (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -322,9 +381,9 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
     () => plotted.get(key) ?? NONE,
     () => plotted.get(key) ?? NONE,
   );
+  const course = courseNow(map, kept);
   const toggle = (id: string) => {
-    const now = plotted.get(key) ?? NONE;
-    plotted.set(key, now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+    plotted.set(key, plotCourse(map, courseNow(map, plotted.get(key) ?? NONE), id));
     for (const fn of listeners) fn();
   };
   return [course, toggle];
@@ -550,6 +609,14 @@ export function keyKinds(map: MapFacts, g: Game = game): readonly { readonly kin
   });
 }
 
+/**
+ * The key's words for its marks, each short enough to stand on its row beside its mark in the key's width. Regression
+ * (the looker-screen, T7 r4, 2026-12-12): "Got out, waits ahead" ran 13 px past its row at every size.
+ */
+export const KEY_WORDS = { route: "Your route", cleared: "Cleared", passed: "Walked past", left: "Waits ahead", pays: "Pays a trophy", open: "Open now", shut: "Door shut" } as const;
+/** The most characters a key row's words take beside its mark: the key's 196 px less its padding, the mark and the gap. */
+export const KEY_ROW_CHARS = 16;
+
 /** The key's index card: each kind on the plan by its mark and word, then how the plan draws the ways. */
 function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<string, GlyphName>>; readonly w: number }) {
   const kinds = keyKinds(props.map);
@@ -570,22 +637,22 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
       <span aria-hidden="true" style={{ height: 1, background: INK.faded, margin: "4px 0" }} />
       <span style={row}>
         {swatch({ background: INK.highlighter })}
-        <span>Open now</span>
+        <span>{KEY_WORDS.open}</span>
       </span>
       <span style={row}>
         {swatch({ background: INK.shut, borderColor: INK.faded })}
-        <span>Door shut</span>
+        <span>{KEY_WORDS.shut}</span>
       </span>
       <span style={row}>
         <span aria-hidden="true" style={{ width: 26, flex: "none", borderTop: `3px dashed ${INK.chalk}` }} />
-        <span>Your route</span>
+        <span>{KEY_WORDS.route}</span>
       </span>
       {marks.cleared && (
         <span style={row} data-key-mark="cleared">
           <span aria-hidden="true" style={{ width: 26, flex: "none", display: "flex", justifyContent: "center" }}>
             <span style={{ width: 3, height: 14, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)" }} />
           </span>
-          <span>Cleared</span>
+          <span>{KEY_WORDS.cleared}</span>
         </span>
       )}
       {marks.passed && (
@@ -593,19 +660,19 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
           <span aria-hidden="true" style={{ width: 26, height: 14, flex: "none", display: "flex", alignItems: "flex-end" }}>
             <span style={{ width: "100%", height: 3, borderRadius: 2, background: INK.chalk }} />
           </span>
-          <span>Walked past</span>
+          <span>{KEY_WORDS.passed}</span>
         </span>
       )}
       {marks.left && (
         <span style={row} data-key-mark="left">
           <Glyph name={MARKS.left} size={22} />
-          <span>Got out, waits ahead</span>
+          <span>{KEY_WORDS.left}</span>
         </span>
       )}
       {marks.pays && (
         <span style={row} data-key-mark="pays">
           <Glyph name="trophy" size={22} />
-          <span>Pays a trophy</span>
+          <span>{KEY_WORDS.pays}</span>
         </span>
       )}
     </div>
@@ -668,8 +735,14 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
   // stood on or walked past says its name where the plan gives one, and what it left behind.
-  const line = [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
+  // The kind is the title and what it holds the line: the shell sets a title in capitals, and a whole sentence there read
+  // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : "";
+  const says = s.says === undefined || s.says === "" ? "" : `${s.says.charAt(0).toUpperCase()}${s.says.slice(1)}.`;
+  const line = [says, s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? "", plot].filter((x) => x !== "").join(" ");
+  // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
+  // screen.harder-way reads a way's own words and its tooltip's title).
+  const tip = useTip({ title: paysTrophy(s) ? `${word}: pays a trophy` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
@@ -747,8 +820,9 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
-  const next = new Set(map.next ?? Object.keys(props.open));
-  const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
+  // A corridor is dashed where the course walks it: from where he stands to its first room, then room to room.
+  const legs = new Set([map.at, ...course].flatMap((a, i, xs) => (i + 1 < xs.length && a !== null ? [`${a}>${xs[i + 1]}`] : [])));
+  const onCourse = (a: string, b: string) => legs.has(`${a}>${b}`);
   const here = map.at === null ? null : (sheet.rooms.get(map.at) ?? null);
   const lines = corridorsOf(map, sheet);
   const cw = corridorWidths(lines);

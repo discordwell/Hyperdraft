@@ -559,7 +559,9 @@ const lostPanel: Drawn = (size) => {
   const fx = w * 0.5;
   // Him sat on the floor of the cell, sulking, as the style painted him (packet section 7). Regression (the
   // looker-rules, T7 r2, 2026-12-11): the drawing in code grinned behind the padlock under "Hey! Who locked this?".
-  const sulk = painted(HERO_ART, "defeat", fx - fh * 0.12, h * 0.92, storyScale(h, 0.5));
+  // Stood a little right of the middle: his sulk reaches further left of its foot than right, and at 0.12 left of the
+  // middle it poked out past the cage's left post (the looker-rules, T7 r4, 2026-12-12).
+  const sulk = painted(HERO_ART, "defeat", fx + fh * 0.06, h * 0.92, storyScale(h, 0.5));
   out += `<g data-who="player">${sulk ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${beast().body}</g>`}</g>`;
   const cw = fh * 0.9;
   out += `<g data-lock="" transform="translate(${n(fx - cw / 2)} ${n(h * 0.92 - fh * 1.04)})">${inner(cage({ w: cw, h: fh * 1.04 }))}</g>`;

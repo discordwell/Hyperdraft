@@ -60,8 +60,9 @@ const viewOf = (port: PressPort, uid: number): ThingView => {
  * The pen bursts (2.4 step 3; the Porter's *After you*, 10.4): its bars go, and everything in it is out, riled for the
  * things' turn, its share of the prize spent. By `t.burst`: "half", each falls to half its nerve, its panic gone;
  * "braver", the port cannot raise a nerve, so each falls to a quarter of it, three quarters from running again, as
- * sim.py's nerve a quarter higher at half of the old one; "stays", each keeps its Fright, panic and all. A thing already
- * under that keeps its Fright (sim.py's `min`). Emits `burst` (n the things let out) and returns them.
+ * sim.py's nerve a quarter higher at half of the old one; "stays", each keeps its Fright, panic and all; "spent", each
+ * loses its panic and stays at its nerve (T7 r4's probe arm, LN156). A thing already under that keeps its Fright
+ * (sim.py's `min`). The pack plays "half" since T7 r4 (tuning.ts). Emits `burst` (n the things let out) and returns them.
  *
  * Each burst of a fight costs more than the last, without limit (T5 r4 S21, LN43): the k-th lets what it holds out
  * riled by k halves of its shown hit, half again as hard at the first, twice as hard at the second. Under "stays" a
@@ -78,9 +79,9 @@ export function burstPen(pen: PenState, port: PressPort, t: PenTuning): number[]
     const k = key(x.uid);
     const left = x.nerve - x.fright + panicOf(pen, x.uid);
     delete pen.took[k];
-    if (t.burst !== "stays") {
+    if (t.burst !== "stays") delete pen.past[k];
+    if (t.burst === "half" || t.burst === "braver") {
       const calm = x.nerve - idiv(x.nerve, t.burst === "half" ? 2 : 4);
-      delete pen.past[k];
       if (left < calm) port.restoreNerve(x.uid, calm);
     }
     port.rile(x.uid, pen.bursts);

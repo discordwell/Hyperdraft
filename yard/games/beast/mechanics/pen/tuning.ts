@@ -13,10 +13,17 @@ export const PEN_TUNING: PenTuning = {
   hundred: 100,
   hundredDays: "as-given",
   countUpEvery: 10,
-  // Fork burst, closed on "stays" by T5 r1 (bible/forks.json `settled`): read again with the mended reference player, the
-  // three arms' gaps were 2.25, 2.33 and 2.32, flat, and stays, the widest with bursts twice running in 0.14% of
-  // fights, is the larger swing: a burst costs the bars and a riled hit, never the turns of Fright already landed.
-  burst: "stays",
+  // Fork burst, moved from "stays" to "half" (T7 r4, 2026-12-12; LN152 to LN156, the owner's soft lock in The Tenant).
+  // T5 r1 closed it on stays on a reference player that over-frightens in 0.14% of fights; a person does it on turn one,
+  // since the card that builds the pen frightens. Under stays a thing past its nerve kept its Fright and panic through
+  // the burst, ran back in at every press and pushed past every bar one hand raises, while each Loud bars card frightened
+  // it more: the owner's moth pushed 9, 10, 11 and 16 against hands of 8 bars. Read on that fight replayed from its start
+  // (scratch read/arms-2.log): a player that plays every Loud card it holds lost it under stays (5 bursts, each a thing
+  // back in from Fright already landed, 68 health) and under "spent" (8 such bursts, 68), and won it under half (3
+  // bursts, none from Fright already landed, 5 health); the reference player after the owner's own first turn burst 4
+  // times under stays and once under half. Under half a burst costs the bars and one riled hit, and a thing out of the
+  // pen must be frightened again before it runs back in, so no burst follows from Fright already landed.
+  burst: "half",
   shakenAt: 5000,
   hand: "half",
   handLeast: 5,

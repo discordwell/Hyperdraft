@@ -165,7 +165,12 @@ const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
  * real port it keeps its Fright and its panic, so the next press takes it straight back in with that push (T5 r1 closed
  * fork burst on "stays"; 19.3 had listed a burst that leaves things at their nerve as a break, under the arm it replaced).
  */
-function promise4Panic(game: Game): void {
+/**
+ * Promise 4 as the pack plays it since T7 r4 (LN152 to LN156): a burst calms what it lets out to half its nerve, its
+ * panic gone, so it does not run straight back in. Regression (the owner's soft lock, The Tenant, Hard seed 3919102971,
+ * 2026-12-12): under "stays" the moth kept its Fright through the burst and burst the pen again at every press.
+ */
+function promise4Calms(game: Game): void {
   const s = edit(fightOf("moths", DUCKS, { game }), (es, p) => {
     const uid = es.enc.enemies[0]!.uid;
     holdIn(es, p, uid);
@@ -176,17 +181,18 @@ function promise4Panic(game: Game): void {
   expect(frightOf(s, moth, game)).toBe(14);
   const r = press(s, "hold", game);
   expect(penEvents(r.events)).toContain("burst:1");
-  expect(frightOf(r.state, moth, game)).toBe(14);
-  expect(penIn(r.state, game).past).toEqual({ [String(moth)]: 6 });
+  expect(frightOf(r.state, moth, game)).toBe(4);
+  expect(penIn(r.state, game).past).toEqual({});
   const next = press(edit(r.state, (_es, p) => void (p.bars = 99), game), "hold", game).state;
-  expect(penIn(next, game).inside).toContain(moth);
+  expect(penIn(next, game).inside).not.toContain(moth);
 }
 
-describe("promise 4 through the engine: a burst lets a panicked thing out with its Fright kept", () => {
-  it("promise 4: a moth panicked 6 past its nerve of 8 bursts out at Fright 14, its panic kept, and runs straight back in", () => promise4Panic(fixture));
+describe("promise 4 through the engine: a burst calms what it lets out to half its nerve", () => {
+  it("promise 4: a moth panicked 6 past its nerve of 8 bursts out at Fright 4, its panic gone, and does not run straight back in", () => promise4Calms(fixture));
 
-  it("break: a burst that calms what it lets out, caught by promise 4", () => {
-    expect(() => promise4Panic(withTuning({ burst: "half" }))).toThrow();
+  it("break: a burst that keeps the Fright (the owner's soft lock), or that spends only the panic, caught by promise 4", () => {
+    expect(() => promise4Calms(withTuning({ burst: "stays" }))).toThrow();
+    expect(() => promise4Calms(withTuning({ burst: "spent" }))).toThrow();
   });
 });
 
@@ -589,8 +595,8 @@ describe("promise 21: the Porter opens the pen, and walks into an empty pen held
     expect(penEvents(r.events)).toContain("burst:2");
     expect(penIn(r.state).inside).toEqual([]);
     expect(penIn(r.state).bars).toBe(0);
-    // A burst lets them out with their Fright kept (promise 4, fork burst closed on "stays" by T5 r1): at their nerve.
-    for (const u of [thingAt(two, 1), thingAt(two, 2)]) expect(frightOf(r.state, u)).toBe(THING.moth.nerve);
+    // A burst lets them out at half their nerve (promise 4; fork burst on "half" since T7 r4, LN156).
+    for (const u of [thingAt(two, 1), thingAt(two, 2)]) expect(frightOf(r.state, u)).toBe(THING.moth.nerve / 2);
 
     const alone = fightOf("porter_alone", ["duck", "duck", "duck", "duck", "duck"]);
     const porter = thingAt(alone, 0);

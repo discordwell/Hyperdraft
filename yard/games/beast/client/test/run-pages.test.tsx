@@ -12,11 +12,11 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { behindCount, behindOf } from "../behind.ts";
-import { PLAN_COLS, PLAN_ROWS, corridorWidths, corridorsOf, titleBlockOf, keyKinds, keyMarks, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
+import { behindCount, behindOf, behindTip } from "../behind.ts";
+import { KEY_ROW_CHARS, KEY_WORDS, PLAN_COLS, PLAN_ROWS, corridorWidths, corridorsOf, courseNow, titleBlockOf, keyKinds, keyMarks, layerOf, mapGlyphs, planKey, planOf, plotCourse, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { NARROW_FACE, SHOP_HEADING, deckFit, deckGroups, endingLines, fitCards, rewardHeading, rewardParts, route, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
+import { NARROW_FACE, SHOP_BODY, SHOP_HEADING, deckFit, shopDeckSize, deckGroups, endingLines, fitCards, rewardHeading, rewardParts, route, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -100,6 +100,48 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
 
 const PAGES = pagesOf(["board", "card", "eliteRelic", "prizeRelic", "fence", "study", "walkedHard"]);
 const page = (p: Seen): BeastObs => obsOf(PAGES.get(p)!);
+
+describe("the hard rooms walked past, in the bar", () => {
+  // Regression (the looker-screen, T7 r4, 2026-12-12): after the run was won, the tip said what got out "is waiting further on".
+  it("says what got out waits further on while the run goes on, and only that it got out once the run is over", () => {
+    expect(behindTip(2, { screen: { view: "board" } } as never).line).toBe("What was in them got out, and is waiting further on.");
+    expect(behindTip(1, { screen: { view: "over" } } as never).line).toBe("What was in it got out.");
+  });
+});
+
+describe("the plan's key", () => {
+  // Regression (the looker-screen, T7 r4, 2026-12-12): "Got out, waits ahead" ran 13 px past its row at every size.
+  it("names each mark in words short enough to stand on its row beside the mark", () => {
+    for (const w of Object.values(KEY_WORDS)) expect(w.length, w).toBeLessThanOrEqual(KEY_ROW_CHARS);
+    for (const k of keyKinds(page("board").run.map!)) expect(k.word.length, k.word).toBeLessThanOrEqual(KEY_ROW_CHARS);
+  });
+});
+
+describe("a course plotted on the plan (LN22, LN23)", () => {
+  // A plan of two ways: 1a to 2a or 2b; 2a to 3a; 2b to 3b; 3a and 3b to 4a.
+  const stops = ["1a", "2a", "2b", "3a", "3b", "4a"].map((id) => ({ id, kind: id === "3b" ? "unknown" : "fight", row: Number(id[0]) - 1 }));
+  const paths: [string, string][] = [["1a", "2a"], ["1a", "2b"], ["2a", "3a"], ["2b", "3b"], ["3a", "4a"], ["3b", "4a"]];
+  const map = { stops, paths, kinds: { fight: "Fight", unknown: "Unknown" }, at: "1a" };
+
+  it("is kept by the plan's rooms and corridors, not their kinds, so it lasts through an Unknown dealt and a fight won", () => {
+    // Regression (the lookers, T7 r4, 2026-12-12): the course was keyed by each room's kind too, and was lost when the
+    // Unknown he entered was dealt, and after every fight.
+    const dealt = { ...map, stops: stops.map((x) => (x.id === "3b" ? { ...x, kind: "odd" } : x)), at: "2b" };
+    expect(planKey(dealt)).toBe(planKey(map));
+    expect(courseNow(dealt, ["2b", "3b", "4a"])).toEqual(["3b", "4a"]);
+  });
+
+  it("is a walkable chain: a room off it is reached by the corridors from the furthest room that reaches it, and a room on it cuts it there", () => {
+    // Regression (the first-timer, T7 r4, 2026-12-12): 3C, then 4A, then 5A were taken with no corridor from 3C to 4A.
+    expect(plotCourse(map, [], "3a")).toEqual(["2a", "3a"]);
+    expect(plotCourse(map, ["2a", "3a"], "4a")).toEqual(["2a", "3a", "4a"]);
+    // 3b is not reached from 2a or 3a: the course starts again from where he stands.
+    expect(plotCourse(map, ["2a", "3a"], "3b")).toEqual(["2b", "3b"]);
+    expect(plotCourse(map, ["2a", "3a", "4a"], "3a")).toEqual(["2a"]);
+    // A course that no longer follows from where he stands is drawn only as far as it does.
+    expect(courseNow({ ...map, at: "2b" }, ["2a", "3a"])).toEqual([]);
+  });
+});
 
 describe("the run on the Site's plan", () => {
   it("has a stop for each way on, each the stop the action goes to", () => {
@@ -495,7 +537,14 @@ describe("the pages between fights", () => {
   it("heads each page between fights by what it offers, and says on Ruth's page what each card is now", () => {
     expect(rewardHeading(page("card"))?.words).toBe("Pick a card");
     expect(rewardHeading(page("eliteRelic"))?.words).toBe("Pick a trophy");
-    expect(rewardHeading(page("prizeRelic"))?.words).toBe("The Stores: pick a trophy");
+    const stores = page("prizeRelic");
+    const offered = stores.screen.view === "reward" ? stores.screen.choice.options.length : 0;
+    expect(rewardHeading(stores)?.words).toBe(offered === 1 ? "The Stores: a trophy" : "The Stores: pick a trophy");
+    // Regression (the looker-rules, T7 r4, 2026-12-12): "The Stores: pick a trophy" over one trophy.
+    const one = { ...stores, screen: { ...stores.screen, choice: { choice: "prizeRelic", options: [{ relic: "x", name: "x", text: "" }] } } } as never;
+    expect(rewardHeading(one)?.words).toBe("The Stores: a trophy");
+    const two = { ...stores, screen: { ...stores.screen, choice: { choice: "eliteRelic", options: [{ relic: "x", name: "x", text: "" }, { relic: "y", name: "y", text: "" }] } } } as never;
+    expect(rewardHeading(two)?.words).toBe("Pick a trophy");
     expect(closing({ ...page("prizeRelic"), wonLast: "beast_moths" })).toBeNull();
     const study = PAGES.get("study")!;
     const o = page("study");
@@ -527,6 +576,22 @@ describe("the pages between fights", () => {
     expect(after.split("data-sold=").length - 1).toBe(1);
     // What he cannot afford stays faded with why behind its hover: never the sold mark.
     expect(after.split("data-sold=")[1]!.split(">")[0]).not.toContain("data-not-now");
+  });
+
+  // Regressions (T7 r4, 2026-12-12): the looker-screen's shelf dropped 180 px when the take-out row went; the
+  // first-timer's deck row had no word, and a buy wrapped it and moved the page up by 84 px.
+  it("stands the shop from its top, names his deck's row, and sizes that row so a buy never wraps it", () => {
+    expect(SHOP_BODY.justifyContent).toBe("flex-start");
+    const fence = PAGES.get("fence")!;
+    const html0 = renderPage(fence, 1024, 768);
+    expect(html0).toMatch(/data-region="fence"[^>]*justify-content:flex-start/);
+    expect(html0).toMatch(/data-deck-row=""[^>]*>Your deck</);
+    const before = shopParts(modelOf(page("fence")));
+    const buy = page("fence").legal.find((l) => l.action.t === "buyCard")!;
+    const after = obsOf((step(gameForRun(game, fence.run), fence, buy.action) as { state: GameState }).state);
+    const parts = shopParts(modelOf(after));
+    expect(parts.remove.length).toBe(before.remove.length + 1);
+    expect(shopDeckSize(parts, 972, 240)).toEqual(shopDeckSize(before, 972, 240));
   });
 
   it("lays any deck the shop shows inside the room it has, never wider than asked", () => {

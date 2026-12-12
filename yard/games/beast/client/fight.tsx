@@ -14,11 +14,12 @@
 // it past its nerve).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -35,7 +36,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
-import { behindCount } from "./behind.ts";
+import { behindCount, behindTip } from "./behind.ts";
 import { look } from "./art.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DISC, DRESS } from "./dress.tsx";
@@ -44,7 +45,7 @@ import type { BeastObs, DoorPlan, GlyphName, Keys, Model, PenShown, PenTurn, Pla
 import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { AtPress, HandCard, Layout, Placed, ThingShown } from "./table.tsx";
 import { Loud } from "./skin.tsx";
-import { SLOT, atPress, betOf, cagedOf, cardNumbers, encounterOf, faceOf, loudBesideTitle, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, sizeOf, stageDress, standing, thingShown } from "./table.tsx";
+import { SLOT, atPress, betOf, cagedOf, cardNumbers, encounterOf, faceOf, loudBesideTitle, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, revealed, sizeOf, stageDress, standing, thingShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -74,6 +75,17 @@ export function dropKey(legal: readonly Legal<Shape>[], card: number, target: st
   const aimed = plays.find((p) => p.target !== null && DROP.thing(p.target) === target);
   if (aimed !== undefined) return { key: aimed.key };
   return { why: "Drop it on a thing that's loose: one behind the door can't be picked." };
+}
+
+/**
+ * What an aimed card held with no thing pointed at shows on a thing's plate: what it does to that thing whichever thing it
+ * is aimed at, which is its play on another thing (its Loud), or, with no other thing to aim at, its play on this one.
+ * Regression (the looker-screen, T7 r4, 2026-12-12): Surprise! held over empty floor drew →6 on all three plates, each
+ * plate the play aimed at itself, and read as every thing going to 6.
+ */
+export function unpointed<P>(plays: readonly { readonly key: ActionKey; readonly target: number | null }[], uid: number, previewOf: (k: ActionKey) => { readonly things: Readonly<Record<string, P>> } | null): P | null {
+  const other = plays.find((p) => p.target !== null && p.target !== uid) ?? plays.find((p) => p.target === uid);
+  return other === undefined ? null : (previewOf(other.key)?.things[String(uid)] ?? null);
 }
 
 /** The key whose preview a card held, dragged or pointed at shows: its one play, or its play on the thing it is over. */
@@ -175,7 +187,7 @@ export function Held(props: { readonly o: Observation }) {
 function LeftBehind(props: { readonly o: Observation }) {
   const n = behindCount(game, props.o);
   if (n === null) return null;
-  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={{ title: `Hard rooms walked past: ${n}`, line: `What was in ${n === 1 ? "it" : "them"} got out, and is waiting further on.` }} />;
+  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, props.o)} />;
 }
 
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
@@ -274,11 +286,12 @@ function ForfeitNote(props: { readonly landed: { readonly n: number; readonly li
  */
 export function NarrowCard(props: { readonly face: CardFace; readonly numbers: readonly { readonly glyph: GlyphName; readonly n: number }[]; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const f = props.face;
+  const flying = useFlyingCard(f.uid);
   return (
     <span data-narrow-card="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Card face={{ ...f, text: "", cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} onPointerDown={props.onPointerDown} />
       {(f.cost !== null || props.numbers.length > 0) && (
-        <span data-narrow-loud="" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(props.h * 0.1), display: "flex", justifyContent: "center", alignItems: "center", gap: 4, flexWrap: "wrap", pointerEvents: "none" }}>
+        <span data-narrow-loud="" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(props.h * 0.1), display: "flex", justifyContent: "center", alignItems: "center", gap: 4, flexWrap: "wrap", pointerEvents: "none", ...chipWhileFlying(flying) }}>
           {/* What it does, as its rules print it (table.tsx `cardNumbers`): the first-timer, T7 r3. */}
           {props.numbers.map((x, i) => (
             <span key={i} data-card-number={x.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 24, padding: "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: 17, lineHeight: 1 }}>
@@ -301,12 +314,33 @@ export function NarrowCard(props: { readonly face: CardFace; readonly numbers: r
  * A hand card at a card's size whose title does not stand beside its Loud chip (table.tsx `loudBesideTitle`): its rules
  * kept, its Loud chip over the picture's top corner. Regression (the first-timer, T7 r3, 2026-12-12): "MEGAPH / ONE".
  */
+/** Whether a card is in flight on the effects overlay (the shell hides the card in its place while its copy flies). */
+function useFlyingCard(uid: number): boolean {
+  const fx = useStore().fx;
+  const flying = () => fx.flying(uid);
+  return useSyncExternalStore(fx.subscribe, flying, flying);
+}
+
+/**
+ * A Loud chip drawn beside its card hides with it while the card flies. Regression (the first-timer, T7 r4, 2026-12-12):
+ * as the turn's cards went to the discard pile, their Loud chips hung in the empty hand band and read as cards to play.
+ */
+export const chipWhileFlying = (flying: boolean): CSSProperties => (flying ? { visibility: "hidden" } : {});
+
+/**
+ * Where a Loud chip off the title stands, as a share of the card's height: low in the picture, clear of a title of two
+ * lines. Regression (the lookers, T7 r4, 2026-12-12): at a fifth of the height its tab stood over the foot of "HELLO, /
+ * EVERYBODY!" and covered "Y!" (the title's two lines end near 0.22 of a 170 px card).
+ */
+export const LOUD_OFF_TOP = 0.44;
+
 export function LoudOffCard(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly spine: boolean | undefined; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const f = props.face;
+  const flying = useFlyingCard(f.uid);
   return (
     <span data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} onPointerDown={props.onPointerDown} />
-      <span data-narrow-loud="" style={{ position: "absolute", right: 6, top: Math.round(props.h * 0.2), pointerEvents: "auto" }}>
+      <span data-narrow-loud="" style={{ position: "absolute", right: 6, top: Math.round(props.h * LOUD_OFF_TOP), pointerEvents: "auto", ...chipWhileFlying(flying) }}>
         <Loud face={f} />
       </span>
     </span>
@@ -344,7 +378,11 @@ function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null
   const full = Math.max(1, nerve);
   const fill = Math.min(1, Math.max(0, fright) / full);
   const ghost = props.ghost === null ? null : Math.min(1, Math.max(0, props.ghost) / full);
-  const over = props.ghost !== null && props.ghost > nerve ? props.ghost - nerve : panic;
+  // The panic a play leaves (`after`): more is drawn as the longer run; less (Duck's calm, LN153) leaves the run dashed,
+  // empty, so what the card takes off shows before it is played.
+  const after = props.ghost === null ? panic : Math.max(0, props.ghost - nerve);
+  const over = Math.max(panic, after);
+  const calming = after < panic;
   const overW = over > 0 ? Math.round(10 + 18 * Math.min(1, over / (full / 2))) : 0;
   return (
     <span style={{ flex: 1, display: "flex", alignItems: "center", gap: 2, minWidth: 40 }}>
@@ -352,7 +390,7 @@ function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: CHALK }} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${CHALK}`, boxSizing: "border-box" }} />}
       </span>
-      {overW > 0 && <span aria-hidden="true" data-panic-run={figure} style={{ width: overW, height: 12, borderRadius: "0 6px 6px 0", background: `repeating-linear-gradient(135deg, ${CHALK} 0 4px, transparent 4px 7px)`, flex: "none" }} />}
+      {overW > 0 && <span aria-hidden="true" data-panic-run={figure} {...(calming ? { "data-preview": "" } : {})} style={{ width: overW, height: 12, borderRadius: "0 6px 6px 0", background: calming ? "transparent" : `repeating-linear-gradient(135deg, ${CHALK} 0 4px, transparent 4px 7px)`, border: calming ? `1.5px dashed ${CHALK}` : undefined, boxSizing: "border-box", flex: "none" }} />}
     </span>
   );
 }
@@ -368,11 +406,9 @@ function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null
  * the pen", and a thing past its nerve pushed 1 more than its tip added up to.
  */
 export function frightLine(t: Pick<ThingShown, "fright" | "nerve" | "panic" | "stand">, louder = 0): string {
-  // Fright never wears off: a thing past its nerve that a burst let out runs back in at every press. Regression (the
-  // first-timer, T7 r3, 2026-12-12): the Hall Monitor stood at 44 of 34 after a burst and ran in at every end of the
-  // turn, and nothing on the screen said its Fright stays or that it comes straight back.
-  const stays = t.stand === "loose" ? " Fright never wears off, so it runs back in every time you end the turn." : "";
-  const now = t.panic > 0 ? `Fright ${t.fright} out of ${t.nerve}: it's ${t.panic} past its nerve, and pushes that much harder in the pen.${stays}` : `Fright ${t.fright} out of ${t.nerve}. At ${t.nerve} it runs into the pen.`;
+  // A thing past its nerve names the answer every deck holds (LN153, T7 r4): Duck calms it back down to its nerve.
+  // Regression (the owner, 2026-12-12): nothing on the screen offered a way to deal with a thing frightened too far.
+  const now = t.panic > 0 ? `Fright ${t.fright} out of ${t.nerve}: it's ${t.panic} past its nerve, and pushes that much harder in the pen. Duck calms it back down to its nerve.` : `Fright ${t.fright} out of ${t.nerve}. At ${t.nerve} it runs into the pen.`;
   if (louder <= 0 || t.stand !== "loose") return now;
   const then = t.fright + louder;
   const runs = t.fright < t.nerve && then >= t.nerve ? `, to ${then}, so it runs into the pen` : "";
@@ -631,6 +667,17 @@ export function livePeek(peek: number | null, hand: readonly { readonly uid: num
   return peek !== null && hand.some((h) => h.uid === peek) ? peek : null;
 }
 
+/**
+ * Whether a hand card's place is still pointed at: the pointer is over it, or the keyboard's focus is in it. Checked as
+ * the hand changes, since a card laid where the pointer was, or a button focused as the clicked one left, takes the
+ * pointing with no pointer over it, and fires no leave when the pointer goes. Regression (the looker-screen, T7 r4,
+ * 2026-12-12): the Surprise! that Read Me the Rules drew stood raised with both plates forecasting its play, with nothing
+ * held and the pointer moved away three times.
+ */
+export function stillPointed(el: { matches(q: string): boolean; querySelector(q: string): unknown } | undefined): boolean {
+  return el !== undefined && (el.matches(":hover") || el.querySelector(":focus-visible") !== null);
+}
+
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [pointed, setPeek] = useState<number | null>(null);
@@ -638,6 +685,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   useEffect(() => {
     if (pointed !== null && peek === null) setPeek(null);
   }, [pointed, peek]);
+  const cardEls = useRef(new Map<number, HTMLElement>());
+  const handSig = (presentedHand(m)?.hand ?? []).map((h) => h.uid).join(",");
+  useLayoutEffect(() => {
+    if (pointed !== null && !stillPointed(cardEls.current.get(pointed))) setPeek(null);
+    // Read again only as the hand changes: a hover's own enter and leave keep it the rest of the time.
+  }, [handSig]);
   const [overThing, setOverThing] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const touched = useRef(false);
@@ -680,8 +733,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const card = drag?.uid ?? aim ?? peek;
   const aimedAt = (uid: number): PlayPreview["things"][string] | null => {
     if (preview !== null) return preview.things[String(uid)] ?? null;
-    const k = card === null ? null : (playsOf(m.legal, card).find((p) => p.target === uid)?.key ?? null);
-    return k === null ? null : (nowTurn?.previews[k]?.things[String(uid)] ?? null);
+    return card === null ? null : unpointed(playsOf(m.legal, card), uid, (k) => nowTurn?.previews[k] ?? null);
   };
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
@@ -714,9 +766,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest.
   const slotCount = Math.max(held.hand.length, ...[...kept.at.values()].map((i) => i + 1));
-  const slots = l.slots(slotCount);
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
+  const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : inSlot.findIndex((x) => x?.uid === peekUid);
   // A card drawn by its spine, or narrower than a card's size, shows its whole face above its slot while pointed at.
@@ -872,10 +924,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             return (
               <div
                 key={h.uid}
+                ref={(el) => {
+                  if (el !== null) cardEls.current.set(h.uid, el);
+                  else cardEls.current.delete(h.uid);
+                }}
                 style={spot}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
                 onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
-                onFocus={() => setPeek(h.uid)}
+                // The keyboard's focus points at a card; a focus the page moves as a clicked card leaves does not.
+                onFocus={(e) => (e.target as Element).matches(":focus-visible") && setPeek(h.uid)}
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {

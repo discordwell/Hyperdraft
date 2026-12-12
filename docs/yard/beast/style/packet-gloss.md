@@ -336,6 +336,15 @@ By the art check (`pnpm yard art check`), against `docs/yard/beast/style/referen
 | The run, the home and the cover, figure band | 9.2% to 10.2% at 2560, 7.8% to 10.8% at 1024 | the same lines |
 | The weakest figure's outline | median 17.7, 6.0% of its edge under 10 (the fence walker in the Yard at 1024) | the line this style sets: at least 17.7, at most 11.9% under |
 
+**The slice's figure band, taken apart** (T7 r4, LN151; `games/beast/art/screens.ts --hide`, each part hidden in
+turn on the four fight screens, read as `art.screens` reads them). At 1920 the band holds 12.3% to 15.9% of edges: the
+figures' own drawing 4.2 to 6.4 points (their inside reads 22% to 35% edges; the caged ones most, the bars drawn on
+them), the stage's ground about 2, the plates 1.2 to 2.4, the hand's top 0.5 to 1.5, and the intents, the captions,
+the pen, the cages drawn in the page and the timeline none to 0.4. At 1024 the plates are the largest part the slice
+added since this style's screens were read: hidden, the band falls from 13.2% to 14.9% to 10.3% to 10.9% on three of
+the four fights (from 18.5% to 13.9% in the deep cells). The figures and the ground are this style's own paint; the
+plates are the fight's reading by eye (L74).
+
 The references are the research's 41. The plates' line, the screens' lines and their widths are the first game's,
 carried until the owner accepts a screen of this game. The strong-colour floor and the outline line are this style's
 own, set on these pictures, so neither can fail here; they bind the batches that follow.

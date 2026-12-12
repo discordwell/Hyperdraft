@@ -74,6 +74,8 @@ export function penCardOpText(ev: string, n: Amount, said: (noun: (n: number) =>
       return "double the pot";
     case "still":
       return "nothing rattles this turn";
+    case "calm":
+      return "everything past its nerve calms back down to it";
     case "megaphone":
       return "for the rest of the fight, each card you aim at a thing also frightens it by your Hype";
     case "chain":
@@ -162,6 +164,9 @@ export function penSay(ev: string, n: number, names: readonly string[] = []): st
       return `For the rest of the fight, each thing that runs in frightens every loose thing ${n} for each thing in the pen.`;
     case "still":
       return "Nothing rattles this turn.";
+    // Duck (LN153).
+    case "calmed":
+      return `${who ?? "A thing"} ${verb("calms", "calm")} back down to ${verb("its", "their")} nerve, and ${verb("pushes", "push")} ${n} less.`;
     case "sagged":
       return `With nobody in it, ${n} ${bars(n)} of the pen ${n === 1 ? "comes" : "come"} down.`;
     // T5 r3: the scarecrow (S15, N4), Indoor Voice's hush (N2) and a hider found (N6) were done with no line.
@@ -601,7 +606,8 @@ export function penNarrate(view: Json, words: Words): readonly string[] {
   // A burst takes the bars standing, not the bars to come (T5 r4, M2: "against no bars" read as no use putting more up),
   // and each riles harder than the last (S21).
   const burstsYet = v.burstsSoFar > 0 ? ` This fight has burst ${times(v.burstsSoFar)}.` : "";
-  if (v.bursts) lines.push(`  Note: a burst takes every bar and lets out everything in the pen with its Fright kept, so it runs straight back in at the next press against only the bars put up by then. It comes out riled, and each burst of a fight riles harder than the last.${burstsYet}`);
+  // T7 r4 (LN156 (3)): the note says what the burst leaves: no bars, and each thing let out at half its nerve.
+  if (v.bursts) lines.push(`  Note: a burst takes every bar and lets out everything in the pen, back down to half its nerve with its panic gone, so it must be frightened again before it runs back in. It comes out riled, and each burst of a fight riles harder than the last.${burstsYet}`);
   // Shown at 0 too once the deck holds a card that names it (T5 r3, N5). What a thing takes of the pot it does not push
   // with, and neither count outlasts the fight (T5 r4, M4).
   if (v.pot > 0 || v.potNamed) lines.push(`  Pot: ${v.pot}. At the press it pays what a loose thing is short of its nerve, nearest first; that thing comes in and pushes that much less. The pot starts each fight at 0.`);

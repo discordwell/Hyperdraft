@@ -22,6 +22,9 @@
 //                                                       a proof on a build without those tags (never the final folder)
 //   node games/beast/art/screens.ts --tag intro --scene --limit 1 --out <folder>
 //                                                       the same, the picked frames composed as scenes
+//   node games/beast/art/screens.ts --out <folder> --size 1920x1080 --no-check --hide '[data-plate-of]'
+//                                                       a probe: every frame with what the selectors pick hidden, to
+//                                                       read what one part adds to a screen (LN151; never the final folder)
 //
 // `--out` names the folder that holds `screens/` and `scenes/`, as `final/gloss/` does. Options: --size WxH (again
 // for more; default the grid), --workers N (the art check's measure; default 1), --no-check (photograph only),
@@ -154,8 +157,14 @@ async function load(page: Page, f: Frame, size: Size, settle = true): Promise<re
   await page.evaluate((save) => (window as unknown as Win).__yard.loadSave(save), f.save);
   await page.evaluate((tags) => (window as unknown as Win).__yard.place(tags), f.tags);
   if (settle) await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  if (HIDE.length > 0) await page.addStyleTag({ content: hideCss(HIDE) });
   return page.evaluate(() => (window as unknown as Win).__yard.errors());
 }
+
+/** A probe's selectors (`--hide`): what they pick is hidden in every frame photographed. */
+let HIDE: readonly string[] = [];
+/** The style a probe adds: each selector's parts hidden, keeping their room, so nothing else moves. */
+export const hideCss = (selectors: readonly string[]): string => selectors.map((s) => `${s} { visibility: hidden !important; }`).join("\n");
 
 /** Run in the page: where the stage stands each figure now, in the page's pixels, and the stage's own box. */
 function standing(): { readonly stage: Box | null; readonly figures: readonly Placed[] } {
@@ -356,8 +365,11 @@ async function main(argv: readonly string[]): Promise<number> {
       workers: { type: "string", default: "1" },
       "no-check": { type: "boolean", default: false },
       scene: { type: "boolean", default: false },
+      hide: { type: "string", multiple: true, default: [] },
     },
   });
+  if (values.hide.length > 0 && values.out === undefined) throw new Error("--hide is a probe: name its folder with --out, never the final folder");
+  HIDE = values.hide;
   const workers = Number(values.workers);
   if (!Number.isInteger(workers) || workers < 1) throw new Error("--workers needs a whole number of 1 or more");
   const limit = values.limit === undefined ? null : Number(values.limit);

@@ -51,7 +51,10 @@ export const KINDS = {
   surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, pen("scare", 5)), upgraded: face(1, pen("scare", 7)) },
   put_up_bars: { name: "Put Up Bars", group: "starter", aimed: false, rarity: "starter", base: face(1, pen("bars", 6)), upgraded: face(1, pen("bars", 9)) },
   lean: { name: "Lean on It", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 5 }, pen("bars", 2)), upgraded: face(0, { block: 7 }, pen("bars", 3)) },
-  duck: { name: "Duck", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 6 }), upgraded: face(0, { block: 9 }) },
+  // 2026-12-12, LN153 (the owner: "there needs to be a way to deal with monsters that get too scared"): Duck calms
+  // everything past its nerve back down to it, so every deck holds a quiet answer from the first fight. He ducks out of
+  // sight, and what was screaming at him settles. Duck was the starter's one card with no word to the pen.
+  duck: { name: "Duck", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 6 }, pen("calm")), upgraded: face(0, { block: 9 }, pen("calm")) },
   hello: { name: "Hello, Everybody!", group: "starter", aimed: false, rarity: "starter", base: face(4), upgraded: face(6) },
 
   // ---- plain finds ----

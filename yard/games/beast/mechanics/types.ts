@@ -79,6 +79,8 @@ export type CardData = {
  * - `bars`, `days` (only while someone is behind the door, unless `days: "any-pen"`), `pot`, `hype`: add n.
  * - `daysDouble`, `potDouble`: double the count (n 0).
  * - `still` (n 0): nothing rattles this turn (Hold the Door).
+ * - `calm` (n 0): everything past its nerve, loose or in the pen, loses its panic and stands at its nerve again (Duck;
+ *   T7 r4, LN153: a means every deck holds from the first fight to deal with a thing frightened too far).
  * - `megaphone` (n 0): for the rest of the fight each card aimed at a thing frightens it by his Hype as well.
  * - `chain` (n Fright a thing in the pen): for the rest of the fight each thing that runs in frightens every loose
  *   thing by n for each thing in the pen (the shout whose card is named after the game, 7.4). Both power cards are
@@ -93,10 +95,10 @@ export type PenCardEv =
   | "bars" | "days" | "pot" | "hype"
   | "daysDouble" | "potDouble" | "still" | "megaphone" | "chain"
   | "barsByHype" | "barsByHeld" | "barsByKinds" | "drawByHeld" | "frightByDays"
-  | "frightByPot" | "frightByHype" | "frightByStatuses";
+  | "frightByPot" | "frightByHype" | "frightByStatuses" | "calm";
 export const PEN_CARD_EVS: readonly PenCardEv[] = [
   "aimed", "scare", "loud", "bars", "days", "pot", "hype", "daysDouble", "potDouble", "still", "megaphone", "chain",
-  "barsByHype", "barsByHeld", "barsByKinds", "drawByHeld", "frightByDays", "frightByPot", "frightByHype", "frightByStatuses",
+  "barsByHype", "barsByHeld", "barsByKinds", "drawByHeld", "frightByDays", "frightByPot", "frightByHype", "frightByStatuses", "calm",
 ];
 /** The events that need the card's target: a card carrying one of them carries `aimed` first (pen.check holds it). */
 export const AIMED_EVS: readonly PenCardEv[] = ["aimed", "scare", "frightByPot", "frightByHype", "frightByStatuses"];
@@ -215,10 +217,12 @@ export type PressPort = {
  */
 export type PenEvent =
   | "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "short" | "rattled" | "chalked" | "walked" | "cut" | "sagged" | "cheered"
-  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found" | "paid";
+  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found" | "paid"
+  | "calmed";
 export const PEN_EVENTS: readonly PenEvent[] = [
   "ran", "lured", "locked", "burst", "shut", "held", "short", "rattled", "chalked", "walked", "cut", "sagged", "cheered",
   "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found", "paid",
+  "calmed",
 ];
 
 /**
@@ -290,8 +294,11 @@ export type PenTuning = {
   readonly hundredDays: "as-given" | "count-up";
   /** The variant: a bar that rattling cannot take for every this many days. */
   readonly countUpEvery: number;
-  /** A burst (2.4 step 3; fork `burst`): things fall to half their nerve and hit half again; stay at their nerve; or a quarter braver. */
-  readonly burst: "half" | "stays" | "braver";
+  /**
+   * A burst (2.4 step 3; fork `burst`): things fall to half their nerve; stay as frightened as they were; a quarter
+   * braver; or spend only their Fright past the nerve, back at it (T7 r4, LN156's second arm).
+   */
+  readonly burst: "half" | "stays" | "braver" | "spent";
   /** A thing at this share of its nerve or more is Shaken (bps of nerve; 2.1). */
   readonly shakenAt: number;
   /** The hand (2.2): half the deck by count, or the chassis's five. */

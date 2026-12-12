@@ -398,8 +398,10 @@ export function rewardHeading(o: Observation | null): { readonly glyph: GlyphNam
   if (o === null || o.screen.view !== "reward") return null;
   const c = o.screen.choice.choice;
   if (c === "card") return { glyph: "deck", words: "Pick a card" };
-  if (c === "prizeRelic") return { glyph: "stores", words: "The Stores: pick a trophy" };
-  return { glyph: "trophy", words: "Pick a trophy" };
+  // One trophy offered is taken or left, not picked (the looker-rules, T7 r4, 2026-12-12: "pick a trophy" over one).
+  const one = o.screen.choice.options.length === 1;
+  if (c === "prizeRelic") return { glyph: "stores", words: one ? "The Stores: a trophy" : "The Stores: pick a trophy" };
+  return { glyph: "trophy", words: one ? "A trophy" : "Pick a trophy" };
 }
 
 function Reward(props: Dressed) {
@@ -506,17 +508,33 @@ function SoldSpace(props: { readonly w: number; readonly h: number; readonly wha
 export const SHOP_HEADING = "The Shop";
 const HEADING_H = 34;
 
+/**
+ * The shop's deck row, sized for the deck as the visit can leave it (every card on the shelf bought), so a buy never
+ * wraps the row. Regression (the first-timer, T7 r4, 2026-12-12): a card bought wrapped the deck row to a second line and
+ * the page moved up by 84 px.
+ */
+export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards">, w: number, h: number): { readonly w: number; readonly h: number; readonly perRow: number } {
+  return fitCards(parts.remove.length + parts.cards.filter((c) => !c.sold).length, w, h, 96);
+}
+
+/**
+ * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
+ * above it. Regression (the looker-screen, T7 r4, 2026-12-12): with the take-out row gone, the shelf was centred again
+ * and dropped about 180 px at 1024, away from where the player was buying.
+ */
+export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
+
 function Shop(props: Dressed) {
   const parts = shopParts(props.model);
   return (
-    <Page {...props} region="fence">
+    <Page {...props} region="fence" style={SHOP_BODY}>
       {(room) => {
         const goods = { w: GOODS_W, h: Math.round(GOODS_W * ASPECT) };
         const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
         const rested = props.model.rest === null ? 0 : 30 + GAP;
         const left = room.h - (goods.h + PRICE_H) - leave - head - HEADING_H - 4 * GAP - rested;
-        const deck = fitCards(parts.remove.length, room.w, left, 96);
+        const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP);
         return (
           <>
             <RestedNote heal={props.model.rest?.heal ?? null} />
@@ -545,6 +563,9 @@ function Shop(props: Dressed) {
     </Page>
   );
 }
+
+/** The height of the word over the shop's deck row. */
+const DECK_LABEL_H = 18;
 
 /** The drop target a card of the deck is dragged onto to go (page.ts `data-drop`): the take-out control. */
 const BIN = DROP.takeOut;
@@ -577,6 +598,10 @@ function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]
         <span className="display">{title === null ? "Take a card out" : `Take out ${title}`}</span>
         <Price n={props.n} />
       </ActionButton>
+      {/* The row is his own deck, not more for sale (the first-timer, T7 r4, 2026-12-12: it had no word). */}
+      <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px`, flex: "none" }}>
+        Your deck
+      </span>
       <div className="row" data-zone="remove" data-glide="" style={{ justifyContent: "center", gap: 8, width: Math.min(props.cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
         {props.cards.map((c) => {
           const face = faceOf(c.card, c.uid, props.o);

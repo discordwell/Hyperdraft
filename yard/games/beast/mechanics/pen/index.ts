@@ -14,7 +14,7 @@ import { PLEASER } from "../dare/index.ts";
 import type { Cell, DareState, Door, PenCardEv, PenRun, PenState, PenTuning, PressRules, TrophyKey } from "../types.ts";
 import { DARE, PEN } from "../types.ts";
 import { hidersIn, penCheck, penOps } from "./data.ts";
-import { frighten } from "./fright.ts";
+import { frighten, panicOf } from "./fright.ts";
 import { handSize } from "./hand.ts";
 import { burstPen, emptyPen, press, rattle, runners, scarecrow, shakeAll } from "./press.ts";
 import { penPort, stacksOf } from "./port.ts";
@@ -204,6 +204,16 @@ function applyCard(es: EncSim, pen: PenState, ev: PenCardEv, n: number, target: 
       pen.still = true;
       port.emit("still", 0);
       return;
+    // Duck (LN153): what is past its nerve, loose or behind the door, calms back down to it; each is told with the push
+    // it loses. A thing in the pen pushes less, so bars that were short of it may hold it.
+    case "calm":
+      for (const e of es.enc.enemies) {
+        const by = panicOf(pen, e.uid);
+        if (by <= 0) continue;
+        delete pen.past[String(e.uid)];
+        port.emit("calmed", by, e.uid);
+      }
+      return;
     case "megaphone":
       pen.megaphone = true;
       port.emit("megaphone", 0);
@@ -259,7 +269,9 @@ const RULES: readonly MechRule[] = [
   { id: "run", text: "At the press every loose thing at its nerve runs into the pen. Then the pot is offered to the rest, nearest its nerve first: a thing it covers runs in and takes what it was short by." },
   { id: "hundred", text: "A door with a hundred days on it locks by itself and catches everything in the pen, whatever the bars." },
   // S21 (T5 r4, LN43): each burst costs more than the last, so a fight where no hand can hold the push ends.
-  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out and acts that turn harder. It keeps its Fright and its panic, so it runs straight back in at the next press. Each burst of a fight hits harder than the last: half again as hard at the first, twice as hard at the second, and half more at each after." },
+  // T7 r4 (LN152 to LN156): a burst calms what it lets out to half its nerve, so it never runs straight back in.
+  { id: "burst", text: "Bars short of the push burst the pen: the bars are gone, and everything in it is out and acts that turn harder. It falls back to half its nerve and loses its panic, so it must be frightened again before it runs back in. Each burst of a fight hits harder than the last: half again as hard at the first, twice as hard at the second, and half more at each after." },
+  { id: "calm", text: "Duck calms everything past its nerve back down to it: its panic is gone, and in the pen it pushes with its strain alone." },
   { id: "door", text: "A shut door catches everything in a pen that holds as one cell, and a new pen stands with no bars; the days and the pot stay. A held door costs everything in it its next move." },
   { id: "rattle", text: "As the things' turn ends each held thing rattles the bars by its class, and a day is chalked on the door for each bar it takes. Days rise only by a held door, and by the Tally Stick as a door shuts." },
   // LN37 (1), settled in the rules (T5 r2): bars stand while the pen is open; two answers that took bars from an empty

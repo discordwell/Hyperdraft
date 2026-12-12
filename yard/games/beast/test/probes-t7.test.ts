@@ -316,15 +316,17 @@ describe("M1: the push a thing will have is said before the play, and the first 
 
 // ---- M2: the burst note --------------------------------------------------------------------------------------------------
 
-describe("M2: the burst note says the bars put up after it count", () => {
-  it("a moth held in a pen of no bars: the note says it runs back in against the bars put up by then, not against no bars", () => {
+describe("M2: the burst note says what a burst leaves", () => {
+  // T7 r4 (LN156 (3)): a burst calms what it lets out to half its nerve, so the note says that and not that it runs back.
+  it("a moth held in a pen of no bars: the note says every bar goes and what gets out is back down to half its nerve", () => {
     const s = edit(packFight("moths", kinds(STARTER)), (es, p) => {
       holdIn(es, p, es.enc.enemies[0]!.uid);
       p.bars = 0;
     }, pack);
     const note = screen(s).find((l) => l.includes("Note: a burst"));
-    expect(note).not.toMatch(/against no bars/);
-    expect(note).toMatch(/against only the bars put up by then/);
+    expect(note).not.toMatch(/against no bars|runs straight back in/);
+    expect(note).toMatch(/takes every bar/);
+    expect(note).toMatch(/back down to half its nerve/);
   });
 });
 

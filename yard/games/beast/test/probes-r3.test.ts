@@ -188,11 +188,11 @@ describe("N6: a hider's hidden intent is explained, and finding it is told", () 
 });
 
 describe("N1 and N8: a burst says what it costs, and why the door cannot be shut", () => {
-  it("a moth held in a pen of no bars: the press line says the door cannot be shut, and a note says what bursts out runs back in", () => {
+  it("a moth held in a pen of no bars: the press line says the door cannot be shut, and a note says what a burst leaves", () => {
     const s = edit(packFight("moths", ["duck", "duck", "duck", "duck", "duck"]), (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid), pack);
     const lines = screen(s);
     expect(lines.find((l) => l.includes("At the press"))).toMatch(/it bursts, so the door cannot be shut\.$/);
-    expect(lines).toContain("  Note: a burst takes every bar and lets out everything in the pen with its Fright kept, so it runs straight back in at the next press against only the bars put up by then. It comes out riled, and each burst of a fight riles harder than the last.");
+    expect(lines).toContain("  Note: a burst takes every bar and lets out everything in the pen, back down to half its nerve with its panic gone, so it must be frightened again before it runs back in. It comes out riled, and each burst of a fight riles harder than the last.");
   });
 });
 

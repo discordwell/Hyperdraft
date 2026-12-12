@@ -317,6 +317,27 @@ export function handSlots(count: number, room: number): readonly HandSlot[] {
   return handRow(count, room, card, CARD_GAP_LEAST, SLOTS).map((r) => ({ ...r, y: r.y + SLOT.h - card.h }));
 }
 
+/**
+ * The hand's slots with the cards in them (`filled`, by slot): a fanned card whose right-hand neighbours have been played
+ * shows the face it now has room for, its whole card where nothing is left over it, else a narrow card as wide as the gap
+ * to the next card, down to `CARD_WHOLE_LEAST`; nothing moves. Regression (the lookers, T7 r4, 2026-12-12): at 1024 by
+ * 768 a hand of seven kept the turn's first places, and with two cards left Mixed Company was still a nameless spine
+ * beside Lean on It's face.
+ */
+export function revealed(slots: readonly HandSlot[], filled: readonly boolean[]): readonly HandSlot[] {
+  return slots.map((r, i) => {
+    if (!r.spine || !filled[i]) return r;
+    const j = filled.findIndex((f, k) => k > i && f);
+    // A card whose right-hand neighbour is still there keeps the fan's spine: a whole fan is the shell's (ask
+    // T7-fan-names), and its names would pass the fight's word budget (L108: a hand of nine at 1440 read 33 words).
+    if (j === i + 1) return r;
+    const room = j < 0 ? Infinity : slots[j]!.x - r.x - CARD_GAP_LEAST;
+    if (room >= r.w) return { ...r, spine: false };
+    if (room >= CARD_WHOLE_LEAST) return { ...r, w: Math.floor(room), spine: false };
+    return r;
+  });
+}
+
 /** The narrowest a thing's plate stands: its Fright, its nerve bar and its push still read. */
 const PLATE_LEAST = 160;
 
@@ -654,7 +675,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       // With its reasons, the number is said as the whole of it ("in all"), and the reasons as what it counts.
       const all = why === "" ? "" : " in all";
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
+      // Several hits say their sum as the whole ("2 times, 2 each: 4 in all"), never "2 each in all" (the looker-rules,
+      // T7 r4, 2026-12-12).
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
       // What the status does, said with it: its note. Regression (the looker-rules, T7 r3, 2026-12-12): the boss's intent

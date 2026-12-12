@@ -20,6 +20,7 @@ import { doorName, numberWord, penCardOpText, penNarrate, penSay, penSayIn, penT
 import type { PenState, ThingView } from "../mechanics/types.ts";
 import { DARE, NO_TROPHIES, PEN, PEN_EVENTS } from "../mechanics/types.ts";
 import { fakeRoom, penWith } from "./helpers/fake-room.ts";
+import { TROPHIES } from "../content/relics.ts";
 
 const KEYS = Object.keys(KINDS) as KindKey[];
 
@@ -70,7 +71,8 @@ describe("a card's words, rendered from its operations", () => {
       surprise: ["Pick a thing. Frighten it 5. Loud 1.", "Pick a thing. Frighten it 7. Loud 1."],
       put_up_bars: ["Put up 6 bars. Loud 1.", "Put up 9 bars. Loud 1."],
       lean: ["Gain 5 Block. Put up 2 bars.", "Gain 7 Block. Put up 3 bars."],
-      duck: ["Gain 6 Block.", "Gain 9 Block."],
+      // LN153 (T7 r4): Duck is the starter's answer to a thing frightened too far.
+      duck: ["Gain 6 Block. Everything past its nerve calms back down to it.", "Gain 9 Block. Everything past its nerve calms back down to it."],
       hello: ["Loud 4.", "Loud 6."],
     };
     for (const [k, [base, up]] of Object.entries(want)) expect([k, textAt(k as KindKey, 0), textAt(k as KindKey, 1)]).toEqual([k, base, up]);
@@ -247,7 +249,7 @@ describe("what the pen shows (ask T3-pen-push)", () => {
       "Pen: 12 bars; one in it, pushing 5.",
       "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut.",
       "  Door: 30 days chalked; at 100 it locks by itself.",
-      "  Note: a burst takes every bar and lets out everything in the pen with its Fright kept, so it runs straight back in at the next press against only the bars put up by then. It comes out riled, and each burst of a fight riles harder than the last.",
+      "  Note: a burst takes every bar and lets out everything in the pen, back down to half its nerve with its panic gone, so it must be frightened again before it runs back in. It comes out riled, and each burst of a fight riles harder than the last.",
       "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first; that thing comes in and pushes that much less. The pot starts each fight at 0.",
       "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared, and the bars come down with it.",
       "  Note: as your turn ends, each thing at its nerve runs into the pen, which holds while its bars meet what everything in it pushes with; each Fright past a thing's nerve pushes 1 harder.",
@@ -273,6 +275,15 @@ describe("what the pen shows (ask T3-pen-push)", () => {
     const short = room({ bars: 12, forcedShut: true });
     const sv = penView(short.things, short.names, short.pen, PEN_TUNING, NO_TROPHIES);
     expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut."]);
+  });
+
+  // Regression (the first-timer, T7 r4, 2026-12-12): "your first card each turn is quiet, and your last is one louder"
+  // read as the last card's own Loud; a lone quiet card frightened a Keter thing into the pen as the turn ended.
+  it("Indoor Voice's words say its Fright lands on every loose thing as a turn with any card in it ends", () => {
+    const says = TROPHIES.indoor.says;
+    expect(says).toMatch(/first card each turn makes no noise/);
+    expect(says).toMatch(/If you played a card this turn, every loose thing takes 1 more Fright as you end it\./);
+    expect(says).not.toMatch(/louder/);
   });
 
   it("Indoor Voice's price is in the view: every loose thing takes one more Fright before the run, and the text game says so", () => {
