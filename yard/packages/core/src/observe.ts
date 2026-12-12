@@ -40,9 +40,9 @@ import { energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
-import { leadInfo } from "./run/leads.ts";
+import { actDef, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
-import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
+import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -511,6 +511,8 @@ export type LeadView = {
    * `elite` its tier's; absent otherwise. A split lead's: its first route's.
    */
   readonly find?: KitPieceView;
+  /** It leads to a harder fight: the act's elite lead, or a case of the elite tier on any route (BRIEF 5.24). Absent otherwise. */
+  readonly harder?: true;
 };
 
 export type BoardView = {
@@ -539,7 +541,47 @@ export type BoardView = {
    * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /**
+   * What lies ahead in the act, so a route through it can be planned (BRIEF 5.27, the owner's golden rule; ask delve
+   * T7-map-gate-zero): the lead board's own map. Absent on a run travelled on a map, whose `run.map` shows it.
+   */
+  readonly ahead?: AheadView;
 };
+
+/**
+ * What lies ahead of a lead board's day, in the engine's own terms (BRIEF 5.27: "you can see roughly what's ahead ... so
+ * you can basically plot your way out through the act"): today and the act's last day, and each day still to come
+ * whose fight the rules fix. What each lead on offer leads to is its own `LeadView` (its last day, its pay, `harder`).
+ */
+export type AheadView = {
+  readonly day: number;
+  /** The act's last day, its boss's (rule 107). */
+  readonly lastDay: number;
+  /** The days to come whose fight the rules fix, in day order; the boss's last. */
+  readonly days: readonly AheadDay[];
+};
+
+/**
+ * A day to come whose fight the rules fix: `late`, the act's late case on the day before the boss (rule 107); `midpoint`,
+ * the act's midpoint, which must be followed by this day (rule 120); `harder`, on Hard the act's first harder fight, which
+ * must be followed by this day (rule 132); `boss`, the act's boss by the form its flags choose now (rule 105). `name`:
+ * the case's name, or the lead's title for a lead that must be followed.
+ */
+export type AheadDay = { readonly day: number; readonly kind: "late" | "midpoint" | "harder" | "boss"; readonly name: string };
+
+/** The lead board's map of the act ahead (`BoardView.ahead`). */
+export function aheadView(game: Game, run: RunState): AheadView {
+  const act = actDef(game, run);
+  const lastDay = game.content.economy.daysPerAct;
+  const open = new Set(run.leads.map((l) => l.lead as string));
+  const days: AheadDay[] = [];
+  if (open.has(act.midpoint)) days.push({ day: lastFreeDay(game, run), kind: "midpoint", name: leadDef(game.content, act.midpoint).title });
+  const first = act.elites[0];
+  if (run.difficulty === "hard" && first !== undefined && open.has(first)) days.push({ day: firstEliteBy(game, run), kind: "harder", name: leadDef(game.content, first).title });
+  if (act.lateCase !== undefined && run.day < lastDay - 1) days.push({ day: lastDay - 1, kind: "late", name: caseDef(game.content, act.lateCase).name });
+  days.push({ day: lastDay, kind: "boss", name: caseDef(game.content, bossCase(game, run)).name });
+  return { day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day) };
+}
 
 /** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
 export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
@@ -1256,6 +1298,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyUsable: offDutyUsable(game, run),
         restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
+        ahead: aheadView(game, run),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);
           const info = leadInfo(game, run, open);
@@ -1278,6 +1321,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             pushedOutNext: info.pushedOutNext,
             ...(open.tip === true ? { tip: true as const } : {}),
             ...leadFind(game, run, def),
+            ...(def.kind === "elite" || (def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case)).some((c) => caseDef(game.content, c).tier === "elite") ? { harder: true as const } : {}),
           };
         }),
       };
@@ -1343,7 +1387,7 @@ export function observe(game: Game, state: GameState): Observation {
         return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
       })(),
       ...((): { readonly carried?: readonly string[] } => {
-        const carried = carriedOf(game, run);
+        const carried = carriedOf(game, run, state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : undefined);
         return carried.length === 0 ? {} : { carried };
       })(),
       ...((): { readonly map?: MapView } => {
@@ -1410,6 +1454,7 @@ export function endTurnNames(game: Game, state: GameState, legal: readonly Legal
     return inst === undefined ? `card #${uid}` : cardOnScreen(game, defOf(game, state.run, uid), inst.tier, uid);
   };
   const out: Record<string, string> = {};
-  for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);
+  const fight = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : undefined;
+  for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card, fight);
   return out;
 }

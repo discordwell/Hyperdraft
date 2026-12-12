@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.truth (fail: the intent of e1 holds 10 and draws 6)",
+      "why": "3 defects still open: screen.truth fails on the 10 moment frames (burst and the nine encounter-<case>-scare-<level> staging frames, 60 faults): the gate's truth.ts holds a moment frame's drawn intents to the step's last observation; HT mended only the frames runner.; screen.harder-way fails on run-6a at five sizes: the check reads the Hard room's pay against a plain Fight and the Stores together, so nothing is beyond whatever is drawn.; The map drawer's narrow column draws a room's four doors about 2.4 px apart: cramped, never on each other.",
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T04:12:38.232Z",
+      "run": "wf_75e8c110-b39",
+      "started": "2026-12-12T04:20:39.745Z",
+      "progress": "2026-12-12T04:20:39.745Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,9 +319,9 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 3,
+        "fix": 2,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -333,7 +333,17 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "A fight's way out on the reward page is the bible's fixed close, which can say what the fight did not do (two guards in one cell). (waits on ask T7-close-true)",
+          "A hand of nine at 1440 shows spines with no names. (waits on ask T7-fan-names)",
+          "The lost ending leaves out the lost fight's cages: core closes a fight's run state on a win only. (waits on ask T7-lost-cells)",
+          "A fight's last blow is barely seen before the reward page (under 26 ms at motion off). (waits on ask T7-last-blow-hold)",
+          "Ruth's scene names no one the player has met. (waits on ask T7-ruth-cold)",
+          "The bar's dress counts (watching, likes, subscribed) have no tooltip. (waits on ask T7-dress-tips)",
+          "The screen-reader line says 'loses 5 nerve left'. (waits on ask T7-health-forms)",
+          "The rarity pin stands over the end of a long name on a narrow face. (waits on ask T7-rarity-pin)",
+          "A card name can still break mid-word at the shell's last title step. (waits on ask T7-name-break)"
+        ],
         "pictures": [],
         "advisories": []
       }

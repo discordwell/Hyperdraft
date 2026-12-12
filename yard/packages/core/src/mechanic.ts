@@ -59,7 +59,11 @@ export type EndTurnPayloads = {
   /** Why the module does not take this payload now, or null. */
   readonly problem: (es: EncSim, payload: string) => string | null;
   /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */
-  readonly name: (payload: string, card: (uid: CardUid) => string) => string;
+  /**
+   * `fight`, the fight under way where the payload is named on one (ask beast T4-door-heads: "End turn: shut the door on
+   * two" says what the press does now); a module that reads none of it names the payload as before.
+   */
+  readonly name: (payload: string, card: (uid: CardUid) => string, fight?: EncSim) => string;
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
@@ -165,9 +169,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * Its state in the run (ask 4): made as the run starts, and changed as each fight closes, before the case's rewards.
    * `carried`: what the player carries of it, in a few words beside the run's gold on every screen ("ore: 5
-   * bluesilver"), or null for nothing (T5 r1 finding F9: the pack's ore was on no screen).
+   * bluesilver"), or null for nothing (T5 r1 finding F9: the pack's ore was on no screen). `fight`: the fight under way
+   * and the module's state in it, on a fight's screen, so a debt the fight has already paid stops showing (ask beast
+   * T4-owed-line: "owes a forfeit: 7" stood through the fight whose first turn took it); a module that reads none of it
+   * says its run state as before.
    */
-  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R) => string | null };
+  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }) => string | null };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
   readonly hooks: {
@@ -614,12 +621,12 @@ export function runFightClose(es: EncSim): void {
 }
 
 /** What the player carries of each module's run state, as the run line says it (`run.carried`), defining first; empty when nothing. */
-export function carriedOf(game: Game, run: RunState): string[] {
+export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
   const out: string[] = [];
   for (const m of modulesOf(game)) {
     const carried = m.run?.carried;
     if (carried === undefined) continue;
-    const text = carried(game, mechRunState(run, m));
+    const text = carried(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) });
     if (text !== null && text !== "") out.push(text);
   }
   return out;

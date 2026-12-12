@@ -479,3 +479,26 @@ describe.skipIf(!HAVE_ART)("on the first game's pictures", () => {
     });
   });
 });
+
+// Regression (ask beast T7-batch-floor, T7 r1, the packet unit): a batch of the style's own pale old things read 11.4%
+// strong colour and failed the floor of 27.4% the whole kept cast set, while the kept cast with that batch in it read
+// 30.6%. The floor is read on the kept cast with the batch in it: a batch fails for how it is painted.
+describe("a batch read against the kept cast it adds to", () => {
+  const vivid = (n: number) => Array.from({ length: n }, () => colour({ orange: 0.2 }, 21, 0.4));
+  const pale = (n: number, sat: number) => Array.from({ length: n }, () => colour({ orange: 0.2 }, 18, sat));
+
+  it("passes a batch of pale figures that keeps the kept cast over the floor, and says the batch's own share", () => {
+    const batch = pale(3, 0.12);
+    expect(vibrancy(batch, REFS).state).toBe("fail");
+    const r = vibrancy(batch, REFS, [...vivid(20), ...batch]);
+    expect(r.state).toBe("pass");
+    expect(r.line).toMatch(/the kept cast's with this batch in it \(23 pictures; the batch alone 12\.0%/);
+  });
+
+  it("fails a batch that takes the kept cast under the floor", () => {
+    const batch = pale(20, 0.05);
+    const r = vibrancy(batch, REFS, [...vivid(4), ...batch]);
+    expect(r.state).toBe("fail");
+    expect(r.faults.map((f) => f.message).join(" ")).toMatch(/of the kept cast's with this batch in it .* is under the floor/);
+  });
+});

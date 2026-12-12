@@ -159,3 +159,20 @@ describe("a foe's name through a fight (ask beast T5-foe-names)", () => {
     expect(narrate([{ e: "hit", source: { src: "card", card: uid(1) }, target: { unit: "enemy", uid: 1 }, amount: 6, absorbed: 0, attack: true } as never], o, copy(o))).toEqual(["Sewer Rat 1 takes 6."]);
   });
 });
+
+describe("a day with one way on, gone straight on (builder B's line, harness unit HU)", () => {
+  // Content `oneWay` "on" (ask delve T7-forced-day): the core goes straight on from a day whose one way is a lead, and its
+  // leadGone says why. The text game said nothing of it, so a run read as a fight that began with no reason.
+  const gone = (straightOn?: 120 | 132 | "one"): GameEvent => ({ e: "leadGone", lead: "l", title: "The Ice Cave", why: "followed", ...(straightOn === undefined ? {} : { straightOn }) }) as never;
+
+  it("says why the run went straight on, in the rule's own reason", () => {
+    const o = fight();
+    expect(told([gone("one")], o)).toEqual(["“The Ice Cave” is the one way on today: you go straight to it."]);
+    expect(told([gone(120)], o)).toEqual(["“The Ice Cave” cannot wait past today: you go straight to it."]);
+    expect(told([gone(132)], o)).toEqual(["“The Ice Cave” cannot wait past today: you go straight to it."]);
+  });
+
+  it("says nothing of a lead the player chose, as before", () => {
+    expect(told([gone()], fight())).toEqual([]);
+  });
+});

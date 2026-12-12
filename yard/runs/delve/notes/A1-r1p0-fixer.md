@@ -1,0 +1,27 @@
+# A1 r1 p0 fixer: notes
+
+- start: lane gameplay at ab7204de2, clean. Late notes 141 rows at first read (LN1..LN150; LN142, LN146..LN150 new since launch).
+- input: verifier's 16 findings (results/A1/r1/p0/verifier.md). Plan: take each at its cause.
+- finding 2 (forge): restored raises while ore lasts (forge.ts, types.ts, index.ts rule course.forge; tests course.test LN43, forks.test). Tests green.
+- finding 2 measure (owner-line, Hard, dev seeds, clean scratch copies with one core instance): base 28b40f2dc Tor 196/398 (49%), 5.00 fights before it; head ab7204de2 182/936 (19.4%), 3.0 fights; forge fix 197/934 (21.1%). The forge is +1.7 pts, not the cause.
+- the integrator's probe-forge (85/200) is an artifact: in that copy @yard/core resolves to the LANE's packages/core (empty package node_modules), two core instances. Same code in a clean copy gives 49/184.
+- causes measured on the fix tree (blocks 0, 200): runWorth 1 -> 95/400 Tor (reached 400); no map -> 113/246 (reached only 246, HP 46 at Tor); no map + runWorth 1 -> 133/388 (34%), HP 61. So: the map with the sim's fight-skipping route (A1-route-carry) and runWorth 3 on the board both cost Act 1; a ~15 pt rest unexplained. A2 tunes (LN43 placed A2).
+- late notes re-read: 141 rows, no new.
+- finding 3+4 (map): row 5 is one bunk every path runs through (spacing.through); width [3,3] with a dated LN46 comment. 300 seeds: choice pages offering 3 ways 2157/2826 (head 1290/3528); same-kind choices 21/2826 (head 893/3528). map.test updated + regression test.
+- finding 12: bench test compares to literal cairn/wall/hone.
+- finding 10: course.test "B23" two-Tempers first hand; fails with the clause removed (checked).
+- finding 5: ends.test "LN55, the causes" (rings 2 a Work, each wall's mend constant with 2 drystone walls, Temper n 0); catches C03, C04, C05, C06 (checked by planted breaks, b-ln55.json).
+- late notes: 136 rows (not 141; earlier count wrong). No new.
+- finding 7: magnitudePast 10->12, digPast 2->3 (tuning.ts); tuningFaults refuses a ladder step smaller than the one before; work.test "promise 4" regression; examples tier-stacks, temper-row, temper-forecast and the smith test re-read (164->158, 116->110, 313->305, 285->269; 34/44->36/48 etc). Delve tests 692 green.
+- finding 9: kept the two leaf-price tests (they test the term) and retitled them "at the leaf's own price of ore"; as shipped the noise moves no dig: left open for A2 (LN112 x LN43).
+- finding 11: Temper's words say the set-Work lift by temperSet arm; the Fold's say a wall laid under it hits at once by foldFresh arm (96 and 95 words). Tests updated; T7-card-words-long test keeps its other bans.
+- finding 16: course.draw, guard-first, face and noise.heard read their numbers off the tuning; planted-tuning test in course.test. Under a variant the rules stay the module's (Mechanic.rules is static): noted.
+- breaks: all my regression tests fail with their fix undone (b-mine.json: 9 of 9 caught; b-ln55.json 4 of 4).
+- finding 14: core fence.ts closes the Fence after a buy or removal that leaves only leaving (WORDS rule 8); map.test regression. Full fast suite running to check other games.
+- finding 13: left with ask A1-scene-narration: core's Speaker has no narrator, and beast's test reads its hero's narrated lines as spoken by name; the protocol cannot tell the two apart.
+- finding 15: asks filed A1-doc-forge-prop (harness: synthesis 4.2 and 13.6) and A1-bread (gameplay, assigned A4). Promise 31's skip kept: LN122 says the first choice is taken "as any reward".
+- late notes 136 rows at this read.
+- core fence change reverted: it turned the first game's text digest and hand run red; filed A1-fence-one-choice to harness.
+- final: delve tests 693 green, tsc clean; gate in lane 6/8 (page checks throw on art, as base); page checks pass on art copy (9,760; 108,970); mechanic.contract pass; client suite 118 red (head 115).
+- owner-line on this round's tree: Tor 118/573 (21%).
+- report written: results/A1/r1/p0/fixer.md. Late notes 136 rows at last read.

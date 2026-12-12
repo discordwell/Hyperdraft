@@ -6,21 +6,25 @@ import type { ReactNode } from "react";
 import { RECORD_NOTE } from "../../../protocol/src/runlog/words.ts";
 import type { Settings as SettingsT } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { TipButton } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
 
-const SPEEDS: readonly { readonly v: SettingsT["speed"]; readonly label: string }[] = [
-  { v: "normal", label: "NORMAL" },
-  { v: "fast", label: "FAST" },
-  { v: "instant", label: "INSTANT" },
+/** A choice of the drawer: its value, its words, and what it does in a sentence, its tooltip (ask T7-tip-shell-more). */
+type Option<T extends string> = { readonly v: T; readonly label: string; readonly line: string };
+
+const SPEEDS: readonly Option<SettingsT["speed"]>[] = [
+  { v: "normal", label: "NORMAL", line: "Each step plays out at its own pace." },
+  { v: "fast", label: "FAST", line: "Each step plays out quicker." },
+  { v: "instant", label: "INSTANT", line: "Each step shows its end at once." },
 ];
 
 // The stage's motion (BRIEF 5.16's three levels): off (reduced), light, and lively past it; or the system's setting.
 // The words of this drawer are a player's (the HG cold read on the stub, 2026-12-09: "AS THE SYSTEM SAYS", "glyph").
-const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: string }[] = [
-  { v: "system", label: "MATCH SYSTEM SETTING" },
-  { v: "reduced", label: "OFF" },
-  { v: "full", label: "LIGHT" },
-  { v: "lively", label: "LIVELY" },
+const MOTIONS: readonly Option<SettingsT["motion"]>[] = [
+  { v: "system", label: "MATCH SYSTEM SETTING", line: "Move as this device's own setting asks." },
+  { v: "reduced", label: "OFF", line: "Nothing shakes or slides." },
+  { v: "full", label: "LIGHT", line: "The figures move a little." },
+  { v: "lively", label: "LIVELY", line: "The figures move a lot." },
 ];
 
 function Group(props: { readonly title: string; readonly note?: string | undefined; readonly children: ReactNode }) {
@@ -35,22 +39,26 @@ function Group(props: { readonly title: string; readonly note?: string | undefin
   );
 }
 
-function Choice<T extends string>(props: { readonly name: string; readonly options: readonly { readonly v: T; readonly label: string }[]; readonly value: T; readonly onPick: (v: T) => void }) {
+function Choice<T extends string>(props: { readonly name: string; readonly title: string; readonly options: readonly Option<T>[]; readonly value: T; readonly onPick: (v: T) => void }) {
   return (
     <div className="row" role="radiogroup" aria-label={props.name} style={{ gap: 6 }}>
       {props.options.map((o) => (
-        <button key={o.v} type="button" role="radio" aria-checked={props.value === o.v} data-selected={props.value === o.v ? "true" : undefined} data-setting={`${props.name}-${o.v}`} onClick={() => props.onPick(o.v)} style={{ fontSize: "var(--fs-md)" }}>
+        <TipButton key={o.v} words={{ title: `${props.title}: ${o.label.toLowerCase()}`, line: o.line }} role="radio" aria-checked={props.value === o.v} data-selected={props.value === o.v ? "true" : undefined} data-setting={`${props.name}-${o.v}`} onClick={() => props.onPick(o.v)} style={{ fontSize: "var(--fs-md)" }}>
           {o.label}
-        </button>
+        </TipButton>
       ))}
     </div>
   );
 }
 
-const ON_OFF = [
-  { v: "on", label: "ON" },
-  { v: "off", label: "OFF" },
-] as const;
+const NAMES: readonly Option<"on" | "off">[] = [
+  { v: "on", label: "ON", line: "Each symbol's name is written under it." },
+  { v: "off", label: "OFF", line: "Symbols alone; point at one to read its name." },
+];
+const RECORD: readonly Option<"on" | "off">[] = [
+  { v: "on", label: "ON", line: "Each run is recorded." },
+  { v: "off", label: "OFF", line: "No run is recorded." },
+];
 
 export function Settings() {
   const store = useStore();
@@ -63,28 +71,28 @@ export function Settings() {
     <Drawer title="SETTINGS" kind="settings">
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
         <Group title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once.">
-          <Choice name="speed" options={SPEEDS} value={s.speed} onPick={(v) => set({ speed: v })} />
+          <Choice name="speed" title="Replay speed" options={SPEEDS} value={s.speed} onPick={(v) => set({ speed: v })} />
         </Group>
         <Group title="MOTION" note="Off stops the shaking and sliding. Every number still shows.">
-          <Choice name="motion" options={MOTIONS} value={s.motion} onPick={(v) => set({ motion: v })} />
+          <Choice name="motion" title="Motion" options={MOTIONS} value={s.motion} onPick={(v) => set({ motion: v })} />
         </Group>
         <Group title="NAMES" note="Writes each symbol's name under it.">
-          <Choice name="labels" options={ON_OFF} value={s.labels ? "on" : "off"} onPick={(v) => set({ labels: v === "on" })} />
+          <Choice name="labels" title="Names" options={NAMES} value={s.labels ? "on" : "off"} onPick={(v) => set({ labels: v === "on" })} />
         </Group>
         <Group title="RECORD RUNS" note={RECORD_NOTE}>
-          <Choice name="record" options={ON_OFF} value={s.record ? "on" : "off"} onPick={(v) => set({ record: v === "on" })} />
+          <Choice name="record" title="Record runs" options={RECORD} value={s.record ? "on" : "off"} onPick={(v) => set({ record: v === "on" })} />
         </Group>
         {skins.length > 1 && (
           <Group title="LOOK">
-            <Choice name="skin" options={skins.map((k) => ({ v: k.id, label: k.title.toUpperCase() }))} value={skinNow} onPick={(v) => v !== skinNow && switchSkin(() => set({ skin: v }))} />
+            <Choice name="skin" title="Look" options={skins.map((k) => ({ v: k.id, label: k.title.toUpperCase(), line: `Draw the game in its ${k.title} look.` }))} value={skinNow} onPick={(v) => v !== skinNow && switchSkin(() => set({ skin: v }))} />
           </Group>
         )}
         {/* A heading a person would say (ask T7-shell-words: "ELSEWHERE" over a TITLE button). */}
         {snap.obs !== null && (
           <Group title="STOP FOR NOW" note={snap.shell.mode === "run" ? "The run is saved after every action. CONTINUE on the title returns to this moment." : undefined}>
-            <button type="button" data-control="to-title" onClick={() => store.send({ kind: "title" })} style={{ alignSelf: "flex-start" }}>
+            <TipButton words={{ title: "Back to the title", line: snap.shell.mode === "run" ? "Stop here. Your run is saved." : "Leave this and go to the title." }} data-control="to-title" onClick={() => store.send({ kind: "title" })} style={{ alignSelf: "flex-start" }}>
               BACK TO THE TITLE
-            </button>
+            </TipButton>
           </Group>
         )}
       </div>

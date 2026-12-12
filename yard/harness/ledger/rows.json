@@ -4570,6 +4570,118 @@
     "proposed": []
   },
   {
+    "id": "B5.4-tip-every-control",
+    "date": "2026-12-04",
+    "quote": "Then you can hover over and it gives a slight tooltip.",
+    "rule": "Every control a page draws anchors a tooltip that says what it does, on every page at every size of the grid.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.tip-every-control"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.4-stop-page",
+    "date": "2026-12-11",
+    "quote": "Oh yeah there are way too many words.",
+    "rule": "A stop page opens on what the owner needs in five minutes, read by eye and within a screen's budget of words: how to play it from the trunk's checkout and at what address, pictures of the game as it now plays, what changed since he last looked, the worst things still open in plain words with no id and what is his to decide, with everything else folded below under a plain heading with its count, every link resolving inside the page and its play copy serving.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "stop.page"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.21-one-way-board",
+    "date": "2026-12-11",
+    "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
+    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-offered",
+    "date": "2026-12-11",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "A harder fight the content has is offered on the run's own board beside a plain way, read through the engine with no page, so a player can choose it before the screens draw it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.21-card-words",
+    "date": "2026-12-11",
+    "quote": "my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+    "rule": "A card says what it does in the words a card's face holds, at every tier a run reaches: the budget is the card's, set between the cards the owner accepted and those a looker found too long, never a sentence's.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.card-words"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-seam-shown",
+    "date": "2026-12-11",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "Every seam between two acts plays a scene, read from the content where the pack is written: the ending act's closing, the next act's opening, or on a map a scene on the next act's first row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.act-seams"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-wins-through",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Before any measure is acted on, from the probes stage on, the measuring player wins through the acts the game has at least as often as a measure is read on; a measure read where its measuring player wins too little at the point it reads is untrusted, and says why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.wins-through"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-growth-use",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The measuring player's use of the run's growth is read beside a person's recorded runs of the same build alone, and a player a person out-grows is listed for the stage to read its measures by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.growth-use"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
@@ -4761,6 +4873,56 @@
     "holder": {
       "kind": "stop",
       "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN152",
+    "date": "2026-12-12",
+    "quote": "I had a fight with a Hall moth and it burst the cage. As soon as it did, I was unable to build the cage because it kept going into it, bursting out and reducing my bars, so essentially just soft-locked myself there.",
+    "rule": "A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again from none, and no play ends the fight in the player's favour: no fight can be left in that state.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pen, bars and burst.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.burst-loop-soft-lock",
+      "told": "A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again from none, and no play ends the fight in the player's favour: no fight can be left in that state."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN153",
+    "date": "2026-12-12",
+    "quote": "When a monster gets there, there needs to be a way to deal with monsters that get too scared",
+    "rule": "The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on the screen, that brings a thing back from past its nerve or holds it once it is there.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own things, Fright and pen.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.answer-to-the-too-scared",
+      "told": "The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on the screen, that brings a thing back from past its nerve or holds it once it is there."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN154",
+    "date": "2026-12-12",
+    "quote": "It can be impo. / so essentially just soft-locked myself there.",
+    "rule": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.no-soft-lock",
+      "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
     },
     "proposed": []
   }

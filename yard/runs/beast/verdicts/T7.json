@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-12T04:13:40.698Z",
+  "at": "2026-12-12T04:19:13.168Z",
   "machine": {
     "mechanicsHash": "2c38fa5ee99359ce",
     "contentHash": "667e830b012917bd",
-    "commit": "52d0788230c5",
-    "load": 16.38
+    "commit": "7029e7b9c790",
+    "load": 12.4
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -120,8 +120,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [
         {
@@ -404,8 +404,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "16900 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -421,8 +421,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
@@ -438,8 +438,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "16900 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 148 claims read, 148 held to the engine's step, 0 not, 0 unread"
@@ -455,8 +455,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "evidence": "5036 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
     },
@@ -471,8 +471,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "entries": [
         {
@@ -492,8 +492,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault"
@@ -509,8 +509,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "entries": [],
       "evidence": "535 pages, client build 45e3dc861e31, walker d7224749a7ef; no control under another (advisory: a list, it blocks nothing)"
@@ -526,8 +526,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 535 pages drawn on the shell: 4305 dress parts and 910 lines said over a stage read; 0 pages of a game's own client, which has no frame"
@@ -543,8 +543,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
@@ -560,8 +560,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 995 intent chips and 130 status chips read"
@@ -577,15 +577,15 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
     },
     {
       "check": "screen.harder-way",
-      "state": "fail",
+      "state": "pass",
       "examined": 70,
       "stamp": {
         "player": "none",
@@ -594,47 +594,11 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
-      "faults": [
-        {
-          "code": "screen.harder-pay-undrawn",
-          "path": "run-6a @1024x768",
-          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
-          "row": "B5.24-harder-shown",
-          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
-        },
-        {
-          "code": "screen.harder-pay-undrawn",
-          "path": "run-6a @1280x720",
-          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
-          "row": "B5.24-harder-shown",
-          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
-        },
-        {
-          "code": "screen.harder-pay-undrawn",
-          "path": "run-6a @1440x900",
-          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
-          "row": "B5.24-harder-shown",
-          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
-        },
-        {
-          "code": "screen.harder-pay-undrawn",
-          "path": "run-6a @1920x1080",
-          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
-          "row": "B5.24-harder-shown",
-          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
-        },
-        {
-          "code": "screen.harder-pay-undrawn",
-          "path": "run-6a @2560x1440",
-          "message": "the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)",
-          "row": "B5.24-harder-shown",
-          "fix": "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; 5 faults on 5 pages; 70 pages offer ways on; a harder way on 10 of them"
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 70 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.intro-pictured",
@@ -647,8 +611,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
@@ -664,8 +628,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
@@ -681,8 +645,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (395), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
@@ -698,8 +662,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "7 screens, 3520 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T03:30:03.563Z, client build 45e3dc861e31; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
@@ -715,8 +679,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 4 scenes declared by row; 45 pages play one, 45 of them draw it"
@@ -732,8 +696,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2203 of 26436 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
@@ -749,15 +713,15 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.truth",
-      "state": "fail",
+      "state": "pass",
       "examined": 535,
       "stamp": {
         "player": "none",
@@ -766,432 +730,11 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
-      "faults": [
-        {
-          "code": "screen.truth",
-          "path": "burst @1024x768",
-          "message": "the intent of e1 holds 10 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1024x768",
-          "message": "the intent of e2 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1024x768",
-          "message": "the intent of e3 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1280x720",
-          "message": "the intent of e1 holds 10 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1280x720",
-          "message": "the intent of e2 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1280x720",
-          "message": "the intent of e3 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1440x900",
-          "message": "the intent of e1 holds 10 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1440x900",
-          "message": "the intent of e2 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1440x900",
-          "message": "the intent of e3 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1920x1080",
-          "message": "the intent of e1 holds 10 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1920x1080",
-          "message": "the intent of e2 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @1920x1080",
-          "message": "the intent of e3 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @2560x1440",
-          "message": "the intent of e1 holds 10 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @2560x1440",
-          "message": "the intent of e2 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "burst @2560x1440",
-          "message": "the intent of e3 holds 7 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-light @1024x768",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-light @1280x720",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-light @1440x900",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-light @1920x1080",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-light @2560x1440",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-off @1024x768",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-off @1280x720",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-off @1440x900",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-off @1920x1080",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-off @2560x1440",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-lively @1024x768",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-lively @1280x720",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-lively @1440x900",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-lively @1920x1080",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_chairs-scare-lively @2560x1440",
-          "message": "the intent of e1 holds 4 and draws 6",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-light @1024x768",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-light @1280x720",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-light @1440x900",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-light @1920x1080",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-light @2560x1440",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-off @1024x768",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-off @1280x720",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-off @1440x900",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-off @1920x1080",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-off @2560x1440",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-lively @1024x768",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-lively @1280x720",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-lively @1440x900",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-lively @1920x1080",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_drain-scare-lively @2560x1440",
-          "message": "the intent of e1 holds 2×2 and draws 2×3",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-light @1024x768",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-light @1280x720",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-light @1440x900",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-light @1920x1080",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-light @2560x1440",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-off @1024x768",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-off @1280x720",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-off @1440x900",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-off @1920x1080",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-off @2560x1440",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-lively @1024x768",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-lively @1280x720",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-lively @1440x900",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-lively @1920x1080",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        },
-        {
-          "code": "screen.truth",
-          "path": "encounter-beast_moths-scare-lively @2560x1440",
-          "message": "the intent of e1 holds 3 and draws 5",
-          "row": "L74",
-          "fix": "draw what the state holds; a control takes only a legal action"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; 60 faults on 50 pages; 535 pages: 1355 figures and 2175 controls with an action held to the state; 0 pages whose facts say nothing of the state"
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 410 pages: 915 figures and 1675 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -1204,8 +747,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "entries": [],
       "evidence": "535 pages, client build 45e3dc861e31, walker d7224749a7ef; 0 over their screen's budget (advisory: a list, it blocks nothing)"
@@ -1221,8 +764,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "evidence": "535 pages (107 frames at 5 sizes), client build 45e3dc861e31, walker d7224749a7ef; no fault; 355 fight pages, the most words at rest 25 against 30"
@@ -1238,8 +781,8 @@
         "seeds": "none",
         "mechanicsHash": "2c38fa5ee99359ce",
         "contentHash": "667e830b012917bd",
-        "commit": "52d0788230c5",
-        "load": 16.38
+        "commit": "7029e7b9c790",
+        "load": 12.4
       },
       "faults": [],
       "entries": [
@@ -1785,8 +1328,5 @@
     }
   ],
   "refused": [],
-  "blocking": [
-    "screen.harder-way",
-    "screen.truth"
-  ]
+  "blocking": []
 }

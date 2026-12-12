@@ -173,7 +173,37 @@ export type Words = {
    * "name" (4d item 3: its players read "Rewrite step 2 to 4 of book" in the Ball's tip as a note from the workshop).
    */
   readonly rewriteBy?: "number" | "name";
+  /**
+   * How an intent says a part a run condition stops now (an `if` on a flag or a kit piece, read off the fight's state):
+   * absent or "said", the chassis's, the whole effect and its condition ("gains 35 Guard, 4 Rise and mends 12, unless the
+   * kit holds the bucket"); "stopped", what lands and then what is stopped and why ("gains 35 Guard and 4 Rise. The kit
+   * holds the bucket, which stops “mends 12”."; ask delve T5-unless-held: the King's intent read as if the bucket stopped
+   * all of it).
+   */
+  readonly heldParts?: "said" | "stopped";
+  /**
+   * How the text game says a fight's goal of clearing its room: absent or "both", the chassis's, the room's line and, once
+   * the last are in, the fight-through line beside it; "one", one line at every tier, for a game whose fights are won by
+   * clearing the room alone (its defining module has no second way: mechanic.ts `secondWay`; ask beast T5-clear-line:
+   * "Clear the room and the fight is won." beside "The last of them are in: cage the 3 standing to win the fight.").
+   */
+  readonly goal?: "both" | "one";
+  /**
+   * What the hard setting's junk card says in place of its lasting line (content `hardJunk`), a sentence a person says:
+   * why it is in the deck ("Hard's price: it takes a place in your hand, and nothing plays or removes it."). Absent: its
+   * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
+   */
+  readonly hardJunk?: string;
 };
+
+/** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
+export function pluralOf(noun: string): string {
+  const w = noun.toLowerCase();
+  const before = w.at(-2) ?? "";
+  if (w.endsWith("y") && before !== "" && !"aeiou".includes(before)) return `${noun.slice(0, -1)}ies`;
+  if (["s", "x", "z", "ch", "sh"].some((end) => w.endsWith(end))) return `${noun}es`;
+  return `${noun}s`;
+}
 
 /** A relic by the game's word for one (Words.relic). */
 export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic";

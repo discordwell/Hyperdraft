@@ -4,5 +4,11 @@
     "why": "round 2's gate failed on screen.harder-way, screen.truth, screen.text-size and screen.words-at-rest-fight, each on a harness ask (T7-harder-pay-words, T7-harder-near, T7-moment-truth, T7-fx-words); harness unit HT answered all four on the trunk (849d36baf, 4c46d1b5b, 5dc433953; merged 158c3b960)",
     "at": "2026-12-12T00:57:55.041Z",
     "trunk": "158c3b9608d27a4b2ff363f6789794a26d3e3c56"
+  },
+  {
+    "round": 3,
+    "why": "round 3's gate failed on screen.truth (moment frames) and screen.harder-way (run-6a, a prize room counted as a plain fight), both faults of the checks; both are mended on the trunk with tests (asks T7-moment-truth-gate, T7-harder-each)",
+    "at": "2026-12-12T04:17:22.661Z",
+    "trunk": "5a5714a0cbb90c2f1bb59946d6b65d9f3aadaa48"
   }
 ]

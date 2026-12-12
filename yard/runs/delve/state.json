@@ -372,16 +372,16 @@
     },
     "A1": {
       "status": "running",
-      "round": 1,
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL games/delve/client tests (278.9 s): Test Files 8 failed | 4 passed (12); Tests 115 failed | 257 passed | 1 expected fail (373) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A1.pnpm-game.log))",
       "work": [
         "build"
       ],
-      "run": "wf_6017cb13-392",
-      "started": "2026-12-12T02:24:00.055Z",
-      "progress": "2026-12-12T02:24:00.055Z",
+      "run": "wf_d4c5fd05-5c6",
+      "started": "2026-12-12T06:42:44.582Z",
+      "progress": "2026-12-12T06:42:44.582Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -389,7 +389,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -398,7 +398,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T02:24:00.055Z",
         "cost": null
       },
       "listed": {

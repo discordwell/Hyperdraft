@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
+import { TipButton } from "../ui/Button.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useSnap, useStore } from "./context.tsx";
 
@@ -44,9 +45,9 @@ export function NewRun() {
       {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
-            <button key={v.name} type="button" role="radio" aria-checked={variant === v.name} data-selected={variant === v.name ? "true" : undefined} data-setting={`variant-${v.name}`} onClick={() => setVariant(v.name)}>
+            <TipButton key={v.name} words={{ title: v.title, line: "Play the game as it is tuned this way." }} role="radio" aria-checked={variant === v.name} data-selected={variant === v.name ? "true" : undefined} data-setting={`variant-${v.name}`} onClick={() => setVariant(v.name)}>
               {v.title.toUpperCase()}
-            </button>
+            </TipButton>
           ))}
         </div>
       )}
@@ -63,12 +64,12 @@ export function NewRun() {
         </p>
       )}
       <div className="row" style={{ gap: 10 }}>
-        <button type="button" data-control="back" onClick={() => store.send({ kind: "title" })}>
+        <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
           BACK
-        </button>
-        <button type="button" data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
+        </TipButton>
+        <TipButton words={{ title: "Start", line: `Begin the run on ${DIFFICULTIES.find((d) => d.v === difficulty)!.title}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
           START
-        </button>
+        </TipButton>
       </div>
     </div>
   );

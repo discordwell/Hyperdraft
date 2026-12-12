@@ -537,7 +537,7 @@ export function dropClosedLeads(sim: Sim): void {
 }
 
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
-export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
+export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straightOn?: 120 | 132 | "one"): void {
   const { game, state } = sim;
   const run = state.run;
   const open = run.leads.find((l) => l.lead === lead);
@@ -545,7 +545,7 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   const target = routeCase(leadDef(game.content, lead), route);
   run.leads.splice(run.leads.indexOf(open), 1);
   run.actLog.followed += 1;
-  sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed" });
+  sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed", ...(straightOn === undefined ? {} : { straightOn }) });
   playCase(sim, target, open.soured);
 }
 

@@ -171,8 +171,12 @@ export async function runParts(checkId: string, asked: readonly Part[], rows: Re
   }
   const needsGame = parts.includes("coverage") || parts.includes("consistency");
   const at = (ctx as ArtCtx).refs ?? referencesAt(ctx.gameId);
+  // A batch that adds to the game's kept finals is read with them for the floor of strong colour (ask T7-batch-floor).
+  const finals = parts.includes("vibrancy") ? await gameSource(ctx.gameId) : null;
+  const kept = finals !== null && existsSync(finals.dir) && finals.dir !== batch.dir ? readBatch(finals.dir) : null;
   const report = artCheck({
     batch,
+    kept,
     refs: referencesFor(ctx.gameId, at),
     refsFrom: refsLine(at),
     margin: TARGETS["art.hue-margin"].value / 100,
