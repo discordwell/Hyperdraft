@@ -67,7 +67,10 @@ export type Tagged = { readonly where: Where; readonly tags: readonly string[]; 
  *   standing in the picture: rule 184's leaving, the strikers out of the water); `foe:<id>` for each kind standing in
  *   the fight; with the kit's pieces on a beat's steps (rule 193, the last boss's rite), `rite:<n>` (the open beat's
  *   steps that wear a piece) and `set:<n>` (those filled, each piece set at its mark); `started-by` (a step started with
- *   symbols from flags or a piece, named under its pointer: rules 141, 193);
+ *   symbols from flags or a piece, named under its pointer: rules 141, 193); `stands:<figure>` for each bystander's
+ *   figure (a person's own id, or the pose the stage names: `stands:dot` once Dot is out of the Ragman's vault, loft or
+ *   cage, `stands:dot_vault` while she is in it); `line:<who>` while a line shows (a person's id, `augie`, or an
+ *   enemy's id: Ashworth's face beside his lines at the Ball is `line:ashworth`);
  * - between fights: `screen:office` (the board, drawn as Augie's office) and `leads:<n>`, `tip` (the board holds the hot
  *   tip's elite, open today only: rule 187), `forced:<rule>` (a lead must be followed today: rule 120 or 132),
  *   `find` (a lead's case would give a piece today: rule 190), `last:<case>` (the case the day's close tells), `screen:rest` (the board as a
@@ -106,6 +109,10 @@ export function frameTags(game: Game, obs: Observation, moment: Moment, lastCase
       if (riteOpen.length > 0) tags.push(`rite:${riteOpen.length}`, `set:${riteOpen.filter((x) => x.filled).length}`);
       else if (rite.length > 0) tags.push(`set:${rite.filter((x) => x.filled).length}`);
       if (s.beats.some((b) => b.steps.some((x) => (x.startedBy ?? []).length > 0))) tags.push("started-by");
+      // Her Mark 4d: who stands on which figure (Dot's step-out, C1), and whose line shows (a face beside it: Ashworth's).
+      for (const fig of new Set(s.stage.people.map((p) => (p.figure ?? p.who).replace(/^person\./, "")))) tags.push(`stands:${fig}`);
+      const said = s.stage.line?.who;
+      if (said !== undefined) tags.push(`line:${said.by === "augie" ? "augie" : said.by === "person" ? said.person : said.enemy}`);
       break;
     }
     case "board":

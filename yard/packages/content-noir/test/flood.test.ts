@@ -46,10 +46,10 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
     expect(Object.fromEntries(Object.keys(before).map((k) => [k, before[k]! - after[k]!]))).toEqual({
       "mayor_hale#1": 0, "diver#2": 0, "diver#3": 0, "deep_shift#4": 6, "torpedo#5": 6,
     });
-    // And none of it spent on Block: the Divers' Stand Between gives Hale and the first Diver 12 each, which would hide a
-    // tick that hurt them (a plant of the water naming Hale passed the HP alone, 2026-12-10).
+    // And none of it spent on Block: the Divers' Stand Between gives Hale 12 from each Diver (ruling 10), which would hide
+    // a tick that hurt him (a plant of the water naming Hale passed the HP alone, 2026-12-10).
     expect(Object.fromEntries(enc(s).enemies.map((e) => [`${e.enemy}#${e.uid}`, e.block]))).toEqual({
-      "mayor_hale#1": 12, "diver#2": 12, "diver#3": 0, "deep_shift#4": 0, "torpedo#5": 0,
+      "mayor_hale#1": 24, "diver#2": 0, "diver#3": 0, "deep_shift#4": 0, "torpedo#5": 0,
     });
     // Augie: the Deep Shift's Dig 10, the Torpedo's Spray 3 x 3, the water's 5; Hale opens the gate and the Divers stand between.
     expect(s0.run.hp - s.run.hp).toBe(10 + 9 + 5);

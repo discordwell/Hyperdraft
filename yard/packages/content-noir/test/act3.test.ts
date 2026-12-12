@@ -27,17 +27,27 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
     expect([step.name, step.goals]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 6 }]]);
     expect([0, 2, 5].map((n) => serve(exhibits(n)).placed)).toEqual([0, 2, 3]);
     expect([0, 2, 5].map((n) => serve([...exhibits(n), "lapel_lamp"]).placed)).toEqual([1, 3, 4]);
-    // All seven exhibits and the pin: still 3 from the group, so 4.
+    // All eight exhibits and the pin: still 3 from the group, so 4.
     expect(serve([...BALL_EXHIBITS, "lapel_lamp"]).placed).toBe(4);
   });
 
-  // The split's ruling 9: the plan's eighth exhibit, sal_page, is Act 1's C1's to build; until then the group is seven.
-  it("starts from the seven exhibits Acts 1 and 2 set, each a flag of the game, at 1 each up to 3", () => {
-    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sorkin_tickets", "survey_read"]);
-    for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId], f).toBeDefined();
+  // Story v2 C1 (Her Mark 4d): sal_page, the plan's eighth exhibit, which wave c's ruling 9 left for Act 1's C1.
+  it("starts from the eight exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
+    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read"]);
+    for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId]?.name, f).toBeDefined();
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
     expect(step.startFrom).toEqual([{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }]);
     expect(step.startProgress).toEqual([{ flag: "lapel_lamp", amount: 1 }]);
+  });
+
+  // Story v2 C1 (Her Mark 4d): a run that closed Big Sal (his close sets sal_page, act1-leads.test.ts) starts the papers
+  // one higher while it holds fewer than three other exhibits; with three the cap holds.
+  it("starts one higher for Big Sal's ledger page beside two other exhibits, and no higher beside three", () => {
+    const others = BALL_EXHIBITS.filter((f) => f !== "sal_page");
+    expect(serve(others.slice(0, 2)).placed).toBe(2);
+    expect(serve([...others.slice(0, 2), "sal_page"]).placed).toBe(3);
+    expect(serve(others.slice(0, 3)).placed).toBe(3);
+    expect(serve([...others.slice(0, 3), "sal_page"]).placed).toBe(3);
   });
 
   // Task item 2 and the split's rulings 5 and 7 (the look, "He is alive again"): the built Ball stood the person Hale at

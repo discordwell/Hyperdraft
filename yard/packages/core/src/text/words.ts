@@ -165,6 +165,14 @@ export type Words = {
    * fight's reward: "Before you go down, take one:". Absent: no line (the first game makes no such choice).
    */
   readonly opening?: string;
+  /**
+   * How a Rewrite reads in a step's tip, an intent and a rival's result (rules 44, 45, 142). Absent or "number": the
+   * chassis's "rewrite step 2 to 4 of book", which the anchor's worked examples pin. "name": the step by its own name,
+   * quoted as its tile shows it, and what it turns into or asks now, as a person says it ('"Out the side door" turns
+   * into "Back away from the mirror" (4 of book)', '"The paymaster's book" now asks 6 of lens or book'). Her Mark says
+   * "name" (4d item 3: its players read "Rewrite step 2 to 4 of book" in the Ball's tip as a note from the workshop).
+   */
+  readonly rewriteBy?: "number" | "name";
 };
 
 /** A relic by the game's word for one (Words.relic). */

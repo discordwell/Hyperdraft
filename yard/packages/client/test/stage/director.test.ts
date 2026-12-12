@@ -100,6 +100,34 @@ describe("the director", () => {
     expect(d.fx).toEqual([expect.objectContaining({ kind: "stamp", who: 1, glyph: "shaken" })]);
   });
 
+  // The 4d look, finding 1: live, Dot walked to Augie's back still in her vault bars (or her pigeon loft) once the gate
+  // step filled; a fresh load drew her free, so only a beat played live shows it.
+  it("draws a person a beat repaints in the new painting, the old one fading where it stood", () => {
+    const dot = (drawn: string, x: number): StageScene => ({ ...scene([1]), people: [{ key: "p:dot", who: "dot", drawn, name: "Dot", feet: { x, y: 300 }, height: 150, clip: null, face: null }] });
+    const d = new Director(env);
+    d.place(dot("dot_vault", 120), 0);
+    expect(d.rigs.get("p:dot")!.id).toBe("dot_vault");
+    d.place(dot("dot", 60), 1000);
+    expect(d.rigs.get("p:dot")!.id).toBe("dot");
+    const drawn = (t: number) => [...d.rigs.values()].filter((r) => r.kind === "person").map((r) => ({ id: r.id, alpha: sample(r, t, { now: 0, reduced: false, drunk: 0 }).alpha }));
+    // She comes on in the new painting where the old stood and walks on; the bars fade where they stood.
+    expect(sample(d.rigs.get("p:dot")!, 1000, { now: 0, reduced: false, drunk: 0 }).x).toBeCloseTo(120, 0);
+    const mid = drawn(1000 + beat.enter);
+    expect(mid.find((f) => f.id === "dot")!.alpha).toBeCloseTo(1, 3);
+    expect(mid.find((f) => f.id === "dot_vault")!.alpha).toBeLessThan(1);
+    d.prune(1000 + beat.exit);
+    expect(drawn(1000 + beat.exit).map((f) => f.id)).toEqual(["dot"]);
+    // Placed again in the same painting, nothing changes.
+    d.place(dot("dot", 60), 3000);
+    expect([...d.rigs.values()].filter((r) => r.kind === "person").map((r) => r.id)).toEqual(["dot"]);
+    // With reduced motion the new painting is simply there.
+    const calm = new Director(env);
+    calm.reduced = true;
+    calm.place(dot("dot_loft", 700), 0);
+    calm.place(dot("dot", 60), 1000);
+    expect([...calm.rigs.values()].filter((r) => r.kind === "person").map((r) => r.id)).toEqual(["dot"]);
+  });
+
   it("sways Augie's idle at Drunk 3 or more (SPEC §8.2), and never under reduced motion", () => {
     const d = new Director(env);
     d.place(scene([]), 0);

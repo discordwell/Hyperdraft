@@ -1915,7 +1915,7 @@
    "key": "plan:STORY.md §5.2 [Day 9]",
    "old": "Hale wants the strike broken before the vote.",
    "new": null,
-   "why": "Replaced: the same line sits on content.flags[dunne_paying].meaning, which the plan renames strike_broken."
+   "why": "said by key content.flags[strike_broken].meaning, whose first sentence it is since Her Mark 4d (item 2); one string for one thing. Before: Replaced: the same line sits on content.flags[dunne_paying].meaning, which the plan renames strike_broken."
   },
   {
    "key": "plan:STORY.md §5.2 [Opening (30 words)]",
@@ -2340,26 +2340,44 @@
   {
    "key": "content.flags[strike_broken].meaning",
    "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
-   "new": "One more man joins every case.",
-   "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
+   "new": "Hale wants the strike broken before the vote. One more man joins every case.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: as a clause after «if» the meaning said what the day changes, not what happened («if one more man joins every case»), so it says first what happened, the plan's day-9 line (STORY.md 5.2; plan:STORY.md §5.2 [Day 9] said it sat here, and now it does), then what it changes, as day 5 and Acts 1 and 3 say theirs; a condition reads «if Hale wants the strike broken before the vote». Before: Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
   },
   {
    "key": "content.flags[survey_read].meaning",
    "old": "Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station.",
+   "new": "You found Walt Pacek's reports.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found Walt Pacek's reports»; a thing's name there read «if Walt Pacek's reports», no sentence. The name this entry held is the flag's name now (content.flags[survey_read].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): the reader: shorten the Casebook's entries to the names alone. Every report is on Number Nine."
+  },
+  {
+   "key": "content.flags[survey_read].name",
+   "old": null,
    "new": "Walt Pacek's reports",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader: shorten the Casebook's entries to the names alone. Every report is on Number Nine."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.flags[payroll_figure].meaning",
    "old": "Augie knows the dig's payroll figure from Coyle's bookkeeper.",
+   "new": "You found out what the special police are paid.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found out what the special police are paid» (Rosa's close says the figure); a thing's name there read «if the special police's pay», no sentence. The name this entry held is the flag's name now (content.flags[payroll_figure].name). Before: An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure."
+  },
+  {
+   "key": "content.flags[payroll_figure].name",
+   "old": null,
    "new": "The special police's pay",
-   "why": "An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.flags[plates_read].meaning",
    "old": "Augie has read Ostrow's plates of Section Four.",
+   "new": "You kept Ostrow's plates.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you kept Ostrow's plates» (Ostrow's close: «You keep the plates.»); a thing's name there read «if Ostrow's plates», no sentence. The name this entry held is the flag's name now (content.flags[plates_read].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); Ostrow's name is under his portrait in Glass Plates."
+  },
+  {
+   "key": "content.flags[plates_read].name",
+   "old": null,
    "new": "Ostrow's plates",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); Ostrow's name is under his portrait in Glass Plates."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.flags[cave_in_unanswered].meaning",
@@ -2370,8 +2388,14 @@
   {
    "key": "content.flags[lapel_lamp].meaning",
    "old": "Augie picked up a brass lamp pin under the union hall's seats.",
+   "new": "You found a brass lamp pin under the seats at the union hall.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found a brass lamp pin under the seats at the union hall» (the optional step The pin under the seats, in the scene The Union Hall); a thing's name there read «if a brass lamp pin», no sentence. The name this entry held is the flag's name now (content.flags[lapel_lamp].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was."
+  },
+  {
+   "key": "content.flags[lapel_lamp].name",
+   "old": null,
    "new": "A brass lamp pin",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the step The pin under the seats says where it was."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.leads[a2_10_last_call_at_the_gilded_bell].title",
@@ -2454,14 +2478,26 @@
   {
    "key": "content.flags[hill_signed].meaning",
    "old": null,
+   "new": "You found C. Ashworth's signature in the deposit books.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you found C. Ashworth's signature in the deposit books» (the step The deposit books); a thing's name there read «if C. Ashworth's signature», no sentence. The name this entry held is the flag's name now (content.flags[hill_signed].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed."
+  },
+  {
+   "key": "content.flags[hill_signed].name",
+   "old": null,
    "new": "C. Ashworth's signature",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader); the deposit book drawn in the close shows where it was signed."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.flags[coyle_pages].meaning",
    "old": null,
+   "new": "You pulled Coyle's payroll pages out of his furnace.",
+   "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you pulled Coyle's payroll pages out of his furnace» (the step The pages that haven't burned, at Coyle's Furnace); a thing's name there read «if Coyle's payroll pages», no sentence. The name this entry held is the flag's name now (content.flags[coyle_pages].name). Before: Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader)."
+  },
+  {
+   "key": "content.flags[coyle_pages].name",
+   "old": null,
    "new": "Coyle's payroll pages",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): shortened to the name (the reader)."
+   "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
   },
   {
    "key": "content.flags[walt_home].meaning",

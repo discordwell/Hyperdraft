@@ -11,7 +11,7 @@ import { WordsOn } from "./SetWords.tsx";
 /** What the front page says: its headline (a line and an optional smaller second) and an optional smaller line under it. */
 export type LedgerPage = { readonly headline: readonly [string] | readonly [string, string]; readonly below: string | null };
 
-/** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (as built; K7 moves it later). */
+/** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. */
 export const LEDGER_PAGES = {
   "2-closing": { headline: ["MAYOR LOST IN MINE FLOOD", "GORSKI ELECTED"], below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
   ending: { headline: ["ASHWORTH TRUST CLOSES ITS DOORS", "ALDERMAN ASHWORTH MISSING"], below: null },

@@ -3,12 +3,15 @@
 // content: every fight the game marks harder (its elite tier, the game's own word for it) pays more than every plain
 // fight of its act, by the rewards as data (packages/sim/src/fight-pay.ts): more of something a player sees on the
 // reward screen or spends (a relic, a card choice, a take of rares, a named thing, gold where the run has a shop), and
-// less of none. A rarer card offer alone is odds, not pay a player sees: three cards are offered either way.
+// less of none. A rarer card offer alone is odds, not pay a player sees: three cards are offered either way. A named
+// thing is one of a kind, at the fight its story puts it: a plain fight that hands one out does not make a harder
+// fight pay less (sim fight-pay.ts `ONE_OF_A_KIND`; the maintainer's ruling, 2026-12-11, for the owner to overrule).
 //
 // What a module pays in its own run resource as a fight closes (ore, say) is counted where the module says it as data
 // (core `Mechanic.pays`; ask T7-pay-module).
 //
-// What it cannot see: a module's pay the module does not say, whether the module's close pays what it says (the
+// What it cannot see: whether a plain fight's named thing is worth more to a run than all a harder fight pays, a
+// module's pay the module does not say, whether the module's close pays what it says (the
 // game's own test holds that), and what an optional step pays (that is `story.optional-step-pays`).
 
 import type { Check, Fault, Verdict } from "../types.ts";

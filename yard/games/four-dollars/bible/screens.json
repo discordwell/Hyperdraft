@@ -1,0 +1,94 @@
+{
+  "marks": [
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Title and character select",
+      "mark": "changed",
+      "why": "One detective, Augie Sloane, so no character select and no Ascension. The title is the game's name, place and year, with NEW RUN, CONTINUE, TUTORIAL, THE LAST RUN, WIKI, SETTINGS and CREDITS; the new-run screen picks Regular or Hard and shows what a run starts with: 70 HP, 99 gold and the deck."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Neow (run start)",
+      "mark": "absent",
+      "why": "No blessing and no choice before the first fight. A run opens on Ida bringing Augie her paper (once a profile) and goes straight to day 1's case; every run starts with the same HP, gold and deck."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Map",
+      "mark": "changed",
+      "why": "The city of Harrow, not a tower: each pin is a lead to a case, and one is followed a day for the act's twelve days. A lead shows its days left and its pay before it is followed; a red ring marks one that pays a relic, and a red string joins two pins that lead to one case. Leads arrive in the office, drawn, and the boss's case is day 12."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Top bar (every screen)",
+      "mark": "ours",
+      "why": "The run bar: the day of twelve, HP, gold, the deck, the relics, the Casebook (what you have learned and the open leads), the log and the menu; in Act 3 the kit's four slots. Each opens or explains itself under the pointer. No act and no difficulty on it."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat",
+      "mark": "changed",
+      "why": "A fight is a case: its steps are filled with the symbols of cards spent instead of played, and it closes when they fill, or by beating everyone where the case allows it. Intents show what each enemy will do; a rival's red track shows what happens if it fills first; statuses sit under each body. No timer; the log is one key away."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Card reward",
+      "mark": "ours",
+      "why": "Pick one of three or skip. An elite's take offers a power first and a boss's only rares; the chance of a rare rises until one is seen."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Combat rewards",
+      "mark": "changed",
+      "why": "A receipt as the case closes: the heal (5 HP, 3 on Hard), its gold, what the optional step paid, then the card reward, and an elite's choice of two relics. In Act 3 a case adds a find for the kit, taken or left."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Rest site",
+      "mark": "changed",
+      "why": "Days off in the office, each taking one of the act's days and one of its four days off, earned by following a lead: Rest heals 30% of max HP, Study upgrades two cards, and the shop sells. Looking is free until something is taken."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Merchant",
+      "mark": "changed",
+      "why": "The shop is a day off: six cards, three relics, one at half price, and a card removed for 75 gold, 25 more each time. Looking and leaving are free."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Event (? room)",
+      "mark": "changed",
+      "why": "No rooms of choices: every pin is a case. What an event offers, a gain for a cost told in a short scene, is a case's optional step, which pays when filled, and the lead card's one short speech tells the case before it is followed."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Treasure",
+      "mark": "absent",
+      "why": "No chests. Cases pay gold and cards, a red-ringed lead pays a relic, and in Act 3 each case gives a find for the kit."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Boss relic choice",
+      "mark": "ours",
+      "why": "After the Act 1 and Act 2 bosses, one of three boss relics, then a card from three rares. Act 3's boss ends the run."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Deck view",
+      "mark": "ours",
+      "why": "The whole deck from the run bar, every card with its text."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Death and victory",
+      "mark": "changed",
+      "why": "No score. A lost run goes to Room 9, where Strand takes Augie's statement in one scene, then to the summary, the run's days in a row with the last one struck through. A won run plays the ending's cutscene, then the same summary. It ends on NEW RUN, AGAIN, FROM THE TOP or TITLE."
+    },
+    {
+      "table": "yard/harness/reference/parity.json",
+      "screen": "Run history and compendium",
+      "mark": "changed",
+      "why": "The title opens the last run's summary, and every run is recorded, as a notice says on a profile's first run. The wiki is the compendium: every card, relic, enemy and case, and the rules."
+    }
+  ]
+}

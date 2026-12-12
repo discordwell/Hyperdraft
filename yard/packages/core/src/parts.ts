@@ -55,6 +55,8 @@ export type PartView =
   | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
+  /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
+  | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
   | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
@@ -168,8 +170,11 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
       return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
     }
-    case "gainBlock":
-      return { part: "block", amount: selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount), to: op.target.sel === "self" ? "self" : "left" };
+    case "gainBlock": {
+      const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
+      if (op.target.sel === "named") return { part: "block", amount, to: "named", enemy: op.target.enemy, name: op.target.cast ?? enemyDef(es.game.content, op.target.enemy).name };
+      return { part: "block", amount, to: op.target.sel === "self" ? "self" : "left" };
+    }
     case "mend": {
       // What lands at the state its actor comes to act in: each named enemy's mend, short of its max HP.
       const n = Math.max(0, evalAmount(es, op.amount, ctx));

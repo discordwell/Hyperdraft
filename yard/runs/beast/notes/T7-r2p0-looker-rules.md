@@ -1,0 +1,22 @@
+# T7 r2 p0 looker-rules: notes
+
+- 2026-12-11: started. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r2/p0/looker-rules.
+- Late notes read at start: LN6-LN44, LN115, LN116, LN119 (LN119 added after launch: call told once, intro screen 3; first row's scene does not repeat it).
+- Built copy of lane dist (5977ef64) served on 4961 from scratch; driver on 4962. Run 1 Regular 1440x900: cover ok; intro 3 screens; then scene:1/scene:2 call repeated (LN119, T7-call-twice) -> 5 screens before fight; wording 'Right, everybody back in.' vs 'Right. Everybody back in.'
+- Fight 1 (drain hands x2 + moth) won T3 at 1440. Forecast matched press. Shaken chip appears only after press (tooltip explains). Drain Hands 1 tooltip omits its Shaken while Riled reason given (10 shown; 9+5 then x0.75).
+- Way-in line split over three turns as fragments: "There are grey hands coming up" / "out of the drain in my floor," / "and they're feeling for ankles." (B5.21). Same in Laundry.
+- Disc tooltip covers the caged moth during the press at 1440 (pointer stays on disc after click).
+- Reward page way-out line shown. Room for One More taken -> in next fight's hand (reward changes next fight: ok).
+- Scene stand-ins: Nan and Ruth drawn as code trapezoids, Beast as a code doll, while char.trader.idle, char.keeper.idle, char.player.host finals exist (packet 7: host pose is for plan, home, scenes). Plan shows Beast idle, not host.
+- Plan: wide rooms row 6/10 unnamed (packet 4); boss page by stair absent; hard room pay (trophy) only in tooltip (B5.24).
+- 1024x768 hand of six: "Room for One More" title clipped (sh54/ch41, overflow hidden) -> "ROOM FOR ONE"; "Surprise!" broken "SURPRI/SE!" (overflow-wrap anywhere). L140.
+- Save + reload + CONTINUE resumes (fight with Director/Ruth scene).
+- Late notes reread: unchanged (LN6-44, 115, 116, 119).
+- Hooks page (index.html?variant=as-decided&hooks=1) + frames: run-7c, reward-trophy (two trophies, then a card: pays both), shop @1024 (no clipping found), boss played by mouse to a loss, ending-won.
+- Boss attack pose plays ~1 frame. Thousand eyes attack: eyes half-lidded; Counting Man attack face droopy/sleepy (LN28 dreadful?).
+- Lost ending: grinning code doll in cage although char.player.defeat (sulking) exists; code comment says sulking.
+- Won ending: only first line of a1-close; panel.act1_close (painted) not drawn; LN19 exchange of the close dropped; no act1 close in final/gloss/scenes.
+- Hard run @1024: "HELLO, EVERYB/ODY!" broken in the hand (shop mend 21 did not reach the hand). Dead Air tooltip "Can never be removed." (ask T7-junk-words).
+- Run log replays: sim:runlog 1 run, 37 decisions, 0 refused.
+- Browser and server closed.
+- Report written: results/T7/r2/p0/looker-rules.md. Final late-notes read: 42 rows, LN6-LN44, LN115, LN116, LN119; none added.

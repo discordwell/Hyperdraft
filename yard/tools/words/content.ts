@@ -387,7 +387,10 @@ export function walkNames(ctx: Ctx): void {
   }
   // A person's act is the one act whose cases they stand or speak in; a flag's, the one act whose content sets it.
   for (const p of Object.values(content.people)) row({ key: `content.people[${p.id}].name`, text: p.name, kind: "person name", screen: "a bystander or a voice in a fight, its name", who: null, when: "in the cases they stand in", picture: ctx.pics.of(`bust/${p.id}`), act: actOf(people.get(p.id) ?? []) });
+  // A flag that is a thing the run holds (an exhibit) has a name (Her Mark 4d, item 2): the Ball's Serve the papers
+  // names it under the pointer, and the wiki and a reward's text give it by name; its meaning stays the sentence.
   for (const f of Object.values(content.flags)) row({ key: `content.flags[${f.id}].meaning`, text: f.meaning, kind: "tooltip", screen: "the Casebook and the leads and cases that read the flag", who: null, when: "once the flag is set, or on a lead that reads it", picture: null, act: actOf(flagsBy.get(f.id) ?? []) });
+  for (const f of Object.values(content.flags)) if (f.name !== undefined) row({ key: `content.flags[${f.id}].name`, text: f.name, kind: "label", screen: "a thing the run holds, by name: under the pointer on the step it starts, in the wiki and the text of what gives it", who: null, when: "once the flag is set, or on a step it starts", picture: null, act: actOf(flagsBy.get(f.id) ?? []) });
   for (const [k, v] of Object.entries(noirWords)) {
     if (typeof v === "string") row({ key: `noirWords.${k}`, text: v, kind: "log line", screen: "the log and the prompts, a word core's sentences use", who: null, when: "in the log and on buttons", picture: null, act: null });
     else for (const [k2, v2] of Object.entries(v as Readonly<Record<string, string>>)) row({ key: `noirWords.${k}.${k2}`, text: v2, kind: "log line", screen: "the log and the prompts, a word core's sentences use", who: null, when: "in the log and on buttons", picture: null, act: null });

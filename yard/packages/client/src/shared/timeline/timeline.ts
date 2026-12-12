@@ -78,6 +78,8 @@ type LayoutState = {
   played: { from: number | null; need: number } | null;
   /** The game's statuses (TimelineOptions.statuses). */
   readonly statuses: StatusTable;
+  /** Inside a fight's start that goes on to fill a step that speaks or open a beat (TimingCtx.startMoves). */
+  startMoves: boolean;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -94,7 +96,7 @@ function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
 }
 
 function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
-  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within, actor, weight: s.weight });
+  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within, actor, weight: s.weight, startMoves: s.startMoves });
   // Augie's first blow of a play waits for his dash to the man it strikes (the join's look, defect 2).
   const p = s.played;
   if (p !== null && p.from !== null && p.need > 0 && e.e === "hit" && e.attack && e.target.unit === "enemy") {
@@ -138,6 +140,11 @@ function firstVictim(entries: readonly LogEntry[]): number | null {
   return null;
 }
 
+/** Whether a fight's start fills a step that speaks or opens a beat, nested blocks included (its triggers'). */
+function movesOn(entries: readonly LogEntry[]): boolean {
+  return entries.some((x) => ("block" in x ? movesOn(x.children) : x.e === "beatOpened" || (x.e === "stepFilled" && x.line !== undefined)));
+}
+
 /** Whether an act strikes Augie: an attack's hit on him anywhere inside it. */
 function strikesPlayer(entries: readonly LogEntry[]): boolean {
   return entries.some((x) => ("block" in x ? strikesPlayer(x.children) : x.e === "hit" && x.attack && x.target.unit === "player"));
@@ -158,6 +165,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
     s.played = { from: null, need: victim === null ? 0 : Math.max(0, s.dash(victim)) };
   }
   s.stepped += step;
+  if (b.block === "encounterStart") s.startMoves = movesOn(b.children);
   const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
   const start = s.t;
   s.prev = null;
@@ -190,6 +198,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   s.afterHit = false;
   push(s, { t: "block", block: b.block, label: b.label, edge: "end", within, actor: own }, end, 0);
   if (b.block === "play") s.played = outerPlay;
+  if (b.block === "encounterStart") s.startMoves = false;
 }
 
 function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
@@ -205,7 +214,7 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
@@ -330,6 +339,19 @@ export class Timeline {
     this.deliverUntil(0, false);
     const id = this.id;
     this.clock.loop(() => this.frame(id));
+  }
+
+  /**
+   * Plays `head`, the first part of `replay`'s events, at once, and returns `rest` as a replay of its own that ends where
+   * `replay` ends, to play later: a fight that starts behind rule 186's seam is seen starting once the seam ends (the 4d
+   * look, finding 2: the Ball's start, Head Start serving the papers, had played under the cutscenes).
+   */
+  foldHead(replay: Replay, head: readonly EventBlock[], rest: readonly EventBlock[]): Replay {
+    if (this.running) this.finish();
+    const laid = layoutReplay(this.presented, head, [], "instant", [], undefined, undefined, undefined, undefined, this.statuses);
+    this.play({ ...replay, events: head, expected: laid.cues.at(-1)?.view ?? this.presented });
+    this.finish();
+    return { events: rest, expected: replay.expected, kind: replay.kind };
   }
 
   /** A press during a replay: the first plays the rest at 4 times speed, the second jumps to the end (SPEC §6.10). */

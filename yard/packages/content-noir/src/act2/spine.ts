@@ -212,7 +212,7 @@ export const sluiceGateNine: CaseDef = {
   place: vault,
   opening: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Come on in, Mr. Sloane. The water's fine." },
   people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.12 }, until: GET_THE_MEN_OUT }],
-  // The Divers stand right of Hale, each keeping Block on the man at his left.
+  // The Divers stand right of Hale, each keeping Block on him (Stand Between).
   enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],
   waves: [
     wave([slot(DEEP_SHIFT)], 3),

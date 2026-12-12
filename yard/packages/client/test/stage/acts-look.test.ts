@@ -71,6 +71,45 @@ describe("the flood's level", () => {
   });
 });
 
+// Her Mark 4d (item 5; act2.read.md screen 435): Sluice Gate Nine's first frame shows "Dunne's green hat turning by the
+// open valve wheel, and no Dunne". No painting has it, so the stage lays a stand-in drawn in code on the water by the
+// wheel, its waterline at the surface as the water rises and falls, left of every spot Augie works there.
+describe("Dunne's hat", () => {
+  const input = (filled: number, plateKey = "bg/case/sluice_gate_nine") =>
+    ({
+      layout: { picture: { x: 0, y: 0, w: 1440, h: 810 }, floor: 600 },
+      enc: { meter: { name: "The water rises", filled, size: 3 }, scene: { name: "Black Water" }, turn: 1 },
+      act: 2,
+      plateKey,
+      mirror: false,
+      dark: false,
+      ways: [],
+      people: [],
+      augieHeight: 340,
+    }) as unknown as LookInput;
+
+  it("floats on the water by the open wheel, rising and falling with it", () => {
+    for (const n of [0, 1, 2, 3]) {
+      const look = lookOf(input(n));
+      expect(look.props.map((p) => p.key), `meter ${n}`).toEqual(["fx/dunnes_hat"]);
+      expect(look.props[0]!.y).toBe(look.level!.top);
+      // By the wheel (content's subject at 0.05), clear of Augie's lunge at it: his back foot reaches about 0.06.
+      expect(look.props[0]!.x / 1440).toBeLessThan(0.05);
+      expect(look.props[0]!.x + look.props[0]!.w / 2).toBeLessThan(0.055 * 1440);
+    }
+    // On no other plate.
+    expect(lookOf(input(1, "bg/case/section_four")).props).toEqual([]);
+  });
+
+  it("is drawn in code until the art run paints it, its key the art run's", async () => {
+    const { catalogRow, initAssets, resolveAsset } = await import("../../src/shared/assets/resolve.ts");
+    const { noir } = await import("@yard/content-noir");
+    await initAssets(noir.content, async () => null, async () => null);
+    expect(catalogRow("fx/dunnes_hat")).toMatchObject({ kind: "fx", file: "fx.dunnes_hat", act: 2 });
+    expect(resolveAsset("fx/dunnes_hat", 2)).toMatchObject({ status: "drawn" });
+  });
+});
+
 // Her Mark 4c (K4, rule 193): at the Ashworth House each of the rite's steps, as it fills, sets its piece on the floor
 // at its mark, so the run's rite stands assembled before the glass opens; none in the reverse shot behind the glass.
 describe("the rite's pieces", () => {

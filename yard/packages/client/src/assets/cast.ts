@@ -27,8 +27,8 @@ export const PEOPLE = [
  * Everyone else who speaks a line, with a bust of their own (art top-up 2, 2026-12-05: the landlady, the drifter and the
  * five voices), so every line shows its speaker's face; in the order the art paints them (tools/art/people.ts).
  */
-// Act 3's Alderman Ashworth speaks as a person at the Ball (Her Mark 4c, C8): his face is cut from his figure until his
-// bust is painted.
+// Act 3's Alderman Ashworth speaks as a person at the Ball (Her Mark 4c, C8): his face is cut from his lectern figure
+// until his bust is painted (heads.ts PERSON_FACE_FIGURE; Her Mark 4d, item 1).
 export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow", "dunne", "ashworth"] as const;
 export type PersonId = (typeof PEOPLE)[number];
 export type SpeakerId = (typeof SPEAKERS)[number];
@@ -41,24 +41,35 @@ export type SpeakerId = (typeof SPEAKERS)[number];
 // Act 2's (Her Mark 4b, W13): Strand and the company guard at Section Four's gate, Nell at the cage, Dunne on the rally's
 // floor, the strikers waist-deep at the sluice gate, and the strikers' coffee urn on the scabs' wagon, a thing (it stands
 // still: stage/rig.ts STILL).
-// Act 3's (Her Mark 4c, W13): Ashworth (at the Ball on his lectern figure, ALT_FIGURES), the mayor's portrait in crepe and
-// the black candle (things: they stand still), the laundry truck's own driver and the marked man on the Last Car.
-export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman", "strand", "nell", "dunne", "strikers", "company_guard", "coffee_wagon", "ashworth", "hale_crepe", "laundry_driver", "marked_man", "black_candle"] as const;
+// Act 3's (Her Mark 4c, W13): the mayor's portrait in crepe and the black candle (things: they stand still), the laundry
+// truck's own driver and the marked man on the Last Car.
+// One person, one look (story v2 C12; Her Mark 4d): a person the stage stands only on a pose keeps no figure of their
+// own that nothing draws. Alderman Ashworth stands at the Ball's lectern (his face is cut from that figure) and Matt
+// Gorski in the rally's chair (his face is his bust), so `person.ashworth` and `person.chairman` left this list; the old
+// miner's own figure is the painting he stands on, `person.old_miner` (FIGURE_FILE).
+export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "inspector", "men_in_the_forms", "hale", "foreman", "strand", "nell", "dunne", "strikers", "company_guard", "coffee_wagon", "hale_crepe", "laundry_driver", "marked_man", "black_candle", "old_sandhog"] as const;
+
+/**
+ * A person whose own figure is painted under another name (story v2 C12, its table: "the old miner ... his own figure,
+ * `person.old_miner`"): content's old miner keeps the id `old_sandhog` from when he was the old sandhog, and stands on
+ * the old miner's painting. The old sandhog's painting, which his row showed until Her Mark 4d, is drawn no more.
+ */
+export const FIGURE_FILE: Readonly<Partial<Record<(typeof FIGURES)[number], string>>> = { old_sandhog: "old_miner" };
 // Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight; the county clerk asks the
 // plaintiff's name in Act 3's opening (story v3 7.3), his hand at the barred window, and stands in no fight.
 export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "shift_boss", "ida", "clerk"] as const;
 
 /**
  * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk
- * (run-whole R2, R12: Benny at the Bell's front door, the old sandhog at the picket line, the trapped sandhog in Section
- * Four): person id to that enemy. A row shows its own `person.<id>` first (resolve.ts), so since art top-up 4 (the late
- * notes, 2026-12-07 22:55) the two sandhogs stand as their own paintings, and Benny, painted as no person, as Benny
- * Lusk's. The art tools make no job for these.
+ * (run-whole R2, R12: Benny at the Bell's front door, the trapped sandhog in Section Four): person id to that enemy. A row
+ * shows its own `person.<id>` first (resolve.ts), so since art top-up 4 (the late notes, 2026-12-07 22:55) the trapped
+ * sandhog stands as his own painting, and Benny, painted as no person, as Benny Lusk's. The art tools make no job for
+ * these. The old miner stands as his own figure since Her Mark 4d (FIGURES, FIGURE_FILE).
  */
-export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", old_sandhog: "sandhog", trapped_sandhog: "sandhog" };
+export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", trapped_sandhog: "sandhog" };
 
 /** Which way a person drawn as an enemy faces in their own painting (the finals' manifest `people[<id>].facing`). */
-export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { old_sandhog: "right", trapped_sandhog: "left" };
+export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { trapped_sandhog: "left" };
 
 /** People painted into their plate: placed, never drawn. None since art top-up 4 painted the trapped sandhog (lying pinned, height 0.21). */
 export const PAINTED_IN: readonly string[] = [];
@@ -70,6 +81,19 @@ export const PAINTED_IN: readonly string[] = [];
  * boss's dais went with it (C10).
  */
 export const ALT_FIGURES = ["landlady_word", "dot_vault", "dot_cage", "dot_loft", "chairman_seated", "dot_clerk", "old_miner", "ashworth_lectern", "dot_ledgers"] as const;
+
+/** Whose pose each alternate figure is (content's person id): one person, one look and the poses of it (story v2 C12). */
+export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number]]: string } = {
+  landlady_word: "landlady",
+  dot_vault: "dot",
+  dot_cage: "dot",
+  dot_loft: "dot",
+  chairman_seated: "chairman",
+  dot_clerk: "dot",
+  old_miner: "old_sandhog",
+  ashworth_lectern: "ashworth",
+  dot_ledgers: "dot",
+};
 
 /**
  * A cast enemy painted standing as a person while its wave waits (Her Mark 4c, W13; the split's ruling 14): the

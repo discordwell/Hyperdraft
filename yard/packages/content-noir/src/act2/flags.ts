@@ -18,14 +18,18 @@ export const HILL_SIGNED = flagId("hill_signed");
 /** Set as Coyle's Furnace closes (story v2 C6); an exhibit the Ball reads (C8, Act 3). */
 export const COYLE_PAGES = flagId("coyle_pages");
 
+// An exhibit (a thing the run holds, read at the Ball or at Sluice Gate Nine) has a name beside its meaning (Her Mark
+// 4d, item 2): the name is what the step it starts shows under the pointer, and the meaning a sentence said to you, which
+// a condition reads as its clause ("if you kept Ostrow's plates"). A calendar flag says what happened, then what it
+// changes.
 export const act2Flags: readonly FlagDef[] = [
   { id: SPECIAL_POLICE, meaning: "The company has hired gunmen as special police. One more man joins every case." },
-  { id: STRIKE_BROKEN, meaning: "One more man joins every case." },
-  { id: SURVEY_READ, meaning: "Walt Pacek's reports" },
-  { id: PAYROLL_FIGURE, meaning: "The special police's pay" },
-  { id: PLATES_READ, meaning: "Ostrow's plates" },
-  { id: LAPEL_LAMP, meaning: "A brass lamp pin" },
+  { id: STRIKE_BROKEN, meaning: "Hale wants the strike broken before the vote. One more man joins every case." },
+  { id: SURVEY_READ, name: "Walt Pacek's reports", meaning: "You found Walt Pacek's reports." },
+  { id: PAYROLL_FIGURE, name: "The special police's pay", meaning: "You found out what the special police are paid." },
+  { id: PLATES_READ, name: "Ostrow's plates", meaning: "You kept Ostrow's plates." },
+  { id: LAPEL_LAMP, name: "A brass lamp pin", meaning: "You found a brass lamp pin under the seats at the union hall." },
   { id: WALT_HOME, meaning: "Walt Pacek is home." },
-  { id: HILL_SIGNED, meaning: "C. Ashworth's signature" },
-  { id: COYLE_PAGES, meaning: "Coyle's payroll pages" },
+  { id: HILL_SIGNED, name: "C. Ashworth's signature", meaning: "You found C. Ashworth's signature in the deposit books." },
+  { id: COYLE_PAGES, name: "Coyle's payroll pages", meaning: "You pulled Coyle's payroll pages out of his furnace." },
 ];

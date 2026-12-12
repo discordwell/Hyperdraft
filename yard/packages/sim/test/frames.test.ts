@@ -84,6 +84,21 @@ describe("frames", () => {
     }
   }, 60_000);
 
+  // Her Mark 4d. C1: Dot stands on the Ragman's vault figure until the vault door fills, then on her own behind Augie
+  // (`stands:<figure>`); item 1: whose line shows (`line:<who>`), the Ball's opening Ashworth's, his face beside it.
+  it("tags who stands on which figure, Dot out of the vault from its second beat, and whose line shows", () => {
+    const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_301, difficulty: "regular", at: 0, case: "sorkins_vault" };
+    const scanned = scanRuns(noir, [w]);
+    expect(scanned.length).toBeGreaterThan(3);
+    const beat = (t: (typeof scanned)[number]) => Number(t.tags.find((x) => x.startsWith("beat:"))!.slice(5));
+    for (const t of scanned.filter((x) => x.tags.includes("case:sorkins_vault"))) expect(t.tags, t.where.at.toString()).toContain(beat(t) === 1 ? "stands:dot_vault" : "stands:dot");
+    expect(scanned.some((t) => beat(t) > 1), "the vault door filled").toBe(true);
+    // The Ragman's opening as the fight starts: his line, from where he waits.
+    expect(scanned[0]!.tags).toContain("line:ragman");
+    const ball = scanRuns(noir, [{ kind: "encounter", skill: "greedy", seed: 7_600_302, difficulty: "regular", at: 0, case: "the_civic_improvement_ball" }]);
+    expect(ball[0]!.tags).toEqual(expect.arrayContaining(["line:ashworth", "stands:ashworth_lectern"]));
+  }, 60_000);
+
   it("takes the very states a scan tagged", () => {
     const scanned = scanRuns(noir, [greedy]);
     const wanted = scanned.filter((_, i) => i % 17 === 5).map((t) => t.where);

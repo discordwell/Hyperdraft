@@ -1386,7 +1386,7 @@
 
 ## 114. The close
 
-*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; in front, the Ragman dying and laughing, the book off his wrist in Augie's hand, Dot out of the cage on her own feet, not taking his hand; the Ragman's portrait beside the words.*
+*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; the Ragman's portrait beside the words.*
 
 > You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 
