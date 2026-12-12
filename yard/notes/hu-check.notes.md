@@ -54,3 +54,22 @@ The checker's and merger's progress, appended as it goes.
   (the looker's player and one 5 times as wide still going at turn 100, a board that comes back every 2 turns); the
   measuring player's 200 runs pass with slow fights listed. Cost: about 1.5 h on one worker (the 200 runs about 0.5 h;
   the four named walks, Cell Nine's 2,783 s at B's reading the most).
+- Item 1 plant (scratch tools/item1-plant.test.ts, run in harness/test/stage and removed): a client importing
+  tools/palette/colours.json and fonts/game/face.woff2. clientImports finds both missing; `yard play --build` refuses
+  naming both with the `git sparse-checkout add fonts/game tools/palette` line. T7's end merges and says "the play copy
+  for stop 1 is not built: the graphics lane lacks fonts/game, tools/palette": a graphics lane holds only LANE_PATHS and
+  its art run, so a client importing anything else builds nowhere (its own T7 loops fail first); found before the stop,
+  no copy. My theory (copy built in the lane, trunk refused) was wrong on the copy.
+- Item 3 plant (tools/item3-plant.test.ts in harness/test): a sweep and a whole-game record stamped by other code at J1:
+  the whole-game record made again ("not this tree's (it was made by other code (yard/loops/whole.ts ...: 0123456789ab,
+  now ffb329e6f1af))"); the sweep failing twice left unread with why; afterGate holds J1 with RECORDS_HOLD, round 1, no
+  fix round, its halt names the record and not screen.resize-sweep. As said.
+- Item 4 plant (tools/item4-plant.test.ts in harness/checks/screen/test): elitePaysPlain on the stub: fights.harder-pays
+  fails (stages include T5), screen.harder-way's fault "the content's, which fights.harder-pays holds at T5"; the
+  one-way-day plant on the stub with oneWay taken out: content.board-ways fails (80 of 80 boards), screen.harder-way's
+  screen.one-way names "content.board-ways, held at T4 and T5" and its fix says oneWay "on". As said.
+- Item 2 plant (tools/item2-plant.test.ts in harness/test/dryrun): first as a .json table at T5: not caught at all, T5
+  merged: P11 reads source files only (guard.ts SOURCE has no .json). As a .ts table: the checkpoint says it at once
+  with the line; the end holds ("T5's checks passed, and its end asks only for what one line states, so no round is
+  opened: ... shrank from 60 to 5 lines"); the line run; merged at round 1, no round 2; stated in the result, merged at
+  once. My theory was wrong on the .json.
