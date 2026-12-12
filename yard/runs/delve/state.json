@@ -640,7 +640,7 @@
       }
     },
     "G1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -648,9 +648,9 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_35d86ac9-4f7",
+      "started": "2026-12-12T02:24:09.169Z",
+      "progress": "2026-12-12T02:24:09.169Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
