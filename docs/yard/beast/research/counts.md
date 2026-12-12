@@ -57,6 +57,14 @@ pages and, for Slay the Spire, from its decompiled render code [judged].
 - **Raised by the player** is "yes" when the player's own plays raise the count in the fight, wanted or not ("yes,
   unwanted" when it hurts him), "lowered" for a count he brings down (a foe's health), "spent" for a budget he uses
   up, and "no" when only the foes or the clock move it. Only "yes" is totalled in section 8 [judged].
+- A choice the player makes at the press counts as his play: holding the door, shutting it, or ending the turn with
+  the bars short of the push, as D4 counts Wildfrost's Redraw Bell, charged by his waiting. Cards that move by the
+  ordinary flow (the draw and discard piles, v0.5's cards played this turn) are "no", as D4 reads Slay the Spire's
+  piles [judged].
+- **Core mechanic** names the core mechanic a count belongs to, or "no". v0.5's is the pen with its counts: Fright,
+  the bars, the days, the pot and Hype, the five the share count reads, and what they make (panic, the push, cells,
+  bursts, Shaken and Riled). A dare is its own module, not the pen [read:
+  docs/yard/research/reference-mechanic-share.md §9.1; judged].
 - A relic's counter in the top bar is counted when it moves within a fight, as Kunai's does [judged].
 - **How a new player learns it** names what the game itself does: a first-fight script (a tutorial that plays before
   or during the first fight), a tooltip (words on a hover or on inspecting), a glossary (a list of terms), or nothing.
@@ -114,7 +122,7 @@ inferred: a turn chosen to show each count at once]. The Shivs are cards in her 
 | Slay the Spire, the Silent | Jaw Worm, Act 1, turn 3 | The worm's intent (7, and a shield) | foe | no | no | first-fight script; hover | [read R1, R11] |
 
 - Slay the Spire keeps no clock at rest: the turn's number shows on the banner as each turn begins and then goes
-  [read R1; read: the decompiled `PlayerTurnEffect`, in R1's mirror].
+  [read R1; read: the decompiled `PlayerTurnEffect`, in R1's copy].
 - Each core mechanic adds one or two counts: exhaust adds the exhaust pile and the power that pays it; Shivs add a scaler
   and a relic's counter; Poison adds its stacks and draws itself into the health bar [counted: the "Core mechanic" cells
   of the two tables above].
@@ -266,42 +274,47 @@ Every count the fight screen of v0.5 keeps, read from the tag `beast-v0.5` under
 (the pen's plate, the door, the hits, the dares), `client/fight.tsx` (a thing's plate, the piles, the run bar),
 `content/statuses.ts` and `mechanics/pen/cards.ts` [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5
 yard/games/beast/client/fight.tsx]. The days are drawn on every pen from the first fight; the pot and Hype only once
-the deck holds a card that names them [read: beast-v0.5 yard/games/beast/client/pen.tsx].
+the deck holds a card that names them [read: beast-v0.5 yard/games/beast/client/pen.tsx]. The second column says
+whether a count is on the screen with the starter deck or only with a grown one; "Raised by the player" and "Core
+mechanic" are read by section 2's rules, from the "What raises it" cell and the tag's cards [judged].
 
-| Count | Where the fight screen draws it | What raises it | What it does for the player | What the screen says of it, at rest and in its tooltip | The owner's word (LN171, LN173, LN175, or none) | Source |
-|---|---|---|---|---|---|---|
-| Fright of nerve ("7/8" and a bar) | each thing's plate | every card's Loud number (on every loose thing), an aimed scare, the pen's scare at the next turn (1 a thing held) | at its nerve the thing runs into the pen at the press; at half its nerve it is Shaken | "Fright 7 out of 8. At 8 it runs into the pen." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| Panic ("+n" past the nerve, in hazard yellow) | each thing's plate | Fright past the nerve: any Loud card after a thing reaches it | nothing good: the thing pushes that much harder | "it's n past its nerve, and pushes that much harder in the pen. Duck calms it back down to its nerve." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| A thing's push (its class mark and a number) | each thing's plate | its kind's strain, its panic, Indoor Voice; less what the pot paid it | what it will push the bars with in the pen | "Push: 6. Once it's in the pen, it will push on the bars with 6. ... While you hold the door, it rattles 1 bar off each turn." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| A thing's intent (a glyph and its hit) | over each thing | the foe | the hit it will make; Shaken softens it | the shell's intent chip; Riled's note on the intent | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/games/beast/content/statuses.ts] |
-| A thing's Block | each thing's plate, when above 0 | the foe | none for the player | "Block n. Taken off a hit before health." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx] |
-| A thing's statuses: Shaken (1), Riled (by bursts), Counted (the last boss) | each thing's plate | Shaken: his Fright to half its nerve; Riled: his bursts; Counted: the boss's turns | Shaken: it hits a quarter softer | "Shaken: with its Fright at half its nerve or more, it hits a quarter softer" | none | [read: beast-v0.5 yard/games/beast/content/statuses.ts] |
-| Bars | the pen's plate | Put Up Bars, Lean on It, Steel Bars, Crowd Barrier, Squeeze In and others; they fall to the rattle, to a foe's Cut the Bars, to none at a burst, and go with a shut cell | the pen holds while the bars are at least the push | "Bars: n. The pen holds as long as its bars are at least as strong as the push of what's inside." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
-| The push at the press ("bars / push") | the pen's plate | what is in the pen and what runs in; panic raises it, the pot lowers it | what the bars must meet when he ends the turn; drawn in hazard yellow when it will burst | "Push when you end the turn: n. How hard everything in the pen will push on the bars once you end the turn" | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| The days on the door (the tally) | the pen's plate, a number beside a chalk tally drawn with at most ten marks | a day for each bar a held thing rattles off; A Week Goes By (+7), Tally (+2) and Jump Cut (doubles) only while someone is behind the door; the days stay when a door shuts | at a hundred the door locks by itself on whatever is in the pen, whatever the bars; nothing before | "Days on the door: n. You chalk a day on the door for each bar a thing in the pen rattles off. At 100 days, the door locks by itself on whatever is in the pen." | LN171: "I still don't understand what the tallies do." | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: docs/yard/beast/mechanic/synthesis.md §4.1] |
-| The pot | the pen's plate, once the deck names it | A Prize Nobody Wanted (+8), Raise the Stakes (doubles) | at the press it pays loose things what they are short of their nerve, nearest first; each comes in and pushes less by what it took; And the Prize Is... frightens by it without spending it | "The pot: n. When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." | LN173: "Pot, it feels like it's basically just bars, but a slightly different version." | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
-| Hype | the pen's plate, once the deck names it | Turn It Up (+3), Hype Man (+5), Wait For It (+4); never falls in a fight | the cards that read it grow: The Unboxing (3 Fright a Hype), Crowd Barrier (3 bars a Hype), Megaphone (Hype on every aimed card) | "Hype: n. A card that says "gain Hype" adds to it, and it lasts the fight. The cards that read Hype grow with it." | LN175: "The hype, I do understand" | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
-| Everybody Back In's number | the pen's plate, once played | the card (2, or 3 upgraded) | each thing that runs in frightens every loose thing by it for each thing in the pen | "For the rest of the fight, each thing that runs in frightens every loose thing 2 for each thing in the pen." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| Cells locked this fight | the pen's plate, after the first shut | shutting the door | a count of what is done | "Cells locked this fight: n. Things locked up in them: m." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| Bursts so far | the pen's plate, after the first burst | each burst | each burst riles what gets out harder than the last | "The pen has burst once. Each time it bursts, everything in it gets out riled and hits harder than the time before. Next time, each of them hits twice as hard." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| Hits coming (all of it, and what gets past his Block) | by the play disc | the foes' intents with the door in force | what the press will cost him | "Hits coming", and "When you end the turn, they hit you for 15, and 8 gets past your Block." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| His health, of its most | his plate | no card in the pack; a Rest between fights | the run ends at none | "Health 70 of 70.", the number only | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
-| His Block | his plate | Lean on It, Duck, Take Cover, Wait For It, A Week Goes By | stops the hits | "Block n. Taken off a hit before health."; a card held shows what it would make | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx] |
-| An open dare: its bet, its forfeit, its pay | a chip beside his plate | a dare card played | prize money if the door shuts on that many in time | "Dare: shut the door on two by the end of next turn. Do it and you get n prize money. Miss it and you lose m health." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| A forfeit due | a chip beside his plate | a dare lost | health lost at the next turn's start | "A forfeit of n health lands at the start of next turn." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
-| Draw pile | the band by the hand | none | cards still to draw | "Cards still to draw. Each turn you draw half your deck." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| Discard pile | the band by the hand | none | cards from earlier turns | "Cards from earlier turns. It is shuffled into a new draw pile when that runs out." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| Cards played this turn | the band by the hand | each card played | none; no card is played twice in a turn | "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
-| A shut cell's days | a chalk tally drawn on each cage | the days on the door when it shut | none in the fight | no words: the tally is a picture, and the cage's hover says "Caged. It's out of the fight for good." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| Count | In a starter fight, or a grown deck only | Where the fight screen draws it | What raises it | Raised by the player | What it does for the player | Core mechanic | What the screen says of it, at rest and in its tooltip | The owner's word (LN171, LN173, LN175, or none) | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| Fright of nerve ("7/8" and a bar) | starter | each thing's plate | every card's Loud number (on every loose thing), an aimed scare, the pen's scare at the next turn (1 a thing held) | yes: every Loud number, an aimed scare, the pen's scare while a door is held | at its nerve the thing runs into the pen at the press; at half its nerve it is Shaken | yes: Fright | "Fright 7 out of 8. At 8 it runs into the pen." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| Panic ("+n" past the nerve, in hazard yellow) | starter | each thing's plate | Fright past the nerve: any Loud card after a thing reaches it | yes, unwanted: a Loud card after a thing reaches its nerve | nothing good: the thing pushes that much harder | yes: Fright past the nerve | "it's n past its nerve, and pushes that much harder in the pen. Duck calms it back down to its nerve." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| A thing's push (its class mark and a number) | starter | each thing's plate | its kind's strain, its panic, Indoor Voice; less what the pot paid it | yes, unwanted: its panic; Indoor Voice | what it will push the bars with in the pen | yes: the pen | "Push: 6. Once it's in the pen, it will push on the bars with 6. ... While you hold the door, it rattles 1 bar off each turn." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| A thing's intent (a glyph and its hit) | starter | over each thing | the foe | no | the hit it will make; Shaken softens it | no | the shell's intent chip; Riled's note on the intent | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/games/beast/content/statuses.ts] |
+| A thing's Block | grown deck only | each thing's plate, when above 0 | the foe | no | none for the player | no | "Block n. Taken off a hit before health." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx] |
+| Shaken (a status) | starter | each thing's plate | his Fright to half its nerve | yes: his Fright | it hits a quarter softer | yes: Fright at half the nerve | "Shaken: with its Fright at half its nerve or more, it hits a quarter softer" | none | [read: beast-v0.5 yard/games/beast/content/statuses.ts] |
+| Riled (a status) | grown deck only | each thing's plate; its note on the intent | his bursts | yes, unwanted: his bursts | nothing good: each of its hits that turn lands harder by the count | yes: the pen's bursts | "Riled: a burst at the press lets it out riled, and each of its hits that turn lands harder by the count; each burst of a fight riles more than the last" | none | [read: beast-v0.5 yard/games/beast/content/statuses.ts] |
+| Counted (a status, the last boss's own; left out of section 8) | the last boss only | each thing's plate | the boss's turns | no: the boss's turns | nothing good: every hit lands harder by the count | no | "Counted: every hit lands harder by the count, which never comes down" | none | [read: beast-v0.5 yard/games/beast/content/statuses.ts] |
+| Bars | starter | the pen's plate | Put Up Bars, Lean on It, Steel Bars, Crowd Barrier, Squeeze In and others; they fall to the rattle, to a foe's Cut the Bars, to none at a burst, and go with a shut cell | yes | the pen holds while the bars are at least the push | yes: the bars | "Bars: n. The pen holds as long as its bars are at least as strong as the push of what's inside." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
+| The push at the press ("bars / push") | starter | the pen's plate | what is in the pen and what runs in; panic raises it, the pot lowers it | yes, unwanted: each thing his Fright brings in; panic | what the bars must meet when he ends the turn; drawn in hazard yellow when it will burst | yes: the pen | "Push when you end the turn: n. How hard everything in the pen will push on the bars once you end the turn" | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| The days on the door (the tally) | starter | the pen's plate, a number beside a chalk tally drawn with at most ten marks | a day for each bar a held thing rattles off; A Week Goes By (+7), Tally (+2) and Jump Cut (doubles) only while someone is behind the door; the days stay when a door shuts | yes: a door he holds (a day for each bar a held thing rattles off), and the day cards | at a hundred the door locks by itself on whatever is in the pen, whatever the bars; nothing before | yes: the days | "Days on the door: n. You chalk a day on the door for each bar a thing in the pen rattles off. At 100 days, the door locks by itself on whatever is in the pen." | LN171: "I still don't understand what the tallies do." | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: docs/yard/beast/mechanic/synthesis.md §4.1] |
+| The pot | grown deck only | the pen's plate, once the deck names it | A Prize Nobody Wanted (+8), Raise the Stakes (doubles) | yes | at the press it pays loose things what they are short of their nerve, nearest first; each comes in and pushes less by what it took; And the Prize Is... frightens by it without spending it | yes: the pot | "The pot: n. When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." | LN173: "Pot, it feels like it's basically just bars, but a slightly different version." | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
+| Hype | grown deck only | the pen's plate, once the deck names it | Turn It Up (+3), Hype Man (+5), Wait For It (+4); never falls in a fight | yes | the cards that read it grow: The Unboxing (3 Fright a Hype), Crowd Barrier (3 bars a Hype), Megaphone (Hype on every aimed card) | yes: Hype | "Hype: n. A card that says "gain Hype" adds to it, and it lasts the fight. The cards that read Hype grow with it." | LN175: "The hype, I do understand" | [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
+| Everybody Back In's number | grown deck only | the pen's plate, once played | the card (2, or 3 upgraded) | yes: the card | each thing that runs in frightens every loose thing by it for each thing in the pen | yes: Fright | "For the rest of the fight, each thing that runs in frightens every loose thing 2 for each thing in the pen." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| Cells locked this fight | starter | the pen's plate, after the first shut | shutting the door | yes: a door he sets to shut | a count of what is done | yes: the pen | "Cells locked this fight: n. Things locked up in them: m." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| Bursts so far | starter | the pen's plate, after the first burst | each burst | yes, unwanted: a press with the bars short of the push | each burst riles what gets out harder than the last | yes: the pen | "The pen has burst once. Each time it bursts, everything in it gets out riled and hits harder than the time before. Next time, each of them hits twice as hard." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| Hits coming (all of it, and what gets past his Block) | starter | by the play disc | the foes' intents with the door in force | no: the foes' intents (a held door takes the held things' hits away) | what the press will cost him | no | "Hits coming", and "When you end the turn, they hit you for 15, and 8 gets past your Block." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| His health, of its most | starter | his plate | no card in the pack; a Rest between fights | no | the run ends at none | no | "Health 70 of 70.", the number only | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts] |
+| His Block | starter | his plate | Lean on It, Duck, Take Cover, Wait For It, A Week Goes By | yes | stops the hits | no | "Block n. Taken off a hit before health."; a card held shows what it would make | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx; read: beast-v0.5 yard/packages/shell/src/ui/plate/Plate.tsx] |
+| An open dare: its bet, its forfeit, its pay | grown deck only | a chip beside his plate | a dare card played | yes: a dare card | prize money if the door shuts on that many in time | no: the dares | "Dare: shut the door on two by the end of next turn. Do it and you get n prize money. Miss it and you lose m health." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| A forfeit due | grown deck only | a chip beside his plate | a dare lost | yes, unwanted: a dare he lost | health lost at the next turn's start | no: the dares | "A forfeit of n health lands at the start of next turn." | none | [read: beast-v0.5 yard/games/beast/client/pen.tsx] |
+| Draw pile | starter | the band by the hand | none | no | cards still to draw | no | "Cards still to draw. Each turn you draw half your deck." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| Discard pile | starter | the band by the hand | none | no | cards from earlier turns | no | "Cards from earlier turns. It is shuffled into a new draw pile when that runs out." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| Cards played this turn | starter | the band by the hand | each card played | no: the ordinary flow of cards, as D4 reads the draw and discard piles | none; no card is played twice in a turn | no | "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
+| A shut cell's days | starter | a chalk tally drawn on each cage | the days on the door when it shut | no: fixed when its door shuts | none in the fight | yes: the days | no words: the tally is a picture, and the cage's hover says "Caged. It's out of the fight for good." | none | [read: beast-v0.5 yard/games/beast/client/fight.tsx] |
 
 - Apart from the counts: the run bar keeps the prize money, the deck's size, the hard rooms walked past and the
   trophies; each hand card shows its Loud number and its numbers as chips [read: beast-v0.5
   yard/games/beast/client/fight.tsx].
 - A starter fight keeps 17 kinds at once: on a thing, Fright of nerve, panic, push, intent and Shaken; on the pen,
   bars, the push at the press, the days, cells and bursts; the hits coming; his health and Block; the three piles; a
-  cell's days [counted: the rows above that need no card beyond the starter, beast-v0.5].
+  cell's days [counted: the rows above marked starter, beast-v0.5].
 - A grown deck adds seven: the pot, Hype, Everybody Back In's number, an open dare, a forfeit due, a thing's Block and
-  Riled, for 24 [counted: the rows above, beast-v0.5; Counted, the last boss's own, not included].
+  Riled, for 24 [counted: the rows above marked grown deck only, beast-v0.5; Counted, the last boss's own, not
+  included].
 - The days are on the plate from the first fight, at 0, though the starter holds no day card, and they move only while
   something is held [read: beast-v0.5 yard/games/beast/client/pen.tsx; read: beast-v0.5
   yard/games/beast/mechanics/pen/cards.ts].
@@ -315,8 +328,12 @@ the deck holds a card that names them [read: beast-v0.5 yard/games/beast/client/
 
 ## 8. The references side by side
 
-The totals of sections 3, 4 and 7, by the rule of section 2 [counted: kinds of count in the D4 and D4v rows above;
-each reference fight put together from its pages, read 2026-12-12; v0.5 from the tag `beast-v0.5`].
+The totals of sections 3, 4 and 7, by the rule of section 2: a fight's rows in D4, and D4v's rows marked starter (a
+starter fight) or every row but the last boss's (a grown deck). "Raised by the player" counts the cells that begin
+"yes"; "Core-mechanic counts" the cells that do not begin "no". The teaching columns count each row once: by a
+script if its cell names one, else by a tooltip if it names a tooltip or a hover, else by nothing; a v0.5 row is taught
+by a tooltip unless its screen says "no words" [counted: the D4 and D4v rows above; each reference fight put together
+from its pages, read 2026-12-12; v0.5 from the tag `beast-v0.5`].
 
 | Game and character | Counts at once | Raised by the player | Core-mechanic counts | Taught by a script | By a tooltip | By nothing |
 |---|---|---|---|---|---|---|
@@ -326,8 +343,8 @@ each reference fight put together from its pages, read 2026-12-12; v0.5 from the
 | Monster Train | 8 | 4 | 1 (floor capacity) | not read | not read | not read |
 | Balatro | 9 | 3 | 2 (chips, mult) | a tutorial run that explains the interfaces | Joker counts on a hover | not read |
 | Into the Breach | 7 | 0 | 2 (Grid Power, the attacks shown) | not read | weapons by animation | not read |
-| beast v0.5, a starter fight | 17 | 9 | 10 | 0 | 16 | 1 (a cell's days) |
-| beast v0.5, a grown deck | 24 | 15 | 14 | 0 | 23 | 1 (a cell's days) |
+| beast v0.5, a starter fight | 17 | 10 | 10 | 0 | 16 | 1 (a cell's days) |
+| beast v0.5, a grown deck | 24 | 16 | 14 | 0 | 23 | 1 (a cell's days) |
 
 - v0.5's starter fight keeps four more kinds than a Slay the Spire fight, and its grown deck eleven more [counted: the
   table].
@@ -395,14 +412,14 @@ each reference fight put together from its pages, read 2026-12-12; v0.5 from the
 
 | Id | Site | Title | Read | Used for |
 |---|---|---|---|---|
-| R1 | GitHub, repository Li-Binghui/MySlayTheSpire (a decompiled copy of Slay the Spire's desktop build) | `localization/eng/tutorials.json`, with `vfx/PlayerTurnEffect.java` | 2026-12-12, raw file | The first fight's three-page tutorial, the tips' words, the turn banner |
-| R2 | GitHub, repository Li-Binghui/MySlayTheSpire | `helpers/TipTracker.java` | 2026-12-12, raw file | Which tips play once, and when |
-| R3 | GitHub, repository Li-Binghui/MySlayTheSpire | `core/AbstractCreature.java` (`renderHealth`) | 2026-12-12, raw file | Health bar, Block on the bar, Poison's green length, power icons |
-| R4 | GitHub, repository Li-Binghui/MySlayTheSpire | `ui/panels/ExhaustPanel.java` | 2026-12-12, raw file | The exhaust pile's count, drawn only when not empty |
-| R5 | GitHub, repository Li-Binghui/MySlayTheSpire | `localization/eng/keywords.json` | 2026-12-12, raw file | Keyword boxes: Block, Poison, Shiv, Exhaust, Strength, Vigor, Vulnerable |
-| R6 | GitHub, repository Li-Binghui/MySlayTheSpire | `localization/eng/powers.json` | 2026-12-12, raw file | Powers' words: Poison, Strength, Vigor, Accuracy, Feel No Pain, Anger |
-| R7 | GitHub, repository Li-Binghui/MySlayTheSpire | `relics/AbstractRelic.java` (`renderCounter`) and `relics/Kunai.java` | 2026-12-12, raw file | A relic's counter on the relic; Kunai's count of Attacks |
-| R8 | GitHub, repository Li-Binghui/MySlayTheSpire | `characters/Ironclad.java`, `characters/TheSilent.java` | 2026-12-12, raw file | Starting health 80 and 70, Energy 3, five cards a turn |
+| R1 | Slay the Spire's desktop build (Mega Crit), its own files, read in a third party's decompiled copy on a public code host; the copy is not Mega Crit's, and its owner and path are left out | `localization/eng/tutorials.json`, with `vfx/PlayerTurnEffect.java` | 2026-12-12, raw file | The first fight's three-page tutorial, the tips' words, the turn banner |
+| R2 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `helpers/TipTracker.java` | 2026-12-12, raw file | Which tips play once, and when |
+| R3 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `core/AbstractCreature.java` (`renderHealth`) | 2026-12-12, raw file | Health bar, Block on the bar, Poison's green length, power icons |
+| R4 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `ui/panels/ExhaustPanel.java` | 2026-12-12, raw file | The exhaust pile's count, drawn only when not empty |
+| R5 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `localization/eng/keywords.json` | 2026-12-12, raw file | Keyword boxes: Block, Poison, Shiv, Exhaust, Strength, Vigor, Vulnerable |
+| R6 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `localization/eng/powers.json` | 2026-12-12, raw file | Powers' words: Poison, Strength, Vigor, Accuracy, Feel No Pain, Anger |
+| R7 | Slay the Spire's desktop build (Mega Crit), its own files, in the copy R1 describes | `relics/AbstractRelic.java` (`renderCounter`) and `relics/Kunai.java` | 2026-12-12, raw file | A relic's counter on the relic; Kunai's count of Attacks |
+| R8 | the Slay the Spire Wiki | Ironclad; Silent; Mechanics | 2026-12-12, API (wikitext) | Starting health 80 and 70; Energy 3 and five cards a turn by default |
 | R9 | the Slay the Spire Wiki (Fandom) | Gremlin Nob | 2026-12-12, API | Nob's health, moves, Enrage, the tip on Skills |
 | R10 | the Slay the Spire Wiki (Fandom) | Jaw Worm | 2026-12-12, API | The worm's health and moves |
 | R11 | the Slay the Spire Wiki (Fandom) | Intent | 2026-12-12, API | Intents: icon, damage and hits |

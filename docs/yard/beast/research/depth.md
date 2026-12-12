@@ -255,9 +255,9 @@ D1, Snow. Card text from R20. Share role and part judged [read R20, R21; judged]
 
 **Pool.** The Regent's 84 cards: the 80 regular cards of his pool and the 4 starter cards. Left out: 5 cards that
 appear only in multiplayer, and 2 that are not found by normal means. His 9 own relics and the 261 relics marked Any.
-From the Slay the Spire 2 Wiki's card and relic tables, read 2026-12-12 through the wiki's API. The data matches the
-changes of V0.111.1, Major Update 3, released 2026-11-16 (Alignment 2 Stars, Guiding Star 1, Divine Destiny 7). A beta
-V0.115.0 exists [counted: R30, R31; read R29, R32, R33].
+From the Slay the Spire Wiki's card and relic tables, their Slay the Spire 2 rows, read 2026-12-12 through the wiki's
+API. The data matches the changes of V0.111.1, Major Update 3, released 2026-11-16 (Alignment 2 Stars, Guiding Star 1,
+Divine Destiny 7). A beta V0.115.0 exists [counted: R30, R31; read R29, R32, R33].
 
 **The rule.** Stars are a second cost under the energy cost of some cards. They carry over between turns, and are
 not gained by themselves at the start of a turn [read R28].
@@ -392,8 +392,10 @@ beast's pool again [read: docs/yard/research/reference-mechanic-share.md section
   deck spends. [inferred: from section 8; read: docs/yard/research/reference-mechanic-share.md section 9.1]
 - **Q-depth-5** (LN176; the bars, the push, Loud, Fright): What reads the bars, and what pays for the Fright a Loud
   number makes? Feel No Pain and Dark Embrace pay for the Ironclad's price, so 14 ordinary cards feed them; no v0.5
-  card reads the bars, and one card pays Fright (Never Seen Anything Like It). [inferred: from section 5; read:
-  docs/yard/research/reference-mechanic-share.md section 9.1]
+  card reads the bars, and one card pays Fright (Never Seen This Before, which the share count's probe pack names by
+  its earlier name, Never Seen Anything Like It). [inferred: from section 5; read:
+  docs/yard/research/reference-mechanic-share.md section 9.1; read: beast-v0.5
+  yard/games/beast/mechanics/pen/cards.ts]
 - **Q-depth-6** (LN177; trophies): Which kinds of trophy change how a count plays, not only how much? The
   references' relics change which maker is best (Snecko Skull), when to cash in (Mini Regent against Galactic Dust),
   what a foe's count means (Pengu Charm) or what counts as fuel (Medical Kit, Dead Branch); v0.5's route trophies
@@ -431,7 +433,7 @@ beast's pool again [read: docs/yard/research/reference-mechanic-share.md section
 - PC Gamer, "The timeless power of Shiv" (2026-09-24): the page gave only its standfirst; the Wayback Machine's
   copy, through its availability API, held no article paragraphs. The browser was not used: the Shiv page and the
   share count cover what it would add here.
-- The Slay the Spire 2 Wiki's text search answered with no results through the API. Its Cargo tables were read
+- The Slay the Spire Wiki's text search answered with no results through the API. Its Cargo tables were read
   instead, which hold every card and relic.
 - Monster Train's statuses that stop a unit acting: not read. Snow was chosen for the hold.
 - No page read names a Slay the Spire 2 foe that takes Stars away; the Regent's fights were not read for one.
@@ -467,10 +469,10 @@ beast's pool again [read: docs/yard/research/reference-mechanic-share.md section
 | R25 | the Wildfrost Wiki | Version History | 2026-12-12, API | version 1.2.3; last balance changes in 1.2.2 |
 | R26 | MCV/DEVELOP | When We Made… Wildfrost (Vince Pavey, 2023-06-27) | 2026-12-12, page | the makers on simplicity, consistency and the counters |
 | R27 | Chucklefish | Wildfrost Dev Update: 2023 Release with Cool New Features (2022-11-09) | 2026-12-12, page | boss immunity to Snow made a resistance |
-| R28 | the Slay the Spire 2 Wiki | Slay the Spire 2:Stars | 2026-12-12, API | Stars kept between turns; free-to-play effects zero the Star cost |
-| R29 | the Slay the Spire 2 Wiki | Slay the Spire 2:Regent | 2026-12-12, API | 80 regular cards; Star cards cheap in energy; three archetypes |
-| R30 | the Slay the Spire 2 Wiki | its Cards table, the Regent's 91 rows | 2026-12-12, API (Cargo query) | every Regent card's text and costs |
-| R31 | the Slay the Spire 2 Wiki | its Relics table, 315 rows | 2026-12-12, API (Cargo query) | the Regent's relics; no shared relic names Stars |
-| R32 | the Slay the Spire 2 Wiki | Slay the Spire 2:Patch Notes | 2026-12-12, API | the list of versions |
-| R33 | the Slay the Spire 2 Wiki | Slay the Spire 2:V0.111.1 - Major Update 3 | 2026-12-12, API | Star costs and Divine Destiny moved |
-| R34 | the Slay the Spire 2 Wiki | Slay the Spire 2:V0.103.2 - Major Update 1 | 2026-12-12, API | the Regent's pool buffed for feeling weaker |
+| R28 | the Slay the Spire Wiki | Slay the Spire 2:Stars | 2026-12-12, API | Stars kept between turns; free-to-play effects zero the Star cost |
+| R29 | the Slay the Spire Wiki | Slay the Spire 2:Regent | 2026-12-12, API | 80 regular cards; Star cards cheap in energy; three archetypes |
+| R30 | the Slay the Spire Wiki | its Cards table, the Regent's 91 rows | 2026-12-12, API (Cargo query) | every Regent card's text and costs |
+| R31 | the Slay the Spire Wiki | its Relics table, 315 rows | 2026-12-12, API (Cargo query) | the Regent's relics; no shared relic names Stars |
+| R32 | the Slay the Spire Wiki | Slay the Spire 2:Patch Notes | 2026-12-12, API | the list of versions |
+| R33 | the Slay the Spire Wiki | Slay the Spire 2:V0.111.1 - Major Update 3 | 2026-12-12, API | Star costs and Divine Destiny moved |
+| R34 | the Slay the Spire Wiki | Slay the Spire 2:V0.103.2 - Major Update 1 | 2026-12-12, API | the Regent's pool buffed for feeling weaker |

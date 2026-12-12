@@ -41,7 +41,8 @@ The T1 gate is the registered check `research.tags` (gate), which `pnpm yard che
 claim tagged read, counted, inferred or judged, every citation resolved and no address, over this file and every
 reader its table names, and the measured references. Beast's run has stops (1, 2 and 3), so "40 references" is asked
 and not a bar; 41 were measured. At round 3's join it passes, examined 2,322: 2,281 blocks over 14 files and 41
-references [counted: `pnpm yard check --stage T1 --game beast` in the lane's `yard/`, 2026-12-12]. Part by part:
+references; after round 3's fixes, examined 2,328: 2,287 blocks and the 41 references [counted: `pnpm yard check
+--stage T1 --game beast` in the lane's `yard/`, 2026-12-12, at the join and after the fixes]. Part by part:
 
 1. **Every claim tagged read, counted, inferred or judged. Met.** `yard/tools/research/tags.py` lists every block with
    no tag and no tagging caption, every sentence after a block's last tag, every citation whose reader row does not
@@ -75,14 +76,19 @@ references [counted: `pnpm yard check --stage T1 --game beast` in the lane's `ya
    (SCP-3370), the move Ram (SCP-9809, "The Ram.") and the move Ready or Not (SCP-1629). `belongs/own.txt` holds the
    hero's own word, which belongs lint refuses as a match string. The same run of v0.5's words against the belongs
    rows finds one hit the base already had: `content/fights.ts` line 105 names the first game's detective (row
-   `house-2`) [counted: `titles.py lint`, `titles.py check` and `pnpm yard check --check research.names-list --game
-   beast` at the join; read: the names unit's report, run/results/T1/r3/p0/unit-6-names.md]. About 17 rows of the
+   `house-2`). Section 4.4's names check, run again over the 324 rows of `belongs/`, finds no hit in it
+   [counted: `titles.py lint`, `titles.py check`, `belongs.py check --section "4.4"` and `pnpm yard check --check
+   research.names-list --game beast` at the join and again at round 3's fix; read: the names unit's report,
+   run/results/T1/r3/p0/unit-6-names.md]. About 17 rows of the
    titles list are the pages' navigation links, not works (ask `T1-titles-nav`).
 
 The tools are the harness's one copy in `yard/tools/research`, with its own tests (47 pass). The game's own scripts'
-tests pass: `references/test_measure_refs.py` 28, `entries/test_entries.py` 34. `yard/tools/research/belongs.py lint
+tests pass: `references/test_measure_refs.py` 28, `entries/test_entries.py` 34, and `test_research.py` 9, which holds
+these files to what round 3's verifier found no tool held (no code host's account, the sequel wiki's name, `own.txt`
+and the titles list kept, counts section 8 recounted from its tables, the belongs rows stated as they are).
+`yard/tools/research/belongs.py lint
 --dir docs/yard/beast/research` passes over 12 files and 324 rows, and `entries/entries.py check` names no entry in
-the five round 3 readers [counted: each command at round 3's join, exit 0].
+the five round 3 readers [counted: each command at round 3's join, and again after its fixes, exit 0].
 
 The asks this research leaves the harness and graphics, in `run/asks.jsonl`: `T1-tools` (promote the tools and
 register the tag check), `T1-refs` (record the measured references), `T1-census-holders` (three census rows no T1
@@ -458,8 +464,8 @@ integrator].
   LN12].
 
 The names check finds no hit in this section over the 263 rows of `belongs/` [counted: `python3
-yard/tools/research/belongs.py check --dir docs/yard/beast/research research.md --section 4.4`, exit 0, at the join's
-last commit].
+yard/tools/research/belongs.py check --dir docs/yard/beast/research research.md --section 4.4`, exit 0, at round 1's
+join, 2026-12-10].
 
 ## 5. What binds and what the engine carries
 
@@ -823,38 +829,40 @@ for Slay the Spire, its render code, and v0.5 from the tag [counted: counts sect
 | Monster Train | 8 | 4 | 1 (floor capacity) | not read | not read | not read |
 | Balatro | 9 | 3 | 2 (chips, mult) | a tutorial run that explains the interfaces | Joker counts on a hover | not read |
 | Into the Breach | 7 | 0 | 2 (Grid Power, the attacks shown) | not read | weapons by animation | not read |
-| beast v0.5, a starter fight | 17 | 9 | 10 | 0 | 16 | 1 (a cell's days) |
-| beast v0.5, a grown deck | 24 | 15 | 14 | 0 | 23 | 1 (a cell's days) |
+| beast v0.5, a starter fight | 17 | 10 | 10 | 0 | 16 | 1 (a cell's days) |
+| beast v0.5, a grown deck | 24 | 16 | 14 | 0 | 23 | 1 (a cell's days) |
 
-Caption: D4v, every count beast v0.5's fight screen keeps, from counts section 7 with five of its seven columns; the
+Caption: D4v, every count beast v0.5's fight screen keeps, from counts section 7 with eight of its ten columns; the
 screen's own words for each, at rest and in its tooltip, and the source files are in that section [read: counts
 section 7, from the tag `beast-v0.5`].
 
-| Count | Where the fight screen draws it | What raises it | What it does for the player | The owner's word (LN171, LN173, LN175, or none) |
-|---|---|---|---|---|
-| Fright of nerve ("7/8" and a bar) | each thing's plate | every card's Loud number (on every loose thing), an aimed scare, the pen's scare at the next turn (1 a thing held) | at its nerve the thing runs into the pen at the press; at half its nerve it is Shaken | none |
-| Panic ("+n" past the nerve, in hazard yellow) | each thing's plate | Fright past the nerve: any Loud card after a thing reaches it | nothing good: the thing pushes that much harder | none |
-| A thing's push (its class mark and a number) | each thing's plate | its kind's strain, its panic, Indoor Voice; less what the pot paid it | what it will push the bars with in the pen | none |
-| A thing's intent (a glyph and its hit) | over each thing | the foe | the hit it will make; Shaken softens it | none |
-| A thing's Block | each thing's plate, when above 0 | the foe | none for the player | none |
-| A thing's statuses: Shaken (1), Riled (by bursts), Counted (the last boss) | each thing's plate | Shaken: his Fright to half its nerve; Riled: his bursts; Counted: the boss's turns | Shaken: it hits a quarter softer | none |
-| Bars | the pen's plate | Put Up Bars, Lean on It, Steel Bars, Crowd Barrier, Squeeze In and others; they fall to the rattle, to a foe's Cut the Bars, to none at a burst, and go with a shut cell | the pen holds while the bars are at least the push | none |
-| The push at the press ("bars / push") | the pen's plate | what is in the pen and what runs in; panic raises it, the pot lowers it | what the bars must meet when he ends the turn; drawn in hazard yellow when it will burst | none |
-| The days on the door (the tally) | the pen's plate, a number beside a chalk tally drawn with at most ten marks | a day for each bar a held thing rattles off; A Week Goes By (+7), Tally (+2) and Jump Cut (doubles) only while someone is behind the door; the days stay when a door shuts | at a hundred the door locks by itself on whatever is in the pen, whatever the bars; nothing before | LN171: "I still don't understand what the tallies do." |
-| The pot | the pen's plate, once the deck names it | A Prize Nobody Wanted (+8), Raise the Stakes (doubles) | at the press it pays loose things what they are short of their nerve, nearest first; each comes in and pushes less by what it took; And the Prize Is... frightens by it without spending it | LN173: "Pot, it feels like it's basically just bars, but a slightly different version." |
-| Hype | the pen's plate, once the deck names it | Turn It Up (+3), Hype Man (+5), Wait For It (+4); never falls in a fight | the cards that read it grow: The Unboxing (3 Fright a Hype), Crowd Barrier (3 bars a Hype), Megaphone (Hype on every aimed card) | LN175: "The hype, I do understand" |
-| Everybody Back In's number | the pen's plate, once played | the card (2, or 3 upgraded) | each thing that runs in frightens every loose thing by it for each thing in the pen | none |
-| Cells locked this fight | the pen's plate, after the first shut | shutting the door | a count of what is done | none |
-| Bursts so far | the pen's plate, after the first burst | each burst | each burst riles what gets out harder than the last | none |
-| Hits coming (all of it, and what gets past his Block) | by the play disc | the foes' intents with the door in force | what the press will cost him | none |
-| His health, of its most | his plate | no card in the pack; a Rest between fights | the run ends at none | none |
-| His Block | his plate | Lean on It, Duck, Take Cover, Wait For It, A Week Goes By | stops the hits | none |
-| An open dare: its bet, its forfeit, its pay | a chip beside his plate | a dare card played | prize money if the door shuts on that many in time | none |
-| A forfeit due | a chip beside his plate | a dare lost | health lost at the next turn's start | none |
-| Draw pile | the band by the hand | none | cards still to draw | none |
-| Discard pile | the band by the hand | none | cards from earlier turns | none |
-| Cards played this turn | the band by the hand | each card played | none; no card is played twice in a turn | none |
-| A shut cell's days | a chalk tally drawn on each cage | the days on the door when it shut | none in the fight | none |
+| Count | In a starter fight, or a grown deck only | Where the fight screen draws it | What raises it | Raised by the player | What it does for the player | Core mechanic | The owner's word (LN171, LN173, LN175, or none) |
+|---|---|---|---|---|---|---|---|
+| Fright of nerve ("7/8" and a bar) | starter | each thing's plate | every card's Loud number (on every loose thing), an aimed scare, the pen's scare at the next turn (1 a thing held) | yes: every Loud number, an aimed scare, the pen's scare while a door is held | at its nerve the thing runs into the pen at the press; at half its nerve it is Shaken | yes: Fright | none |
+| Panic ("+n" past the nerve, in hazard yellow) | starter | each thing's plate | Fright past the nerve: any Loud card after a thing reaches it | yes, unwanted: a Loud card after a thing reaches its nerve | nothing good: the thing pushes that much harder | yes: Fright past the nerve | none |
+| A thing's push (its class mark and a number) | starter | each thing's plate | its kind's strain, its panic, Indoor Voice; less what the pot paid it | yes, unwanted: its panic; Indoor Voice | what it will push the bars with in the pen | yes: the pen | none |
+| A thing's intent (a glyph and its hit) | starter | over each thing | the foe | no | the hit it will make; Shaken softens it | no | none |
+| A thing's Block | grown deck only | each thing's plate, when above 0 | the foe | no | none for the player | no | none |
+| Shaken (a status) | starter | each thing's plate | his Fright to half its nerve | yes: his Fright | it hits a quarter softer | yes: Fright at half the nerve | none |
+| Riled (a status) | grown deck only | each thing's plate; its note on the intent | his bursts | yes, unwanted: his bursts | nothing good: each of its hits that turn lands harder by the count | yes: the pen's bursts | none |
+| Counted (a status, the last boss's own; left out of section 8) | the last boss only | each thing's plate | the boss's turns | no: the boss's turns | nothing good: every hit lands harder by the count | no | none |
+| Bars | starter | the pen's plate | Put Up Bars, Lean on It, Steel Bars, Crowd Barrier, Squeeze In and others; they fall to the rattle, to a foe's Cut the Bars, to none at a burst, and go with a shut cell | yes | the pen holds while the bars are at least the push | yes: the bars | none |
+| The push at the press ("bars / push") | starter | the pen's plate | what is in the pen and what runs in; panic raises it, the pot lowers it | yes, unwanted: each thing his Fright brings in; panic | what the bars must meet when he ends the turn; drawn in hazard yellow when it will burst | yes: the pen | none |
+| The days on the door (the tally) | starter | the pen's plate, a number beside a chalk tally drawn with at most ten marks | a day for each bar a held thing rattles off; A Week Goes By (+7), Tally (+2) and Jump Cut (doubles) only while someone is behind the door; the days stay when a door shuts | yes: a door he holds (a day for each bar a held thing rattles off), and the day cards | at a hundred the door locks by itself on whatever is in the pen, whatever the bars; nothing before | yes: the days | LN171: "I still don't understand what the tallies do." |
+| The pot | grown deck only | the pen's plate, once the deck names it | A Prize Nobody Wanted (+8), Raise the Stakes (doubles) | yes | at the press it pays loose things what they are short of their nerve, nearest first; each comes in and pushes less by what it took; And the Prize Is... frightens by it without spending it | yes: the pot | LN173: "Pot, it feels like it's basically just bars, but a slightly different version." |
+| Hype | grown deck only | the pen's plate, once the deck names it | Turn It Up (+3), Hype Man (+5), Wait For It (+4); never falls in a fight | yes | the cards that read it grow: The Unboxing (3 Fright a Hype), Crowd Barrier (3 bars a Hype), Megaphone (Hype on every aimed card) | yes: Hype | LN175: "The hype, I do understand" |
+| Everybody Back In's number | grown deck only | the pen's plate, once played | the card (2, or 3 upgraded) | yes: the card | each thing that runs in frightens every loose thing by it for each thing in the pen | yes: Fright | none |
+| Cells locked this fight | starter | the pen's plate, after the first shut | shutting the door | yes: a door he sets to shut | a count of what is done | yes: the pen | none |
+| Bursts so far | starter | the pen's plate, after the first burst | each burst | yes, unwanted: a press with the bars short of the push | each burst riles what gets out harder than the last | yes: the pen | none |
+| Hits coming (all of it, and what gets past his Block) | starter | by the play disc | the foes' intents with the door in force | no: the foes' intents (a held door takes the held things' hits away) | what the press will cost him | no | none |
+| His health, of its most | starter | his plate | no card in the pack; a Rest between fights | no | the run ends at none | no | none |
+| His Block | starter | his plate | Lean on It, Duck, Take Cover, Wait For It, A Week Goes By | yes | stops the hits | no | none |
+| An open dare: its bet, its forfeit, its pay | grown deck only | a chip beside his plate | a dare card played | yes: a dare card | prize money if the door shuts on that many in time | no: the dares | none |
+| A forfeit due | grown deck only | a chip beside his plate | a dare lost | yes, unwanted: a dare he lost | health lost at the next turn's start | no: the dares | none |
+| Draw pile | starter | the band by the hand | none | no | cards still to draw | no | none |
+| Discard pile | starter | the band by the hand | none | no | cards from earlier turns | no | none |
+| Cards played this turn | starter | the band by the hand | each card played | no: the ordinary flow of cards, as D4 reads the draw and discard piles | none; no card is played twice in a turn | no | none |
+| A shut cell's days | starter | a chalk tally drawn on each cage | the days on the door when it shut | no: fixed when its door shuts | none in the fight | yes: the days | none |
 
 ### 10.5 Growth: a growing deck worth more than a thin one (LN76)
 
@@ -1046,7 +1054,7 @@ reached sections of depth, threshold, waiting, counts and growth].
   Subset's GDC talk and the "War Stories" video on Slay the Spire's interface are videos. Each reference fight in
   counts.md is put together from pages and code, not a screenshot, since no picture was fetched this round (counts).
 - **Single pages.** PC Gamer's "The timeless power of Shiv" (its standfirst only, and a Wayback copy with no
-  paragraphs), the Slay the Spire 2 Wiki's text search (no results; its data tables were read) (depth); the Wildfrost
+  paragraphs), the Slay the Spire Wiki's text search (no results; its data tables were read) (depth); the Wildfrost
   Wiki's Counter and Battle pages (none; delve's reading stands in), the source behind the Hearthstone Wiki's Fatigue
   story (waiting).
 - **The browser.** No unit used it: every source answered through its page, its API or a Wayback copy, or a browser
