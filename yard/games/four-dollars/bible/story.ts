@@ -595,6 +595,12 @@ export const story: Bible = {
   scenes: [...act1, ...act2, ...act3].map(tell),
   pictures,
   strings,
+  // Two paintings that carry one man each under two entries, by Her Mark 4c's rulings: the butler who opens the door is
+  // Graves, and the Reflection is Ashworth's own figure, silvered.
+  onePerson: [
+    { names: ["butler", "Graves"], why: "Her Mark 4c's ruling 11: the butler at the door is Graves" },
+    { names: ["Alderman Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
+  ],
   // Section 7: the order between acts. The heal is rule 186's, as the content sets it (economy.bossHealMissing: all
   // missing HP on Regular, 90% on Hard; Her Mark 4d made the bible true of it, where it said 80%).
   seams: [

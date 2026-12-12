@@ -282,13 +282,61 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
  */
 export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
 
+/**
+ * The `worst` of a defect a player cannot go on past: a fight with no end, a blank page, a control that does nothing
+ * with no other way on. The lookers' scale ran 1 to 3 before it, so it is the top. At the look rounds' ceiling such a
+ * defect is a gate, not a line on the page (the third game's slice, 2026-12-11: a fight neither side can finish closed
+ * the stage as an ordinary defect).
+ */
+export const BLOCKS_PLAY = 4;
+
+/** A sentence that says a finding was left, or that a note holds the round to other work. */
+const LEFT: readonly RegExp[] = [
+  /\bnot (?:taken|fixed|mended|done|attempted|tried|started|touched|worked on)\b/i,
+  /\bnot re-[a-z]+ed\b/i,
+  /\bnot (?:this|the) (?:round|fixer|stage)'s\b/i,
+  /\b(?:left|deferred|set aside|skipped|postponed|held back) (?:because|for|to|until|as|since|by|per|under)\b/i,
+  /\bis (?:[A-Z]\d+|the next round|a later round|a later stage|another stage)'s\b/i,
+  // The HT check's paraphrases of the same excuse (2026-12-11), each read past the list above.
+  /\bnot (?:addressed|handled|covered|in scope|looked at)\b/i,
+  /\bout of (?:the |this )?(?:round's |stage's )?scope\b/i,
+  /\b(?:waits|waiting) (?:on|for|until)\b/i,
+  /\bonly (?:reads|takes|covers|does|mends|fixes)\b/i,
+  /\bdoes one thing\b/i,
+];
+/** A note's id as a pattern, standing alone as a word. */
+const idPattern = (id: string): string => `(?<![\\w.-])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`;
+/** A note named as what narrows the round: "LN42 holds this round to the routes", "since LN27 limits the change". */
+const NARROWS = (id: string): RegExp => new RegExp(`${idPattern(id)}(?:\\s*\\([^)]*\\))?\\s+(?:holds|confines|limits|narrows|restricts|outranks|sends|moves|keeps|sets)\\b`, "i");
+
+/**
+ * The late notes an open item gives as its reason for leaving a finding (the third game's slice, 2026-12-11: a
+ * maintainer's note said round 4 "does one thing", and its fixer left about twenty findings "Not taken (LN42)" on the
+ * stage's last look round, so the stage closed with them listed). A note adds work to a round and never narrows it, so
+ * such an item names a reason that is not there. Read a sentence at a time: one that names a note of the game and says
+ * the finding was not taken or was left for it, or that names the note as what holds the round to other work. A sentence
+ * that only names a note, as the work still open ("LN37 (1): a deck of only Block is read, not settled"), is no excuse.
+ */
+export function noteExcuses(what: string, notes: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const sentence of what.split(/(?<=[.;!?])\s+/)) {
+    for (const id of notes) {
+      if (!new RegExp(idPattern(id)).test(sentence)) continue;
+      if (NARROWS(id).test(sentence) || LEFT.some((re) => re.test(sentence))) out.add(id);
+    }
+  }
+  return [...out];
+}
+
 /** Where a gate sends the open items: `wrong` fails the round; the rest are mutually exclusive, worst first. */
 export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
 
 /**
  * Each open item by its fields, against the run's asks and this gate's verdicts:
  * - `waiting`: its asks are filed and all open. It opens no round (another round cannot fix it) and is listed with
- *   them. One of them since answered leaves stage work it can do now, and it goes round.
+ *   them. One of them since answered leaves stage work it can do now, and it goes round. A defect that blocks play
+ *   never waits: it is the lane's (the HT check, 2026-12-11: named beside an open ask, a fight with no end was listed
+ *   and the stage passed, the one way BLOCKS_PLAY was meant to close).
  * - `banded`: its band is a band check that failed (or read blind) at this gate. It opens no look round: it goes to the
  *   band loop with the band, its words in the band round's why (the second game's slice, 2026-12-09: the fixers' "out
  *   on N of 20 composed screens: the band round's work" opened look rounds 3 and 5).
@@ -296,14 +344,15 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  *   its round; the round's work, or the records this gate made again, brought it in. It opens no round and is not listed
  *   (HI check, 2026-12-09: it failed the round, so a band round that brought its band in opened a fix round on nothing).
  * - `defects`: the lane's own, for a look round.
- * - `wrong`: an ask never filed, a band that is no band check at this stage, or both on one item. The round fails.
+ * - `wrong`: an ask never filed, a band that is no band check at this stage, both on one item, or a late note given as
+ *   the reason the finding was left (`noteExcuses`). The round fails.
  *
  * One item may name both: a band this gate could not read (undecided or untrusted) and the open asks it cannot be read
  * without. That is one defect, and it waits with its asks (the third game's slice, 2026-12-11: its new band read the
  * pack as untrusted until the harness credits a module's damage to a card, the round's one such item failed the round,
  * and a fix round was opened on nothing a lane could fix).
  */
-export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>): Placed {
+export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>, notes: readonly string[] = []): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
   const failing = new Set(reading.bands.map((b) => b.check));
   /**
@@ -313,11 +362,12 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly
   const blindOnAsks = (d: OpenItem): boolean => d.band !== null && !failing.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
   const wrong = sorted.flatMap((d) => [
+    ...noteExcuses(d.what, notes).map((n) => `${d.what} (gives late note ${n} as its reason: a note adds work to a round and never excuses a finding, so take it)`),
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
     ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
     ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
   ]);
-  const waits = (d: OpenItem): boolean => blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open"));
+  const waits = (d: OpenItem): boolean => d.worst < BLOCKS_PLAY && (blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open")));
   return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band) && !waits(d)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
 }
 
@@ -850,6 +900,8 @@ export type GateInput = {
   readonly asks: readonly string[];
   /** Every ask of the run, by id and status: what an open item's asks are read against. */
   readonly filed?: readonly { readonly id: string; readonly status: string }[];
+  /** The game's late notes, by id: an open item that gives one as its reason for leaving a finding fails the round. */
+  readonly notes?: readonly string[];
   readonly lineOf: (check: string) => Line;
   /** Runs the flat-game check (2.7) and returns its verdict, or null when no such check is registered. */
   readonly flatGame: () => Promise<Verdict | null>;
@@ -949,7 +1001,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
 
   // Look and fix (2.5): the lane's own defects still open go round again, then to the page, worst first. An item says by
   // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round.
-  const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {});
+  const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {}, input.notes ?? []);
   if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
   const { waiting, settled, defects } = placed;
   if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band passed at this gate" });
@@ -963,6 +1015,8 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
       return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
     tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+    const blocks = defects.filter((d) => d.worst >= BLOCKS_PLAY);
+    if (blocks.length > 0) return fixLoop(s, tx, input, `${blocks.length === 1 ? "a defect blocks" : `${blocks.length} defects block`} play past the look rounds, so the gate fails: ${blocks.map((d) => d.what).join("; ")}`);
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
     tx.log("listed", `listed|defects|${id}|r${r}`, { stage: id, round: r, defects: st.listed.defects });
   }

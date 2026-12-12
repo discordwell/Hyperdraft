@@ -79,6 +79,24 @@ describe("content.dud-census", () => {
     expect(v.evidence).toMatch(/pays only beside its partners \(LN79\): -0\.30 .* in the starter, \+1\.20 .* in the deck of its route pair/);
   });
 
+  // HS not-built 7 (the first game's census, 2026-12-11): three card-finding cards failed by hundredths in the bare
+  // starter, where there is little to find, on a game with no routes measure. LN79: a dud lowers every deck it is meant for.
+  it("passes a card that pays nothing in the bare starter and pays in the deck the census's table drafter grows", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: 0.05, grown: 1.1 } : null));
+    const v = await census.run(game, plantLab(ctx, "grown", "census", r));
+    expect(codes(v)).toEqual([]);
+    expect(v.evidence).toMatch(/pays only in a grown deck \(LN79\): \+0\.05 .* in the bare starter, \+1\.10 .* in the deck the census's table drafter grows/);
+  });
+
+  it("fails a card that pays in neither the bare starter nor a grown deck, saying both", async () => {
+    const c = await first();
+    const r = await soundCensus(game, "stub", (x) => (x === c ? { pay: 0.05, grown: -0.4 } : null));
+    const v = await census.run(game, plantLab(ctx, "grown-dud", "census", r));
+    expect(codes(v)).toEqual(["content.dud-card"]);
+    expect(v.faults![0]!.message).toMatch(/\+0\.05 .* fights a run against a card that is never played .*, and -0\.40 .* in the deck the census's table drafter grows through the run/);
+  });
+
   it("passes a card whose score is flat but that wins more runs beyond the noise: runs won are what the owner reads", async () => {
     const c = await first();
     const base = await soundCensus(game, "stub");
@@ -133,13 +151,15 @@ describe("a measure by a player that is the cause", () => {
     const listed = await cause.run(made.game, made.ctx);
     expect(listed.state).toBe("pass");
     expect(listed.entries).toEqual([{ path: "the starter on Hard, dev seeds 0 to 199" }]);
+    // The mend the stage can make, named where every stage that reads it sees it (the HT check, 2026-12-11).
+    expect(listed.evidence).toContain("widen its search: the narrowest beam `pnpm sim:cause --beam N` reads trusted goes in yard/games/stub/players/search.json");
   });
 
   // Regression (HS check, 2026-12-11): nothing made the reading at a stage, so the second game's census was acted on
   // though its player won no run of 200 (and a wider search beat 12.5% of its turns). A gate that reads the game makes it
   // when it is missing or of other content, and reads a fresh one as it stands.
   it("makes the reading at the gate when it is missing or stale, and never when it is fresh or planted", async () => {
-    const { readOrMakeTrust, playerCausePath } = await import("../checks/content/lab-result.ts");
+    const { readOrMakeTrust, playerCausePath, stampReading } = await import("../checks/content/lab-result.ts");
     const { plantCause } = await import("../plants/content/player-is-cause.plant.ts");
     const { readFileSync, writeFileSync, rmSync: rm } = await import("node:fs");
     const { contentHash } = await import("../../packages/core/src/index.ts");
@@ -151,6 +171,8 @@ describe("a measure by a player that is the cause", () => {
       plantCause(c);
       const file = playerCausePath(c);
       writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), contentHash: contentHash(game.content) }));
+      // As the gate's maker and T5's chunk do: stamped with the engine and the players it was read by.
+      await stampReading(file, c.root, c.gameId);
     };
     try {
       expect((await readOrMakeTrust(live, game, make))?.verdict).toBe("player");
@@ -187,4 +209,38 @@ describe("a measure by a player that is the cause", () => {
     expect(listed.entries).toEqual([]);
     expect(listed.evidence).toMatch(/not read turn by turn .*: it was read on content 0000000000000000, and the game's is [0-9a-f]+: read it again/);
   });
+});
+
+// The HT check (2026-12-11): a result's players were stale only by the sim's code (playerHash), so a measure played by
+// another measuring player (the ladder's flags changed: the census's player became the run search) read as the tree's.
+describe("a census played by another measuring player", () => {
+  it("is stale, naming the player it was played by and the one the tree measures with", async () => {
+    const { readLab } = await import("../checks/content/lab-result.ts");
+    const { engineHash } = await import("../../packages/discover/src/strength.ts");
+    const { playerHash } = await import("../../packages/discover/src/census.ts");
+    const { censusPlayers } = await import("../../packages/discover/bin/players.ts");
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { dirname, resolve } = await import("node:path");
+    const YARD = resolve(import.meta.dirname, "../..");
+    const runs = mkdtempSync(join(tmpdir(), "yard-measuring-"));
+    try {
+      const live: Ctx = { ...ctx, root: YARD, plant: null, runs };
+      const r = await soundCensus(game, "stub");
+      const gameDir = join(YARD, "games", "stub");
+      const now = (await censusPlayers("stub"))[0]!;
+      const put = (what: string): void => {
+        const file = join(runs, "stub", "lab", "census.json");
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify({ ...r, engineHash: engineHash(YARD, gameDir), playerHash: playerHash(YARD, gameDir), players: [{ name: "strongest", what, spec: { bot: "t2" } }, ...r.players.slice(1)] }));
+      };
+      put(now.what);
+      expect((await readLab(game, live, "census", "LN79")).faults.map((f) => f.code)).not.toContain("content.stale-census");
+      put("the ladder's search rung: the one-turn search on the prior run policy");
+      const stale = (await readLab(game, live, "census", "LN79")).faults;
+      expect(stale.map((f) => f.code)).toEqual(["content.stale-census"]);
+      expect(stale[0]!.message).toBe(`the census measure was played by the ladder's search rung: the one-turn search on the prior run policy; the measuring player is ${now.what} now`);
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
+  }, 120_000);
 });

@@ -143,7 +143,8 @@ describe("T3-caged: a third way off the board, in the log, the text game and the
     const { state } = act(s0, "endTurn:close");
     const obs = observe(herdGame, state);
     expect(obs.screen.view === "encounter" && obs.screen.caged).toEqual([{ uid: 1, enemy: "scaffold_dummy", name: "Scaffold Dummy", cast: null }]);
-    expect(renderObservation(obs)).toContain("\n  Scaffold Dummy is roped in.\n");
+    // The caged foe keeps the number it fought under beside the wave's standing twin (ask beast T5-foe-names).
+    expect(renderObservation(obs)).toContain("\n  Scaffold Dummy 1 is roped in.\n");
     // A game with no cage shows none.
     const plain = observe(herdGame, fight("first"));
     expect(plain.screen.view === "encounter" && plain.screen.caged).toBeUndefined();

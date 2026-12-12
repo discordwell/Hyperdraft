@@ -661,7 +661,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
     const node = n as Text;
     const el = node.parentElement;
-    if (el === null || !/[\p{L}\d]/u.test(node.data) || el.closest("script, style, noscript") !== null) continue;
+    // A card the effects overlay flies (`[data-fx]`) is not at rest and no part of the screen's words (ask beast T7-fx-words).
+    if (el === null || !/[\p{L}\d]/u.test(node.data) || el.closest("script, style, noscript, [data-fx]") !== null) continue;
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -924,15 +925,19 @@ export function wordsProblems(f: PageRead, fightBudget: number): string[] {
   return clock.map((c) => `a turn number: ${c}`);
 }
 
-/** Every control stands inside the window, but for those in a scroller or a gallery. */
+/**
+ * Every control stands inside the window, but for those in a scroller or a gallery; so does a mark with a tooltip, which
+ * a player reaches by hovering or by Tab (ask delve T5-offscreen-marks: the fire mark beside the course stood at x -24
+ * and passed, since only buttons, controls and links were read).
+ */
 export function offScreenProblems(f: PageRead): string[] {
   const { w, h } = f.page.window;
   const out: string[] = [];
   for (const c of f.controls) {
-    if (!(c.tag === "button" || "control" in c.attrs || (c.tag === "a" && c.href !== null))) continue;
+    if (!(c.tag === "button" || "control" in c.attrs || (c.tag === "a" && c.href !== null) || c.kind === "focusable" || "tip" in c.attrs)) continue;
     if (!c.shown || c.box.w === 0 || c.box.h === 0 || c.gallery || c.scroller) continue;
     const r = c.box;
-    if (r.x < -1 || r.y < -1 || r.x + r.w > w + 1 || r.y + r.h > h + 1) out.push(`"${c.text.slice(0, 30)}" stands off the window (${round(r.x)},${round(r.y)} to ${round(r.x + r.w)},${round(r.y + r.h)})`);
+    if (r.x < -1 || r.y < -1 || r.x + r.w > w + 1 || r.y + r.h > h + 1) out.push(`"${(c.text || c.aria || c.attrs["tip"] || c.id).slice(0, 30)}" stands off the window (${round(r.x)},${round(r.y)} to ${round(r.x + r.w)},${round(r.y + r.h)})`);
   }
   return out;
 }

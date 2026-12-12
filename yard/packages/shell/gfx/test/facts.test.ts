@@ -73,6 +73,19 @@ describe("a control that moves the game on", () => {
     expect(offScreenProblems(f)).toEqual(['"END" stands off the window (954,704 to 1094,752)']);
   });
 
+  // Regression (ask delve T5-offscreen-marks, 2026-12-11): the fire mark beside the course, with a tooltip, stood at x -24
+  // and passed: only buttons, controls and links were read.
+  it("holds a mark with a tooltip inside the window too, as a player reaches it by hover or Tab", () => {
+    const mark = control({ id: "fire", tag: "span", kind: "focusable", text: "", aria: "The fire", attrs: { tip: "The fire beside the course" }, box: { x: -24, y: 300, w: 20, h: 20 } });
+    expect(offScreenProblems(page({ controls: [mark] }))).toEqual(['"The fire" stands off the window (-24,300 to -4,320)']);
+    expect(offScreenProblems(page({ controls: [{ ...mark, box: { x: 4, y: 300, w: 20, h: 20 } }] }))).toEqual([]);
+  });
+
+  // Regression (ask beast T7-fx-words, 2026-12-11): a card flying from the hand was read as words at rest.
+  it("reads no words of what the effects overlay draws: a card in flight is not at rest", () => {
+    expect(collectFacts.toString()).toContain('el.closest("script, style, noscript, [data-fx]")');
+  });
+
   // Regression (2026-12-08, the X5 check): a label cut inside its own control.
   it("has its words whole inside it: one cut is named, one hidden is not", () => {
     const cut = control({ id: "move-on:end", moveOn: "end", text: "END TURN", labelCut: true });

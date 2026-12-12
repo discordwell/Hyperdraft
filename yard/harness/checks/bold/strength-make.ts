@@ -14,3 +14,13 @@ export async function makeStrength(ctx: Ctx): Promise<void> {
   const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
 }
+
+/** Makes the strength measure at the tiers a run reaches (`pnpm discover:tiers`), as the strength measure is made. */
+export async function makeTiers(ctx: Ctx): Promise<void> {
+  const { tiersPath } = await import("./strength-result.ts");
+  const out = tiersPath(ctx);
+  mkdirSync(dirname(out), { recursive: true });
+  const argv = [join(ctx.root, "packages", "discover", "bin", "tiers.ts"), "--game", ctx.gameId, "--workers", String(Math.max(1, ctx.workers)), "--out", out];
+  const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
+}

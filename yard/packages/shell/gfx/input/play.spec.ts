@@ -31,6 +31,8 @@ const LIVE_PAGE = "index.html?hooks=1";
 const BREATH_MS = 4200;
 /** The longest a turn's end is watched for its blows: past it the samples stop, still or not. */
 const TURN_MS = 10_000;
+/** Turn ends at LIGHT read for a flash before the check fails: a blow must get through on one of them. */
+const LIGHT_TURNS = 4;
 /** The page kinds every run that passes a fight and ends goes through. */
 const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
 const YARD = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -177,6 +179,8 @@ type Shown = {
   readonly gestures: Set<Gesture["kind"]>;
   /** Where the motion checks stand: at rest still to do, a turn's end at LIGHT, one at OFF, or done. */
   motion: "rest" | "light" | "off" | "done";
+  /** Turn ends at LIGHT read with no figure flashed: each had no blow land through (`LIGHT_TURNS`). */
+  unflashed: number;
   undo: boolean;
   continued: boolean;
 };
@@ -258,16 +262,22 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
     expect(keys, `seed ${run.seed}, action ${n + 1}: the page offers ${key}, which the engine alone took there`).toContain(key);
     const moves = await movesOn(page, key);
 
-    // A turn's end in a fight: at LIGHT an attacker steps out and its blow lands; at OFF no one moves.
+    // A turn's end in a fight: at LIGHT an attacker steps out and its blow lands; at OFF no one moves. The director
+    // flashes a figure only on a hit that gets through (stage/director.ts react), so a turn's end at LIGHT whose blows
+    // all landed on walls or Block is read again at the next, up to LIGHT_TURNS (asks delve T7-flash-turn, beast
+    // T7-flash-blocked: a game whose expert opens by building, or whose Block stops the first turn's every hit).
     if (k === "fight" && moves && (shown.motion === "light" || shown.motion === "off")) {
       const level = shown.motion;
+      let flashed = false;
       await test.step(`motion: a turn's end at ${level === "light" ? "LIGHT" : "OFF"}`, async () => {
         await setting(page, level === "light" ? "motion-full" : "motion-reduced");
         const samples = await sampleTurn(page, () => perform(page, key));
         const turn = reach(samples);
+        flashed = turn.flashed;
         if (level === "light") {
           expect(turn.moved, "an attacker moves when it attacks").toBeGreaterThan(10);
-          expect(turn.flashed, "a figure flashes when hit").toBe(true);
+          if (!turn.flashed) shown.unflashed += 1;
+          expect(shown.unflashed, `a figure flashes when hit: no blow got through on ${LIGHT_TURNS} turn ends at LIGHT`).toBeLessThan(LIGHT_TURNS);
         } else expect(glides(samples), "OFF: no one glides from place to place").toEqual([]);
       });
       n++;
@@ -276,7 +286,7 @@ async function playRun(page: Page, run: Plan["runs"][number], shown: Shown): Pro
         await setting(page, "motion-full");
         if (shown.continued) await setting(page, "speed-instant");
       }
-      shown.motion = level === "light" ? "off" : "done";
+      shown.motion = level === "light" ? (flashed ? "off" : "light") : "done";
       continue;
     }
 
@@ -313,7 +323,7 @@ test("runs played from the title by the page's own controls: drag, undo, motion 
   test.setTimeout(1_200_000);
   const plan = derivePlan(process.env["YARD_GAME"]!);
   expect(plan.runs.length, `no seed of ${plan.tried.length} wins its first fight and ends: ${plan.rule}`).toBeGreaterThan(0);
-  const shown: Shown = { seen: new Set(), gestures: new Set(), motion: "rest", undo: false, continued: false };
+  const shown: Shown = { seen: new Set(), gestures: new Set(), motion: "rest", unflashed: 0, undo: false, continued: false };
   const played: string[] = [];
   for (const [i, run] of plan.runs.entries()) {
     if (KINDS.every((k) => shown.seen.has(k)) && shown.motion === "done" && shown.undo && shown.continued) break;
@@ -348,11 +358,18 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     if ((await kind(page)) === "fight") break;
     await page.locator("[data-action-key]:not([disabled])").first().click();
   }
-  // The first fight played to its end by its own controls: the first enabled action, until the page is no longer a fight.
+  // The first fight played to its end by its own controls: the first enabled action not taken in the last two, until
+  // the page is no longer a fight. Two actions that undo each other (the third game's door, hold and shut) are not taken
+  // in turn for ever (ask beast T7-record-undo: 200 clicks and the fight never ended).
+  const recent: string[] = [];
   for (let i = 0; i < 200; i++) {
     await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
     if ((await kind(page)) !== "fight") break;
-    await page.locator("[data-action-key]:not([disabled])").first().click();
+    const keys = await page.locator("[data-action-key]:not([disabled])").evaluateAll((els) => els.map((e) => e.getAttribute("data-action-key") ?? ""));
+    const key = keys.find((x) => !recent.includes(x)) ?? keys[0]!;
+    recent.push(key);
+    if (recent.length > 2) recent.shift();
+    await page.locator(`[data-action-key="${key}"]:not([disabled])`).first().click();
   }
   expect(await kind(page)).not.toBe("fight");
   await expect.poll(() => sent.length, { message: "a chunk of the record sent once the fight closed it" }).toBeGreaterThan(0);

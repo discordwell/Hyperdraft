@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.text-size (fail: the smallest words drawn are 3.78 px (\"Surprise!\"), under the floor of 8 px at 1024x768); screen.truth (fail: the intent of e1 holds 10 and draws 6); screen.words-at-rest-fight (fail: a block of 6 words: Pick a thing. Frighten it Loud)",
+      "why": "the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.truth (fail: the intent of e1 holds 10 and draws 6)",
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-11T22:57:49.845Z",
+      "run": "wf_977339b2-ed4",
+      "started": "2026-12-12T01:04:12.261Z",
+      "progress": "2026-12-12T01:04:12.261Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

@@ -57,6 +57,16 @@ describe("a figure whose defeat stays", () => {
     expect([...d.rigs.values()].filter((r) => r.kind === "down").map((r) => r.who)).toEqual(["caged", "blob"]);
   });
 
+  // Regression (ask beast T7-snap-down, 2026-12-11): a frozen page snaps every rig to its rest pose, and a figure the
+  // scene names down stood in its idle on every frozen frame (the gfx frames, the composed screens, the lookers').
+  it("stays down when the page is frozen and snaps after the place", () => {
+    const d = new Director(tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat: "stays" }, blob: { hit: "flash", defeat: "stays" } } })));
+    d.place(scene([{ id: "caged", x: 760, kind: "down" }, { id: "blob", art: "blob", x: 1000, kind: "down" }, { id: "e1", x: 1200 }]), 0);
+    d.snap();
+    const at = (who: FigureId) => sample(d.rigs.get(who)!, 0, { now: 0, reduced: false, scale: 0, idles: false, level: "light" });
+    expect([at("caged").pose, at("blob").pose, at("e1").pose]).toEqual(["defeat", "hit", "idle"]);
+  });
+
   it("holds a cut only until it lies still, where a figure that goes holds it until it is gone", () => {
     const d = new Director(tableEnv(fixtureTable({ looks: { duelist: { hit: "flash", defeat: "stays" } } })));
     d.place(scene([{ id: "caged", x: 760 }]), 0);

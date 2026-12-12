@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
-import { RunMap, mapLayout } from "../src/ui/RunMap.tsx";
+import { RunMap, mapLayout, stopLine } from "../src/ui/RunMap.tsx";
 import { newRun } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -88,6 +88,27 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop-mark": "left", "data-mark-of": "a" })).toHaveLength(0);
     const plain = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
     expect(plain).not.toContain("data-stop-mark");
+  });
+
+  // Regression (ask beast T7-plan-inks, 2026-12-11): every part was drawn in the skin's shared tokens, so a plan could
+  // not be drawn as its packet draws it.
+  it("draws each part of the map in the game's ink for it, and in the shared tokens where it gives none", () => {
+    const { store, keys } = opened();
+    const map: MapFacts = { ...MAP, at: "a", next: ["c", "d"], stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, been: "taken" as const } : s)) };
+    const html = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600, inks: { open: "var(--game-highlighter)", ahead: "var(--game-slate)" } }));
+    const stroke = (path: string) => /stroke="([^"]+)"/.exec(tagsWith(html, { "data-path": path.replace(">", "&gt;") })[0] ?? "")?.[1];
+    expect(stroke("a>c")).toBe("var(--game-highlighter)");
+    const ahead = map.paths.find(([x]) => x === "c")!;
+    expect(stroke(`${ahead[0]}>${ahead[1]}`)).toBe("var(--game-slate)");
+    const plain = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600 }));
+    expect(/stroke="([^"]+)"/.exec(tagsWith(plain, { "data-path": "a&gt;c" })[0] ?? "")?.[1]).toBe("var(--focus)");
+  });
+
+  // Regression (ask beast T7-stop-line, 2026-12-11): a stop's name ran into what it left behind in its tooltip line.
+  it("says a stop's name and what it left behind as sentences of their own", () => {
+    expect(stopLine({ name: "The Hall Monitor", been: "passed", left: { says: "Walked past. What was in it is loose up ahead now." } })).toBe("The Hall Monitor. Walked past. What was in it is loose up ahead now.");
+    expect(stopLine({ name: "Big Sal", been: "passed", left: { says: "Walked past: it waits at the last fight" } })).toBe("Big Sal. Walked past: it waits at the last fight.");
+    expect(stopLine({ been: "taken" })).toBe("Done.");
   });
 
   // Regression (the HR-B build, 2026-12-10, the map fixture's settled plan at 1440 by 900): the key under the map read

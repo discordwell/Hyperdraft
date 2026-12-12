@@ -47,7 +47,8 @@ const HEAD = (game: string) =>
     "",
     "Rows the owner or a maintainer added while the run was going, oldest first, written by `pnpm yard note`.",
     "Every brief says: read this file before you start, at each append to your notes file, and before you finish.",
-    "Its rows outrank the brief where the two differ. List every row id in your result as `taken` or `not mine`.",
+    "Its rows outrank the brief where the two differ, but a row adds work to a round and never narrows it: every finding",
+    "is still taken. List every row id in your result as `taken` or `not mine`.",
     "",
   ].join("\n");
 

@@ -547,12 +547,12 @@ export type CardOffer = { readonly card: CardId; readonly tier: number };
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true }
+  | { readonly choice: "card"; readonly options: readonly CardOffer[]; readonly take?: true; readonly opening?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
   /** A prize stop's relics (content `StopDoes` prize): one may be taken, or the choice left (`leaveRelic`). */
-  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[] };
+  | { readonly choice: "prizeRelic"; readonly options: readonly RelicId[]; readonly opening?: true };
 
 /**
  * A choice still to come after closing a case, rolled only when it comes up,
@@ -564,7 +564,9 @@ export type RewardRoll =
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier }
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey }
-  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number };
+  | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
+  /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
+  | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 export type FenceStock = {
   cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];
@@ -587,6 +589,8 @@ export type Screen =
       readonly followUps: readonly LeadId[];
       /** Closing a boss case ends the act, or the run after the last act. */
       readonly bossClosed: boolean;
+      /** The run's first choice before its first fight (content `FirstChoice` at "start"): once made, day 1 starts. */
+      readonly opening?: true;
     }
   | { readonly screen: "fence"; stock: FenceStock }
   | { readonly screen: "study"; left: number }

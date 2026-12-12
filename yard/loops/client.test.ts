@@ -74,6 +74,7 @@ describe("pnpm gfx", () => {
   });
 
   it("finds the projects of a folder at any depth, outside node_modules", () => {
+    // The client template's tests are a project of their own since the HS check (eec22df0b), one folder down.
     expect(tsProjects("harness/scaffold")).toEqual(["harness/scaffold/client", "harness/scaffold/client/test"]);
     expect(tsProjects("games/no-such-game/client")).toEqual([]);
   });

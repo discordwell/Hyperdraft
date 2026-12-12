@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { type LaneConfig, commonDir, configPath, everyLane, laneWorktree, readConfig, readRecord, recordPath, spares, writeJson } from "../../run/lanes.ts";
 import { verdictsHome } from "../../run/scratch.ts";
+import { madeRuns } from "../../checks/players/job-result.ts";
 import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../run/stage.ts";
 import { writeVerdictFile } from "../../run/verdict.ts";
 import { type Scratch, run, scratch, write } from "./scratch.ts";
@@ -400,5 +401,18 @@ describe("a seat's check in a lane (T2-lane-verdict)", () => {
 
   it("anywhere but a lane, writes them where it always did", () => {
     expect(verdictsHome(YARD)).toBe(join(YARD, "runs"));
+  });
+
+  // Ask T5-strength-out (the third game): a seat's `yard check --stage T5` in the gameplay lane made the strength measure
+  // under the lane's own runs folder, which the stage's end refuses as work in no checkpoint.
+  it("keeps a measure the gate makes outside the lane too, and reads it there", () => {
+    const s = fresh();
+    const a = { repo: s.repo, game: "demo", stage: "T5" };
+    expect(startStage(a).ok).toBe(true);
+    const yard = join(whereStage(a), "yard");
+    const ctx = { gameId: "demo", root: yard, runs: join(yard, "runs") } as unknown as Parameters<typeof madeRuns>[0];
+    expect(madeRuns(ctx)).toBe(join(realpathSync(s.root), "lanes", "demo", "scratch", "runs"));
+    expect(madeRuns({ ...ctx, runs: "/elsewhere/runs" })).toBe("/elsewhere/runs");
+    expect(madeRuns({ ...ctx, root: YARD, runs: join(YARD, "runs") })).toBe(join(YARD, "runs"));
   });
 });

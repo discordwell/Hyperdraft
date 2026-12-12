@@ -12,7 +12,8 @@ import { PLAIN } from "./types.ts";
 export type ArmOptions = { readonly masks?: readonly Mask[]; readonly stress?: number; readonly hits?: number; readonly pilot?: Pilot; readonly gauntlet?: Gauntlet };
 
 export function buildKey(b: Build): string {
-  const deck = b.deck.map(([c, u]) => `${c}${u ? "+" : ""}`).sort().join(" ");
+  // A slot's tier, where one is named, keys it apart (tiers.ts); a deck naming none keys as it always did.
+  const deck = b.deck.map(([c, u, t]) => `${c}${u ? "+" : ""}${t === undefined ? "" : `@${t}`}`).sort().join(" ");
   return `${deck} | ${[...b.relics].sort().join(" ")}`;
 }
 

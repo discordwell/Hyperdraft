@@ -212,7 +212,17 @@ export type Story = {
   readonly method: Readonly<Record<MethodDefault, Taken>>;
   /** Player-facing strings beyond the scenes' lines (button words, tooltips, the client's and the wiki's text), by where they are. */
   readonly strings: readonly { readonly path: string; readonly text: string; readonly story: boolean }[];
+  /**
+   * One person under two entries, as the story rules it (rule 9's exception): a painting may carry both names, and the
+   * check prints the pair with its reason instead of failing it. The first game's butler is Graves (its ruling 11), and
+   * Ashworth's Reflection is his own figure, silvered (ruling 12). Each name as a label shows it (a person's name, or an
+   * enemy kind's id where its painting has no person).
+   */
+  readonly onePerson?: readonly OnePerson[];
 };
+
+/** Two entries of one person, and why the story makes them one (`Story.onePerson`). */
+export type OnePerson = { readonly names: readonly [string, string]; readonly why: string };
 
 /** The bible as an author writes it: every part, and no `carries` (it carries all). */
 export type Bible = Omit<Story, "carries" | "strings" | "elsewhere"> & { readonly strings?: Story["strings"]; readonly elsewhere?: Story["elsewhere"] };

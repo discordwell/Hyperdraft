@@ -1,0 +1,20 @@
+// A job chunk of T5's (harness/jobs/T5.job.ts causeChunk): the reading of whether the census's player is the cause
+// (`pnpm sim:cause`, content.player-cause), written where the gate reads it and stamped with the engine and the players
+// it was read by, so the gate reads it as the tree's own and does not make it again.
+//   node harness/jobs/cause-chunk.ts -- <sim:cause's own arguments, --game and --out among them>
+
+import { spawnSync } from "node:child_process";
+import { join, resolve } from "node:path";
+import { stampReading } from "../checks/content/lab-result.ts";
+
+const [dash, ...rest] = process.argv.slice(2);
+if (dash !== "--") throw new Error("usage: cause-chunk.ts -- <sim:cause arguments>");
+const root = resolve(import.meta.dirname, "..", "..");
+const run = spawnSync(process.execPath, [join(root, "packages/sim/bin/cause.ts"), ...rest], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+if (run.status !== 0) process.exit(run.status ?? 1);
+const at = (f: string): string => {
+  const v = rest[rest.indexOf(f) + 1];
+  if (!rest.includes(f) || v === undefined) throw new Error(`cause-chunk.ts: sim:cause's arguments name no ${f}`);
+  return v;
+};
+await stampReading(resolve(root, at("--out")), root, at("--game"));

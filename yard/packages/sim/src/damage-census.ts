@@ -362,7 +362,12 @@ export function playCensusRuns(game: Game, spec: BotSpec, seeds: readonly number
         last = seen.after.run;
       },
     });
-    out.push({ fightRun: fightLog.finish(row, stats), fights: dmg.finish(), build: last === null ? { deck: [], relics: [] } : buildOfRun(last), studied });
+    // A run cut inside a fight (harness.ts endAtCap: the first game's Graves ran 113 turns) ends with that fight open: the
+    // fight log books only fights that ended, so the cut one is left out here too, counted apart as the run's result.
+    const cut = row.result === "stalled" || row.result === "capped";
+    const fights = dmg.finish();
+    const fightRun = fightLog.finish(row, stats);
+    out.push({ fightRun, fights: cut && fights.length > fightRun.fights.length ? fights.slice(0, fightRun.fights.length) : fights, build: last === null ? { deck: [], relics: [] } : buildOfRun(last), studied });
   }
   return out;
 }

@@ -4,6 +4,8 @@
 // interval, the acts its runs reached, each rung against the one below paired by seed, and where the top rung's runs
 // die, by encounter and by act. It keeps no run's row: those stay in the chunks, which the disk plan prunes.
 
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { LIMITS } from "../targets.ts";
 import type { JobChunk, Lack } from "../cmd/job.ts";
@@ -36,6 +38,50 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
     ],
     lacks: [],
   };
+}
+
+/**
+ * The run search over a module's acts between fights (P4's `hub` kind: each act listed is taken on two resampled
+ * futures, the act's boss played on from each) and the turn search's two probes where the module grows its rows (the
+ * kill probe, the loss plateau's ranking): harness unit HT-a's census player.
+ */
+export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1"] as const;
+
+/** Where a game states the beam its measuring player searches at: `{ "beam": N }`, read by `measuringRung`. */
+export const searchFile = (id: string): string => join("games", id, "players", "search.json");
+
+/** The beam the game states for its measuring player (`searchFile`), or null where it states none. */
+export function searchBeam(m: Manifest): number | null {
+  const shown = `yard/${searchFile(m.id)}`;
+  const file = join(m.root, "yard", searchFile(m.id));
+  if (!existsSync(file)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Error(`${shown} is not JSON: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const beam = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>)["beam"] : undefined;
+  if (typeof beam !== "number" || !Number.isInteger(beam) || beam < 1) throw new Error(`${shown} must be { "beam": N } with N a whole number of at least 1: the narrowest beam at which \`pnpm sim:cause\` reads the measuring player trusted`);
+  return beam;
+}
+
+/**
+ * The measuring player: the strongest player the census, the growth measure, the boss reading, the player-cause
+ * reading and the fight-ends reading play by (packages/discover/bin/players.ts, checks/content/lab-result.ts). It is
+ * the reference rung, else the search rung, choosing a module's act between fights by the run search and searching its
+ * turns with the two probes (RUN_SEARCH). On the second game's T4 r4 build it wins 95 of 200 bare Hard runs where the
+ * lane's driver wins 91 and the search rung at beam 60 wins 18 (HT-a). Where no module lists an act between fights and
+ * none grows its rows, it plays every decision as its rung does. It searches at the beam the game states, else the
+ * search's own.
+ */
+export function measuringRung(m: Manifest, rungs: readonly Rung[] = rungsOf(m).rungs): Rung | null {
+  const r = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
+  if (r === undefined) return null;
+  const beam = searchBeam(m);
+  const bot = r.flags.indexOf("--bot");
+  const flags = [...r.flags.map((f, i) => (i === bot + 1 && bot >= 0 ? "p4" : f)), ...(bot < 0 ? ["--bot", "p4"] : []), ...RUN_SEARCH, ...(beam === null ? [] : ["--beam", String(beam)])];
+  return { id: r.id, what: `${r.what}, a module's act between fights chosen by rollouts${beam === null ? "" : `, at beam ${beam}`} (${flags.join(" ")})`, flags, runSeconds: r.runSeconds * 10 };
 }
 
 /** Seeds a chunk plays. */

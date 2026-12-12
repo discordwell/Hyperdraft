@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, Condition, Effect, EnemyDef, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, triggerText, withVoice } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, opsIn, standsAsClause, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -217,6 +217,9 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const each = (clauses: Map<ActionId, string[]>) => [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [", and "]), part(to), ` replaces ${andList(froms)}`]);
   for (const [step, clauses] of byStep) sentences.push([`Once the step “${stepName(game, step)}” fills, `, ...each(clauses), "."]);
   for (const [flag, clauses] of byFlag) {
+    // A meaning that cannot stand as a clause makes no sentence (checks.ts `checkFlagClauses` fails the build for it).
+    const meaning = game.content.flags[flag as never]?.meaning;
+    if (meaning !== undefined && !standsAsClause(meaning)) continue;
     const cond = conditionText(tcOf(game), { cond: "flag", flag: flag as never, set: true }).replace(/[.\s]+$/, "");
     sentences.push([capitalize(cond), " when the fight starts, ", ...each(clauses), " for the whole fight."]);
   }

@@ -183,6 +183,18 @@ describe("the judgement", () => {
     expect(rides(["d"], { scalers: ["d", "t"], partners: [], kind: "self-starting", starts: ["t"] })).toBe(false);
   });
 
+  // Ask T3-rides-by-damage (the second game): its starter holds the scaler and one partner, so every deck read as
+  // riding the arranged route by construction; a partner counts only beyond the copies the starter deals.
+  it("reads a deck as riding an arranged route only with a partner beyond the starter's own copies", () => {
+    const route = { scalers: ["d"], partners: ["c"], kind: "arranged" as const, starts: [] };
+    expect(rides(["c", "d", "x"], route, ["x"])).toBe(false);
+    expect(rides(["c", "c", "d"], route, ["c"])).toBe(true);
+    const reads = [read("d", ["c"], { alone: 1, filler: 1, partners: 4, without: 1 })];
+    const m = measured(reads, [["x"], ["x"], ["c"], ["y"]]);
+    const starter = { ...m, runs: { ...m.runs!, decks: m.runs!.decks.map((d) => ({ ...d, cards: [...d.cards, "d", "c"].sort() })) } };
+    expect(judge(starter, LINE, 4, SHARE).routes.find((x) => x.id === "d")!.share).toBe(0.25);
+  });
+
   it("reads no share under the least decks, or from a player that took no card", () => {
     const reads = [read("a", ["p"], { alone: 1, filler: 1, partners: 4, without: 1 })];
     expect(judge(measured(reads, [["a", "p"]]), LINE, 4, SHARE).unshared).toMatch(/under the 4/);

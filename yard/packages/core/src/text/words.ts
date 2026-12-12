@@ -140,6 +140,32 @@ export type Words = {
    */
   readonly beat?: string;
   /**
+   * How a status that falls to 0 is said (ask beast T5-status-zero): absent, "has no", the first game's ("Goon 2 has no
+   * Grit."); "ends", as a person says a state that is over ("Lake Eel 1's Ravenous ends.", "Your Exposed ends.").
+   */
+  readonly statusEnds?: "has no" | "ends";
+  /**
+   * How a hit is told (asks delve T5-take-partial, beast T5-hit-forms): absent, "taken", the first game's ("you take 16:
+   * 13 into Block, 3 off your HP", and "you take 6." when nothing stopped it); "reached", one form that says what reached
+   * health every time, as a person would ("The Great Tor 1 hits for 16: 13 into Guard, and you take 3.").
+   */
+  readonly hits?: "taken" | "reached";
+  /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
+  readonly money?: string;
+  /**
+   * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
+   * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
+   * first").
+   */
+  readonly outFirst?: string;
+  /** A relic, as a noun: what a fight's pay names it by where a page draws it ("a trophy"). Absent: "relic". */
+  readonly relic?: string;
+  /**
+   * The line over the run's own first choice (content `firstChoice`; RewardView `opening`), so it does not read as a
+   * fight's reward: "Before you go down, take one:". Absent: no line (the first game makes no such choice).
+   */
+  readonly opening?: string;
+  /**
    * How a Rewrite reads in a step's tip, an intent and a rival's result (rules 44, 45, 142). Absent or "number": the
    * chassis's "rewrite step 2 to 4 of book", which the anchor's worked examples pin. "name": the step by its own name,
    * quoted as its tile shows it, and what it turns into or asks now, as a person says it ('"Out the side door" turns
@@ -148,6 +174,12 @@ export type Words = {
    */
   readonly rewriteBy?: "number" | "name";
 };
+
+/** A relic by the game's word for one (Words.relic). */
+export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic";
+
+/** The run's money by the game's word for it (Words.money). */
+export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
