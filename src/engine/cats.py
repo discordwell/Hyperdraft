@@ -949,27 +949,43 @@ def _refill_hand_if_empty(state: GameState, player_id: str) -> None:
 
 
 def end_round(state: GameState) -> list[Event]:
-    """End-of-round phase. Refill hands if both empty, increment round counter, rotate lead."""
+    """End the round: refill every empty hand, advance the round, rotate the lead.
+
+    A player whose hand is still empty after the refill has no card left at all,
+    so cannot play the next trick: the other player wins it, no card moves, and
+    that round ends too. This repeats until both players hold a card or the game
+    is over, so a caller needs only ``check_game_over`` after ``end_round``.
+    """
     _init_cats_state(state)
     pids = _player_ids(state)
-    all_empty = all(
-        not _ensure_zone(state, ZoneType.HAND, pid).objects for pid in pids
-    )
-    if all_empty:
+    events: list[Event] = []
+    while True:
         for pid in pids:
             _refill_hand_if_empty(state, pid)
+        events.append(Event(
+            type=EventType.CATS_ROUND_END,
+            payload={"round_number": state.cats_round_number},
+            source=None,
+        ))
+        state.cats_round_number += 1
+        if len(pids) >= 2 and state.cats_lead_player:
+            cur_idx = pids.index(state.cats_lead_player) if state.cats_lead_player in pids else 0
+            state.cats_lead_player = pids[(cur_idx + 1) % len(pids)]
 
-    events = [Event(
-        type=EventType.CATS_ROUND_END,
-        payload={"round_number": state.cats_round_number},
-        source=None,
-    )]
-
-    state.cats_round_number += 1
-
-    if len(pids) >= 2 and state.cats_lead_player:
-        cur_idx = pids.index(state.cats_lead_player) if state.cats_lead_player in pids else 0
-        state.cats_lead_player = pids[(cur_idx + 1) % len(pids)]
+        empty = [pid for pid in pids if not _ensure_zone(state, ZoneType.HAND, pid).objects]
+        if not empty or check_game_over(state):
+            break
+        holders = [pid for pid in pids if pid not in empty]
+        events.append(Event(
+            type=EventType.CATS_TRICK_RESOLVE,
+            payload={
+                "winner": holders[0] if len(holders) == 1 else None,
+                "loser": empty[0] if len(empty) == 1 else None,
+                "forfeit": True,
+                "cards": [],
+            },
+            source=None,
+        ))
 
     state.cats_current_trick = _empty_trick()
     state.cats_current_rule = None
