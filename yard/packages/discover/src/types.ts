@@ -56,6 +56,12 @@ export type FightOut = {
   readonly won: boolean;
   /** Stopped at the fight's `turns`, neither won nor lost. */
   readonly stopped?: true;
+  /**
+   * The fight did not end and was cut at the sim's cap (harness.ts STALL_TURNS): "stalled" when the player lost no
+   * health in its last turns, "capped" otherwise (`endAtCap`). Neither won nor lost: a reading counts it apart from a
+   * loss (`ended`), and the gate on fights that cannot end reads why (HT's "not built" 5).
+   */
+  readonly cut?: "stalled" | "capped";
   /** HP as the fight ended (before any heal its close gives); 0 for a loss. */
   readonly hpLeft: number;
   /** HP the fight took: the HP going in less the HP left. */

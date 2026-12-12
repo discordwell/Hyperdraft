@@ -10,6 +10,9 @@
 // What a module pays in its own run resource as a fight closes (ore, say) is counted where the module says it as data
 // (core `Mechanic.pays`; ask T7-pay-module).
 //
+// Held at T5 as well as A4 and F1 (ask delve T7-pay-order): the slice's screen gate (`screen.harder-way`) reads the same
+// pay at T7, after T5 and before A4, so the pack reaches T7 paying its harder fights or T7 can never pass.
+//
 // What it cannot see: whether a plain fight's named thing is worth more to a run than all a harder fight pays, a
 // module's pay the module does not say, whether the module's close pays what it says (the
 // game's own test holds that), and what an optional step pays (that is `story.optional-step-pays`).
@@ -23,8 +26,10 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  stages: ["A4", "F1"],
+  stages: ["T5", "A4", "F1"],
   plants: ["fights.elite-pays-plain"],
+  needs:
+    "Every fight the pack marks harder pays more than every plain fight of its act in what a player sees on its reward or spends: the economy's gold for the elite tier where the run can spend it, its relic offer, a take of rares, a thing a case gives as it closes, or a module's own run resource said in its `pays` (core yard/packages/core/src/mechanic.ts); the slice's screens draw that pay on the harder way.",
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
     const { fightPays, payGap, seen } = await import("../../../packages/sim/src/index.ts");

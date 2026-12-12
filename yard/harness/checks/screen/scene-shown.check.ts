@@ -11,7 +11,14 @@
 //   that states no scenes, or scripts no frame on a step that comes to a scene's row, is a screen that never shows one.
 //
 // A page under the run's introduction is not read: a new run opens on the introduction, and a scene of the first row
-// plays when the player has gone on from it. A game with no scenes by row, whose pages state none, has nothing to read.
+// plays when the player has gone on from it.
+//
+// **The seams between acts** (ask delve T7-map-gate-zero: the gate passed on "examined 0" for a game whose acts end with
+// nothing shown): the core plays an act's closing and the next act's opening as it goes (rule 186; content
+// `ActDef.closing`, `ActDef.opening`), and a page that plays one states it as a scene playing now, as it states a scene by
+// row, and draws it the same way. An act that ends with no scene at all fails here too, naming the content's check
+// (`content.act-seams`, held from T5), and a game whose content declares a scene of either kind and whose recorded pages
+// never play one fails as before. Only a game of one act with no scene by row has nothing to read.
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -19,13 +26,19 @@ import type { Check, Fault, Verdict } from "../types.ts";
 import type { FrameFactsV2, Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
 import { isV2 } from "./screen.ts";
+import { seamsOf } from "../content/act-seams.check.ts";
 
 const ROW = "B5.14-scene-shown";
 
 const wordsOf = (s: string): string[] => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x !== "");
 
-/** How many scenes by row the game's content declares (core content `MapRules.scenes`). */
-export const declaredScenes = (game: Game | null): number => (game as Partial<Game> | null)?.content?.map?.scenes?.length ?? 0;
+/** How many scenes the game's content declares: by row of its map (core content `MapRules.scenes`) and at its acts' seams. */
+export const declaredScenes = (game: Game | null): number => {
+  const content = (game as Partial<Game> | null)?.content;
+  if (content === undefined) return 0;
+  const acts = content.acts ?? [];
+  return (content.map?.scenes?.length ?? 0) + acts.filter((a) => (a.closing ?? []).length > 0).length + acts.filter((a) => (a.opening ?? []).length > 0).length;
+};
 
 /** The words drawn in the scene's window on a page, shown and inside the window. */
 function drawnWords(f: FrameFactsV2): Set<string> {
@@ -55,9 +68,9 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.scene-undrawn", "screen.scene-unrecorded"],
+  plants: ["screen.scene-undrawn", "screen.scene-unrecorded", "screen.seam-unshown"],
   needs:
-    "a game whose run plays scenes as it comes to a row of its map (content `MapRules.scenes`, core `yard/packages/core/src/content.ts`) states the scenes playing now in its facts (`FactsTable.scenes`, `yard/packages/shell/src/game.ts`: the observation's `run.map.scenes`, as the client template's `facts.tsx` does), draws each over the page with the shell's `ScenePanel` from `Views.over` (`yard/packages/shell/src/ui/Frame.tsx`), and scripts a frame of each scene on the step that comes to its row.",
+    "a game whose run plays scenes as it comes to a row of its map (content `MapRules.scenes`, core `yard/packages/core/src/content.ts`) states the scenes playing now in its facts (`FactsTable.scenes`, `yard/packages/shell/src/game.ts`: the observation's `run.map.scenes`, as the client template's `facts.tsx` does), draws each over the page with the shell's `ScenePanel` from `Views.over` (`yard/packages/shell/src/ui/Frame.tsx`), and scripts a frame of each scene on the step that comes to its row. An act's closing and the next act's opening (the step's `actEnded` and `actStarted` panels, content `ActDef.closing` and `ActDef.opening`) are stated and drawn the same way, with a frame scripted on the step that ends an act.",
   reads: ["facts"],
   async run(game, ctx): Promise<Verdict> {
     const got = await openFacts(ctx);
@@ -65,15 +78,30 @@ const check: Check = {
     const faults: Fault[] = [];
     let playing = 0;
     let drawn = 0;
+    let shell = 0;
     for (const page of got.set.pages()) {
       const f = page.facts;
+      if (isV2(f)) shell++;
       if (!isV2(f) || (f.game?.scenes ?? []).length === 0 || f.page.over === "intro") continue;
       playing++;
       const mine = sceneFaults(page);
       if (mine.length === 0) drawn++;
       faults.push(...mine);
     }
-    const declared = declaredScenes(game);
+    // The first game's own client (facts of version 1) states no scene and draws its acts' seams as pages of its own,
+    // which this check cannot read: only a map's scenes by row are asked of it.
+    const declared = shell === 0 ? ((game as Partial<Game> | null)?.content?.map?.scenes?.length ?? 0) : declaredScenes(game);
+    // An act that ends with no scene: the content's (content.act-seams), read here as the page would never show one.
+    const content = (game as Partial<Game> | null)?.content;
+    const bare = content === undefined ? [] : seamsOf(game).filter((x) => !x.shown);
+    for (const x of bare)
+      faults.push({
+        code: "screen.seam-unshown",
+        path: "content",
+        message: `act ${x.from} ends and act ${x.to} begins with no picture or scene for the screen to show: the content's, which content.act-seams holds from T5`,
+        row: ROW,
+        fix: "the content's: give the seam its scene (the ending act's closing or the next act's opening, as content.act-seams asks); the client then states it while it plays and draws it over the page",
+      });
     if (declared > 0 && playing === 0)
       faults.push({
         code: "screen.scene-unrecorded",
@@ -82,7 +110,7 @@ const check: Check = {
         row: ROW,
         fix: "state the scenes playing now in the client's facts (FactsTable.scenes = the observation's run.map.scenes) and script a frame on a step that comes to a scene's row, as the client template's facts.tsx does",
       });
-    const said = declared === 0 && playing === 0 ? ["the game declares no scene by row and no page plays one: nothing to read"] : [`${declared} scenes declared by row; ${playing} pages play one, ${drawn} of them draw it`];
+    const said = declared === 0 && playing === 0 && bare.length === 0 ? ["the game declares no scene and has no act's end to show one: nothing to read"] : [`${declared} scenes declared by row and at the acts' seams; ${playing} pages play one, ${drawn} of them draw it`];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: playing };
   },
 };

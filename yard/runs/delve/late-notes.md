@@ -1015,7 +1015,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 
 - at: 2026-12-12T02:18:26.827Z
 - by: owner
-- rule: Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for.
+- rule: Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays.
 - quote: Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
 - mark: complaint, kept
 - placed: A3
@@ -1031,7 +1031,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 
 - at: 2026-12-12T02:18:26.827Z
 - by: owner
-- rule: A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns.
+- rule: A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself.
 - quote: It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
 - mark: guideline, loose
 - placed: T3
@@ -1060,4 +1060,44 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: owner
 - rule: The owner asks when the third game can be played.
 - quote: when can I play the Beast?
+- mark: question, loose
+
+## LN146
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game.
+- quote: The aforementioned fact that it upgrades your cards that you're beginning with (and since you have no way to remove them) and the fact that it upgrades them a lot mean that, thematically, it's not bad.
+- mark: verdict, kept
+- placed: A3
+
+## LN147
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none.
+- quote: It's a one-time-use thing that powers you up, which is stronger than Cairn, for example, because Cairn powers up your other cards but you have one fewer slot. It kind of compensates because of that.
+- mark: complaint, kept
+- placed: A3
+
+## LN149
+
+- at: 2026-12-12T02:42:01.033Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper (from LN147).
+- placed: A3
+
+## LN150
+
+- at: 2026-12-12T02:42:01.033Z
+- by: maintainer
+- rule: Fix the instance the owner named: Cairn (from LN147).
+- placed: A3
+
+## LN148
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: The owner asks what it means that the simulated player reads a card as paying nothing.
+- quote: What is the simulated player currently reading it as: paying nothing? What does that mean?
 - mark: question, loose

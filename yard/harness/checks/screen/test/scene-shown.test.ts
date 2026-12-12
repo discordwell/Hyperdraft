@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import shown from "../scene-shown.check.ts";
 import undrawn from "../../../plants/screen/scene-undrawn.plant.ts";
 import unrecorded from "../../../plants/screen/scene-unrecorded.plant.ts";
+import seamUnshown from "../../../plants/screen/seam-unshown.plant.ts";
+import type { Game } from "../../types.ts";
 import type { Mutable } from "../../../plants/screen/base.ts";
 import { baseFrameV2, plantRoot } from "../../../plants/screen/base.ts";
 import { sceneFrame, withScenes } from "../../../plants/screen/scene-base.ts";
@@ -55,9 +57,24 @@ describe("screen.scene-shown", () => {
     expect(faultsOf(v)).toEqual([]);
   });
 
-  it("asks nothing of a game with no scenes", async () => {
+  it("asks nothing of a game with no scenes and no act's end", async () => {
     const v = await onFrames(shown, t.ctx, [baseFrameV2("fight")]);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/declares no scene by row/);
+    expect(v.evidence).toMatch(/declares no scene and has no act's end to show one/);
+  });
+
+  // Ask delve T7-map-gate-zero (harness unit HU-b): a game whose acts end with no scene passed here on "examined 0".
+  it("fails its plant: an act that ends with no scene, naming the content's check", async () => {
+    const v = await onPlant(shown, seamUnshown, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toEqual(["screen.seam-unshown"]);
+    expect(v.faults![0]!.message).toMatch(/act 1 ends and act 2 begins with no picture or scene for the screen to show: the content's, which content\.act-seams holds from T5/);
+  });
+
+  it("counts an act's closing and the next act's opening as scenes a page must play", async () => {
+    const acts = [{ act: 1, closing: [[{ when: [], panel: "scene/close", says: null }]] }, { act: 2, opening: [] }];
+    const game = { content: { acts } } as unknown as Game;
+    const v = await shown.run(game, plantRoot(t.ctx, "seams", [baseFrameV2("fight")]));
+    expect(v.faults!.map((f) => f.code)).toEqual(["screen.scene-unrecorded"]);
   });
 });

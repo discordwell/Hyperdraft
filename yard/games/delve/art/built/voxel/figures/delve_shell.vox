@@ -1,0 +1,82 @@
+# Coiled Shell-Beast (Act 2): a spiral shell as big as a cart, pale with violet bands and pale spines along its ridge,
+# and in its mouth the soft azure thing that lives in it: two snapping violet pincers and two lit eyes on stalks.
+# Faces +x.
+model delve_shell
+use palette
+colour shellbody  #5a8fe0 jitter 0.04
+colour shellbodydeep #4672c4
+
+part shell pivot -2 1 0
+  ball -2 10 0  9 9.5 5.2  shellpale        # the shell, a spiral standing on its edge
+  paint -2 0 -6  2 21 12  violet            # its bands
+  paint -12 9 -6  21 2 12  violet
+  paint -9 3 -6  2 3 12  violet
+  paint 4 15 -6  2 3 12  violet
+  ball -3 11 2.5  5.5 5.5 3.6  shell        # the spiral's turn, nearer
+  ball -4 11.5 4.5  2.8 2.8 2  shellpale
+  ball -4.5 11.8 5.8  1.2 1.2 1  shelldeep  # its eye
+  box -2 19 -1  1 3 2  fang                 # spines along its ridge
+  box -7 17 -1  1 3 2  fang
+  box  3 17 -1  1 2 2  fang
+  box -10 13 -1  1 2 2  fang
+
+part body parent shell pivot 5 5 0
+  ball 7 4.5 0  4.5 3.6 3.8  shellbody      # the soft thing in the shell's mouth
+  paint 6 1 -4  6 2 8  shellbodydeep
+  box 10 7 -2  1 1 4  shellbodydeep         # a fold over its mouth
+  box 11 4 -1  1 1 2  gum                   # the mouth
+
+part stalks parent body pivot 9 7 0
+  box  9 7 1  1 4 1  shellbody
+  box  9 7 -2  1 4 1  shellbody
+  box  9 11 1  1 1 1  crawleye
+  box  9 11 -2  1 1 1  crawleye
+
+part shut parent body pivot 9 7 0 hidden
+  box  9 9 1  1 1 1  shellbodydeep
+  box  9 9 -2  1 1 1  shellbodydeep
+
+part clawNear parent body pivot 9 4 3
+  box  9 3 3  4 2 2  shellbody              # the arm
+  box 13 4 2  4 3 3  violetdeep             # the pincer's upper blade
+  box 13 1 2  4 1 3  violetdeep             # and its lower
+  box 16 2 3  1 2 1  fang
+
+part clawFar like clawNear mirror
+
+# idle: sat in its shell, the pincers out and resting on the ground, the eyes up.
+pose idle
+  clawNear rz -4
+  clawFar  rz 4
+
+# attack: the wind-up of the snap: half out of the shell, both pincers raised high and open.
+pose attack
+  body     dx 2
+  clawNear rz 55
+  clawFar  rz 40
+  stalks   rz 10
+
+# hit: struck, it pulls back into the shell, the pincers drawn in, the eyes down.
+pose hit
+  shell    rz 8
+  body     dx -3
+  clawNear rz -20 dx -1
+  clawFar  rz -16 dx -1
+  stalks   hide
+  shut     show
+
+# recover: coming back out.
+pose recover
+  shell    rz 3
+  body     dx -1
+  clawNear rz 8
+  clawFar  rz 6
+
+# defeat: the shell rolled over on its side, the thing in it slack, the pincers fallen open.
+pose defeat
+  shell    rz 30 dx -2
+  body     dx -2 dy -1
+  clawNear rz -34
+  clawFar  rz -28
+  stalks   hide
+  shut     show

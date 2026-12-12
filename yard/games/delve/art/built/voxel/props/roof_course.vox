@@ -1,0 +1,15 @@
+# The last course on the house's roof: cut blocks along the roof slab of props/home.vox, the last one just set at its end.
+model roof_course
+use palette
+
+part course
+  box 28 22 -44  6 6 8  housestonedeep
+  box 34 22 -44  6 6 8  housestone
+  box 40 22 -44  6 6 8  housestone
+  box 46 22 -44  6 6 8  housestonedeep
+  box 52 22 -44  6 6 8  housestone
+  box 58 22 -44  6 6 8  housestone
+  box 64 22 -44  6 6 8  housestonedeep
+part last
+  box 70 22 -44  4 6 8  slatepale
+  box 70 28 -44  4 1 8  beard

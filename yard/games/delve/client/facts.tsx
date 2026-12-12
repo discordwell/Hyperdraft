@@ -577,6 +577,17 @@ export function script(variant: string | null = null): { readonly frames: readon
   // screens' 3.83 and the eels lost their outline on their ground (T7 r9 integrator, 2026-12-11, art.screens).
   moment("the King's Stair's crawlers", () => push("salt-crawlers", fill(enter(fight(10), { variant })), [composeTag("stair")]));
   moment("the Old Country", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("old-country")]));
+  // G1 (2026-12-11): the cast of Acts 2 and 3, built; each composed on its own fight's first turn with a row laid.
+  for (const [n, id, name] of [
+    [11, "salt-watch", "stair-watch"],
+    [12, "salt-shore", "stair-shore"],
+    [13, "salt-serpent", "stair-serpent"],
+    [14, "salt-mason", "stair-mason"],
+    [17, "hall-eaters", "old-country-eaters"],
+    [18, "hall-menders", "old-country-menders"],
+    [19, "hall-elders", "old-country-elders"],
+  ] as const)
+    moment(`the composed fight ${name}`, () => push(id, fill(enter(fight(n), { variant })), [composeTag(name)]));
   moment("the widest course", () => {
     let s = enter(fight(16), { variant, deck: kinds("prop", "prop", "prop", "prop", "pick", "pick", "pick", "mattock", "chisel", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp") });
     const g = played(s.inner);

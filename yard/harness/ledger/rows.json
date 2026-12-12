@@ -4584,6 +4584,90 @@
     "proposed": []
   },
   {
+    "id": "B5.21-one-way-board",
+    "date": "2026-12-11",
+    "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
+    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-offered",
+    "date": "2026-12-11",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "A harder fight the content has is offered on the run's own board beside a plain way, read through the engine with no page, so a player can choose it before the screens draw it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.21-card-words",
+    "date": "2026-12-11",
+    "quote": "my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+    "rule": "A card says what it does in the words a card's face holds, at every tier a run reaches: the budget is the card's, set between the cards the owner accepted and those a looker found too long, never a sentence's.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.card-words"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-seam-shown",
+    "date": "2026-12-11",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "Every seam between two acts plays a scene, read from the content where the pack is written: the ending act's closing, the next act's opening, or on a map a scene on the next act's first row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.act-seams"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-wins-through",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Before any measure is acted on, from the probes stage on, the measuring player wins through the acts the game has at least as often as a measure is read on; a measure read where its measuring player wins too little at the point it reads is untrusted, and says why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.wins-through"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-growth-use",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The measuring player's use of the run's growth is read beside a person's recorded runs of the same build alone, and a player a person out-grows is listed for the stage to read its measures by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.growth-use"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
@@ -4652,7 +4736,7 @@
     "id": "LN138",
     "date": "2026-12-12",
     "quote": "Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
-    "rule": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for.",
+    "rule": "Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays.",
     "mark": "complaint",
     "binding": "kept",
     "scope": "game:delve",
@@ -4661,7 +4745,7 @@
       "kind": "pending",
       "unit": "harness",
       "then": "check:advisory:content.temper-far-too-strong-census",
-      "told": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for."
+      "told": "Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays."
     },
     "proposed": []
   },
@@ -4669,7 +4753,7 @@
     "id": "LN139",
     "date": "2026-12-12",
     "quote": "It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
-    "rule": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns.",
+    "rule": "A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself.",
     "mark": "guideline",
     "binding": "loose",
     "scope": "every-game",
@@ -4677,7 +4761,7 @@
       "kind": "pending",
       "unit": "harness",
       "then": "check:advisory:content.power-asks-a-sacrifice-census",
-      "told": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns."
+      "told": "A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself."
     },
     "proposed": []
   },
@@ -4723,6 +4807,55 @@
     "binding": "loose",
     "scope": "game:delve",
     "alone": "A question about when the third game's build is ready.",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN146",
+    "date": "2026-12-12",
+    "quote": "The aforementioned fact that it upgrades your cards that you're beginning with (and since you have no way to remove them) and the fact that it upgrades them a lot mean that, thematically, it's not bad.",
+    "rule": "Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own card.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.temper-idea-kept",
+      "told": "Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN147",
+    "date": "2026-12-12",
+    "quote": "It's a one-time-use thing that powers you up, which is stronger than Cairn, for example, because Cairn powers up your other cards but you have one fewer slot. It kind of compensates because of that.",
+    "rule": "Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own two cards.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.temper-against-cairn-place-census",
+      "told": "Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN148",
+    "date": "2026-12-12",
+    "quote": "What is the simulated player currently reading it as: paying nothing? What does that mean?",
+    "rule": "The owner asks what it means that the simulated player reads a card as paying nothing.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "A question about a reading of this game's cards.",
     "holder": {
       "kind": "stop",
       "part": "Questions"
