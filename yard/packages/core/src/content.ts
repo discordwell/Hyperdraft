@@ -748,6 +748,12 @@ export type Tuning = {
    * Absent or false: a shuffle takes the whole discard pile (rule 19).
    */
   readonly playedStaysOut?: boolean;
+  /**
+   * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
+   * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the
+   * old. Absent: such a wave is left to the search's own turn, the first game's leaf.
+   */
+  readonly roomWaves?: true;
 };
 
 // ---------------------------------------------------------------------------

@@ -69,7 +69,8 @@ function judgeMet(game: Game, run: string, seed: number, m: Met, own: (start: Ga
     board: mine.last.screen.screen === "encounter" ? renderObservation(observe(game, mine.last)) : "",
   };
   const j = judgeLongFight(r, fence, width);
-  return { ...j, run, says: `${run}: ${j.says}` };
+  // The run's own player plays the fight here, not the gate's strongest one.
+  return { ...j, run, says: `${run}: ${j.says.replaceAll("the strongest player", "the run's own player")}` };
 }
 
 /** Reads every recorded run for its long fights, judged against the measuring player's `fence`; `spec` is that player's. */
