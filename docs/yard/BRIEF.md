@@ -1725,6 +1725,82 @@ findings carried to the slice as data; the harness now lets the session take
 back its own judgment of a gate; the second game's sixth round was narrowed
 to these notes; four readers were set to find the causes.
 
+### 5.30 The owner on the block world at its first stop (2026-12-11)
+
+He played the second game's slice at its first stop and said:
+
+> Okay so Block World, fun actually. The problem with Karen stacking is that
+> it's too one-dimensional although it's not necessarily a bad strategy. I
+> think it is, especially near the end. Holy hell, Temper is just way OP. It's
+> basically Temper and then all of your picks turn into win conditions and
+> since you have picks in Maddox to start off with, it's not really a
+> sacrifice. I didn't play the wall card. That seems really powerful too just
+> because it's like, "Well this turns your defense into offense and you're all
+> still benefiting from the defense." when can I play the Beast?
+
+The maintainer's reading (the second game's rows LN135 to LN142; "Karen" is
+Cairn, "picks in Maddox" is Picks and Mattocks, "the wall card" is Raise the
+Fold):
+
+- **The block world is fun** (a verdict on the build at its first stop). What
+  makes it so is kept through tuning.
+- **Stacking Cairns is too one-dimensional**, most of all near the end of a
+  run, though it is not weak. "I think it is, especially near the end" can
+  also be read as "it is a poor strategy near the end"; both ask that the
+  route has more to it late, and the first is taken. For every game: a route
+  that wins by doing one thing again and again is a problem even when it is
+  strong enough.
+- **Temper is far too strong**, and he gives the cause: it makes the Picks and
+  Mattocks the run starts with into win conditions, so taking it gives nothing
+  up. For every game: a build's power costs something given up or arranged.
+  The harness's strength check at a raised tier reads the same card as far
+  stronger than its rivals.
+- **Raise the Fold looks very strong to him, unplayed**: defense becomes
+  offense and still defends. It is his reading of the card and not a ruling on
+  its numbers; the dud census reads the same card as paying nothing today, and
+  the pool stage finds out which is right and why. For every game: a card that
+  turns defense into offense while the defense still protects pays twice for
+  one play.
+- **He asks when the third game can be played.**
+
+What the maintainer did with it: took it as his word to go on from the stop;
+the rows are told to the pool and tuning stages (A3, A6); a round-2 build of
+the third game was served for him the same hour, ahead of its own stop.
+
+### 5.31 The owner corrects the reading of Temper (2026-12-11)
+
+The same evening, of the maintainer's reading in 5.30:
+
+> when I say that Temper lifts the pigs and Maddox, I start with: what I mean
+> is it's the combination of it no longer taking up a space persistently. The
+> aforementioned fact that it upgrades your cards that you're beginning with
+> (and since you have no way to remove them) and the fact that it upgrades
+> them a lot mean that, thematically, it's not bad. The only problem is that
+> it is just overpowered because your picks and Maddox and Drive Homes,
+> basically all your attack cards, gain just so much from it. It's a
+> one-time-use thing that powers you up, which is stronger than Cairn, for
+> example, because Cairn powers up your other cards but you have one fewer
+> slot. It kind of compensates because of that. What is the simulated player
+> currently reading it as: paying nothing? What does that mean?
+
+The maintainer's reading (rows LN146 to LN148; LN138 and LN139 reworded to
+it; "pigs and Maddox" is Picks and Mattocks):
+
+- **Temper's idea is kept.** A one-time power-up for the attack cards the run
+  starts with, which cannot be removed, fits the game. Lifting the starting
+  cards is no fault in itself: 5.30's reading, that it should lift only what
+  is arranged or paid for, was wrong and is withdrawn.
+- **Its only fault is its size**, from three things together: it keeps no
+  place after it is used, it lifts every attack card (Picks, Mattocks, Drive
+  Homes), and it lifts them a lot.
+- **A place kept is a cost that compensates.** A Cairn lifts other cards too
+  and takes a place for it; Temper takes none, so at the same lift it is the
+  stronger. For every game: a power-up is priced with what holding it costs.
+- **He asks what "paying nothing" means.** It was said of Raise the Fold, not
+  of Temper, and is answered in the reply: the measure plays runs with the
+  card added to the starting deck against runs with a blank card added, and
+  counts fights won.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
