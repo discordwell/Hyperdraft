@@ -87,6 +87,36 @@ describe("the rules", () => {
   });
 });
 
+// Regression (ask beast T7-style-screens-scenes): the style's screens' floor was read on the folder of screens and on the
+// scenes beside it, so a pale scene would set the screens' floor.
+describe("the picked style's screens' floor", () => {
+  let dir = "";
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "yard-art-style-screens-"));
+    const py = `
+import sys
+from pathlib import Path
+from PIL import Image, ImageDraw
+d = Path(sys.argv[1])
+(d / "style" / "screens").mkdir(parents=True); (d / "style" / "scenes").mkdir(parents=True)
+inks = [(30, 60, 200), (40, 170, 220), (60, 200, 120), (220, 200, 40), (210, 60, 160)]
+im = Image.new("RGB", (1440, 900)); dr = ImageDraw.Draw(im)
+for i, c in enumerate(inks): dr.rectangle((i * 288, 0, (i + 1) * 288, 900), fill=c)
+im.save(d / "style" / "screens" / "fight.png")
+Image.new("RGB", (1440, 900), (128, 126, 124)).save(d / "style" / "scenes" / "call.png")
+`;
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, dir], { encoding: "utf8" });
+    if (r.status !== 0) throw new Error(r.stderr);
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("is read on the screens alone, never the scenes beside them", () => {
+    const rec = recordStyleScreens([join(dir, "style", "screens")], "the style's screens", 1, (f) => f.slice(dir.length + 1));
+    expect(rec.files.map((f) => f.file)).toEqual(["style/screens/fight.png"]);
+    expect(rec.strong).toBeGreaterThan(0.5);
+  });
+});
+
 describe("screen.py and the batch on controls", () => {
   let dir = "";
   beforeAll(() => {

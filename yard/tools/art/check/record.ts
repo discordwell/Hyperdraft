@@ -196,7 +196,10 @@ export function recordOutline(dir: string, what: string, workers: number, dE = O
  * folders of them.
  */
 export function recordStyleScreens(files: readonly string[], what: string, workers: number, shown: (f: string) => string = shownPath): StyleScreens {
-  const shots = files.flatMap((f) => (statSync(f).isDirectory() ? readBatch(f, { screens: true }).pictures.map((p) => p.path) : [f]));
+  // The screens alone: the scenes beside a folder of screens are not screens, and a scene whose strong colour is less than
+  // its screens' would set the screens' floor (ask beast T7-style-screens-scenes: its floor was read on 16 screens and 2
+  // scenes).
+  const shots = files.flatMap((f) => (statSync(f).isDirectory() ? readBatch(f, { screens: true, scenesBeside: false }).pictures.map((p) => p.path) : [f]));
   if (shots.length === 0) throw new Error("--style-screens names no screen");
   const ms = measureScreens(shots.map((path) => ({ path })), workers);
   const read = ms.map((m, i) => {
