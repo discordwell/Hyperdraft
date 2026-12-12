@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 8,
+      "status": "ready",
+      "round": 9,
       "part": 0,
-      "role": "premise",
-      "why": "a premise attack: T7 is at twice its plan in agent-hours",
+      "role": "band",
+      "why": "bands open: art.screens 36 out",
       "work": [
-        "solo"
+        "look-fix"
       ],
-      "run": "wf_378aef0e-380",
-      "started": "2026-12-12T17:00:04.467Z",
-      "progress": "2026-12-12T17:00:04.467Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:14:17.525Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -324,7 +324,7 @@
         "look": 3,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-12T16:59:08.090Z",
+  "at": "2026-12-12T17:21:29.153Z",
   "machine": {
-    "mechanicsHash": "b2fbee6ff9916086",
+    "mechanicsHash": "bef52134ae7e1e21",
     "contentHash": "ac0979fe6c9d1212",
-    "commit": "d3f07ef7e57a",
-    "load": 36.03
+    "commit": "493b7051d8db",
+    "load": 14
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -120,10 +120,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [
         {
@@ -379,7 +379,7 @@
           "fix": null
         }
       ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.81 hues, figure band 15.1% at 1024 wide (line 12.1%), strong colour 31.8%\n  boss-1280x720.png: 3.94 hues, figure band 16.5% at 1280 wide (line 11.4%), strong colour 29.3%\n  boss-1440x900.png: 4.32 hues, figure band 12.8% at 1440 wide (line 11.2%), strong colour 36.4%\n  boss-1920x1080.png: 4.28 hues, figure band 13.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  boss-2560x1440.png: 4.26 hues, figure band 12.7% at 2560 wide (line 10.7%), strong colour 32.8%\n  caged-1024x768.png: 5.24 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 36.6%\n  caged-1280x720.png: 3.89 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 33.5%\n  caged-1440x900.png: 4.62 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 41.2%\n  caged-1920x1080.png: 4.64 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 37.4%\n  caged-2560x1440.png: 4.64 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 37.3%\n  cells-1024x768.png: 5.30 hues, figure band 18.9% at 1024 wide (line 12.1%), strong colour 33.4%\n  cells-1280x720.png: 4.71 hues, figure band 18.3% at 1280 wide (line 11.4%), strong colour 30.6%\n  cells-1440x900.png: 5.03 hues, figure band 17.3% at 1440 wide (line 11.2%), strong colour 38.7%\n  cells-1920x1080.png: 5.04 hues, figure band 16.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.03 hues, figure band 16.0% at 2560 wide (line 10.7%), strong colour 34.8%\n  eyes-1024x768.png: 5.30 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 34.4%\n  eyes-1280x720.png: 3.98 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 32.1%\n  eyes-1440x900.png: 4.72 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 40.2%\n  eyes-1920x1080.png: 4.71 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 36.4%\n  eyes-2560x1440.png: 4.73 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 36.3%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.81 hues, figure band 15.1% at 1024 wide (line 12.1%), strong colour 31.8%\n  boss-1280x720.png: 3.94 hues, figure band 16.5% at 1280 wide (line 11.4%), strong colour 29.3%\n  boss-1440x900.png: 4.32 hues, figure band 12.8% at 1440 wide (line 11.2%), strong colour 36.4%\n  boss-1920x1080.png: 4.28 hues, figure band 13.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  boss-2560x1440.png: 4.26 hues, figure band 12.7% at 2560 wide (line 10.7%), strong colour 32.8%\n  caged-1024x768.png: 5.24 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 36.6%\n  caged-1280x720.png: 3.89 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 33.5%\n  caged-1440x900.png: 4.62 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 41.2%\n  caged-1920x1080.png: 4.64 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 37.4%\n  caged-2560x1440.png: 4.64 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 37.3%\n  cells-1024x768.png: 5.30 hues, figure band 18.9% at 1024 wide (line 12.1%), strong colour 33.4%\n  cells-1280x720.png: 4.71 hues, figure band 18.3% at 1280 wide (line 11.4%), strong colour 30.6%\n  cells-1440x900.png: 5.03 hues, figure band 17.3% at 1440 wide (line 11.2%), strong colour 38.7%\n  cells-1920x1080.png: 5.04 hues, figure band 16.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.03 hues, figure band 16.0% at 2560 wide (line 10.7%), strong colour 34.8%\n  eyes-1024x768.png: 5.30 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 34.4%\n  eyes-1280x720.png: 3.98 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 32.1%\n  eyes-1440x900.png: 4.72 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 40.2%\n  eyes-1920x1080.png: 4.71 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 36.4%\n  eyes-2560x1440.png: 4.73 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 36.3%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.5%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
     },
     {
       "check": "content.card-words",
@@ -391,10 +391,10 @@
         "difficulty": "both",
         "acts": "1-3",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 29 words; 0 over 40"
@@ -408,10 +408,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
       "evidence": "16975 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -425,10 +425,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
@@ -442,10 +442,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
       "evidence": "16975 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 153 claims read, 153 held to the engine's step, 0 not, 0 unread"
@@ -459,10 +459,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "evidence": "5314 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
     },
@@ -475,10 +475,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "entries": [
         {
@@ -496,13 +496,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 35 pages drawn with Names on read too"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
@@ -513,13 +513,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "entries": [],
-      "evidence": "540 pages, client build d99aa9b989b0, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "540 pages, client build 5d59406d2f06, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -530,13 +530,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 540 pages drawn on the shell: 4750 dress parts and 920 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 540 pages drawn on the shell: 4750 dress parts and 920 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -547,13 +547,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 360 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 360 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -564,13 +564,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 1010 intent chips and 130 status chips read"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 1010 intent chips and 130 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -581,13 +581,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1590 cards in reach read on a play turn, the least shown 0.671"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1590 cards in reach read on a play turn, the least shown 0.671"
     },
     {
       "check": "screen.harder-way",
@@ -598,13 +598,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 70 pages offer ways on; a harder way on 10 of them"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 70 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.intro-pictured",
@@ -615,13 +615,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -632,13 +632,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.pending-choice",
@@ -649,13 +649,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (400), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (400), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
     },
     {
       "check": "screen.resize-sweep",
@@ -666,13 +666,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "7 screens, 3163 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T16:56:51.325Z, client build d99aa9b989b0; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 3148 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T17:18:27.425Z, client build 5d59406d2f06; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -683,13 +683,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -700,13 +700,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2352 of 27290 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2352 of 27290 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -717,13 +717,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -734,13 +734,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 5145 controls read on 540 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 5145 controls read on 540 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -751,13 +751,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 415 pages: 935 figures and 1705 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 415 pages: 935 figures and 1705 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -768,13 +768,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "entries": [],
-      "evidence": "540 pages, client build d99aa9b989b0, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "540 pages, client build 5d59406d2f06, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -785,13 +785,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 360 fight pages, the most words at rest 29 against 30"
+      "evidence": "540 pages (108 frames at 5 sizes), client build 5d59406d2f06, walker b66cab81f469; no fault; 360 fight pages, the most words at rest 29 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -802,10 +802,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
+        "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "d3f07ef7e57a",
-        "load": 36.03
+        "commit": "493b7051d8db",
+        "load": 14
       },
       "faults": [],
       "entries": [
@@ -1236,7 +1236,7 @@
           "path": "scene:beast_prizes: \"This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothin...\" (a line of the story, spoken, augie): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         }
       ],
-      "evidence": "351 lines on the route (108 recorded pages at 1440x900, client build d99aa9b989b0, walker b66cab81f469; the telling, on one dealt run (seed 1): 9 scenes), 351 in the sample; 276 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 75 not passed, 67 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+      "evidence": "351 lines on the route (108 recorded pages at 1440x900, client build 5d59406d2f06, walker b66cab81f469; the telling, on one dealt run (seed 1): 9 scenes), 351 in the sample; 276 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 75 not passed, 67 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],

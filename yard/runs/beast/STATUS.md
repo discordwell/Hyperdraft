@@ -1,12 +1,12 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 51 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.4 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 51.2 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.6 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 57 rows; 51 taken, 6 placed, 0 open, 0 red.
+Late notes: 57 rows; 52 taken, 5 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 8 | premise |  |  | - Report written: results/T7/r7/p0/looker-screen.md (11 findings). Final late-notes read: 56 rows, n |
+| T7 | ready | 9 | band |  |  | - Report written; late notes read last: 57 rows, last LN169. Lane unchanged. Ask T7-band-under-feet  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 34 to the harness, 13 a stage must close, 4 with no stage named, 1 to the owner
+## Open asks: 35 to the harness, 13 a stage must close, 4 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -84,6 +84,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-unseen-spec (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The facts walker's rule that an element a pixel square or smaller holds no words cut (ask T7-unseen-cut, mended 2026-
 - T7-step-clump (to harness, about yard/packages/shell/src/stage/director.ts): At lively motion, things that hit in turn walk out to strike at one spot by the hero and overlap there: in beast's boiler r
 - T7-title-align (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card face sets a one-line title flush left and a two-line title centred (Card.tsx nameBox/TitleWords), so a han
+- T7-band-under-feet (to harness, about yard/tools/art/check/measure.py): art.screens holds a slice's fight screens to the accepted screens' figure band (measure.py BAND_ROWS, rows 430 to 880 of the cov
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
