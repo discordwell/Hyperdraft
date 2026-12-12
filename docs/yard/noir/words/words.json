@@ -16188,9 +16188,9 @@
   },
   {
    "key": "wiki.differ.different[5].text",
-   "old": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where: the tell. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.",
-   "new": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back.",
-   "why": "cold read r2: dense, and «their last wave comes again» unclear; the move an arrival shows is on its plate, so the line stops at what it skips",
+   "old": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back.",
+   "new": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back, stronger each time if you have filled no step since it last came.",
+   "why": "cold read r2: dense, and «their last wave comes again» unclear; the move an arrival shows is on its plate, so the line stops at what it skips; Her Mark 5, Act 3: rule 182's growth changed what the returns are, so the line says it",
    "section": "chrome"
   },
   {

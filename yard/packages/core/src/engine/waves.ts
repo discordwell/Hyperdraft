@@ -18,7 +18,11 @@ import type { EncSim } from "../rules.ts";
 import type { EncounterState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { caseDef } from "./lookup.ts";
+import { caseDef, enemyDef } from "./lookup.ts";
+import { enemyMaxHp } from "../run/difficulty.ts";
+import { changeStacks } from "./statuses.ts";
+import { mulBps } from "../math.ts";
+import type { Bps } from "../math.ts";
 import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
@@ -107,6 +111,13 @@ export function wavesOnTheirTurn(es: EncSim): void {
   if (es.enc.outcome === null && i !== null) bringIn(es, i, "turn");
 }
 
+/** Rule 182's growth: the health a last wave's enemy comes with on the `times`-th return in a row, each `bps` of the last's (15000: half again), rounded down. */
+export function grownHealth(base: number, bps: Bps, times: number): number {
+  let hp = base;
+  for (let k = 0; k < times; k++) hp = mulBps(hp, bps);
+  return Math.max(1, hp);
+}
+
 /** Rules 138 and 176: a step's call brings the first wave still to come in now; nothing when none is left. */
 export function callWave(es: EncSim): void {
   const next = es.enc.waves.findIndex((w) => w.came === 0);
@@ -175,13 +186,22 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const from = waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i);
   es.log.emit({ e: "waveIn", wave: i, why, from });
   const kase = caseDef(es.game.content, es.enc.caseId);
+  // Rule 182's growth (Tuning.lastWaveGrows): a last wave coming again with no step filled since it last came comes
+  // stronger than the time before; a fill between puts it back as it first came. What repeats costs more each time; the
+  // case's own steps are the way out of it.
+  const grows = why === "again" ? es.game.content.tuning.lastWaveGrows : undefined;
+  const filled = progressSteps(es.enc.progress).filter((s) => s.filled).length;
+  const streak = why !== "again" ? 0 : w.again !== undefined && w.again.filled === filled ? w.again.streak + 1 : 0;
+  if (why === "again") w.again = { streak, filled };
   def.enemies.forEach((slot, s) => {
     if (!slots.has(s)) return;
     if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
-    addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from });
+    const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy)), grows.healthBps, streak);
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }) });
+    if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the
   // middle of another effect, a kill that clears the room), as the case's own.

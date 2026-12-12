@@ -38,6 +38,8 @@ describe("tuning (section 9's forks)", () => {
       substitution: null,
       pairs: true,
       waveOffset: 0,
+      // Rule 182's growth (Her Mark 5, Act 3): a return in a row with no step filled, 2 more Grit and half again the health.
+      lastWaveGrows: { grit: 2, healthBps: 15000 },
     });
   });
 

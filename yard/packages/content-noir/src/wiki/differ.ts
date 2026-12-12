@@ -41,7 +41,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Enemies come in waves",
-      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back.",
+      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back, stronger each time if you have filled no step since it last came.",
       rules: [176, 179, 180, 54, 182],
     },
     {

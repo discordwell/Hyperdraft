@@ -86,7 +86,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 44. A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.
 45. A Rewrite aimed at a step that is already filled does nothing.
 181. **Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.
-182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.
+182. When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed. Each time it comes in again with no step filled since it last came, its enemies come with 2 more Grit and half again the health of the time before; otherwise as it first came.
 
 ### 2.5 Enemies, the Scene and rivals
 

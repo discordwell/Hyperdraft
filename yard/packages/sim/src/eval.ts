@@ -108,7 +108,11 @@ export const EVAL_WEIGHTS: EvalWeights = {
   // last fight ends +0.54 [+0.17, +0.90]. Shaken 2 -> 1 moved nothing (+0.04 [-0.68, +0.77]), so it stays.
   enemyStatus: { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 },
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
-  stepFilled: 14,
+  // 14 -> 40 (Her Mark 5, Act 3): at 14 a filled step was worth less than a turn of Grit gained on enemies that come
+  // back (rule 182), so the expert farmed them and held the fill back: Ashworth's Mirrors passed at Grit 539 on turn 56,
+  // the house stood at the rite's last step to the 100-turn cut. At 40 both are cracked (opens-the-beat.soak.test.ts); the
+  // read measured Acts 1 and 2 unmoved (62 seeds, reached Act 3 +0.0 [-11.0, +11.0]).
+  stepFilled: 40,
   stepProgress: 10,
   heldProgress: 0.1,
   // Measured (game2-players, 2026-12-04; expert, dev[0..200), paired): at 1 with a one-turn ramp act damage +0.9
@@ -729,6 +733,13 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
   for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
+  // Rule 183: what a beat not yet open brings as it opens is on the track the same way (Her Mark 5, Act 3): left out, the
+  // fill that opens the Ashworth House's glass read as Ashworth's 286 HP lost, and the expert held the rite's last step
+  // back for 40 to 73 turns until rule 182's returns passed the case with Ashworth never met.
+  const open = openBeatIndex(enc.progress.beats);
+  if (open !== -1) caseDef(es.game.content, enc.caseId).beats.forEach((b, i) => {
+    if (i > open && b.onOpen !== undefined) v -= fillArrivals(es, b.onOpen, w, named);
+  });
   v -= wavesToCome(es, w, ctx, pace, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
