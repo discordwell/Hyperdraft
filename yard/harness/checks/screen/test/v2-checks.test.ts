@@ -23,6 +23,8 @@ import v2Intent from "../../../plants/screen/v2-intent-as-words.plant.ts";
 import v2Jump from "../../../plants/screen/v2-resize-jump.plant.ts";
 import v2Page from "../../../plants/screen/v2-words-page.plant.ts";
 import v2Wall from "../../../plants/screen/v2-words-wall.plant.ts";
+import type { FrameFactsV2 } from "../facts.ts";
+import type { Mutable } from "../../../plants/screen/base.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
 
@@ -89,6 +91,20 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     const v = await onPlant(clipping, v2WordsPast, t.ctx);
     expect(faultsOf(v)).toEqual(["screen.card-words-past contract/fight @1440x900"]);
     expect(v.faults![0]!.message).toMatch(/stand 8 px past their box/);
+  });
+
+  // Regression (ask T7-words-past-slack, the third game's slice, 2026-12-12): on a page drawn larger than its design
+  // size the shell's fit stands a card's words 0.58 and 0.78 px past their box, and each failed the gate. Under a
+  // whole pixel nothing is cut; a pixel or more still fails.
+  it("screen.clipping: a card's words a part of a pixel past their box pass, and a whole pixel fails", async () => {
+    const past = (px: number) => {
+      const f = baseFrameV2("fight");
+      const page = f.pages["1440x900"] as Mutable<FrameFactsV2>;
+      (page.cards[0] as { wordsPast?: number }).wordsPast = px;
+      return f;
+    };
+    for (const px of [0.58, 0.78]) expect(faultsOf(await clipping.run(NO_GAME, plantRoot(t.ctx, `words-past-${px}`, [past(px)])))).toEqual([]);
+    expect(faultsOf(await clipping.run(NO_GAME, plantRoot(t.ctx, "words-past-1", [past(1)])))).toEqual(["screen.card-words-past contract/fight @1440x900"]);
   });
 
   it("screen.clipping: reads the frames drawn with Names on as the others, and names them", async () => {

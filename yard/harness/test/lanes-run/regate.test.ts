@@ -127,4 +127,28 @@ describe("a stage refused at its end by a fault of the harness", () => {
     // The lane took the trunk under the end's own subject, which a later regate's check of the lane allows.
     expect(git(run.lanes.repo, ["log", "--format=%s", "main"])).toContain("merge(probe T1): the trunk into the lane");
   });
+  // Regression (the third game's slice, 2026-12-12): at twice its plan in agent-hours a stage's failed gate opens a
+  // premise attack in place of a fix round. Its round 5 failed on one check whose faults were the measure's own; the
+  // fix landed on the trunk, and the regate was refused: "opened a premise round, not a fix round".
+  it("gives back a premise attack that stood in for the fix round, and reads the gate again", async () => {
+    const fixed = "harness/fixed-check.txt";
+    const run = new DryRun({ name: "a premise attack after a harness fault", stops: [], verdicts: { "dry.t1": { "*": { state: "pass", needs: fixed } } }, work: { "T1:1": { agentHours: 60 } } });
+    made.push(run);
+    const fails: string[] = [];
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "gate").some((r) => r.stage === "T1"));
+    expect(fails).toEqual([]);
+    const opened = run.state().stages["T1"]!;
+    expect([opened.round, opened.role, opened.status, opened.loop.premise, opened.loop.cost]).toEqual([2, "premise", "ready", true, "taken"]);
+
+    writeFileSync(join(run.lanes.repo, "yard", fixed), "the fix\n");
+    git(run.lanes.repo, ["add", "-A"]);
+    git(run.lanes.repo, ["commit", "-qm", "the harness: the check fixed"]);
+    git(run.lanes.repo, ["push", "-q", "origin", "main"]);
+
+    const out = await run.advance({ regate: { stage: "T1", why: "the check fixed on the trunk" } });
+    expect(out.lines[0]).toMatch(/^regated T1: round 1's gate read again \(the check fixed on the trunk\); T1 is done \(passed\), with no round spent$/);
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.outcome, t1.round]).toEqual(["done", "passed", 1]);
+    expect(ofKind(run.journal(), "gate").filter((r) => r.stage === "T1").map((r) => r["blocking"])).toEqual([["dry.t1"], []]);
+  });
 });

@@ -147,12 +147,19 @@ paper with the ink line). See decision 5. art.screens stays a band item.
 
 ## The gate
 
-`pnpm yard check --stage T7 --game beast --record`, on build `51425e24b907` (`gate-2.log`; verdicts in
-`yard-trunk-lanes/beast/scratch/checks/beast/verdicts/T7.json`): **every gate check passes**.
+`pnpm yard check --stage T7 --game beast --record`, on build `51425e24b907` (`gate-2.log`), and again after the cold
+read (`gate-3.log`; verdicts in `yard-trunk-lanes/beast/scratch/checks/beast/verdicts/T7.json`): **every gate check
+passes**.
 
 - Fail, band: `art.screens`, 38 faults, as at round 3's end: the figure band over the line at every size, and two
   screens at 1280 by 720 under the hue line (caged 3.45, eyes 3.66, against 3.83). The cause is above.
-- Fail, advisory: `words.cold-read-list`. @@COLD@@
+- Fail, advisory: `words.cold-read-list`. 180 entries (179 at round 3's end): 130 lines the readers would cut and 44
+  that do not read cold. The cold read (`node harness/readers/stage.ts --game beast --question words`, two runs,
+  `coldread-1.log` and `coldread-2.log`) read all 351 lines with three trusted readers; 834 answers are on file. This
+  round's Duck text, plate tip, forecast and Indoor Voice lines are not on the list. Three of its words are: "Waits
+  ahead" (2 of 3 readers ask who waits), and "The Stores: a trophy" and "Pen will burst" (2 of 3 would cut them). The
+  rest are older lines. One page, `example-2-laid`, was refused a photograph in run 1 (drawn otherwise than its fact
+  file).
 - The first gate of this round (`gate-1.log`) blocked on `screen.harder-way`: my room tooltip had moved the Hard room's
   pay out of its title, which the check reads. The title keeps "pays a trophy" now, and run 4 and gate 2 were made after.
 
@@ -187,8 +194,12 @@ LN154's harness part, a measuring arm that plays as a first-time person does, is
 
 ## Late notes
 
-Read at the start, at each append to my notes, and before finishing: 52 rows, LN6 to LN44, LN115, LN116, LN119, LN124
-to LN127, LN151 to LN156. No row was added while I worked. The result lists each row.
+Read at the start, at each append to my notes, and before finishing. At the start: 52 rows, LN6 to LN44, LN115, LN116,
+LN119, LN124 to LN127, LN151 to LN156. LN160 and LN161 were added at 06:42 UTC, after the last gate, and were in the
+file at my last read. LN161 is A1's. LN160 (placed T7) builds on the harness's HU-c (the shell's `GameWords.kinds`,
+`handRow` with `wholeLeast` and `wholeMost`, the shell's own quiet disc and wells, `screen.tip-every-control`), none of
+which is in this lane's tree at `7029e7b9c`; the trunk's merge into the lane is not a fixer's, so it goes to the next
+round with that merge. The result lists each row.
 
 ## Done
 
@@ -223,6 +234,8 @@ Worst first. Each waits on the ask or band it names, or is this lane's own and s
   scrubber or play head); the Counting Man's attack reads cross rather than dreadful (LN28); the forecast of a press
   that meets a dare does not say it meets it; wide fans on the plan run 3 px apart; the row-6 scene's picture shows no
   lockers.
+- LN160's client changes (the kinds' meanings, the shell's hand row, the disc's quiet and the wells left to the shell,
+  the style's screens floor again, a tooltip on every control) wait on the trunk's HU-c merged into this lane.
 - Carried asks, unchanged this round: T5-nan-take, T5-trophy-leave, T5-gus-early, T7-close-true, T7-ruth-cold,
   T7-last-blow-hold, T7-lost-cells, T7-loss-report, T7-dress-tips, T7-rarity-pin, T7-scene-click, T7-scene-steady,
   T7-health-forms, T7-undo-look, T7-junk-words, T7-abandoned-run (LN154's harness part), T1-credits (G1's).
@@ -235,4 +248,6 @@ Worst first. Each waits on the ask or band it names, or is this lane's own and s
 - The forecast of a press that meets a dare does not say so.
 - The arms were compared on one run of 40 dev seeds each for `sim:ends`, and on six named fights. Only the final rules
   were read on confirm seeds.
+- The cold-read list (advisory, 180 entries) is not worked through. Of this round's words, "Waits ahead" could say who
+  ("It got out"), and "The Stores: a trophy" and "Pen will burst" could go.
 - No lookers' play of this build: that is the next look round's.

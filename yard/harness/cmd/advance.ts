@@ -453,7 +453,8 @@ class Again extends Tx {
 
 /**
  * Puts a stage back at its last failed gate and gates it again. Throws, changing nothing, when the stage is not at the
- * fix round its last gate opened, that round has launched, the failure opened a round that is not a fix round, or the
+ * fix round its last gate opened, that round has launched, the failure opened a round that is neither a fix round nor
+ * the premise attack that stood in for one, or the
  * lane changed since the round's checkpoint. A second run with the same reason does nothing. Returns a report line.
  */
 async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], commit: (t: Tx) => void, r: Regate, lineOf: (check: string) => Line): Promise<string | null> {
@@ -483,7 +484,12 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (st.round !== round + 1 || !(st.status === "pending" || st.status === "ready") || st.run !== null)
       throw new Error(`--regate ${id}: ${id} is ${st.status} at round ${st.round}; a regate reads again the round a failed gate closed (round ${round}), before the fix round it opened is launched`);
     // The rung a failure opened, or the revise that stood in for fresh drafts (run/state.ts `fixLoop`).
-    if (!(L.fix > 0 && (g.fix[L.fix - 1] === st.role || (FRESH_DRAFTS.has(g.fix[L.fix - 1]!) && g.fix.includes(st.role))))) throw new Error(`--regate ${id}: round ${round}'s gate opened a ${st.role} round, not a fix round; only a fix round is given back`);
+    // A premise round stands in for the fix round where the stage is over its plan in agent-hours or past its fix
+    // ladder (state.ts `premiseRound`): the same failed gate opened it, so it is given back the same way (the third
+    // game's slice, 2026-12-12: round 5 failed on one check whose two faults were the measure's own, both mended on
+    // the trunk, and the regate was refused because the round the failure opened was a premise attack).
+    const premise = st.role === "premise" && L.premise;
+    if (!premise && !(L.fix > 0 && (g.fix[L.fix - 1] === st.role || (FRESH_DRAFTS.has(g.fix[L.fix - 1]!) && g.fix.includes(st.role))))) throw new Error(`--regate ${id}: round ${round}'s gate opened a ${st.role} round, not a fix round; only a fix round is given back`);
   }
   if (g.lanes.length > 0) {
     const a = { repo: o.repo, game: o.game, stage: id };
@@ -524,7 +530,13 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   else {
   const opened = journal.find((x) => x.key === `round|${id}|r${round}`);
   const role = round === 1 || typeof opened?.["role"] !== "string" ? "first" : opened["role"];
-  L.fix -= 1;
+  if (st.role === "premise" && L.premise) {
+    // The premise attack is withdrawn unspent: the stage is as it was at the gate, its cost due again where that
+    // was the cause, so a gate that fails again opens it once more.
+    const cause = journal.find((x) => x.key === `premise|${id}|r${round + 1}`)?.["cause"];
+    L.premise = false;
+    if (typeof cause === "string" && cause.includes("agent-hours")) L.cost = "due";
+  } else L.fix -= 1;
   st.round = round;
   st.role = role;
   st.why = round === 1 || typeof opened?.["why"] !== "string" ? "its first round" : opened["why"];

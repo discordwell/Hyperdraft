@@ -1,0 +1,21 @@
+# T7 r5 p0 looker-first-timer notes
+
+- Started 2026-12-12. Late notes read: LN6..LN161 (last LN161).
+- Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r5/p0/looker-first-timer
+- Build: lane dist/beast build.json 4a13432c (index.html e357191894c6), copied to scratch build/; served on 4963, driver 4964 (GPU chromium). Browser slot not taken (decision: interactive play, siblings same).
+- Run 1 Regular 1440x900 (shots 001-061): title (NEW RUN/SETTINGS no tooltip: cover.tsx), intro 3 screens fine, fight 1 burst on turn 1 by owner's path (PUB+Lean+2x Surprise on one moth 13/8 vs 8 bars): burst calmed to 4/8, won turn 4 with Duck. Soft-lock mend works here.
+- Fight 2 (Tenant 2B unknown, one moth) won turn 1. Fight 3 Laundry (3A): I Bet I Can dare, burst again (both to 4/8), dare lost (-7), then dare won turn 4. 29/70 HP.
+- Findings so far: title controls no tip; Surprise (aim card) no tooltip, hand tips say only "Play X"; deck drawer cards blank (rules behind hover); first reward offers 2 cards dead with starter (Crowd Barrier/Hype, pot); aria log "mends 4, to 4" for the calm; mid-animation plate 9/8 with +5 chip; "Safe" class title unexplained.
+- Late notes re-read: no new rows (LN161 last).
+- Run 1 continued (062-114): Read (Duck+), Stores High Ceiling trophy, Lockers (pen short 2 turns under High Ceiling, won), shop (Padlock), Stores Tally Stick, 9B Drain Hands, Cell Nine (won 2 turns), Rest 11A (off-screen again: +21 chip on plate in boss fight; boss fight opened with no map), boss Counting Man won turn 4 at 12/70. Won ending "Locked up: 19, in 12 cells" (checked vs runlog: right). sim:runlog 142 decisions 0 refused, won.
+- More findings: Rest still off screen and boss fight not shown as boss/no map between; won page top bar keeps "Forfeit owed: 7 ... next fight" (stale); I Bet I Can playable on boss with one thing loose (dare unwinnable, no warning); "Waits ahead" arrows on map; trophy text "walks out with its Fright kept" (High Ceiling) = old relapse rule path; first reward offers Hype/pot cards dead in starter.
+- Late notes re-read 07:46Z: 54 rows, no new.
+- Run 2 Hard 1024x768 (115-218): SKIP intro ok; fight 1 two Night Guards: over-scared both on turn 1 (15/14 each, push 18 vs 8): burst, both to 7/14, won turn 4. The Tenant on Hard (owner's LN155 fight): Lean+2xSurprise+Squeeze -> 13/8 push 11 vs 2: burst to 4/8, next hand held and shut. Soft lock mended on both. Barricade won at 10 HP; close line "They've each got a cell of their own" false (2 shared a cell). Showers, reload+CONTINUE ok (scene restored), Lockers won (Duck preview at 1024: Drain Hands plate "->10" clipped to "->1"), Rest 9B off screen again (straight into Cell Nine scene), Cell Nine won 2 turns, boss won turn 4 at 30/70 (boss cost 21). Ending "Locked up: 21, in 12 cells".
+- Resize sweeps (fight with door pending, map) at 6/5 sizes: no blank, no pop.
+- Hand of 8-9 at 1024 = nameless spines (filed, LN160).
+- Late notes re-read 08:5xZ: 54 rows, none new.
+- Run 3 Regular 1440: first fight dealt 2 Drain Hands + moth; ended turns to see the lost ending ("Incident closed..." no count). Lost in 4 turns.
+- Code reads: aim card = UiButton with no tip (fight.tsx:920); cover.tsx NEW RUN/CONTINUE/SETTINGS plain buttons; Ceiling rattle walks things out with Fright kept (press.ts rattle).
+- Asks: T7-rest-seen open (harness), T7-close-true open (gameplay) covers Barricade close, T7-fan-names closed -> LN160 fixer work, T5-card-now open.
+- Writing report now. Late notes 54 rows, last LN161.
+- Report written: run/results/T7/r5/p0/looker-first-timer.md (11 findings, none worst 4). Browser and server closed. Final late-notes read: 54 rows, LN161 last, none new.
